@@ -1,0 +1,73 @@
+{
+  "window_default_tokens": 200000,
+  "subscription_providers": ["codex", "acp-antigravity", "zai-coding-plan"],
+  "api_price_usd_per_1m": {
+    "deepseek/deepseek-v4-pro": 1.98,
+    "deepseek/deepseek-flash": 0.6,
+    "acp-opencode": 1.32
+  },
+  "api_pricing_usd_per_1m": {
+    "deepseek/deepseek-flash": {
+      "label": "DeepSeek Flash",
+      "provider": "DeepSeek",
+      "billing": "api",
+      "input": 0.15,
+      "cache_read": 0.003,
+      "output": 0.60
+    },
+    "deepseek/deepseek-v4-pro": {
+      "label": "DeepSeek V4 Pro",
+      "provider": "DeepSeek",
+      "billing": "api",
+      "input": 0.66,
+      "cache_read": 0.022,
+      "output": 1.98
+    },
+    "opencode/deepseek-v4.1-flash-free": {
+      "label": "DeepSeek Flash (free)",
+      "provider": "DeepSeek",
+      "billing": "free",
+      "input": 0.15,
+      "cache_read": 0.003,
+      "output": 0.60
+    },
+    "zai-coding-plan/glm-5.3": {
+      "label": "GLM 5.3",
+      "provider": "GLM",
+      "billing": "subscription",
+      "input": 0.60,
+      "cache_read": 0.11,
+      "output": 2.20
+    },
+    "zai-coding-plan/glm-5.3-flash": {
+      "label": "GLM 5.3 Flash",
+      "provider": "GLM",
+      "billing": "subscription",
+      "input": 0.10,
+      "cache_read": 0.02,
+      "output": 0.40
+    },
+    "codex": {
+      "label": "Codex (GPT-6.2-Sol)",
+      "provider": "OpenAI Codex",
+      "billing": "subscription",
+      "input": 1.25,
+      "cache_read": 0.125,
+      "output": 10.00
+    },
+    "acp-antigravity": {
+      "label": "Gemini (Antigravity)",
+      "provider": "Google Gemini",
+      "billing": "subscription",
+      "input": 1.25,
+      "cache_read": 0.3125,
+      "output": 10.00
+    }
+  },
+  "notes": {
+    "defaults": "для подписок расход — % окна, для API — $ по цене выхода за 1M",
+    "utility": "мелкие механические задачи (прогнать тесты, проверить, открыть PR) — deepseek-flash или бесплатные модели acp-opencode",
+    "catalog": "22.11.2026: deepseek-flash $0.15 вход / $0.60 выход, deepseek-v4-pro $0.66 / $1.98, выход кэша $0.003 и $0.022",
+    "api_pricing": "08.12.2026: тарифы за 1M токенов (input / cache_read / output) для расчёта эквивалента стоимости по API на портале"
+  }
+}

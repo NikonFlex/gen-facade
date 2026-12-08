@@ -1,15 +1,11 @@
 #!/bin/sh
-# Перед коммитом: ключи в индексе (gitleaks, tools/secret_scan.py), затем проверки — те же,
-# что в CI, из тестов только затронутые (check.sh --quick).
+# Перед коммитом — мгновенные проверки: ключи в индексе (gitleaks, tools/secret_scan.py),
+# ruff и синтаксис изменённых файлов (check.sh --commit). Тесты и самопроверки идут в
+# `check.sh --quick`, `--fast` (CI на PR) и полном наборе после слияния.
 # Работает для любого агента и для человека; раскладывает tools/install_hooks.sh.
 root="$(git rev-parse --show-toplevel)"
 python3 "$root/tools/secret_scan.py" staged || exit 1
-# Коммит из одних .md тестов не гоняет (tools/quick_scope.sh) — и в очередь не встаёт: иначе
-# документ ждёт чужие прогоны тестов (09.11: 18 минут за двумя правками ядра).
+# Коммит из одних .md тестам и линтеру нечего проверять.
 . "$root/tools/quick_scope.sh"
-if docs_only; then
-    sh "$root/tools/check.sh" --quick
-    exit $?
-fi
-# тяжёлое — по одному на машине (tools/hook_lock.sh): иначе хуки worktree душат друг друга
-sh "$root/tools/hook_lock.sh" sh "$root/tools/check.sh" --quick
+docs_only && exit 0
+sh "$root/tools/check.sh" --commit

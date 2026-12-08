@@ -136,10 +136,10 @@ def _env(bin_dir: Path) -> dict[str, str]:
     return env
 
 
-def _run(repo: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def _run(repo: Path, env: dict[str, str], *extra: str) -> subprocess.CompletedProcess[str]:
     """Публичный вход из cwd временного репозитория: `run <номер>` без --request-file."""
     return subprocess.run(  # noqa: S603
-        [sys.executable, "-m", "tools.bb.rundo", "run", NUMBER],
+        [sys.executable, "-m", "tools.bb.rundo", "run", NUMBER, *extra],
         cwd=repo, env=env, check=False, capture_output=True, text=True, timeout=240,
     )
 
@@ -195,7 +195,7 @@ def _gemini_case(tmp_path: Path, knobs: dict) -> dict:
     """Прогон, где Gemini обязателен: проверяет порядок и возвращает gate.json."""
     repo, *_, spawns = _case(tmp_path, knobs)
     assert len(spawns) == 5, f"ожидались пять тредов, их {len(spawns)}"
-    assert _opt(spawns[1], "--model") == "gemini-4-neon", spawns[1]
+    assert _opt(spawns[1], "--model") == "gpt-6.2-sol", spawns[1]
     _, exchange, _ = _exchange(repo)
     return _json(exchange / "gate.json")
 
@@ -259,7 +259,7 @@ def test_full_pipeline_e2e_with_fake_bb(tmp_path):
     entries = _entries(log_path)
     spawns = _spawns(entries)
     models = [_opt(argv, "--model") for argv in spawns]
-    assert models == ["gpt-6.2-sol", "gemini-4-neon",
+    assert models == ["gemini-4-neon", "gpt-6.2-sol",
                       "deepseek/deepseek-flash", "deepseek/deepseek-flash",
                       "deepseek/deepseek-flash"], f"порядок ролей: {models}"
 
@@ -362,8 +362,8 @@ def test_full_pipeline_e2e_with_fake_bb(tmp_path):
 def test_gate_counts_four_unique_paths_with_duplicate(tmp_path):
     """Порог 4/5: дубль не считается, Gemini не нужен, путь продолжается."""
     repo, *_, spawns = _case(tmp_path, FOUR_KNOWN)
-    assert len(spawns) == 4, f"Gemini не нужен, а тредов {len(spawns)}"
-    assert all("gemini" not in (_opt(argv, "--model") or "") for argv in spawns)
+    assert len(spawns) == 4, f"кросс-ревью не нужно, а тредов {len(spawns)}"
+    assert all("gpt" not in (_opt(argv, "--model") or "") for argv in spawns)
     _, exchange, _ = _exchange(repo)
     gate = _json(exchange / "gate.json")
     assert gate["uniquePaths"] == 4
@@ -484,3 +484,14 @@ def test_acceptance_requires_a_pass_for_the_declared_evidence_test(tmp_path):
     assert result.returncode == 1
     assert "нет успешной проверки tests/test_demo.py::test_absent" in result.stderr
     assert not any(argv[4] == "jev.workflow.acceptance" for argv in _rpcs(_entries(log)))
+
+
+def test_jevstice_flag_enables_session(tmp_path):
+    repo, _ = _make_repo(tmp_path)
+    bin_dir, _, log_path, _ = _install_fake(tmp_path, THREE_KNOWN)
+    done = _run(repo, _env(bin_dir), "--jevstice")
+    _ok(done)
+    rpcs = _rpcs(_entries(log_path))
+    assert any(argv[3:5] == ["bb-jevstice", "jevstice.session.on"] for argv in rpcs)
+    _, _, state = _exchange(repo)
+    assert state["jevstice"] is True

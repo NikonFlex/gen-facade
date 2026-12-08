@@ -159,9 +159,9 @@ def _plan(knobs: dict) -> dict:
 
 def _role(state: dict, provider: str, model: str) -> str:
     if "gemini" in model:
-        return "gemini"
-    if provider == "codex" or "gpt" in model:
         return "plan"
+    if provider == "codex" or "gpt" in model:
+        return "gemini"
     if "deepseek" in model:
         number = int(state.get("deepseek_spawns") or 0) + 1
         state["deepseek_spawns"] = number
@@ -377,12 +377,14 @@ def _receipt_lookup(payload: dict, state: dict, knobs: dict) -> dict:
 
 def _rpc(argv: list[str], state: dict, knobs: dict) -> dict:
     plugin, method = argv[3], argv[4]
-    if plugin != "bb-jev":
-        raise SystemExit(f"fake bb: неизвестный плагин {plugin!r}")
     input_file = _opt(argv, "--input-file")
     if not input_file:
         raise SystemExit("fake bb: rpc без --input-file")
     payload = json.loads(Path(input_file).read_text(encoding="utf-8"))
+    if plugin == "bb-jevstice" and method == "jevstice.session.on":
+        return {"active": knobs.get("jevstice_active", True), "threadId": payload.get("threadId")}
+    if plugin != "bb-jev":
+        raise SystemExit(f"fake bb: неизвестный плагин {plugin!r}")
     if method == "jev.workflow.receipt":
         return _receipt_lookup(payload, state, knobs)
     return _receipt(method, payload, state, knobs)

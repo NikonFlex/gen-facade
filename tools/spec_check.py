@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from backlog import MARK
 from project_config import backlog_config
 from script_common import check_root, run_script, selftest_project
 
@@ -44,6 +45,8 @@ TASK_STATE = re.compile(r"\b(открыт[аоы]?|закрыт[аоы]?|сде�
 # То же слово дальше по строке — предметная область: «вход закрыт».
 GAP = r"[\s,:;()—–-]{0,4}"
 TASK_WORD = rf"(?:задач[аиу]?{GAP})?"
+SPEC_INTERVIEW = re.compile(r"^Спек-интервью: (пройдено \(\d{2}\.\d{2}\.\d{4}\)|n/a\b)", re.M)
+SPEC_INTERVIEW_LINE = re.compile(r"^Спек-интервью:")
 
 
 def task_ref(prefix: str | None) -> re.Pattern:
@@ -210,8 +213,32 @@ def check_specs(root: Path, ref: re.Pattern) -> list[str]:
     return problems + check_links(specs, owners)
 
 
+def has_spec_interview(task_file: Path) -> bool:
+    """В низу файла задачи есть строка «Спек-интервью: …» по форме; её требует сторож перед
+    push с изменениями openspec/specs/** (навык spec-grill, docs/agents/specs.md)."""
+    text = task_file.read_text(encoding="utf-8")
+    return MARK in text and bool(SPEC_INTERVIEW.search(text.split(MARK, 1)[1]))
+
+
+def check_spec_interviews(root: Path) -> list[str]:
+    """Строка «Спек-интервью:» в низу задачи — только по форме «пройдено (ДД.ММ.ГГГГ)» или
+    «n/a»; иначе правка, которую не проверит сторож, а человек прочитает мимо."""
+    folder = backlog_config(root)["tasks"]
+    problems = []
+    for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+        text = path.read_text(encoding="utf-8")
+        if MARK not in text:
+            continue
+        for line in text.split(MARK, 1)[1].splitlines():
+            if SPEC_INTERVIEW_LINE.search(line) and not SPEC_INTERVIEW.search(line):
+                problems.append(f"{path.name}: «{line.strip()}» не по форме — ждём "
+                                "«Спек-интервью: пройдено (ДД.ММ.ГГГГ)» или «Спек-интервью: n/a»")
+    return problems
+
+
 def run(root: Path) -> list[str]:
-    return check_incoming(root) + check_specs(root, task_ref(backlog_config(root)["prefix"]))
+    return (check_incoming(root) + check_specs(root, task_ref(backlog_config(root)["prefix"]))
+            + check_spec_interviews(root))
 
 
 # ---------------------------------------------------------------------------
