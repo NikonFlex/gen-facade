@@ -734,7 +734,9 @@ def _sweep(me: Roofline, other: Roofline, seg: shapely.LineString) -> shapely.Po
     along_x = abs(y1 - y0) <= EPS  # общая линия вдоль x — кровля идёт по y
     n = (0.0, math.copysign(1.0, y0 - centre.y)) if along_x else (
         math.copysign(1.0, x0 - centre.x), 0.0)
-    if any(abs(s.inward[0] * n[0] + s.inward[1] * n[1]) > EPS for s in me.slopes):
+    # Скат от самой стены стыка (`inward == -n`): это карниз, а не торец — продления нет.
+    # Передний скат вальмового крыла (`inward == +n`) поднимается к стыку и не мешает ендове.
+    if any(s.inward[0] * n[0] + s.inward[1] * n[1] < -EPS for s in me.slopes):
         return None
     return _up_to_ridge(other, seg, n)
 
@@ -812,13 +814,14 @@ def _surface(line: Roofline, zone: shapely.Geometry) -> list[tuple[shapely.Geome
             for s, face in faces(line, zone)]
 
 
-def _higher(pieces: list[tuple[shapely.Geometry, Plane]], plane: Plane) -> shapely.Geometry:
-    """Где кровля из кусков pieces не ниже плоскости plane."""
+def _higher(pieces: list[tuple[shapely.Geometry, Plane]], plane: Plane,
+            strict: bool = False) -> shapely.Geometry:
+    """Где кровля из кусков pieces выше (strict) или не ниже плоскости plane."""
     out = []
     for shape, q in pieces:
         n, c = (q.a - plane.a, q.b - plane.b), plane.c - q.c  # plane ≤ q ⇔ −n·p ≤ −c
         if math.hypot(*n) <= EPS:
-            if q.c >= plane.c - EPS:
+            if (q.c > plane.c + EPS) if strict else (q.c >= plane.c - EPS):
                 out.append(shape)
             continue
         out.append(shape.intersection(halfplane((-n[0], -n[1]), -c)))
@@ -827,18 +830,21 @@ def _higher(pieces: list[tuple[shapely.Geometry, Plane]], plane: Plane) -> shape
 
 def _part_faces(house: HouseRoof, k: int) -> list[tuple[Slope, list[Point3]]]:
     """Скаты части k на её площади; где кровля продолжена над соседом (или сосед — над ней),
-    остаётся только та из двух, что выше: так получаются ендовы поперечного щипца."""
+    остаётся только та из двух, что выше: так получаются ендовы поперечного щипца. При совпадении
+    плоскостей (единый скат вальмы) грань оставляет принимающая часть `e.into` — без дыры и
+    двойного наложения."""
     line = house.parts[k]
     found = faces(line, _area(house, k))
-    rivals = [(e.zone, house.parts[e.into if e.part == k else e.part])
+    rivals = [(e.zone, house.parts[e.into if e.part == k else e.part], k == e.into)
               for e in house.extensions if k in (e.part, e.into)]
     if not rivals:
         return found
     out = []
     for s, face in found:
         plane, shape = _plane(line, s), shapely.Polygon([(x, y) for x, y, _ in face])
-        for zone, rival in rivals:
-            shape = shape.difference(_higher(_surface(rival, zone), plane).intersection(zone))
+        for zone, rival, strict in rivals:
+            shape = shape.difference(
+                _higher(_surface(rival, zone), plane, strict).intersection(zone))
         for piece in getattr(shape, "geoms", [shape]):
             if isinstance(piece, shapely.Polygon) and piece.area > EPS:
                 out.append((s, [(x, y, plane.a * x + plane.b * y + plane.c)

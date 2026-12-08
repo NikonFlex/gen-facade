@@ -19,7 +19,7 @@ overhang_m = 0.8
 overhang_by = "drawing"
 gutters = true  # водосточные трубы и воронки нарисованы у углов
 porch_roofs = [
-  { side = 0, x = [679.3, 965.9], y = [388.8, 471.2], kind = "hip", posts = 2, depth_m = 1.5 },
+  { side = 0, x = [679.3, 965.9], y = [424.0, 495.5], kind = "hip", posts = 2, depth_m = 1.5 },
 ]
 trim = { casing = "flat" }
 unit = "m"
