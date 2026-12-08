@@ -33,7 +33,7 @@ features = [
 # opening_share, house_doors, edge_m, symmetry, frieze_m, height_share, front_rich, floor_lines,
 # end_windows, trim_mixed; не различают (1 у всех домов данных) — front_door.
 size_tol_m = 0.05     # окна ближе по ширине и высоте — один типоразмер (sizes_floor, sizes_house)
-axis_tol_m = 0.1      # центры ближе — одна ось (axis_share), зеркальный двойник (symmetry)
+axis_tol_m = 0.05     # процентиль 81 по 150 домам (P81 = 0,036 м, центр оси, округление до шага 0,05 м; P82 = 0,216 м, gf#403)
 zone_step_m = 0.25    # шаг по высоте, с которым сравнивается отделка у угла (corner_mismatch)
 
 [realtest]            # genfacade realtest: сводная таблица summary.md — все строки, оба режима

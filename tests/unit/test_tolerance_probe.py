@@ -60,3 +60,34 @@ def test_probe_catches_broken_row_grouping(house, monkeypatch):
     assert probe.measure([wall(house, *ws)]).values["top_range"] == []
     monkeypatch.setattr(probe, "rows", lambda f: [sorted(probe._windows(f), key=lambda w: w.x_m)])
     assert probe.measure([wall(house, *ws)]).values["top_range"] == pytest.approx([3.0])
+
+
+def test_pairwise_sensor_and_pixel_scale(house, cfg):
+    """gf#403: попарный датчик считает пары в ряду (метры и пиксели растра) и пары на оси
+    с явным числителем и знаменателем."""
+    ws = [window("a", 1.0, 0.8, 1), window("b", 3.0, 0.83, 1), window("c", 5.0, 1.1, 1),
+          window("d", 1.04, 3.8, 2)]
+    got = probe.pairwise_sensor([wall(house, *ws)], cfg)
+    # 3 пары в ряду: |0.03|<=0.05 (1), |0.30|>0.05, |0.27|>0.05 -> 1/3
+    assert got["row_m"][:2] == (1, 3)
+    # 1 пара на оси (a, d): |0.04|<=0.05 -> 1/1
+    assert got["axis_m"][:2] == (1, 1)
+    assert got["row_px"][1] == 3
+
+
+def test_calibrated_tolerances_have_percentile_sources():
+    """gf#403: все 5 калиброванных допусков выравнивания и шага имеют источник
+    формата «процентиль N по M домам» в конфигах."""
+    import re
+    cfg_dir = Path(__file__).resolve().parents[2] / "genfacade" / "config"
+    pattern = re.compile(r"процентиль \d+ по \d+ домам")
+    targets = [
+        ("checks.toml", ("align_m", "snap_m", "window_jump_m")),
+        ("metrics.toml", ("axis_tol_m",)),
+        ("baselines.toml", ("align_px",)),
+    ]
+    for filename, keys in targets:
+        lines = (cfg_dir / filename).read_text().splitlines()
+        for key in keys:
+            matched = [ln for ln in lines if ln.lstrip().startswith(f"{key} =")]
+            assert matched and pattern.search(matched[0]), f"{filename}:{key} без источника"
