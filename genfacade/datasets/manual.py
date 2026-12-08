@@ -80,6 +80,7 @@ from genfacade.schema import (
     Sample,
     Source,
     Split,
+    StairsSide,
     Trim,
     VariantKind,
     WallGable,
@@ -250,6 +251,10 @@ class PorchRoofMark(Model):
     kind: PorchKind
     posts: int = Field(ge=0)
     depth_m: float = Field(gt=0)
+    stairs: StairsSide = StairsSide.AUTO
+    open_gable: bool = False
+    wing_walls: bool = False
+    railing: bool = False
 
 
 def _checked(kind: RoofKind, pitch: float, down: int | None) -> None:
@@ -270,6 +275,7 @@ class Markup(Model):
     # Номер стороны, к которой спускается скат крыши дома (`facade: Направление ската`, gf#431);
     # пусто — правило вида: двускатная — карнизы на длинных стенах, односкатная — низ у входа.
     roof_down: int | None = Field(default=None, ge=0)
+    roof_unified: bool = False  # единая крыша по внешнему габариту (над нишами/вырезами)
     part_roofs: list[PartRoofMark] = []  # свои крыши частей; у остальных — крыша дома
     chimneys: list[ChimneyMark] = []  # дымовые трубы на чертеже (gf#454, gf#470); нет — труб нет
     gutters: bool = False  # водосток на чертеже (gf#454)
@@ -526,7 +532,9 @@ def _porch_roof(m: Markup, mark: PorchRoofMark, sheet: FacadeSheet, cfg: Manual)
     return PorchRoof(side=mark.side, x_m=(x0, x1), depth_m=mark.depth_m, bottom_m=bottom,
                      top_m=top, kind=mark.kind, posts=mark.posts,
                      post_x_m=[c for c, _ in _pillars(m, e, (x0, x1, mark.posts),
-                                                      (sheet.spec, cfg.pillar_slack_m))])
+                                                      (sheet.spec, cfg.pillar_slack_m))],
+                     stairs=mark.stairs, open_gable=mark.open_gable,
+                     wing_walls=mark.wing_walls, railing=mark.railing)
 
 
 def _pillars(m: Markup, e: Elevation, span: tuple[float, float, int],
@@ -857,7 +865,8 @@ def _spec(m: Markup) -> HouseSpec:
                      floor_heights_m=heights, plinth_m=plinth, eaves_m=plinth + sum(heights),
                      roof=Roof(kind=m.roof_kind, pitch_deg=m.pitch_deg, overhang_m=m.overhang_m,
                                gable_overhang_m=m.gable_overhang_m,
-                               material=PaletteRole.ROOF if m.roof_material else None),
+                               material=PaletteRole.ROOF if m.roof_material else None,
+                               unified=m.roof_unified),
                      materials=_palette(m))
 
 

@@ -506,10 +506,16 @@ def _parts_roof(sheet: FacadeSheet) -> HouseRoof | None:
 def _wing_house(sheet: FacadeSheet) -> HouseRoof | None:
     """Скаты Г-, Т-, П-дома одной высоты: у каждого крыла своя крыша (`part_roof`) с карнизом дома,
     участки сторон — по геометрии крыльев, участков листа у такого дома нет (модель видит стены
-    целиком). Стыки — поперечный щипец и примыкания, как у частей разной высоты."""
+    целиком). При `roof.unified` строится единая крыша по внешнему габариту плана (над нишами и
+    вырезами крыльца)."""
     if not builds(sheet):
         return None
     corners = plan_corners([f.side for f in sheet.facades])
+    if sheet.spec.roof.unified and not sheet.roofs:
+        xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+        bbox = Rect(x0_m=min(xs), y0_m=min(ys), x1_m=max(xs), y1_m=max(ys))
+        spans = [[Span(0.0, f.side.length_m, 0)] for f in sheet.facades]
+        return HouseRoof(corners, _lines(sheet, [bbox], [sheet.spec.eaves_m], spans), spans)
     rects = _wing_rects(sheet)
     spans = [side_spans(k, f.side.length_m, corners[k], corners[(k + 1) % len(corners)], rects)
              for k, f in enumerate(sheet.facades)]
@@ -950,7 +956,7 @@ def house_view(house: HouseRoof, k: int, thickness: float) -> list[Polygon]:
     """Кровля на виде стены k: частей, что стоят на ней, и более высоких частей за примыканиями,
     видимыми с неё. Часть, которую заслоняет стена более близкой части, не видна ниже её карниза;
     видна кровля лишь в пределах стены и свеса (за ним лист не рисуется)."""
-    if len(house.parts) == 1:
+    if len(house.parts) == 1 and len(house.corners) == RECT_SIDES:
         return roof_view(house.parts[0], k, thickness)
     left, u, length = axis(house.corners, k)
     toward = (u[1], -u[0])

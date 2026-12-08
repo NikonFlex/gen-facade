@@ -1,282 +1,282 @@
 {
   "houses": {
     "st-100804": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794911275.8817596,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795368017.9447887,
+      "decided_at": "2026-11-22T15:37:39+00:00",
+      "seconds": 11.1
     },
     "st-102359": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794911019.0399637,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795367606.7022085,
+      "decided_at": "2026-11-22T17:18:46+00:00",
+      "seconds": 319.9
     },
     "st-102480": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667371.4934607,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795367927.1773546,
+      "decided_at": "2026-11-22T17:20:09+00:00",
+      "seconds": 82.3
     },
     "st-102483": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667374.7966235,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795368110.2013853,
+      "decided_at": "2026-11-22T17:22:11+00:00",
+      "seconds": 20.9
     },
     "st-104890": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667381.832228,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795368131.5531628,
+      "decided_at": "2026-11-22T17:29:11+00:00",
+      "seconds": 419.5
     },
     "st-105217": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794667387.590475,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795368551.6314187,
+      "decided_at": "2026-11-22T17:32:55+00:00",
+      "seconds": 223.6
     },
     "st-105823": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667392.5628536,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795368932.6594992,
+      "decided_at": "2026-11-22T17:36:27+00:00",
+      "seconds": 55.1
     },
     "st-105878": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794667397.2603698,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795370661.9562118,
+      "decided_at": "2026-11-22T18:02:55+00:00",
+      "seconds": 490.4
     },
     "st-106763": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794667403.200756,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795370692.4965155,
+      "decided_at": "2026-11-22T18:08:17+00:00",
+      "seconds": 205.1
     },
     "st-108060": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667433.6291418,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795370898.0949132,
+      "decided_at": "2026-11-22T18:08:56+00:00",
+      "seconds": 38.2
     },
     "st-108242": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794667464.147247,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795370936.6301723,
+      "decided_at": "2026-11-22T18:20:21+00:00",
+      "seconds": 684.8
     },
     "st-110098": {
-      "state": "unchecked",
-      "reason": null,
+      "state": "rejected",
+      "reason": "complex",
       "note": "",
-      "opened_at": 1794667497.2435415,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795371900.7648711,
+      "decided_at": "2026-11-22T18:28:54+00:00",
+      "seconds": 234.2
     },
     "st-111464": {
-      "state": "unchecked",
-      "reason": null,
+      "state": "rejected",
+      "reason": "complex",
       "note": "",
-      "opened_at": 1794671874.5230849,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795372225.7003486,
+      "decided_at": "2026-11-22T18:37:41+00:00",
+      "seconds": 435.7
     },
     "st-114384": {
-      "state": "unchecked",
-      "reason": null,
-      "note": "",
-      "opened_at": 1794667508.0795012,
-      "decided_at": null,
-      "seconds": null
+      "state": "rejected",
+      "reason": "other",
+      "note": "уровни пола в гараже и в доме разные, из-за этого двери и фундамент поплыли, крыши прыгают",
+      "opened_at": 1795372725.4016144,
+      "decided_at": "2026-11-22T18:45:25+00:00",
+      "seconds": 400.1
     },
     "st-114599": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667516.1971865,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795373126.309256,
+      "decided_at": "2026-11-22T18:50:35+00:00",
+      "seconds": 308.8
     },
     "st-115249": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667525.9055026,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795373560.6281319,
+      "decided_at": "2026-11-22T18:54:07+00:00",
+      "seconds": 87.1
     },
     "st-115275": {
-      "state": "unchecked",
-      "reason": null,
-      "note": "",
-      "opened_at": 1794669824.2000215,
-      "decided_at": null,
-      "seconds": null
+      "state": "rejected",
+      "reason": "other",
+      "note": "крышу дома развернуть надо",
+      "opened_at": 1795373787.0394864,
+      "decided_at": "2026-11-22T18:56:42+00:00",
+      "seconds": 15.9
     },
     "st-115667": {
-      "state": "unchecked",
-      "reason": null,
-      "note": "",
-      "opened_at": 1794667566.1843672,
-      "decided_at": null,
-      "seconds": null
+      "state": "rejected",
+      "reason": "other",
+      "note": "крыша повернута, продолжение крыши с другой стороны",
+      "opened_at": 1795374015.5433087,
+      "decided_at": "2026-11-22T19:00:13+00:00",
+      "seconds": 19.5
     },
     "st-12769": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794667592.6963646,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795374113.5748675,
+      "decided_at": "2026-11-22T19:07:04+00:00",
+      "seconds": 311.4
     },
     "st-17543": {
-      "state": "unchecked",
-      "reason": null,
-      "note": "",
-      "opened_at": 1794667607.7205815,
-      "decided_at": null,
-      "seconds": null
+      "state": "rejected",
+      "reason": "other",
+      "note": "должно быть всего 2 крыльца, одно угловое по форме дома, второе обычное, вальмовое вроде",
+      "opened_at": 1795374427.3212395,
+      "decided_at": "2026-11-22T19:12:04+00:00",
+      "seconds": 297.6
     },
     "st-18457": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794667615.702105,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795374725.379196,
+      "decided_at": "2026-11-22T19:18:22+00:00",
+      "seconds": 377.1
     },
     "st-21969": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794898642.887541,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795375182.4972937,
+      "decided_at": "2026-11-22T19:24:20+00:00",
+      "seconds": 278.3
     },
     "st-22175": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794898767.7623734,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795375461.1996155,
+      "decided_at": "2026-11-22T19:33:01+00:00",
+      "seconds": 520.3
     },
     "st-22269": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794898815.8418484,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795375982.0374823,
+      "decided_at": "2026-11-22T19:38:50+00:00",
+      "seconds": 349.0
     },
     "st-23582": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794898871.1983304,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795376331.2562,
+      "decided_at": "2026-11-22T19:41:25+00:00",
+      "seconds": 154.5
     },
     "st-24648": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794898901.761544,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795376532.2308154,
+      "decided_at": "2026-11-22T19:43:27+00:00",
+      "seconds": 75.5
     },
     "st-25739": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794898920.127821,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795376608.1933615,
+      "decided_at": "2026-11-22T19:47:37+00:00",
+      "seconds": 249.6
     },
     "st-30004": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794899309.0137823,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795376858.1697454,
+      "decided_at": "2026-11-22T19:59:22+00:00",
+      "seconds": 703.8
     },
     "st-30198": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": null,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795377562.461514,
+      "decided_at": "2026-11-22T20:01:18+00:00",
+      "seconds": 115.9
     },
     "st-30944": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": null,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795377678.6241815,
+      "decided_at": "2026-11-22T20:02:39+00:00",
+      "seconds": 80.9
     },
     "st-31324": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": null,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795377864.6692076,
+      "decided_at": "2026-11-22T20:05:03+00:00",
+      "seconds": 38.9
     },
     "st-34082": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": null,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795377904.3068347,
+      "decided_at": "2026-11-22T20:07:51+00:00",
+      "seconds": 166.7
     },
     "st-34833": {
-      "state": "unchecked",
+      "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": null,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1795378071.4673147,
+      "decided_at": "2026-11-22T20:19:40+00:00",
+      "seconds": 709.2
     },
     "st-34984": {
-      "state": "unchecked",
-      "reason": null,
-      "note": "",
-      "opened_at": null,
-      "decided_at": null,
-      "seconds": null
+      "state": "rejected",
+      "reason": "complex",
+      "note": "не хватает углубления под дверь, вид фасада, форма дома не та",
+      "opened_at": 1795378781.0186617,
+      "decided_at": "2026-11-22T20:20:37+00:00",
+      "seconds": 56.1
     },
     "st-34988": {
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728493.4137993,
       "decided_at": null,
       "seconds": null
     },
@@ -284,7 +284,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728520.5721662,
       "decided_at": null,
       "seconds": null
     },
@@ -292,23 +292,23 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728530.012301,
       "decided_at": null,
       "seconds": null
     },
     "st-37609": {
-      "state": "unchecked",
-      "reason": null,
-      "note": "",
-      "opened_at": 1794646083.4304636,
-      "decided_at": null,
-      "seconds": null
+      "state": "rejected",
+      "reason": "other",
+      "note": "с козырьком беда он в 2 раза больше чем надо",
+      "opened_at": 1796728558.2885149,
+      "decided_at": "2026-12-08T11:17:22+00:00",
+      "seconds": 83.9
     },
     "st-38396": {
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728643.0368173,
       "decided_at": null,
       "seconds": null
     },
@@ -316,7 +316,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728652.366669,
       "decided_at": null,
       "seconds": null
     },
@@ -324,23 +324,23 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728658.1943338,
       "decided_at": null,
       "seconds": null
     },
     "st-39988": {
-      "state": "unchecked",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": null,
-      "decided_at": null,
-      "seconds": null
+      "opened_at": 1796728664.5648968,
+      "decided_at": "2026-12-08T11:17:52+00:00",
+      "seconds": 8.4
     },
     "st-40496": {
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728673.4724302,
       "decided_at": null,
       "seconds": null
     },
@@ -348,7 +348,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728702.2513967,
       "decided_at": null,
       "seconds": null
     },
@@ -356,7 +356,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728710.9947364,
       "decided_at": null,
       "seconds": null
     },
@@ -364,7 +364,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": 1794671901.0525677,
+      "opened_at": 1796728719.4796586,
       "decided_at": null,
       "seconds": null
     },
@@ -372,7 +372,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728726.4395778,
       "decided_at": null,
       "seconds": null
     },
@@ -380,7 +380,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728765.9494803,
       "decided_at": null,
       "seconds": null
     },
@@ -388,7 +388,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728769.6702504,
       "decided_at": null,
       "seconds": null
     },
@@ -396,7 +396,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728836.7878666,
       "decided_at": null,
       "seconds": null
     },
@@ -404,7 +404,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728843.1449065,
       "decided_at": null,
       "seconds": null
     },
@@ -412,7 +412,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728846.260963,
       "decided_at": null,
       "seconds": null
     },
@@ -420,7 +420,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728853.4239225,
       "decided_at": null,
       "seconds": null
     },
@@ -428,7 +428,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728859.9196856,
       "decided_at": null,
       "seconds": null
     },
@@ -436,7 +436,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728866.0495887,
       "decided_at": null,
       "seconds": null
     },
@@ -444,7 +444,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": 1794671895.697344,
+      "opened_at": 1796728874.4901414,
       "decided_at": null,
       "seconds": null
     },
@@ -452,7 +452,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728881.9630544,
       "decided_at": null,
       "seconds": null
     },
@@ -460,7 +460,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728885.1293564,
       "decided_at": null,
       "seconds": null
     },
@@ -468,7 +468,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728952.7567618,
       "decided_at": null,
       "seconds": null
     },
@@ -476,7 +476,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728957.369924,
       "decided_at": null,
       "seconds": null
     },
@@ -484,7 +484,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728963.0190525,
       "decided_at": null,
       "seconds": null
     },
@@ -492,7 +492,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728966.0495713,
       "decided_at": null,
       "seconds": null
     },
@@ -500,7 +500,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728969.7792323,
       "decided_at": null,
       "seconds": null
     },
@@ -508,7 +508,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796728975.2591887,
       "decided_at": null,
       "seconds": null
     },
@@ -516,7 +516,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796729024.6262643,
       "decided_at": null,
       "seconds": null
     },
@@ -524,7 +524,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796729027.6254265,
       "decided_at": null,
       "seconds": null
     },
@@ -532,7 +532,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796729063.2225416,
       "decided_at": null,
       "seconds": null
     },
@@ -540,7 +540,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": 1794650274.2588415,
+      "opened_at": 1796729072.238798,
       "decided_at": null,
       "seconds": null
     },
@@ -548,7 +548,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796729073.9948723,
       "decided_at": null,
       "seconds": null
     },
@@ -556,7 +556,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796729081.2202854,
       "decided_at": null,
       "seconds": null
     },
@@ -564,7 +564,7 @@
       "state": "unchecked",
       "reason": null,
       "note": "",
-      "opened_at": null,
+      "opened_at": 1796729097.7259297,
       "decided_at": null,
       "seconds": null
     },

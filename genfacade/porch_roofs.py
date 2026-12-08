@@ -32,6 +32,8 @@ from genfacade.schema import (
     PorchKind,
     PorchRoof,
     RoofKind,
+    StairsSide,
+    VariantKind,
 )
 from genfacade.unfold import plan_corners
 
@@ -85,8 +87,12 @@ class Awning:
     outward: bool = False
     reach: float = 0.0
     slab: bool = True
+    closed_gable: bool = False
+    faces: list[list[roof.Point3]] = field(default_factory=list)
     decks: list[Deck] = field(default_factory=list)
     stairs: list[Deck] = field(default_factory=list)
+    wing_walls: list[Deck] = field(default_factory=list)
+    railings: list[Deck] = field(default_factory=list)
 
     @property
     def footprint(self) -> list[Point]:
@@ -124,6 +130,8 @@ class Awning:
     def planes(self) -> list[list[roof.Point3]]:
         """Низ плиты плоскими гранями (x, y плана, высота) — как скаты кровли дома: так 3D кладёт
         на них тот же рисунок кровли, и навес продолжает скат без шва. Не плита — пусто."""
+        if self.faces:
+            return list(self.faces)
         if not (self.slab and self.profile):
             return []
         bottom = self.profile[:len(self.profile) // 2]
@@ -134,8 +142,8 @@ class Awning:
     def gable(self) -> list[roof.Point3]:
         """Фронтон двускатного навеса — заполненный треугольник под скатами на наружном торце
         (x, y плана, высота): без него торец плиты открыт и сквозь него видно кровлю дома. Не
-        фронтоном наружу или не плита — пусто."""
-        if not (self.slab and self.outward and self.profile):
+        фронтоном наружу, открытый фронтон, вальма, продолжение или не плита — пусто."""
+        if not (self.slab and self.outward and self.profile and self.closed_gable):
             return []
         return [self._at(s, z, 1) for s, z in self.profile[:len(self.profile) // 2]]
 
@@ -161,18 +169,44 @@ def find(sheet: FacadeSheet, cfg: Config) -> list[Awning]:
     return [_awning(sheet, house, p, cfg) for p in sheet.spec.porch_roofs]
 
 
+def corner_posts(sheet: FacadeSheet, cfg: Config) -> list[Post]:
+    """Свободно стоящие угловые колонны в открытых углах выреза под единой крышей
+    (`roof.unified`): угол внешнего габарита, не занятый стенами дома, получает колонну до
+    карниза."""
+    if not sheet.spec.roof.unified or len(sheet.facades) <= roof.RECT_SIDES:
+        return []
+    corners = plan_corners([f.side for f in sheet.facades])
+    body = shapely.Polygon(corners)
+    xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    half = cfg.sheet.porch_roof.wing_wall_m / 2
+    out = []
+    for cx, cy in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+        if body.distance(shapely.Point(cx, cy)) <= cfg.sheet.porch_roof.wing_wall_m:
+            continue
+        px = cx + half if abs(cx - x0) <= EPS else cx - half
+        py = cy + half if abs(cy - y0) <= EPS else cy - half
+        out.append(Post((px, py), sheet.spec.eaves_m))
+    return out
+
+
 def _awning(sheet: FacadeSheet, house: roof.HouseRoof | None, p: PorchRoof,
             cfg: Config) -> Awning:
     wall, u, length = roof.axis(plan_corners([f.side for f in sheet.facades]), p.side)
     n = (u[1], -u[0])
     frame = Frame((wall[0] + u[0] * p.x_m[0], wall[1] + u[1] * p.x_m[0]), u, n)
-    flush = (p.x_m[0] <= EPS, p.x_m[1] >= length - EPS)  # отрезок доходит до края стены
-    cover = _cover(sheet, _line(sheet, house, p), frame, flush)
+    cover = _cover(sheet, _line(sheet, house, p), frame, (p.x_m[0], p.x_m[1], length))
     if house is not None:
         cover = cover._replace(surface=roof.surface(house))
     made = _continued if p.kind is PorchKind.MAIN else _own
     found = made(frame, p, cover, cfg.sheet)
-    return replace(found, decks=_decks(sheet, p, frame, cfg), stairs=_stairs(sheet, p, frame, cfg))
+    decks = _decks(sheet, p, frame, cfg)
+    stairs = _stairs(sheet, p, frame, cfg)
+    walls = _wing_walls(sheet, p, frame, (cfg, cover)) if p.wing_walls else []
+    rails = _railings(sheet, p, frame, (cfg, found.posts, stairs)) if p.railing else []
+    posts = [] if p.wing_walls else found.posts
+    return replace(found, posts=posts, decks=decks, stairs=stairs, wing_walls=walls,
+                   railings=rails)
 
 
 def _overlaps(e: Element, x0: float, x1: float) -> bool:
@@ -181,46 +215,105 @@ def _overlaps(e: Element, x0: float, x1: float) -> bool:
 
 
 def _deck_doors(sheet: FacadeSheet, p: PorchRoof, cfg: Config) -> list[Element]:
-    """Двери отрезка стены под навесом, у которых есть настил: пол выше земли больше
-    `checks.porch_min_m` — тот же допуск, что у крыльца двери;
-    у отрезка без двери (карпорт на земле) настила нет."""
+    """Двери отрезка стены под навесом при поднятом поле (`checks.porch_min_m`)."""
     if sheet.spec.plinth_m <= cfg.checks.porch_min_m:
         return []
     return [e for e in sheet.facades[p.side].elements if e.cls is ElementClass.DOOR
             and _overlaps(e, p.x_m[0], p.x_m[1])]
 
 
+def _porch_marks(sheet: FacadeSheet, p: PorchRoof) -> list[Element]:
+    """Размеченные крыльца (`porch`) отрезка стены под навесом."""
+    return [e for e in sheet.facades[p.side].elements if e.cls is ElementClass.PORCH
+            and _overlaps(e, p.x_m[0], p.x_m[1])]
+
+
+def _has_deck(sheet: FacadeSheet, p: PorchRoof, cfg: Config) -> bool:
+    """Нужен ли настил под навесом: пол выше допуска и есть дверь, панорамный выход или
+    размеченный `porch`."""
+    if sheet.spec.plinth_m <= cfg.checks.porch_min_m:
+        return False
+    panoramic = any(e.cls is ElementClass.WINDOW and e.variant is not None
+                    and e.variant.kind is VariantKind.PANORAMIC
+                    and _overlaps(e, p.x_m[0], p.x_m[1])
+                    for e in sheet.facades[p.side].elements)
+    return bool(_deck_doors(sheet, p, cfg) or _porch_marks(sheet, p) or panoramic)
+
+
+def _deck_span(sheet: FacadeSheet, p: PorchRoof, cfg: Config) -> tuple[float, float]:
+    """Края настила вдоль стены (метры от левого края стены): по размеченным столбам (внешние
+    грани), иначе по отрезку навеса — с обрезкой свесов кровли, выходящих за стену."""
+    if len(p.post_x_m) >= 2:
+        half = cfg.sheet.porch_roof.post_m / 2
+        return min(p.post_x_m) - half, max(p.post_x_m) + half
+    length = sheet.facades[p.side].side.length_m
+    if p.x_m[0] < length - EPS and p.x_m[1] > EPS and (
+            p.x_m[0] < -EPS or p.x_m[1] > length + EPS):
+        return max(p.x_m[0], 0.0), min(p.x_m[1], length)
+    return p.x_m
+
+
 def _decks(sheet: FacadeSheet, p: PorchRoof, frame: Frame, cfg: Config) -> list[Deck]:
     """Настил террасы под навесом (`Настил под навесом`): площадка от стены до наружного края
-    навеса между краями отрезка, от земли до чистого пола (основание, как у крыльца). Крыльцо
-    двери (`porch`) настил поглощает целиком (`settled`): площадка у двери — это он."""
-    if not _deck_doors(sheet, p, cfg):
+    навеса по ширине крыльца/столбов, от земли до чистого пола."""
+    if not _has_deck(sheet, p, cfg):
         return []
-    b = p.x_m[1] - p.x_m[0]
-    ring = [frame.at(0.0, 0.0), frame.at(b, 0.0), frame.at(b, p.depth_m), frame.at(0.0, p.depth_m)]
+    dx0, dx1 = _deck_span(sheet, p, cfg)
+    a, b = dx0 - p.x_m[0], dx1 - p.x_m[0]
+    ring = [frame.at(a, 0.0), frame.at(b, 0.0), frame.at(b, p.depth_m), frame.at(a, p.depth_m)]
     return [Deck(ring, 0.0, sheet.spec.plinth_m)]
 
 
-def _stairs(sheet: FacadeSheet, p: PorchRoof, frame: Frame, cfg: Config) -> list[Deck]:
-    """Ступени настила (`Настил под навесом`): у наружного края напротив каждой двери шириной
-    с дверь и запасом `checks.porch_pad_m` с каждой стороны (в пределах отрезка), вниз до земли.
-    Подступёнков ceil(пол / `viewer.house3d.riser_m`) — верхняя ступень это сам настил, наружу
-    идут остальные, глубиной `tread_m` — числа крыльца двери; каждая — блок от земли, ближняя к
-    земле самая длинная и низкая. Двери рядом, чьи ступени сошлись, — одна лестница."""
-    look, pad, top = cfg.viewer.house3d, cfg.checks.porch_pad_m, sheet.spec.plinth_m
-    risers = max(1, math.ceil(top / look.riser_m - EPS))
+def _merged_spans(raw: list[tuple[float, float]]) -> list[list[float]]:
+    """Объединяет перекрывающиеся отрезки (a, b), отбрасывая пустые."""
     spans: list[list[float]] = []
-    for d in sorted(_deck_doors(sheet, p, cfg), key=lambda e: e.x_m):
-        a = max(d.x_m - pad, p.x_m[0])
-        b = min(d.x_m + d.w_m + pad, p.x_m[1])
+    for a, b in sorted(raw):
+        if b - a <= EPS:
+            continue
         if spans and a - spans[-1][1] <= EPS:
             spans[-1][1] = max(spans[-1][1], b)
         else:
             spans.append([a, b])
+    return spans
+
+
+def _side_stairs(p: PorchRoof, frame: Frame, span: tuple[float, float],
+                 step_cfg: tuple[float, object]) -> list[Deck]:
+    """Ступени сбоку от настила (слева `LEFT` или справа `RIGHT`): идут от бокового края настила
+    вдоль стены наружу на ширину глубины настила."""
+    top, look = step_cfg
+    risers = max(1, math.ceil(top / look.riser_m - EPS))
+    edge = (span[0] if p.stairs is StairsSide.LEFT else span[1]) - p.x_m[0]
+    sign = -1.0 if p.stairs is StairsSide.LEFT else 1.0
     out = []
-    for a, b in spans:
+    for i in range(risers - 1, 0, -1):
+        far = edge + sign * (risers - i) * look.tread_m
+        x0, x1 = sorted((edge, far))
+        ring = [frame.at(x0, 0.0), frame.at(x1, 0.0), frame.at(x1, p.depth_m),
+                frame.at(x0, p.depth_m)]
+        out.append(Deck(ring, 0.0, i * top / risers))
+    return out
+
+
+def _stairs(sheet: FacadeSheet, p: PorchRoof, frame: Frame, cfg: Config) -> list[Deck]:
+    """Ступени настила (`Настил под навесом`): при `NONE` их нет; при `LEFT`/`RIGHT` — сбоку;
+    иначе — по размеченным `porch` отрезка (если есть), а без них — напротив дверей с запасом
+    `checks.porch_pad_m`."""
+    if p.stairs is StairsSide.NONE or not _has_deck(sheet, p, cfg):
+        return []
+    look, pad, top = cfg.viewer.house3d, cfg.checks.porch_pad_m, sheet.spec.plinth_m
+    dx0, dx1 = _deck_span(sheet, p, cfg)
+    if p.stairs in (StairsSide.LEFT, StairsSide.RIGHT):
+        return _side_stairs(p, frame, (dx0, dx1), (top, look))
+    marks = _porch_marks(sheet, p)
+    raw = ([(max(e.x_m, dx0), min(e.x_m + e.w_m, dx1)) for e in marks] if marks else
+           [(max(d.x_m - pad, dx0), min(d.x_m + d.w_m + pad, dx1))
+            for d in _deck_doors(sheet, p, cfg)])
+    risers = max(1, math.ceil(top / look.riser_m - EPS))
+    out = []
+    for a, b in _merged_spans(raw):
         a, b = a - p.x_m[0], b - p.x_m[0]
-        for i in range(risers - 1, 0, -1):  # i-я ступень от земли: высота i · подступёнок
+        for i in range(risers - 1, 0, -1):
             far = p.depth_m + (risers - i) * look.tread_m
             ring = [frame.at(a, p.depth_m), frame.at(b, p.depth_m), frame.at(b, far),
                     frame.at(a, far)]
@@ -228,15 +321,59 @@ def _stairs(sheet: FacadeSheet, p: PorchRoof, frame: Frame, cfg: Config) -> list
     return out
 
 
+def _box_ring(frame: Frame, xs: tuple[float, float], ds: tuple[float, float]) -> list[Point]:
+    """Прямоугольник в плане в координатах отрезка навеса: x вдоль стены, d от стены."""
+    return [frame.at(xs[0], ds[0]), frame.at(xs[1], ds[0]),
+            frame.at(xs[1], ds[1]), frame.at(xs[0], ds[1])]
+
+
+def _wing_walls(sheet: FacadeSheet, p: PorchRoof, frame: Frame,
+                ctx: tuple[Config, "Cover"]) -> list[Deck]:
+    """Боковые стенки-продолжения вместо столбов (`wing_walls = true`): две вертикальные стенки
+    толщиной `wing_wall_m` по краям настила от земли до карниза/низа кровли."""
+    cfg, cover = ctx
+    dx0, dx1 = _deck_span(sheet, p, cfg)
+    t = cfg.sheet.porch_roof.wing_wall_m
+    top = cover.eaves if p.kind is PorchKind.MAIN else p.bottom_m
+    a, b = dx0 - p.x_m[0], dx1 - p.x_m[0]
+    return [Deck(_box_ring(frame, xs, (0.0, p.depth_m)), 0.0, top)
+            for xs in ((a, a + t), (b - t, b))]
+
+
+def _railings(sheet: FacadeSheet, p: PorchRoof, frame: Frame,
+              ctx: tuple[Config, list[Post], list[Deck]]) -> list[Deck]:
+    """Ограждение террасы (`railing = true`): два горизонтальных ригеля по бокам и между
+    соседними столбами спереди, пропуская пролёт, где выходит лестница."""
+    cfg, posts, stairs = ctx
+    if not _has_deck(sheet, p, cfg):
+        return []
+    look, floor = cfg.sheet.porch_roof, sheet.spec.plinth_m
+    bar, h = look.railing_bar_m, look.railing_h_m
+    dx0, dx1 = _deck_span(sheet, p, cfg)
+    a, b = dx0 - p.x_m[0], dx1 - p.x_m[0]
+    zs = [(floor + h - bar, floor + h), (floor + h / 2 - bar / 2, floor + h / 2 + bar / 2)]
+    rings = [_box_ring(frame, xs, (0.0, p.depth_m)) for xs in ((a, a + bar), (b - bar, b))]
+    xs = sorted([(q.at[0] - frame.left[0]) * frame.u[0] + (q.at[1] - frame.left[1]) * frame.u[1]
+                 for q in posts]) or [a, b]
+    stair_xs = [((pt[0] - frame.left[0]) * frame.u[0] + (pt[1] - frame.left[1]) * frame.u[1])
+                for s in stairs for pt in s.ring]
+    s_lo, s_hi = (min(stair_xs), max(stair_xs)) if stair_xs else (math.inf, -math.inf)
+    rings += [_box_ring(frame, (x0, x1), (p.depth_m - bar, p.depth_m))
+              for x0, x1 in pairwise(xs) if min(x1, s_hi) - max(x0, s_lo) <= EPS]
+    return [Deck(r, z0, z1) for r in rings for z0, z1 in zs]
+
+
 def settled(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
-    """Лист без крылец двери, что слились с настилом: у двери на настиле площадка и ступени
-    крыльца не стоят — площадка у двери это настил, а ступени идут от его наружного края."""
+    """Лист без крылец и козырьков двери, что слились с навесом: у двери или размеченного крыльца
+    на настиле площадка — сам настил, а ступени идут от его края; козырёк (`canopy`) в отрезке
+    навеса заменяется кровлей навеса."""
     gone: dict[int, set[str]] = {}
     for p in sheet.spec.porch_roofs:
-        doors = _deck_doors(sheet, p, cfg)
-        gone.setdefault(p.side, set()).update(
-            e.id for e in sheet.facades[p.side].elements if e.cls is ElementClass.PORCH
-            and any(_overlaps(e, d.x_m, d.x_m + d.w_m) for d in doors))
+        ids = gone.setdefault(p.side, set())
+        ids.update(e.id for e in sheet.facades[p.side].elements
+                   if e.cls is ElementClass.CANOPY and _overlaps(e, p.x_m[0], p.x_m[1]))
+        if _has_deck(sheet, p, cfg):
+            ids.update(e.id for e in _porch_marks(sheet, p))
     if not any(gone.values()):
         return sheet
     facades = [f.model_copy(update={"elements": [e for e in f.elements
@@ -347,18 +484,46 @@ def _bisect(gap: Callable[[float], float | None], above: float, below: float) ->
     return below
 
 
+def _hip_faces(frame: Frame, geom: tuple[float, float, float],
+               slope: tuple[float, float]) -> list[list[roof.Point3]]:
+    """Три ската вальмового навеса: передний (вальма) и два боковых. При глубине больше
+    полуширины передний скат — треугольник до конька, боковые — трапеции; при мелком выносе
+    передний — трапеция, боковые — треугольники."""
+    length, depth, reach = geom
+    lo, tilt = slope
+    half, apex = length / 2, depth - length / 2
+
+    def pt(x: float, d: float, z: float) -> roof.Point3:
+        q = frame.at(x, d)
+        return (q[0], q[1], z)
+
+    fl, fr = pt(0.0, depth, lo), pt(length, depth, lo)
+    bl, br = pt(0.0, reach, lo), pt(length, reach, lo)
+    if apex > reach + EPS:
+        rz = lo + tilt * half
+        a, b = pt(half, apex, rz), pt(half, reach, rz)
+        return [[fl, fr, a], [bl, fl, a, b], [fr, br, b, a]]
+    w = max(depth - reach, 0.0)
+    tz = lo + tilt * w
+    al, ar = pt(w, reach, tz), pt(length - w, reach, tz)
+    return [[fl, fr, ar, al], [bl, fl, al], [fr, br, ar]]
+
+
 def _own(frame: Frame, p: PorchRoof, cover: "Cover", cfg: Sheet) -> Awning:
     """Кровля своего вида: уклон — как у дома или по разметке (`_tilt`), край кровли на высоте низа
     с вида (`bottom_m`); верх у стены продлён до настоящей кровли дома (`_inward`), дыры между
     навесом и кровлей нет, а за коньком и вальмой кровля навеса не торчит над домом."""
     thick, d, length = cfg.roof.thickness_m, p.depth_m, p.x_m[1] - p.x_m[0]
     lo, probe = p.bottom_m, _probe(frame, length, cfg)
-    kind = RoofKind.GABLE if p.kind in (PorchKind.HIP, PorchKind.GABLE) else RoofKind(p.kind)
+    kind = RoofKind(p.kind)
     tilt = _tilt(p, kind, cover, cfg)
-    reach, slab = 0.0, kind is not RoofKind.FLAT
-    if kind is RoofKind.GABLE:
+    reach, slab, faces = 0.0, kind is not RoofKind.FLAT, []
+    outward = kind in (RoofKind.GABLE, RoofKind.HIP)
+    if outward:
         reach = _inward(cover, probe, lambda x, at: lo + tilt * min(x, length - x) + thick)
         profile = _slab([(0.0, lo), (length / 2, lo + tilt * length / 2), (length, lo)], thick)
+        if kind is RoofKind.HIP:
+            faces = _hip_faces(frame, (length, d, reach), (lo, tilt))
     elif kind is RoofKind.SHED:
         top = _inward(cover, probe, lambda x, at: lo + tilt * (d - at) + thick)
         profile = _slab([(top, lo + tilt * (d - top)), (d, lo)], thick)
@@ -367,11 +532,14 @@ def _own(frame: Frame, p: PorchRoof, cover: "Cover", cfg: Sheet) -> Awning:
         profile = [(top, lo), (d, lo), (d, hi), (top, hi)]
 
     def under(x: float, at: float) -> float:
+        if kind is RoofKind.HIP:
+            return lo + tilt * min(x, length - x, max(d - at, 0.0))
         return lo + tilt * (min(x, length - x) if kind is RoofKind.GABLE else
                             d - at if kind is RoofKind.SHED else 0.0)
+    closed = kind is RoofKind.GABLE and not p.open_gable
     return Awning(frame.left, frame.u, frame.n, length, d, profile,
                   _posts(frame, p, cfg, under), cfg.porch_roof.post_m, kind,
-                  kind is RoofKind.GABLE, reach, slab)
+                  outward, reach, slab, closed_gable=closed, faces=faces)
 
 
 def _posts(frame: Frame, p: PorchRoof, cfg: Sheet,
@@ -414,19 +582,27 @@ class Cover(NamedTuple):
     surface: Callable[[Point], float | None] = lambda pt: None
 
 
+def _edge_pad(x0: float, x1: float, wall_len: float, side: float) -> tuple[float, float]:
+    """Прибавка к краям отрезка [x0, x1] для продолжения крыши (`main`), чтобы на углах стены
+    край навеса совпал ровно с краем основной кровли (один свес `side`, без удвоения, если
+    разметка уже включает свес)."""
+    left = x0 + side if x0 <= EPS and x1 > EPS else 0.0
+    right = (wall_len + side) - x1 if x1 >= wall_len - EPS and x0 < wall_len - EPS else 0.0
+    return left, right
+
+
 def _cover(sheet: FacadeSheet, line: roof.Roofline | None, frame: Frame,
-           flush: tuple[bool, bool]) -> Cover:
+           span: tuple[float, float, float]) -> Cover:
     """Кровля у стены; плоской крыши нет — плита на уровне карниза со свесом из крыши дома."""
     spec = sheet.spec
     if line is None:
         over = spec.roof.overhang_m
         return Cover(None, lambda pt: spec.eaves_m, True, over, RoofKind.FLAT, spec.eaves_m, 0.0,
-                     (over if flush[0] else 0.0, over if flush[1] else 0.0))
+                     _edge_pad(*span, over))
     sloped = any(math.dist(s.inward, (-frame.n[0], -frame.n[1])) <= EPS for s in line.slopes)
     side = line.gable_overhang if sloped else line.overhang
     return Cover(line, line.height, sloped, line.overhang if sloped else line.gable_overhang,
-                 spec.roof.kind, line.eaves, line.rise,
-                 (side if flush[0] else 0.0, side if flush[1] else 0.0))
+                 spec.roof.kind, line.eaves, line.rise, _edge_pad(*span, side))
 
 
 def _continued(frame: Frame, p: PorchRoof, cover: Cover, cfg: Sheet) -> Awning:
@@ -502,7 +678,11 @@ def _front(a: Awning, at: roof.PlanToView) -> list[tuple[Part, Polygon]]:
         x0 = at(a.origin)[0]
         sign = a.x_axis[0] * a.u[0] + a.x_axis[1] * a.u[1]
         band = [(x0 + s * sign, z) for s, z in a.profile]
-        fill = band[:len(band) // 2] if a.slab else []
+        if a.kind is RoofKind.HIP:
+            top = band[len(band) // 2:]
+            tri = [(band[0][0], band[0][1]), (band[len(band) // 2 - 1][0], band[0][1]), *top]
+            return out + [(Part.ROOF, tri)]
+        fill = band[:len(band) // 2] if a.slab and a.closed_gable else []
         return out + ([(Part.GABLE, fill)] if fill else []) + [(Part.ROOF, band)]
     xs = [at(p)[0] for p in a.footprint]
     zs = [z for _, z in a.profile]

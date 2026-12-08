@@ -17,6 +17,7 @@ id = "st-110098"
 pdf = "110098/sheet.pdf"
 roof = "вальмовая, конёк +5,600 (длина ≈1,7 м), край кровли +3,200, свес ≈0,39 м со всех сторон, черепица волной"
 roof_kind = "hip"
+roof_unified = true
 # tg = (5,600 − 3,200) / (9,295/2 + 0,39) = 0,476 = 25,5°; линия ската на Ф. 1–5: (535−198)/(862−140) = 0,467 = 25,0° — сходятся
 pitch_deg = 25.4
 overhang_m = 0.39
@@ -44,16 +45,31 @@ absent = ["все стороны: нет карнизной полосы — т�
           "все стороны: нет подоконников, наличников, ставен"]
 
 [[sides]]
-view = "Фасад 1–5 (юг, вход)"
+view = "Фасад 1–5 (юг, ниша входа)"
 page = 4
-wall = [489.0, 4417.0]
+wall = [2007.8, 2846.0]
+floor = 2481.5
+pt_per_unit = 358.2
+inner_corner = true
+elements = [
+  { cls = "door", box = [2209.0, 1584.0, 2572.0, 2482.0] },
+]
+
+[[sides]]
+view = "Юг, ниша: западная стенка (ребром)"
+page = 4
+wall = [4500.0, 4929.8]
+floor = 2481.5
+pt_per_unit = 358.2
+
+[[sides]]
+view = "Фасад 1–5 (юг, левая часть)"
+page = 4
+wall = [489.0, 2007.8]
 floor = 2481.5
 pt_per_unit = 358.2
 elements = [
   { cls = "window", box = [999.0, 1584.0, 1541.0, 2482.0], variant = { kind = "panoramic", cols = 2, rows = 1 } },
-  { cls = "door", box = [2209.0, 1584.0, 2572.0, 2482.0] },
-  { cls = "window", box = [2963.0, 1584.0, 3254.0, 2171.0] },
-  { cls = "window", box = [3521.0, 1584.0, 4063.0, 2162.0], variant = { cols = 2, rows = 1 } },
 ]
 
 [[sides]]
@@ -67,26 +83,60 @@ elements = [
 ]
 
 [[sides]]
-view = "Фасад 5–1 (север, терраса)"
+view = "Фасад 5–1 (север, левая часть)"
 page = 3
-wall = [576.0, 4388.0]
+wall = [2101.1, 4388.0]
 floor = 2392.0
 pt_per_unit = 347.4
 elements = [
-  { cls = "pillar", box = [576.0, 1349.0, 713.0, 2392.0] },
-  { cls = "window", box = [868.0, 1521.0, 1480.0, 2392.0], variant = { kind = "panoramic", cols = 1, rows = 1 } },
-  { cls = "door", box = [1480.0, 1521.0, 1811.0, 2392.0], variant = { kind = "glazed" } },
   { cls = "window", box = [2497.0, 1521.0, 3023.0, 2395.0], variant = { kind = "panoramic", cols = 2, rows = 1 } },
   { cls = "window", box = [3566.0, 1521.0, 4091.0, 2395.0], variant = { kind = "panoramic", cols = 2, rows = 1 } },
 ]
 
 [[sides]]
-view = "Фасад А–В (восток, терраса справа)"
+view = "Север, терраса: западная стенка (ребром)"
+page = 3
+wall = [4450.0, 5162.2]
+floor = 2392.0
+pt_per_unit = 347.4
+inner_corner = true
+
+[[sides]]
+view = "Фасад 5–1 (север, терраса)"
+page = 3
+wall = [576.0, 2098.7]
+floor = 2392.0
+pt_per_unit = 347.4
+elements = [
+  { cls = "window", box = [868.0, 1521.0, 1480.0, 2392.0], variant = { kind = "panoramic", cols = 1, rows = 1 } },
+  { cls = "door", box = [1480.0, 1521.0, 1811.0, 2392.0], variant = { kind = "glazed" } },
+]
+
+[[sides]]
+view = "Фасад А–В (восток)"
 page = 2
-wall = [739.0, 4169.0]
+wall = [739.0, 3410.6]
 floor = 2417.5
 pt_per_unit = 369.0
 elements = [
   { cls = "window", box = [1464.0, 1492.0, 2208.0, 2104.0], variant = { cols = 2, rows = 1 } },
-  { cls = "pillar", box = [4024.0, 1310.0, 4169.0, 2417.0] },
 ]
+
+[[sides]]
+view = "Фасад 1–5 (юг, правая часть)"
+page = 4
+wall = [2846.0, 4417.0]
+floor = 2481.5
+pt_per_unit = 358.2
+elements = [
+  { cls = "window", box = [2963.0, 1584.0, 3254.0, 2171.0] },
+  { cls = "window", box = [3521.0, 1584.0, 4063.0, 2162.0], variant = { cols = 2, rows = 1 } },
+]
+
+[[sides]]
+view = "Юг, ниша: восточная стенка (ребром)"
+page = 4
+wall = [4500.0, 4929.8]
+floor = 2481.5
+pt_per_unit = 358.2
+inner_corner = true

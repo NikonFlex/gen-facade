@@ -230,6 +230,9 @@ class PorchRoofLook(Section):
     meet_max_m: float = Field(gt=0)  # предел поиска внутрь дома
     meet_samples: int = Field(ge=2)  # точек поперёк отрезка, где ищется встреча
     deck_fill: str  # цвет настила, если в палитре дома нет цоколя
+    railing_h_m: float = Field(gt=0)  # высота поручня ограждения террасы над чистым полом
+    railing_bar_m: float = Field(gt=0)  # толщина ригеля ограждения
+    wing_wall_m: float = Field(gt=0)  # толщина боковой стены-продолжения вместо столбов
 
 
 class SkylightLook(Section):

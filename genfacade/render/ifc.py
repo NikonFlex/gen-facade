@@ -700,11 +700,28 @@ class IfcHouse:
                 self._porch_gable(n, a)
 
     def _porch_roof(self, n: int, a: porch_roofs.Awning) -> None:
-        """Кровля навеса. Местные оси: x — вдоль профиля, z — против выдавливания (оно идёт
-        вдоль −z)."""
-        w, names, length = self.w, self.ifc.names, a.sweep[1]
+        """Кровля навеса. Для вальмовой (`faces`) — плиты по скатам, объединённые под `IfcRoof`;
+        иначе — выдавливание профиля `a.profile` вдоль `a.sweep`."""
+        w, names = self.w, self.ifc.names
+        if a.faces:
+            slabs = []
+            for m, face in enumerate(a.faces, 1):
+                pts = [(x, y, z + self.roof_m) for x, y, z in face]
+                normal = _up(_normal(face))
+                place, profile = self._plate(pts, normal, 0.0)
+                _, x, y, z = _frame(pts, normal)
+                down = (_dot(DOWN, x), _dot(DOWN, y), _dot(DOWN, z))
+                item = w.solid_along(profile, down, self.roof_m, self._roof_color())
+                slabs.append(w.product("IfcSlab", f"porchslab{n}/{m}",
+                                       names.roof_slab.format(n=f"{n}/{m}"), place,
+                                       w.shape([item]), None, Enum("ROOF")))
+            ref = w.product("IfcRoof", f"porchroof{n}", names.porch_roof.format(n=n),
+                            self.building_place, None, None, Enum(f"{a.kind.name}_ROOF"))
+            w.relate("IfcRelAggregates", f"porchroof{n}", ref, slabs)
+            self._seat(ref, self.awnings, a)
+            return
         place = self._profile_place(a, 0.0)
-        item = w.solid(w.polygon(a.profile), length, self._roof_color())
+        item = w.solid(w.polygon(a.profile), a.sweep[1], self._roof_color())
         ref = self._solid("IfcRoof", f"porchroof{n}", names.porch_roof.format(n=n),
                           (place, item, f"{a.kind.name}_ROOF"))
         self._seat(ref, self.awnings, a)
@@ -712,7 +729,9 @@ class IfcHouse:
     def _seat(self, ref: Ref, group: list[Ref], a: porch_roofs.Awning) -> None:
         """Изделие кровли навеса: в группу материала и на этаж, где низ его профиля."""
         group.append(ref)
-        self.contained[self._storey_at(min(z for _, z in a.profile))].append(ref)
+        low = min((z for _, z in a.profile),
+                  default=min((z for f in a.faces for *_, z in f), default=0.0))
+        self.contained[self._storey_at(low)].append(ref)
 
     def _solid(self, kind: str, key: str, name: str, body: tuple[Ref, Ref, str]) -> Ref:
         """Изделие навеса из одного выдавленного тела: `body` — место, тело и вид (Predefined)."""

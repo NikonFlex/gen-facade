@@ -266,9 +266,20 @@ class PorchKind(StrEnum):
 
     FLAT = "flat"
     GABLE = "gable"  # фронтон наружу: конёк поперёк стены, скаты влево и вправо
-    HIP = "hip"      # строится как двускатная
+    HIP = "hip"      # трёхскатная вальма: два боковых ската и передний вальмовый
     SHED = "shed"
     MAIN = "main"    # кровля части дома у этой стены, продолженная за стену
+
+
+class StairsSide(StrEnum):
+    """Сторона спуска ступеней с настила навеса (gf#472): `auto` — по разметке `porch` или двери
+    спереди; `none` — без ступеней; `front`/`left`/`right` — спереди, слева или справа."""
+
+    AUTO = "auto"
+    NONE = "none"
+    FRONT = "front"
+    LEFT = "left"
+    RIGHT = "right"
 
 
 class Facing(StrEnum):
@@ -585,6 +596,8 @@ class Roof(Model):
     # Куда спускается скат: у односкатной — низ, у двускатной — одна из карнизных стен (gf#431).
     # Пусто — правило вида (`roof._eave_sides`): двускатная — карнизы на длинных стенах.
     down_to: Facing | None = None
+    # Единая кровля по внешнему габариту плана: для домов с нишами/вырезами под крыльцо (gf#472).
+    unified: bool = False
 
     @property
     def gable_overhang(self) -> float:
@@ -659,6 +672,10 @@ class PorchRoof(Model):
     kind: PorchKind
     posts: int = Field(ge=0)
     post_x_m: list[float] = []  # центры столбов по `pillar` вида, как x_m; нет — равномерно
+    stairs: StairsSide = StairsSide.AUTO  # куда спускаются ступени настила
+    open_gable: bool = False  # двускатный навес без глухой стены-фронтона на торце
+    wing_walls: bool = False  # продолжение боковых стен вместо столбов
+    railing: bool = False  # ограждение по периметру настила между столбами
 
     @model_validator(mode="after")
     def _check(self) -> "PorchRoof":

@@ -23,6 +23,7 @@ from genfacade.schema import (
     PorchKind,
     PorchRoof,
     RoofKind,
+    StairsSide,
 )
 
 CFG = config.load()
@@ -122,10 +123,15 @@ def test_flat_roof():
     assert max(z for _, z in thin.profile) == pytest.approx(2.5 + CFG.sheet.roof.thickness_m)
 
 
-def test_hip_is_gable():
-    """Сценарий «Вальмовый навес»: такой же, как двускатный."""
-    assert built(kind=PorchKind.HIP).profile == built(kind=PorchKind.GABLE).profile
-    assert built(kind=PorchKind.HIP).kind is RoofKind.GABLE
+def test_hip_three_slopes():
+    """Сценарий «Вальмовый навес»: три ската (передний вальмовый и два боковых), без глухой
+    стены-фронтона; в 3D — три грани, в IFC — IfcRoof из трёх скатов."""
+    a = built(kind=PorchKind.HIP, depth=2.4, low=1.6, high=2.9, x=(0.0, 3.6), posts=2)
+    assert a.kind is RoofKind.HIP and len(a.planes) == 3 and a.gable == []
+    sheet = awning(kind=PorchKind.HIP, depth=2.4, low=1.6, high=2.9, x=(0.0, 3.6), posts=2)
+    assert len(house_3d(sheet, CFG)["items"]["awning_faces"]) == 3
+    assert house_3d(sheet, CFG)["items"]["awning_gables"] == []
+    assert house_ifc(sheet, CFG).count("IFCROOF(") == house_ifc(SHEET, CFG).count("IFCROOF(") + 1
 
 
 def test_posts_count():
@@ -494,3 +500,62 @@ def test_gable_awning_stops_at_house_ridge():
     gaps = [surface((end[0] + a.u[0] * x, end[1] + a.u[1] * x)) - (1.6 + tilt * x + 0.2)
             for x in (i * 0.01 for i in range(181))]
     assert min(abs(g) for g in gaps) < 0.01
+
+
+def test_main_no_gable_and_no_double_overhang():
+    """Продолжение крыши (`main`) не ставит глухую стену-фронтон и не удваивает свес, если
+    разметка навеса уже выходит за края стены на свес кровли."""
+    w = LENGTHS[GABLE_WALL]
+    a = continued(GABLE_WALL, x=(-OVER, w + OVER))
+    assert a.gable == []
+    assert a.length == pytest.approx(w + 2 * OVER)
+
+
+def test_stairs_follow_marked_porch_and_stairs_side():
+    """Ступени под навесом следуют размеченному `porch`, поддерживают `NONE` и боковой спуск
+    `RIGHT`, а `open_gable` убирает глухую стену у двускатного навеса."""
+    sheet = terrace(porch=True)
+    (a,) = porch_roofs.find(sheet, CFG)
+    (step,) = a.stairs
+    assert shapely.Polygon(step.ring).area == pytest.approx(ft(4) * CFG.viewer.house3d.tread_m)
+    none_sheet = terrace(stairs=StairsSide.NONE)
+    assert porch_roofs.find(none_sheet, CFG)[0].stairs == []
+    right_sheet = terrace(stairs=StairsSide.RIGHT)
+    (rstep,) = porch_roofs.find(right_sheet, CFG)[0].stairs
+    assert shapely.Polygon(rstep.ring).area == pytest.approx(2.4 * CFG.viewer.house3d.tread_m)
+    open_g = porch_roofs.find(
+        SHEET.model_copy(update={"spec": SHEET.spec.model_copy(update={"porch_roofs": [
+            PorchRoof(side=LONG, x_m=(0.0, 3.6), depth_m=1.4, bottom_m=1.6, top_m=2.9,
+                      kind=PorchKind.GABLE, posts=2, open_gable=True)]})}), CFG)[0]
+    assert open_g.gable == []
+
+
+def test_wing_walls_and_railing():
+    """`wing_walls` заменяет столбы двумя боковыми стенками; `railing` добавляет ригели
+    ограждения настила."""
+    sheet = terrace(wing_walls=True)
+    (a,) = porch_roofs.find(sheet, CFG)
+    assert a.posts == [] and len(a.wing_walls) == 2
+    railed = terrace(railing=True)
+    assert len(porch_roofs.find(railed, CFG)[0].railings) >= 4
+
+
+def test_unified_roof_and_corner_post():
+    """Единая крыша (`roof_unified = true`) строит одну четырёхскатную вальму над вырезом
+    контура (`st-21969`) и ставит свободную угловую колонну в открытом углу."""
+    given = manual.read(Path("markup/stroim/st-21969.toml"))
+    sheet = manual.house(given, CFG.data.manual)[0].sheet
+    house = roof.roofs(sheet)
+    assert house is not None and len(house.parts) == 1
+    assert len(roof.house_faces(house)) == 4
+    assert len(porch_roofs.corner_posts(sheet, CFG)) == 1
+
+
+def test_awning_absorbs_overlapping_canopy():
+    """Козырёк (`canopy`) в отрезке навеса поглощается в `settled`: в 3D нет двойного козырька."""
+    given = manual.read(Path("markup/stroim/st-40496.toml"))
+    sheet = manual.house(given, CFG.data.manual)[0].sheet
+    lone = porch_roofs.settled(sheet, CFG)
+    assert not [e for f in lone.facades for e in f.elements if e.cls is ElementClass.CANOPY]
+    assert not [r for w in house_3d(sheet, CFG)["walls"] for r in w["relief"]
+                if r["cls"] is ElementClass.CANOPY]

@@ -139,16 +139,25 @@ def _awnings(sheet: FacadeSheet, pen: Pen, roof_part: dict) -> dict:
     кровли идёт по скату без шва), остальное (плоская кровля) — призмой."""
     look = pen.cfg.sheet.porch_roof
     found = porch_roofs.find(sheet, pen.cfg)
+    wall_fill = pen.colors.get(PaletteRole.MAIN, pen.cfg.library.fill.wall)
+    decks = [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": deck_fill(pen)}
+             for a in found for d in (*a.decks, *a.stairs)]
+    decks += [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": wall_fill}
+              for a in found for d in a.wing_walls]
+    decks += [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": look.post_fill}
+              for a in found for d in a.railings]
+    posts = [{"center": q.at, "size": a.post_m, "z1": q.top, "color": look.post_fill, "u": a.u}
+             for a in found for q in a.posts]
+    posts += [{"center": q.at, "size": look.wing_wall_m, "z1": q.top, "color": wall_fill,
+               "u": (1.0, 0.0)} for q in porch_roofs.corner_posts(sheet, pen.cfg)]
     return {"awnings": [{"origin": a.origin, "x_axis": a.x_axis, "sweep": a.sweep[0],
                          "length": a.sweep[1], "profile": a.profile,
                          "material": roof_part["material"], "color": roof_part.get("color")}
                         for a in found if a.profile and not a.slab],
             "awning_faces": [f for a in found for f in a.planes],
             "awning_gables": [a.gable for a in found if a.gable],
-            "decks": [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": deck_fill(pen)}
-                      for a in found for d in (*a.decks, *a.stairs)],
-            "posts": [{"center": q.at, "size": a.post_m, "z1": q.top, "color": look.post_fill,
-                       "u": a.u} for a in found for q in a.posts]}
+            "decks": decks,
+            "posts": posts}
 
 
 def _look(sheet: FacadeSheet, look: House3d) -> House3d:
