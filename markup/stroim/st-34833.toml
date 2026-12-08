@@ -13,6 +13,7 @@ id = "st-34833"
 pdf = "34833/sheet.pdf"
 roof = "вальмовая, ≈25,7° (конёк +6,201 у основного корпуса, +4,847 у крыла с гаражом, низ свеса +3,100, карниз стены +2,847); свесы со всех сторон"
 roof_kind = "hip"
+roof_material = "metal_roof"
 pitch_deg = 25.7
 overhang_m = 0.8
 overhang_by = "drawing"

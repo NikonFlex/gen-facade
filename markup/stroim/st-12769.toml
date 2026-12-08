@@ -16,6 +16,7 @@ id = "st-12769"
 pdf = "12769/sheet.pdf"
 roof = "двускатная, конёк вдоль 16 м; карниз +2,550, конёк +4,850, пролёт 8 м, свесов нет (кромки кровли вровень со стеной), кровля в цвет стен"
 roof_kind = "gable"
+roof_material = "profiled_sheet"
 pitch_deg = 30.0
 overhang_m = 0.0
 gable_overhang_m = 0.0

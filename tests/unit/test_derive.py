@@ -130,7 +130,9 @@ def test_trims_follow_their_window_when_snapped(answers, cfg):
     nudged = [e.model_copy(update={"x_m": e.x_m + 0.02, "w_m": e.w_m - 0.04, "fixed": []})
               if e.id == w.id else e for e in derive.base(f.elements)]
     moved = f.model_copy(update={"elements": derive.place(nudged, derive.flags(f.elements), wall)})
-    back = snap(sheet.model_copy(update={"facades": [moved]}), cfg.checks).facades[0]
+    idx = next(i for i, x in enumerate(sheet.facades) if x is f)
+    facades = [moved if i == idx else x for i, x in enumerate(sheet.facades)]
+    back = snap(sheet.model_copy(update={"facades": facades}), cfg.checks).facades[idx]
     snapped = next(e for e in back.elements if e.id == w.id)
     assert abs(snapped.x_m - (w.x_m + 0.02)) > EPS  # привязка окно сдвинула — к оси соседа
     again = derive.place(derive.base(back.elements), derive.flags(back.elements), wall)

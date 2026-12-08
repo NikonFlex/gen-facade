@@ -8,6 +8,7 @@ id = "ffh-tiny-small"
 pdf = "Tiny Farmhouse - Blueprints - both versions.pdf"
 roof = "двускатная 7.5/12, фальцевая; портик с фронтоном над входом"
 roof_kind = "gable"
+roof_material = "metal_roof"
 pitch_deg = 32.0
 # свес: карнизный — Ф. запад стр. 4, кончики карниза на 17,4 pt за стеной (462,7/740,2 pt), 18 pt/фут = 0,29 м; фронтонный — Ф. юг стр. 4, 8,4 pt = 0,14 м
 overhang_m = 0.30

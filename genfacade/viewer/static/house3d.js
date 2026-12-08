@@ -239,7 +239,9 @@ export class HouseStage {
         geo.computeVertexNormals();
         if (this.tiles.has(id)) this._faceUV(THREE, geo, points, tris, this.tiles.get(id).size_m);
         this.scene.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
-        if (lift) this._slopeBody(THREE, points, tris, lift, material);
+        // Низ свеса и торцы кровли — сплошным цветом без UV-рисунка (gf#447, gf#399)
+        if (lift) this._slopeBody(THREE, points, tris, lift,
+          this._material(THREE, null, color, THREE.DoubleSide));
       }
     }
   }

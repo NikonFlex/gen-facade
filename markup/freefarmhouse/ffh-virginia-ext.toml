@@ -14,6 +14,7 @@ id = "ffh-virginia-ext"
 pdf = "Virginia - Extended Design - Jay Osborne.pdf"
 roof = "двускатная 7.5/12 (ядро, коньком вдоль запад–восток), сзади односкатная 2.5/12; фальцевая кровля"
 roof_kind = "gable"
+roof_material = "metal_roof"
 # труба: Ф. юг стр. 10, центр ~1174 pt (стена 952–1385 pt), патрубок (OPTIONAL CHIMNEY PIPE) около середины конька; на листе помечен как необязательный
 chimneys = [
   { side = 0, x = 1174 },

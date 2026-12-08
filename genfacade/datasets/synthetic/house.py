@@ -4,7 +4,7 @@ import random
 from dataclasses import dataclass
 from enum import Enum
 
-from genfacade.config import Config, Sizes, Synthetic, TrimWeights, Windows
+from genfacade.config import Config, Sizes, StyleRule, TrimWeights, Windows
 from genfacade.datasets.synthetic.plan import on_grid
 from genfacade.datasets.synthetic.sizes import grid
 from genfacade.schema import (
@@ -16,6 +16,7 @@ from genfacade.schema import (
     HouseTrim,
     Material,
     PaletteRole,
+    Roof,
     RoofKind,
     Trim,
     VariantKind,
@@ -48,22 +49,30 @@ class Look:
 
 
 def house(rng: random.Random, cfg: Config, size: Sizes) -> tuple[HouseSpec, Look]:
-    """Параметры и характер дома; высота этажа и цоколь — из профиля размеров дома."""
-    syn = cfg.synthetic
-    rules = syn.spec
-    floors = rng.choices(range(1, len(rules.floors_weights) + 1), rules.floors_weights)[0]
+    """Параметры и характер дома по таблице стилей (`config/styles.toml`, gf#399); высота этажа
+    и цоколь — из профиля размеров дома."""
+    rules = cfg.synthetic.spec
+    style = _weighted(rng, {name: s.weight for name, s in cfg.styles.styles.items()})
+    styled = cfg.styles.styles[style]
+    floors = rng.choices(range(1, len(styled.floors_weights) + 1), styled.floors_weights)[0]
     height = rng.choice(grid(size.floor_height_m, size.floor_height_step_m))  # одна на дом
     plinth = on_grid(rng, size.plinth_m, rules.grid_m)
-    style = rng.choice(rules.styles)
     spec = HouseSpec(
         building_type=BuildingType.COTTAGE, floors=floors, floor_heights_m=[height] * floors,
         plinth_m=plinth, eaves_m=round(plinth + floors * height, 3),
-        roof=cfg.models.spec.roof_shape.roof(RoofKind(_weighted(rng, rules.roof_weights)),
-                                             PaletteRole.ROOF), style=style,
-        materials=[Material(id=role, kind=kind) for role, kind in _palette(rng, syn).items()],
-        trim=_trim(rng, syn.facade.trim),
+        roof=_roof(rng, styled, cfg), style=style,
+        materials=[Material(id=role, kind=kind) for role, kind in _palette(rng, styled).items()],
+        trim=_trim(rng, styled.trim),
     )
-    return spec, _look(rng, spec, cfg)
+    return spec, _look(rng, spec, cfg, styled)
+
+
+def _roof(rng: random.Random, styled: StyleRule, cfg: Config) -> Roof:
+    """Крыша дома: вид — по весам стиля, уклон — стиля, если задан, иначе по виду крыши."""
+    kind = RoofKind(_weighted(rng, styled.roof_weights))
+    roof = cfg.models.spec.roof_shape.roof(kind, PaletteRole.ROOF)
+    return roof.model_copy(update={"pitch_deg": styled.pitch_deg[kind]}) if (
+        kind in styled.pitch_deg) else roof
 
 
 def _trim(rng: random.Random, weights: TrimWeights) -> HouseTrim:
@@ -71,17 +80,19 @@ def _trim(rng: random.Random, weights: TrimWeights) -> HouseTrim:
     return HouseTrim(**{name: _weighted(rng, w) for name, w in weights})
 
 
-def _palette(rng: random.Random, cfg: Synthetic) -> dict[PaletteRole, str]:
-    """Отделка разных ролей — из разных видов, пока их хватает: иначе цоколь или акцент
-    сливаются с основной стеной."""
+def _palette(rng: random.Random, styled: StyleRule) -> dict[PaletteRole, str]:
+    """Отделка разных ролей — по весам стиля; роли стен, цоколя и акцента выбираются из разных
+    видов, пока их хватает, чтобы цоколь и акцент не сливались со стеной. Кровля может совпадать
+    со стеной (барнхаус: профлист или фальц на стенах и кровле)."""
     kinds: dict[PaletteRole, str] = {}
-    for role, choice in cfg.spec.palette.items():
-        fresh = [k for k in choice if k not in kinds.values()]
-        kinds[role] = rng.choice(fresh or choice)
+    for role, weights in styled.palette.items():
+        pool = weights if role is PaletteRole.ROOF else (
+            {k: w for k, w in weights.items() if k not in kinds.values()} or weights)
+        kinds[role] = _weighted(rng, pool)
     return kinds
 
 
-def _look(rng: random.Random, spec: HouseSpec, cfg: Config) -> Look:
+def _look(rng: random.Random, spec: HouseSpec, cfg: Config, styled: StyleRule) -> Look:
     syn = cfg.synthetic
     windows, finish, entry = syn.facade.windows, syn.facade.finish, syn.facade.entry
     head, cornice = _head(on_grid(rng, windows.head_m, syn.spec.grid_m), spec, cfg)
@@ -90,8 +101,8 @@ def _look(rng: random.Random, spec: HouseSpec, cfg: Config) -> Look:
         cornice_m=cornice,
         window_h_m=rng.choice(_heights(head, windows)),
         narrow_h_m=rng.choice(windows.narrow_heights_m),
-        wide_to_floor=rng.random() < windows.wide_floor_p,
-        scheme=Scheme(_weighted(rng, finish.weights)),
+        wide_to_floor=rng.random() < styled.wide_floor_p,
+        scheme=Scheme(_weighted(rng, styled.finish_weights)),
         wainscot_m=on_grid(rng, finish.wainscot_m, syn.spec.grid_m),
         porch=rng.random() < entry.porch_p,
         door=_door_kind(_weighted(rng, syn.facade.door.weights)),

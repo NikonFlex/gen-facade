@@ -34,6 +34,7 @@ class Mentions:
     trims: dict[Trim, bool] = field(default_factory=dict)
     # элемент (поле HouseTrim) → названный вид (gf#318); kinds выше — виды стен (gf#317)
     element_kinds: dict[str, str] = field(default_factory=dict)
+    roof_kind: str | None = None  # названный вид материала кровли (gf#452, gf#399)
 
 
 @dataclass(frozen=True)
@@ -80,13 +81,18 @@ def _mentions(tokens: list[str], cfg: SpecStub) -> Mentions:
 
 
 def _kinds_at(tokens: list[str], i: int, found: Mentions, cfg: SpecStub) -> None:
-    """Названный вид элемента (gf#318: слова вида — в [spec.kind_words]): первый в тексте и ставит
-    элемент, и выбирает вид; «без …» перед сочетанием не учитывается — слова вида не отрицают."""
+    """Названный вид элемента (gf#318: слова вида — в [spec.kind_words]) и вид материала кровли
+    (gf#452: [spec.roof_material_words]): первое совпадение в тексте выигрывает."""
     for element, kinds in cfg.kind_words.items():
         for kind, phrases in kinds.items():
             if element not in found.element_kinds and words.phrase_at(tokens, i, phrases,
                                                                      cfg.stem_tail):
                 found.element_kinds[element] = kind
+    if found.roof_kind is None:
+        for kind, phrases in cfg.roof_material_words.items():
+            if words.phrase_at(tokens, i, phrases, cfg.stem_tail):
+                found.roof_kind = kind
+                break
 
 
 def _color_names(token: str, cfg: SpecStub) -> set[str]:
@@ -149,7 +155,9 @@ def _material(role: PaletteRole, finish: Finish, found: Mentions, pick: Pick,
     if color is None:
         by_text = role is PaletteRole.MAIN and pick.digest is not None
         color = row[int.from_bytes(pick.digest[4:8]) % len(row)] if by_text else row[0]
-    return Material(id=role.value, kind=finish.materials[role].kind, color=cfg.colors[color].hex)
+    kind = found.roof_kind if role is PaletteRole.ROOF and found.roof_kind else (
+        finish.materials[role].kind)
+    return Material(id=role.value, kind=kind, color=cfg.colors[color].hex)
 
 
 def _trim(finish: Finish, mentioned: Mentions, cfg: SpecStub) -> HouseTrim:

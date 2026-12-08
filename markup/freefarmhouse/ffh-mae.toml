@@ -17,6 +17,7 @@ id = "ffh-mae"
 pdf = "Mae - Blueprints - Backyard Farmhouse - Jay Osborne.pdf"
 roof = "двускатная 10/12 (ядро), фронтон 14/12 спереди и дормер сзади; пристройки: кабинет 3/12, мудрум щипец 10/12; фальцевая кровля"
 roof_kind = "gable"
+roof_material = "metal_roof"
 # водосток: полукруглый желоб и труба (DOWNSPOUT) на Ф. стр. 7, 8
 gutters = true
 pitch_deg = 39.8

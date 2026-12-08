@@ -953,6 +953,47 @@ class SizeMix(Section):
     real: Sizes
 
 
+class StyleRule(Section):
+    """Параметры одного архитектурного стиля дома (config/styles.toml, gf#399)."""
+
+    source: str
+    weight: float = Field(gt=0)
+    floors_weights: list[float]
+    roof_weights: dict[RoofKind, float]
+    pitch_deg: dict[RoofKind, float] = {}
+    wide_floor_p: float = Field(ge=0.0, le=1.0)
+    finish_weights: dict[str, float]
+    palette: dict[PaletteRole, dict[str, float]]
+    trim: TrimWeights
+
+    @model_validator(mode="after")
+    def _has_all_roles(self) -> Self:
+        if set(self.palette) != set(PaletteRole):
+            raise ValueError(f"стиль: роли палитры {sorted(self.palette)}, "
+                             f"нужны {sorted(PaletteRole)}")
+        return self
+
+
+class StyleTable(Section):
+    """Таблица архитектурных стилей и отображение в словарь модели шага 4 (config/styles.toml)."""
+
+    model_styles: dict[str, str] = {}
+    styles: dict[str, StyleRule]
+
+    @model_validator(mode="after")
+    def _styles_are_consistent(self) -> Self:
+        bad = {k: v for k, v in self.model_styles.items()
+               if k not in self.styles or v not in self.styles or v in self.model_styles}
+        if bad:
+            raise ValueError(f"model_styles: стиль и его образ должны быть в [styles], "
+                             f"а образ — не сам заменяемый: {sorted(bad.items())}")
+        return self
+
+    def model_style(self, style: str) -> str:
+        """Стиль дома в условии модели шага 4."""
+        return self.model_styles.get(style, style)
+
+
 class Synthetic(Section):
     """Генератор синтетических домов
     (config/synthetic.toml, `data: Синтетика своим генератором`)."""
@@ -1218,6 +1259,7 @@ class SpecStub(Section):
     dormer: DormerStub                     # слуховые окна: слова, лицо, вид крыши (gf#457)
     kind_words: dict[str, dict[str, list[str]]]  # элемент → вид (derive.toml) → слова в тексте
     roof_words: dict[RoofKind, list[str]]  # вид крыши → слова в тексте (gf#320)
+    roof_material_words: dict[str, list[str]] = {}  # вид материала кровли → слова в тексте (gf#452)
     entrance_gable_words: list[str]        # слова «щипец над входом» (gf#455)
     skylights: SkylightWords               # мансардные окна по словам текста (gf#456)
     roof_shape: RoofShape                  # уклон и свес по виду крыши — и синтетике
@@ -1262,10 +1304,10 @@ class SpecStub(Section):
                 raise ValueError(f"{name}: цвет стен сочетания {scheme} не из рядов")
 
     def kinds(self) -> set[str]:
-        """Виды материалов, которые называет стаб: в отделках и в словах вида стен."""
+        """Виды материалов, которые называет стаб: в отделках и в словах вида стен и кровли."""
         return {m.kind for f in self.finish.values() for m in f.materials.values()} \
-            | set(self.material_words) | self.material_like.keys() \
-            | set(self.material_like.values())
+            | set(self.material_words) | set(self.roof_material_words) \
+            | self.material_like.keys() | set(self.material_like.values())
 
 
 class Models(Section):
@@ -1481,6 +1523,7 @@ class Config(Section):
     checks: Checks
     data: Data
     synthetic: Synthetic
+    styles: StyleTable
     tokens: Tokens
     train: Train
     models: Models
@@ -1497,6 +1540,25 @@ class Config(Section):
         """Вид материала стаба шага 1 — из [kinds] library.toml: опечатка — ошибка загрузки."""
         if unknown := self.models.spec.kinds() - set(self.library.kinds):
             raise ValueError(f"spec: видов нет в library.toml [kinds] — {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
+    def _styles_are_consistent(self) -> "Config":
+        """Стили таблицы совпадают с `synthetic.spec.styles`, их материалы — в `library.toml`,
+        а виды выводимых элементов — в `derive.toml` (gf#399)."""
+        if set(self.styles.styles) != set(self.synthetic.spec.styles):
+            raise ValueError(f"styles.toml: стили {sorted(self.styles.styles)} не совпадают "
+                             f"с synthetic.spec.styles {sorted(self.synthetic.spec.styles)}")
+        used_kinds = {k for s in self.styles.styles.values()
+                      for ws in s.palette.values() for k in ws}
+        if unknown := used_kinds - set(self.library.kinds):
+            raise ValueError(f"styles.toml: видов нет в library.toml [kinds] — {sorted(unknown)}")
+        bad_trim = {f"{st}.{n}": missing for st, rule in self.styles.styles.items()
+                    for n, w in rule.trim
+                    if (missing := [k for k in w if k not in self.derive.kinds(n)
+                                    and not (k == NONE_KIND and n != DOOR_FIELD)])}
+        if bad_trim:
+            raise ValueError(f"styles.toml: видов нет в derive.toml — {bad_trim}")
         return self
 
     @model_validator(mode="after")
@@ -1536,6 +1598,7 @@ def load(*user_dirs: Path) -> Config:
         checks=Checks(**_toml("checks.toml", user_dirs), norms=norms),
         data=Data(**_toml("data.toml", user_dirs)),
         synthetic=Synthetic(**_toml("synthetic.toml", user_dirs)),
+        styles=StyleTable(**_toml("styles.toml", user_dirs)),
         tokens=Tokens(**_toml("tokens.toml", user_dirs)),
         train=Train(**_toml("train.toml", user_dirs)),
         models=Models(**_toml("models.toml", user_dirs)),

@@ -14,6 +14,7 @@ id = "ffh-marilyn"
 pdf = "Marilyn - Blueprints_compressed.pdf"
 roof = "двускатная 7.5/12 (ядро, коньком вдоль запад–восток), сзади односкатные 2/12; фальцевая кровля"
 roof_kind = "gable"
+roof_material = "metal_roof"
 pitch_deg = 32.0
 # свес: карнизный — Ф. восток стр. 5, кончик карниза на 12 pt за стеной (253,9 pt), 18 pt/фут = 0,20 м; фронтонный — Ф. юг стр. 4, 8,9 pt = 0,15 м
 overhang_m = 0.20

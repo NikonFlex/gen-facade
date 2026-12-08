@@ -8,6 +8,7 @@ id = "ffh-georgia"
 pdf = "Georgia - Blueprints.pdf"
 roof = "двускатная 7.5/12 с поперечным фронтоном сзади, фальцевая кровля; навесной скат у угла"
 roof_kind = "gable"
+roof_material = "metal_roof"
 # труба: Ф. юг стр. 4, центр ~956 pt (стена 970–1403 pt), металлическая дымовая труба (CHIMNEY PIPE) у западной стены, чуть за углом
 chimneys = [
   { side = 0, x = 956 },

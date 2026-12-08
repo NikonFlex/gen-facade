@@ -331,8 +331,9 @@ def test_house_parameters_come_from_config(looks, cfg):
         assert spec.eaves_m == pytest.approx(spec.plinth_m + sum(spec.floor_heights_m))
         assert len(set(spec.floor_heights_m)) == 1  # высота этажа одна на дом
         kinds = {m.id: m.kind for m in spec.materials}
+        style_palette = cfg.styles.styles[spec.style].palette
         assert set(kinds) == set(PaletteRole)
-        assert all(kinds[r] in rules.palette[r] and kinds[r] in cfg.library.kinds for r in kinds)
+        assert all(kinds[r] in style_palette[r] and kinds[r] in cfg.library.kinds for r in kinds)
         walls = [kinds[r] for r in (PaletteRole.MAIN, PaletteRole.PLINTH, PaletteRole.ACCENT)]
         assert len(set(walls)) == 3  # цоколь и акцент не сливаются с основной отделкой
 

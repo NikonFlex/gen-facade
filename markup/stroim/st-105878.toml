@@ -13,6 +13,7 @@ id = "st-105878"
 pdf = "105878/sheet.pdf"
 roof = "вальмовая, конёк +5,563 длиной ≈1,3 м, карниз +3,000, свес ≈0,5 м, над входом свой щипец +4,015; кровля — без рисунка"
 roof_kind = "hip"
+roof_material = "metal_tile"
 pitch_deg = 25.0
 overhang_m = 0.5
 gable_overhang_m = 0.5

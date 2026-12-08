@@ -23,6 +23,7 @@ id = "ffh-halfstory"
 pdf = "Halfstory House - Blueprints - Jay Osborne.pdf"
 roof = "двускатная 10:12 (кедровая дранка), конёк север-юг +13'-2, поперечные щипцы 10:12 на торцах рукавов; эркеры — свои скаты"
 roof_kind = "gable"
+roof_material = "shingle_roof"
 # труба: Ф. фронт (запад) стр. 5, центр ~791 pt (вид 648–972 pt), две металлические трубы (METAL CHIMNEY) у конька, вторая x ~827 pt
 chimneys = [
   { side = 0, x = 791 },
