@@ -139,6 +139,14 @@ stage_buildingnet() {
     head -20 "$SAMPLES/buildingnet/_tokens.json"
 }
 
+stage_manual() {
+    gf manual
+    gf tokens -s manual
+    gf tokens    # синтетика для примеси [fit.mix] — тем же кодом, что manual (gf#390)
+    head -40 "$SAMPLES/manual/_manifest.json"
+    head -20 "$SAMPLES/manual/_tokens.json"
+}
+
 # Примесь синтетики к источнику обучения: таблица [fit.mix]; MIX=0 — без неё (пустая таблица —
 # настройка по умолчанию).
 mix_config() {
@@ -154,18 +162,18 @@ stage_finetune() {
         mix_config
         printf '\n[probe]\nevery = 1\n'
     } | stage_config finetune train.toml)
-    gf -c "$cfg" train -s buildingnet -o "$WORK/finetune"
+    gf -c "$cfg" train -s "${FT_SOURCE:-buildingnet}" -o "$WORK/finetune"
 }
 
-# С нуля, без INIT: корпус — BuildingNet train и MIX последовательностей train синтетики; val и
-# датчик — BuildingNet (fit.mixed). Окно новой модели — по самой длинной последовательности смеси.
+# С нуля, без INIT: корпус — FT_SOURCE train и MIX последовательностей train синтетики; val и
+# датчик — FT_SOURCE (fit.mixed). Окно новой модели — по самой длинной последовательности смеси.
 stage_mixfit() {
     cfg=$({
         printf '[fit]\nepochs = %s\nsave_every = 0\n' "${MIX_EPOCHS:-100}"
         mix_config
         printf '\n[probe]\nevery = %s\n' "${PROBE_EVERY:-5}"
     } | stage_config mixfit train.toml)
-    gf -c "$cfg" train -s buildingnet -o "$WORK/mixfit"
+    gf -c "$cfg" train -s "${FT_SOURCE:-buildingnet}" -o "$WORK/mixfit"
 }
 
 # Строки моделей для `gf realtest`: --model на каждую из MODELS, без них — на модели этапов
@@ -222,7 +230,7 @@ placement_config
 data_config
 for stage in "$@"; do
     case $stage in
-        base | corpus | train | buildingnet | finetune | mixfit | realtest | stability)
+        base | corpus | train | buildingnet | manual | finetune | mixfit | realtest | stability)
             echo "== $stage $(date +%T)"
             "stage_$stage"
             ;;

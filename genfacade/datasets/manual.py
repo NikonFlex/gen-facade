@@ -1073,6 +1073,30 @@ def _trim(walls: list[list[Element]], kinds: HouseTrim, drawn: TrimMark) -> Hous
         t: (drawn.kind(t) or kinds.kind(t)) if t in present else HouseTrim().kind(t) for t in Trim})
 
 
+def _split_map(paths: list[Path], rules: Manual) -> dict[str, Split]:
+    """Детерминированное разбиение источников из `rules.splits.train_sources` на train/val/test
+    для дообучения (gf#390); остальные источники целиком остаются в `Split.TEST`."""
+    cfg = rules.splits
+    by_src: dict[str, list[str]] = {}
+    for p in paths:
+        if p.parent.name in cfg.train_sources:
+            by_src.setdefault(p.parent.name, []).append(p.stem)
+    out: dict[str, Split] = {}
+    rng = numpy.random.default_rng(cfg.seed)
+    for names in by_src.values():
+        order = sorted(names)
+        perm = [order[i] for i in rng.permutation(len(order)).tolist()]
+        n_test = round(len(perm) * cfg.test_share)
+        n_val = round(len(perm) * cfg.val_share)
+        for name in perm[:n_test]:
+            out[name] = Split.TEST
+        for name in perm[n_test:n_test + n_val]:
+            out[name] = Split.VAL
+        for name in perm[n_test + n_val:]:
+            out[name] = Split.TRAIN
+    return out
+
+
 def run(cfg: Config) -> Path:
     """Все разметки папки → примеры и опись: срезанное, исходные крыши, виды крыш и расхождения
     с листом, окна во фронтоне (gf#321), ошибки валидатора."""
@@ -1082,7 +1106,9 @@ def run(cfg: Config) -> Path:
         store.path(root, Source.MANUAL, old).unlink()
     rejected, waiting, cut, roofs, absent, invalid = {}, {}, {}, {}, {}, Counter()
     kinds, gaps, gables, porches = {}, {}, {}, {}
-    for path in sorted(rules.paths.markup_dir.glob("*/*.toml")):
+    paths = sorted(rules.paths.markup_dir.glob("*/*.toml"))
+    splits = _split_map(paths, rules)
+    for path in paths:
         try:  # разметка, которая не читается, — отказ этого дома, а не всей сборки (C10)
             m = read(path)
         except (tomllib.TOMLDecodeError, ValidationError) as e:
@@ -1097,6 +1123,7 @@ def run(cfg: Config) -> Path:
         except Unsupported as e:
             waiting[m.id] = str(e)
             continue
+        sample = sample.model_copy(update={"split": splits.get(path.stem, Split.TEST)})
         cut[m.id], roofs[m.id], absent[m.id] = len(m.cut) + dropped, m.roof, m.absent
         kinds[m.id], gaps[m.id] = m.roof_kind, m.roof_gaps
         gables[m.id], porches[m.id] = gable_windows(sample.sheet), len(m.porch_roofs)

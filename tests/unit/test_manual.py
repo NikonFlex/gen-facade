@@ -867,3 +867,26 @@ def test_real_slope_windows_reach_the_gable(house, side, ids):
     assert dropped == 0 and len(windows) == (3 if ids is None else len(ids))
     assert all(w.floor == sheet.spec.floors + 1 for w in windows)
     assert all(w.y_m + w.h_m > sheet.spec.eaves_m + 0.4 for w in windows)
+
+
+def test_stroim_splits_deterministically_and_keeps_us_houses_in_test(tmp_path):
+    """gf#390: дома из `train_sources` (stroim) делятся детерминированно на train/val/test,
+    остальные источники (freefarmhouse) остаются целиком в test."""
+    st = tmp_path / "markup" / "stroim"
+    ff = tmp_path / "markup" / "freefarmhouse"
+    st.mkdir(parents=True)
+    ff.mkdir(parents=True)
+    for i in range(10):
+        (st / f"st-{i}.toml").write_text(markup_toml.dumps(markup(id=f"st-{i}")))
+    for i in range(3):
+        (ff / f"ffh-{i}.toml").write_text(markup_toml.dumps(markup(id=f"ffh-{i}")))
+    cfg = config_over(tmp_path, tmp_path / "markup")
+    manual.run(cfg)
+    root = cfg.data.paths.samples_dir
+    st_splits = {f"st-{i}": store.read(root, Source.MANUAL, f"st-{i}").split for i in range(10)}
+    ff_splits = {store.read(root, Source.MANUAL, f"ffh-{i}").split for i in range(3)}
+    assert set(st_splits.values()) == {Split.TRAIN, Split.VAL, Split.TEST}
+    assert ff_splits == {Split.TEST}
+    manual.run(cfg)
+    assert st_splits == {f"st-{i}": store.read(root, Source.MANUAL, f"st-{i}").split
+                         for i in range(10)}

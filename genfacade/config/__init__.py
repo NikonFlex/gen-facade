@@ -757,6 +757,15 @@ class MarkupColors(Section):
     paper_min: int    # медиана, у которой все каналы не ниже, — бумага чертежа, а не цвет отделки
 
 
+class ManualSplits(Section):
+    """Разбиение источников ручной разметки на train / val / test для дообучения (gf#390)."""
+
+    train_sources: list[str]
+    val_share: float = Field(ge=0, lt=1)
+    test_share: float = Field(ge=0, lt=1)
+    seed: int
+
+
 class Manual(Section):
     """Ручная разметка реальных коттеджей (config/data.toml, `data: Реальные коттеджи — тест`)."""
 
@@ -773,6 +782,7 @@ class Manual(Section):
     trim: HouseTrim
     compare: MarkupCompare
     colors: MarkupColors
+    splits: ManualSplits
 
 
 class Data(Section):
