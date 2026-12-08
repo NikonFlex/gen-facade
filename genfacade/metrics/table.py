@@ -38,7 +38,7 @@ from pydantic import ValidationError
 
 from genfacade import guidelines
 from genfacade.config import Config
-from genfacade.metrics import measures, realism, visual
+from genfacade.metrics import measures, prompt, realism, visual
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import FacadeSheet, GuidelineUse, HouseScore, Rule, Violation
 from genfacade.validate import errors, validate_svg
@@ -50,7 +50,8 @@ PLAN = {Rule.PLAN_OPENING, Rule.FORBIDDEN, Rule.CORNER}
 # — по члену HouseScore: добавили оценку — колонка появилась сама, строка и COLUMNS из одного места.
 REALISM = ("c2st", "c2st_sd", "density", "coverage")
 HOUSE_COLUMNS = {s: f"house_{s}" for s in HouseScore}
-COLUMNS = ("valid", "geometry", "plan", "structure", "diversity", "description", "fid", "kid",
+COLUMNS = ("valid", "geometry", "plan", "structure", "diversity", "description",
+           "prompt", "prompt_coverage", "fid", "kid",
            "svd", "rules", *REALISM, *HOUSE_COLUMNS.values(), "windows_per_wall")
 
 
@@ -104,7 +105,8 @@ def _sheets(items: list[Item]) -> list[FacadeSheet]:
     return [i.sheet for i in items if i.sheet is not None]
 
 
-def row(items: list[Item], ref: Reference, cfg: Config) -> dict:
+def row(items: list[Item], ref: Reference, cfg: Config,
+        prompts: dict[str, str] | None = None) -> dict:
     """Строка таблицы и подробности по папке."""
     n, sheets = len(items), _sheets(items)
     walls = [(f, s.spec) for s in sheets for f in s.facades]
@@ -112,6 +114,7 @@ def row(items: list[Item], ref: Reference, cfg: Config) -> dict:
               for name, check in measures.DESCRIPTION.items()} if n else {}
     distances = _structure(sheets, ref, cfg)
     rules = _guidelines(sheets, cfg)
+    prompt_metrics = _prompt_metrics(items, cfg, prompts)
     return {
         "count": n,
         "valid": _share(sum(i.sheet is not None and Rule.SVG_PARSE not in _rules(i)
@@ -122,6 +125,7 @@ def row(items: list[Item], ref: Reference, cfg: Config) -> dict:
         "structure": _mean([d for d in distances.values() if d is not None]),
         "diversity": _diversity(walls, ref, cfg),
         "description": _mean(list(checks.values())),
+        **prompt_metrics,
         **_visual(sheets, ref, cfg),
         "svd": _mean([measures.svd_score(f, spec, cfg.metrics.svd) for f, spec in walls]),
         "rules": _mean(list(rules.values())),
@@ -130,6 +134,23 @@ def row(items: list[Item], ref: Reference, cfg: Config) -> dict:
         "details": {"structure": distances, "description": checks, "rules": rules,
                     "errors": _counts(items)},
     }
+
+
+def _prompt_metrics(items: list[Item], cfg: Config,
+                    prompts: dict[str, str] | None) -> dict[str, float | None]:
+    """Соответствие описанию и датчик покрытия (gf#400): усреднение по разобранным домам."""
+    catalog = (prompts if prompts is not None
+               else {k: v["text"] for k, v in prompt.load_prompts(cfg).items()})
+    scores, covs = [], []
+    for item in items:
+        if item.sheet is None:
+            continue
+        text = catalog.get(item.name) or prompt.describe_sheet(item.sheet)
+        ev = prompt.evaluate(text, item.sheet, cfg)
+        covs.append(ev.coverage)
+        if ev.score is not None:
+            scores.append(ev.score)
+    return {"prompt": _mean(scores), "prompt_coverage": _mean(covs)}
 
 
 def _guidelines(sheets: list[FacadeSheet], cfg: Config) -> dict[str, float]:
@@ -218,14 +239,15 @@ def _mean(values: list[float]) -> float | None:
     return round(mean(values), 4) if values else None
 
 
-def run(folders: list[Path], ref_folder: Path, cfg: Config, out: Path) -> Path:
+def run(folders: list[Path], ref_folder: Path, cfg: Config, out: Path,
+        prompts: dict[str, str] | None = None) -> Path:
     """Строка на папку против эталона из ref_folder → metrics.json в out и таблица в консоль."""
     if not visual.available():
         print("fid и kid не считаются: нет torch-fidelity — pip install -e '.[visual]'",
               file=sys.stderr)
     ref = reference(load(ref_folder, cfg), cfg)
     report = {"reference": str(ref_folder),
-              "rows": {str(f): row(load(f, cfg), ref, cfg) for f in folders}}
+              "rows": {str(f): row(load(f, cfg), ref, cfg, prompts) for f in folders}}
     out.mkdir(parents=True, exist_ok=True)
     (out / METRICS).write_text(json.dumps(report, ensure_ascii=False, indent=2))
     print(table(report))

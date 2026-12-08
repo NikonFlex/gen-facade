@@ -28,7 +28,7 @@ from genfacade import baselines, pipeline, vectorizer
 from genfacade.baselines import Baseline
 from genfacade.config import Config
 from genfacade.datasets import manual
-from genfacade.metrics import calibrate, table
+from genfacade.metrics import calibrate, prompt, table
 from genfacade.models.stub import ModelError
 from genfacade.schema import CalibrationRow, FacadeSheet, Mode, Refusal, Source, Split
 from genfacade.train import tokens
@@ -60,6 +60,7 @@ def run(cfg: Config, out: Path, synthetic: int, rows: Rows) -> Path:
     layouts, sheets = _layouts(cfg, rows.models), _sheets(rows.sheets)
     real = calibrate.houses(Source.MANUAL, Split.TEST, 0, cfg)
     synth = calibrate.houses(Source.SYNTHETIC, Split.VAL, synthetic, cfg)
+    prompts = _prompts(real, synth, cfg)
     for mode in Mode:
         given = {name: given_sides(sheet, mode) for name, sheet in real.items()}
         models = [answers(given, mode, run_cfg, out / mode / name)
@@ -69,13 +70,22 @@ def run(cfg: Config, out: Path, synthetic: int, rows: Rows) -> Path:
         folders, substitutes = _folders(given, synth, mode, cfg, out / mode)
         traced = _vectorized(given, mode, rows.vectorized, out / mode)
         table.run(models + folders + traced, out / mode / calibrate.REFERENCE, cfg,
-                  out / mode / "rows")
+                  out / mode / "rows", prompts)
         table.run([*substitutes, *_in_half(traced), out / mode / HALVES[0]],
-                  out / mode / HALVES[1], cfg, out / mode / "half")
-        _slices(models + folders[:1], out / mode, cfg)
-        _same_houses(models + folders[:1] + traced, traced, out / mode, cfg)
+                  out / mode / HALVES[1], cfg, out / mode / "half", prompts)
+        _slices(models + folders[:1], out / mode, cfg, prompts)
+        _same_houses(models + folders[:1] + traced, traced, out / mode, cfg, prompts)
     (out / SUMMARY).write_text(summary(out, cfg))
     return out
+
+
+def _prompts(real: dict[str, FacadeSheet], synth: dict[str, FacadeSheet],
+             cfg: Config) -> dict[str, str]:
+    """Единый текст на каждый дом реального теста и синтетики (gf#400): ручной из `prompts.toml`
+    или шаблонный по исходному дому."""
+    manual_texts = {k: v["text"] for k, v in prompt.load_prompts(cfg).items()}
+    return {name: manual_texts.get(name) or prompt.describe_sheet(sheet)
+            for name, sheet in (real | synth).items()}
 
 
 def _vectorized(given: dict, mode: Mode, sources: dict[str, Path], out: Path) -> list[Path]:
@@ -163,23 +173,25 @@ def _folders(given: dict, synth: dict, mode: Mode, cfg: Config,
     return [out / "genplan", out / CalibrationRow.GENERATOR], [out / n for n in SUBSTITUTES]
 
 
-def _slices(rows: list[Path], out: Path, cfg: Config) -> None:
+def _slices(rows: list[Path], out: Path, cfg: Config, prompts: dict[str, str]) -> None:
     """Срезы домов (`[realtest] slices`): листы строк и эталона — только домов среза, таблица —
     `slices/<имя>/metrics.json`; строки синтетики и подмен — не по домам, в срез не входят."""
     for name, source in cfg.metrics.realtest.slices.items():
-        _slice(rows, out, name, manual.ids(source, cfg.data.manual), cfg)
+        _slice(rows, out, name, manual.ids(source, cfg.data.manual), cfg, prompts)
 
 
-def _same_houses(rows: list[Path], traced: list[Path], out: Path, cfg: Config) -> None:
+def _same_houses(rows: list[Path], traced: list[Path], out: Path, cfg: Config,
+                 prompts: dict[str, str]) -> None:
     """Векторизатор мог успеть не все дома: остальные строки — против тех же домов, срез
     `<строка векторизатора>-houses`; синтетика и подмены — не по домам, в него не входят."""
     for row in traced:
         houses = {p.stem for p in row.glob("*.json")}
         if houses != {p.stem for p in (out / calibrate.REFERENCE).glob("*.json")}:
-            _slice(rows, out, f"{row.name}-houses", houses, cfg)
+            _slice(rows, out, f"{row.name}-houses", houses, cfg, prompts)
 
 
-def _slice(rows: list[Path], out: Path, name: str, houses: set[str], cfg: Config) -> None:
+def _slice(rows: list[Path], out: Path, name: str, houses: set[str], cfg: Config,
+           prompts: dict[str, str]) -> None:
     folder = out / SLICES / name
     for row in [*rows, out / calibrate.REFERENCE]:
         for sheet in (s for s in row.glob("*.json") if s.stem in houses):
@@ -187,7 +199,7 @@ def _slice(rows: list[Path], out: Path, name: str, houses: set[str], cfg: Config
             shutil.copy(sheet, folder / row.name / sheet.name)
     if (folder / calibrate.REFERENCE).is_dir():
         table.run([folder / r.name for r in rows if (folder / r.name).is_dir()],
-                  folder / calibrate.REFERENCE, cfg, folder)
+                  folder / calibrate.REFERENCE, cfg, folder, prompts)
 
 
 def named_rows(out: Path, mode: Mode) -> list[tuple[str, dict]]:

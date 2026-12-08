@@ -38,8 +38,8 @@ zone_step_m = 0.25    # шаг по высоте, с которым сравни
 
 [realtest]            # genfacade realtest: сводная таблица summary.md — все строки, оба режима
 # годных листов (valid × домов) — первой колонкой всегда; дальше — эти колонки metrics.json
-summary = ["rules", "c2st", "density", "coverage", "house_density", "house_marginal", "fid", "kid",
-           "windows_per_wall"]
+summary = ["rules", "prompt", "prompt_coverage", "c2st", "density", "coverage", "house_density",
+           "house_marginal", "fid", "kid", "windows_per_wall"]
 # genfacade stability (gf#257): колонки сводки по вариантам сэмплинга; «годных» — первой колонкой
 stability = ["c2st", "fid", "house_density", "house_marginal", "windows_per_wall"]
 digits = 3
