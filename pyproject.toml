@@ -72,6 +72,14 @@ fail_under = 80
 [tool.ty.environment]
 python-version = "3.12"
 
+[tool.ty.src]
+# опциональные extras train/visual (torch, matplotlib, torch-fidelity) в CI .[dev] не ставятся
+exclude = [
+    "genfacade/train/**",
+    "genfacade/metrics/visual.py",
+    "genfacade/models/layout.py",
+]
+
 # --- зависимости (deptry) -----------------------------------------------------------------
 [tool.deptry]
 known_first_party = ["genfacade", "braille"]
