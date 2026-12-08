@@ -10,6 +10,7 @@ from pathlib import Path
 
 PROJECT_ENV = "BB_PROJECT_ID"
 PARENT_ENV = "BB_THREAD_ID"
+JEVSTICE_ENV = "GENFACADE_RUNDO_JEVSTICE"
 PIPELINE_DIR = Path("tmp/rundo")
 GATE_PATH_THRESHOLD = 5
 CONTRACTS = frozenset({"known", "new", "unknown"})
@@ -47,8 +48,8 @@ class Actor:
 
 
 ACTORS = {
-    Role.PLAN: Actor(Role.PLAN, "codex", "gpt-6.2-sol"),
-    Role.GEMINI: Actor(Role.GEMINI, "acp-antigravity", "gemini-4-neon"),
+    Role.PLAN: Actor(Role.PLAN, "acp-antigravity", "gemini-4-neon"),
+    Role.GEMINI: Actor(Role.GEMINI, "codex", "gpt-6.2-sol"),
     Role.RED: Actor(Role.RED, "acp-opencode", "deepseek/deepseek-flash"),
     Role.IMPLEMENTATION: Actor(
         Role.IMPLEMENTATION, "acp-opencode", "deepseek/deepseek-flash",

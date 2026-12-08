@@ -106,13 +106,13 @@ def test_docs_only_with_cyrillic_name(clone):
 
 
 def test_docs_only_commit_skips_hook_queue(clone, tmp_path):
-    """Хук перед коммитом: одни .md — без очереди hook_lock (её держит чужой прогон)."""
+    """Хук перед коммитом: одни .md выходят до check.sh --commit (gf#483)."""
     _, wt = clone
     (wt / "c.md").write_text("c\n")
     _git(wt, "add", "c.md")
     hook = (ROOT / "templates" / "githooks" / "pre-commit").read_text()
-    branch = hook[hook.index("if docs_only"):hook.index("hook_lock.sh\" sh")]
-    assert "exit" in branch and _sh(wt, "docs_only") == 0
+    branch = hook[hook.index("docs_only &&"):hook.index('sh "$root/tools/check.sh"')]
+    assert "exit 0" in branch and _sh(wt, "docs_only") == 0
 
 
 def test_quick_and_pr_checks_run_on_every_core():

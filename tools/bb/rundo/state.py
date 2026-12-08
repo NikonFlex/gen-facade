@@ -33,6 +33,7 @@ class State:
     project: str
     parent: str
     token: str
+    jevstice: bool = False
     base: str | None = None
     worktree: str | None = None
     stage: Stage = Stage.WORKTREE
@@ -58,6 +59,7 @@ class State:
     def to_dict(self) -> dict[str, Any]:
         return {
             "number": self.number,
+            "jevstice": self.jevstice,
             "project": self.project,
             "parentId": self.parent,
             "token": self.token,
@@ -82,6 +84,7 @@ class State:
     def from_dict(cls, data: dict[str, Any]) -> State:
         return cls(
             number=str(data["number"]),
+            jevstice=bool(data.get("jevstice", False)),
             project=str(data["project"]),
             parent=str(data["parentId"]),
             token=str(data["token"]),

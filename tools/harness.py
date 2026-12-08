@@ -24,14 +24,6 @@ WIRING = {
     "Antigravity": (".agents/hooks.json", "guard.py agy"),
     "Cursor": (".cursor/hooks.json", 'guard.py\\" cursor'),
 }
-SELFTESTS = [
-    "tools/backlog.py", "tools/spec_check.py", "tools/source_check.py", "tools/paths_check.py",
-    "tools/task_links.py", "tools/scenario.py", "tools/req_status.py", "tools/commit_check.py",
-    "tools/closing_words.py", "tools/pr_link.py", "tools/post_merge.py", "tools/claude_hooks.py",
-    "tools/fpsr.py", "tools/context_check.py",
-    "tools/context_budget.py", "tools/agent_rules.py", "tools/secret_scan.py", "tools/changelog.py",
-    ".agents/guards/guard.py",
-]
 STATE_CHECKS = [["tools/agent_rules.py"], ["tools/context_budget.py"],
                 ["tools/scenario.py", "--control"], ["tools/secret_scan.py", "version"]]
 
@@ -63,8 +55,8 @@ def state() -> list[tuple[bool, str]]:
 
 
 def main() -> int:
-    rows = state() + [(ok, f"{path} --selftest: {last}")
-                      for path in SELFTESTS for ok, last in [run([path, "--selftest"])]]
+    ok_self, last_self = run(["tools/selftests.py", "--quiet"])
+    rows = state() + [(ok_self, f"tools/selftests.py: {last_self}")]
     for ok, line in rows:
         print(f"{'ok  ' if ok else 'FAIL'}  {line}")
     failed = sum(not ok for ok, _ in rows)

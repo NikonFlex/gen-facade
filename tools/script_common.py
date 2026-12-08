@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -91,3 +92,12 @@ def output(cwd: Path, *args: str) -> str:
     done = subprocess.run(args, cwd=cwd, capture_output=True, text=True,  # noqa: S603
                           check=True, env=git_env())
     return done.stdout
+
+
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.M)
+
+
+def ranges(diff: str) -> list[tuple[int, int]]:
+    """Номера строк нового файла, которые затронули hunk'и унифицированного диффа."""
+    return [(int(start), int(start) + max(1, int(count or 1)) - 1)
+            for start, count in HUNK.findall(diff)]

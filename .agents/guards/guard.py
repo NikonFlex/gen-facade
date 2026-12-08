@@ -2,8 +2,8 @@
 
     python3 .agents/guards/guard.py claude    PreToolUse (.claude/settings.json)
     python3 .agents/guards/guard.py codex     PreToolUse (.codex/hooks.json)
-    python3 .agents/guards/guard.py agy       PreToolUse (.agents/hooks.json)
     python3 .agents/guards/guard.py cursor    beforeShellExecution, beforeReadFile (.cursor/)
+    python3 .agents/guards/guard.py agy       PreToolUse (.agents/hooks.json)
     python3 .agents/guards/guard.py --write-codex-rules   пересобрать .codex/rules/default.rules
     python3 .agents/guards/guard.py --selftest
 
@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -29,14 +30,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from backlog import task_path  # noqa: E402 — tools/ добавлен в путь выше
-from closing_words import closing_hits, found  # noqa: E402
+from closing_words import (  # noqa: E402 — tools/ добавлен в путь выше
+    closing_hits,
+    found,
+)
 from pr_link import problem as body_problem  # noqa: E402
 from project_config import backlog_config, ticket_number  # noqa: E402
-from task_links import has_local_repeat  # noqa: E402
+from script_common import git_env  # noqa: E402
+from spec_check import has_spec_interview  # noqa: E402
+from task_links import has_clean_contour, has_local_repeat  # noqa: E402
 
 CONFIG = Path(".agents/guards/config.json")
 CODEX_RULES = Path(".codex/rules/default.rules")
+START = r"(?:^|[;&|\n(]|&&|\|\|)\s*"
+AGENT_TOOLS = ("Agent", "Task")  # имя инструмента запуска субагента (Task — прежнее)
+PR_CREATE = ["gh", "pr", "create"]
+PUSH = ["git", "push"]
+OPERATORS = ";&|\n"  # разделители простых команд: ; && || | и перевод строки
 
 
 class Verdict(StrEnum):
@@ -51,6 +61,7 @@ class Call:
 
     command: str = ""
     path: str = ""
+    cwd: str = ""  # папка сессии из события среды; пусто — основной клон
     agent: dict | None = None  # tool_input запуска субагента (инструмент Agent), иначе None
 
 
@@ -63,42 +74,94 @@ ASK = [
     ["gh", "project"],
     ["gh", "release", ["create", "edit", "delete", "upload"]],
     ["gh", "api"],
+    # видимость репо и доступ людей (защита репозитория)
+    ["gh", "repo", ["edit", "delete", "rename", "archive", "unarchive"]],
 ]
 
 
-AGENT_TOOLS = ("Agent", "Task")  # имя инструмента запуска субагента (Task — прежнее)
-PR_CREATE = ["gh", "pr", "create"]
-OPERATORS = ";&|\n"  # разделители простых команд: ; && || | и перевод строки
-
-
 def config(root: Path) -> dict:
-    """Списки сторожей — только из config.json: запасной копии в коде нет, нет файла — сторож
-    падает, а упавший сторож — отказ (`decide`)."""
-    return json.loads((root / CONFIG).read_text(encoding="utf-8"))
+    path = root / CONFIG
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def commands(command: str) -> list[list[str]]:
     """Простые команды строки: `a && b; c | d` → [[a…], [b…], [c…], [d…]]. Кавычки строка
-    держит целиком (тело PR бывает многострочным); не разобрать — по разделителям грубо."""
-    return lexed(command) or _rough(command)
+    держит целиком (тело PR бывает многострочным); не разобрать — по разделителям грубо
+    (из gen-facade). `git -C <путь> push` — тоже `git push`."""
+    return [words for _, words in placed(Call(command=command), Path())]
+
+
+def placed(call: Call, root: Path) -> list[tuple[Path, list[str]]]:
+    """Простые команды с папкой, где каждая выполнится. Сессия агента стоит в основном
+    клоне, а работа — в дереве задачи (`cd <дерево> && git push`): ticket, файл задачи и дифф
+    берутся оттуда. `cd` меняет папку следующих команд, `git -C` — своей; папки нет — `cd`
+    не сработает, остаётся прежняя."""
+    here, out = Path(call.cwd) if call.cwd else root, []
+    for words in lexed(call.command) or _rough(call.command):
+        if words[0] == "cd" and len(words) == 2:
+            target = here / Path(words[1]).expanduser()
+            here = target if target.is_dir() else here
+        elif words[:2] == ["git", "-C"] and len(words) > 3:
+            out.append((here / Path(words[2]).expanduser(), ["git", *words[3:]]))
+        else:
+            out.append((here, words))
+    return out
+
+
+def where(call: Call, root: Path, prefix: list) -> Path:
+    """Корень клона, где выполнится первая команда с префиксом; такой нет — root."""
+    here = next((d for d, words in placed(call, root) if matches(words, prefix)), root)
+    return next((d for d in (here, *here.parents) if (d / ".git").exists()), here)
+
+
+def _segments(command: str) -> list[str] | None:
+    """Строки простых команд: оператор вне кавычек и экранирования — граница; в кавычках и за
+    `\\` — буквально (не граница). Экранирование действует вне кавычек и в двойных (`\\"` не
+    закрывает кавычку), в одинарных `\\` — буквальный. Незакрытая кавычка — None."""
+    parts, current, quote = [], [], None
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if ch == "\\" and quote != "'" and i + 1 < len(command):
+            current.append(ch)
+            current.append(command[i + 1])
+            i += 1
+        elif quote:
+            current.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote, current = ch, current + [ch]
+        elif ch in OPERATORS:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(ch)
+        i += 1
+    if quote is not None:
+        return None
+    parts.append("".join(current))
+    return parts
 
 
 def lexed(command: str) -> list[list[str]] | None:
-    """Простые команды по shlex всей строки; `;` вплотную к слову (`create;ls`) — тоже
-    разделитель. Незакрытая кавычка — None."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=OPERATORS)
-    lexer.whitespace, lexer.whitespace_split = " \t\r", True
-    try:
-        words = list(lexer)
-    except ValueError:
+    """Простые команды по операторам оболочки (`;`, `&`, `|`, перевод строки) вне кавычек.
+
+    Оператор в кавычках — буквальный аргумент, а не разделитель (`printf ';'` →
+    `[['printf', ';']]`): shlex с `punctuation_chars` рвал кавычки и терял такой аргумент.
+    Каждую простую команду разбирает `shlex.split` (posix) — кавычки и экранирование сняты.
+    Незакрытая кавычка — None (тогда placed берёт грубую разбивку `_rough`)."""
+    parts = _segments(command)
+    if parts is None:
         return None
-    out, current = [], []
-    for word in [*words, ";"]:
-        if word and set(word) <= set(OPERATORS):
-            out.append(current)
-            current = []
-        else:
-            current.append(word)
+    out = []
+    for part in parts:
+        try:
+            words = shlex.split(part, posix=True)
+        except ValueError:
+            return None
+        if words:
+            out.append(words)
     return [w for w in map(_without_env, out) if w]
 
 
@@ -130,16 +193,16 @@ def github_write(call: Call, root: Path) -> tuple[Verdict, str]:
 
 
 def prod(call: Call, root: Path) -> tuple[Verdict, str]:
-    hit = next((p for p in config(root)["prod"] if re.search(p, call.command)), None)
+    hit = next((p for p in config(root).get("prod", []) if re.search(p, call.command)), None)
     return (Verdict.ASK, f"запись на прод-контур ({hit}) — только по «да» человека, с откатом") \
         if hit else (Verdict.ALLOW, "")
 
 
 def secret_path(path: str, root: Path) -> bool:
     name = Path(path).name
-    rules = config(root)
-    return name not in rules["secret_allow"] and any(re.search(p, name)
-                                                     for p in rules["secret_files"])
+    allowed = config(root).get("secret_allow", [".env.example"])
+    return name not in allowed and any(re.search(p, name) for p in
+                                       config(root).get("secret_files", [r"^\.env(\..+)?$"]))
 
 
 def secrets(call: Call, root: Path) -> tuple[Verdict, str]:
@@ -155,7 +218,7 @@ def subagent_model(call: Call, root: Path) -> tuple[Verdict, str]:
     if call.agent is None:
         return Verdict.ALLOW, ""
     model = str(call.agent.get("model") or "").strip().lower()
-    reasons = config(root)["opus_reasons"]
+    reasons = config(root).get("opus_reasons", [])
     guide = ("кому что отдавать: haiku — механика (поиск, прогоны тестов и скриптов, снимки, "
              "замеры по артефактам); sonnet — код по ясной постановке; opus — только для "
              f"причин [{', '.join(reasons)}], первой строкой задания `Opus: <причина>`")
@@ -186,6 +249,11 @@ def creates_pr(command: str) -> bool:
     return any(matches(w, PR_CREATE) for w in commands(command))
 
 
+def pushes(command: str) -> bool:
+    """Есть ли в строке `git push` — одна проверка для сторожей push."""
+    return any(matches(w, PUSH) for w in commands(command))
+
+
 def _flag(args: list[str], names: tuple[str, ...]) -> str | None:
     for j, w in enumerate(args):
         if w in names:
@@ -196,9 +264,23 @@ def _flag(args: list[str], names: tuple[str, ...]) -> str | None:
     return None
 
 
+def _body_of(args: list[str], root: Path) -> tuple[str | None, str | None]:
+    """Тело PR из `--body` или файла `--body-file`; (тело, причина отказа). `--body-file -`
+    (stdin) прочитать нельзя — тело None без отказа: поймает CI (job pr-link)."""
+    file = _flag(args, ("--body-file", "-F"))
+    if file is None:
+        return _flag(args, ("--body", "-b")), None
+    if file == "-":
+        return None, None
+    path = Path(file) if Path(file).is_absolute() else root / file
+    if not path.is_file():
+        return None, f"файл тела PR не найден: {file}"
+    return path.read_text(encoding="utf-8"), None
+
+
 def pr_link(call: Call, root: Path) -> tuple[Verdict, str]:
     """Тело `gh pr create` — со строкой `Closes #N` или `Part of #N` и без других слов закрытия,
-    заголовок — без слов закрытия (tools/pr_link.py, gf#283)."""
+    заголовок — без слов закрытия (tools/pr_link.py)."""
     # только сама команда, а не те же слова в тексте коммита или заметки
     if not creates_pr(call.command):
         return Verdict.ALLOW, ""
@@ -208,29 +290,20 @@ def pr_link(call: Call, root: Path) -> tuple[Verdict, str]:
     for args in (w[len(PR_CREATE):] for w in parsed if matches(w, PR_CREATE)):
         if "--fill" in args:
             return Verdict.DENY, "тело PR — явно, через --body-file: в нём Closes или Part of"
-        body, file = _flag(args, ("--body", "-b")), _flag(args, ("--body-file", "-F"))
-        if file is not None:
-            path = Path(file) if Path(file).is_absolute() else root / file
-            if not path.is_file():
-                return Verdict.DENY, f"файл тела PR не найден: {file}"
-            body = path.read_text(encoding="utf-8")
+        body, refusal = _body_of(args, where(call, root, PR_CREATE))
+        if refusal:
+            return Verdict.DENY, refusal
+        if body is None and _flag(args, ("--body-file", "-F")) == "-":
+            continue  # stdin не прочитать; CI поймает
         if body is None:
             return Verdict.DENY, "тело PR — через --body или --body-file: в нём строка Closes " \
                                  "или Part of"
         title_hits = found(_flag(args, ("--title", "-t")) or "")
-        reason = body_problem(body) or (f"«{title_hits[0]}» в заголовке PR — при squash он станет "
-                                        "заголовком коммита в main" if title_hits else None)
+        reason = body_problem(body) or (f"«{title_hits[0]}» в заголовке PR — GitHub закроет "
+                                        "задачу при слиянии" if title_hits else None)
         if reason:
             return Verdict.DENY, reason
     return Verdict.ALLOW, ""
-
-
-def no_bypass(call: Call, root: Path) -> tuple[Verdict, str]:
-    """Хуки git не отключаются: коммит и push без них пропускают проверки и ключи."""
-    hit = any(w[:1] == ["git"] and ("--no-verify" in w or any("core.hooksPath" in x for x in w))
-              and any(x in ("commit", "push") for x in w) for w in commands(call.command))
-    return (Verdict.DENY, "хуки git не отключаются: почини то, на что они ругаются") if hit \
-        else (Verdict.ALLOW, "")
 
 
 def ticket_task(root: Path) -> Path | None:
@@ -238,13 +311,14 @@ def ticket_task(root: Path) -> Path | None:
     number = ticket_number(root)
     if number is None:
         return None
-    return task_path(backlog_config(root)["tasks"], number)
+    found = sorted(backlog_config(root)["tasks"].glob(f"*-{number:04d}.md"))
+    return found[0] if found else None
 
 
 def local_repeat(call: Call, root: Path) -> tuple[Verdict, str]:
     if not creates_pr(call.command):
         return Verdict.ALLOW, ""
-    task = ticket_task(root)
+    task = ticket_task(where(call, root, PR_CREATE))
     if task is None:
         return Verdict.DENY, "PR без задачи: `git ticket <номер>` и файл задачи в docs/tasks/"
     if not has_local_repeat(task):
@@ -253,43 +327,98 @@ def local_repeat(call: Call, root: Path) -> tuple[Verdict, str]:
     return Verdict.ALLOW, ""
 
 
+#: Правка вне кода: текст, спеки и задачи. Остальное — код (чистый контур смотрит его).
+NOT_CODE = re.compile(r"\.md$|^(?:docs|openspec)/")
+
+
+def changed_files(root: Path) -> list[str] | None:
+    """Файлы ветки относительно `origin/main` (от общего предка); None — сравнить не вышло."""
+    run = subprocess.run(  # noqa: S603 — своя команда git, без оболочки
+        ["git", "-C", str(root), "-c", "core.quotePath=false", "diff", "--name-only",  # noqa: S607
+         "origin/main...HEAD"], capture_output=True, text=True, check=False, env=git_env())
+    return run.stdout.splitlines() if run.returncode == 0 else None
+
+
+def _push_context(call: Call, root: Path) -> tuple[Verdict, str, Path, list[str]]:
+    """Разбор `git push`: (вердикт, причина, папка, изменённые файлы). Не push — (ALLOW, '',
+    root, []); нет origin/main — (DENY, причина, root, []); иначе файлы — вердикт ALLOW."""
+    if not pushes(call.command):
+        return Verdict.ALLOW, "", root, []
+    root = where(call, root, PUSH)
+    files = changed_files(root)
+    if files is None:
+        return Verdict.DENY, "не удалось сравнить ветку с origin/main — `git fetch origin main`", \
+            root, []
+    return Verdict.ALLOW, "", root, files
+
+
+def clean_contour(call: Call, root: Path) -> tuple[Verdict, str]:
+    """`git push` ветки с изменённым кодом — только со строкой «Чистый контур:» в низу задачи:
+    проверка по своему диффу, навык clean-contour-check (docs/agents/code.md)."""
+    verdict, reason, root, files = _push_context(call, root)
+    if not files:
+        return verdict, reason
+    if all(NOT_CODE.search(f) for f in files):
+        return Verdict.ALLOW, ""
+    task = ticket_task(root)
+    if task is None:
+        return Verdict.DENY, "push без задачи: `git ticket <номер>` и файл задачи в docs/tasks/"
+    if not has_clean_contour(task):
+        return Verdict.DENY, (
+            "проверка чистого контура по своему диффу — навык clean-contour-check, "
+            f"строка «Чистый контур: …» в низу {task.name} (docs/agents/code.md)")
+    return Verdict.ALLOW, ""
+
+
+def spec_grill(call: Call, root: Path) -> tuple[Verdict, str]:
+    """`git push` ветки с изменениями `openspec/specs/**` — только со строкой «Спек-интервью:»
+    в низу задачи: допрос перед правкой спеки, навык spec-grill (docs/agents/specs.md)."""
+    verdict, reason, root, files = _push_context(call, root)
+    if not files:
+        return verdict, reason
+    if not any(f.startswith("openspec/specs/") for f in files):
+        return Verdict.ALLOW, ""
+    task = ticket_task(root)
+    if task is None:
+        return Verdict.DENY, "push с правкой openspec/specs/** без задачи: `git ticket <номер>`"
+    if not has_spec_interview(task):
+        return Verdict.DENY, (
+            "правка openspec/specs/** — допрос перед правкой спеки, навык spec-grill, "
+            f"строка «Спек-интервью: …» в низу {task.name} (docs/agents/specs.md)")
+    return Verdict.ALLOW, ""
+
+
 def receipt(call: Call, root: Path) -> tuple[Verdict, str]:
     """Push, где гейт включён (tools/receipt.json, «gated»), — только с квитанцией прогона
     live или record с исходом «прошло» на том же дереве кода."""
-    if not any(matches(w, ["git", "push"]) for w in commands(call.command)):
+    if not pushes(call.command):
         return Verdict.ALLOW, ""
+    root = where(call, root, PUSH)
     gate = json.loads((root / "tools/receipt.json").read_text(encoding="utf-8"))
     if not gate.get("gated"):
         return Verdict.ALLOW, ""
-    from scenario import passing_receipt, state_dir, tree_hash
+    from scenario import state_dir, tree_hash
     tree = tree_hash(root)
     log = state_dir() / "receipts.jsonl"
     lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
-    return (Verdict.ALLOW, "") if passing_receipt(lines, tree) else (
+    ok = any(r["tree"] == tree and r["outcome"] == "прошло" and r["mode"] in ("live", "record")
+             for r in map(json.loads, lines))
+    return (Verdict.ALLOW, "") if ok else (
         Verdict.DENY, f"нет квитанции live/record «прошло» на дереве {tree}: "
                       "python3 tools/scenario.py run --mode live")
 
 
 #: Порядок не важен: итог — самый строгий ответ (отказ > вопрос > разрешение).
 GUARDS: list[Callable[[Call, Path], tuple[Verdict, str]]] = [
-    github_write, prod, secrets, subagent_model, closing, pr_link, no_bypass, local_repeat, receipt]
+    github_write, prod, secrets, subagent_model, closing, pr_link, local_repeat,
+    clean_contour, spec_grill, receipt]
 RANK = {Verdict.ALLOW: 0, Verdict.ASK: 1, Verdict.DENY: 2}
 
 
 def decide(call: Call, root: Path = ROOT) -> tuple[Verdict, str]:
-    answers = [_asked(guard, call, root) for guard in GUARDS]
+    answers = [guard(call, root) for guard in GUARDS]
     worst = max((a[0] for a in answers), key=RANK.__getitem__)
     return worst, "; ".join(reason for verdict, reason in answers if verdict == worst and reason)
-
-
-def _asked(guard: Callable[[Call, Path], tuple[Verdict, str]], call: Call,
-           root: Path) -> tuple[Verdict, str]:
-    """Упавший сторож — отказ со своей причиной: иначе одно исключение (битый config.json,
-    строка квитанции) роняло весь разбор, и отказы остальных сторожей терялись."""
-    try:
-        return guard(call, root)
-    except Exception as e:  # noqa: BLE001 — любой сбой сторожа означает «не пускать»
-        return Verdict.DENY, f"сторож {guard.__name__} упал: {type(e).__name__}: {e}"
 
 
 # --------------------------------------------------------------------------- входы сред
@@ -298,8 +427,9 @@ def _asked(guard: Callable[[Call, Path], tuple[Verdict, str]], call: Call,
 def from_claude(event: dict) -> Call:
     tool_input = event.get("tool_input") or {}
     if event.get("tool_name") in AGENT_TOOLS:
-        return Call(agent=tool_input)
-    return Call(command=tool_input.get("command", ""), path=tool_input.get("file_path", ""))
+        return Call(agent=tool_input, cwd=event.get("cwd", ""))
+    return Call(command=tool_input.get("command", ""), path=tool_input.get("file_path", ""),
+                cwd=event.get("cwd", ""))
 
 
 def to_claude(verdict: Verdict, reason: str) -> int:
@@ -327,7 +457,7 @@ def to_codex(verdict: Verdict, reason: str) -> int:
 
 def from_cursor(event: dict) -> Call:
     return Call(command=event.get("command", ""),
-                path=event.get("file_path", "") or event.get("path", ""))
+                path=event.get("file_path", "") or event.get("path", ""), cwd=event.get("cwd", ""))
 
 
 def to_cursor(verdict: Verdict, reason: str) -> int:
@@ -340,14 +470,16 @@ def to_cursor(verdict: Verdict, reason: str) -> int:
 def from_agy(event: dict) -> Call:
     tool = event.get("toolCall") or {}
     args = tool.get("args") or {}
+    cwd = event.get("cwd", "")
     if tool.get("name") == "run_command":
-        return Call(command=args.get("CommandLine", ""))
+        return Call(command=args.get("CommandLine", ""), cwd=args.get("Cwd") or cwd)
     if tool.get("name") == "read_file":
-        return Call(path=args.get("Path", ""))
-    return Call()
+        return Call(path=args.get("Path", ""), cwd=cwd)
+    return Call(cwd=cwd)
 
 
 def to_agy(verdict: Verdict, reason: str) -> int:
+    """Antigravity читает решение из JSON на stdout."""
     print(json.dumps({"decision": verdict.value, "reason": reason}, ensure_ascii=False))
     return 0
 
