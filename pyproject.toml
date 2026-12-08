@@ -15,7 +15,21 @@ genfacade = "genfacade.cli:main"
 
 [project.optional-dependencies]
 # pyyaml — для tools/spec_check.py, он проверяет входящие и в пакет не входит
-dev = ["pytest", "pytest-testmon>=2.2", "pytest-xdist>=3.6", "ruff", "pyyaml>=6", "httpx2", "pdfplumber>=0.11", "genfacade[viewer]"]
+dev = [
+    "pytest",
+    "pytest-cov>=7",
+    "pytest-testmon>=2.2",
+    "pytest-xdist>=3.6",
+    "ruff",
+    "ty>=0.0.109",
+    "diff-cover[toml]>=11",
+    "import-linter>=2.17",
+    "deptry>=0.25",
+    "pyyaml>=6",
+    "httpx2",
+    "pdfplumber>=0.11",
+    "genfacade[viewer]",
+]
 # смотрелка прогонов: genfacade serve
 # pdfplumber и Pillow — листы домов на странице /markup (gf#348)
 viewer = ["fastapi>=0.142", "uvicorn>=0.54", "pdfplumber>=0.11"]
@@ -43,3 +57,72 @@ pythonpath = ["tests"]
 # метка slow, датчик в выводе называет непомеченные (tests/slow_report.py, gf#443)
 slow_after_s = "5"
 markers = ["slow: тест дольше slow_after_s — сборка всех домов, синтетика на сотнях seed, Inception, обучение"]
+
+# --- покрытие изменённых строк PR (diff-cover) ---------------------------------------------
+[tool.coverage.run]
+source = ["genfacade"]
+
+[tool.coverage.xml]
+output = "tmp/coverage-pr.xml"
+
+[tool.diff_cover]
+fail_under = 80
+
+# --- типы (ty) ----------------------------------------------------------------------------
+[tool.ty.environment]
+python-version = "3.12"
+
+# --- зависимости (deptry) -----------------------------------------------------------------
+[tool.deptry]
+known_first_party = ["genfacade", "braille"]
+ignore_notebooks = true
+
+[tool.deptry.per_rule_ignores]
+# опциональные SDK в genfacade/llm.py (подключаются только при явном вызове облачного API)
+DEP001 = ["anthropic", "openai"]
+# dev-инструменты и опциональные extras: код ядра их не импортирует напрямую
+DEP002 = [
+    "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
+    "pdfplumber", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
+    "ruff", "torch", "torch-fidelity", "ty", "uvicorn",
+]
+# PIL приходит транзитивно с pdfplumber/Pillow
+DEP003 = ["PIL"]
+
+# --- границы импортов (Import Linter) ------------------------------------------------------
+[tool.importlinter]
+root_package = "genfacade"
+include_external_packages = true
+contract_types = [
+    "forbidden_prefixes: tools.import_contracts.ForbiddenPrefixes",
+    "acyclic_siblings: tools.import_contracts.AcyclicSiblings",
+]
+
+[[tool.importlinter.contracts]]
+id = "tooling"
+name = "Модуль genfacade не зависит от тестов и инструментов"
+type = "forbidden"
+source_modules = ["genfacade"]
+forbidden_modules = ["tests", "tools"]
+
+[[tool.importlinter.contracts]]
+id = "core-no-viewer-train"
+name = "Ядро genfacade не зависит от смотрелки, обучения и веб-сервера"
+type = "forbidden_prefixes"
+source_modules = [
+    "genfacade.schema",
+    "genfacade.plan",
+    "genfacade.render",
+    "genfacade.validate",
+    "genfacade.snap",
+    "genfacade.unfold",
+]
+forbidden_modules = ["fastapi", "uvicorn"]
+forbidden_prefixes = ["genfacade.viewer", "genfacade.train"]
+
+[[tool.importlinter.contracts]]
+id = "acyclic"
+name = "Внутри plan, render, models и viewer нет циклов импортов"
+type = "acyclic_siblings"
+ancestors = ["genfacade.plan", "genfacade.render", "genfacade.models", "genfacade.viewer"]
+depth = 10

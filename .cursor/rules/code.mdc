@@ -92,8 +92,13 @@ alwaysApply: false
 - Рядом с каждой картинкой — `.json` с тем же именем: промпт, модель, `seed`, параметры,
   дата. Без него удачный результат нельзя повторить.
 
-## Самопроверки и ночной аудит
+## Самопроверки, гейты и ночной аудит
 
+- Статические и тестовые гейты в `sh tools/check.sh`: `ruff`, `ty` (`tools/ty_gate.py` по
+  `tools/ty-baseline.json`), `import-linter` (`tools/import_contracts.py` — запрет импорта
+  `tests`/`tools` и `viewer`/`train` из ядра, отсутствие циклов в `plan`, `render`, `models`,
+  `viewer`), `deptry`, `diff-cover` (`tools/diff_cover_gate.py`, ≥80% изменённых строк в PR на
+  `--fast` и полном прогоне) и `pr_red_gate.py` в CI.
 - Все `--selftest` инструментов идут одним процессом: `python3 tools/selftests.py` (его зовут
   `tools/check.sh` и `tools/harness.py`). Новый прибор добавляют в `MODULES` в `tools/selftests.py`.
 - Ночной аудит: Фаза 1 без модели — `python3 tools/nightly_audit.py` (собирает отчёт

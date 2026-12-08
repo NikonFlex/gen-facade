@@ -52,19 +52,34 @@ fi
 # editable-пакет из другой папки. testmon следит за кодом на Python, а не за конфигами и
 # данными, — их ловит полный прогон в CI. `--testmon-forceselect`: с `-m` testmon сам отключает
 # отбор и гоняет все быстрые тесты — 7 минут на коммит вместо 16 с (замер 05.11, gf#293).
+coverage_report() {
+    mkdir -p tmp
+    rm -f tmp/coverage-pr.xml
+    : > tmp/coverage-pr.stamp
+}
+
 pytest_or_none() {
     unset PYTHONDONTWRITEBYTECODE
+    rm -f tmp/pytest.ok
     if [ -n "$quick" ]; then
-        docs_only && return 0    # одни .md — тестам нечего проверять (tools/quick_scope.sh)
+        docs_only && { touch tmp/pytest.ok; return 0; }    # одни .md — тестам нечего проверять (tools/quick_scope.sh)
         seed_testmon             # новое дерево — база testmon соседнего дерева, а не все тесты
         python3 -m pytest -q -n auto --dist loadfile --testmon-nocollect --testmon-forceselect -m "not slow"
     elif [ -n "$fast" ]; then
-        python3 -m pytest -q -n auto -m "not slow"
+        coverage_report
+        python3 -m pytest -q -n auto -m "not slow" --cov=genfacade \
+            --cov-report=xml:tmp/coverage-pr.xml --cov-report=
     else
-        python3 -m pytest -q
+        coverage_report
+        python3 -m pytest -q --cov=genfacade \
+            --cov-report=xml:tmp/coverage-pr.xml --cov-report=
     fi
     code=$?
-    [ "$code" -eq 0 ] || [ "$code" -eq 5 ]
+    if [ "$code" -eq 0 ] || [ "$code" -eq 5 ]; then
+        touch tmp/pytest.ok
+        return 0
+    fi
+    return 1
 }
 
 # Строгий валидатор формы спек (openspec/README.md). Версия закреплена: обновлять осознанно,
@@ -75,6 +90,9 @@ openspec_validate() {
 }
 
 run "ruff" ruff check .
+run "ty" python3 tools/ty_gate.py
+run "import-linter" env "PYTHONPATH=$PWD" lint-imports --cache-dir tmp/import-linter --no-logo
+run "deptry" deptry genfacade
 if [ -z "$project_only" ]; then
     # pytest — фоном, пока идут остальные проверки; его строка — в конце.
     tests_out=$(mktemp)
@@ -108,5 +126,8 @@ if [ -z "$project_only" ]; then
     grep -v '^failed=' "$tests_out"
     grep -q '^failed=1' "$tests_out" && failed=1
     rm -f "$tests_out"
+    if [ -z "$quick" ] && [ -f tmp/pytest.ok ]; then
+        run "diff-cover" python3 tools/diff_cover_gate.py
+    fi
 fi
 exit $failed

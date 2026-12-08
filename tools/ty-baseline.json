@@ -1,0 +1,712 @@
+{
+  "diagnostics": [
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'BuildError'>, str].__getitem__(key: <class 'BuildError'>, /) -> str` cannot be called with key of type `type[BuildError]` on object of type `dict[<class 'BuildError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'BuildError'>, str].__getitem__(key: <class 'BuildError'>, /) -> str` cannot be called with key of type `type[CorpusError]` on object of type `dict[<class 'BuildError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'BuildError'>, str].__getitem__(key: <class 'BuildError'>, /) -> str` cannot be called with key of type `type[FileNotFoundError]` on object of type `dict[<class 'BuildError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'BuildError'>, str].__getitem__(key: <class 'BuildError'>, /) -> str` cannot be called with key of type `type[PlanError]` on object of type `dict[<class 'BuildError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'BuildError'>, str].__getitem__(key: <class 'BuildError'>, /) -> str` cannot be called with key of type `type[RuntimeError]` on object of type `dict[<class 'BuildError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'CorpusError'>, str].__getitem__(key: <class 'CorpusError'>, /) -> str` cannot be called with key of type `type[BuildError]` on object of type `dict[<class 'CorpusError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'CorpusError'>, str].__getitem__(key: <class 'CorpusError'>, /) -> str` cannot be called with key of type `type[CorpusError]` on object of type `dict[<class 'CorpusError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'CorpusError'>, str].__getitem__(key: <class 'CorpusError'>, /) -> str` cannot be called with key of type `type[FileNotFoundError]` on object of type `dict[<class 'CorpusError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'CorpusError'>, str].__getitem__(key: <class 'CorpusError'>, /) -> str` cannot be called with key of type `type[PlanError]` on object of type `dict[<class 'CorpusError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'CorpusError'>, str].__getitem__(key: <class 'CorpusError'>, /) -> str` cannot be called with key of type `type[RuntimeError]` on object of type `dict[<class 'CorpusError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'FileNotFoundError'>, str].__getitem__(key: <class 'FileNotFoundError'>, /) -> str` cannot be called with key of type `type[BuildError]` on object of type `dict[<class 'FileNotFoundError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'FileNotFoundError'>, str].__getitem__(key: <class 'FileNotFoundError'>, /) -> str` cannot be called with key of type `type[CorpusError]` on object of type `dict[<class 'FileNotFoundError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'FileNotFoundError'>, str].__getitem__(key: <class 'FileNotFoundError'>, /) -> str` cannot be called with key of type `type[FileNotFoundError]` on object of type `dict[<class 'FileNotFoundError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'FileNotFoundError'>, str].__getitem__(key: <class 'FileNotFoundError'>, /) -> str` cannot be called with key of type `type[PlanError]` on object of type `dict[<class 'FileNotFoundError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'FileNotFoundError'>, str].__getitem__(key: <class 'FileNotFoundError'>, /) -> str` cannot be called with key of type `type[RuntimeError]` on object of type `dict[<class 'FileNotFoundError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'PlanError'>, str].__getitem__(key: <class 'PlanError'>, /) -> str` cannot be called with key of type `type[BuildError]` on object of type `dict[<class 'PlanError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'PlanError'>, str].__getitem__(key: <class 'PlanError'>, /) -> str` cannot be called with key of type `type[CorpusError]` on object of type `dict[<class 'PlanError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'PlanError'>, str].__getitem__(key: <class 'PlanError'>, /) -> str` cannot be called with key of type `type[FileNotFoundError]` on object of type `dict[<class 'PlanError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'PlanError'>, str].__getitem__(key: <class 'PlanError'>, /) -> str` cannot be called with key of type `type[PlanError]` on object of type `dict[<class 'PlanError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'PlanError'>, str].__getitem__(key: <class 'PlanError'>, /) -> str` cannot be called with key of type `type[RuntimeError]` on object of type `dict[<class 'PlanError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'RuntimeError'>, str].__getitem__(key: <class 'RuntimeError'>, /) -> str` cannot be called with key of type `type[BuildError]` on object of type `dict[<class 'RuntimeError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'RuntimeError'>, str].__getitem__(key: <class 'RuntimeError'>, /) -> str` cannot be called with key of type `type[CorpusError]` on object of type `dict[<class 'RuntimeError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'RuntimeError'>, str].__getitem__(key: <class 'RuntimeError'>, /) -> str` cannot be called with key of type `type[FileNotFoundError]` on object of type `dict[<class 'RuntimeError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'RuntimeError'>, str].__getitem__(key: <class 'RuntimeError'>, /) -> str` cannot be called with key of type `type[PlanError]` on object of type `dict[<class 'RuntimeError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'RuntimeError'>, str].__getitem__(key: <class 'RuntimeError'>, /) -> str` cannot be called with key of type `type[RuntimeError]` on object of type `dict[<class 'RuntimeError'>, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/cli.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `Path`, found `Path | str`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/manual.py",
+      "rule": "invalid-raise",
+      "message": "Cannot raise object of type `None | Unsupported`: Not an instance or subclass of `BaseException`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/manual.py",
+      "rule": "not-iterable",
+      "message": "Object of type `ndarray[_AnyShape, dtype[Unknown]] | Unknown | Literal[0]` may not be iterable",
+      "count": 2
+    },
+    {
+      "path": "genfacade/datasets/manual.py",
+      "rule": "not-subscriptable",
+      "message": "Cannot subscript object of type `Literal[0]` with no `__getitem__` method",
+      "count": 2
+    },
+    {
+      "path": "genfacade/datasets/synthetic/build.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1066:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:785:7`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/synthetic/house.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `float`, found `ElementClass | float | list[float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/synthetic/scatter.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_spot` is incorrect: Expected `list[tuple[int, int]]`, found `list[tuple[float, float]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/synthetic/shapes.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `list[tuple[float, float, float, float]]`, found `list[tuple[float, float, float, float]] | list[tuple[float, int, float, float]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/synthetic/shapes.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `list[tuple[float, float, float, float]]`, found `list[tuple[int, float, float, float]] | list[tuple[float, int, float, float]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/synthetic/shapes.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `tuple[float, float, float, float]`, found `tuple[float, ...]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/synthetic/zones.py",
+      "rule": "missing-attribute",
+      "message": "Object of type `Finish` has no attribute `corner_m`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/datasets/synthetic/zones.py",
+      "rule": "missing-attribute",
+      "message": "Object of type `Finish` has no attribute `entrance_pad_m`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/datasets/synthetic/zones.py",
+      "rule": "missing-attribute",
+      "message": "Object of type `Finish` has no attribute `pier_max_m`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/dormers.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to bound method `list.append` is incorrect: Expected `tuple[float, float, float]`, found `tuple[float, ...]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/entrance_gable.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `parts` is not defined on `None` in union `HouseRoof | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_near` is incorrect: Expected `float`, found `ElementClass | float | list[float]`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_near` is incorrect: Expected `list[float]`, found `(ElementClass & ~AlwaysFalsy) | (int & ~AlwaysFalsy) | (float* & ~AlwaysFalsy) | (list[float] & ~AlwaysFalsy)`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_near` is incorrect: Expected `list[float]`, found `ElementClass | float | list[float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_of` is incorrect: Expected `ElementClass`, found `ElementClass | float | list[float]`",
+      "count": 4
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_under` is incorrect: Expected `float`, found `ElementClass | float | list[float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `+` is not supported between objects of type `ElementClass | float | list[float]` and `float*`",
+      "count": 9
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `-` is not supported between objects of type `ElementClass | float | list[float]` and `float*`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `/` is not supported between objects of type `float` and `ElementClass | float | list[float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `<=` is not supported between objects of type `float` and `ElementClass | float | list[float]`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `<=` is not supported between objects of type `int` and `ElementClass | float | list[float]`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/guidelines.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `>=` is not supported between objects of type `float` and `ElementClass | float | list[float]`",
+      "count": 7
+    },
+    {
+      "path": "genfacade/llm.py",
+      "rule": "import-not-found",
+      "message": "Cannot resolve imported module `anthropic`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/llm.py",
+      "rule": "import-not-found",
+      "message": "Cannot resolve imported module `openai`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/metrics/damage.py",
+      "rule": "invalid-assignment",
+      "message": "Invalid subscript assignment with key of type `str` and value of type `float` on object of type `Counter[Unknown]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/metrics/table.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_mean` is incorrect: Expected `list[float]`, found `list[float | None]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/models/spec_form.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `LaxStr`, found `str | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/pipeline.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `int`, found `Any | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/pipeline.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `str`, found `Any | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/pipeline.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to bound method `list.index` is incorrect: Expected `int`, found `int | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/pipeline.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `/` is not supported between objects of type `Path` and `str | None`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/raster_read.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `tuple[int, int, int, int]`, found `tuple[int, ...]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/hatch.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `list[tuple[tuple[float, float], tuple[float, float]]]`, found `list[tuple[tuple[Unknown, Unknown], ...]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/house3d.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_gable_windows` is incorrect: Expected `list[tuple[float, float]]`, found `list[tuple[float, float]] | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/house3d.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `Overload[(index: SupportsIndex, /) -> float, (index: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], /) -> tuple[float, ...]]` cannot be called with key of type `Literal[\"material\"]` on object of type `tuple[float, float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/house3d.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method str.__getitem__(key: SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], /) -> str` cannot be called with key of type `Literal[\"material\"]` on object of type `str`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/house3d.py",
+      "rule": "not-iterable",
+      "message": "Object of type `float | tuple[float, float] | list[tuple[float, float]] | ... omitted 3 union elements` may not be iterable",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/house3d.py",
+      "rule": "not-subscriptable",
+      "message": "Cannot subscript object of type `float*` with no `__getitem__` method",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/house3d.py",
+      "rule": "not-subscriptable",
+      "message": "Cannot subscript object of type `int` with no `__getitem__` method",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/ifc.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to bound method `IfcHouse._plate` is incorrect: Expected `list[tuple[float, ...]]`, found `list[tuple[float, float, float]]`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/render/ifc.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to bound method `IfcHouse._under_roof` is incorrect: Expected `list[tuple[float, ...]]`, found `list[tuple[float, float, float]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/ifc.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_frame` is incorrect: Expected `list[tuple[float, ...]]`, found `list[tuple[float, float, float]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/ifc.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_normal` is incorrect: Expected `list[tuple[float, ...]]`, found `list[tuple[float, float, float]]`",
+      "count": 3
+    },
+    {
+      "path": "genfacade/render/ifc.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `min` is incorrect: Argument type `float | None` does not satisfy upper bound `SupportsDunderLT[Any] | SupportsDunderGT[Any]` of type variable `SupportsRichComparisonT`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/ifc.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `tuple[float, float, float]`, found `tuple[float, ...]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/ifc_step.py",
+      "rule": "not-iterable",
+      "message": "Object of type `~None & ~Ref & ~Typed & ~int & ~float* & ~str` is not iterable",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `Iterable[Any]`, found `float | OpeningVariant | list[str] | str | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `LaxInt | None`, found `float | OpeningVariant | list[str] | str | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `LaxStr`, found `str | None`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `OpeningVariant | Mapping[str, Any] | None`, found `float | OpeningVariant | list[str] | str | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to constructor `float.__new__` is incorrect: Expected `str | Buffer | SupportsFloat | SupportsIndex`, found `str | None`",
+      "count": 4
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to constructor `int.__new__` is incorrect: Expected `str | Buffer | SupportsInt | SupportsIndex | SupportsTrunc`, found `str | None`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `decode_variant` is incorrect: Expected `str`, found `str | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/parse.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `split` is not defined on `None` in union `str | None`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/render/svg.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `list[str]`, found `list[str | None]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/svg.py",
+      "rule": "invalid-parameter-default",
+      "message": "Default value of type `tuple[()]` is not assignable to annotated parameter type `list[Element[str]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/svg.py",
+      "rule": "invalid-parameter-default",
+      "message": "Default value of type `tuple[()]` is not assignable to annotated parameter type `list[str | None]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/svg.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `cols` is not defined on `None` in union `OpeningVariant | None`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/render/svg.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `kind` is not defined on `None` in union `OpeningVariant | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/svg.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `rows` is not defined on `None` in union `OpeningVariant | None`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/roof.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_lines` is incorrect: Expected `Sequence[float]`, found `dict[int, float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/roof.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `at` is incorrect: Expected `tuple[float, float]`, found `tuple[float, float, float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/roof.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `max` is incorrect: Argument type `float | None` does not satisfy upper bound `SupportsDunderLT[Any] | SupportsDunderGT[Any]` of type variable `SupportsRichComparisonT`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/roof.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `min` is incorrect: Argument type `float | None` does not satisfy upper bound `SupportsDunderLT[Any] | SupportsDunderGT[Any]` of type variable `SupportsRichComparisonT`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/roof.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `parts` is not defined on `None` in union `HouseRoof | None`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/roof.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `spans` is not defined on `None` in union `HouseRoof | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/roof_items.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `tuple[tuple[float, float], tuple[float, float]]`, found `tuple[tuple[float, float], ...]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/constraints.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `float`, found `ElementClass | float | list[float]`",
+      "count": 5
+    },
+    {
+      "path": "genfacade/train/constraints.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to bound method `list.append` is incorrect: Expected `tuple[ElementClass, int, int, int, int]`, found `tuple[ElementClass, *tuple[int, ...]]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/constraints.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `not in` is not supported between objects of type `int` and `set[int] | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/evaluate.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_corr` is incorrect: Expected `list[float]`, found `list[int]`",
+      "count": 4
+    },
+    {
+      "path": "genfacade/train/fit.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `list[Mode]`, found `list[ndarray[_AnyShape, dtype[Any]] | int | str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/fit.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `list[int]`, found `list[ndarray[_AnyShape, dtype[Any]] | int | str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/fit.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `list[ndarray[_AnyShape, dtype[Any]]]`, found `list[ndarray[_AnyShape, dtype[Any]] | int | str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/fit.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument is incorrect: Expected `list[str]`, found `list[ndarray[_AnyShape, dtype[Any]] | int | str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/gpt.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to constructor `enumerate.__new__` is incorrect: Expected `Iterable[Unknown]`, found `Tensor | Module`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/gpt.py",
+      "rule": "invalid-assignment",
+      "message": "Object of type `Tensor` is not assignable to attribute `weight` on type `Tensor | Module`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/gpt.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `weight` is not defined on `Tensor` in union `Tensor | Module`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/gpt.py",
+      "rule": "not-callable",
+      "message": "Object of type `Tensor` is not callable",
+      "count": 5
+    },
+    {
+      "path": "genfacade/train/tokens.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to constructor `int.__new__` is incorrect: Expected `str | Buffer | SupportsInt | SupportsIndex | SupportsTrunc`, found `ElementClass | float | list[float]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/tokens.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_read_element` is incorrect: Expected `ElementClass`, found `StrEnum`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/tokens.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_read_zone` is incorrect: Expected `ZoneRole`, found `StrEnum`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/tokens.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[<class 'Mode'> | <class 'BuildingType'> | <class 'RoofKind'> | ... omitted 8 union elements, str].__getitem__(key: <class 'Mode'> | <class 'BuildingType'> | <class 'RoofKind'> | ... omitted 8 union elements, /) -> str` cannot be called with key of type `type[StrEnum]` on object of type `dict[<class 'Mode'> | <class 'BuildingType'> | <class 'RoofKind'> | ... omitted 8 union elements, str]`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/train/tokens.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[Trim, ElementClass].__getitem__(key: Trim, /) -> ElementClass` cannot be called with key of type `StrEnum` on object of type `dict[Trim, ElementClass]`",
+      "count": 2
+    },
+    {
+      "path": "genfacade/train/tokens.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `list[FixedField]`, found `list[StrEnum]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/train/tokens.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `set[Trim]`, found `set[StrEnum]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/validate.py",
+      "rule": "invalid-explicit-return",
+      "message": "Return type does not match returned value: expected `dict[str, str]`, found `dict[str, str | None]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/validate.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `buffer` is not defined on `None` in union `Unknown | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/vectorizer.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `visible_share` is incorrect: Expected `tuple[int, int, int, int]`, found `tuple[int, ...]`",
+      "count": 1
+    }
+  ]
+}

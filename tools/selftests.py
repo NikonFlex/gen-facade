@@ -39,6 +39,7 @@ MODULES: tuple[tuple[str, str], ...] = (
     ("context_budget.py --selftest", "tools.context_budget"),
     ("context_check.py --selftest", "tools.context_check"),
     ("fpsr.py --selftest", "tools.fpsr"),
+    ("import_contracts.py --selftest", "tools.import_contracts"),
     ("nightly_audit.py --selftest", "tools.nightly_audit"),
     ("paths_check.py --selftest", "tools.paths_check"),
     ("post_merge.py --selftest", "tools.post_merge"),
@@ -54,6 +55,7 @@ MODULES: tuple[tuple[str, str], ...] = (
     ("tg_inbox.py --selftest", "tools.tg_inbox"),
     ("tg_notify.py --selftest", "tools.tg_notify"),
     ("tg_ping.py --selftest", "tools.tg_ping"),
+    ("ty_gate.py --selftest", "tools.ty_gate"),
 )
 
 SUBPROCESSES: tuple[tuple[str, list[str]], ...] = (
