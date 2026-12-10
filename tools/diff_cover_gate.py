@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Покрытие изменённых строк PR (diff-cover, we#184, этап A).
+
+Правило: строка, которую правит PR, должна быть исполнена тестами — не меньше 80% таких строк
+(`[tool.diff_cover] fail_under` в `pyproject.toml`). Перед запуском проверяются три вещи, на
+которых замок молча зеленеет:
+
+* база сравнения существует и у неё есть общий предок с `HEAD` (иначе дифф пуст или не тот);
+* отчёт покрытия — этого прогона: `tmp/coverage-pr.xml` создан не раньше метки
+  `tmp/coverage-pr.stamp`, которую `tools/check.sh` кладёт перед pytest;
+* каждый изменённый файл `genfacade/` есть в отчёте покрытия (иначе diff-cover пропустит его
+  строки и покажет ложные 100%).
+
+База — `GENFACADE_DIFF_BASE` (запасное имя — `WELTA_DIFF_BASE`), иначе `origin/main`.
+Пустой дифф — не ошибка и виден в логе: после слияния на main сравнивать не с чем
+(`GENFACADE_DIFF_BASE=HEAD`).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "tmp" / "coverage-pr.xml"
+STAMP = ROOT / "tmp" / "coverage-pr.stamp"
+DEFAULT_BASE = "origin/main"
+
+
+def git(*args: str) -> subprocess.CompletedProcess[str]:
+    # git из PATH, аргументы — наши
+    return subprocess.run(  # noqa: S603
+        ["git", *args],  # noqa: S607
+        cwd=ROOT, capture_output=True, text=True, check=False)
+
+
+def base() -> str:
+    name = (os.environ.get("GENFACADE_DIFF_BASE") or DEFAULT_BASE)
+    # `origin/main..HEAD` тоже принимают: diff-cover ждёт одну ссылку
+    return name.split("..", 1)[0]
+
+
+def check_base(name: str) -> str | None:
+    """Причина красного, если базы нет или истории не связаны; иначе None."""
+    if git("rev-parse", "--verify", f"{name}^{{commit}}").returncode != 0:
+        return (f"базы «{name}» нет в клоне: сделайте `git fetch origin` или задайте"
+                " GENFACADE_DIFF_BASE")
+    if git("merge-base", name, "HEAD").returncode != 0:
+        return f"у «{name}» и HEAD нет общего предка — diff-cover сравнил бы не то"
+    return None
+
+
+def check_report() -> str | None:
+    if not REPORT.is_file():
+        return f"отчёта покрытия нет: {REPORT.relative_to(ROOT)} (pytest не запускался?)"
+    if not STAMP.is_file():
+        return f"метки прогона нет: {STAMP.relative_to(ROOT)} — отчёт может быть прошлого прогона"
+    if REPORT.stat().st_mtime < STAMP.stat().st_mtime:
+        return "отчёт покрытия старше метки прогона — это отчёт прошлого запуска"
+    return None
+
+
+def changed_files(name: str) -> list[str]:
+    proc = git("diff", "--name-only", "--diff-filter=ACMR", f"{name}...HEAD")
+    return [line for line in proc.stdout.splitlines() if line.endswith(".py")]
+
+
+def covered_files() -> set[str]:
+    """Файлы отчёта в путях от корня репо: `filename` — относительно `<source>`."""
+    tree = ElementTree.parse(REPORT)  # noqa: S314 — отчёт pytest-cov этого прогона
+    root = tree.getroot()
+    sources = [Path(each.text or "") for each in root.iter("source")] or [ROOT]
+    covered: set[str] = set()
+    for each in root.iter("class"):
+        filename = each.get("filename")
+        if filename is None:
+            continue
+        for source in sources:
+            path = (source / filename).resolve()
+            try:
+                covered.add(path.relative_to(ROOT).as_posix())
+            except ValueError:
+                continue
+    return covered
+
+
+def check_covered(files: list[str]) -> list[str]:
+    """Изменённые файлы `genfacade/`, которых нет в отчёте: их строки замок не увидит."""
+    covered = covered_files()
+    return [path for path in files if path.startswith("genfacade/")
+            and Path(path).as_posix() not in covered]
+
+
+def main(argv: list[str]) -> int:
+    name = base()
+    for reason in (check_base(name), check_report()):
+        if reason is not None:
+            print(f"diff-cover: {reason}", file=sys.stderr)
+            return 1
+    files = changed_files(name)
+    if not files:
+        print(f"diff-cover: изменённых файлов Python между «{name}» и HEAD нет —"
+              " пустой дифф, проверять нечего")
+    else:
+        missed = check_covered(files)
+        if missed:
+            print("diff-cover: изменённые файлы отсутствуют в отчёте покрытия — строки"
+                  " прошли бы мимо замка:", file=sys.stderr)
+            for path in missed:
+                print(f"  ? {path}", file=sys.stderr)
+            return 1
+    sibling = Path(sys.executable).parent / "diff-cover"
+    diff_cover_bin = str(sibling) if sibling.is_file() else "diff-cover"
+    proc = subprocess.run(  # noqa: S603
+        [diff_cover_bin, str(REPORT.relative_to(ROOT)), f"--compare-branch={name}",
+         "--config-file", "pyproject.toml", "--show-uncovered"],
+        cwd=ROOT, check=False,
+    )
+    return proc.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

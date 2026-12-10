@@ -58,3 +58,7 @@ jobs:
       - name: Ключи в коммитах
         # Хук pre-commit обходится `--no-verify` — поэтому то же по всем коммитам PR.
         run: python3 tools/secret_scan.py range "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
+
+      - name: Red-проверка новых тестов
+        # Новые/изменённые тесты в feat/fix PR обязаны падать на базовой ветке.
+        run: python3 tools/pr_red_gate.py --base "origin/${{ github.base_ref }}" --head "${{ github.event.pull_request.head.sha }}" --title "${{ github.event.pull_request.title }}"
