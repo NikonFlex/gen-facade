@@ -21,6 +21,7 @@ import re
 import tomllib
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 import numpy
 
@@ -92,7 +93,7 @@ class Claim:
 
     kind: ClaimKind
     clause: str
-    expected: object = None
+    expected: Any = None
 
 
 @dataclass(frozen=True)
