@@ -23,7 +23,7 @@
 
 import dataclasses
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import combinations
 from typing import NamedTuple
@@ -214,6 +214,33 @@ def axis(corners: list[Point], k: int) -> tuple[Point, Point, float]:
     return left, ((right[0] - left[0]) / length, (right[1] - left[1]) / length), length
 
 
+PlanToView = Callable[[Point], tuple[float, float]]  # точка плана → (x вдоль стены, d к зрителю)
+
+
+class ViewFrame(NamedTuple):
+    """Вид стены k: `at` — точка плана → (x вдоль стены слева направо, расстояние к зрителю от
+    стены), `toward` — наружная нормаль стены, `front` — середина глубины дома: что дальше от
+    зрителя, чем она, — в задней половине, за домом."""
+
+    at: PlanToView
+    toward: Point
+    front: float
+
+
+def projector(left: Point, u: Point, toward: Point) -> PlanToView:
+    """Точка плана → (x вдоль стены от left по u, d от стены по toward)."""
+    return lambda p: ((p[0] - left[0]) * u[0] + (p[1] - left[1]) * u[1],
+                      (p[0] - left[0]) * toward[0] + (p[1] - left[1]) * toward[1])
+
+
+def view_frame(corners: list[Point], k: int) -> ViewFrame:
+    left, u, _ = axis(corners, k)
+    toward = (u[1], -u[0])
+    at = projector(left, u, toward)
+    depth = [at(c)[1] for c in corners]
+    return ViewFrame(at, toward, (max(depth) + min(depth)) / 2)
+
+
 def above_eaves(line: Roofline, k: int) -> Polygon | None:
     """Стена k выше карниза — по высоте крыши над линией стены; не выше карниза — None."""
     left, u, length = wall_axis(line, k)
@@ -273,10 +300,10 @@ def _not_above(s: Slope, other: Slope) -> shapely.Polygon:
         other.inward[0] * other.at[0] + other.inward[1] * other.at[1])
     if math.hypot(*n) <= EPS:  # скаты параллельны в одну сторону — у прямоугольника не бывает
         raise ValueError("два ската от параллельных стен с одной стороны")
-    return _halfplane(n, c)
+    return halfplane(n, c)
 
 
-def _halfplane(n: Point, c: float) -> shapely.Polygon:
+def halfplane(n: Point, c: float) -> shapely.Polygon:
     """Полуплоскость n·p ≤ c (n ненулевой) — полосой длины FAR."""
     size = math.hypot(*n)
     unit = (n[0] / size, n[1] / size)
@@ -358,10 +385,18 @@ def sheet_gables(sheet: FacadeSheet) -> list[Polygon | None]:
     мансарды в щипце остаётся окном под скатом). Условие и разметка шага 4 остаются на `gables`:
     щипцов над стеной в корпусе обучения окон нет. Два щипца на одной стене — зона модели."""
     base = gables(sheet)
-    house = roofs(sheet) if sheet.wall_gables else None
+    # дом из частей (Г-, Т-, П-дом, ступени высоты): `gables` пуст, фронтон — по скатам частей.
+    # Зона фронтона отсчитывается от карниза дома (`spec.eaves_m` у `wall_shape`, `gable_room`),
+    # поэтому у ступенчатой стены — только там, где карниз всех её участков им и является:
+    # щипец низкой части над её карнизом (st-55603: выступ со щипцом под главной крышей) —
+    # фронтон; стена более высокой части выше карниза дома — не фронтон, а её тело
+    parted = stepped(sheet) or bool(_wing_rects(sheet))
+    house = roofs(sheet) if sheet.wall_gables or parted else None
     if house is None:
         return base
-    sides = {g.side for g in sheet.wall_gables}
+    level = {k for k, f in enumerate(sheet.facades)
+             if all(abs(r.eaves_m - sheet.spec.eaves_m) <= EPS for r in f.runs)}
+    sides = level if parted else {g.side for g in sheet.wall_gables}
     found = [house_above(house, k) if k in sides else [] for k in range(len(base))]
     return [f[0] if len(f) == 1 else above for above, f in zip(base, found, strict=True)]
 
@@ -471,10 +506,16 @@ def _parts_roof(sheet: FacadeSheet) -> HouseRoof | None:
 def _wing_house(sheet: FacadeSheet) -> HouseRoof | None:
     """Скаты Г-, Т-, П-дома одной высоты: у каждого крыла своя крыша (`part_roof`) с карнизом дома,
     участки сторон — по геометрии крыльев, участков листа у такого дома нет (модель видит стены
-    целиком). Стыки — поперечный щипец и примыкания, как у частей разной высоты."""
+    целиком). При `roof.unified` строится единая крыша по внешнему габариту плана (над нишами и
+    вырезами крыльца)."""
     if not builds(sheet):
         return None
     corners = plan_corners([f.side for f in sheet.facades])
+    if sheet.spec.roof.unified and not sheet.roofs:
+        xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+        bbox = Rect(x0_m=min(xs), y0_m=min(ys), x1_m=max(xs), y1_m=max(ys))
+        spans = [[Span(0.0, f.side.length_m, 0)] for f in sheet.facades]
+        return HouseRoof(corners, _lines(sheet, [bbox], [sheet.spec.eaves_m], spans), spans)
     rects = _wing_rects(sheet)
     spans = [side_spans(k, f.side.length_m, corners[k], corners[(k + 1) % len(corners)], rects)
              for k, f in enumerate(sheet.facades)]
@@ -693,7 +734,9 @@ def _sweep(me: Roofline, other: Roofline, seg: shapely.LineString) -> shapely.Po
     along_x = abs(y1 - y0) <= EPS  # общая линия вдоль x — кровля идёт по y
     n = (0.0, math.copysign(1.0, y0 - centre.y)) if along_x else (
         math.copysign(1.0, x0 - centre.x), 0.0)
-    if any(abs(s.inward[0] * n[0] + s.inward[1] * n[1]) > EPS for s in me.slopes):
+    # Скат от самой стены стыка (`inward == -n`): это карниз, а не торец — продления нет.
+    # Передний скат вальмового крыла (`inward == +n`) поднимается к стыку и не мешает ендове.
+    if any(s.inward[0] * n[0] + s.inward[1] * n[1] < -EPS for s in me.slopes):
         return None
     return _up_to_ridge(other, seg, n)
 
@@ -771,33 +814,37 @@ def _surface(line: Roofline, zone: shapely.Geometry) -> list[tuple[shapely.Geome
             for s, face in faces(line, zone)]
 
 
-def _higher(pieces: list[tuple[shapely.Geometry, Plane]], plane: Plane) -> shapely.Geometry:
-    """Где кровля из кусков pieces не ниже плоскости plane."""
+def _higher(pieces: list[tuple[shapely.Geometry, Plane]], plane: Plane,
+            strict: bool = False) -> shapely.Geometry:
+    """Где кровля из кусков pieces выше (strict) или не ниже плоскости plane."""
     out = []
     for shape, q in pieces:
         n, c = (q.a - plane.a, q.b - plane.b), plane.c - q.c  # plane ≤ q ⇔ −n·p ≤ −c
         if math.hypot(*n) <= EPS:
-            if q.c >= plane.c - EPS:
+            if (q.c > plane.c + EPS) if strict else (q.c >= plane.c - EPS):
                 out.append(shape)
             continue
-        out.append(shape.intersection(_halfplane((-n[0], -n[1]), -c)))
+        out.append(shape.intersection(halfplane((-n[0], -n[1]), -c)))
     return shapely.union_all(out) if out else shapely.Polygon()
 
 
 def _part_faces(house: HouseRoof, k: int) -> list[tuple[Slope, list[Point3]]]:
     """Скаты части k на её площади; где кровля продолжена над соседом (или сосед — над ней),
-    остаётся только та из двух, что выше: так получаются ендовы поперечного щипца."""
+    остаётся только та из двух, что выше: так получаются ендовы поперечного щипца. При совпадении
+    плоскостей (единый скат вальмы) грань оставляет принимающая часть `e.into` — без дыры и
+    двойного наложения."""
     line = house.parts[k]
     found = faces(line, _area(house, k))
-    rivals = [(e.zone, house.parts[e.into if e.part == k else e.part])
+    rivals = [(e.zone, house.parts[e.into if e.part == k else e.part], k == e.into)
               for e in house.extensions if k in (e.part, e.into)]
     if not rivals:
         return found
     out = []
     for s, face in found:
         plane, shape = _plane(line, s), shapely.Polygon([(x, y) for x, y, _ in face])
-        for zone, rival in rivals:
-            shape = shape.difference(_higher(_surface(rival, zone), plane).intersection(zone))
+        for zone, rival, strict in rivals:
+            shape = shape.difference(
+                _higher(_surface(rival, zone), plane, strict).intersection(zone))
         for piece in getattr(shape, "geoms", [shape]):
             if isinstance(piece, shapely.Polygon) and piece.area > EPS:
                 out.append((s, [(x, y, plane.a * x + plane.b * y + plane.c)
@@ -845,6 +892,36 @@ def house_faces(house: HouseRoof) -> list[list[Point3]]:
     return [face for k in range(len(house.parts)) for face in _faces_of(house, k)]
 
 
+def _face_plane(face: list[Point3]) -> Plane | None:
+    """Плоскость грани по трём неколлинеарным вершинам; вертикальная — None."""
+    (x0, y0, z0) = face[0]
+    for (x1, y1, z1), (x2, y2, z2) in combinations(face[1:], 2):
+        det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        if abs(det) > EPS:
+            a = ((z1 - z0) * (y2 - y0) - (z2 - z0) * (y1 - y0)) / det
+            b = ((x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0)) / det
+            return Plane(a, b, z0 - a * x0 - b * y0)
+    return None
+
+
+def surface(house: HouseRoof) -> Callable[[Point], float | None]:
+    """Высота настоящей кровли дома (со свесом, коньками, вальмами и ендовами — по `house_faces`)
+    над точкой плана; точка вне кровли — None. Там, где грани перекрываются, — высшая."""
+    prepared = []
+    for face in house_faces(house):
+        plane = _face_plane(face)
+        if plane is not None:
+            shape = shapely.Polygon([(x, y) for x, y, _ in face])
+            shapely.prepare(shape)
+            prepared.append((shape, plane))
+
+    def height(p: Point) -> float | None:
+        at = shapely.Point(p)
+        found = [a * p[0] + b * p[1] + c for shape, (a, b, c) in prepared if shape.covers(at)]
+        return max(found, default=None)
+    return height
+
+
 def main_faces(sheet: FacadeSheet) -> tuple[Roofline, list[tuple[Slope, list[Point3]]]] | None:
     """Скаты главной части дома — той, что старше остальных по `_outranks` (щипцы над карнизными
     стенами в счёт не идут: это не части контура); крыши нет — None. Для мансардных окон."""
@@ -885,7 +962,7 @@ def house_view(house: HouseRoof, k: int, thickness: float) -> list[Polygon]:
     """Кровля на виде стены k: частей, что стоят на ней, и более высоких частей за примыканиями,
     видимыми с неё. Часть, которую заслоняет стена более близкой части, не видна ниже её карниза;
     видна кровля лишь в пределах стены и свеса (за ним лист не рисуется)."""
-    if len(house.parts) == 1:
+    if len(house.parts) == 1 and len(house.corners) == RECT_SIDES:
         return roof_view(house.parts[0], k, thickness)
     left, u, length = axis(house.corners, k)
     toward = (u[1], -u[0])
@@ -1041,10 +1118,7 @@ def covered(house: HouseRoof, k: int) -> list[ForbiddenZone]:
 def _under(face: list[Point3], line: Roofline, left: Point, u: Point, toward: Point,
            strip: shapely.Geometry) -> list[ForbiddenZone]:
     """Часть ската face перед стеной, в полосе strip: зона по x и высоте кровли над ней."""
-    def at(p: Point) -> Point:  # точка плана → (x вдоль стены, d от стены наружу)
-        return ((p[0] - left[0]) * u[0] + (p[1] - left[1]) * u[1],
-                (p[0] - left[0]) * toward[0] + (p[1] - left[1]) * toward[1])
-
+    at = projector(left, u, toward)
     piece = shapely.Polygon([at(p) for p in face]).buffer(0).intersection(strip)
     out = []
     for g in getattr(piece, "geoms", [piece]):

@@ -18,11 +18,11 @@ from typing import NamedTuple
 import shapely
 import shapely.affinity
 
-from genfacade import dormers, parts, roof, roof_items, skylights, unfold
-from genfacade.config import Config
+from genfacade import dormers, parts, porch_roofs, roof, roof_items, skylights, unfold
+from genfacade.config import Config, PorchRoofLook
 from genfacade.render.house3d import house_3d
 from genfacade.render.ifc_step import STAR, Enum, Ref, Step, Typed, guid
-from genfacade.render.svg import Pen, element_fill, pen_for
+from genfacade.render.svg import Pen, deck_fill, element_fill, pen_for
 from genfacade.schema import (
     EPS,
     OPENINGS,
@@ -50,7 +50,7 @@ COMMON = {ElementClass.WINDOW: "Pset_WindowCommon", ElementClass.DOOR: "Pset_Doo
 
 def house_ifc(sheet: FacadeSheet, cfg: Config, name: str = IFC_FILE) -> str:
     """Текст файла IFC4 дома по листу."""
-    return IfcHouse(sheet, cfg, name).build()
+    return IfcHouse(porch_roofs.settled(sheet, cfg), cfg, name).build()
 
 
 def counts(text: str) -> dict[str, int]:
@@ -250,6 +250,7 @@ class IfcHouse:
         self.contained: dict[int, list[Ref]] = defaultdict(list)  # этаж → объекты
         self.walls: list[Ref] = []
         self.roof_slabs: list[Ref] = []
+        self.awnings: list[Ref] = []  # кровли навесов на столбах: материал — кровли дома
 
     def build(self) -> str:
         self._structure()
@@ -260,6 +261,7 @@ class IfcHouse:
         self._slabs()
         self._roof()
         self._roof_items()
+        self._porch_roofs()
         self._skylights()
         self._finish()
         return self.w.s.render()
@@ -659,9 +661,9 @@ class IfcHouse:
         w, look = self.w, self.cfg.sheet.roof_items
         found = roof_items.roof_items(self.sheet, look)
         top = self.sheet.spec.floors - 1
-        if (c := found.chimney) is not None:
+        for n, c in enumerate(found.chimneys, 1):
             item = w.solid(w.polygon(c.footprint), c.z1 - c.z0, look.chimney_fill)
-            ref = w.product("IfcChimney", "chimney", self.ifc.names.chimney,
+            ref = w.product("IfcChimney", f"chimney{n}", self.ifc.names.chimney.format(n=n),
                             w.place(self.building_place, (0.0, 0.0, c.z1)), w.shape([item]),
                             None, Enum("NOTDEFINED"))
             self.contained[top].append(ref)
@@ -678,6 +680,103 @@ class IfcHouse:
             if math.dist(p.elbow, p.center) > EPS:
                 self._segment(f"elbow{n}", name, Bar("RIGIDSEGMENT", (p.center, p.elbow), p.z_top,
                                                     p.diameter, True))
+
+    # ——— навес на столбах (gf#472) ———
+
+    def _porch_roofs(self) -> None:
+        """Навес — IfcRoof (SHED_ROOF, GABLE_ROOF, HIP_ROOF, FLAT_ROOF): профиль кровли,
+        выдавленный от `origin` по `sweep`; столбы — IfcColumn, призмы от земли до низа кровли."""
+        look = self.cfg.sheet.porch_roof
+        for n, a in enumerate(porch_roofs.find(self.sheet, self.cfg), 1):
+            if a.profile:
+                self._porch_roof(n, a)
+            for m, q in enumerate(a.posts, 1):
+                self._post(f"{n}/{m}", a, q, look)
+            for m, d in enumerate(a.decks, 1):
+                self._deck(f"{n}/{m}", d, self.ifc.names.porch_deck)
+            for m, d in enumerate(a.stairs, 1):
+                self._deck(f"{n}/s{m}", d, self.ifc.names.porch_step)
+            if a.gable:
+                self._porch_gable(n, a)
+
+    def _porch_roof(self, n: int, a: porch_roofs.Awning) -> None:
+        """Кровля навеса. Для вальмовой (`faces`) — плиты по скатам, объединённые под `IfcRoof`;
+        иначе — выдавливание профиля `a.profile` вдоль `a.sweep`."""
+        w, names = self.w, self.ifc.names
+        if a.faces:
+            slabs = []
+            for m, face in enumerate(a.faces, 1):
+                pts = [(x, y, z + self.roof_m) for x, y, z in face]
+                normal = _up(_normal(face))
+                place, profile = self._plate(pts, normal, 0.0)
+                _, x, y, z = _frame(pts, normal)
+                down = (_dot(DOWN, x), _dot(DOWN, y), _dot(DOWN, z))
+                item = w.solid_along(profile, down, self.roof_m, self._roof_color())
+                slabs.append(w.product("IfcSlab", f"porchslab{n}/{m}",
+                                       names.roof_slab.format(n=f"{n}/{m}"), place,
+                                       w.shape([item]), None, Enum("ROOF")))
+            ref = w.product("IfcRoof", f"porchroof{n}", names.porch_roof.format(n=n),
+                            self.building_place, None, None, Enum(f"{a.kind.name}_ROOF"))
+            w.relate("IfcRelAggregates", f"porchroof{n}", ref, slabs)
+            self._seat(ref, self.awnings, a)
+            return
+        place = self._profile_place(a, 0.0)
+        item = w.solid(w.polygon(a.profile), a.sweep[1], self._roof_color())
+        ref = self._solid("IfcRoof", f"porchroof{n}", names.porch_roof.format(n=n),
+                          (place, item, f"{a.kind.name}_ROOF"))
+        self._seat(ref, self.awnings, a)
+
+    def _seat(self, ref: Ref, group: list[Ref], a: porch_roofs.Awning) -> None:
+        """Изделие кровли навеса: в группу материала и на этаж, где низ его профиля."""
+        group.append(ref)
+        low = min((z for _, z in a.profile),
+                  default=min((z for f in a.faces for *_, z in f), default=0.0))
+        self.contained[self._storey_at(low)].append(ref)
+
+    def _solid(self, kind: str, key: str, name: str, body: tuple[Ref, Ref, str]) -> Ref:
+        """Изделие навеса из одного выдавленного тела: `body` — место, тело и вид (Predefined)."""
+        place, item, predefined = body
+        return self.w.product(kind, key, name, place, self.w.shape([item]), None, Enum(predefined))
+
+    def _profile_place(self, a: porch_roofs.Awning, shift: float) -> Ref:
+        """Оси профиля навеса: начало — на `shift` метров вдоль выдавливания от его начала, x —
+        вдоль профиля, z — против выдавливания."""
+        e = a.sweep[0]
+        origin = (a.origin[0] + e[0] * shift, a.origin[1] + e[1] * shift, 0.0)
+        return self.w.place(self.building_place, origin, (-e[0], -e[1], 0.0), (*a.x_axis, 0.0))
+
+    def _post(self, key: str, a: porch_roofs.Awning, post: porch_roofs.Post,
+              look: PorchRoofLook) -> None:
+        """Столб: квадрат сечения в плане, оси — наружу и вдоль стены, от земли до низа кровли."""
+        w, half, center = self.w, a.post_m / 2, post.at
+        corner = (center[0] - (a.n[0] + a.u[0]) * half, center[1] - (a.n[1] + a.u[1]) * half,
+                  post.top)
+        item = w.solid(w.rect(a.post_m, a.post_m), post.top, look.post_fill)
+        ref = w.product("IfcColumn", f"porchpost{key}", self.ifc.names.porch_post.format(n=key),
+                        w.place(self.building_place, corner, UP, (*a.n, 0.0)), w.shape([item]),
+                        None, Enum("COLUMN"))
+        self.contained[0].append(ref)
+
+    def _porch_gable(self, n: int, a: porch_roofs.Awning) -> None:
+        """Фронтон двускатного навеса: IfcWall — треугольник под скатами, как на листе, толщиной
+        `porch_gable_m` внутрь от наружного торца, цветом стены дома; оси — как у кровли."""
+        w = self.w
+        place = self._profile_place(a, a.sweep[1] - self.ifc.porch_gable_m)
+        item = w.solid(w.polygon(a.profile[:len(a.profile) // 2]), self.ifc.porch_gable_m,
+                       self.pen.colors.get(PaletteRole.MAIN, self.cfg.library.fill.wall))
+        ref = self._solid("IfcWall", f"porchgable{n}", self.ifc.names.porch_gable.format(n=n),
+                          (place, item, "STANDARD"))
+        self._seat(ref, self.walls, a)
+
+    def _deck(self, key: str, deck: porch_roofs.Deck, name: str) -> None:
+        """Настил под навесом: IfcSlab FLOOR — многоугольник в плане, выдавленный вниз от верха до
+        земли; цвет — как на листе (`deck_fill`). Ступень настила — такая же плита от земли."""
+        w = self.w
+        item = w.solid(w.polygon(deck.ring), deck.z1 - deck.z0, deck_fill(self.pen))
+        place = w.place(self.building_place, (0.0, 0.0, deck.z1))
+        ref = self._solid("IfcSlab", f"porchdeck{key}", name.format(n=key),
+                          (place, item, "FLOOR"))
+        self.contained[0].append(ref)
 
     def _segment(self, key: str, name: str, bar: Bar) -> None:
         """Труба или желоб по горизонтальной оси bar.ends на высоте оси bar.z."""
@@ -699,7 +798,7 @@ class IfcHouse:
         w = self.w
         kinds = {m.id: m.kind for m in self.sheet.spec.materials}
         self._material(self.walls, kinds.get(PaletteRole.MAIN))
-        self._material(self.roof_slabs, kinds.get(self.pen.roof or ""))
+        self._material(self.roof_slabs + self.awnings, kinds.get(self.pen.roof or ""))
         for k, items in sorted(self.contained.items()):
             w.relate("IfcRelContainedInSpatialStructure", f"storey{k}", items, self.storeys[k])
 

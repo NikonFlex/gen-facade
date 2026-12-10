@@ -35,10 +35,13 @@ from genfacade.schema import (
     HouseTrim,
     LevelKind,
     LlmProvider,
+    MarkKind,
+    MarkShape,
     Mode,
     PaletteRole,
     Placement,
     PlanShape,
+    PorchKind,
     Region,
     RejectReason,
     Roof,
@@ -207,11 +210,31 @@ class RoofItemsLook(Section):
 
     chimney_m: float = Field(gt=0)       # сторона квадратного сечения трубы в плане
     chimney_over_m: float = Field(gt=0)  # верх трубы выше конька (у односкатной — высокой кромки)
+    chimney_near_m: float = Field(gt=0)  # до этого расстояния от конька верх — выше конька на over
+    chimney_far_m: float = Field(gt=0)   # до этого — вровень с коньком, дальше — линия под углом
+    chimney_slope_deg: float = Field(gt=0, lt=90)  # линия вниз от конька, градусов к горизонту
     gutter_m: float = Field(gt=0)        # желоб: сторона сечения
     pipe_m: float = Field(gt=0)          # водосточная труба: диаметр
     pipe_inset_m: float = Field(ge=0)    # труба от угла дома вдоль стены
     chimney_fill: str
     gutter_fill: str
+class PorchRoofLook(Section):
+    """Навес на столбах (gf#472): сечение столба и цвет; толщина кровли — `RoofDrawing`."""
+
+    post_m: float = Field(gt=0)  # сторона квадратного сечения столба
+    post_fill: str
+    overhang_m: float = Field(ge=0)  # свес кровли за столбы: по выносу и по краям отрезка
+    pitch_tol_deg: float = Field(ge=0)  # разметка расходится с домом не больше — уклон как у дома
+    max_inset_share: float = Field(gt=0, le=1)  # свес за столбы — не больше этой доли выноса
+    meet_step_m: float = Field(gt=0)  # продление за стену: шаг поиска встречи с кровлей дома
+    meet_max_m: float = Field(gt=0)  # предел поиска внутрь дома
+    meet_samples: int = Field(ge=2)  # точек поперёк отрезка, где ищется встреча
+    deck_fill: str  # цвет настила, если в палитре дома нет цоколя
+    railing_h_m: float = Field(gt=0)  # высота поручня ограждения террасы над чистым полом
+    railing_bar_m: float = Field(gt=0)  # толщина ригеля ограждения
+    wing_wall_m: float = Field(gt=0)  # толщина боковой стены-продолжения вместо столбов
+
+
 class SkylightLook(Section):
     """Мансардное окно в плоскости ската (gf#456): размер, где ставится и как рисуется."""
 
@@ -235,6 +258,7 @@ class Sheet(Section):
     trim: TrimLook
     roof: RoofDrawing
     roof_items: RoofItemsLook
+    porch_roof: PorchRoofLook
     skylight: SkylightLook
     title: Title
     preview: Preview
@@ -412,6 +436,7 @@ class House3d(Section):
     web_ifc_wasm_dir: str
     selected: str
     px_per_m: int
+    pixel_ratio_max: float = Field(gt=0)  # холст не плотнее: на 3× экране сцена в 9 раз дороже
     # потолки текстур стен (gf#353): сторона — не больше этого и не больше MAX_TEXTURE_SIZE
     # видеокарты; все стены вместе — не больше texture_budget_mpx млн пикселей (4 байта каждый)
     texture_max_px: int = Field(gt=0)
@@ -456,6 +481,11 @@ class IfcNames(Section):
     chimney: str
     gutter: str   # {n} — номер
     pipe: str     # {n} — номер
+    porch_roof: str  # {n} — номер
+    porch_post: str  # {n} — номер
+    porch_deck: str  # {n} — номер
+    porch_step: str  # {n} — номер
+    porch_gable: str  # {n} — номер
 
 
 class IfcPset(Section):
@@ -468,6 +498,7 @@ class IfcExport(Section):
     wall_thickness_m: float = Field(gt=0)
     slab_m: float = Field(gt=0)
     roof_seat_m: float = Field(gt=0)
+    porch_gable_m: float = Field(gt=0)  # толщина фронтона навеса
     joint_wall_m: float = Field(gt=0)
     shutter_m: float = Field(gt=0)
     window_depth_m: float = Field(gt=0)
@@ -536,6 +567,41 @@ class MarkupLabels(Section):
     state: dict[CheckState, str]
     reason: dict[RejectReason, str]
     level: dict[LevelKind, str]
+    house: dict[str, str]          # поле дома на панели правки (gf#470): поле или trim.<элемент>
+    mark_kind: str                 # подпись списка видов у выбранной отметки
+    build_sheet: str               # заголовок листа, собранного модулем из разметки (gf#470)
+    build_house: str               # заголовок 3D дома из разметки
+    build_plan: str                # заголовок плана, собранного сборщиком разметки
+    build_source_plan: str         # подпись исходного плана листа рядом с ним
+    build_wait: str                # пока дом собирается
+    mark_depth: str                # подпись поля выноса отметки от стены вида (gf#471)
+    variant_kind: str              # подписи полей вида проёма у выбранного окна, двери (gf#471)
+    variant_cols: str
+    variant_rows: str
+    no_variant: str                # «вида нет» — вариант проёма не записан
+    empty_kind: str                # «вид не записан» в списках видов
+    delete_mark: str
+    delete_zone: str
+    no_color: str                  # у роли палитры цвет не задан (gf#470)
+    role: dict[PaletteRole, str]   # подпись цвета роли палитры
+
+
+class MarkStyle(Section):
+    """Отметка на виде (gf#470): подпись кнопки, как ставится, цвет и поля новой отметки."""
+
+    label: str
+    shape: MarkShape
+    color: str
+    size_m: Size | None = None     # от касания: ширина × высота, м; у касания-точки нет
+    defaults: dict[str, str | int | float] = {}   # поля новой отметки, кроме места на виде
+    depth: bool = False            # есть вынос от стены вида, м (gf#471)
+
+
+class ZoneStyle(Section):
+    """Зона второй отделки на виде (gf#470): подпись кнопки и размер от касания, м."""
+
+    label: str
+    size_m: Size
 
 
 class MarkupEditor(Section):
@@ -547,10 +613,24 @@ class MarkupEditor(Section):
     state_file: str                # состояние очереди — в папке разметки
     original_dir: str              # исходная разметка автоматики: подпапка, сборщик её не читает
     cache_dir: Path                # сжатые листы
-    image_max_side: int            # длинная сторона листа для страницы, px
+    image_max_side: int            # длинная сторона листа и плана для страницы, px
+    image_quality: int = Field(ge=1, le=95)  # качество JPEG сжатого листа и плана
+    build_px_per_m: int = Field(gt=0)  # текстуры стен 3D панели сборки: пересобирается на правку
+    build_pixel_ratio: float = Field(gt=0)  # потолок плотности пикселей холста 3D панели сборки
     add_classes: list[ElementClass]  # что можно добавить кнопкой; размер — в default_size_m
     default_size_m: dict[ElementClass, Size]  # рамка от касания: ширина и высота, м
     min_box_m: float               # рамка меньше этого при отпускании — касание, не рамка
+    roof_items: bool               # трубы и водостоки на странице: нет — скрыты и не строятся
+    porch_kind_labels: dict[PorchKind, str]  # подписи видов кровли навеса в выборе отметки (gf#472)
+    mark_depth_step_m: float       # шаг поля выноса отметки от стены вида (труба, крыльцо; gf#471)
+    view_pad_m: float              # поле вокруг рисунка фасада в окне вида стороны, м вида (gf#470)
+    ink_level: int                 # серость пикселя листа (0–255), темнее — рисунок, а не бумага
+    build_delay_ms: int            # пауза после правки перед пересборкой листа и 3D, мс
+    plan_image: str                # исходная страница плана в папке листа дома (gf#470)
+    build_height_px: int           # высота панели «лист модуля и 3D» на странице, px (gf#470)
+    house_step: dict[str, float]   # шаг числовых полей дома на панели правки (gf#470)
+    marks: dict[MarkKind, MarkStyle]
+    zone: ZoneStyle
     colors: MarkupColors
     labels: MarkupLabels
 
@@ -562,7 +642,9 @@ class MarkupEditor(Section):
             "подпись состояния": (set(self.labels.state), set(CheckState)),
             "подпись причины": (set(self.labels.reason), set(RejectReason)),
             "подпись линии": (set(self.labels.level), set(LevelKind)),
+            "подпись роли": (set(self.labels.role), set(PaletteRole)),
             "размер рамки": (set(self.default_size_m), set(self.add_classes)),
+            "отметка": (set(self.marks), set(MarkKind)),
         }
         for what, (have, want) in need.items():
             if have != want:
@@ -657,18 +739,50 @@ class ManualPaths(Section):
     pdf_dirs: dict[str, Path]      # источник (папка разметки) → где его листы PDF
 
 
+class MarkupCompare(Section):
+    """Допуски сверки разметки с эталоном (`tools/markup_compare.py`, gf#470)."""
+
+    tol_pitch_deg: float
+    tol_overhang_m: float  # и карнизный, и фронтонный свес
+    tol_plinth_m: float
+    tol_floor_m: float     # высота каждого этажа
+    iou_min: float         # рамка окна или двери найдена, если пересечение с эталонной не меньше
+
+
+class MarkupColors(Section):
+    """Снятие цветов отделки с листа (`tools/markup_colors.py`, gf#470)."""
+
+    min_pixels: int   # у роли пикселей меньше — цвет не пишется: мест роли нет или они узкие
+    line_dark: int    # пиксели темнее (средняя яркость 0–255) — линии чертежа, в медиану не идут
+    paper_min: int    # медиана, у которой все каналы не ниже, — бумага чертежа, а не цвет отделки
+
+
+class ManualSplits(Section):
+    """Разбиение источников ручной разметки на train / val / test для дообучения (gf#390)."""
+
+    train_sources: list[str]
+    val_share: float = Field(ge=0, lt=1)
+    test_share: float = Field(ge=0, lt=1)
+    seed: int
+
+
 class Manual(Section):
     """Ручная разметка реальных коттеджей (config/data.toml, `data: Реальные коттеджи — тест`)."""
 
     paths: ManualPaths
     length_tol_m: float
     chimney_beyond_m: float
+    chimney_across_digits: int  # отступ трубы от конька округляется до стольких знаков, м (gf#471)
     eaves_tol_m: float
     wall_m: float
     inside_share: float
     link_tol_m: float
+    pillar_slack_m: float  # `pillar` дальше этого за краем отрезка навеса — не его (gf#472)
     gable_tol_m: float  # окно во фронтоне за стеной с фронтоном модуля не дальше этого (gf#321)
     trim: HouseTrim
+    compare: MarkupCompare
+    colors: MarkupColors
+    splits: ManualSplits
 
 
 class Data(Section):
@@ -837,6 +951,47 @@ class SizeMix(Section):
     real_share: float
     genplan: Sizes
     real: Sizes
+
+
+class StyleRule(Section):
+    """Параметры одного архитектурного стиля дома (config/styles.toml, gf#399)."""
+
+    source: str
+    weight: float = Field(gt=0)
+    floors_weights: list[float]
+    roof_weights: dict[RoofKind, float]
+    pitch_deg: dict[RoofKind, float] = {}
+    wide_floor_p: float = Field(ge=0.0, le=1.0)
+    finish_weights: dict[str, float]
+    palette: dict[PaletteRole, dict[str, float]]
+    trim: TrimWeights
+
+    @model_validator(mode="after")
+    def _has_all_roles(self) -> Self:
+        if set(self.palette) != set(PaletteRole):
+            raise ValueError(f"стиль: роли палитры {sorted(self.palette)}, "
+                             f"нужны {sorted(PaletteRole)}")
+        return self
+
+
+class StyleTable(Section):
+    """Таблица архитектурных стилей и отображение в словарь модели шага 4 (config/styles.toml)."""
+
+    model_styles: dict[str, str] = {}
+    styles: dict[str, StyleRule]
+
+    @model_validator(mode="after")
+    def _styles_are_consistent(self) -> Self:
+        bad = {k: v for k, v in self.model_styles.items()
+               if k not in self.styles or v not in self.styles or v in self.model_styles}
+        if bad:
+            raise ValueError(f"model_styles: стиль и его образ должны быть в [styles], "
+                             f"а образ — не сам заменяемый: {sorted(bad.items())}")
+        return self
+
+    def model_style(self, style: str) -> str:
+        """Стиль дома в условии модели шага 4."""
+        return self.model_styles.get(style, style)
 
 
 class Synthetic(Section):
@@ -1104,6 +1259,7 @@ class SpecStub(Section):
     dormer: DormerStub                     # слуховые окна: слова, лицо, вид крыши (gf#457)
     kind_words: dict[str, dict[str, list[str]]]  # элемент → вид (derive.toml) → слова в тексте
     roof_words: dict[RoofKind, list[str]]  # вид крыши → слова в тексте (gf#320)
+    roof_material_words: dict[str, list[str]] = {}  # вид материала кровли → слова в тексте (gf#452)
     entrance_gable_words: list[str]        # слова «щипец над входом» (gf#455)
     skylights: SkylightWords               # мансардные окна по словам текста (gf#456)
     roof_shape: RoofShape                  # уклон и свес по виду крыши — и синтетике
@@ -1148,10 +1304,10 @@ class SpecStub(Section):
                 raise ValueError(f"{name}: цвет стен сочетания {scheme} не из рядов")
 
     def kinds(self) -> set[str]:
-        """Виды материалов, которые называет стаб: в отделках и в словах вида стен."""
+        """Виды материалов, которые называет стаб: в отделках и в словах вида стен и кровли."""
         return {m.kind for f in self.finish.values() for m in f.materials.values()} \
-            | set(self.material_words) | self.material_like.keys() \
-            | set(self.material_like.values())
+            | set(self.material_words) | set(self.roof_material_words) \
+            | self.material_like.keys() | set(self.material_like.values())
 
 
 class Models(Section):
@@ -1367,6 +1523,7 @@ class Config(Section):
     checks: Checks
     data: Data
     synthetic: Synthetic
+    styles: StyleTable
     tokens: Tokens
     train: Train
     models: Models
@@ -1383,6 +1540,25 @@ class Config(Section):
         """Вид материала стаба шага 1 — из [kinds] library.toml: опечатка — ошибка загрузки."""
         if unknown := self.models.spec.kinds() - set(self.library.kinds):
             raise ValueError(f"spec: видов нет в library.toml [kinds] — {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
+    def _styles_are_consistent(self) -> "Config":
+        """Стили таблицы совпадают с `synthetic.spec.styles`, их материалы — в `library.toml`,
+        а виды выводимых элементов — в `derive.toml` (gf#399)."""
+        if set(self.styles.styles) != set(self.synthetic.spec.styles):
+            raise ValueError(f"styles.toml: стили {sorted(self.styles.styles)} не совпадают "
+                             f"с synthetic.spec.styles {sorted(self.synthetic.spec.styles)}")
+        used_kinds = {k for s in self.styles.styles.values()
+                      for ws in s.palette.values() for k in ws}
+        if unknown := used_kinds - set(self.library.kinds):
+            raise ValueError(f"styles.toml: видов нет в library.toml [kinds] — {sorted(unknown)}")
+        bad_trim = {f"{st}.{n}": missing for st, rule in self.styles.styles.items()
+                    for n, w in rule.trim
+                    if (missing := [k for k in w if k not in self.derive.kinds(n)
+                                    and not (k == NONE_KIND and n != DOOR_FIELD)])}
+        if bad_trim:
+            raise ValueError(f"styles.toml: видов нет в derive.toml — {bad_trim}")
         return self
 
     @model_validator(mode="after")
@@ -1422,6 +1598,7 @@ def load(*user_dirs: Path) -> Config:
         checks=Checks(**_toml("checks.toml", user_dirs), norms=norms),
         data=Data(**_toml("data.toml", user_dirs)),
         synthetic=Synthetic(**_toml("synthetic.toml", user_dirs)),
+        styles=StyleTable(**_toml("styles.toml", user_dirs)),
         tokens=Tokens(**_toml("tokens.toml", user_dirs)),
         train=Train(**_toml("train.toml", user_dirs)),
         models=Models(**_toml("models.toml", user_dirs)),

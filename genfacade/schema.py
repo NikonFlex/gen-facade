@@ -7,7 +7,7 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 EPS = 1e-6  # допуск сравнения координат, м
 
@@ -178,6 +178,24 @@ class LevelKind(StrEnum):
     TOP = "top"         # верх этажа (последний — карниз): задаёт высоту этажа дома
 
 
+class MarkKind(StrEnum):
+    """Отметка на виде стены, которую ставят на странице правки (gf#470): поле `Markup` с тем же
+    именем во множественном числе — `chimneys`, `skylights`, `dormers`, `porch_roofs`."""
+
+    CHIMNEY = "chimney"        # труба: центр x
+    SKYLIGHT = "skylight"      # мансардное окно: рамка
+    DORMER = "dormer"          # слуховое окно: отрезок по x
+    PORCH_ROOF = "porch_roof"  # крыльцо под кровлей: рамка
+
+
+class MarkShape(StrEnum):
+    """Как отметку ставят пальцем: касание, отрезок по x или рамка."""
+
+    POINT = "point"
+    SPAN = "span"
+    BOX = "box"
+
+
 class RejectReason(StrEnum):
     """Почему дом негоден (закрытый список; текст — config/viewer.toml, [markup.labels.reason])."""
 
@@ -240,6 +258,28 @@ class RoofKind(StrEnum):
     GABLE = "gable"  # двускатная: скаты от длинных сторон, фронтоны на коротких
     HIP = "hip"      # вальмовая: скаты от всех сторон
     SHED = "shed"    # односкатная: скат от одной длинной стороны вверх к другой
+
+
+class PorchKind(StrEnum):
+    """Вид кровли навеса на столбах (gf#472): своя кровля вида `RoofKind` или продолжение крыши
+    дома (`main`, хозяин 14.11: навес — не обязательно отдельная крыша, как у st-100804)."""
+
+    FLAT = "flat"
+    GABLE = "gable"  # фронтон наружу: конёк поперёк стены, скаты влево и вправо
+    HIP = "hip"      # трёхскатная вальма: два боковых ската и передний вальмовый
+    SHED = "shed"
+    MAIN = "main"    # кровля части дома у этой стены, продолженная за стену
+
+
+class StairsSide(StrEnum):
+    """Сторона спуска ступеней с настила навеса (gf#472): `auto` — по разметке `porch` или двери
+    спереди; `none` — без ступеней; `front`/`left`/`right` — спереди, слева или справа."""
+
+    AUTO = "auto"
+    NONE = "none"
+    FRONT = "front"
+    LEFT = "left"
+    RIGHT = "right"
 
 
 class Facing(StrEnum):
@@ -556,6 +596,8 @@ class Roof(Model):
     # Куда спускается скат: у односкатной — низ, у двускатной — одна из карнизных стен (gf#431).
     # Пусто — правило вида (`roof._eave_sides`): двускатная — карнизы на длинных стенах.
     down_to: Facing | None = None
+    # Единая кровля по внешнему габариту плана: для домов с нишами/вырезами под крыльцо (gf#472).
+    unified: bool = False
 
     @property
     def gable_overhang(self) -> float:
@@ -584,6 +626,21 @@ class DormerRoof(StrEnum):
     SHED = "shed"    # односкатная
 
 
+class ChimneySpot(Model):
+    """Место дымовой трубы на кровле главной части (gf#454, gf#471, `facade: Дымовая труба`).
+
+    along — доля длины конька от его начала: конца, ближнего к углу 0 контура части
+    (`roof_items.ridge`); меньше 0 и больше 1 — на вальме за торцом конька. Конька нет или он
+    короче `roof_items.POINT_RIDGE_M` (шатёр) — along в метрах вдоль оси длинной стороны части от
+    вершины. across_m — отступ центра от конька (оси) в метрах со знаком: положительный — влево
+    от направления «от начала к концу» в плане (нормаль (−uy, ux)), отрицательный — вправо,
+    0 — на коньке. У плоской крыши «конёк» — ось главной части вдоль её длинной стороны на высоте
+    кровли (`roof_items.site`)."""
+
+    along: float
+    across_m: float = 0.0
+
+
 class Dormer(Model):
     """Слуховое окно на карнизном скате главной части дома (gf#457, `facade: Слуховое окно`).
 
@@ -595,6 +652,38 @@ class Dormer(Model):
     at: float = Field(ge=0, le=1)
     width_m: float = Field(gt=0)
     roof: DormerRoof
+
+
+class PorchRoof(Model):
+    """Навес на столбах над крыльцом или террасой (gf#472, `facade: Навес на столбах`).
+
+    side — сторона листа; x_m — края отрезка вдоль стены, как стена видна снаружи (от левого
+    края), метры; depth_m — вынос от стены наружу; bottom_m и top_m — низ и верх кровли над
+    землёй (`porch_roofs.py`: что из них где); kind — вид кровли (вальмовая строится двускатной;
+    `main` — продолжение крыши дома);
+    posts — число столбов на наружном крае; post_x_m — их центры вдоль стены, если разметка их
+    показывает (тогда число — по ним)."""
+
+    side: int = Field(ge=0)
+    x_m: tuple[float, float]
+    depth_m: float = Field(gt=0)
+    bottom_m: float = Field(gt=0)
+    top_m: float
+    kind: PorchKind
+    posts: int = Field(ge=0)
+    post_x_m: list[float] = []  # центры столбов по `pillar` вида, как x_m; нет — равномерно
+    stairs: StairsSide = StairsSide.AUTO  # куда спускаются ступени настила
+    open_gable: bool = False  # двускатный навес без глухой стены-фронтона на торце
+    wing_walls: bool = False  # продолжение боковых стен вместо столбов
+    railing: bool = False  # ограждение по периметру настила между столбами
+
+    @model_validator(mode="after")
+    def _check(self) -> "PorchRoof":
+        if self.x_m[1] <= self.x_m[0]:
+            raise ValueError(f"x_m: края {self.x_m} не по возрастанию")
+        if self.top_m <= self.bottom_m:
+            raise ValueError(f"top_m {self.top_m} не выше bottom_m {self.bottom_m}")
+        return self
 
 
 class HouseTrim(Model):
@@ -635,10 +724,10 @@ class HouseSpec(Model):
     # Щипец над карнизной стеной со входом назван в тексте (gf#455); шаг 3 ставит его двускатному
     # дому, у остальных признак игнорируется. Условие модели шага 4 его не читает.
     gable_over_entrance: bool = False
-    # Дымовая труба (gf#454): место на коньке главной части — доля длины конька (0–1) от его
-    # начала: конца конька, ближнего к углу 0 контура главной части (`roof_items.ridge`). Нет —
-    # трубы нет; ставит её код, модель шага 4 не видит.
-    chimney: float | None = Field(default=None, ge=0, le=1)
+    # Дымовые трубы (gf#454, gf#470, gf#471): место каждой на кровле главной части (`ChimneySpot`).
+    # Пусто — труб нет; ставит их код, модель шага 4 не видит. Старый вид — число, доля конька,
+    # читается как место на коньке.
+    chimneys: list[ChimneySpot] = []
     gutters: bool = False  # водосток: желоб по карнизным сторонам и трубы у концов (gf#454)
     # Мансардных окон в плоскости каждого карнизного ската главной части (gf#456, `genfacade/
     # skylights.py`); их ставит код, в условие модели шага 4 поле не входит.
@@ -646,6 +735,17 @@ class HouseSpec(Model):
     # Слуховые окна главной части (gf#457): ставит код, модель шага 4 их не видит и не ставит —
     # в условие модели (train/tokens.py) поле не входит.
     dormers: list[Dormer] = []
+    # Навесы на столбах (gf#472): ставит код по разметке, модель шага 4 и стаб шага 1 — нет;
+    # в условие модели поле не входит. Старые файлы без поля — навесов нет.
+    porch_roofs: list[PorchRoof] = []
+
+    @field_validator("chimneys", mode="before")
+    @classmethod
+    def _old_chimneys(cls, value: object) -> object:
+        """Доли конька прежних файлов (gf#454) — трубы на коньке."""
+        if not isinstance(value, list):
+            return value
+        return [{"along": v} if isinstance(v, int | float) else v for v in value]
 
     @model_validator(mode="after")
     def _check(self) -> "HouseSpec":

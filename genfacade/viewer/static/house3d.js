@@ -25,17 +25,24 @@ export class HouseStage {
   }
 
   async load(url) {
-    const data = await (await this._fetch(url)).json();
+    await this.show(await (await this._fetch(url)).json());
+  }
+
+  // view — взгляд прежнего дома: после правки дом пересобирается с того же места.
+  async show(data, view = null) {
     threeModule ??= await import(this.look.three_url);
     this._scene(threeModule, data);
     await this._tiles(threeModule, data.swatches);
     this._roof(threeModule, data);
     this._items(threeModule, data.items);
+    this._awnings(threeModule, data.items, data.roof);
     this._ground(threeModule);
     this.pxPerM = this._wallScale(data.walls);
     await Promise.all(data.walls.map((w) => this._wall(threeModule, w)));
     this._bind();
-    this.fit();
+    if (!view) return this.fit();
+    this.view = { ...view };
+    this.render();
   }
 
   fit() {
@@ -56,7 +63,7 @@ export class HouseStage {
   _canvas(THREE) {
     const { clientWidth: w, clientHeight: h } = this.container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.look.pixel_ratio_max));
     this.renderer.setSize(w, h);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.replaceChildren(this.renderer.domElement);
@@ -133,13 +140,7 @@ export class HouseStage {
       this.scene.add(mesh);
       return mesh;
     };
-    if (items.chimney) {
-      const c = items.chimney;
-      const shape = new THREE.Shape(c.footprint.map(([x, y]) => new THREE.Vector2(x, y)));
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: c.z1 - c.z0, bevelEnabled: false });
-      geo.rotateX(-Math.PI / 2);
-      add(geo, c.color, new THREE.Vector3(0, c.z0, 0));
-    }
+    for (const c of items.chimneys) this._prism(THREE, c);
     for (const g of items.gutters) {
       const [a, b] = [at(g.a, g.z - g.size / 2), at(g.b, g.z - g.size / 2)];
       const geo = new THREE.BoxGeometry(a.distanceTo(b), g.size, g.size);
@@ -154,6 +155,54 @@ export class HouseStage {
       const elbow = add(new THREE.CylinderGeometry(r, r, from.distanceTo(to), 12), p.color,
         from.clone().add(to).multiplyScalar(0.5));
       elbow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    }
+  }
+
+  // Призма по четырём углам в плане от z0 до z1 (труба, настил под навесом).
+  _prism(THREE, c) {
+    const shape = new THREE.Shape(c.footprint.map(([x, y]) => new THREE.Vector2(x, y)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: c.z1 - c.z0, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, this._material(THREE, null, c.color));
+    mesh.position.set(0, c.z0, 0);
+    mesh.add(this._edges(THREE, geo));
+    this.scene.add(mesh);
+  }
+
+  // Навесы на столбах (gf#472): кровля — профиль, выдавленный от `origin` по `sweep` на `length`;
+  // в сцене (x, высота, −y) базис профиля (`x_axis`, вверх, −`sweep`) правый, поэтому выдавливание
+  // идёт от конца назад. Плита постоянной толщины — гранями (`awning_faces`) тем же путём, что скаты дома.
+  // Столбы — бруски по центру в плане.
+  _awnings(THREE, items, roof) {
+    const at = ([x, y], h) => new THREE.Vector3(x, h, -y);
+    for (const a of items.awnings || []) {
+      const shape = new THREE.Shape(a.profile.map(([d, z]) => new THREE.Vector2(d, z)));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: a.length, bevelEnabled: false });
+      const mesh = new THREE.Mesh(geo, this._material(THREE, a.material, a.color || this.look.roof));
+      const [xx, xy, sx, sy] = [...a.x_axis, ...a.sweep];
+      mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+        new THREE.Vector3(xx, 0, -xy), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-sx, 0, sy)));
+      mesh.position.copy(at([a.origin[0] + sx * a.length, a.origin[1] + sy * a.length], 0));
+      mesh.add(this._edges(THREE, geo));
+      this.scene.add(mesh);
+    }
+    const faces = items.awning_faces || [];
+    if (faces.length) {  // те же грани и рисунок, что у скатов дома (`_slopes`): без шва на стыке
+      this._slopes(THREE, { ...roof, faces, above: [], windows: [], skylight_frames: [], skylights: [] });
+    }
+    const gables = items.awning_gables || [];
+    if (gables.length) {  // фронтон навеса — стена дома, тем же рисунком, что стена над карнизом
+      this._slopes(THREE, { ...roof, faces: [], above: gables, windows: [],
+        skylight_frames: [], skylights: [] });
+    }
+    for (const d of items.decks || []) this._prism(THREE, d);  // настил под навесом
+    for (const p of items.posts || []) {
+      const geo = new THREE.BoxGeometry(p.size, p.z1, p.size);
+      const mesh = new THREE.Mesh(geo, this._material(THREE, null, p.color));
+      mesh.position.copy(at(p.center, p.z1 / 2));
+      mesh.rotation.y = Math.atan2(p.u[1], p.u[0]);
+      mesh.add(this._edges(THREE, geo));
+      this.scene.add(mesh);
     }
   }
 
@@ -190,7 +239,9 @@ export class HouseStage {
         geo.computeVertexNormals();
         if (this.tiles.has(id)) this._faceUV(THREE, geo, points, tris, this.tiles.get(id).size_m);
         this.scene.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
-        if (lift) this._slopeBody(THREE, points, tris, lift, material);
+        // Низ свеса и торцы кровли — сплошным цветом без UV-рисунка (gf#447, gf#399)
+        if (lift) this._slopeBody(THREE, points, tris, lift,
+          this._material(THREE, null, color, THREE.DoubleSide));
       }
     }
   }

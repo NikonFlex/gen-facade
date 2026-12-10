@@ -21,6 +21,13 @@ gf#199).
 (gf#322): отметка крыши не карниз (`_bare`), ступень режет крыло (`_stepped`, gf#422).
 Чего разметчик не размечает (веранда, ступени), он перечисляет в `cut`.
 
+Дом целиком за один проход (gf#470): вид кровли — `roof_material` (в палитру ролью кровли),
+мансардные окна — `skylights` (на скат — наибольшее число отметок одной стороны), дымовые
+трубы — списком `chimneys` (доля конька на каждую), виды подоконника, наличника, ставен, козырька
+и двери — `trim` (не записан — по умолчанию из настроек), крыльцо или терраса под своей кровлей —
+`porch_roofs`: стены не меняет, считается в описи и идёт дому навесом (gf#472). Виды проверяет
+`check_kinds`.
+
 Отделка (gf#245): цоколь — зона от земли до чистого пола (`plinth`) материалом `plinth_material`,
 основная — от цоколя до карниза, вторая отделка (акцент, пояс) — прямоугольниками стороны; карниз —
 элемент `cornice` стороны рамкой с листа, материалом `trim_material`. Чего на листе нет (цоколя под
@@ -31,6 +38,7 @@ gf#199).
 """
 
 import math
+import re
 import tomllib
 from collections import Counter
 from enum import StrEnum
@@ -39,7 +47,7 @@ from typing import NamedTuple
 
 import numpy
 import shapely
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Field, ValidationError, field_validator, model_validator
 
 from genfacade import derive, dormers, parts, roof, roof_items, window_shape
 from genfacade.config import Config, Manual
@@ -48,6 +56,7 @@ from genfacade.plan.wings import candidates, edge_runs
 from genfacade.schema import (
     EPS,
     BuildingType,
+    ChimneySpot,
     Dormer,
     DormerRoof,
     Element,
@@ -63,19 +72,22 @@ from genfacade.schema import (
     PaletteRole,
     Plan,
     Polygon,
+    PorchKind,
+    PorchRoof,
     Rect,
     Roof,
     RoofKind,
     Sample,
     Source,
     Split,
+    StairsSide,
     Trim,
     VariantKind,
     WallGable,
     WallRun,
     ZoneRole,
 )
-from genfacade.unfold import unfold
+from genfacade.unfold import plan_corners, unfold
 from genfacade.validate import errors, validate
 
 
@@ -103,6 +115,9 @@ GABLE_CLASSES = frozenset({ElementClass.WINDOW, *(derive.DERIVED[t] for t in der
 LOW_EDGE_ROOFS = frozenset({RoofKind.SHED, RoofKind.FLAT})
 
 FIRST_NORMAL = (0.0, 1.0)  # сторона входа смотрит в +y плана (rect_house.NORMALS[0])
+
+
+HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")  # формат цвета разметки — определение, не настройка
 
 
 class BadMarkup(Exception):
@@ -191,11 +206,55 @@ class PartRoofMark(Model):
 
 
 class ChimneyMark(Model):
-    """Дымовая труба с чертежа (gf#454): центр трубы на виде стороны `side` в x pt — по нему
-    сборщик находит место на коньке главной части (`HouseSpec.chimney`)."""
+    """Дымовая труба с чертежа (gf#454, gf#471): центр трубы на виде стороны `side` в x pt и
+    вынос центра от стены этого вида внутрь дома `depth_m` в метрах (со второго вида или плана) —
+    по ним сборщик находит место на кровле главной части (`HouseSpec.chimneys`). Выноса нет —
+    труба на коньке."""
 
     side: int = Field(ge=0)
     x: float
+    depth_m: float | None = None
+
+
+class SkylightMark(Model):
+    """Мансардное окно на виде карнизной стены (gf#470): края x и верх с низом y на скате, pt
+    вида. Сборщик берёт из них число окон на скат (`HouseSpec.skylights`); место и размер окна на
+    скате — по правилам модуля."""
+
+    side: int = Field(ge=0)
+    x: tuple[float, float]
+    y: tuple[float, float]
+
+
+class TrimMark(Model):
+    """Виды выводимых элементов с чертежа (gf#470): записи каталога `config/derive.toml`. Не записан
+    — вид по умолчанию из настроек (`Manual.trim`); есть ли элемент у дома, решают проёмы."""
+
+    sill: str | None = None
+    casing: str | None = None
+    shutters: str | None = None
+    canopy: str | None = None
+    door: str | None = None
+
+    def kind(self, name: str) -> str | None:
+        return getattr(self, name)
+
+
+class PorchRoofMark(Model):
+    """Крыльцо или терраса под своей кровлей на столбах (gf#470): сторона, края x и верх с низом
+    кровли y на виде в pt, вид кровли, число столбов и глубина в метрах. Сборщик
+    передаёт его дому навесом (gf#472), стены он не меняет; считается и в описи."""
+
+    side: int = Field(ge=0)
+    x: tuple[float, float]
+    y: tuple[float, float]
+    kind: PorchKind
+    posts: int = Field(ge=0)
+    depth_m: float = Field(gt=0)
+    stairs: StairsSide = StairsSide.AUTO
+    open_gable: bool = False
+    wing_walls: bool = False
+    railing: bool = False
 
 
 def _checked(kind: RoofKind, pitch: float, down: int | None) -> None:
@@ -216,13 +275,21 @@ class Markup(Model):
     # Номер стороны, к которой спускается скат крыши дома (`facade: Направление ската`, gf#431);
     # пусто — правило вида: двускатная — карнизы на длинных стенах, односкатная — низ у входа.
     roof_down: int | None = Field(default=None, ge=0)
+    roof_unified: bool = False  # единая крыша по внешнему габариту (над нишами/вырезами)
     part_roofs: list[PartRoofMark] = []  # свои крыши частей; у остальных — крыша дома
-    chimney: ChimneyMark | None = None  # дымовая труба на чертеже (gf#454); нет — трубы нет
+    chimneys: list[ChimneyMark] = []  # дымовые трубы на чертеже (gf#454, gf#470); нет — труб нет
     gutters: bool = False  # водосток на чертеже (gf#454)
     dormers: list[DormerMark] = []       # слуховые окна главной части (gf#457)
+    skylights: list[SkylightMark] = []   # мансардные окна на видах карнизных стен (gf#470)
+    porch_roofs: list[PorchRoofMark] = []  # крыльца и террасы под кровлей: опись, навесы (gf#472)
+    roof_material: str | None = None  # вид кровли из library.toml — в палитру ролью `ROOF` (gf#470)
+    trim: TrimMark = TrimMark()      # виды подоконника, наличника, ставен, козырька, двери
     unit: Unit           # единица отметок и масштаба
     pt_per_unit: float = Field(gt=0)
     material: str        # вид основной отделки из library.toml
+    # Цвет роли палитры с листа (gf#470): медиана пикселей её мест на видах (`markup_colors.py`),
+    # `#rrggbb`; роли без цвета — цвет вида из библиотеки. Цвет в условие модели не входит.
+    colors: dict[PaletteRole, str] = {}
     plinth: float = Field(ge=0)       # чистый пол над землёй
     floor_heights: list[float]        # этажи от чистого пола до карниза
     plinth_material: str | None = None  # вид отделки цоколя; None — цоколя на листе нет (absent)
@@ -233,6 +300,13 @@ class Markup(Model):
     # (гамбрел, бабочка, составная), или конёк поперёк правила модуля. Дом остаётся в тесте.
     roof_gaps: list[str] = []
     sides: list[Elevation]
+
+    @field_validator("colors")
+    @classmethod
+    def _check_colors(cls, colors: dict[PaletteRole, str]) -> dict[PaletteRole, str]:
+        if bad := [f"{r}={c}" for r, c in colors.items() if not HEX_COLOR.fullmatch(c)]:
+            raise ValueError(f"цвет роли — #rrggbb: {', '.join(bad)}")
+        return colors
 
     @model_validator(mode="after")
     def _check_roof(self) -> "Markup":
@@ -284,6 +358,17 @@ def ids(source: str, rules: Manual) -> set[str]:
     return {read(p).id for p in (rules.paths.markup_dir / source).glob("*.toml")}
 
 
+def check_kinds(m: Markup, cfg: Config) -> None:
+    """Виды разметки есть в каталогах (gf#470): кровля — в `library.toml`, обрамление и дверь — в
+    `derive.toml`. Библиотека и каталог — у `Config`, а не у настроек данных, поэтому проверка
+    отдельно от `house`: её зовут `run` и смотрелка."""
+    if m.roof_material is not None and m.roof_material not in cfg.library.kinds:
+        raise BadMarkup(f"{m.id}: кровля {m.roof_material} — вида нет в library.toml")
+    drawn = HouseTrim(**m.trim.model_dump(exclude_none=True))
+    if bad := cfg.derive.unknown(drawn):
+        raise BadMarkup(f"{m.id}: виды обрамления не из derive.toml: {', '.join(bad)}")
+
+
 def house(m: Markup, cfg: Manual) -> tuple[Sample, int]:
     """Пример дома и сколько элементов обрезано целиком (за карнизом или углом). Отметки разметки
     берутся как есть; не легли на части — без отметок крыши (`_bare`), потом с виртуальными
@@ -331,50 +416,84 @@ def _house(m: Markup, cfg: Manual, cut: bool) -> tuple[Sample, int]:
     spec = _spec(m)
     spec = spec.model_copy(update={"roof": spec.roof.model_copy(
         update={"down_to": _down(m, m.roof_down, c.normals)})})
-    raw = [_side_elements(e, m, spec) for e in m.sides]
+    posts = _post_marks(m, spec, cfg.pillar_slack_m)
+    raw = [_side_elements(e, m, spec, posts.get(k, set())) for k, e in enumerate(m.sides)]
     # стороны плана — по проёмам первого этажа, фронтон — по крыше листа без окон выше карниза
     # (они на стороны не влияют): та же зона, что у валидатора и листа (`roof.sheet_gables`)
     first = rect_house.assemble(spec, fp, _laid(raw, [None] * len(raw), c, spec, cfg)[0],
                                 Source.MANUAL)
     laid, dropped = _laid(raw, roof.sheet_gables(_parted(*first, m, c)[1]), c, spec, cfg)
-    spec = spec.model_copy(update={"trim": _trim([xs for _, xs in laid], cfg.trim)})
+    spec = spec.model_copy(update={"trim": _trim([xs for _, xs in laid], cfg.trim, m.trim)})
     plan, sheet = rect_house.assemble(spec, fp, laid, Source.MANUAL)
     facades = [f.model_copy(update={"zones": _zones(e, m, spec, f.side.length_m, r)})
                for f, e, r in zip(sheet.facades, m.sides, c.runs, strict=True)]
     plan, sheet = _parted(plan, sheet.model_copy(update={"facades": facades}), m, c)
     sheet, bare = _no_eaves(sheet)
     sheet = _roof_items(sheet, m, cfg)
-    sheet = _with_dormers(m, sheet)
+    sheet = _with_skylights(m, _with_dormers(m, sheet))
+    sheet = _with_porch_roofs(m, sheet, cfg)
     return (Sample(id=m.id, source=Source.MANUAL, split=Split.TEST, plan=plan, sheet=sheet),
             dropped + bare)
 
 
 def _roof_items(sheet: FacadeSheet, m: Markup, cfg: Manual) -> FacadeSheet:
-    """Труба и водосток разметки в параметрах дома (gf#454): труба — доля конька главной части,
-    ближайшая к центру трубы на виде (проекция его точки на конёк, в пределах 0–1: центр за краем
-    стены — труба у торца конька). Ошибка разметки: неверная сторона, x дальше края кровли на
-    `chimney_beyond_m`, дом без конька."""
-    spec = sheet.spec.model_copy(update={"gutters": m.gutters})
-    mark = m.chimney
-    if mark is None:
-        return sheet.model_copy(update={"spec": spec})
-    if mark.side >= len(m.sides):
-        raise BadMarkup(f"{m.id}: труба на стороне {mark.side}, а сторон {len(m.sides)}")
+    """Трубы и водосток разметки в параметрах дома (gf#454, gf#470): труба — доля конька главной
+    части (`_chimney`), на каждую трубу разметки своя; водосток — признак."""
+    chimneys = [_chimney(m, mark, sheet, cfg) for mark in m.chimneys]
+    spec = sheet.spec.model_copy(update={"gutters": m.gutters, "chimneys": chimneys})
+    return sheet.model_copy(update={"spec": spec})
+
+
+def _chimney(m: Markup, mark: ChimneyMark, sheet: FacadeSheet, cfg: Manual) -> ChimneySpot:
+    """Место трубы на кровле главной части: точка плана — x вида стороны и вынос внутрь от её стены
+    (нет выноса — на самой стене), доля вдоль конька (не обрезается: на вальме труба за торцом) и
+    отступ от конька (`roof_items.site`; нет выноса — на коньке). Ошибка разметки: неверная
+    сторона, точка дальше края кровли на `chimney_beyond_m`, дом без конька."""
+    _known_side(m, mark.side, "труба")
     e, length = m.sides[mark.side], sheet.facades[mark.side].side.length_m
     x = (mark.x - e.wall[0]) / m.px_per_m(e)
+    corners = plan_corners([f.side for f in sheet.facades])
+    left, u, _ = roof.axis(corners, mark.side)
+    depth = mark.depth_m or 0.0
+    point = (left[0] + u[0] * x - u[1] * depth, left[1] + u[1] * x + u[0] * depth)
     reach = sheet.spec.roof.reach + cfg.chimney_beyond_m  # труба снаружи у щипца — у торца конька
-    if not -reach <= x <= length + reach:
+    far = (not -reach <= x <= length + reach) if mark.depth_m is None else (
+        shapely.Polygon(corners).buffer(reach, join_style="mitre").distance(
+            shapely.Point(point)) > EPS)
+    if far:
         raise BadMarkup(f"{m.id}: {e.view}: труба на x {mark.x} — вне кровли")
-    house = roof.roofs(sheet)
-    found = None if house is None else roof_items.ridge(house.parts[roof.own_parts(house)[0]])
-    if house is None or found is None:
+    found = roof_items.site(sheet)
+    if found is None:
         raise BadMarkup(f"{m.id}: труба у дома без конька")
-    (ax, ay), (bx, by), _ = found
-    left, u, _ = roof.axis(house.corners, mark.side)
-    px, py = left[0] + u[0] * x - ax, left[1] + u[1] * x - ay
-    run = (bx - ax) ** 2 + (by - ay) ** 2
-    at = min(1.0, max(0.0, (px * (bx - ax) + py * (by - ay)) / run)) if run > EPS else 0.0
-    return sheet.model_copy(update={"spec": spec.model_copy(update={"chimney": at})})
+    return _spot(found, point, mark.depth_m is None, cfg)
+
+
+def _spot(found: roof_items.Site, point: Point, on_ridge: bool, cfg: Manual) -> ChimneySpot:
+    """Место трубы по точке плана: доля вдоль конька (за торцом — вне 0–1; у шатра — метры вдоль
+    оси) и отступ от него со знаком. Без выноса точка лежит на стене вида, а не на кровле:
+    труба на коньке (отступ 0, доля в пределах 0–1, у шатра 0)."""
+    (ax, ay), run = found.a, math.dist(found.a, found.b)
+    ux, uy = (found.b[0] - ax) / run, (found.b[1] - ay) / run
+    px, py = point[0] - ax, point[1] - ay
+    along, across = (px * ux + py * uy) / run, -px * uy + py * ux
+    if on_ridge:
+        return ChimneySpot(along=min(1.0, max(0.0, along)) if found.span else 0.0)
+    return ChimneySpot(along=along, across_m=round(across, cfg.chimney_across_digits))
+
+
+def _known_side(m: Markup, side: int, what: str) -> None:
+    """Сторона отметки разметки есть среди сторон дома."""
+    if side >= len(m.sides):
+        raise BadMarkup(f"{m.id}: {what} на стороне {side}, а сторон {len(m.sides)}")
+
+
+def _with_skylights(m: Markup, sheet: FacadeSheet) -> FacadeSheet:
+    """Лист с числом мансардных окон на скат (gf#470): наибольшее число отметок на одной стороне
+    вида; место окон на скате — по правилам модуля (`skylights.py`)."""
+    for mark in m.skylights:
+        _known_side(m, mark.side, "мансардное окно")
+    most = max(Counter(mark.side for mark in m.skylights).values(), default=0)
+    return sheet.model_copy(update={"spec": sheet.spec.model_copy(update={"skylights": most})})
 
 
 def _with_dormers(m: Markup, sheet: FacadeSheet) -> FacadeSheet:
@@ -385,14 +504,72 @@ def _with_dormers(m: Markup, sheet: FacadeSheet) -> FacadeSheet:
 
 
 def _dormer(m: Markup, mark: DormerMark, sheet: FacadeSheet) -> Dormer:
-    if mark.side >= len(m.sides):
-        raise BadMarkup(f"{m.id}: дормер на стороне {mark.side}, а сторон {len(m.sides)}")
+    _known_side(m, mark.side, "дормер")
     e = m.sides[mark.side]
     x0, x1 = ((v - e.wall[0]) / m.px_per_m(e) for v in mark.x)
     found = dormers.from_view(sheet, mark.side, (x0, x1), mark.roof)
     if found is None:
         raise BadMarkup(f"{m.id}: {e.view}: лицо дормера на x {mark.x} не на скате главной части")
     return found
+
+
+def _with_porch_roofs(m: Markup, sheet: FacadeSheet, cfg: Manual) -> FacadeSheet:
+    """Лист с навесами разметки в параметрах дома (gf#472): края с вида — метры вдоль стены, низ и
+    верх кровли — метры над землёй; стена навеса — сторона отметки."""
+    found = [_porch_roof(m, mark, sheet, cfg) for mark in m.porch_roofs]
+    return sheet.model_copy(update={"spec": sheet.spec.model_copy(update={"porch_roofs": found})})
+
+
+def _porch_roof(m: Markup, mark: PorchRoofMark, sheet: FacadeSheet, cfg: Manual) -> PorchRoof:
+    """Навес по отметке. Края по x не обрезаются: терраса бывает за углом, на продолжении стены
+    (у 5 домов из 60 навес целиком за краем стены вида). Ошибка разметки — низ кровли не над землёй
+    или верх не выше низа. Столбы — по `pillar` на виде той же стены, если они есть."""
+    _known_side(m, mark.side, "навес")
+    e = m.sides[mark.side]
+    x0, bottom, x1, top = _metres((mark.x[0], mark.y[0], mark.x[1], mark.y[1]), e, m, sheet.spec)
+    if bottom <= 0 or top <= bottom:
+        raise BadMarkup(f"{m.id}: {e.view}: навес — низ кровли {bottom:.2f} м, верх {top:.2f} м")
+    return PorchRoof(side=mark.side, x_m=(x0, x1), depth_m=mark.depth_m, bottom_m=bottom,
+                     top_m=top, kind=mark.kind, posts=mark.posts,
+                     post_x_m=[c for c, _ in _pillars(m, e, (x0, x1, mark.posts),
+                                                      (sheet.spec, cfg.pillar_slack_m))],
+                     stairs=mark.stairs, open_gable=mark.open_gable,
+                     wing_walls=mark.wing_walls, railing=mark.railing)
+
+
+def _pillars(m: Markup, e: Elevation, span: tuple[float, float, int],
+             near: tuple[HouseSpec, float]) -> list[tuple[float, int]]:
+    """Столбы навеса на виде: центр вдоль стены (метры от левого края) и номер элемента `pillar`
+    вида, чей центр в отрезке навеса (`span` — края и число столбов отметки) с запасом `slack`; по
+    возрастанию центра. Меньше двух (или меньше столбов отметки, если их меньше двух) — вид
+    показывает не все столбы: пусто, столбы равномерно, `pillar` остаются плашками стены."""
+    spec, slack = near
+    centres = []
+    for n, mark in enumerate(e.elements):
+        if mark.cls is ElementClass.PILLAR:
+            x0, _, x1, _ = _metres(mark.box, e, m, spec)
+            centres.append(((x0 + x1) / 2, n))
+    found = sorted(c for c in centres if span[0] - slack <= c[0] <= span[1] + slack)
+    return found if len(found) >= min(span[2], 2) else []
+
+
+def _porch_span(m: Markup, mark: PorchRoofMark, spec: HouseSpec) -> tuple[float, float]:
+    """Края навеса вдоль стены: метры от левого края вида."""
+    x0, _, x1, _ = _metres((mark.x[0], mark.y[0], mark.x[1], mark.y[1]), m.sides[mark.side], m,
+                           spec)
+    return x0, x1
+
+
+def _post_marks(m: Markup, spec: HouseSpec, slack: float) -> dict[int, set[int]]:
+    """Элементы `pillar`, ставшие столбами навеса, по сторонам: на стене их не рисуют (gf#472,
+    столб стоит у стены под кровлей, а не плашкой на ней)."""
+    out: dict[int, set[int]] = {}
+    for mark in m.porch_roofs:
+        _known_side(m, mark.side, "навес")
+        span = (*_porch_span(m, mark, spec), mark.posts)
+        found = _pillars(m, m.sides[mark.side], span, (spec, slack))
+        out.setdefault(mark.side, set()).update(n for _, n in found)
+    return out
 
 
 def _parted(plan: Plan, sheet: FacadeSheet, m: Markup, c: _Contour) -> tuple[Plan, FacadeSheet]:
@@ -687,7 +864,9 @@ def _spec(m: Markup) -> HouseSpec:
     return HouseSpec(building_type=BuildingType.COTTAGE, floors=len(heights),
                      floor_heights_m=heights, plinth_m=plinth, eaves_m=plinth + sum(heights),
                      roof=Roof(kind=m.roof_kind, pitch_deg=m.pitch_deg, overhang_m=m.overhang_m,
-                               gable_overhang_m=m.gable_overhang_m),
+                               gable_overhang_m=m.gable_overhang_m,
+                               material=PaletteRole.ROOF if m.roof_material else None,
+                               unified=m.roof_unified),
                      materials=_palette(m))
 
 
@@ -760,15 +939,29 @@ def _eaves_y(m: Markup, e: Elevation, x: float, tol: float) -> float:
     return next((s.y for s in e.eaves if s.x[0] - tol <= x <= s.x[1] + tol), m.tops_y(e)[-1])
 
 
-def _palette(m: Markup) -> list[Material]:
-    """Палитра дома по разметке: основная, цоколь, карниз и вторая отделка — те, что на листе."""
+def palette_roles(m: Markup) -> dict[PaletteRole, str]:
+    """Роль → вид материала для ролей, что есть на листе дома: основная, цоколь, карниз, кровля и
+    вторая отделка. Роли нет — у неё нет и цвета (`Markup.colors`)."""
     second = {z.material for e in m.sides for z in e.zones}
     if len(second) > 1:  # у палитры одна роль второй отделки (`PaletteRole.ACCENT`)
         raise BadMarkup(f"{m.id}: видов второй отделки {len(second)} — у палитры один")
     kinds = {PaletteRole.MAIN: m.material, PaletteRole.ACCENT: next(iter(second), None),
              PaletteRole.PLINTH: m.plinth_material if m.plinth > 0 else None,
-             PaletteRole.TRIM: m.trim_material}
-    return [Material(id=role, kind=kind) for role, kind in kinds.items() if kind is not None]
+             PaletteRole.TRIM: m.trim_material, PaletteRole.ROOF: m.roof_material}
+    return {role: kind for role, kind in kinds.items() if kind is not None}
+
+
+def check_colors(m: Markup) -> None:
+    """Цвет есть только у ролей, что есть в палитре дома: роли без вида материала цвета не дают."""
+    if lost := sorted(set(m.colors) - set(palette_roles(m))):
+        raise BadMarkup(f"{m.id}: цвет у ролей без материала в палитре: {', '.join(lost)}")
+
+
+def _palette(m: Markup) -> list[Material]:
+    """Палитра дома по разметке; цвет роли — с листа, если разметка его держит (gf#470)."""
+    check_colors(m)
+    roles = palette_roles(m)
+    return [Material(id=role, kind=kind, color=m.colors.get(role)) for role, kind in roles.items()]
 
 
 def _metres(box: tuple[float, float, float, float], e: Elevation, m: Markup,
@@ -780,10 +973,13 @@ def _metres(box: tuple[float, float, float, float], e: Elevation, m: Markup,
     return x0 - left, spec.plinth_m + floor - bottom, x1 - left, spec.plinth_m + floor - top
 
 
-def _side_elements(e: Elevation, m: Markup, spec: HouseSpec) -> list[Element]:
-    """Прямоугольники листа → элементы стены; карниз — материалом карниза дома."""
+def _side_elements(e: Elevation, m: Markup, spec: HouseSpec, skip: set[int]) -> list[Element]:
+    """Прямоугольники листа → элементы стены (кроме номеров `skip` — столбов навеса); карниз —
+    материалом карниза дома."""
     out = []
     for n, mark in enumerate(e.elements):
+        if n in skip:
+            continue
         x0, y0, x1, y1 = _metres(mark.box, e, m, spec)
         trim = mark.cls is ElementClass.CORNICE and m.trim_material is not None
         out.append(Element(id=f"e{n}", cls=mark.cls, x_m=x0, y_m=y0, w_m=x1 - x0, h_m=y1 - y0,
@@ -868,11 +1064,37 @@ def _gap(x: Element, o: Element, trim: Trim) -> float | None:
     return 0.0 if across >= o.w_m - EPS and along >= o.h_m - EPS else None
 
 
-def _trim(walls: list[list[Element]], kinds: HouseTrim) -> HouseTrim:
-    """Виды выводимых элементов дома: по умолчанию — у тех, что есть у проёмов его стен;
-    остальные — none (у дома их нет). Имена элементов — свои у каждой стены."""
+def _trim(walls: list[list[Element]], kinds: HouseTrim, drawn: TrimMark) -> HouseTrim:
+    """Виды выводимых элементов дома: есть ли элемент — по проёмам его стен; вид — с чертежа
+    (`drawn`), не записан — по умолчанию из настроек; остальные — none (у дома их нет). Дверь —
+    вид с чертежа или по умолчанию. Имена элементов — свои у каждой стены."""
     present = {t for wall in walls for marks in derive.flags(wall).values() for t in marks}
-    return HouseTrim(**{t: kinds.kind(t) if t in present else HouseTrim().kind(t) for t in Trim})
+    return HouseTrim(door=drawn.door or kinds.door, **{
+        t: (drawn.kind(t) or kinds.kind(t)) if t in present else HouseTrim().kind(t) for t in Trim})
+
+
+def _split_map(paths: list[Path], rules: Manual) -> dict[str, Split]:
+    """Детерминированное разбиение источников из `rules.splits.train_sources` на train/val/test
+    для дообучения (gf#390); остальные источники целиком остаются в `Split.TEST`."""
+    cfg = rules.splits
+    by_src: dict[str, list[str]] = {}
+    for p in paths:
+        if p.parent.name in cfg.train_sources:
+            by_src.setdefault(p.parent.name, []).append(p.stem)
+    out: dict[str, Split] = {}
+    rng = numpy.random.default_rng(cfg.seed)
+    for names in by_src.values():
+        order = sorted(names)
+        perm = [order[i] for i in rng.permutation(len(order)).tolist()]
+        n_test = round(len(perm) * cfg.test_share)
+        n_val = round(len(perm) * cfg.val_share)
+        for name in perm[:n_test]:
+            out[name] = Split.TEST
+        for name in perm[n_test:n_test + n_val]:
+            out[name] = Split.VAL
+        for name in perm[n_test + n_val:]:
+            out[name] = Split.TRAIN
+    return out
 
 
 def run(cfg: Config) -> Path:
@@ -883,14 +1105,17 @@ def run(cfg: Config) -> Path:
     for old in store.ids(root, Source.MANUAL):
         store.path(root, Source.MANUAL, old).unlink()
     rejected, waiting, cut, roofs, absent, invalid = {}, {}, {}, {}, {}, Counter()
-    kinds, gaps, gables = {}, {}, {}
-    for path in sorted(rules.paths.markup_dir.glob("*/*.toml")):
+    kinds, gaps, gables, porches = {}, {}, {}, {}
+    paths = sorted(rules.paths.markup_dir.glob("*/*.toml"))
+    splits = _split_map(paths, rules)
+    for path in paths:
         try:  # разметка, которая не читается, — отказ этого дома, а не всей сборки (C10)
             m = read(path)
         except (tomllib.TOMLDecodeError, ValidationError) as e:
             rejected[path.stem] = f"разметка не читается: {e}"
             continue
         try:
+            check_kinds(m, cfg)
             sample, dropped = house(m, rules)
         except BadMarkup as e:
             rejected[m.id] = str(e)
@@ -898,15 +1123,17 @@ def run(cfg: Config) -> Path:
         except Unsupported as e:
             waiting[m.id] = str(e)
             continue
+        sample = sample.model_copy(update={"split": splits.get(path.stem, Split.TEST)})
         cut[m.id], roofs[m.id], absent[m.id] = len(m.cut) + dropped, m.roof, m.absent
         kinds[m.id], gaps[m.id] = m.roof_kind, m.roof_gaps
-        gables[m.id] = gable_windows(sample.sheet)
+        gables[m.id], porches[m.id] = gable_windows(sample.sheet), len(m.porch_roofs)
         invalid.update(v.rule for v in errors(validate(sample.sheet, cfg.checks)))
         store.write(sample, root)
     return store.write_manifest(root, Source.MANUAL, {
         "rejected": rejected, "waiting": waiting, "cut": cut, "roofs": roofs, "absent": absent,
         "roof_kinds": kinds, "roof_gaps": {k: v for k, v in gaps.items() if v},
-        "gable_windows": {k: v for k, v in gables.items() if v}, "invalid": dict(invalid)})
+        "gable_windows": {k: v for k, v in gables.items() if v},
+        "porch_roofs": {k: v for k, v in porches.items() if v}, "invalid": dict(invalid)})
 
 
 def gable_windows(sheet: FacadeSheet) -> int:

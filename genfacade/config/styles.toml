@@ -1,0 +1,158 @@
+# Таблица архитектурных стилей частных домов (gf#399, gf#452).
+#
+# Стиль задаёт согласованное сочетание этажности, вида и уклона крыши, материалов палитры
+# (включая вид кровли), видов выводимых элементов, доли панорамных окон и схем отделки стен.
+#
+# Первоисточники:
+# - статистика 4 088 карточек проектов ИЖС строим.дом.рф (`data/stroim/cards/*.json`,
+#   справочники `/api/v1/catalogs`: `ARCHITECTURAL_STYLE`, `FACADE_MATERIAL`, `ROOF_TYPE`,
+#   `ROOF_MATERIAL`, проверено 08.12.2026);
+# - 150 размеченных реальных домов (`markup/stroim/`, `markup/freefarmhouse/`,
+#   `markup/solar-decathlon/`);
+# - подробный разбор и свод источников — `docs/library-catalog.md`, раздел «Стили домов».
+#
+# Новые стили (`barnhouse`, `russian`) отображаются в базовые стили словаря модели шага 4 через
+# `[model_styles]`: словарь модели не меняется и действующий чекпойнт работает без переобучения
+# (как `[model_kinds]` в `library.toml`, gf#317).
+
+[model_styles]
+barnhouse = "scandinavian"
+russian = "classic"
+
+[styles.classic]
+source = "строим.дом.рф: Классический (2187) + Европейский (713) + Американский (97), n=2997 (73,3 %); FreeFarmhouse (27)"
+weight = 30.0
+floors_weights = [12, 16, 2]
+roof_weights = { gable = 50, hip = 50 }
+pitch_deg = { gable = 35.0, hip = 25.0 }
+wide_floor_p = 0.25
+finish_weights = { plain = 4, entrance = 2, wainscot = 2, corners = 2, piers = 2 }
+
+[styles.classic.palette]
+main = { brick = 25, brick_1_5 = 15, plaster = 28, siding = 10, siding_dutch = 5, clinker = 7, wood = 10 }
+plinth = { stone = 45, brick = 25, concrete = 30 }
+accent = { stone = 40, brick = 30, wood = 20, clinker = 10 }
+trim = { wood = 65, plaster = 35 }
+roof = { metal_tile = 68, shingle_roof = 14, tile_roof = 10, profiled_sheet = 5, ondulin = 3 }
+
+[styles.classic.trim]
+sill = { none = 1.5, flat = 1.5, sloped = 2.5, drip = 1, stone = 2 }
+casing = { none = 2, flat = 2, wide = 1, pediment = 1, segment = 1 }
+shutters = { none = 4, panel = 2, louvered = 2 }
+canopy = { none = 3, gable = 3, bracket = 1.5, arched = 1.5, posts = 2 }
+door = { plain = 3, panel6 = 4, sidelights = 2 }
+
+[styles.modern]
+source = "строим.дом.рф: Минимализм (113) + Хайтек (99), n=212 (5,2 %); Solar Decathlon (22)"
+weight = 18.0
+floors_weights = [14, 14, 2]
+roof_weights = { flat = 52, shed = 18, gable = 16, hip = 14 }
+pitch_deg = { gable = 22.0, hip = 20.0, shed = 10.0 }
+wide_floor_p = 0.85
+finish_weights = { plain = 4, entrance = 3, wainscot = 1, corners = 1, piers = 3 }
+
+[styles.modern.palette]
+main = { plaster = 48, wood = 18, brick = 10, brick_long = 8, siding_wide = 8, stone = 8 }
+plinth = { concrete = 70, stone = 30 }
+accent = { wood = 50, stone = 25, metal = 15, brick_long = 10 }
+trim = { metal = 80, wood = 20 }
+roof = { metal_tile = 45, metal_roof = 25, profiled_sheet = 15, shingle_roof = 15 }
+
+[styles.modern.trim]
+sill = { none = 3, flat = 2, drip = 3 }
+casing = { none = 9, flat = 1 }
+shutters = { none = 1 }
+canopy = { none = 3, flat = 5, bracket = 1 }
+door = { plain = 8, sidelights = 1 }
+
+[styles.scandinavian]
+source = "строим.дом.рф: Скандинавский, n=308 (7,5 %)"
+weight = 16.0
+floors_weights = [18, 11, 1]
+roof_weights = { gable = 86, hip = 7, flat = 5, shed = 2 }
+pitch_deg = { gable = 32.0, hip = 25.0, shed = 14.0 }
+wide_floor_p = 0.65
+finish_weights = { plain = 4, entrance = 3, wainscot = 1, corners = 1, piers = 2 }
+
+[styles.scandinavian.palette]
+main = { wood = 25, imitation_timber = 20, board_batten = 15, board_batten_narrow = 10, plaster = 15, siding = 10, siding_narrow = 5 }
+plinth = { concrete = 75, stone = 25 }
+accent = { wood = 55, board_batten = 25, stone = 20 }
+trim = { wood = 65, metal = 35 }
+roof = { metal_tile = 60, metal_roof = 20, profiled_sheet = 10, shingle_roof = 10 }
+
+[styles.scandinavian.trim]
+sill = { none = 2, flat = 3, drip = 2 }
+casing = { none = 4, flat = 4, wide = 1 }
+shutters = { none = 8, board = 1, louvered = 1 }
+canopy = { none = 3, flat = 3, gable = 3, bracket = 1 }
+door = { plain = 6, panel6 = 2, sidelights = 1 }
+
+[styles.barnhouse]
+source = "строим.дом.рф: Барнхаус, n=428 (10,5 %, 3-й стиль в РФ; 98,6 % двускатная)"
+weight = 14.0
+floors_weights = [20, 9, 1]
+roof_weights = { gable = 100 }
+pitch_deg = { gable = 38.0 }
+wide_floor_p = 0.85
+finish_weights = { plain = 5, entrance = 3, wainscot = 1, piers = 1 }
+
+[styles.barnhouse.palette]
+main = { wood = 30, board_batten = 20, board_batten_narrow = 15, profiled_sheet = 20, metal_roof = 10, siding = 5 }
+plinth = { concrete = 85, metal = 15 }
+accent = { wood = 50, profiled_sheet = 30, metal = 20 }
+trim = { metal = 85, wood = 15 }
+roof = { profiled_sheet = 50, metal_roof = 35, metal_tile = 15 }
+
+[styles.barnhouse.trim]
+sill = { none = 4, flat = 2, drip = 3 }
+casing = { none = 8, flat = 2 }
+shutters = { none = 1 }
+canopy = { none = 5, flat = 3, gable = 2 }
+door = { plain = 8, sidelights = 1 }
+
+[styles.chalet]
+source = "строим.дом.рф: Шале, n=57 (1,4 %; 82 % двускатная, уклон 20–22° в разметке)"
+weight = 12.0
+floors_weights = [14, 15, 1]
+roof_weights = { gable = 84, hip = 16 }
+pitch_deg = { gable = 22.0, hip = 20.0 }
+wide_floor_p = 0.45
+finish_weights = { plain = 2, entrance = 2, wainscot = 5, corners = 1, piers = 1 }
+
+[styles.chalet.palette]
+main = { wood = 32, imitation_timber = 18, blockhouse = 12, plaster = 24, brick = 14 }
+plinth = { stone = 70, ashlar = 30 }
+accent = { stone = 45, wood = 35, plaster = 10, brick = 10 }
+trim = { wood = 100 }
+roof = { metal_tile = 55, shingle_roof = 25, tile_roof = 12, metal_roof = 8 }
+
+[styles.chalet.trim]
+sill = { none = 1, flat = 2, sloped = 3, stone = 2 }
+casing = { none = 1, flat = 1, wide = 3 }
+shutters = { none = 4, board = 3, board_batten_z = 2 }
+canopy = { none = 2, gable = 3, bracket = 4, posts = 1 }
+door = { plain = 5, panel6 = 3 }
+
+[styles.russian]
+source = "строим.дом.рф: Русский, n=68 (1,7 %) + 7 бревенчатых домов разметки markup/stroim/"
+weight = 10.0
+floors_weights = [15, 14, 1]
+roof_weights = { gable = 57, hip = 43 }
+pitch_deg = { gable = 35.0, hip = 25.0 }
+wide_floor_p = 0.20
+finish_weights = { plain = 5, entrance = 2, wainscot = 2, corners = 2 }
+
+[styles.russian.palette]
+main = { log = 30, blockhouse = 15, imitation_timber = 15, brick = 25, brick_1_5 = 15 }
+plinth = { stone = 45, brick = 35, concrete = 20 }
+accent = { wood = 50, stone = 30, brick = 20 }
+trim = { wood = 100 }
+roof = { metal_tile = 65, profiled_sheet = 15, shingle_roof = 12, ondulin = 8 }
+
+[styles.russian.trim]
+sill = { none = 1, flat = 3, sloped = 3 }
+casing = { none = 1, flat = 2, wide = 2, pediment = 1 }
+shutters = { none = 4, board = 2, panel = 2, board_batten_z = 1 }
+canopy = { none = 2, gable = 4, bracket = 2, posts = 2 }
+door = { plain = 4, panel6 = 4 }

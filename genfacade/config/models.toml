@@ -49,10 +49,12 @@ gutters_default = true
 # Стили — те, что знает модель шага 4 (config/synthetic.toml, [spec] styles).
 [spec.style_words]
 modern = ["modern", "contemporary", "minimalist", "современн", "минимализм", "хай-тек"]
-scandinavian = ["scandinavian", "nordic", "скандинав", "барнхаус", "barnhouse"]
+scandinavian = ["scandinavian", "nordic", "скандинав"]
 chalet = ["chalet", "alpine", "шале", "альпийск"]
 classic = ["classic", "neoclassic", "colonial", "traditional", "классическ", "классик",
            "неоклассич", "колониальн"]
+barnhouse = ["barnhouse", "barn house", "барнхаус", "барн"]
+russian = ["russian", "русск", "изб", "сруб", "бревенчат"]
 
 # ——— Отделка дома (gf#303): палитра и виды выводимых элементов — одни на все стены ———
 # Стиль выше — токен условия модели шага 4, отделка с ним не связана, кроме выбора по умолчанию:
@@ -73,6 +75,7 @@ siding = ["siding", "clapboard", "weatherboard", "обшивк", "сайдинг
 siding_dutch = ["dutch", "голландск"]
 board_batten_narrow = ["batten", "реечн"]
 wood = ["wood", "timber", "дерев", "брус"]
+log = ["log", "бревн", "бревенчат", "сруб"]
 imitation_timber = ["имитаци", "imitation"]
 blockhouse = ["blockhouse", "blockhaus", "хаус"]
 ashlar = ["ashlar", "тёсан", "тесан"]
@@ -120,6 +123,15 @@ flat = ["flat roof", "flat-roofed", "плоская крыша", "плоской
 gable = ["gable roof", "gabled", "pitched roof", "двускатн", "щипцов"]
 hip = ["hip roof", "hipped", "вальмов", "четырёхскатн", "четырехскатн"]
 shed = ["shed roof", "lean-to", "mono-pitch", "односкатн"]
+
+# Вид материала кровли → слова текста (gf#452, gf#399): назван в тексте — ставится на роль roof.
+[spec.roof_material_words]
+metal_tile = ["металлочерепиц", "metal tile"]
+metal_roof = ["фальц", "кликфальц", "standing seam", "металлическ кровл"]
+shingle_roof = ["мягк кровл", "гибк черепиц", "битумн черепиц", "shingle"]
+tile_roof = ["керамическ черепиц", "натуральн черепиц", "черепиц", "clay tile", "terracotta roof"]
+profiled_sheet = ["профнастил кровл", "кровл из профнастил", "кровл из профлист"]
+ondulin = ["ондулин", "ondulin"]
 
 # Мансардные окна в плоскости ската (gf#456): слова текста — основы, как у остальных; называет текст
 # окна в крыше — на каждый карнизный скат главной части столько окон. Ставит код, не модель шага 4.
@@ -567,7 +579,7 @@ trim = { kind = "metal", colors = ["graphite", "black", "white"] }
 roof = { kind = "profiled_sheet", colors = ["roof_graphite", "roof_brown", "roof_green", "roof_red", "roof_blue", "roof_black"] }
 
 [spec.finish.plaster_ondulin]      # штукатурка с ондулином
-styles = ["classic", "chalet"]
+styles = ["classic", "chalet", "russian"]
 roof = "gable"
 trim = { sill = "flat", casing = "flat", shutters = "board", canopy = "gable" }
 [spec.finish.plaster_ondulin.materials]
@@ -576,6 +588,40 @@ plinth = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
 accent = { kind = "wood", colors = ["wood_natural", "wood_dark"] }
 trim = { kind = "wood", colors = ["white", "brown", "graphite"] }
 roof = { kind = "ondulin", colors = ["roof_brown", "roof_graphite", "roof_green", "roof_red", "roof_blue", "roof_black"] }
+
+# ——— Отделки стилей gf#399: барнхаус и русский (строим.дом.рф) ———
+[spec.finish.barnhouse_wood]       # барнхаус: вертикальная доска, фальц, тёмный металл, без ставен
+styles = ["barnhouse"]
+roof = "gable"
+trim = { sill = "drip", casing = "none", shutters = "none", canopy = "flat", door = "plain" }
+[spec.finish.barnhouse_wood.materials]
+main = { kind = "board_batten", colors = ["wood_dark", "graphite", "wood_natural", "black"], extra = ["wood_grey"] }
+plinth = { kind = "concrete", colors = ["graphite", "concrete"] }
+accent = { kind = "wood", colors = ["wood_natural", "wood_honey"] }
+trim = { kind = "metal", colors = ["black", "graphite", "white"] }
+roof = { kind = "metal_roof", colors = ["roof_graphite", "roof_black", "roof_brown"] }
+
+[spec.finish.barnhouse_metal]      # барнхаус в металле: профнастил стен и кровли, без наличников
+styles = ["barnhouse"]
+roof = "gable"
+trim = { sill = "drip", casing = "none", shutters = "none", canopy = "flat", door = "plain" }
+[spec.finish.barnhouse_metal.materials]
+main = { kind = "profiled_sheet", colors = ["graphite", "black", "grey", "brown"] }
+plinth = { kind = "concrete", colors = ["graphite", "concrete"] }
+accent = { kind = "wood", colors = ["wood_natural", "wood_honey"] }
+trim = { kind = "metal", colors = ["black", "graphite", "white"] }
+roof = { kind = "profiled_sheet", colors = ["roof_graphite", "roof_black", "roof_brown"] }
+
+[spec.finish.russian_log]          # русский: бревно, наличники, ставни, металлочерепица
+styles = ["russian"]
+roof = "gable"
+trim = { sill = "sloped", casing = "wide", shutters = "board", canopy = "gable", door = "panel6" }
+[spec.finish.russian_log.materials]
+main = { kind = "log", colors = ["wood_honey", "wood_natural", "wood_dark"] }
+plinth = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
+accent = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
+trim = { kind = "wood", colors = ["white", "wood_dark", "brown"] }
+roof = { kind = "metal_tile", colors = ["roof_brown", "roof_green", "roof_red", "roof_graphite"] }
 
 [layout]             # шаг 4: обученный GPT (genfacade/models/layout.py)
 # Чекпойнт genfacade train (model.pt). Файла нет — стаб (genfacade/models/stub.py).

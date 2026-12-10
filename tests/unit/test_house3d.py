@@ -1,15 +1,17 @@
 """Дом объёмом для смотрелки: стены по контуру, лицом наружу, фасад стороны — текстурой."""
 
 import math
+from pathlib import Path
 
 import pytest
 from test_roof import L_HOUSE, wing_house
 from test_unfold import L_SIDES, sides_of
 
-from genfacade import roof
+from genfacade import porch_roofs, roof
+from genfacade.datasets import manual
 from genfacade.datasets.synthetic import build
 from genfacade.render import hatch
-from genfacade.render.house3d import house_3d
+from genfacade.render.house3d import _gable_walls, house_3d
 from genfacade.render.sheet_format import num
 from genfacade.render.svg import element_fill, pen_for, sheet_svg
 from genfacade.schema import (
@@ -276,19 +278,27 @@ def _gable_window_house(low: bool = False) -> tuple[FacadeSheet, int]:
     return sheet.model_copy(update={"wall_gables": [gable], "facades": facades}), k
 
 
-@pytest.mark.parametrize("low", [False, True], ids=["gable-only", "plus-wall-window"])
-def test_house_of_parts_draws_gable_window_where_the_sheet_does(cfg, low):
-    """Окно в щипце над карнизной стеной дома из частей (gf#453) — в 3D выше карниза, чуть
-    наружу от стены; сколько окон выше карниза на листе, столько и в 3D; окно под карнизом — в
-    текстуре стены, во фронтоне не дублируется."""
-    sheet, k = _gable_window_house(low)
-    assert roof.roofline(sheet) is None and roof.roofs(sheet) is not None
-    assert len(roof.gable_windows(sheet)) == 1
-    quads = house_3d(sheet, cfg)["roof"]["windows"]
-    assert len(quads) == len(roof.gable_windows(sheet))
-    wall = house_3d(sheet, cfg)["walls"][k]
-    left, nx, ny = wall["left"], *wall["normal"]
-    assert all(z >= sheet.spec.eaves_m - 1e-9 for q in quads for *_, z in q)
-    out = cfg.viewer.house3d.window_out_m
-    assert all(((x - left[0]) * nx + (y - left[1]) * ny) == pytest.approx(out)
-               for q in quads for x, y, _ in q)
+def test_wall_with_gable_is_one_face_with_one_texture(cfg):
+    """Сценарий «Стена и фронтон — одна грань»: у стены со щипцом в 3D силуэт — стена вместе с
+    фронтоном, одна текстура (и стена, и фронтон, и окно во фронтоне, выше карниза); отдельной
+    грани фронтона и стекла окна в крыше нет, а у других стен всё как было."""
+    sheet, k = _gable_window_house(True)
+    assert roof.roofline(sheet) is None and len(roof.gable_windows(sheet)) == 1
+    data = house_3d(sheet, cfg)
+    wall, eaves = data["walls"][k], sheet.spec.eaves_m
+    assert max(y for _, y in wall["outline"]) == pytest.approx(eaves + 2.0)  # щипец 4 м, 45°
+    assert wall["height_m"] == pytest.approx(eaves + 2.0)
+    assert wall["svg"].count("<svg") == 1 and 'class="above-eaves"' in wall["svg"]
+    assert 'data-id="w1"' in wall["svg"] and 'data-id="g1"' in wall["svg"]  # под карнизом и выше
+    assert data["roof"]["windows"] == []
+    assert data["roof"]["above"] == []  # у этого дома других стен над карнизом нет
+
+
+@pytest.mark.parametrize(("house", "side"), [
+    ("st-55603", 1), ("st-54617", 2), ("st-53372", 0)])
+def test_wall_with_gable_is_one_face_on_real_houses(cfg, house, side):
+    """Сценарий «Стена и фронтон — одна грань» (gf#472, сверка домов, датчик 7): карниз силуэта и
+    основание фронтона у реального дома расходятся в последних знаках (5,65 и 5,6499999999999995 м):
+    стена со щипцом всё равно одна грань, а не стена и фронтон кровлей отдельно."""
+    sample, _ = manual.house(manual.read(Path("markup/stroim") / f"{house}.toml"), cfg.data.manual)
+    assert side in _gable_walls(porch_roofs.settled(sample.sheet, cfg))

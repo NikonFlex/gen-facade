@@ -2,6 +2,7 @@
 браузере, пишется в TOML того же формата, `genfacade manual` собирает его без правок; состояние
 дома — хранимое поле очереди с таблицей переходов; время на дом и счёт — в файле очереди."""
 
+import io
 import itertools
 import json
 import socket
@@ -18,12 +19,17 @@ from genfacade import config
 from genfacade.datasets import manual, markup_edit, markup_toml, store
 from genfacade.schema import (
     CheckState,
+    DormerRoof,
     ElementClass,
     LevelKind,
+    MarkKind,
+    PaletteRole,
     Refusal,
     Refused,
     RejectReason,
+    RoofKind,
     Source,
+    VariantKind,
 )
 from genfacade.viewer import markup_queue
 from genfacade.viewer.app import create_app
@@ -42,8 +48,9 @@ def side(view: str, page: int, length_m: float, *elements: dict) -> dict:
 
 
 RAW = {
-    "id": HOUSE, "pdf": "test/sheet.pdf", "roof": "плоская", "roof_kind": "flat", "pitch_deg": 0.0,
-    "overhang_m": 0.0, "unit": "m", "pt_per_unit": PT_PER_M, "material": "siding", "plinth": 0.4,
+    "id": HOUSE, "pdf": "test/sheet.pdf", "roof": "вальмовая 22°", "roof_kind": "hip",
+    "pitch_deg": 22.0, "overhang_m": 0.5, "unit": "m", "pt_per_unit": PT_PER_M,
+    "material": "siding", "plinth": 0.4,
     "floor_heights": [2.8], "cut": ["south: крыльцо не размечено"],
     "sides": [side("Фасад юг", 1, 10, {"cls": "window", "box": WINDOW},
                    {"cls": "door", "box": [700.0, 520.0, 800.0, 800.0]}),
@@ -62,7 +69,7 @@ def make_cfg(root: Path) -> config.Config:
         "manual": manual_rules,
         "paths": cfg.data.paths.model_copy(update={"samples_dir": root / "samples"})})
     editor = cfg.viewer.markup.model_copy(update={
-        "folder": root / "markup" / "stroim", "cache_dir": root / "cache"})
+        "folder": root / "markup" / "stroim", "cache_dir": root / "cache", "roof_items": True})
     viewer = cfg.viewer.model_copy(update={
         "markup": editor, "paths": cfg.viewer.paths.model_copy(update={"runs_dir": root / "runs"})})
     return cfg.model_copy(update={"data": data, "viewer": viewer})
@@ -101,6 +108,19 @@ def edit_body(client: TestClient, box: list[float]) -> dict:
               "elements": s["elements"]} for s in opened["sides"]]
     sides[0]["elements"][0]["box"] = box
     return {"sides": sides, "levels": []}
+
+
+def roof_edit(client: TestClient, house: dict | None = None, **marks: list) -> dict:
+    """Правка как со страницы: рамки на месте, поля дома — как открыты, поверх — house и отметки."""
+    body = edit_body(client, WINDOW)
+    opened = client.post(f"/api/markup/{HOUSE}/open").json()["house"]
+    return {**body, "house": {**opened, **(house or {})}, **marks}
+
+
+def save_edit(client: TestClient, body: dict) -> None:
+    """«Сохранить правку»: дом поправлен и собирается в пример, как в `genfacade manual`."""
+    got = client.post(f"/api/markup/{HOUSE}/decision", json={"good": True, "edit": body}).json()
+    assert got["state"] == CheckState.EDITED and got["assembly"] == {"ok": True, "detail": ""}
 
 
 def test_markup_toml_roundtrips_every_real_markup():
@@ -149,9 +169,7 @@ def test_moved_box_is_saved_to_toml_and_assembled_by_manual(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     before, original = window_x(cfg), path.read_text()
     moved = [WINDOW[0] + 150.0, WINDOW[1], WINDOW[2] + 150.0, WINDOW[3]]   # на 1,5 м вправо
-    got = client.post(f"/api/markup/{HOUSE}/decision",
-                      json={"good": True, "edit": edit_body(client, moved)}).json()
-    assert got["state"] == CheckState.EDITED and got["assembly"] == {"ok": True, "detail": ""}
+    save_edit(client, edit_body(client, moved))
     saved = manual.read(path)
     assert list(saved.sides[0].elements[0].box) == moved
     assert path.read_text().startswith("# Тестовый дом")   # шапка с происхождением сохранена
@@ -203,6 +221,150 @@ def test_dragged_levels_are_recomputed_for_every_side_by_the_server(client):
     assert {g["ground"] for g in got} == {FLOOR + 0.5 * PT_PER_M}
     saved = client.post(f"/api/markup/{HOUSE}/decision", json={"good": True, "edit": body}).json()
     assert saved["state"] == CheckState.EDITED
+
+
+def test_roof_pitch_and_chimney_are_saved_to_toml_and_open_again(client, cfg):
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    assert manual.read(path).chimneys == []
+    chimney = {"side": 0, "x": 450.0}   # на виде южной стены: сторона 0
+    body = roof_edit(client, {"pitch_deg": 30.0}, chimneys=[chimney])
+    save_edit(client, body)
+    saved = manual.read(path)
+    assert saved.pitch_deg == 30.0 and saved.roof_kind is RoofKind.HIP
+    assert [c.model_dump(mode="json", exclude_none=True) for c in saved.chimneys] == [chimney]
+    assert "pitch_deg = 30.0" in path.read_text()
+    reopened = client.post(f"/api/markup/{HOUSE}/open").json()
+    assert reopened["house"]["pitch_deg"] == 30.0
+    assert [s["marks"][MarkKind.CHIMNEY] for s in reopened["sides"]] == [
+        [chimney | {"depth_m": None}], [], [], []]  # вынос не задан — null
+
+
+def test_edit_keeps_marks_it_does_not_send_and_erases_an_empty_list(client, cfg):
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    skylight = {"side": 1, "x": [250.0, 330.0], "y": [450.0, 570.0]}
+    client.post(f"/api/markup/{HOUSE}/decision", json={"good": True, "edit": roof_edit(
+        client, chimneys=[{"side": 0, "x": 450.0}], skylights=[skylight])})
+    client.post(f"/api/markup/{HOUSE}/decision", json={"good": True, "edit": roof_edit(
+        client, chimneys=[])})
+    saved = manual.read(path)
+    kept = [s.model_dump(mode="json") for s in saved.skylights]
+    assert saved.chimneys == [] and kept == [skylight]
+
+
+def refused(client: TestClient, cfg, body: dict) -> None:
+    """Правка отвергнута кодом BAD_MARKUP_EDIT, файл не менялся, дом не «поправлен»."""
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    before = path.read_text()
+    bad = client.post(f"/api/markup/{HOUSE}/decision", json={"good": True, "edit": body})
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == Refusal.BAD_MARKUP_EDIT
+    assert path.read_text() == before
+    assert client.get("/api/markup").json()["items"][0]["state"] == CheckState.UNCHECKED
+
+
+@pytest.mark.parametrize("house, marks", [
+    ({"pitch_deg": 95.0}, {}),                                    # уклон вне диапазона
+    ({"roof_kind": RoofKind.FLAT, "pitch_deg": 30.0}, {}),        # плоская с уклоном
+    ({"roof_material": "no-such-roof"}, {}),                      # вид не из library.toml
+    ({"material": "no-such-wall"}, {}),
+    ({"trim": {"casing": "no-such-casing"}}, {}),                 # вид не из derive.toml
+    ({}, {"chimneys": [{"side": 9, "x": 1.0}]}),                  # такой стороны нет
+])
+def test_impossible_roof_edit_is_refused_by_code_and_file_stays(client, cfg, house, marks):
+    refused(client, cfg, roof_edit(client, house, **marks))
+
+
+ZONE = {"role": "accent", "material": "brick", "box": [320.0, 420.0, 520.0, 560.0]}  # юг
+
+
+def zone_edit(client: TestClient, zones: list[dict], house: dict | None = None) -> dict:
+    """Правка как со страницы: у южной стороны зоны второй отделки, остальное — как открыто."""
+    body = roof_edit(client, house)
+    body["sides"][0]["zones"] = zones
+    return body
+
+
+def test_zone_drawn_on_south_view_is_saved_as_the_only_second_finish(client, cfg):
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    assert all(not e.zones for e in manual.read(path).sides)
+    save_edit(client, zone_edit(client, [ZONE]))
+    saved = manual.read(path)
+    zones = [[z.model_dump(mode="json") for z in e.zones] for e in saved.sides]
+    assert zones == [[ZONE], [], [], []]
+    reopened = client.post(f"/api/markup/{HOUSE}/open").json()
+    assert reopened["house"]["second_material"] == "brick"
+    assert PaletteRole.ACCENT in reopened["roles"]
+    assert client.get("/api/markup").json()["items"][0]["state"] == CheckState.EDITED
+
+
+def test_second_material_field_gives_its_kind_to_every_zone(client, cfg):
+    save_edit(client, zone_edit(client, [ZONE], {"second_material": "stone"}))
+    assert {z.material for e in manual.read(
+        cfg.viewer.markup.folder / f"{HOUSE}.toml").sides for z in e.zones} == {"stone"}
+
+
+def test_zones_not_sent_stay_and_an_empty_list_erases_them(client, cfg):
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    save_edit(client, zone_edit(client, [ZONE]))
+    save_edit(client, roof_edit(client, {"pitch_deg": 30.0}))   # зон в запросе нет
+    assert len(manual.read(path).sides[0].zones) == 1
+    save_edit(client, zone_edit(client, []))
+    assert all(not e.zones for e in manual.read(path).sides)
+
+
+def test_accent_color_is_saved_and_unset_color_is_removed(client, cfg):
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    save_edit(client, zone_edit(client, [ZONE], {"colors": {"accent": "#a04030"}}))
+    assert manual.read(path).colors == {PaletteRole.ACCENT: "#a04030"}
+    assert 'accent = "#a04030"' in path.read_text()
+    save_edit(client, roof_edit(client, {"colors": {}}))
+    assert manual.read(path).colors == {}
+
+
+def test_preview_gives_palette_roles_of_the_edited_house(client):
+    got = client.post(f"/api/markup/{HOUSE}/preview", json=zone_edit(client, [ZONE])).json()
+    assert PaletteRole.ACCENT in got["roles"] and PaletteRole.MAIN in got["roles"]
+    plain = client.post(f"/api/markup/{HOUSE}/preview", json=roof_edit(client)).json()
+    assert PaletteRole.ACCENT not in plain["roles"]
+
+
+def test_two_second_finishes_are_refused(client, cfg):
+    second = {**ZONE, "material": "stone"}
+    refused(client, cfg, zone_edit(client, [ZONE, second]))
+
+
+def test_second_finish_not_from_the_library_is_refused(client, cfg):
+    refused(client, cfg, zone_edit(client, [{**ZONE, "material": "no-such-wall"}]))
+
+
+@pytest.mark.parametrize("colors", [{"accent": "#a04030"}, {"main": "#zzz"}, {"main": "red"}])
+def test_color_of_a_role_without_material_or_not_hex_is_refused(client, cfg, colors):
+    refused(client, cfg, roof_edit(client, {"colors": colors}))
+
+
+def test_chimney_depth_is_saved_to_toml_and_opens_again(client, cfg):
+    """Вынос трубы от стены вида (gf#471) правится на странице: пишется в файл, открывается
+    снова; страница получает подпись и шаг поля из настроек."""
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    chimney = {"side": 0, "x": 450.0, "depth_m": 1.5}
+    save_edit(client, roof_edit(client, {}, chimneys=[chimney]))
+    assert manual.read(path).chimneys[0].depth_m == 1.5
+    assert "depth_m = 1.5" in path.read_text()
+    reopened = client.post(f"/api/markup/{HOUSE}/open").json()
+    assert reopened["sides"][0]["marks"][MarkKind.CHIMNEY] == [chimney]
+    options = client.get("/api/markup").json()["options"]
+    assert options["labels"]["mark_depth"] == cfg.viewer.markup.labels.mark_depth
+    assert options["mark_depth_step_m"] == cfg.viewer.markup.mark_depth_step_m
+
+
+def test_page_options_give_every_choice_the_fields_need(client, cfg):
+    got = client.get("/api/markup").json()["options"]
+    assert got["choices"] == {"roof_kind": list(RoofKind), "dormer_roof": list(DormerRoof)}
+    form = {r["name"]: r for r in got["house_form"]}
+    assert form["roof_material"]["choices"] == sorted(cfg.library.kinds)
+    assert form["trim.casing"]["choices"] == cfg.derive.kinds("casing")
+    assert form["trim.door"]["empty"] and not form["roof_kind"]["empty"]
+    assert set(form) == set(cfg.viewer.markup.labels.house)
+    assert {k: v["field"] for k, v in got["marks"].items()} == markup_edit.MARK_FIELDS
 
 
 def test_every_pair_of_states_follows_the_transition_table():
@@ -301,3 +463,111 @@ def test_box_dragged_in_browser_is_saved_and_assembled(server, cfg):
     state = json.loads((cfg.viewer.markup.folder / cfg.viewer.markup.state_file).read_text())
     assert state["houses"][HOUSE]["state"] == CheckState.EDITED
     assert state["houses"][HOUSE]["seconds"] > 0
+
+
+def test_build_gives_sheet_and_3d_with_unsaved_chimney_and_leaves_file(client, cfg):
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    before = path.read_text()
+    plain = client.post(f"/api/markup/{HOUSE}/build", json=roof_edit(client)).json()
+    body = roof_edit(client, chimneys=[{"side": 0, "x": 450.0}])
+    got = client.post(f"/api/markup/{HOUSE}/build", json=body)
+    assert got.status_code == 200 and got.json()["sheet"].startswith("<svg")
+    assert plain["house3d"]["items"]["chimneys"] == []
+    assert len(got.json()["house3d"]["items"]["chimneys"]) == 1
+    assert got.json()["sheet"] != plain["sheet"] and path.read_text() == before
+
+
+def test_build_gives_input_plan_with_a_wall_per_marked_side_and_source_plan_page(client, cfg):
+    opened = client.post(f"/api/markup/{HOUSE}/open").json()
+    got = client.post(f"/api/markup/{HOUSE}/build", json=roof_edit(client)).json()
+    assert got["plan"].startswith("<svg") and got["plan_sides"] == len(opened["sides"])
+    assert client.get(got["source_plan"]).status_code == 404   # листа плана нет — отказ, не 500
+    folder = cfg.data.manual.paths.pdf_dirs["stroim"] / "test"
+    side = cfg.viewer.markup.image_max_side
+    Image.new("RGB", (side * 2, 30), "white").save(folder / cfg.viewer.markup.plan_image)
+    plan = client.get(got["source_plan"])
+    assert plan.headers["content-type"] == "image/jpeg"
+    assert Image.open(io.BytesIO(plan.content)).width == side   # сжат, как лист
+
+
+def test_build_of_a_house_that_does_not_assemble_is_a_refusal_with_text(client, monkeypatch):
+    def broken(*_):
+        raise manual.Unsupported("крыша не ложится")
+    monkeypatch.setattr(manual, "house", broken)
+    got = client.post(f"/api/markup/{HOUSE}/build", json=roof_edit(client))
+    text = json.dumps(got.json(), ensure_ascii=False)
+    assert got.status_code == 422 and "крыша не ложится" in text and Refusal.HOUSE_NOT_BUILT in text
+    unknown = roof_edit(client, {"roof_material": "нет такой"})
+    bad = client.post(f"/api/markup/{HOUSE}/build", json=unknown)
+    assert bad.status_code == 422 and Refusal.BAD_MARKUP_EDIT in json.dumps(bad.json())
+
+
+def test_view_window_is_the_ink_of_the_page_not_the_whole_sheet(cfg, client):
+    drawn = Image.new("RGB", PAGE, "white")
+    drawn.paste("black", (360, 270, 1080, 810))   # рисунок фасада: четверть листа в центре
+    blank = [Image.new("RGB", PAGE, "white") for _ in range(3)]
+    drawn.save(cfg.data.manual.paths.pdf_dirs["stroim"] / "test" / "sheet.pdf",
+               save_all=True, append_images=blank)
+    sides = client.post(f"/api/markup/{HOUSE}/open").json()["sides"]
+    assert sides[0]["ink"] == pytest.approx([360, 270, 1080, 810], abs=3)
+    assert sides[1]["ink"] == [0.0, 0.0, *map(float, PAGE)]   # листа без рисунка — вся страница
+
+
+def variant_edit(client: TestClient, k: int, cls: ElementClass, variant: dict | None) -> dict:
+    """Правка: у элемента k южной стороны — класс и вид проёма, как их присылает страница."""
+    body = edit_body(client, WINDOW)
+    body["sides"][0]["elements"][k] = {**body["sides"][0]["elements"][k], "cls": cls,
+                                       "variant": variant}
+    return body
+
+
+def test_window_variant_is_saved_built_and_reopened_and_door_cannot_have_it(client, cfg):
+    """Вид проёма правится на странице (gf#471): окно «по скату» уходит в сборку и в файл, дверь с
+    видом окна — отказ с кодом; виды классов приходят в настройках страницы."""
+    options = client.get("/api/markup").json()["options"]
+    assert VariantKind.SLOPE in options["variant_kinds"][ElementClass.WINDOW]
+    assert options["variant_kinds"][ElementClass.DOOR] == ["glazed", "transom"]
+    assert options["labels"]["no_variant"] == cfg.viewer.markup.labels.no_variant
+    slope = {"kind": VariantKind.SLOPE, "cols": 2, "rows": 1}
+    flat = client.post(f"/api/markup/{HOUSE}/build", json=edit_body(client, WINDOW)).json()
+    body = variant_edit(client, 0, ElementClass.WINDOW, slope)
+    built = client.post(f"/api/markup/{HOUSE}/build", json=body).json()
+    assert built["sheet"] != flat["sheet"] and built["house3d"]
+    save_edit(client, body)
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    assert manual.read(path).sides[0].elements[0].variant.kind == VariantKind.SLOPE
+    reopened = client.post(f"/api/markup/{HOUSE}/open").json()
+    assert reopened["sides"][0]["elements"][0]["variant"] == slope
+
+
+@pytest.mark.parametrize("cls, variant", [
+    (ElementClass.DOOR, {"kind": VariantKind.SLOPE}),        # вид окна у двери
+    (ElementClass.WINDOW, {"kind": VariantKind.GLAZED}),     # вид двери у окна
+    (ElementClass.GARAGE_DOOR, {"kind": VariantKind.REGULAR}),  # у ворот видов нет
+])
+def test_variant_not_for_the_class_is_refused_by_code_and_file_stays(client, cfg, cls, variant):
+    refused(client, cfg, variant_edit(client, 0, cls, variant))
+
+
+def test_deferred_roof_items_are_hidden_not_built_and_not_lost_on_save(cfg):
+    """Трубы и водостоки отложены (хозяин 14.11): `roof_items = false` — нет отметки трубы и
+    поля водостока, лист и 3D строятся без них, а труба в разметке при сохранении остаётся."""
+    path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
+    on = TestClient(create_app(cfg))
+    chimney = {"side": 0, "x": 450.0}
+    save_edit(on, roof_edit(on, {"gutters": True}, chimneys=[chimney]))
+    with_pipe = on.post(f"/api/markup/{HOUSE}/build", json=roof_edit(on)).json()
+    assert len(with_pipe["house3d"]["items"]["chimneys"]) == 1
+    off_cfg = cfg.model_copy(update={"viewer": cfg.viewer.model_copy(update={
+        "markup": cfg.viewer.markup.model_copy(update={"roof_items": False})})})
+    off = TestClient(create_app(off_cfg))
+    options = off.get("/api/markup").json()["options"]
+    assert MarkKind.CHIMNEY not in options["marks"]
+    assert "gutters" not in {r["name"] for r in options["house_form"]}
+    built = off.post(f"/api/markup/{HOUSE}/build", json=roof_edit(off)).json()
+    assert built["house3d"]["items"]["chimneys"] == [] and built["sheet"] != with_pipe["sheet"]
+    body = roof_edit(off, {"pitch_deg": 31.0})  # страница труб не присылает
+    assert "chimneys" not in body
+    save_edit(off, body)
+    saved = manual.read(path)
+    assert [c.x for c in saved.chimneys] == [450.0] and saved.gutters

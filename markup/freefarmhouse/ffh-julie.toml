@@ -19,6 +19,7 @@ id = "ffh-julie"
 pdf = "Julie - Blueprints - Backyard Farmhouse - Jay Osborne.pdf"
 roof = "двускатная 10/12 стоячий фальц, передний щипец 14/12; сзади односкатная 4/12 и шед-дормер 3/12; крыльцо — walk-скат 3/12"
 roof_kind = "gable"
+roof_material = "metal_roof"
 # водосток: полукруглый желоб (HALF-ROUND GUTTER) и труба (DOWNSPOUT) на Ф. стр. 7, 8
 gutters = true
 pitch_deg = 39.8

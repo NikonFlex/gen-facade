@@ -107,15 +107,16 @@ bay_depth_m = [0.7, 1.2]      # эркер глубже 0,6 м — часть к
 [spec]
 floors_weights = [9, 17, 4]          # веса 1, 2, 3 этажей — как у 30 коттеджей BuildingNet (gf#154)
 grid_m = 0.05
-styles = ["modern", "scandinavian", "chalet", "classic"]
+# Стили дома (gf#399): параметры, материалы, кровли и элементы каждого стиля — в config/styles.toml.
+styles = ["modern", "scandinavian", "chalet", "classic", "barnhouse", "russian"]
 
 [spec.palette]
-# роль материала в палитре дома → виды из library.toml, из которых дому достаётся один
+# Запасной набор ролей, если стиль не задан; для стилей из styles.toml палитра берётся оттуда.
 main = ["plaster", "brick", "siding", "wood"]
 plinth = ["concrete", "stone", "brick"]
 accent = ["wood", "stone", "brick", "siding"]
 trim = ["metal", "wood", "plaster"]
-roof = ["metal_roof"]
+roof = ["metal_tile", "profiled_sheet", "shingle_roof", "metal_roof", "tile_roof", "ondulin"]
 
 # Вид крыши дома → вес (gf#320): модель шага 4 видит вид крыши в условии, но стену раскладывает до
 # карниза — крыша в синтетике нужна, чтобы токены всех видов встречались при обучении.

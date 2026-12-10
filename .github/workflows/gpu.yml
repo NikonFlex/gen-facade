@@ -31,9 +31,14 @@ on:
         options: [rules, random]
         default: rules
       finetune:
-        description: "retrain: дообучить новую модель на коттеджах BuildingNet (извлечение скачанных — около 11 мин, первое скачивание — около 50 мин)"
+        description: "retrain: дообучить новую модель на реальных домах (ft_source: buildingnet или manual/stroim)"
         type: boolean
         default: false
+      ft_source:
+        description: "finetune, retrain: источник реальных домов — buildingnet или manual (русские дома строим.дом.рф, gf#390)"
+        type: choice
+        options: [buildingnet, manual]
+        default: buildingnet
       mixture:
         description: "retrain: вместо «обучение на синтетике → дообучение» — обучить с нуля на BuildingNet train с подмешанной синтетикой (mix последовательностей), без этапов train и finetune; эпохи — mix_epochs"
         type: boolean
@@ -236,10 +241,11 @@ jobs:
           VARIANTS: ${{ inputs.variants }}
           MODEL_RUN: ${{ inputs.model_run }}
           MODEL_ARTIFACT: ${{ inputs.model_artifact }}
+          FT_SOURCE: ${{ inputs.ft_source }}
         run: |
           case "${{ inputs.job }}" in
             train) stages="corpus train" ;;
-            finetune) stages="buildingnet finetune"; export INIT="$BASE_MODEL" ;;
+            finetune) stages="$FT_SOURCE finetune"; export INIT="$BASE_MODEL" ;;
             realtest | stability)
               stages="${{ inputs.job }}"
               # строки таблицы: run<номер> — train-<номер>, run<номер>-pretrain — pretrain-<номер>
@@ -249,9 +255,9 @@ jobs:
               export MODELS ;;
             retrain)
               if [ "${{ inputs.mixture }}" = true ]; then
-                stages="base corpus buildingnet mixfit realtest"
+                stages="base corpus $FT_SOURCE mixfit realtest"
               else
-                stages="base corpus train ${{ inputs.finetune && 'buildingnet finetune' || '' }} realtest"
+                stages="base corpus train ${{ inputs.finetune && format('{0} finetune', inputs.ft_source) || '' }} realtest"
               fi ;;
           esac
           sh tools/retrain.sh $stages

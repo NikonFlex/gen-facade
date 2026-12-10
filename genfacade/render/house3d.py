@@ -10,14 +10,17 @@
 """
 
 import math
+from typing import NamedTuple
 
 import shapely
 
-from genfacade import dormers, parts, roof, roof_items, skylights, window_shape
+from genfacade import dormers, parts, porch_roofs, roof, roof_items, skylights, window_shape
 from genfacade.config import Config, House3d
 from genfacade.derive import DERIVED
 from genfacade.render.svg import (
     Pen,
+    Top,
+    deck_fill,
     element_fill,
     element_material,
     facade_svg,
@@ -45,9 +48,12 @@ TRIM_OF = {cls: trim for trim, cls in DERIVED.items()}  # класс вывод�
 def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     """Углы контура, высота карниза и стены: края в плане, нормаль наружу, выпуклость левого угла,
     SVG фасада. Контур не ортогональный или не замкнут — PlanError из plan_corners."""
+    raw = sheet
+    sheet = porch_roofs.settled(sheet, cfg)
     corners = plan_corners([f.side for f in sheet.facades])
     pen = pen_for(sheet, cfg)
     look = _look(sheet, cfg.viewer.house3d)
+    whole = _gable_walls(sheet)
     walls = [{
         "side": f.side.index,
         "left": corners[(k + 1) % len(corners)],
@@ -55,11 +61,13 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         "normal": f.side.orientation,
         "length_m": f.side.length_m,
         "convex_left": _convex(corners, (k + 1) % len(corners)),
-        "height_m": max((y for _, y in f.silhouette or []), default=sheet.spec.eaves_m),
+        "height_m": max((y for _, y in (whole[k].facade if k in whole else f).silhouette or []),
+                        default=sheet.spec.eaves_m),
         # Силуэт стены (x от левого края, высота): обводка — по нему, а не по прямоугольнику
         # текстуры, иначе у стены со ступенью рамка висит над нижней частью (gf#431). Нет — рамка.
-        "outline": f.silhouette,
-        "svg": facade_svg(_flat(f, look), pen),
+        # У стены с фронтоном силуэт — вместе с фронтоном: одна грань, одна текстура.
+        "outline": (whole[k].facade if k in whole else f).silhouette,
+        "svg": _wall_svg(f, whole.get(k), pen, look),
         "relief": _relief(f, pen, look),
     } for k, f in enumerate(sheet.facades)]
     roof_part = _roof(sheet, pen, corners, look)
@@ -68,23 +76,89 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     swatches = {m: s for m in used - {None} if (s := swatch(m, pen)) is not None}
     return {"corners": corners, "eaves_m": sheet.spec.eaves_m,
             "trim": cfg.sheet.trim.model_dump(), "walls": walls, "roof": roof_part,
-            "items": _items(sheet, cfg), "swatches": swatches}
+            "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches}
+
+
+class Whole(NamedTuple):
+    """Стена вместе с фронтоном: сторона с силуэтом в одну грань, стена над карнизом и зона
+    фронтона листа (`roof.sheet_gables`)."""
+
+    facade: SideFacade
+    above: list[Polygon]
+    zone: Polygon | None
+
+
+def _gable_walls(sheet: FacadeSheet) -> dict[int, Whole]:
+    """Стены, у которых над карнизом идёт фронтон, — со силуэтом вместе с ним. В 3D это одна грань
+    с одной текстурой: фронтон отдельной гранью давал шов по карнизу и разрезал окна, что стоят
+    через карниз (хозяин 14.11: «почему есть какая-то линия, после которой дома по-другому
+    выглядят»). Фронтон, не слившийся со стеной в один многоугольник, остаётся гранью крыши."""
+    house, zones = roof.roofs(sheet), roof.sheet_gables(sheet)
+    found = {}
+    for k, f in enumerate(sheet.facades):
+        above = roof.house_above(house, k) if house is not None else []
+        # вершины — на сетку EPS: карниз силуэта и основание фронтона считаются разными путями и
+        # расходятся в последних знаках — без этого стык по карнизу оставался щелью, а не краем
+        whole = shapely.unary_union([shapely.set_precision(shapely.Polygon(ring), EPS)
+                                     for ring in (f.silhouette or [], *above)])
+        if above and whole.geom_type == "Polygon":
+            found[k] = Whole(f.model_copy(update={"silhouette": list(whole.exterior.coords)[:-1]}),
+                             above, zones[k])
+    return found
+
+
+def _wall_svg(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d) -> str:
+    """Текстура стены; у стены с фронтоном — вместе с ним: стена над карнизом основной отделкой,
+    окна во фронтоне — тем же рисунком, что окна под карнизом."""
+    if whole is None:
+        return facade_svg(_flat(f, look), pen)
+    over = Top(above=whole.above, gable=whole.zone, merged=True)
+    return facade_svg(_flat(whole.facade, look), pen, over)
 
 
 def _items(sheet: FacadeSheet, cfg: Config) -> dict:
-    """Труба и водосток в объёме (gf#454): метры плана и высота; труба — призма по четырём углам,
+    """Трубы и водосток в объёме (gf#454): метры плана и высота; труба — призма по четырём углам,
     желоб — брусок по оси, водосточная труба — цилиндр и отвод к желобу."""
     look = cfg.sheet.roof_items
     found = roof_items.roof_items(sheet, look)
-    chimney = found.chimney
     return {
-        "chimney": None if chimney is None else {
-            "footprint": chimney.footprint, "z0": chimney.z0, "z1": chimney.z1,
-            "color": look.chimney_fill},
+        "chimneys": [{"footprint": c.footprint, "z0": c.z0, "z1": c.z1, "color": look.chimney_fill}
+                     for c in found.chimneys],
         "gutters": [{"a": g.a, "b": g.b, "z": g.z, "size": g.size, "color": look.gutter_fill}
                     for g in found.gutters],
         "pipes": [{"center": p.center, "elbow": p.elbow, "z_top": p.z_top,
                    "diameter": p.diameter, "color": look.gutter_fill} for p in found.pipes]}
+
+
+def _awnings(sheet: FacadeSheet, pen: Pen, roof_part: dict) -> dict:
+    """Навесы на столбах в объёме (gf#472): кровля — призма по профилю (расстояние от стены,
+    высота), выдавленная вдоль стены от левого края `left` по `u`, `n` — наружная нормаль;
+    столбы — призмы по центру в плане до высоты `z1`; фронтон двускатного навеса — многоугольник
+    стены дома (`awning_gables`), как стена над карнизом; настил — призма по четырём углам плана
+    от `z0` до `z1`, цветом цоколя. Кровля того же материала, что кровля дома;
+    плита с постоянной толщиной — плоскими гранями `awning_faces` (как скаты дома: тот же рисунок
+    кровли идёт по скату без шва), остальное (плоская кровля) — призмой."""
+    look = pen.cfg.sheet.porch_roof
+    found = porch_roofs.find(sheet, pen.cfg)
+    wall_fill = pen.colors.get(PaletteRole.MAIN, pen.cfg.library.fill.wall)
+    decks = [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": deck_fill(pen)}
+             for a in found for d in (*a.decks, *a.stairs)]
+    decks += [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": wall_fill}
+              for a in found for d in a.wing_walls]
+    decks += [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": look.post_fill}
+              for a in found for d in a.railings]
+    posts = [{"center": q.at, "size": a.post_m, "z1": q.top, "color": look.post_fill, "u": a.u}
+             for a in found for q in a.posts]
+    posts += [{"center": q.at, "size": look.wing_wall_m, "z1": q.top, "color": wall_fill,
+               "u": (1.0, 0.0)} for q in porch_roofs.corner_posts(sheet, pen.cfg)]
+    return {"awnings": [{"origin": a.origin, "x_axis": a.x_axis, "sweep": a.sweep[0],
+                         "length": a.sweep[1], "profile": a.profile,
+                         "material": roof_part["material"], "color": roof_part.get("color")}
+                        for a in found if a.profile and not a.slab],
+            "awning_faces": [f for a in found for f in a.planes],
+            "awning_gables": [a.gable for a in found if a.gable],
+            "decks": decks,
+            "posts": posts}
 
 
 def _look(sheet: FacadeSheet, look: House3d) -> House3d:
@@ -137,15 +211,7 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
         return {"faces": [], "above": [], "color": None, "wall": None, "windows": [],
                 "material": None, "wall_material": None,
                 "flat": list(flat.exterior.coords)[:-1] if flat else corners}
-    zones = roof.sheet_gables(sheet)  # окна во фронтоне (gf#321, gf#453) — в зоне листа
-    above, windows = [], []
-    for k, f in enumerate(sheet.facades):
-        left, u, _ = roof.axis(house.corners, k)
-        for shape in roof.house_above(house, k):
-            above.append([(left[0] + u[0] * x, left[1] + u[1] * x, y) for x, y in shape])
-        if zones[k] is not None:
-            windows += _gable_windows(f, (left, u), zones[k], sheet.spec.eaves_m, look,
-                                      pen.cfg.checks.slope_offset_m)
+    above, windows = _gable_parts(sheet, house, pen, look)
     above += [wall for joint in roof.joints(house) for wall in joint.walls]
     built = dormers.build(sheet, pen.cfg)  # слуховые окна (gf#457): вырез в кровле, куски дормера
     found = dormers.solids(built, look.window_out_m)
@@ -158,6 +224,24 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
             "windows": windows, "glass": pen.cfg.library.fill.glass}
 
 
+def _gable_parts(sheet: FacadeSheet, house: roof.HouseRoof, pen: Pen,
+                 look: House3d) -> tuple[list[list[roof.Point3]], list[list]]:
+    """Стена над карнизом гранями и окна во фронтоне (gf#321, gf#453, в зоне листа) стен без
+    слитого фронтона: у слитого (`_gable_walls`) они уже в текстуре стены."""
+    zones, whole = roof.sheet_gables(sheet), _gable_walls(sheet)
+    above, windows = [], []
+    for k, f in enumerate(sheet.facades):
+        if k in whole:
+            continue
+        left, u, _ = roof.axis(house.corners, k)
+        for shape in roof.house_above(house, k):
+            above.append([(left[0] + u[0] * x, left[1] + u[1] * x, y) for x, y in shape])
+        if zones[k] is not None:
+            windows += _gable_windows(f, (left, u), zones[k], sheet.spec.eaves_m, look,
+                                      pen.cfg.checks.slope_offset_m)
+    return above, windows
+
+
 def _gable_windows(f: SideFacade, axis: tuple[Point, Point], zone: Polygon, eaves: float,
                    look: House3d, offset: float) -> list[list]:
     """Окна во фронтоне (gf#321) в объёме: часть рамки выше карниза — текстура стены кончается на
@@ -165,7 +249,7 @@ def _gable_windows(f: SideFacade, axis: tuple[Point, Point], zone: Polygon, eave
     left, u = axis
     out = (u[1] * look.window_out_m, -u[0] * look.window_out_m)  # наружная нормаль стены
     quads = []
-    room = roof.room(f.side.length_m, eaves, zone, offset)
+    room = window_shape.gable_room(f.side.length_m, eaves, zone, offset)
     above = shapely.box(-roof.FAR, eaves, roof.FAR, roof.FAR)
     for e in f.elements:
         if roof.over_eaves(e, eaves):

@@ -1,84 +1,780 @@
 {
   "houses": {
+    "st-100804": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767683.9199324,
+      "decided_at": "2026-12-08T22:08:25+00:00",
+      "seconds": 21.7
+    },
+    "st-102359": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796769367.3363342,
+      "decided_at": "2026-12-08T22:36:23+00:00",
+      "seconds": 16.2
+    },
+    "st-102480": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767787.611753,
+      "decided_at": "2026-12-08T22:10:15+00:00",
+      "seconds": 27.4
+    },
+    "st-102483": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767815.7863033,
+      "decided_at": "2026-12-08T22:10:41+00:00",
+      "seconds": 26.1
+    },
+    "st-104890": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767842.8100607,
+      "decided_at": "2026-12-08T22:10:59+00:00",
+      "seconds": 16.5
+    },
+    "st-105217": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767860.083218,
+      "decided_at": "2026-12-08T22:11:20+00:00",
+      "seconds": 20.3
+    },
+    "st-105823": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767880.994774,
+      "decided_at": "2026-12-08T22:11:28+00:00",
+      "seconds": 8.0
+    },
+    "st-105878": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767889.7313545,
+      "decided_at": "2026-12-08T22:11:41+00:00",
+      "seconds": 11.3
+    },
+    "st-106763": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767901.8289073,
+      "decided_at": "2026-12-08T22:11:55+00:00",
+      "seconds": 13.8
+    },
+    "st-108060": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767916.2801225,
+      "decided_at": "2026-12-08T22:12:04+00:00",
+      "seconds": 7.8
+    },
+    "st-108242": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796767924.8306425,
+      "decided_at": "2026-12-08T22:13:19+00:00",
+      "seconds": 74.5
+    },
+    "st-110098": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768000.13213,
+      "decided_at": "2026-12-08T22:13:45+00:00",
+      "seconds": 25.2
+    },
+    "st-111464": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796769389.3956697,
+      "decided_at": "2026-12-08T22:37:18+00:00",
+      "seconds": 49.3
+    },
+    "st-114384": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768067.9163818,
+      "decided_at": "2026-12-08T22:14:45+00:00",
+      "seconds": 17.1
+    },
+    "st-114599": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768085.995121,
+      "decided_at": "2026-12-08T22:15:11+00:00",
+      "seconds": 25.7
+    },
+    "st-115249": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768112.3804986,
+      "decided_at": "2026-12-08T22:17:27+00:00",
+      "seconds": 134.8
+    },
+    "st-115275": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796770184.5779288,
+      "decided_at": "2026-12-08T22:49:49+00:00",
+      "seconds": 4.6
+    },
+    "st-115667": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796770176.9077263,
+      "decided_at": "2026-12-08T22:49:51+00:00",
+      "seconds": 14.4
+    },
+    "st-12769": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768334.4736476,
+      "decided_at": "2026-12-08T22:19:24+00:00",
+      "seconds": 29.9
+    },
+    "st-18457": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768389.996011,
+      "decided_at": "2026-12-08T22:20:23+00:00",
+      "seconds": 33.9
+    },
+    "st-21969": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768424.7028966,
+      "decided_at": "2026-12-08T22:21:09+00:00",
+      "seconds": 44.6
+    },
+    "st-22175": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768469.9744177,
+      "decided_at": "2026-12-08T22:21:30+00:00",
+      "seconds": 20.2
+    },
+    "st-22269": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768490.8262298,
+      "decided_at": "2026-12-08T22:21:46+00:00",
+      "seconds": 15.5
+    },
+    "st-23582": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796769509.1102297,
+      "decided_at": "2026-12-08T22:38:36+00:00",
+      "seconds": 7.0
+    },
+    "st-24648": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768564.2747955,
+      "decided_at": "2026-12-08T22:22:50+00:00",
+      "seconds": 6.6
+    },
+    "st-25739": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768571.5756204,
+      "decided_at": "2026-12-08T22:23:30+00:00",
+      "seconds": 39.2
+    },
+    "st-30004": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768611.439089,
+      "decided_at": "2026-12-08T22:23:48+00:00",
+      "seconds": 16.9
+    },
+    "st-30198": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768629.0298119,
+      "decided_at": "2026-12-08T22:23:56+00:00",
+      "seconds": 7.0
+    },
+    "st-30944": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768636.7152882,
+      "decided_at": "2026-12-08T22:24:04+00:00",
+      "seconds": 7.7
+    },
+    "st-31324": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768645.167153,
+      "decided_at": "2026-12-08T22:24:23+00:00",
+      "seconds": 18.6
+    },
+    "st-34082": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768664.3973825,
+      "decided_at": "2026-12-08T22:24:32+00:00",
+      "seconds": 7.9
+    },
+    "st-34833": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796770198.308609,
+      "decided_at": "2026-12-08T22:50:00+00:00",
+      "seconds": 2.3
+    },
+    "st-34984": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768727.401437,
+      "decided_at": "2026-12-08T22:27:32+00:00",
+      "seconds": 125.4
+    },
+    "st-34988": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796768853.4540913,
+      "decided_at": "2026-12-08T22:27:44+00:00",
+      "seconds": 11.4
+    },
+    "st-36453": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796901493.0818048,
+      "decided_at": "2026-12-10T11:18:21+00:00",
+      "seconds": 8.7
+    },
+    "st-36813": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796902855.8572218,
+      "decided_at": "2026-12-10T11:41:01+00:00",
+      "seconds": 5.8
+    },
+    "st-38396": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796901798.5573275,
+      "decided_at": "2026-12-10T11:23:36+00:00",
+      "seconds": 18.0
+    },
+    "st-39522": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796901817.703984,
+      "decided_at": "2026-12-10T11:23:51+00:00",
+      "seconds": 14.0
+    },
+    "st-39840": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796901833.0595934,
+      "decided_at": "2026-12-10T11:24:03+00:00",
+      "seconds": 10.4
+    },
+    "st-39988": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903265.1046638,
+      "decided_at": "2026-12-10T11:47:51+00:00",
+      "seconds": 6.1
+    },
     "st-40496": {
       "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794222277.4448395,
-      "decided_at": "2026-11-09T11:05:31+00:00",
-      "seconds": 53.8
+      "opened_at": 1796907310.6261332,
+      "decided_at": "2026-12-10T12:55:15+00:00",
+      "seconds": 5.0
+    },
+    "st-42623": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796902928.0901594,
+      "decided_at": "2026-12-10T11:42:14+00:00",
+      "seconds": 6.6
+    },
+    "st-43341": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796902169.1752326,
+      "decided_at": "2026-12-10T11:29:45+00:00",
+      "seconds": 16.7
+    },
+    "st-43877": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796902186.854749,
+      "decided_at": "2026-12-10T11:30:39+00:00",
+      "seconds": 52.7
+    },
+    "st-44337": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796902240.6831625,
+      "decided_at": "2026-12-10T11:30:59+00:00",
+      "seconds": 18.4
+    },
+    "st-45295": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903275.8378453,
+      "decided_at": "2026-12-10T11:48:02+00:00",
+      "seconds": 6.9
+    },
+    "st-46800": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903018.251986,
+      "decided_at": "2026-12-10T11:44:23+00:00",
+      "seconds": 45.2
+    },
+    "st-47250": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796902529.4424748,
+      "decided_at": "2026-12-10T11:35:41+00:00",
+      "seconds": 12.4
+    },
+    "st-48320": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796902542.8615265,
+      "decided_at": "2026-12-10T11:35:50+00:00",
+      "seconds": 7.5
+    },
+    "st-48416": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903619.0787795,
+      "decided_at": "2026-12-10T11:53:46+00:00",
+      "seconds": 7.4
+    },
+    "st-51196": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903627.6311417,
+      "decided_at": "2026-12-10T11:54:02+00:00",
+      "seconds": 14.9
+    },
+    "st-51609": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903643.6717556,
+      "decided_at": "2026-12-10T11:54:36+00:00",
+      "seconds": 32.5
     },
     "st-52299": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903988.912079,
+      "decided_at": "2026-12-10T12:00:07+00:00",
+      "seconds": 18.5
+    },
+    "st-52759": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796904013.4088888,
+      "decided_at": "2026-12-10T12:00:18+00:00",
+      "seconds": 5.1
+    },
+    "st-52780": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796903810.2686245,
+      "decided_at": "2026-12-10T11:57:10+00:00",
+      "seconds": 20.2
+    },
+    "st-52790": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906866.1398537,
+      "decided_at": "2026-12-10T12:47:53+00:00",
+      "seconds": 7.9
+    },
+    "st-52873": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906042.8216484,
+      "decided_at": "2026-12-10T12:34:07+00:00",
+      "seconds": 4.8
+    },
+    "st-53048": {
       "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794222525.2946591,
-      "decided_at": "2026-11-09T11:09:02+00:00",
-      "seconds": 16.9
+      "opened_at": 1796907321.7023268,
+      "decided_at": "2026-12-10T12:55:25+00:00",
+      "seconds": 4.0
     },
     "st-53112": {
       "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794222542.5808315,
-      "decided_at": "2026-11-09T11:09:08+00:00",
-      "seconds": 5.6
+      "opened_at": 1796904860.89384,
+      "decided_at": "2026-12-10T12:15:01+00:00",
+      "seconds": 40.8
+    },
+    "st-53180": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796904902.7990513,
+      "decided_at": "2026-12-10T12:15:16+00:00",
+      "seconds": 14.1
+    },
+    "st-53372": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906882.2338715,
+      "decided_at": "2026-12-10T12:48:29+00:00",
+      "seconds": 26.9
     },
     "st-53422": {
       "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794222548.5210211,
-      "decided_at": "2026-11-09T11:09:15+00:00",
-      "seconds": 6.7
+      "opened_at": 1796904992.49724,
+      "decided_at": "2026-12-10T12:16:44+00:00",
+      "seconds": 12.3
+    },
+    "st-53626": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796905005.9754472,
+      "decided_at": "2026-12-10T12:16:52+00:00",
+      "seconds": 6.8
+    },
+    "st-53922": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906243.6446772,
+      "decided_at": "2026-12-10T12:37:28+00:00",
+      "seconds": 5.3
     },
     "st-54090": {
       "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794222555.4801157,
-      "decided_at": "2026-11-09T11:09:18+00:00",
-      "seconds": 2.8
+      "opened_at": 1796906280.0110002,
+      "decided_at": "2026-12-10T12:38:04+00:00",
+      "seconds": 4.1
     },
     "st-54107": {
       "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794222558.5056317,
-      "decided_at": "2026-11-09T11:09:21+00:00",
-      "seconds": 2.7
+      "opened_at": 1796907287.2733624,
+      "decided_at": "2026-12-10T12:54:51+00:00",
+      "seconds": 4.6
+    },
+    "st-54392": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796905207.9584093,
+      "decided_at": "2026-12-10T12:20:21+00:00",
+      "seconds": 13.7
+    },
+    "st-54544": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906444.8500473,
+      "decided_at": "2026-12-10T12:40:49+00:00",
+      "seconds": 4.3
+    },
+    "st-54553": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796905345.8386672,
+      "decided_at": "2026-12-10T12:23:08+00:00",
+      "seconds": 42.2
+    },
+    "st-54570": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906458.0639186,
+      "decided_at": "2026-12-10T12:41:03+00:00",
+      "seconds": 5.8
+    },
+    "st-54617": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906484.1128547,
+      "decided_at": "2026-12-10T12:41:29+00:00",
+      "seconds": 5.8
+    },
+    "st-54651": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796905540.7673225,
+      "decided_at": "2026-12-10T12:25:51+00:00",
+      "seconds": 11.1
+    },
+    "st-54687": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906536.8431907,
+      "decided_at": "2026-12-10T12:42:25+00:00",
+      "seconds": 8.7
+    },
+    "st-54738": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796905666.749278,
+      "decided_at": "2026-12-10T12:28:05+00:00",
+      "seconds": 18.3
+    },
+    "st-54963": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796905686.0948038,
+      "decided_at": "2026-12-10T12:28:13+00:00",
+      "seconds": 7.9
+    },
+    "st-55187": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796905748.1611187,
+      "decided_at": "2026-12-10T12:29:18+00:00",
+      "seconds": 10.3
+    },
+    "st-55191": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906616.2154741,
+      "decided_at": "2026-12-10T12:43:49+00:00",
+      "seconds": 13.2
+    },
+    "st-55204": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906139.5369167,
+      "decided_at": "2026-12-10T12:35:47+00:00",
+      "seconds": 8.4
+    },
+    "st-55212": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906149.2220414,
+      "decided_at": "2026-12-10T12:35:58+00:00",
+      "seconds": 9.4
+    },
+    "st-55221": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906160.0516768,
+      "decided_at": "2026-12-10T12:36:10+00:00",
+      "seconds": 10.4
+    },
+    "st-55255": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796907202.688251,
+      "decided_at": "2026-12-10T12:53:27+00:00",
+      "seconds": 4.6
+    },
+    "st-55319": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796907214.5231967,
+      "decided_at": "2026-12-10T12:53:39+00:00",
+      "seconds": 4.5
     },
     "st-55322": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906352.013414,
+      "decided_at": "2026-12-10T12:39:22+00:00",
+      "seconds": 10.4
+    },
+    "st-55356": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906363.636051,
+      "decided_at": "2026-12-10T12:39:33+00:00",
+      "seconds": 9.6
+    },
+    "st-55357": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906374.4197779,
+      "decided_at": "2026-12-10T12:39:41+00:00",
+      "seconds": 7.3
+    },
+    "st-55367": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906382.9006548,
+      "decided_at": "2026-12-10T12:40:00+00:00",
+      "seconds": 17.7
+    },
+    "st-55368": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796907026.427333,
+      "decided_at": "2026-12-10T12:50:30+00:00",
+      "seconds": 3.9
+    },
+    "st-55409": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906465.0688262,
+      "decided_at": "2026-12-10T12:41:13+00:00",
+      "seconds": 8.4
+    },
+    "st-55417": {
       "state": "edited",
       "reason": null,
       "note": "",
-      "opened_at": 1794222402.2113795,
-      "decided_at": "2026-11-09T11:07:02+00:00",
-      "seconds": 20.0
+      "opened_at": 1796907337.4770424,
+      "decided_at": "2026-12-10T12:55:41+00:00",
+      "seconds": 4.3
+    },
+    "st-55429": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906557.6905177,
+      "decided_at": "2026-12-10T12:42:44+00:00",
+      "seconds": 7.2
+    },
+    "st-55437": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906566.0084717,
+      "decided_at": "2026-12-10T12:42:54+00:00",
+      "seconds": 8.5
+    },
+    "st-55456": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906575.6498752,
+      "decided_at": "2026-12-10T12:43:12+00:00",
+      "seconds": 17.1
     },
     "st-55477": {
-      "state": "edited",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794222422.5075119,
-      "decided_at": "2026-11-09T11:07:33+00:00",
-      "seconds": 31.1
+      "opened_at": 1796906593.9837308,
+      "decided_at": "2026-12-10T12:43:20+00:00",
+      "seconds": 6.3
     },
     "st-55481": {
-      "state": "edited",
+      "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794222454.2992783,
-      "decided_at": "2026-11-09T11:08:00+00:00",
-      "seconds": 25.9
+      "opened_at": 1796907079.8697922,
+      "decided_at": "2026-12-10T12:51:25+00:00",
+      "seconds": 6.0
+    },
+    "st-55500": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796907093.6234376,
+      "decided_at": "2026-12-10T12:51:40+00:00",
+      "seconds": 6.9
+    },
+    "st-55603": {
+      "state": "good",
+      "reason": null,
+      "note": "",
+      "opened_at": 1796906711.4650397,
+      "decided_at": "2026-12-10T12:45:26+00:00",
+      "seconds": 15.2
     },
     "st-55707": {
       "state": "good",
       "reason": null,
       "note": "",
-      "opened_at": 1794222480.6169279,
-      "decided_at": "2026-11-09T11:08:44+00:00",
-      "seconds": 43.8
+      "opened_at": 1796906727.786236,
+      "decided_at": "2026-12-10T12:45:37+00:00",
+      "seconds": 9.2
     }
   }
 }

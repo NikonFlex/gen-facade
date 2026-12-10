@@ -177,7 +177,7 @@
     {
       "path": "genfacade/datasets/synthetic/build.py",
       "rule": "invalid-argument-type",
-      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1066:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:785:7`",
+      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1221:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:899:7`",
       "count": 1
     },
     {
@@ -361,6 +361,24 @@
       "count": 2
     },
     {
+      "path": "genfacade/porch_roofs.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_breaks` is incorrect: Expected `Roofline`, found `Roofline | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/porch_roofs.py",
+      "rule": "missing-attribute",
+      "message": "Object of type `object` has no attribute `riser_m`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/porch_roofs.py",
+      "rule": "missing-attribute",
+      "message": "Object of type `object` has no attribute `tread_m`",
+      "count": 1
+    },
+    {
       "path": "genfacade/raster_read.py",
       "rule": "invalid-argument-type",
       "message": "Argument is incorrect: Expected `tuple[int, int, int, int]`, found `tuple[int, ...]`",
@@ -412,7 +430,7 @@
       "path": "genfacade/render/ifc.py",
       "rule": "invalid-argument-type",
       "message": "Argument to bound method `IfcHouse._plate` is incorrect: Expected `list[tuple[float, ...]]`, found `list[tuple[float, float, float]]`",
-      "count": 2
+      "count": 3
     },
     {
       "path": "genfacade/render/ifc.py",
@@ -424,13 +442,13 @@
       "path": "genfacade/render/ifc.py",
       "rule": "invalid-argument-type",
       "message": "Argument to function `_frame` is incorrect: Expected `list[tuple[float, ...]]`, found `list[tuple[float, float, float]]`",
-      "count": 1
+      "count": 2
     },
     {
       "path": "genfacade/render/ifc.py",
       "rule": "invalid-argument-type",
       "message": "Argument to function `_normal` is incorrect: Expected `list[tuple[float, ...]]`, found `list[tuple[float, float, float]]`",
-      "count": 3
+      "count": 4
     },
     {
       "path": "genfacade/render/ifc.py",
@@ -500,6 +518,12 @@
     },
     {
       "path": "genfacade/render/svg.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `_patterns` is incorrect: Expected `list[str | None]`, found `list[PaletteRole]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/render/svg.py",
       "rule": "invalid-explicit-return",
       "message": "Return type does not match returned value: expected `list[str]`, found `list[str | None]`",
       "count": 1
@@ -537,13 +561,13 @@
     {
       "path": "genfacade/roof.py",
       "rule": "invalid-argument-type",
-      "message": "Argument to function `_lines` is incorrect: Expected `Sequence[float]`, found `dict[int, float]`",
+      "message": "Argument is incorrect: Expected `tuple[float, float]`, found `tuple[float, float, float]`",
       "count": 1
     },
     {
       "path": "genfacade/roof.py",
       "rule": "invalid-argument-type",
-      "message": "Argument to function `at` is incorrect: Expected `tuple[float, float]`, found `tuple[float, float, float]`",
+      "message": "Argument to function `_lines` is incorrect: Expected `Sequence[float]`, found `dict[int, float]`",
       "count": 1
     },
     {
@@ -585,13 +609,55 @@
     {
       "path": "genfacade/validate.py",
       "rule": "missing-union-attribute",
-      "message": "Attribute `buffer` is not defined on `None` in union `Unknown | None`",
-      "count": 1
+      "message": "Attribute `room` is not defined on `None` in union `Gable | None`",
+      "count": 2
     },
     {
       "path": "genfacade/vectorizer.py",
       "rule": "invalid-argument-type",
       "message": "Argument to function `visible_share` is incorrect: Expected `tuple[int, int, int, int]`, found `tuple[int, ...]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/viewer/markup.py",
+      "rule": "invalid-argument-type",
+      "message": "Argument to function `plan_svg` is incorrect: Expected `Plan`, found `Plan | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/viewer/markup.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[str, str].__getitem__(key: str, /) -> str` cannot be called with key of type `bool` on object of type `dict[str, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/viewer/markup.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[str, str].__getitem__(key: str, /) -> str` cannot be called with key of type `list[OverhangBy]` on object of type `dict[str, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/viewer/markup.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[str, str].__getitem__(key: str, /) -> str` cannot be called with key of type `list[RoofKind]` on object of type `dict[str, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/viewer/markup.py",
+      "rule": "invalid-argument-type",
+      "message": "Method `__getitem__` of type `bound method dict[str, str].__getitem__(key: str, /) -> str` cannot be called with key of type `list[str]` on object of type `dict[str, str]`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/viewer/markup.py",
+      "rule": "missing-union-attribute",
+      "message": "Attribute `sides` is not defined on `None` in union `Plan | None`",
+      "count": 1
+    },
+    {
+      "path": "genfacade/viewer/markup.py",
+      "rule": "unsupported-operator",
+      "message": "Operator `+=` is not supported between objects of type `list[dict[str, str | list[RoofKind] | list[OverhangBy] | list[str] | bool]]` and `list[dict[str, str | float]]`",
       "count": 1
     }
   ]

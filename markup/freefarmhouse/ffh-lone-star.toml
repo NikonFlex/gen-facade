@@ -10,6 +10,7 @@ id = "ffh-lone-star"
 pdf = "Lone Star Farmhouse - Blueprints - Jay Osborne-2.pdf"
 roof = "двускатная 12/12, фальцевая; крыша крыльца 3/12, козырёк над задней дверью"
 roof_kind = "gable"
+roof_material = "metal_roof"
 pitch_deg = 45.0
 # свес: карнизный — Ф. фронт стр. 2, кончики карниза на 19,5 pt за стеной (369,4/585,4 pt), 18 pt/фут = 0,33 м; фронтонный — Ф. левый стр. 2, 16 pt = 0,27 м
 overhang_m = 0.35

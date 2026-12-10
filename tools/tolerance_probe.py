@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT))
 
 from genfacade import config  # noqa: E402
 from genfacade.config import Config  # noqa: E402
-from genfacade.datasets import store  # noqa: E402
+from genfacade.datasets import manual, store  # noqa: E402
 from genfacade.schema import ElementClass, FacadeSheet, SideFacade, Source  # noqa: E402
 
 SOURCES = (Source.MANUAL, Source.BUILDINGNET)
@@ -183,21 +183,69 @@ def current(m: Measured, cfg: Config) -> str:
     return "\n".join(lines) + f"\n\nP{pick:g} по мерам: {picks}"
 
 
-def houses(source: Source, cfg: Config) -> list[FacadeSheet]:
-    root = cfg.data.paths.samples_dir
+def pairwise_sensor(sheets: list[FacadeSheet], cfg: Config) -> dict[str, tuple[int, int, float]]:
+    """Попарный датчик gf#403: доля пар окон «в ряду» (метры и пиксели растра) и «на оси»
+    с явным числителем и знаменателем `(hit, total, share)` на одной выборке."""
+    long_px = cfg.baselines.vectorizer.long_side_px
+    row_m: list[float] = []
+    row_px: list[float] = []
+    axis_m: list[float] = []
+    for sheet in sheets:
+        for f in sheet.facades:
+            scale = long_px / max(f.side.length_m, sheet.spec.eaves_m)
+            for row in rows(f):
+                for i in range(len(row)):
+                    for j in range(i + 1, len(row)):
+                        dt = abs((row[i].y_m + row[i].h_m) - (row[j].y_m + row[j].h_m))
+                        row_m.append(dt)
+                        row_px.append(dt * scale)
+            for a, b in axis_pairs(f):
+                axis_m.append(abs(_center(a) - _center(b)))
+    return {
+        "row_m": _hits(row_m, cfg.checks.align_m),
+        "axis_m": _hits(axis_m, cfg.metrics.realism.axis_tol_m),
+        "row_px": _hits(row_px, cfg.baselines.vectorizer.align_px),
+    }
+
+
+def _hits(values: list[float], tol: float) -> tuple[int, int, float]:
+    total = len(values)
+    hit = sum(1 for v in values if v <= tol)
+    return hit, total, (hit / total if total else float("nan"))
+
+
+def markup_houses(markup_dir: Path, cfg: Config) -> list[FacadeSheet]:
+    """Все размеченные реальные дома напрямую из `markup/*/*.toml` (gf#403)."""
+    out = []
+    for path in sorted(markup_dir.rglob("*.toml")):
+        sample, _ = manual.house(manual.read(path), cfg.data.manual)
+        out.append(sample.sheet)
+    return out
+
+
+def houses(source: Source, cfg: Config, samples_dir: Path | None = None) -> list[FacadeSheet]:
+    root = samples_dir or cfg.data.paths.samples_dir
     return [store.read(root, source, i).sheet for i in store.ids(root, source)]
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--source", action="append", type=Source, help="источник (по умолчанию два)")
+    ap.add_argument("--markup", type=Path, help="папка разметки markup/ вместо data/samples/manual")
+    ap.add_argument("--samples-dir", type=Path, help="папка data/samples/ для store")
     ap.add_argument("--config", action="append", type=Path, default=[])
     args = ap.parse_args(argv)
     cfg = config.load(*args.config)
     pooled = Measured()
     for source in args.source or SOURCES:
-        m = measure(houses(source, cfg))
+        loaded = (markup_houses(args.markup, cfg) if source is Source.MANUAL and args.markup
+                  else houses(source, cfg, args.samples_dir))
+        m = measure(loaded)
         print(table(str(source), m, cfg), "\n", current(m, cfg), "\n", sep="\n")
+        if source is Source.MANUAL:
+            ps = pairwise_sensor(loaded, cfg)
+            parts = [f"{k}={h}/{t} ({s:.1%})" for k, (h, t, s) in ps.items()]
+            print("Попарный датчик:", ", ".join(parts), "\n")
         pooled.houses += m.houses
         for k, v in m.values.items():
             pooled.values[k] += v

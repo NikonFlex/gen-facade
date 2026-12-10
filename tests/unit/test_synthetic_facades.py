@@ -331,8 +331,9 @@ def test_house_parameters_come_from_config(looks, cfg):
         assert spec.eaves_m == pytest.approx(spec.plinth_m + sum(spec.floor_heights_m))
         assert len(set(spec.floor_heights_m)) == 1  # высота этажа одна на дом
         kinds = {m.id: m.kind for m in spec.materials}
+        style_palette = cfg.styles.styles[spec.style].palette
         assert set(kinds) == set(PaletteRole)
-        assert all(kinds[r] in rules.palette[r] and kinds[r] in cfg.library.kinds for r in kinds)
+        assert all(kinds[r] in style_palette[r] and kinds[r] in cfg.library.kinds for r in kinds)
         walls = [kinds[r] for r in (PaletteRole.MAIN, PaletteRole.PLINTH, PaletteRole.ACCENT)]
         assert len(set(walls)) == 3  # цоколь и акцент не сливаются с основной отделкой
 
@@ -428,8 +429,8 @@ def test_casing_of_a_slope_window_follows_the_window_outline(gable_houses, gable
             assert parse_sheet_svg(text)[k][0] == f.elements
             nodes = list(ElementTree.fromstring(text).iter())
             above = roof.gables(sheet)[k]
-            room = roof.room(f.side.length_m, sheet.spec.eaves_m, above,
-                             gable_cfg.checks.slope_offset_m)
+            room = window_shape.gable_room(f.side.length_m, sheet.spec.eaves_m, above,
+                                           gable_cfg.checks.slope_offset_m)
             for e in casings:
                 at = next(i for i, n in enumerate(nodes) if n.get(sheet_format.ID) == e.id)
                 parent = next(w for w in f.elements if w.id == e.parent)
