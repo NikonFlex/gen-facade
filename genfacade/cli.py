@@ -1,5 +1,5 @@
 """Командная строка: genfacade run <план.svg> --text …, serve, synth, buildingnet, manual, tokens,
-ifc, train, eval, metrics, calibrate, baseline, guidelines, realtest, stability, review."""
+ifc, dxf, train, eval, metrics, calibrate, baseline, guidelines, realtest, stability, review."""
 
 import argparse
 import sys
@@ -9,8 +9,18 @@ from genfacade import config, llm, pipeline
 from genfacade.baselines import Baseline
 from genfacade.datasets.synthetic import batch
 from genfacade.plan.genplan_svg import PlanError
+from genfacade.render.dxf import DXF_FILE, sheet_dxf
 from genfacade.render.ifc import IFC_FILE, house_ifc
-from genfacade.schema import REFUSAL_TEXT, LlmProvider, Mode, Refusal, Refused, Source, Split
+from genfacade.schema import (
+    REFUSAL_TEXT,
+    FacadeSheet,
+    LlmProvider,
+    Mode,
+    Refusal,
+    Refused,
+    Source,
+    Split,
+)
 from genfacade.train import corpus
 from genfacade.vectorizer import Backend
 
@@ -23,13 +33,25 @@ def run(args: argparse.Namespace) -> Path:
     return pipeline.generate(req, args.plan.read_text(), out, cfg)
 
 
-def ifc(args: argparse.Namespace) -> Path:
-    """Дом прогона → файл IFC4: стены, окна, двери, этажи и крыша объектами (gf#392)."""
+def _sheet_file(args: argparse.Namespace, name: str) -> tuple[FacadeSheet, Path]:
+    """Лист прогона и путь выгрузки: без листа — отказ NO_SHEET, имя файла — по умолчанию."""
     sheet = pipeline.read_sheet(args.run)
     if sheet is None:
         raise Refused(Refusal.NO_SHEET, str(args.run))
-    out = args.out or args.run / IFC_FILE
+    return sheet, args.out or args.run / name
+
+
+def ifc(args: argparse.Namespace) -> Path:
+    """Дом прогона → файл IFC4: стены, окна, двери, этажи и крыша объектами (gf#392)."""
+    sheet, out = _sheet_file(args, IFC_FILE)
     out.write_text(house_ifc(sheet, config.load(*args.config), out.name))
+    return out
+
+
+def dxf(args: argparse.Namespace) -> Path:
+    """Дом прогона → лист фасадов в DXF для CAD: слои по классам, метры, R2010 (gf#402)."""
+    sheet, out = _sheet_file(args, DXF_FILE)
+    out.write_text(sheet_dxf(sheet, config.load(*args.config)))
     return out
 
 
@@ -201,6 +223,10 @@ def _parser() -> argparse.ArgumentParser:
     i = sub.add_parser("ifc", help="дом прогона → файл IFC4 для BIM-просмотрщика")
     i.add_argument("run", type=Path, help="папка прогона с meta.json и sheet.json")
     i.add_argument("-o", "--out", type=Path, help=f"файл IFC; по умолчанию <прогон>/{IFC_FILE}")
+    d = sub.add_parser("dxf", help="дом прогона → лист фасадов в DXF для CAD (LibreCAD, AutoCAD)")
+    d.add_argument("run", type=Path, help="папка прогона с meta.json и sheet.json")
+    d.add_argument("-o", "--out", type=Path,
+                   help=f"файл DXF; по умолчанию <прогон>/{DXF_FILE}")
     v = sub.add_parser("serve", help="смотрелка прогонов в браузере")
     v.add_argument("--review", type=Path, help="папка genfacade realtest для слепой проверки "
                                                "листов глазами (страница /review, gf#268)")
@@ -303,6 +329,7 @@ COMMANDS = {
     "vectorize": (vectorize, {RuntimeError: "векторизатор не отработал"}),
     "run": (run, {}),
     "ifc": (ifc, {PlanError: "дом не построен"}),
+    "dxf": (dxf, {}),
     "review": (review_summary, {}),
 }
 
