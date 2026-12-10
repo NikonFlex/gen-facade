@@ -24,6 +24,7 @@ from genfacade.datasets import preview, store
 from genfacade.metrics import calibrate
 from genfacade.parts import StaleParts
 from genfacade.plan.genplan_svg import PlanError
+from genfacade.render.dxf import sheet_dxf
 from genfacade.render.house3d import house_3d
 from genfacade.render.ifc import IFC_FILE, house_ifc
 from genfacade.render.svg import sheet_svg
@@ -52,6 +53,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     app.exception_handler(StaleParts)(_stale_parts)
     _api(app, cfg, runs_dir)
     _ifc_api(app, cfg, runs_dir)
+    _dxf_api(app, cfg, runs_dir)
     _samples_api(app, cfg)
     _review_api(app, cfg, checked)
     markup.api(app, cfg, marked or cfg.viewer.markup.folder)
@@ -171,6 +173,15 @@ def _ifc_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
             raise refuse(404, Refusal.HOUSE_NOT_BUILT, str(e)) from e
         head = {"Content-Disposition": f'attachment; filename="{run_id}.ifc"'} if download else {}
         return Response(text, media_type="application/x-step", headers=head)
+
+
+def _dxf_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
+    @app.get("/api/runs/{run_id}/sheet.dxf")
+    def run_dxf(run_id: str) -> Response:
+        """Лист прогона в DXF для CAD (render/dxf.py, gf#402): слои по классам, файл скачивается."""
+        text = sheet_dxf(_run_sheet(_run_dir(runs_dir, run_id)), cfg)
+        head = {"Content-Disposition": f'attachment; filename="{run_id}.dxf"'}
+        return Response(text, media_type="image/vnd.dxf", headers=head)
 
 
 def _samples_api(app: FastAPI, cfg: Config) -> None:

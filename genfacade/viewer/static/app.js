@@ -4,6 +4,7 @@
 
 import { HouseStage } from "/static/house3d.js";
 import { IfcStage } from "/static/ifc_view.js";
+import { dxfButton } from "/static/dxf_button.js";
 import { refusalText, refusedFrom } from "/static/refusal.js";
 import { NAV, markCurrent, topbar } from "/static/shell.js";
 import { SvgStage, metres } from "/static/stage.js";
@@ -523,6 +524,8 @@ function toolbar(n, zoomVal) {
   const bar = el("div", { className: "toolbar" });
   bar.append(zoom);
   if (layers.children.length) bar.append(layers);
+  const dxf = dxfButton(n, state.meta, state.runId, document);
+  if (dxf) bar.append(dxf);
   bar.append(el("span", { className: "hint" },
     "колесо — масштаб · тянуть — сдвиг · <kbd>F</kbd> вписать · <kbd>←</kbd><kbd>→</kbd> шаги"));
   return bar;
