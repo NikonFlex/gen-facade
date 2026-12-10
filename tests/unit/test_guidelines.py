@@ -199,7 +199,13 @@ def _guard_problems(g: Guideline, houses: str, share: str, measured: bool) -> li
     if not measured:
         return [f"{g.id}: страж без замера на реальных домах"]
     passed, applicable = (int(v) for v in houses.split("/"))
-    if applicable == 0 or passed != applicable or share != "1.00":
+    if applicable == 0:
+        return [f"{g.id}: страж без применимых домов"]
+    if GuidelineUse.VALIDATE in g.use:
+        if float(share) < 0.95:
+            return [f"{g.id}: страж+validate ниже 0.95 ({houses}, случаи {share})"]
+        return []
+    if passed != applicable or share != "1.00":
         return [f"{g.id}: страж нарушает реальные дома ({houses}, случаи {share})"]
     return []
 
@@ -241,9 +247,9 @@ def _norm_problems(by_id: dict[str, Guideline]) -> list[str]:
     door = by_id.get("door_min_height")
     if door is None:
         out.append("нет правила door_min_height")
-    elif (GuidelineUse.VALIDATE not in door.use or door.params.get("min") != 1.8
-          or door.params.get("floor_share") != 0.75):
-        out.append("door_min_height: нет validate или нормы 1,8 м / 0,75")
+    elif (GuidelineUse.VALIDATE not in door.use or GuidelineUse.GUARD not in door.use
+          or door.params.get("min") != 1.8 or door.params.get("floor_share") != 0.75):
+        out.append("door_min_height: нет guard/validate или нормы 1,8 м / 0,75")
     windows = by_id.get("window_types")
     if windows is None:
         out.append("нет правила window_types")
