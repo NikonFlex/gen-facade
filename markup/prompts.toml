@@ -1,0 +1,83 @@
+# Набор текстовых описаний домов для метрики соответствия описанию (gf#400).
+# origin = "manual" — естественные описания с пространственными, количественными и
+# непроверяемыми деталями; origin = "template" — шаблонные описания.
+
+[prompts.st-100804]
+origin = "manual"
+text = "Одноэтажный дом, вальмовая крыша, кирпич, уютный сад перед входом"
+
+[prompts.st-102359]
+origin = "manual"
+text = "Одноэтажный дом, двускатная крыша, штукатурка, без ставен, просторная гостиная"
+
+[prompts.st-104890]
+origin = "manual"
+text = "Одноэтажный дом, вальмовая крыша, кирпич, два окна на первом этаже"
+
+[prompts.st-108060]
+origin = "manual"
+text = "Одноэтажный дом, двускатная крыша, без ставен, панорамный вид на лес"
+
+[prompts.st-114599]
+origin = "manual"
+text = "Двухэтажный дом, двускатная крыша, дерево, два окна на втором этаже"
+
+[prompts.st-12769]
+origin = "manual"
+text = "Одноэтажный дом, двускатная крыша, без ставен, минималистичный интерьер"
+
+[prompts.st-34988]
+origin = "manual"
+text = "Двухэтажный дом, плоская крыша, штукатурка, без ставен"
+
+[prompts.st-52759]
+origin = "manual"
+text = "Одноэтажный дом, двускатная крыша, штукатурка, окна по бокам от двери"
+
+[prompts.ffh-american]
+origin = "manual"
+text = "Two-storey house, gable roof, siding, windows on both sides of the door, cozy porch"
+
+[prompts.ffh-carriage-1]
+origin = "manual"
+text = "Two-storey house, gable roof, siding, two windows on the second floor"
+
+[prompts.ffh-eastern]
+origin = "manual"
+text = "Two-storey house, gable roof, siding, shutters, quiet garden"
+
+[prompts.ffh-lone-star]
+origin = "manual"
+text = "One-storey house, gable roof, siding, windows on both sides of the door"
+
+[prompts.sd-mass-2011]
+origin = "manual"
+text = "One-storey house, gable roof, wood, without shutters"
+
+[prompts.sd-norwich-2013]
+origin = "manual"
+text = "One-storey house, flat roof, wood, energy efficient interior"
+
+[prompts.sd-alabama-2017]
+origin = "manual"
+text = "One-storey house, shed roof, siding, without shutters"
+
+[prompts.rect-000000]
+origin = "template"
+text = "Двухэтажный дом, двускатная крыша, штукатурка"
+
+[prompts.rect-000001]
+origin = "template"
+text = "Одноэтажный дом, вальмовая крыша, кирпич, без ставен"
+
+[prompts.rect-000002]
+origin = "template"
+text = "Двухэтажный дом, плоская крыша, штукатурка, без ставен"
+
+[prompts.rect-000003]
+origin = "template"
+text = "Одноэтажный дом, двускатная крыша, дерево"
+
+[prompts.rect-000004]
+origin = "template"
+text = "Двухэтажный дом, двускатная крыша, сайдинг, два окна на втором этаже"
