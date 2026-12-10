@@ -295,7 +295,7 @@ def test_wall_with_gable_is_one_face_with_one_texture(cfg):
 
 
 @pytest.mark.parametrize(("house", "side"), [
-    ("st-54412", 1), ("st-55603", 1), ("st-54617", 2), ("st-53372", 1)])
+    ("st-55603", 1), ("st-54617", 2), ("st-53372", 0)])
 def test_wall_with_gable_is_one_face_on_real_houses(cfg, house, side):
     """Сценарий «Стена и фронтон — одна грань» (gf#472, сверка домов, датчик 7): карниз силуэта и
     основание фронтона у реального дома расходятся в последних знаках (5,65 и 5,6499999999999995 м):

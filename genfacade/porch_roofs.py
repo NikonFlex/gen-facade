@@ -352,13 +352,16 @@ def _railings(sheet: FacadeSheet, p: PorchRoof, frame: Frame,
     dx0, dx1 = _deck_span(sheet, p, cfg)
     a, b = dx0 - p.x_m[0], dx1 - p.x_m[0]
     zs = [(floor + h - bar, floor + h), (floor + h / 2 - bar / 2, floor + h / 2 + bar / 2)]
-    rings = [_box_ring(frame, xs, (0.0, p.depth_m)) for xs in ((a, a + bar), (b - bar, b))]
     xs = sorted([(q.at[0] - frame.left[0]) * frame.u[0] + (q.at[1] - frame.left[1]) * frame.u[1]
-                 for q in posts]) or [a, b]
+                 for q in posts]) or [a + bar / 2, b - bar / 2]
+    d_rail = (max(p.depth_m - _inset(p, cfg.sheet) - look.post_m / 2, look.post_m / 2)
+              if posts else p.depth_m - bar / 2)
+    x_lo, x_hi = xs[0], xs[-1]
+    rings = [_box_ring(frame, (x - bar / 2, x + bar / 2), (0.0, d_rail)) for x in (x_lo, x_hi)]
     stair_xs = [((pt[0] - frame.left[0]) * frame.u[0] + (pt[1] - frame.left[1]) * frame.u[1])
                 for s in stairs for pt in s.ring]
     s_lo, s_hi = (min(stair_xs), max(stair_xs)) if stair_xs else (math.inf, -math.inf)
-    rings += [_box_ring(frame, (x0, x1), (p.depth_m - bar, p.depth_m))
+    rings += [_box_ring(frame, (x0, x1), (d_rail - bar / 2, d_rail + bar / 2))
               for x0, x1 in pairwise(xs) if min(x1, s_hi) - max(x0, s_lo) <= EPS]
     return [Deck(r, z0, z1) for r in rings for z0, z1 in zs]
 
@@ -514,16 +517,24 @@ def _own(frame: Frame, p: PorchRoof, cover: "Cover", cfg: Sheet) -> Awning:
     с вида (`bottom_m`); верх у стены продлён до настоящей кровли дома (`_inward`), дыры между
     навесом и кровлей нет, а за коньком и вальмой кровля навеса не торчит над домом."""
     thick, d, length = cfg.roof.thickness_m, p.depth_m, p.x_m[1] - p.x_m[0]
-    lo, probe = p.bottom_m, _probe(frame, length, cfg)
+    lo = p.bottom_m
     kind = RoofKind(p.kind)
+    roof_frame = (Frame(frame.at(-cover.pad[0], 0.0), frame.u, frame.n)
+                  if kind is RoofKind.HIP else frame)
+    roof_len = length + (sum(cover.pad) if kind is RoofKind.HIP else 0.0)
+    probe = _probe(roof_frame, roof_len, cfg)
     tilt = _tilt(p, kind, cover, cfg)
     reach, slab, faces = 0.0, kind is not RoofKind.FLAT, []
     outward = kind in (RoofKind.GABLE, RoofKind.HIP)
     if outward:
-        reach = _inward(cover, probe, lambda x, at: lo + tilt * min(x, length - x) + thick)
-        profile = _slab([(0.0, lo), (length / 2, lo + tilt * length / 2), (length, lo)], thick)
+        # У вальмы толщина плиты та же, что у кровли дома, поэтому ищем встречу одноимённых граней
+        # (без `+ thick`), иначе конёк навеса на угле не доходит до ребра вальмы дома.
+        lift = 0.0 if kind is RoofKind.HIP else thick
+        reach = _inward(cover, probe, lambda x, at: lo + tilt * min(x, roof_len - x) + lift)
+        profile = _slab([(0.0, lo), (roof_len / 2, lo + tilt * roof_len / 2), (roof_len, lo)],
+                        thick)
         if kind is RoofKind.HIP:
-            faces = _hip_faces(frame, (length, d, reach), (lo, tilt))
+            faces = _hip_faces(roof_frame, (roof_len, d, reach), (lo, tilt))
     elif kind is RoofKind.SHED:
         top = _inward(cover, probe, lambda x, at: lo + tilt * (d - at) + thick)
         profile = _slab([(top, lo + tilt * (d - top)), (d, lo)], thick)
@@ -531,13 +542,16 @@ def _own(frame: Frame, p: PorchRoof, cover: "Cover", cfg: Sheet) -> Awning:
         top, hi = _inward(cover, probe, lambda x, at: lo), lo + max(p.top_m - lo, thick)
         profile = [(top, lo), (d, lo), (d, hi), (top, hi)]
 
+    pad_l = cover.pad[0] if kind is RoofKind.HIP else 0.0
+
     def under(x: float, at: float) -> float:
+        rx = x + pad_l
         if kind is RoofKind.HIP:
-            return lo + tilt * min(x, length - x, max(d - at, 0.0))
+            return lo + tilt * min(rx, roof_len - rx, max(d - at, 0.0))
         return lo + tilt * (min(x, length - x) if kind is RoofKind.GABLE else
                             d - at if kind is RoofKind.SHED else 0.0)
     closed = kind is RoofKind.GABLE and not p.open_gable
-    return Awning(frame.left, frame.u, frame.n, length, d, profile,
+    return Awning(roof_frame.left, roof_frame.u, roof_frame.n, roof_len, d, profile,
                   _posts(frame, p, cfg, under), cfg.porch_roof.post_m, kind,
                   outward, reach, slab, closed_gable=closed, faces=faces)
 

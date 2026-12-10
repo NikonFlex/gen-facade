@@ -48,6 +48,7 @@ TRIM_OF = {cls: trim for trim, cls in DERIVED.items()}  # класс вывод�
 def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     """Углы контура, высота карниза и стены: края в плане, нормаль наружу, выпуклость левого угла,
     SVG фасада. Контур не ортогональный или не замкнут — PlanError из plan_corners."""
+    raw = sheet
     sheet = porch_roofs.settled(sheet, cfg)
     corners = plan_corners([f.side for f in sheet.facades])
     pen = pen_for(sheet, cfg)
@@ -75,7 +76,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     swatches = {m: s for m in used - {None} if (s := swatch(m, pen)) is not None}
     return {"corners": corners, "eaves_m": sheet.spec.eaves_m,
             "trim": cfg.sheet.trim.model_dump(), "walls": walls, "roof": roof_part,
-            "items": _items(sheet, cfg) | _awnings(sheet, pen, roof_part), "swatches": swatches}
+            "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches}
 
 
 class Whole(NamedTuple):

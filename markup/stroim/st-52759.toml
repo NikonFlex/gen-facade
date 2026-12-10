@@ -52,7 +52,7 @@ wall = [668.0, 1892.0]
 floor = 934.0
 elements = [
   { cls = "door", box = [1595.0, 685.0, 1712.0, 932.0], variant = { kind = "glazed" } },
-  { cls = "porch", box = [1540.0, 934.0, 1745.0, 952.0] },
+  { cls = "porch", box = [1540.0, 934.0, 1745.0, 994.0] },
 ]
 zones = [
   { role = "accent", material = "siding", box = [700.0, 600.0, 1043.0, 934.0] },

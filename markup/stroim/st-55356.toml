@@ -26,7 +26,7 @@ colors = { main = "#a19683", plinth = "#7d522d" }
 plinth = 0.55
 # пол первого этажа — по низу бруса (между брусом и цоколем отметок нет)
 plinth_material = "brick"
-floor_heights = [2.7]
+floor_heights = [3.0]
 trim = { casing = "wide", canopy = "gable", door = "plain" }
 porch_roofs = [
   { side = 0, x = [682.1, 1164.8], y = [1200.3, 1285.4], kind = "shed", posts = 2, depth_m = 1.2 },

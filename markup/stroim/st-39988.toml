@@ -34,8 +34,8 @@ floor_heights = [2.8, 2.15]  # этаж 2,8 (карточка); до карни�
 trim = { canopy = "posts", door = "plain" }
 # входная терраса (запад) и боковая терраса (восток) — односкатные кровли на столбах, скат от стены
 porch_roofs = [
-  { side = 0, x = [610.0, 1328.0], y = [770.0, 880.0], kind = "shed", posts = 2, depth_m = 1.45 },
-  { side = 2, x = [152.0, 1760.0], y = [757.0, 925.0], kind = "shed", posts = 4, depth_m = 2.47 },
+  { side = 0, x = [610.0, 1328.0], y = [770.0, 880.0], kind = "shed", posts = 2, depth_m = 1.45, stairs = "left" },
+  { side = 2, x = [152.0, 1760.0], y = [757.0, 925.0], kind = "shed", posts = 4, depth_m = 2.47, stairs = "front" },
 ]
 absent = [
   "все стороны: нет карнизной полосы — только свес и торцевая доска",
@@ -88,7 +88,7 @@ elements = [
   { cls = "window", box = [808.0, 1175.0, 1127.0, 1565.0], variant = { kind = "panoramic", cols = 2 } },
   { cls = "window", box = [608.0, 428.0, 808.0, 718.0], variant = { cols = 2 } },
   { cls = "window", box = [1112.0, 428.0, 1316.0, 718.0], variant = { cols = 2 } },
-  { cls = "porch", box = [215.0, 1565.0, 1700.0, 1642.0] },
+  { cls = "porch", box = [745.0, 1565.0, 1170.0, 1642.0] },
   { cls = "pillar", box = [705.0, 925.0, 737.0, 1565.0] },
   { cls = "pillar", box = [1180.0, 925.0, 1212.0, 1565.0] },
   { cls = "pillar", box = [222.0, 940.0, 250.0, 1565.0] },

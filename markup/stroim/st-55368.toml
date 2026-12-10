@@ -20,7 +20,7 @@ gable_overhang_m = 0.54
 overhang_by = "drawing"
 roof_material = "shingle_roof"
 porch_roofs = [
-  { side = 0, x = [748.0, 1455.0], y = [342.0, 475.0], kind = "shed", posts = 3, depth_m = 1.4 },
+  { side = 0, x = [748.0, 1455.0], y = [342.0, 475.0], kind = "main", posts = 3, depth_m = 1.4 },
 ]
 unit = "m"
 pt_per_unit = 160.4
@@ -28,7 +28,7 @@ pt_per_unit = 160.4
 material = "siding"
 colors = { main = "#d2d1b8" }
 plinth = 0.3
-floor_heights = [2.9]
+floor_heights = [3.16]
 trim = { door = "plain" }
 cut = ["south: ступени крыльца слева от террасы — не размечены",
        "south: ограждение террасы (балясины), настил и свайное основание — не размечены",

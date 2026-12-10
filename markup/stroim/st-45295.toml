@@ -37,6 +37,7 @@ trim = { casing = "flat", canopy = "posts", door = "plain" }
 # навес крыльца у входа на востоке (план: 2,2 × 1,45 м, два столба по внешнему краю), на виде стр. 2 — полоса x 2985–3750, y 1090–1280
 porch_roofs = [
   { side = 0, x = [2985.0, 3750.0], y = [1090.0, 1280.0], kind = "shed", posts = 2, depth_m = 1.45 },
+  { side = 1, x = [888.0, 3821.0], y = [360.0, 875.0], kind = "main", posts = 4, depth_m = 3.0, open_gable = true, railing = true, stairs = "none" },
 ]
 cut = ["east: решётка-экран боковины террасы (диагональный рисунок, насквозь) x 790–1135, y 1286–1790 — не окно, не размечена",
        "west: тот же решётчатый экран справа (юг) x 3830–4170 — не размечен",
@@ -67,9 +68,10 @@ page = 3
 wall = [888.0, 3821.0]
 floor = 1815.0
 elements = [
-  { cls = "window", box = [1640.0, 700.0, 1975.0, 1745.0], variant = { kind = "slope", cols = 1, rows = 1 } },
-  { cls = "window", box = [2075.0, 555.0, 2625.0, 1745.0], variant = { kind = "slope", cols = 1, rows = 2 } },
-  { cls = "door", box = [2735.0, 700.0, 3050.0, 1745.0], variant = { kind = "transom" } },
+  { cls = "window", box = [1640.0, 490.0, 1975.0, 1745.0], variant = { kind = "slope", cols = 1, rows = 1 } },
+  { cls = "window", box = [2075.0, 360.0, 2625.0, 1745.0], variant = { kind = "slope", cols = 1, rows = 2 } },
+  { cls = "door", box = [2735.0, 980.0, 3050.0, 1745.0], variant = { kind = "glazed" } },
+  { cls = "window", box = [2735.0, 490.0, 3050.0, 960.0], variant = { kind = "slope", cols = 1, rows = 1 } },
 ]
 zones = [{ role = "accent", material = "wood", box = [888.0, 360.0, 3821.0, 1815.0] }]
 outline = [[888.0, 2080.0], [888.0, 875.0], [2350.0, 360.0], [3821.0, 875.0], [3821.0, 2080.0]]

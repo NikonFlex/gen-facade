@@ -32,7 +32,7 @@ material = "plaster"
 colors = { plinth = "#6e5b4a", accent = "#7b6351" }
 plinth = 0.3
 plinth_material = "plaster"
-floor_heights = [2.986]
+floor_heights = [3.25]
 trim = { door = "plain" }
 chimneys = [
   { side = 0, x = 1365.0, depth_m = 1.37 },
