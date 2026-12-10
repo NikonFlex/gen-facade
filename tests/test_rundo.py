@@ -319,8 +319,7 @@ def test_full_pipeline_e2e_with_fake_bb(tmp_path):
         assert receipt["stage"] == name
         assert receipt["status"] == "passed"
     request_input = _json(exchange / "requirements.input.json")["input"]
-    assert "pr.json" in request_input["request"]
-    assert "после приёмки" in request_input["request"]
+    assert "pr.json" not in request_input["request"]
     evidence = _json(exchange / "acceptance.input.json")["input"]["testOutput"]
     assert ("tests/test_demo.py::test_compatibility PASSED\n"
             '    def test_compatibility() -> None:\n'
@@ -495,3 +494,148 @@ def test_jevstice_flag_enables_session(tmp_path):
     assert any(argv[3:5] == ["bb-jevstice", "jevstice.session.on"] for argv in rpcs)
     _, _, state = _exchange(repo)
     assert state["jevstice"] is True
+
+
+def test_bb_tell_invokes_thread_tell(tmp_path):
+    from tools.bb.rundo.bb import Bb
+
+    captured: list[tuple[list[str], int]] = []
+    bb = Bb(tmp_path, {})
+    bb.json = lambda argv, timeout: captured.append((argv, timeout)) or {"ok": True}  # type: ignore[method-assign]
+    msg = tmp_path / "msg.md"
+    msg.write_text("fix", encoding="utf-8")
+    assert bb.tell("thr_1", msg) == {"ok": True}
+    assert captured[0][0] == ["thread", "tell", "thr_1", "--message-file", str(msg), "--json"]
+
+
+def _stub_pipeline(tmp_path, *, stage: str, roles: dict[str, str]):
+    from tools.bb.rundo import artifacts
+    from tools.bb.rundo.pipeline import Pipeline
+    from tools.bb.rundo.state import State
+
+    pipe = object.__new__(Pipeline)
+    pipe.number = "402"
+    pipe.state = State(
+        number="402", project="p", parent="par", token="tok",  # noqa: S106
+        base="0" * 40, worktree=str(tmp_path), stage=stage, roles=dict(roles),
+    )
+    pipe.exchange.mkdir(parents=True, exist_ok=True)
+    pipe._commit = lambda: None  # type: ignore[method-assign]
+    pipe._wait_ready = lambda tid, role: None  # type: ignore[method-assign]
+    pipe._require_changes_within = lambda allowed, role: None  # type: ignore[method-assign]
+    pipe._tree = lambda plan: "tree-hash"  # type: ignore[method-assign]
+    plan = {
+        "requirements": [{"id": "R1", "text": "t"}],
+        "steps": [{"text": "s", "requirementIds": ["R1"]}],
+        "paths": [
+            {"path": "a.py", "purpose": "implementation"},
+            {"path": "tests/t.py", "purpose": "test"},
+        ],
+        "contract": "known",
+        "spec": {"refs": [], "gap": False},
+        "red": {"nodeId": "tests/t.py::test_x", "marker": "boom"},
+        "evidenceTests": ["tests/t.py::test_x"],
+    }
+    artifacts.write_json(pipe.exchange / "plan.json", plan)
+    pipe.state.plan_sha256 = artifacts.sha256_file(pipe.exchange / "plan.json")
+    pipe.state.plan_tree = "tree-hash"
+    tells: list[tuple[str, str]] = []
+
+    class _TellBb:
+        def __init__(self) -> None:
+            self.on_tell = None
+
+        def tell(self, tid, path):
+            tells.append((tid, path.read_text(encoding="utf-8")))
+            if self.on_tell is not None:
+                self.on_tell(tid)
+            return {}
+
+    pipe.bb = _TellBb()  # type: ignore[assignment]
+    return pipe, tells
+
+
+def test_verify_plan_and_gate_retries_on_artifact_error(tmp_path):
+    from tools.bb.rundo.artifacts import ArtifactError
+
+    pipe, tells = _stub_pipeline(tmp_path, stage="plan", roles={"plan": "thr_plan"})
+    calls = {"req": 0}
+
+    def req_review(plan):
+        calls["req"] += 1
+        if calls["req"] == 1:
+            raise ArtifactError("coverage too low")
+
+    pipe._requirements_review = req_review  # type: ignore[method-assign]
+    pipe._plan_review = lambda plan: None  # type: ignore[method-assign]
+    gate = pipe._verify_plan_and_gate("thr_plan")
+    assert calls["req"] == 2
+    assert len(tells) == 1 and tells[0][0] == "thr_plan"
+    assert "coverage too low" in tells[0][1]
+    assert gate["planSha256"] == pipe.state.plan_sha256
+
+
+def test_stage_gemini_retries_on_changes_requested(tmp_path):
+    from tools.bb.rundo import artifacts
+    from tools.bb.rundo.config import Stage
+
+    pipe, tells = _stub_pipeline(
+        tmp_path, stage=Stage.GEMINI.value, roles={"plan": "thr_plan", "gemini": "thr_gem"},
+    )
+    pipe.state.gate = {"geminiRequired": True}
+    artifacts.write_json(pipe.exchange / "gemini.json", {
+        "planSha256": pipe.state.plan_sha256,
+        "verdict": "changes_requested",
+        "findings": [{"severity": "high", "area": "R1", "summary": "bad", "detail": "fix it"}],
+    })
+
+    def approve_on_retry(tid: str) -> None:
+        if tid == "thr_gem":
+            artifacts.write_json(pipe.exchange / "gemini.json", {
+                "planSha256": pipe.state.plan_sha256,
+                "verdict": "approved",
+                "findings": [],
+            })
+
+    pipe.bb.on_tell = approve_on_retry  # type: ignore[attr-defined]
+    pipe._spawn = lambda role: "thr_gem"  # type: ignore[method-assign]
+    pipe._requirements_review = lambda plan: None  # type: ignore[method-assign]
+    pipe._plan_review = lambda plan: None  # type: ignore[method-assign]
+    pipe._stage_gemini()
+    assert pipe.state.stage == Stage.RED.value
+    assert [t[0] for t in tells] == ["thr_plan", "thr_gem"]
+    assert "fix it" in tells[0][1]
+
+
+def test_stage_green_retries_on_evidence_error(tmp_path):
+    from tools.bb.rundo.config import Stage
+    from tools.bb.rundo.evidence import EvidenceError
+
+    pipe, tells = _stub_pipeline(
+        tmp_path, stage=Stage.GREEN.value, roles={"implementation": "thr_impl"},
+    )
+    attempts = {"quick": 0}
+
+    class FakeEv:
+        def run_green(self, node, tree):
+            pass
+
+        def run_tests(self, paths, tree):
+            pass
+
+        def run_quick(self, tree):
+            attempts["quick"] += 1
+            if attempts["quick"] == 1:
+                (pipe.exchange / "quick.log").write_text(
+                    "FAIL  jscpd\nexit code: 1\n", encoding="utf-8",
+                )
+                raise EvidenceError("sh tools/check.sh --quick: код 1")
+
+    pipe._spawn = lambda role: "thr_impl"  # type: ignore[method-assign]
+    pipe._require_red_tree = lambda plan: None  # type: ignore[method-assign]
+    pipe._require_within_plan = lambda plan: None  # type: ignore[method-assign]
+    pipe._evidence = lambda: FakeEv()  # type: ignore[method-assign]
+    pipe._stage_green()
+    assert pipe.state.stage == Stage.ACCEPTANCE.value
+    assert attempts["quick"] == 2
+    assert len(tells) == 1 and "FAIL  jscpd" in tells[0][1]
