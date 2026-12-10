@@ -409,20 +409,56 @@ class Pipeline:
 
     def _stage_plan(self) -> None:
         state = self.state
-        self._spawn(Role.PLAN)
-        plan = self._plan()
-        plan_sha = artifacts.sha256_file(self.exchange / "plan.json")
-        allowed = self._planning_paths(plan)
-        self._require_changes_within(allowed, Role.PLAN)
-        state.plan_tree = self._tree(plan)
-        state.plan_sha256 = plan_sha
-        self._requirements_review(plan)
-        self._plan_review(plan)
+        plan_thread = self._spawn(Role.PLAN)
+        gate = self._verify_plan_and_gate(plan_thread)
+        state.advance(Stage.GEMINI if gate["geminiRequired"] else Stage.RED)
+        self._commit()
+
+    def _verify_plan_and_gate(self, plan_thread: str) -> dict[str, Any]:
+        state = self.state
+        max_retries = 2
+        for attempt in range(max_retries + 1):
+            try:
+                plan = self._plan()
+                plan_sha = artifacts.sha256_file(self.exchange / "plan.json")
+                allowed = self._planning_paths(plan)
+                self._require_changes_within(allowed, Role.PLAN)
+                state.plan_tree = self._tree(plan)
+                state.plan_sha256 = plan_sha
+                self._requirements_review(plan)
+                self._plan_review(plan)
+                break
+            except artifacts.ArtifactError as exc:
+                if attempt >= max_retries:
+                    raise
+                self._retry_plan(plan_thread, attempt + 1, str(exc))
         gate = artifacts.build_gate(plan, plan_sha)
         artifacts.write_json(self.exchange / "gate.json", gate)
         state.gate = gate
-        state.advance(Stage.GEMINI if gate["geminiRequired"] else Stage.RED)
         self._commit()
+        return gate
+
+    def _clear_plan_receipts(self) -> None:
+        for name in ("requirements", "plan"):
+            (self.exchange / f"{name}.receipt.json").unlink(missing_ok=True)
+            self.state.receipts.pop(name, None)
+        self.state.pending = None
+        self._commit()
+
+    def _retry_plan(self, thread_id: str, attempt: int, reason: str) -> None:
+        self._clear_plan_receipts()
+        prompt = (
+            f"Проверка Jev отклонила план ({reason}).\n"
+            f"Перепиши {self.exchange / 'plan.json'} так, чтобы каждое конкретное требование "
+            "и условие «Готово, когда» из постановки было явно и без пропусков покрыто пунктами "
+            "`requirements` (в формулировках постановки) и шагами `steps`. "
+            "Не пиши тесты и реализацию."
+        )
+        path = self.exchange / f"plan-retry-{attempt}.prompt.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(prompt, encoding="utf-8")
+        self.bb.tell(thread_id, path)
+        self._wait_ready(thread_id, Role.PLAN)
 
     def _planning_paths(self, plan: dict[str, Any]) -> set[str]:
         return (artifacts.paths_with_purpose(plan, "spec")
@@ -436,7 +472,7 @@ class Pipeline:
         parent = None
         receipt = self._load_receipt("requirements", parent)
         if receipt is None:
-            request = f"{prompts.ACCEPTANCE_SCOPE}\n\n{self._request_text()}"
+            request = self._request_text()
             receipt = self._rpc("requirements", {
                 "threadId": self.state.parent,
                 "input": {"request": artifacts.truncate(request),
@@ -508,18 +544,66 @@ class Pipeline:
         if not gate.get("geminiRequired"):
             state.advance(Stage.RED)
             return
-        self._spawn(Role.GEMINI)
-        document = artifacts.read_json(self.exchange / "gemini.json")
-        verdict = artifacts.validate_gemini(document, str(state.plan_sha256))
-        plan = self._plan()
-        if state.plan_tree and self._tree(plan) != state.plan_tree:
-            raise PipelineError("дерево изменилось после плана: Gemini видел другой снимок",
-                                role=Role.GEMINI.value)
-        if verdict != "approved":
-            raise PipelineError(f"Gemini не одобрил план: {verdict}",
-                                role=Role.GEMINI.value, file=str(self.exchange / "gemini.json"))
+        gemini_thread = self._spawn(Role.GEMINI)
+        max_retries = 2
+        for attempt in range(max_retries + 1):
+            document = artifacts.read_json(self.exchange / "gemini.json")
+            verdict = artifacts.validate_gemini(document, str(state.plan_sha256))
+            if verdict == "approved":
+                plan = self._plan()
+                if state.plan_tree and self._tree(plan) != state.plan_tree:
+                    raise PipelineError("дерево изменилось после плана: Gemini видел другой снимок",
+                                        role=Role.GEMINI.value)
+                break
+            if verdict != "changes_requested" or attempt >= max_retries:
+                raise PipelineError(f"Gemini не одобрил план: {verdict}",
+                                    role=Role.GEMINI.value,
+                                    file=str(self.exchange / "gemini.json"))
+            self._retry_gemini(gemini_thread, attempt + 1, document)
         state.advance(Stage.RED)
         self._commit()
+
+    def _retry_gemini(self, gemini_thread: str, attempt: int, document: dict[str, Any]) -> None:
+        state = self.state
+        plan_thread = state.roles.get(Role.PLAN.value)
+        if not plan_thread:
+            raise PipelineError("нет треда планировщика для доработки после Gemini",
+                                role=Role.GEMINI.value)
+        findings_lines = []
+        for item in document.get("findings") or []:
+            if isinstance(item, dict):
+                sev = item.get("severity", "")
+                area = item.get("area", "")
+                summary = item.get("summary", "")
+                detail = item.get("detail", "")
+                findings_lines.append(f"- [{sev}] {area}: {summary}\n  {detail}")
+        findings_text = "\n".join(findings_lines) or str(document)
+        self._clear_plan_receipts()
+        plan_prompt = (
+            "Ревьюер Gemini запросил правки плана (`changes_requested`).\n"
+            f"Замечания из {self.exchange / 'gemini.json'}:\n\n"
+            f"{findings_text}\n\n"
+            f"Обнови {self.exchange / 'plan.json'} (и при необходимости спеку/файл задачи "
+            "в пределах плана), чтобы устранить все замечания. "
+            "Не пиши тесты и реализацию."
+        )
+        plan_prompt_path = self.exchange / f"gemini-plan-retry-{attempt}.prompt.md"
+        plan_prompt_path.write_text(plan_prompt, encoding="utf-8")
+        self.bb.tell(plan_thread, plan_prompt_path)
+        self._wait_ready(plan_thread, Role.PLAN)
+        self._verify_plan_and_gate(plan_thread)
+        (self.exchange / "gemini.json").unlink(missing_ok=True)
+        gemini_prompt = (
+            f"Планировщик обновил {self.exchange / 'plan.json'} по твоим замечаниям.\n"
+            f"Новый SHA-256 плана: {state.plan_sha256}\n"
+            f"Перепроверь план и запиши обновлённый {self.exchange / 'gemini.json'} "
+            f"с актуальным planSha256={state.plan_sha256} и verdict "
+            "(`approved` или `changes_requested`). Ничего не правь в коде."
+        )
+        gemini_prompt_path = self.exchange / f"gemini-retry-{attempt}.prompt.md"
+        gemini_prompt_path.write_text(gemini_prompt, encoding="utf-8")
+        self.bb.tell(gemini_thread, gemini_prompt_path)
+        self._wait_ready(gemini_thread, Role.GEMINI)
 
     def _stage_red(self) -> None:
         state = self.state
@@ -546,16 +630,24 @@ class Pipeline:
 
     def _stage_green(self) -> None:
         state = self.state
-        self._spawn(Role.IMPLEMENTATION)
+        impl_thread = self._spawn(Role.IMPLEMENTATION)
         plan = self._plan()
         node = artifacts.red_node(plan)
-        self._require_red_tree(plan)
-        self._require_within_plan(plan)
-        tree = self._tree(plan)
-        self._evidence().run_green(node, tree)
         test_paths = sorted(artifacts.paths_with_purpose(plan, "test"))
-        self._evidence().run_tests(test_paths, tree)
-        self._evidence().run_quick(tree)
+        max_retries = 2
+        for attempt in range(max_retries + 1):
+            self._require_red_tree(plan)
+            self._require_within_plan(plan)
+            tree = self._tree(plan)
+            try:
+                self._evidence().run_green(node, tree)
+                self._evidence().run_tests(test_paths, tree)
+                self._evidence().run_quick(tree)
+                break
+            except EvidenceError as exc:
+                if attempt >= max_retries or not hasattr(self.bb, "tell"):
+                    raise
+                self._retry_green(impl_thread, attempt + 1, str(exc))
         self._require_within_plan(plan)
         if self._tree(plan) != tree:
             raise PipelineError("снимок изменился во время проверок",
@@ -563,6 +655,26 @@ class Pipeline:
         state.checks_revision = tree
         state.advance(Stage.ACCEPTANCE)
         self._commit()
+
+    def _retry_green(self, impl_thread: str, attempt: int, reason: str) -> None:
+        tail = ""
+        for name in ("quick.log", "tests.log", "green.log"):
+            log = self.exchange / name
+            if log.is_file():
+                lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+                tail = f"Хвост {log.name}:\n" + "\n".join(lines[-80:])
+                if "FAIL" in tail or "FAILED" in tail or "exit code: 1" in tail:
+                    break
+        prompt = (
+            f"Проверка на стадии green не прошла ({reason}).\n\n"
+            f"{tail}\n\n"
+            "Исправь причину падения ТОЛЬКО в разрешённых путях `implementation` "
+            "(не трогай тесты, спеки и файл задачи). Прогони проверку и убедись, что она зелёная."
+        )
+        path = self.exchange / f"green-retry-{attempt}.prompt.md"
+        path.write_text(prompt, encoding="utf-8")
+        self.bb.tell(impl_thread, path)
+        self._wait_ready(impl_thread, Role.IMPLEMENTATION)
 
     def _require_red_tree(self, plan: dict[str, Any]) -> None:
         implementation = artifacts.paths_with_purpose(plan, "implementation")

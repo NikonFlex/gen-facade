@@ -64,6 +64,11 @@ class Bb:
         ]
         return self.json(argv, SPAWN_TIMEOUT_SECONDS)
 
+    def tell(self, thread_id: str, message_file: Path) -> dict:
+        return self.json([
+            "thread", "tell", thread_id, "--message-file", str(message_file), "--json",
+        ], SPAWN_TIMEOUT_SECONDS)
+
     def wait_idle(self, thread_id: str) -> dict:
         return self.json([
             "thread", "wait", thread_id, "--status", "idle",
