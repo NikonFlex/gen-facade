@@ -92,7 +92,6 @@ roof = [[[236.0, 1200.0], [1083.0, 702.0], [1930.0, 1200.0], [1925.0, 1250.0], [
 elements = [
   { cls = "window", box = [560.0, 1590.0, 795.0, 1810.0], variant = { cols = 2, rows = 1 } },
   { cls = "door", box = [895.0, 1622.0, 1050.0, 1978.0], variant = { kind = "glazed" } },
-  { cls = "door", box = [895.0, 1088.0, 1045.0, 1440.0], variant = { kind = "glazed" } },
 ]
 zones = [
   { role = "accent", material = "brick", box = [550.0, 800.0, 1088.0, 1978.0] },    # тёмная кладка: ниша, фронтон, двери

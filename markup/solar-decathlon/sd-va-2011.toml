@@ -107,7 +107,7 @@ page = 25
 wall = [617.9, 689.0]
 floor = 503.8
 elements = [
-  { cls = "door", box = [643.2, 396.7, 675.5, 502.7], variant = { kind = "transom" } },
+  { cls = "door", box = [643.2, 396.7, 675.5, 504.0], variant = { kind = "transom" } },
 ]
 eaves = [{ x = [617.9, 689.0], y = 323.9, floors = 1 }]
 
