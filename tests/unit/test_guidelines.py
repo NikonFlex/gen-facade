@@ -5,6 +5,9 @@
 те, что знает его проверка, у непроверяемого правила — причина.
 """
 
+import re
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -16,6 +19,7 @@ from genfacade.schema import (
     ElementClass,
     FacadeSheet,
     GuidelineCheck,
+    GuidelineUse,
     HouseSpec,
     Material,
     Plan,
@@ -164,3 +168,108 @@ def test_use_without_reader_is_refused(cfg, unread):
     rule = cfg.guidelines.guideline[0].model_dump(mode="json")
     with pytest.raises(ValidationError):
         Guideline.model_validate({**rule, "use": [unread]})
+
+
+# ——— свод откалиброван на 146 реальных домах (gf#404) ———
+
+MANUAL_HOUSES = 146
+CALIBRATION_MARKER = "guidelines not calibrated for 146 real houses"
+ROOT = Path(__file__).resolve().parents[2]
+RULES_DOC = ROOT / "docs" / "facade-rules.md"
+PROTOCOL_DOC = ROOT / "docs" / "guidelines-calibration.md"
+
+
+def _rules_rows(problems: list[str]) -> dict[str, list[str]]:
+    """Строки таблицы docs/facade-rules.md по id правила; чего нет — в problems."""
+    if not RULES_DOC.exists():
+        problems.append("нет docs/facade-rules.md")
+        return {}
+    text = RULES_DOC.read_text(encoding="utf-8")
+    if str(MANUAL_HOUSES) not in text.split("| Правило |", 1)[0]:
+        problems.append(f"docs/facade-rules.md собран не на {MANUAL_HOUSES} домах")
+    rows: dict[str, list[str]] = {}
+    for line in text.splitlines():
+        if line.startswith("| **"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            rows[cells[0].split("**")[1]] = cells
+    return rows
+
+
+def _guard_problems(g: Guideline, houses: str, share: str, measured: bool) -> list[str]:
+    if not measured:
+        return [f"{g.id}: страж без замера на реальных домах"]
+    passed, applicable = (int(v) for v in houses.split("/"))
+    if applicable == 0 or passed != applicable or share != "1.00":
+        return [f"{g.id}: страж нарушает реальные дома ({houses}, случаи {share})"]
+    return []
+
+
+def _row_problems(g: Guideline, row: list[str]) -> list[str]:
+    """Одно правило в замере: решение, причина, доля выполнения и чистота стража."""
+    note = g.note.strip()
+    houses, share, included = row[3], row[4], row[5]
+    decision = ", ".join(g.use) or "—"
+    out = []
+    if not note:
+        out.append(f"{g.id}: нет причины в note")
+    if included != decision:
+        out.append(f"{g.id}: в таблице «{included}», в конфиге «{decision}»")
+    measured = re.fullmatch(r"\d+/\d+", houses) and re.fullmatch(r"\d+\.\d+", share)
+    if g.check is GuidelineCheck.NONE:
+        if (houses, share) != ("—", "—"):
+            out.append(f"{g.id}: нет проверки, а в таблице замер {houses} / {share}")
+    elif not measured:
+        if (houses, share) != ("—", "—") or not note:
+            out.append(f"{g.id}: нет доли выполнения ({houses} / {share})")
+    elif str(MANUAL_HOUSES) not in note:
+        out.append(f"{g.id}: порог без источника ({MANUAL_HOUSES} домов)")
+    if GuidelineUse.GUARD in g.use:
+        out += _guard_problems(g, houses, share, measured)
+    return out
+
+
+def _protocol_problems() -> list[str]:
+    if not PROTOCOL_DOC.exists():
+        return ["нет протокола docs/guidelines-calibration.md"]
+    return [] if str(MANUAL_HOUSES) in PROTOCOL_DOC.read_text(encoding="utf-8") else [
+        f"протокол не описывает замер на {MANUAL_HOUSES} домах"]
+
+
+def _norm_problems(by_id: dict[str, Guideline]) -> list[str]:
+    """Числа, которые свод не вправе потерять при калибровке."""
+    out = []
+    door = by_id.get("door_min_height")
+    if door is None:
+        out.append("нет правила door_min_height")
+    elif (GuidelineUse.VALIDATE not in door.use or door.params.get("min") != 1.8
+          or door.params.get("floor_share") != 0.75):
+        out.append("door_min_height: нет validate или нормы 1,8 м / 0,75")
+    windows = by_id.get("window_types")
+    if windows is None:
+        out.append("нет правила window_types")
+    elif min(windows.params.get("per_facade", 0), windows.params.get("per_house", 0)) != 3:
+        out.append("window_types: min(per_facade, per_house) != 3")
+    return out
+
+
+def test_all_guidelines_calibrated_and_measured_on_146_houses(cfg):
+    """Все 96 правил свода: доля выполнения на 146 реальных домах, решение с причиной, страж
+    на реальных домах без нарушений (gf#404). Чистое дерево: только файлы репозитория, без tmp/
+    и разметки; откалиброванный реестр и собранная из него docs/facade-rules.md не расходятся."""
+    rules = cfg.guidelines.guideline
+    problems: list[str] = []
+    if len(rules) != 96:
+        problems.append(f"правил в guidelines.toml: {len(rules)}, ожидалось 96")
+    rows = _rules_rows(problems)
+    ids = {g.id for g in rules}
+    missing, extra = sorted(ids - set(rows)), sorted(set(rows) - ids)
+    if missing:
+        problems.append(f"нет в docs/facade-rules.md: {', '.join(missing)}")
+    if extra:
+        problems.append(f"в docs/facade-rules.md лишние: {', '.join(extra)}")
+    for g in rules:
+        if g.id in rows:
+            problems += _row_problems(g, rows[g.id])
+    problems += _protocol_problems()
+    problems += _norm_problems({g.id: g for g in rules})
+    assert not problems, f"{CALIBRATION_MARKER}: " + "; ".join(problems)

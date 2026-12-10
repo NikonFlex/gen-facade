@@ -47,9 +47,11 @@ def split(seed: int, rules: Synthetic) -> Split:
 
 def with_norms(cfg: Config) -> Config:
     """Настройки генератора с нормами стража из свода (gf#212): эталон корпуса не нарушает норм,
-    которые страж держит при генерации, — иначе страж его обрывает. Число — в правиле свода."""
+    которые страж держит при генерации, — иначе страж его обрывает. Число — в правиле свода.
+    Отступ от угла у эталона — не меньше 1,0 м (gf#404): калибровка свода убрала норму из стража,
+    а щипец без неё теряет ставни и наличники; страж, если норма в нём есть, может только строже."""
     on = {g.check: g.params for g in cfg.guidelines.guideline if GuidelineUse.GUARD in g.use}
-    corner = on.get(GuidelineCheck.CORNER_DISTANCE, {}).get("min", 0.0)
+    corner = max(on.get(GuidelineCheck.CORNER_DISTANCE, {}).get("min", 0.0), 1.0)
     syn = cfg.synthetic
     openings = syn.openings.model_copy(update={"window_corner_m": corner})
     return cfg.model_copy(update={"synthetic": syn.model_copy(update={"openings": openings})})
