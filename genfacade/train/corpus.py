@@ -4,8 +4,9 @@
     <корень>/<источник>/_tokens.json   опись: сколько, длины, словарь, пропущенные дома
 
 Каждый дом записан в каждом режиме: дом один, а условие и пометки заданных полей — разные
-(train/tokens.py). Последовательность — условие и ответ вместе; где кончается условие,
-видно по токену `<answer>`. Часть (`train` / `val`) — та же, что у дома.
+(train/tokens.py). Ответ, отобранный кругом ReST-EM, — только в своём режиме (gf#269,
+`rest_em.sample_modes` описи источника). Последовательность — условие и ответ вместе; где
+кончается условие, видно по токену `<answer>`. Часть (`train` / `val`) — та же, что у дома.
 """
 
 import json
@@ -20,7 +21,7 @@ from genfacade.config import Config
 from genfacade.datasets import store
 from genfacade.pipeline import git_sha
 from genfacade.schema import Mode, Source, Split
-from genfacade.train import tokens
+from genfacade.train import rest_em, tokens
 from genfacade.train.tokens import TokenError
 
 ARRAYS = "_tokens.npz"
@@ -50,6 +51,7 @@ def build(source: Source, cfg: Config) -> Path:
     if len(words) > numpy.iinfo(ID_TYPE).max + 1:
         raise CorpusError(f"словарь {len(words)} токенов не помещается в {ID_TYPE.__name__}")
     number = {word: i for i, word in enumerate(words)}
+    picked = rest_em.sample_modes(root, source)
     rows: list[Row] = []
     skipped: dict[str, str] = {}
     for name in store.ids(root, source):
@@ -58,7 +60,7 @@ def build(source: Source, cfg: Config) -> Path:
             try:  # запись, которая не кодируется хотя бы в одном режиме, не берём ни в одном
                 rows += [Row(rec_name, sample.split, mode,
                              [number[t] for t in tokens.encode(unit, mode, cfg)])
-                         for mode in MODES]
+                         for mode in _modes(picked, parts.house_of(rec_name))]
             except TokenError as e:
                 skipped[rec_name] = str(e)
     if not rows:
@@ -68,6 +70,11 @@ def build(source: Source, cfg: Config) -> Path:
     out.write_text(json.dumps(_manifest(rows, skipped, cfg) | {"source": source},
                               ensure_ascii=False, indent=2))
     return out
+
+
+def _modes(picked: dict[str, Mode], house: str) -> list[Mode]:
+    """Режимы записи дома: отобранный кругом — один, остальные — оба, как прежде (gf#269)."""
+    return [picked[house]] if house in picked else MODES
 
 
 def _save_arrays(rows: list[Row], words: list[str], out: Path) -> None:
