@@ -7,7 +7,14 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 EPS = 1e-6  # допуск сравнения координат, м
 
@@ -882,6 +889,13 @@ class OpeningVariant(Model):
     cols: int = Field(default=1, ge=1)  # деление рамы на створки
     rows: int = Field(default=1, ge=1)
     muntin: WindowGrid | None = None  # схема переплёта; None — прежняя сетка cols × rows
+
+    @model_serializer(mode="wrap")
+    def _dump(self, handler):
+        data = handler(self)
+        if data.get("muntin") is None:
+            data.pop("muntin", None)
+        return data
 
 
 class Element(Model):
