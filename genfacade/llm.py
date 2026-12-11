@@ -199,7 +199,10 @@ class Pool:
         for i in numpy.random.default_rng(llm.seed).permutation(len(ids)):
             sample = store.read(root, Source.SYNTHETIC, ids[i])
             if sample.split is Split.TRAIN:
-                shots.append(shot(sample.sheet))
+                for unit in parts.split(sample.sheet).values():
+                    shots.append(shot(unit))
+                    if len(shots) >= llm.pool:
+                        break
             if len(shots) >= llm.pool:
                 break
         return cls(shots)
@@ -312,8 +315,8 @@ class LlmLayout:
 # ——— заглушка ———
 
 def units(house: FacadeSheet) -> list[FacadeSheet]:
-    """На что отвечает модель: дом или его части одной этажности (gf#322)."""
-    return [u for u, _ in parts.sub_sheets(house).values()] if parts.stepped(house) else [house]
+    """На что отвечает модель: дом или его части одной этажности (gf#322, gf#466)."""
+    return list(parts.split(house).values()) if parts.stepped(house) else [house]
 
 
 def stub_replies(house: FacadeSheet, mode: Mode, cfg: Config) -> dict[str, str]:

@@ -36,6 +36,7 @@ import torch
 from genfacade.config import Config
 from genfacade.datasets import store
 from genfacade.models import layout
+from genfacade.parts import house_of, unit_of
 from genfacade.pipeline import git_sha
 from genfacade.schema import (
     Device,
@@ -82,10 +83,15 @@ class Judged(NamedTuple):
 
 def cases(part: fit.Sequences, rows: list[int], source: Source, cfg: Config) -> list[Case]:
     root = cfg.data.paths.samples_dir
-    return [Case(part.sample[i], part.mode[i], part.ids[i][:part.answer_at[i] + 1].tolist(),
-                 part.ids[i][part.answer_at[i]:].tolist(),
-                 _as_input(store.read(root, source, part.sample[i]).sheet, part.mode[i]))
-            for i in rows]
+    out = []
+    for i in rows:
+        sheet = store.read(root, source, house_of(part.sample[i])).sheet
+        unit = unit_of(part.sample[i], sheet)
+        out.append(Case(part.sample[i], part.mode[i],
+                        part.ids[i][:part.answer_at[i] + 1].tolist(),
+                        part.ids[i][part.answer_at[i]:].tolist(),
+                        _as_input(unit, part.mode[i])))
+    return out
 
 
 def _as_input(sheet: FacadeSheet, mode: Mode) -> FacadeSheet:

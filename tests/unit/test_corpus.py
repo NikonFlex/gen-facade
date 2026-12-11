@@ -90,15 +90,56 @@ def test_tokens_command_writes_the_corpus(tmp_path, capsys):
         cli.main(["-c", str(tmp_path), "tokens"])
 
 
-def test_stepped_synthetic_house_is_skipped_with_reason(at):
-    """Дом синтетики с пристройкой ниже главного (gf#455) в корпус не идёт: целиком его эталон
-    страж модели отвергает; в описи — почему."""
+def test_stepped_houses_are_encoded_by_parts_and_pass_guard(at):
+    """Ступенчатые дома синтетики (gf#466) кодируются по частям (`parts.records`), не
+    отбрасываются и проходят страж модели в обоих режимах с 0 отказов; `evaluate.cases` и
+    `llm.Pool.load` разрешают их записи по частям."""
+    from genfacade import llm
+    from genfacade.datasets.synthetic import build
+    from genfacade.train import constraints
+
     cfg = at("data", "[spec.composite]\npart_p = 1.0\n")
-    batch.run(range(4), cfg)
+    batch.run(range(6), cfg)
     root = cfg.data.paths.samples_dir
-    stepped = {n for n in store.ids(root, Source.SYNTHETIC)
-               if parts.stepped(store.read(root, Source.SYNTHETIC, n).sheet)}
-    assert stepped, "среди seed 0–3 должен быть ступенчатый дом"
+    samples = [store.read(root, Source.SYNTHETIC, n) for n in store.ids(root, Source.SYNTHETIC)]
+    stepped = [s for s in samples if parts.stepped(s.sheet)]
+    assert stepped, "среди seed 0–5 должен быть ступенчатый дом"
+
     manifest = json.loads(corpus.build(Source.SYNTHETIC, cfg).read_text())
-    assert {n for n, why in manifest["skipped"].items() if why == corpus.STEPPED} == stepped
-    assert not stepped & {r[0] for r in _sequences(cfg)}
+    assert manifest["skipped"] == {}
+    assert manifest["houses"] == len(samples)
+
+    expected_keys = {rec for s in samples for rec, _ in parts.records(s.id, s.sheet)}
+    rows = _sequences(cfg)
+    assert {r[0] for r in rows} == expected_keys
+    assert any(parts.PART_SEP in k for k in expected_keys)
+
+    words = tokens.vocabulary(cfg)
+    vocab = constraints.Vocab(words)
+    number = {w: i for i, w in enumerate(words)}
+    for s in stepped:
+        for rec, unit in parts.records(s.id, s.sheet):
+            assert parts.house_of(rec) == s.id
+            assert parts.unit_of(rec, s.sheet) == unit
+            for mode in Mode:
+                bare = tokens.bare(tokens.given_sides(unit, mode))
+                g = constraints.guard(bare, mode, vocab, cfg)
+                for word in tokens.answer(unit, mode, cfg)[1:]:
+                    assert number[word] not in set(g.banned()), (rec, mode, word)
+                    g.step(number[word])
+
+    pool = llm.Pool.load(cfg)
+    assert pool.shots and all(not parts.stepped(sh.sheet) for sh in pool.shots)
+    assert len(llm.units(stepped[0].sheet)) == len(parts.split(stepped[0].sheet))
+    assert not build._crowded_step(stepped[0].sheet, 0.0)
+
+    try:
+        from genfacade.train import evaluate, fit
+    except ModuleNotFoundError:
+        return
+    data = fit.load(Source.SYNTHETIC, cfg)
+    for sp in (Split.TRAIN, Split.VAL):
+        part = data.parts[sp]
+        if len(part.ids):
+            built_cases = evaluate.cases(part, list(range(len(part.ids))), Source.SYNTHETIC, cfg)
+            assert len(built_cases) == len(part.ids)

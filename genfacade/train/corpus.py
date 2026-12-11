@@ -35,18 +35,12 @@ class CorpusError(ValueError):
 
 
 class Row(NamedTuple):
-    """Одна последовательность: дом в одном режиме."""
+    """Одна последовательность: дом (или его часть) в одном режиме."""
 
     sample: str
     split: Split
     mode: Mode
     ids: list[int]
-
-
-# Ступенчатый дом синтетики (пристройка ниже главного, gf#455): условие модели несёт один карниз
-# и не передаёт ступени, а генерация опрашивает модель по частям (`parts.sub_sheets`); целиком
-# его эталон страж отвергает — в корпус он не идёт, пока корпус не кодирует дом по частям.
-STEPPED = "дом из частей разной высоты: модель отвечает на части, а не на дом целиком"
 
 
 def build(source: Source, cfg: Config) -> Path:
@@ -60,15 +54,13 @@ def build(source: Source, cfg: Config) -> Path:
     skipped: dict[str, str] = {}
     for name in store.ids(root, source):
         sample = store.read(root, source, name)
-        if source is Source.SYNTHETIC and parts.stepped(sample.sheet):
-            skipped[name] = STEPPED
-            continue
-        try:  # дом, который не записывается хотя бы в одном режиме, не берём ни в одном
-            rows += [Row(name, sample.split, mode,
-                         [number[t] for t in tokens.encode(sample.sheet, mode, cfg)])
-                     for mode in MODES]
-        except TokenError as e:
-            skipped[name] = str(e)
+        for rec_name, unit in parts.records(name, sample.sheet):
+            try:  # запись, которая не кодируется хотя бы в одном режиме, не берём ни в одном
+                rows += [Row(rec_name, sample.split, mode,
+                             [number[t] for t in tokens.encode(unit, mode, cfg)])
+                         for mode in MODES]
+            except TokenError as e:
+                skipped[rec_name] = str(e)
     if not rows:
         raise CorpusError(f"в {root / source} нет домов, которые записываются токенами")
     _save_arrays(rows, words, root / source / ARRAYS)
@@ -94,7 +86,7 @@ def _save_arrays(rows: list[Row], words: list[str], out: Path) -> None:
 def _manifest(rows: list[Row], skipped: dict[str, str], cfg: Config) -> dict:
     lengths = sorted(len(r.ids) for r in rows)
     return {
-        "houses": len({r.sample for r in rows}),
+        "houses": len({parts.house_of(r.sample) for r in rows}),
         "sequences": len(rows),
         "tokens": sum(lengths),
         "by_split": {s: sum(r.split is s for r in rows) for s in SPLITS},

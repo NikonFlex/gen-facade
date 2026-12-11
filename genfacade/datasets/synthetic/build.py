@@ -27,6 +27,7 @@ from genfacade.schema import (
     GuidelineUse,
     HouseSpec,
     Mode,
+    OpeningKind,
     Placement,
     Sample,
     SideFacade,
@@ -68,7 +69,7 @@ def sample(seed: int, cfg: Config) -> Sample:
                        sizes.pick(seed, syn))
     bare = pipeline.walls(spec, floor, _lower_wings(cfg) if roofs.annexed(seed, spec, floor, cfg)
                           else None)
-    if _straddled(bare):  # проём плана на ступени резать нечем: дом остаётся одной высоты
+    if _straddled(bare) or _crowded_step(bare, syn.openings.window_corner_m):
         bare = pipeline.walls(spec, floor)
     if any(f.runs for f in bare.facades):
         sheet = lay_out_parts(bare, look, cfg, seed)
@@ -86,6 +87,23 @@ def _straddled(sheet: FacadeSheet) -> bool:
     свой типоразмер и торчало бы за силуэт."""
     return any(parts.clamped(o, f.runs).width_m < o.width_m - EPS
                for f in sheet.facades for o in f.side.openings)
+
+
+def _crowded_step(sheet: FacadeSheet, corner_m: float) -> bool:
+    """Окно плана внутри участка нарушает отступ от внутренней границы ступени (gf#466):
+    окно не выбрасываем, дом остаётся одной высоты."""
+    for f in sheet.facades:
+        if not f.runs:
+            continue
+        for o in f.side.openings:
+            if o.kind is not OpeningKind.WINDOW:
+                continue
+            r = parts.home_run(o, f.runs)
+            if r.x0_m > EPS and o.x_m - r.x0_m < corner_m - EPS:
+                return True
+            if r.x1_m < f.side.length_m - EPS and r.x1_m - (o.x_m + o.width_m) < corner_m - EPS:
+                return True
+    return False
 
 
 def _lower_wings(cfg: Config) -> Parts:

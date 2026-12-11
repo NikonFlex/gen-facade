@@ -66,8 +66,14 @@ def _axis(o: Opening) -> float:
 def _bays(side: Side, rules: Synthetic) -> list[Span]:
     """Участки стены между углами и запретными зонами, с отступом corner_clear_m."""
     t, clear = rules.house.wall_m, rules.openings.corner_clear_m
-    stops = [(0.0, t), *((z.x0_m, z.x1_m) for z in side.forbidden),
-             (side.length_m - t, side.length_m)]
+    raw = sorted([(0.0, t), *((z.x0_m, z.x1_m) for z in side.forbidden),
+                  (side.length_m - t, side.length_m)])
+    stops: list[tuple[float, float]] = []
+    for a, b in raw:
+        if stops and a <= stops[-1][1]:
+            stops[-1] = (stops[-1][0], max(stops[-1][1], b))
+        else:
+            stops.append((a, b))
     bays = [(a[1] + clear, b[0] - clear) for a, b in zip(stops, stops[1:], strict=False)
             if b[0] - a[1] > 2 * clear]
     return list(off_corners(bays, side.length_m, rules.openings.window_corner_m))
