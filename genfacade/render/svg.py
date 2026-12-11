@@ -405,9 +405,9 @@ def _draw_order(elements: list[Element]) -> list[Element]:
 
 
 def _cast_shadow(g: ElementTree.Element, facade: SideFacade, top: Top) -> None:
-    """Падающая тень свеса кровли на верхнюю полосу стены (gf#518): мягкая, без обводки, шириной
-    по выносу свеса (`overhang_m`) — глубина фасада без неё не читается."""
-    if not top.roof or top.overhang <= EPS:
+    """Падающая тень свеса кровли на верхнюю полосу карнизной стены (gf#518): мягкая, без обводки,
+    шириной по выносу свеса (`overhang_m`). На фронтоне (`top.above`) свес наклонный — не рисуем."""
+    if not top.roof or top.overhang <= EPS or top.above:
         return
     shade = min(top.overhang * 0.7, 0.55)
     eaves = min(y for shape in top.roof for _, y in shape)
@@ -538,7 +538,8 @@ def _glass(g: ElementTree.Element, e: Element, attrs: dict[str, str],
     """Стекло окна поверх рамки: у окна не прямоугольником (gf#319) — контур, деление рамы внутри
     него; у прямоугольного — деление рамы по рамке. Внутри — тонкая обводка створки (gf#518)."""
     rect = (e.x_m, e.y_m, e.w_m, e.h_m)
-    area = shapely.Polygon(shape) if shape else shapely.box(*rect)
+    area = (shapely.Polygon(shape) if shape
+            else shapely.box(e.x_m, e.y_m, e.x_m + e.w_m, e.y_m + e.h_m))
     if shape:
         drawn = {"class": "window-shape", "points": points(shape), "fill": attrs["fill"]}
         if "stroke" in attrs:
