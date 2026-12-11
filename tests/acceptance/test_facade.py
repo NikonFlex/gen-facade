@@ -22,13 +22,14 @@ def test_corners_meet(house):
 
 
 def test_json_svg_json_roundtrip(house, cfg):
-    """JSON → SVG → разбор SVG → JSON даёт тот же набор элементов."""
+    """JSON → SVG → разбор SVG → JSON даёт тот же набор элементов. Порядок в SVG — z-order
+    отрисовки (наличник под окном, обрамление поверх, gf#518), поэтому набор сравнивается по id."""
     sheet = house
     parsed = parse_sheet_svg(sheet_svg(sheet, cfg))
     assert sorted(parsed) == [f.side.index for f in sheet.facades]
     for f in sheet.facades:
         elements, zones = parsed[f.side.index]
-        assert elements == f.elements
+        assert sorted(elements, key=lambda e: e.id) == sorted(f.elements, key=lambda e: e.id)
         assert zones == f.zones
 
 

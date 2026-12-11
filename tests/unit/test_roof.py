@@ -11,7 +11,7 @@ from simple_house import L_SHAPE, SIMPLE
 from genfacade import config, pipeline, roof
 from genfacade.models import stub
 from genfacade.plan.preprocess import preprocess
-from genfacade.render.svg import sheet_svg
+from genfacade.render.svg import sheet_svg, tops
 from genfacade.schema import (
     Element,
     ElementClass,
@@ -157,7 +157,13 @@ def test_flat_house_and_l_shaped_house_have_no_single_roofline(simple_svg):
 def test_sheet_draws_roof_and_gables():
     svg = sheet_svg(bare(RoofKind.GABLE), CFG)
     assert svg.count('class="roof"') >= 4 and svg.count('class="above-eaves"') == 2
-    assert 'class="roof"' not in sheet_svg(bare(RoofKind.FLAT), CFG)
+    # плоская кровля — плита толщиной roof.thickness_m на карнизе, как в 3D (gf#518)
+    flat = bare(RoofKind.FLAT)
+    assert sheet_svg(flat, CFG).count('class="roof"') >= 4
+    plate = tops(flat, CFG)[0].roof
+    assert plate
+    assert max(y for _, y in plate[0]) == pytest.approx(
+        flat.spec.eaves_m + CFG.sheet.roof.thickness_m)
 
 
 @pytest.mark.parametrize(("text", "kind"), [

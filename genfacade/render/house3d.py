@@ -103,19 +103,11 @@ def _gable_walls(sheet: FacadeSheet) -> dict[int, Whole]:
     """Стены, у которых над карнизом идёт фронтон, — со силуэтом вместе с ним. В 3D это одна грань
     с одной текстурой: фронтон отдельной гранью давал шов по карнизу и разрезал окна, что стоят
     через карниз (хозяин 14.11: «почему есть какая-то линия, после которой дома по-другому
-    выглядят»). Фронтон, не слившийся со стеной в один многоугольник, остаётся гранью крыши."""
-    house, zones = roof.roofs(sheet), roof.sheet_gables(sheet)
-    found = {}
-    for k, f in enumerate(sheet.facades):
-        above = roof.house_above(house, k) if house is not None else []
-        # вершины — на сетку EPS: карниз силуэта и основание фронтона считаются разными путями и
-        # расходятся в последних знаках — без этого стык по карнизу оставался щелью, а не краем
-        whole = shapely.unary_union([shapely.set_precision(shapely.Polygon(ring), EPS)
-                                     for ring in (f.silhouette or [], *above)])
-        if above and whole.geom_type == "Polygon":
-            found[k] = Whole(f.model_copy(update={"silhouette": list(whole.exterior.coords)[:-1]}),
-                             above, zones[k])
-    return found
+    выглядят»). Фронтон, не слившийся со стеной в один многоугольник, остаётся гранью крыши.
+    Слияние — `roof.merged_walls`: его же берёт лист, чтобы шва не было и в 2D."""
+    return {k: Whole(sheet.facades[k].model_copy(update={"silhouette": whole.silhouette}),
+                     whole.above, whole.zone)
+            for k, whole in roof.merged_walls(sheet).items()}
 
 
 def _wall_svg(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d) -> str:

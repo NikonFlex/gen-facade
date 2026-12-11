@@ -48,6 +48,9 @@ class Part(StrEnum):
     DECK = "deck"
     STEP = "step"
     GABLE = "gable"
+    WING = "wing"      # боковая стенка вместо столбов (gf#472)
+    RAIL = "rail"      # ограждение террасы
+    COLUMN = "column"  # угловая колонна под единой крышей (`corner_posts`)
 
 
 class Post(NamedTuple):
@@ -662,10 +665,13 @@ def _breaks(line: roof.Roofline, frame: Frame, length: float) -> set[float]:
 
 # ——— на виде стены ———
 
-def view(awnings: list[Awning], corners: list[Point], k: int) -> list[tuple[Part, Polygon]]:
+def view(awnings: list[Awning], corners: list[Point], k: int,
+         corner: list[Post] | None = None, column_m: float = 0.0
+         ) -> list[tuple[Part, Polygon]]:
     """Навесы на виде стены k (x вдоль стены слева направо, y — высота): у стены вида — кровля
     и столбы спереди; у перпендикулярной — профиль; навес в задней половине дома и у
-    противоположной стены закрыт домом. Порядок — как рисовать."""
+    противоположной стены закрыт домом. Угловые колонны `corner` (под единой крышей) — в
+    передней половине вида, шириной `column_m`. Порядок — как рисовать."""
     at, toward, front = roof.view_frame(corners, k)
     u = roof.axis(corners, k)[1]
     out: list[tuple[Part, Polygon]] = []
@@ -677,14 +683,24 @@ def view(awnings: list[Awning], corners: list[Point], k: int) -> list[tuple[Part
             out += _front(a, at)
         elif abs(along) <= EPS:
             out += _side(a, at, a.n[0] * u[0] + a.n[1] * u[1])
+    for p in corner or ():
+        x, depth = at(p.at)
+        if depth >= front - EPS:  # колонна за домом не видна
+            out.append((Part.COLUMN, _rect(x - column_m / 2, 0.0, x + column_m / 2, p.top)))
     return out
+
+
+def _post_base(a: Awning) -> float:
+    """Низ столба: верх настила, если он есть, — столб стоит на нём, а не пробивает до земли."""
+    return max((d.z1 for d in a.decks), default=0.0)
 
 
 def _front(a: Awning, at: roof.PlanToView) -> list[tuple[Part, Polygon]]:
     """Спереди: настил, столбы от земли и кровля — сечение (фронтон) или полоса между низом и
     верхом. Заполненный фронтон двускатного навеса закрывает столбы за ним."""
     out = _decks_view(a, at, low_first=False)
-    out += [(Part.POST, _rect(x - a.post_m / 2, 0.0, x + a.post_m / 2, p.top))
+    base = _post_base(a)
+    out += [(Part.POST, _rect(x - a.post_m / 2, base, x + a.post_m / 2, p.top))
             for p in a.posts for x in (at(p.at)[0],)]
     if not a.profile:
         return out
@@ -712,7 +728,7 @@ def _side(a: Awning, at: roof.PlanToView, sign: float) -> list[tuple[Part, Polyg
     if a.posts:
         c = at(a.posts[0].at)[0]
         top = max(p.top for p in a.posts)
-        out.append((Part.POST, _rect(c - a.post_m / 2, 0.0, c + a.post_m / 2, top)))
+        out.append((Part.POST, _rect(c - a.post_m / 2, _post_base(a), c + a.post_m / 2, top)))
     if not a.profile:
         return out
     ends = sorted((x, x + a.depth * sign))
@@ -726,11 +742,12 @@ def _side(a: Awning, at: roof.PlanToView, sign: float) -> list[tuple[Part, Polyg
 
 
 def _decks_view(a: Awning, at: roof.PlanToView, low_first: bool) -> list[tuple[Part, Polygon]]:
-    """Настил и ступени на виде: полоса от низа до верха между крайними x углов — спереди ширина,
-    сбоку глубина. Ступени от земли: спереди нижние рисуются позже (виден подступёнок), сбоку
-    длинные нижние — раньше (виден профиль) — `low_first`."""
+    """Настил, боковые стенки, ограждения и ступени на виде: полоса от низа до верха между крайними
+    x углов — спереди ширина, сбоку глубина. Ступени от земли: спереди нижние рисуются позже
+    (виден подступёнок), сбоку длинные нижние — раньше (виден профиль) — `low_first`."""
     out = []
-    for kind, blocks in ((Part.DECK, a.decks),
+    for kind, blocks in ((Part.DECK, a.decks), (Part.WING, a.wing_walls),
+                         (Part.RAIL, a.railings),
                          (Part.STEP, sorted(a.stairs, key=lambda d: d.z1, reverse=not low_first))):
         for d in blocks:
             xs = [at(p)[0] for p in d.ring]

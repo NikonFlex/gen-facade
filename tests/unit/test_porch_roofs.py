@@ -184,7 +184,7 @@ def test_sheet_svg_draws_awning():
     """Лист рисует кровлю и столбы навеса: без навеса их нет."""
     svg = sheet_svg(awning(), CFG)
     assert svg.count('class="porch-roof"') >= 1 and svg.count('class="porch-post"') >= 3
-    assert "porch-" not in sheet_svg(SHEET, CFG)
+    assert 'class="porch-' not in sheet_svg(SHEET, CFG)
 
 
 def test_house3d_has_awning():
