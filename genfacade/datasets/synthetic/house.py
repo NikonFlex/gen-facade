@@ -35,9 +35,8 @@ class Scheme(Enum):
     PIERS = "piers"
 
 
-# Палитра (gf#510): сколько вариантов темы-якоря пробовать и с какого балла гармонии принимать.
+# Палитра (gf#510): сколько вариантов темы-якоря пробовать; порог балла — общий, color_harmony.
 PALETTE_ATTEMPTS = 16
-PALETTE_SCORE_MIN = 0.6
 
 
 @dataclass(frozen=True)
@@ -126,17 +125,8 @@ def _theme_colors(rng: random.Random, styled: StyleRule,
     if not styled.theme:
         return {}, None
     theme = rng.choice(styled.theme)
-    anchor = theme.colors
-    for _ in range(PALETTE_ATTEMPTS):
-        candidate = {role: _varied(rng, color) for role, color in anchor.items()}
-        if color_harmony.score(candidate, style) >= PALETTE_SCORE_MIN:
-            return candidate, theme.accent_trim
-    return dict(anchor), theme.accent_trim
-
-
-def _varied(rng: random.Random, color: str) -> str:
-    """Контролируемая вариация цвета темы вокруг якоря: светлота, насыщенность и тон OKLCH."""
-    return color_harmony.varied(color, rng)
+    colors, _ = color_harmony.varied_palette(rng, theme.colors, style, PALETTE_ATTEMPTS)
+    return colors, theme.accent_trim
 
 
 def _look(rng: random.Random, spec: HouseSpec, cfg: Config, styled: StyleRule) -> Look:

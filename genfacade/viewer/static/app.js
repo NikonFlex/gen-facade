@@ -10,6 +10,7 @@ import { NAV, markCurrent, topbar } from "/static/shell.js";
 import { SvgStage, metres } from "/static/stage.js";
 import { showData } from "/static/datapage.js";
 import { mountNewHouse } from "/static/newhouse.js";
+import { mountRestyle } from "/static/restyle.js";
 
 const LAYERS = {
   zones: "Зоны отделки", elements: "Элементы", mullions: "Створки",
@@ -39,7 +40,7 @@ const $ = (id) => document.getElementById(id);
 const screen = $("viewer-screen");
 const writes = window.genfacadeBraille ? [] : null;
 window.genfacadeBraille?.registerDataSource("writes", () => writes);
-const state = { runs: [], meta: null, runId: null, step: null, stage: null, nav: 0, shown: 0, options: null, filters: {}, query: "" };
+const state = { runs: [], meta: null, runId: null, step: null, stage: null, nav: 0, shown: 0, options: null, filters: {}, query: "", restyle: null, restyleLatest: null, restyleInput: null };
 // Ответ шага, с которого уже ушли, экран не трогает: показан последний выбранный шаг (C13, gf#293).
 const stale = (shown) => shown !== state.shown;
 
@@ -269,7 +270,8 @@ async function loadScreen(load, isCurrent) {
 
 function showTab(tab) {
   const nav = ++state.nav; // загрузка прогона, начатая до ухода на вкладку, не откроет его поверх
-  Object.assign(state, { meta: null, runId: null, step: null, stage: null });
+  Object.assign(state, { meta: null, runId: null, step: null, stage: null, restyle: null, restyleLatest: null, restyleInput: null });
+  hideRestyle();
   $("run").hidden = true;
   for (const [name, t] of Object.entries(TABS)) $(t.section).hidden = name !== tab;
   screen.dataset.testid = `screen.${tab}`;
@@ -298,6 +300,7 @@ async function openRun(id, step = null) {
   if (nav !== state.nav) return; // пока грузили, пользователь ушёл — не перехватываем экран
   state.meta = meta;
   state.runId = id;
+  state.restyleLatest = state.restyleInput = null; // предпросмотр — этого прогона, а не прежнего
   for (const t of Object.values(TABS)) $(t.section).hidden = true;
   $("run").hidden = false;
   screen.dataset.testid = "screen.run";
@@ -370,8 +373,12 @@ function showStep(wanted) {
   return loadScreen(() => renderStep(wanted), () => nav === state.nav && !stale(shown));
 }
 
-function renderStep(wanted) {
-  if (wanted === HOUSE_STEP.key && state.meta.sheet_json) return showHouse();
+async function renderStep(wanted) {
+  hideRestyle();
+  if (wanted === HOUSE_STEP.key && state.meta.sheet_json) {
+    await showHouse();
+    return mountRestylePanel(HOUSE_STEP.key);
+  }
   if (wanted === IFC_STEP.key && state.meta.sheet_json) return showIfc();
   const done = state.meta.steps.filter((s) => s.file);
   // Нет такого шага — «Вход»; у примера датасета входа нет — его последний шаг.
@@ -380,9 +387,11 @@ function renderStep(wanted) {
   state.step = key;
   history.replaceState(history.state, "", `#run=${encodeURIComponent(state.runId)}&step=${key}`);
   renderStepper();
-  if (!step) return renderInput();
-  if (step.file === state.meta.tokens) return withData(step, renderTokensStep);
-  return step.file.endsWith(".json") ? withData(step, renderJsonStep) : renderSvgStep(step);
+  if (!step) await renderInput();
+  else if (step.file === state.meta.tokens) await withData(step, renderTokensStep);
+  else if (step.file.endsWith(".json")) await withData(step, renderJsonStep);
+  else await renderSvgStep(step);
+  return mountRestylePanel(key);
 }
 
 function showHouse() {
@@ -404,6 +413,8 @@ async function renderHouse() {
   bar.firstChild.append(fit, ...state.stage.controls());
   fit.addEventListener("click", () => state.stage.fit());
   await loadStage(wrap, `/api/runs/${encodeURIComponent(state.runId)}/house3d`);
+  // «Переодетый» дом уже посчитан на вкладке листа — 3D показывает его, а не исходный файл.
+  if (state.stage && state.restyleLatest?.house3d) state.stage.show(state.restyleLatest.house3d, state.stage.view);
 }
 
 // Сцена дома грузит свои данные; отказ — текстом на месте сцены.
@@ -413,6 +424,51 @@ async function loadStage(wrap, url) {
   } catch (err) {
     wrap.replaceChildren(el("p", { className: "empty-note", textContent: err.message }));
     state.stage = null;
+  }
+}
+
+// ——— «Переодеть дом» (gf#527) ———
+
+function hideRestyle() {
+  const host = $("restyle");
+  host.hidden = true;
+  host.replaceChildren();
+}
+
+// Панель — на листе и на доме объёмом: только там есть что переодевать.
+function restyleStep(key) {
+  return Boolean(state.meta?.sheet_json) && (key === "6" || key === HOUSE_STEP.key);
+}
+
+async function mountRestylePanel(key) {
+  if (!restyleStep(key)) return hideRestyle();
+  const nav = state.nav, shown = state.shown;
+  const sheetUrl = `/files/${state.runId}/${state.meta.sheet_json}`;
+  try {
+    const panel = await mountRestyle($("restyle"), {
+      api, runId: state.runId, sheetUrl, labels: state.options,
+      onUpdate: applyRestyle,
+      onReset: () => { state.restyleLatest = state.restyleInput = null; return showStep(state.step); },
+      saved: state.restyleLatest ? { input: state.restyleInput, result: state.restyleLatest } : null,
+    });
+    if (nav !== state.nav || stale(shown)) return; // пока грузили, ушли на другой шаг
+    state.restyle = panel;
+    $("restyle").hidden = false;
+  } catch (err) {
+    hideRestyle();
+    toast(`Панель «Переодеть дом»: ${err.message}`, "error");
+  }
+}
+
+// Ответ рестайлинга — сразу в открытую сцену; другой вид возьмёт его при переключении.
+function applyRestyle(result, input) {
+  state.restyleLatest = result;
+  state.restyleInput = input;
+  if (!state.stage) return;
+  if (state.step === "6" && state.stage instanceof SvgStage && result.svg) {
+    state.stage.show(result.svg, { fit: false });
+  } else if (state.step === HOUSE_STEP.key && result.house3d) {
+    state.stage.show(result.house3d, state.stage.view);
   }
 }
 
@@ -489,6 +545,8 @@ async function renderSvgStep(step) {
   state.stage = new SvgStage(wrap, { tooltip: $("tooltip"), labels: state.options, onZoom: (p) => { zoomVal.textContent = `${p}%`; } });
   await state.stage.load(`/files/${state.runId}/${step.file}`);
   if (stale(shown)) return;
+  // Лист уже «переодет» в панели — показываем предпросмотр, а не исходный файл (gf#527).
+  if (step.n === 6 && state.restyleLatest?.svg) state.stage.show(state.restyleLatest.svg, { fit: false });
   wrap.dataset.testid = `run.svg-${step.n}`;
   applyLayers(step.n);
   if (step.n === 5 && state.meta.violations) await violationsChip($("stage").querySelector(".toolbar"));

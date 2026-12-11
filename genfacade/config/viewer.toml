@@ -416,6 +416,41 @@ note = "Площадка перед дверью: на листе — прямо
 # Подписи к значениям из schema.py. Страница получает их через /api/options и сама
 # значений не знает: новый режим или класс элемента — строка здесь, а не правка JS.
 
+[labels]
+none = "нет"   # выбор «элемента нет» у ставен и наличников в панели «Переодеть дом» (gf#527)
+
+[labels.window_grid]   # схема переплёта окна (gf#511)
+none = "без линий"
+casement = "створки"
+colonial = "колониальная сетка"
+craftsman = "крафтсман"
+prairie = "прерии"
+arch_fan = "арочный веер"
+transom = "с фрамугой"
+
+[labels.door]   # рисунок полотна двери (config/derive.toml, gf#511)
+plain = "гладкая"
+panel6 = "шесть филёнок"
+double = "двупольная"
+sidelights = "с боковыми стёклами"
+craftsman_glass = "крафтсман со стеклом"
+modern_strip = "узкая секция"
+scandi_top_glass = "верхнее стекло"
+arched_plank = "арочная из досок"
+colonial_transom = "колониальная с фрамугой"
+
+[labels.shutters]   # рисунок створки ставни (config/derive.toml)
+panel = "филёнки"
+louvered = "жалюзи"
+board = "доски"
+board_batten_z = "доски с диагональю"
+
+[labels.casing]   # рисунок наличника (config/derive.toml)
+flat = "узкий"
+wide = "широкий"
+pediment = "с треугольным сандриком"
+segment = "с дуговым сандриком"
+
 [labels.mode.with_openings]
 title = "Окна из плана"
 hint = "Режим 2: окна стоят там, где их задал план"
