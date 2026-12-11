@@ -142,13 +142,13 @@ def _cli(*args) -> subprocess.CompletedProcess:
 
 
 def test_publish_dataset_end_to_end(tmp_path):
-    import tools.publish_dataset as publish
+    from tools import publish_dataset
 
     release = tmp_path / "release"
-    publish.build_release(release, ROOT)
+    publish_dataset.build_release(release, ROOT)
     _assert_whitelist(release)
     _assert_docs(release)
-    assert _verify_ok(publish, release)
+    assert _verify_ok(publish_dataset, release)
     _run_generated(release / "synthetic" / "generate_synthetic.sh", release, tmp_path)
 
     # CLI собирает каталог одной командой (с автопроверкой) и проверяет готовый.
@@ -156,7 +156,7 @@ def test_publish_dataset_end_to_end(tmp_path):
     built = _cli(cli_release)
     assert built.returncode == 0, built.stderr
     assert (cli_release / "README.md").is_file()
-    assert _verify_ok(publish, cli_release)
+    assert _verify_ok(publish_dataset, cli_release)
     checked = _cli("--verify-only", release)
     assert checked.returncode == 0, checked.stdout + checked.stderr
 
@@ -165,13 +165,13 @@ def test_publish_dataset_end_to_end(tmp_path):
     occupied.mkdir()
     sentinel = occupied / "keep.txt"
     sentinel.write_text("keep")
-    assert _refused(lambda: publish.build_release(occupied, ROOT))
+    assert _refused(lambda: publish_dataset.build_release(occupied, ROOT))
     assert sentinel.read_text() == "keep"
     assert sorted(path.name for path in occupied.iterdir()) == ["keep.txt"]
 
     probe = Path(tempfile.mkdtemp(prefix=".publish-probe-", dir=ROOT / "markup"))
     try:
-        assert _refused(lambda: publish.build_release(probe, ROOT))
+        assert _refused(lambda: publish_dataset.build_release(probe, ROOT))
         assert not list(probe.iterdir())
     finally:
         shutil.rmtree(probe, ignore_errors=True)
@@ -197,6 +197,6 @@ def test_publish_dataset_end_to_end(tmp_path):
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"forbidden")
-        assert not _verify_ok(publish, bad), relative
+        assert not _verify_ok(publish_dataset, bad), relative
         rejected = _cli("--verify-only", bad)
         assert rejected.returncode != 0, f"{relative}: CLI принял запрещённый файл"

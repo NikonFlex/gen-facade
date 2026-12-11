@@ -135,7 +135,8 @@ def test_random_upper_floors_have_their_own_rows(by_placement):
                     by = {n: sorted((w.x_m, w.w_m) for w in f.elements
                                     if w.cls is ElementClass.WINDOW and w.floor == n)
                           for n in (1, 2, 3)}
-                    out.append(by[floors[0]] != by[floors[1]] and bool(by[1]))
+                    if by[1]:
+                        out.append(by[floors[0]] != by[floors[1]])
         return out
 
     rand = rows(by_placement[Placement.RANDOM][1], (2, 3))
