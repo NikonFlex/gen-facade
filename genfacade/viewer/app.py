@@ -30,7 +30,17 @@ from genfacade.render.ifc import IFC_FILE, house_ifc
 from genfacade.render.svg import sheet_svg
 from genfacade.schedule import build_schedule, schedule_csv
 from genfacade.schema import FacadeSheet, Mode, Refusal, Sample, Source, Split, refusal_record
-from genfacade.viewer import catalog, data_page, houses, markup, newhouse, restyle, review, rules
+from genfacade.viewer import (
+    ar,
+    catalog,
+    data_page,
+    houses,
+    markup,
+    newhouse,
+    restyle,
+    review,
+    rules,
+)
 
 STATIC = files(__package__).joinpath("static")
 REFERENCE_SLOT = "ref"  # место настоящего листа на странице проверки
@@ -58,6 +68,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     _ifc_api(app, cfg, runs_dir)
     _dxf_api(app, cfg, runs_dir)
     _schedule_api(app, cfg, runs_dir)
+    ar.register(app, cfg, lambda run_id: _run_sheet(_run_dir(runs_dir, run_id)))
     _samples_api(app, cfg)
     _review_api(app, cfg, checked)
     markup.api(app, cfg, marked or cfg.viewer.markup.folder)

@@ -127,6 +127,8 @@ class Refusal(StrEnum):
     NO_PLAN = "no_plan"
     NO_RUN = "no_run"
     NO_SHEET = "no_sheet"                      # у прогона нет листа фасадов
+    NO_PDF_BROWSER = "no_pdf_browser"          # лист АР не во что напечатать: нет Chrome
+    PDF_FAILED = "pdf_failed"                  # браузер есть, а PDF не собрался
     NO_SAMPLE = "no_sample"
     NO_CATALOG_ITEM = "no_catalog_item"        # каталог: нет такого раздела или вида
     NO_RULE = "no_rule"                        # страница «Правила»: нет такого правила
@@ -156,6 +158,8 @@ REFUSAL_TEXT = {
     Refusal.NO_PLAN: "нет плана",
     Refusal.NO_RUN: "нет прогона",
     Refusal.NO_SHEET: "у прогона нет листа фасадов",
+    Refusal.NO_PDF_BROWSER: "нет браузера для печати PDF",
+    Refusal.PDF_FAILED: "PDF листа не собрался",
     Refusal.NO_SAMPLE: "нет примера",
     Refusal.NO_CATALOG_ITEM: "нет в каталоге",
     Refusal.NO_RULE: "нет такого правила",
