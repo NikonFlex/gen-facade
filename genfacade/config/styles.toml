@@ -38,7 +38,7 @@ roof = { metal_tile = 68, shingle_roof = 14, tile_roof = 10, profiled_sheet = 5,
 [styles.classic.trim]
 sill = { none = 1.5, flat = 1.5, sloped = 2.5, drip = 1, stone = 2 }
 casing = { none = 2, flat = 2, wide = 1, pediment = 1, segment = 1 }
-shutters = { none = 4, panel = 2, louvered = 2 }
+shutters = { none = 3, panel = 2.5, louvered = 2.5 }
 canopy = { none = 3, gable = 3, bracket = 1.5, arched = 1.5, posts = 2 }
 door = { plain = 3, panel6 = 4, sidelights = 2 }
 
