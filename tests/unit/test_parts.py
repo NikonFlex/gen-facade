@@ -2,6 +2,7 @@
 ступенчатый силуэт на шаге 3, раскладка участков моделью на шаге 4, углы на стыках частей."""
 
 import math
+from xml.etree import ElementTree
 
 import pytest
 import shapely
@@ -553,8 +554,28 @@ def test_junction_is_on_wall_of_higher_part():
     east = next(k for k, f in enumerate(sheet.facades) if f.side.length_m == pytest.approx(3.0))
     svg = sheet_svg(sheet, CFG)
     assert svg.count('class="outline joint"') == 1
-    group = svg.split(f'data-side="{east}"')[1].split("</g>")[0]
-    assert 'class="outline joint"' in group and 'class="above-eaves"' in group
+    root = ElementTree.fromstring(svg)
+    card = next(g for g in root.iter() if g.get("class") == "view"
+                and any(s.get("data-side") == str(east) for s in g.findall("{*}g")))
+    assert card.findall(".//{*}polyline[@class='outline joint']")
+    assert card.findall(".//{*}polygon[@class='above-eaves']")
+    assert joint_over_wall(card, east, sheet.facades[east].side.length_m)
+
+
+def joint_over_wall(card: ElementTree.Element, side: int, length: float) -> bool:
+    """Линия примыкания идёт над местом стены side на карточке вида: x линии — в её пролёте."""
+    group = next(g for g in card.findall("{*}g") if g.get("data-side") == str(side))
+    origin = transform_shift(next(g for g in card.findall("{*}g")
+                                  if g.get("class") == "facade-top"))
+    left = transform_shift(group) - origin
+    joint = card.find(".//{*}polyline[@class='outline joint']")
+    xs = [float(p.split(",")[0]) for p in joint.get("points").split()]
+    return min(xs) >= left - EPS and max(xs) <= left + length + EPS
+
+
+def transform_shift(group: ElementTree.Element) -> float:
+    """Сдвиг группы по x из её `translate(x,y)`."""
+    return float(group.get("transform").split("translate(")[1].split(",")[0])
 
 
 def test_stepped_house_with_pitched_roof_has_no_roof_flat_warning():

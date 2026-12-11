@@ -11,8 +11,11 @@ def parse_sheet_svg(text: str) -> dict[int, tuple[list[Element], list[MaterialZo
     # Разбираем только свой же лист, не чужие файлы — защита defusedxml не нужна.
     root = ElementTree.fromstring(text)  # noqa: S314
     result = {}
-    # {*} — тег в любом пространстве имён: у листа оно SVG, и без этого g не найдётся.
-    for g in root.findall(f"{{*}}g[@class='{sheet_format.FACADE_CLASS}']"):
+    # {*} — тег в любом пространстве имён: у листа оно SVG, и без этого g не найдётся. `.//` — не
+    # только корень: у сводного вида (gf#518, Этап C) стороны лежат внутри карточки вида.
+    for g in root.findall(".//{*}g"):
+        if g.get("class") != sheet_format.FACADE_CLASS:
+            continue
         elements = [_element(r) for r in g.findall(f"{{*}}rect[@{sheet_format.CLS}]")]
         zones = [_zone(p) for p in g.findall(f"{{*}}polygon[@{sheet_format.ROLE}]")]
         result[int(g.get(sheet_format.SIDE))] = (elements, zones)
