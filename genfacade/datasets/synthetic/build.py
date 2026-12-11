@@ -149,7 +149,7 @@ def lay_out(sheet: FacadeSheet, look: Look, cfg: Config, rng: random.Random,
     for f in sheet.facades:
         rows = upper.rows(rng, f.side, spec.floors, cfg)
         placed.append(f.model_copy(update={
-            "elements": openings.windows(rows, spec, place, windows)}))
+            "elements": openings.windows(rows, spec, place, look, windows)}))
     storeys = sheet.model_copy(update={"facades": placed})
     over = (gable.windows(roof_rng, storeys, cfg) if roof_rng is not None
             else [[] for _ in placed])

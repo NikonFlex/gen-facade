@@ -55,6 +55,15 @@ classic = ["classic", "neoclassic", "colonial", "traditional", "классиче
            "неоклассич", "колониальн"]
 barnhouse = ["barnhouse", "barn house", "барнхаус", "барн"]
 russian = ["russian", "русск", "изб", "сруб", "бревенчат"]
+# gf#514: слова шести новых стилей. «colonial»/«колониальн» остаются у classic: так их читал стаб
+# до gf#514; american берёт своё имя и farmhouse. У russian_timber слова без «сруб»/«бревенчат»:
+# их держит russian (test_step1_recognizes_new_styles_and_roof_materials).
+russian_timber = ["timber", "усадебн", "деревянн усадьб"]
+american = ["american", "farmhouse", "американск", "фармхаус"]
+craftsman = ["craftsman", "bungalow", "крафтсман", "бунгало"]
+prairie = ["prairie", "прери", "райт"]
+mediterranean = ["mediterranean", "прованс", "средиземномор"]
+english = ["english", "georgian", "английск", "георгианск"]
 
 # ——— Отделка дома (gf#303): палитра и виды выводимых элементов — одни на все стены ———
 # Стиль выше — токен условия модели шага 4, отделка с ним не связана, кроме выбора по умолчанию:
@@ -622,6 +631,73 @@ plinth = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
 accent = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
 trim = { kind = "wood", colors = ["white", "wood_dark", "brown"] }
 roof = { kind = "metal_tile", colors = ["roof_brown", "roof_green", "roof_red", "roof_graphite"] }
+
+# ——— Отделки стилей gf#514: у каждого из 12 стилей есть отделка (docs/styles-research.md) ———
+[spec.finish.russian_timber_log]   # бревенчатый усадебный: широкие наличники, дощатые ставни
+styles = ["russian_timber"]
+roof = "gable"
+trim = { sill = "sloped", casing = "wide", shutters = "board", canopy = "gable", door = "panel6" }
+[spec.finish.russian_timber_log.materials]
+main = { kind = "log", colors = ["wood_honey", "wood_natural", "wood_dark"] }
+plinth = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
+accent = { kind = "wood", colors = ["wood_dark", "wood_honey"] }
+trim = { kind = "wood", colors = ["white", "wood_dark", "brown"] }
+roof = { kind = "metal_tile", colors = ["roof_brown", "roof_green", "roof_red", "roof_graphite"] }
+
+[spec.finish.american_siding]      # американский farmhouse: сайдинг, белые рамы, ставни
+styles = ["american"]
+roof = "gable"
+trim = { sill = "flat", casing = "flat", shutters = "louvered", canopy = "posts", door = "colonial_transom" }
+[spec.finish.american_siding.materials]
+main = { kind = "siding", colors = ["white", "blue", "cream", "grey", "green"], extra = ["summit_gray", "perfect_greige", "shoji_white"] }
+plinth = { kind = "brick", colors = ["brick_red", "brick_brown"] }
+accent = { kind = "wood", colors = ["wood_natural", "wood_dark"] }
+trim = { kind = "wood", colors = ["white", "cream", "black"] }
+roof = { kind = "shingle_roof", colors = ["roof_graphite", "roof_brown", "roof_black"] }
+
+[spec.finish.craftsman_bungalow]   # craftsman: узкий сайдинг, широкие наличники, без ставен
+styles = ["craftsman"]
+roof = "gable"
+trim = { sill = "sloped", casing = "wide", shutters = "none", canopy = "posts", door = "craftsman_glass" }
+[spec.finish.craftsman_bungalow.materials]
+main = { kind = "siding_narrow", colors = ["green", "beige", "brown", "grey"], extra = ["roycroft_suede", "craftsman_brown", "bunglehouse_gray"] }
+plinth = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
+accent = { kind = "wood", colors = ["wood_dark", "wood_honey"] }
+trim = { kind = "wood", colors = ["wood_dark", "brown", "cream"] }
+roof = { kind = "shingle_roof", colors = ["roof_graphite", "roof_brown", "roof_green"] }
+
+[spec.finish.prairie_house]        # прерии: длинный кирпич, пояса, широкие каменные подоконники
+styles = ["prairie"]
+roof = "hip"
+trim = { sill = "stone", casing = "none", shutters = "none", canopy = "flat", door = "modern_strip" }
+[spec.finish.prairie_house.materials]
+main = { kind = "brick_long", colors = ["brick_brown", "brick_sand", "brick_light"] }
+plinth = { kind = "stone", colors = ["stone_grey", "stone_sand"] }
+accent = { kind = "wood", colors = ["wood_natural", "wood_dark"] }
+trim = { kind = "wood", colors = ["wood_dark", "brown", "cream"] }
+roof = { kind = "shingle_roof", colors = ["roof_brown", "roof_graphite", "roof_green"] }
+
+[spec.finish.mediterranean_house]  # средиземноморский: штукатурка и терракота, арочный козырёк
+styles = ["mediterranean"]
+roof = "hip"
+trim = { sill = "stone", casing = "segment", shutters = "louvered", canopy = "arched", door = "arched_plank" }
+[spec.finish.mediterranean_house.materials]
+main = { kind = "plaster", colors = ["cream", "white", "beige", "yellow"], extra = ["summit_gray", "shoji_white"] }
+plinth = { kind = "stone", colors = ["stone_sand", "stone_grey"] }
+accent = { kind = "stone", colors = ["stone_sand", "stone_grey"] }
+trim = { kind = "wood", colors = ["brown", "green", "blue", "black"] }
+roof = { kind = "tile_roof", colors = ["roof_terracotta"] }
+
+[spec.finish.english_brick]        # английский георгианский: кирпич, белые рамы, каменные подоконники
+styles = ["english"]
+roof = "hip"
+trim = { sill = "stone", casing = "flat", shutters = "none", canopy = "posts", door = "colonial_transom" }
+[spec.finish.english_brick.materials]
+main = { kind = "brick", colors = ["brick_red", "brick_brown"], extra = ["brick_sand"] }
+plinth = { kind = "ashlar", colors = ["stone_grey", "stone_sand"] }
+accent = { kind = "ashlar", colors = ["stone_sand", "stone_grey"] }
+trim = { kind = "wood", colors = ["white", "cream", "graphite"] }
+roof = { kind = "shingle_roof", colors = ["roof_graphite", "roof_black", "roof_brown"] }
 
 [layout]             # шаг 4: обученный GPT (genfacade/models/layout.py)
 # Чекпойнт genfacade train (model.pt). Файла нет — стаб (genfacade/models/stub.py).

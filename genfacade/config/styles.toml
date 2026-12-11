@@ -1,7 +1,8 @@
-# Таблица архитектурных стилей частных домов (gf#399, gf#452).
+# Таблица 12 архитектурных стилей частных домов (gf#399, gf#452, gf#514).
 #
-# Стиль задаёт согласованное сочетание этажности, вида и уклона крыши, материалов палитры
-# (включая вид кровли), видов выводимых элементов, доли панорамных окон и схем отделки стен.
+# Стиль задаёт согласованное сочетание этажности, вида и уклона крыши, свесов (gf#514), материалов
+# палитры (включая вид кровли), видов выводимых элементов, схем переплёта окон (gf#511), доли
+# панорамных окон и схем отделки стен.
 #
 # Первоисточники:
 # - статистика 4 088 карточек проектов ИЖС строим.дом.рф (`data/stroim/cards/*.json`,
@@ -9,11 +10,12 @@
 #   `ROOF_MATERIAL`, проверено 08.12.2026);
 # - 150 размеченных реальных домов (`markup/stroim/`, `markup/freefarmhouse/`,
 #   `markup/solar-decathlon/`);
-# - подробный разбор и свод источников — `docs/library-catalog.md`, раздел «Стили домов».
+# - подробный разбор, паспорта 12 стилей и свод источников — `docs/styles-research.md`;
+#   библиотека видов — `docs/library-catalog.md`, раздел «Стили домов».
 #
-# Новые стили (`barnhouse`, `russian`) отображаются в базовые стили словаря модели шага 4 через
-# `[model_styles]`: словарь модели не меняется и действующий чекпойнт работает без переобучения
-# (как `[model_kinds]` в `library.toml`, gf#317).
+# Все стили, кроме четырёх базовых (`classic`, `modern`, `scandinavian`, `chalet`), отображаются в
+# них через `[model_styles]`: словарь модели шага 4 не меняется и действующий чекпойнт работает без
+# переобучения (как `[model_kinds]` в `library.toml`, gf#317).
 #
 # Темы-якоря палитры (`[[styles.<стиль>.theme]]`, gf#510): полные схемы 60-30-10 с HEX — 60 % main,
 # 30 % roof/plinth/accent/trim, 10 % accent_trim (ставни и входная дверь). Синтетика берёт тему и
@@ -22,6 +24,12 @@
 [model_styles]
 barnhouse = "scandinavian"
 russian = "classic"
+russian_timber = "scandinavian"
+american = "classic"
+craftsman = "chalet"
+prairie = "chalet"
+mediterranean = "classic"
+english = "classic"
 
 [styles.classic]
 source = "строим.дом.рф: Классический (2187) + Европейский (713) + Американский (97), n=2997 (73,3 %); FreeFarmhouse (27)"
@@ -29,8 +37,11 @@ weight = 30.0
 floors_weights = [12, 16, 2]
 roof_weights = { gable = 50, hip = 50 }
 pitch_deg = { gable = 35.0, hip = 25.0 }
+overhang_m = 0.60       # свесы классики: 0,50–0,70 м (docs/styles-research.md §3.3)
+gable_overhang_m = 0.50
 wide_floor_p = 0.25
 finish_weights = { plain = 4, entrance = 2, wainscot = 2, corners = 2, piers = 2 }
+window_grid = { colonial = 4, casement = 2, transom = 1, none = 1 }
 
 [styles.classic.palette]
 main = { brick = 25, brick_1_5 = 15, plaster = 28, siding = 10, siding_dutch = 5, clinker = 7, wood = 10 }
@@ -70,8 +81,12 @@ weight = 18.0
 floors_weights = [14, 14, 2]
 roof_weights = { flat = 52, shed = 18, gable = 16, hip = 14 }
 pitch_deg = { gable = 22.0, hip = 20.0, shed = 10.0 }
+overhang_m = 0.0        # плоская крыша и парапет свесов нет; матрица gf#514: 0 у модерна
+gable_overhang_m = 0.0
 wide_floor_p = 0.85
 finish_weights = { plain = 4, entrance = 3, wainscot = 1, corners = 1, piers = 3 }
+# Без колониального переплёта и арочного веера: матрица gf#514 (§3.8).
+window_grid = { casement = 5, transom = 2, none = 1 }
 
 [styles.modern.palette]
 main = { plaster = 48, wood = 18, brick = 10, brick_long = 8, siding_wide = 8, stone = 8 }
@@ -85,7 +100,7 @@ sill = { none = 3, flat = 2, drip = 3 }
 casing = { none = 9, flat = 1 }
 shutters = { none = 1 }
 canopy = { none = 3, flat = 5, bracket = 1 }
-door = { plain = 8, sidelights = 1 }
+door = { plain = 6, modern_strip = 2, sidelights = 1 }
 
 # Схемы 3.8 `docs/styles-research.md` (gf#510).
 [[styles.modern.theme]]
@@ -109,8 +124,11 @@ weight = 16.0
 floors_weights = [18, 11, 1]
 roof_weights = { gable = 86, hip = 7, flat = 5, shed = 2 }
 pitch_deg = { gable = 32.0, hip = 25.0, shed = 14.0 }
+overhang_m = 0.35       # аккуратные свесы 0,25–0,45 м (§3.6)
+gable_overhang_m = 0.30
 wide_floor_p = 0.65
 finish_weights = { plain = 4, entrance = 3, wainscot = 1, corners = 1, piers = 2 }
+window_grid = { none = 3, casement = 2, craftsman = 1, transom = 1 }
 
 [styles.scandinavian.palette]
 main = { wood = 25, imitation_timber = 20, board_batten = 15, board_batten_narrow = 10, plaster = 15, siding = 10, siding_narrow = 5 }
@@ -124,7 +142,7 @@ sill = { none = 2, flat = 3, drip = 2 }
 casing = { none = 4, flat = 4, wide = 1 }
 shutters = { none = 8, board = 1, louvered = 1 }
 canopy = { none = 3, flat = 3, gable = 3, bracket = 1 }
-door = { plain = 6, panel6 = 2, sidelights = 1 }
+door = { plain = 5, panel6 = 2, scandi_top_glass = 2, sidelights = 1 }
 
 # Схемы 3.6 `docs/styles-research.md` (gf#510).
 [[styles.scandinavian.theme]]
@@ -148,8 +166,12 @@ weight = 14.0
 floors_weights = [20, 9, 1]
 roof_weights = { gable = 100 }
 pitch_deg = { gable = 38.0 }
+overhang_m = 0.0        # свесы 0,0–0,15 м — силуэтный маркер амбара (§3.7); матрица gf#514
+gable_overhang_m = 0.0
 wide_floor_p = 0.85
 finish_weights = { plain = 5, entrance = 3, wainscot = 1, piers = 1 }
+# Без колониального переплёта и арочного веера: матрица gf#514 (§3.7).
+window_grid = { none = 5, transom = 1, casement = 1 }
 
 [styles.barnhouse.palette]
 main = { wood = 30, board_batten = 20, board_batten_narrow = 15, profiled_sheet = 20, metal_roof = 10, siding = 5 }
@@ -188,8 +210,11 @@ weight = 12.0
 floors_weights = [14, 15, 1]
 roof_weights = { gable = 84, hip = 16 }
 pitch_deg = { gable = 22.0, hip = 20.0 }
+overhang_m = 1.00       # раскинутые свесы 1,00–1,80 м (§3.9); матрица gf#514 держит 0,8–1,2 м
+gable_overhang_m = 0.90
 wide_floor_p = 0.45
 finish_weights = { plain = 2, entrance = 2, wainscot = 5, corners = 1, piers = 1 }
+window_grid = { craftsman = 3, casement = 2, none = 1, transom = 1 }
 
 [styles.chalet.palette]
 main = { wood = 32, imitation_timber = 18, blockhouse = 12, plaster = 24, brick = 14 }
@@ -227,8 +252,11 @@ weight = 10.0
 floors_weights = [15, 14, 1]
 roof_weights = { gable = 57, hip = 43 }
 pitch_deg = { gable = 35.0, hip = 25.0 }
+overhang_m = 0.55       # свесы 0,45–0,65 м (§3.1)
+gable_overhang_m = 0.50
 wide_floor_p = 0.20
 finish_weights = { plain = 5, entrance = 2, wainscot = 2, corners = 2 }
+window_grid = { casement = 2, none = 2, colonial = 2, transom = 1 }
 
 [styles.russian.palette]
 main = { log = 30, blockhouse = 15, imitation_timber = 15, brick = 25, brick_1_5 = 15 }
@@ -259,3 +287,262 @@ accent_trim = "#ede8dc"
 name = "медовый сруб + белые наличники"
 colors = { main = "#b88a54", plinth = "#6d6860", accent = "#f2efe9", trim = "#f2efe9", roof = "#44322d" }
 accent_trim = "#f2efe9"
+
+# ——— Стили gf#514: шесть новых из `docs/styles-research.md` §3.2, 3.4, 3.5, 3.10–3.12 ———
+
+[styles.russian_timber]
+source = "docs/styles-research.md §3.2: бревенчатый подкорпус markup/stroim/ (7 домов) + 68 проектов «Русский» строим.дом.рф"
+weight = 6.0
+floors_weights = [11, 9]
+roof_weights = { gable = 65, hip = 35 }
+pitch_deg = { gable = 35.0, hip = 27.0 }
+overhang_m = 0.60       # свесы 0,50–0,75 м (§3.2)
+gable_overhang_m = 0.55
+wide_floor_p = 0.12     # панорамных мало: конструктив сруба
+finish_weights = { plain = 7, entrance = 2, wainscot = 1 }
+window_grid = { none = 2, casement = 2, colonial = 1, transom = 1 }
+
+[styles.russian_timber.palette]
+main = { log = 35, blockhouse = 20, imitation_timber = 20, wood = 15, brick = 10 }
+plinth = { stone = 50, brick = 30, concrete = 20 }
+accent = { wood = 40, stone = 35, plaster = 25 }
+trim = { wood = 100 }
+roof = { metal_tile = 60, shingle_roof = 20, profiled_sheet = 20 }
+
+[styles.russian_timber.trim]
+sill = { none = 1.5, flat = 2, sloped = 2, stone = 1 }
+casing = { none = 1, flat = 2, wide = 3, pediment = 1.5 }   # широкие наличники — маркер стиля
+shutters = { none = 5, board = 2, panel = 1.5, board_batten_z = 1 }
+canopy = { none = 2, gable = 3, bracket = 1, posts = 2 }
+door = { panel6 = 5, plain = 3, sidelights = 1 }
+
+# Схемы §3.2: медовый сруб с белыми наличниками и тёмный брус с графитовой кровлей.
+[[styles.russian_timber.theme]]
+name = "медовый сруб + белые наличники"
+colors = { main = "#b88a54", plinth = "#6d6860", accent = "#f2efe9", trim = "#f2efe9", roof = "#44322d" }
+accent_trim = "#f2efe9"
+
+[[styles.russian_timber.theme]]
+name = "тёмный брус + графитовая кровля"
+colors = { main = "#7a5434", plinth = "#8f8579", accent = "#ece4d4", trim = "#ece4d4", roof = "#474a51" }
+accent_trim = "#ece4d4"
+
+[[styles.russian_timber.theme]]
+name = "сосновый сруб + зелёная кровля"
+colors = { main = "#a57343", plinth = "#6d6860", accent = "#f2efe9", trim = "#f2efe9", roof = "#274234" }
+accent_trim = "#274234"
+
+[styles.american]
+source = "docs/styles-research.md §3.4: FreeFarmhouse (n=27) + McAlester, Mouzon"
+weight = 6.0
+floors_weights = [12, 16]
+roof_weights = { gable = 100 }
+pitch_deg = { gable = 38.0 }
+overhang_m = 0.45       # свесы 0,35–0,55 м (§3.4)
+gable_overhang_m = 0.40
+wide_floor_p = 0.04     # панорамных почти нет
+finish_weights = { plain = 9, entrance = 1 }
+# Узкие вертикальные 6-over-6 окна — колониальный переплёт (§3.4).
+window_grid = { colonial = 5, transom = 1, casement = 2, none = 1 }
+
+[styles.american.palette]
+main = { siding = 40, siding_narrow = 25, siding_dutch = 15, board_batten = 10, brick = 10 }
+plinth = { brick = 40, concrete = 40, stone = 20 }
+accent = { wood = 50, stone = 30, metal = 20 }
+trim = { wood = 100 }
+roof = { shingle_roof = 70, metal_roof = 30 }
+
+[styles.american.trim]
+sill = { none = 1.5, flat = 3, sloped = 1 }
+casing = { none = 1, flat = 4, wide = 2 }
+shutters = { none = 3, louvered = 4, panel = 3 }   # ставни — главный маркер (70 % домов)
+canopy = { none = 2, posts = 3, gable = 2 }
+door = { panel6 = 4, colonial_transom = 3, sidelights = 2 }
+
+# Схемы §3.4: белый Farmhouse, голубовато-серый Colonial и кремовый сайдинг.
+[[styles.american.theme]]
+name = "классический белый Farmhouse"
+colors = { main = "#f2f0ea", plinth = "#8b4c3d", accent = "#2c3035", trim = "#f8f8f6", roof = "#2c3035" }
+accent_trim = "#6e2c26"
+
+[[styles.american.theme]]
+name = "голубовато-серый Colonial"
+colors = { main = "#b9c5cc", plinth = "#8b4c3d", accent = "#f8f8f6", trim = "#f8f8f6", roof = "#3a3d42" }
+accent_trim = "#2a3542"
+
+[[styles.american.theme]]
+name = "кремовый сайдинг + тёмно-зелёные ставни"
+colors = { main = "#e7e1d3", plinth = "#7c453d", accent = "#2b3d30", trim = "#f7f6f2", roof = "#3b3c3e" }
+accent_trim = "#2b3d30"
+
+[styles.craftsman]
+source = "docs/styles-research.md §3.5: синтетика по McAlester (Craftsman Bungalow, 1905–1930)"
+weight = 6.0
+floors_weights = [16, 4]
+roof_weights = { gable = 100 }
+pitch_deg = { gable = 21.0 }
+overhang_m = 0.90       # глубокие открытые свесы 0,70–1,00 м (§3.5)
+gable_overhang_m = 0.85
+wide_floor_p = 0.10
+finish_weights = { wainscot = 5, plain = 4, entrance = 1.5, corners = 1 }
+# Верхняя рама 3-over-1, нижняя часть цельная — схема `craftsman` (§3.5).
+window_grid = { craftsman = 5, casement = 1, transom = 1, none = 1 }
+
+[styles.craftsman.palette]
+main = { siding_narrow = 40, wood = 30, plaster = 20, board_batten_narrow = 10 }
+plinth = { stone = 50, clinker = 30, brick = 20 }
+accent = { wood = 40, stone = 30, plaster = 30 }
+trim = { wood = 100 }
+roof = { shingle_roof = 70, metal_tile = 30 }
+
+[styles.craftsman.trim]
+sill = { flat = 2, sloped = 3 }
+casing = { wide = 4, flat = 1, none = 1 }   # широкие контрастные деревянные наличники
+shutters = { none = 1 }                     # ставни категорически не характерны (0 %)
+canopy = { none = 1, posts = 4, bracket = 3 }
+door = { craftsman_glass = 4, plain = 3, sidelights = 2 }
+
+# Схемы §3.5: оливковый мох и тёплый тауп с терракотой.
+[[styles.craftsman.theme]]
+name = "оливковый мох + шоколад + камень"
+colors = { main = "#6f775d", plinth = "#b5ab97", accent = "#3f2f24", trim = "#3f2f24", roof = "#322e2b" }
+accent_trim = "#8f5932"
+
+[[styles.craftsman.theme]]
+name = "тёплый тауп + терракота"
+colors = { main = "#9b8f7e", plinth = "#7c4b3a", accent = "#e5dac6", trim = "#e5dac6", roof = "#463932" }
+accent_trim = "#6e3929"
+
+[[styles.craftsman.theme]]
+name = "тёмно-зелёная дранка + светлый камень"
+colors = { main = "#5f6b52", plinth = "#b3ab9c", accent = "#d3c1a3", trim = "#3a2c22", roof = "#302b27" }
+accent_trim = "#3a2c22"
+
+[styles.prairie]
+source = "docs/styles-research.md §3.10: синтетика по Frank Lloyd Wright Foundation и справочникам Prairie School"
+weight = 6.0
+floors_weights = [9, 21]
+roof_weights = { hip = 90, gable = 10 }
+pitch_deg = { hip = 18.0, gable = 22.0 }
+overhang_m = 1.00       # очень широкие выносы 0,80–1,30 м (§3.10); матрица gf#514 держит до 1,2 м
+gable_overhang_m = 0.90
+wide_floor_p = 0.50
+finish_weights = { wainscot = 5, plain = 2.5, entrance = 2 }
+# Горизонтальные ленточные группы окон — схема `prairie` (§3.10).
+window_grid = { prairie = 5, casement = 2, transom = 1, none = 1 }
+
+[styles.prairie.palette]
+main = { brick_long = 40, plaster = 30, stone = 15, ashlar = 10, wood = 5 }
+plinth = { stone = 40, brick = 30, concrete = 30 }
+accent = { brick_long = 30, wood = 40, metal = 30 }
+trim = { wood = 80, metal = 20 }
+roof = { shingle_roof = 50, metal_roof = 30, tile_roof = 20 }
+
+[styles.prairie.trim]
+sill = { stone = 4, flat = 3 }              # длинные каменные подоконники
+casing = { none = 6, flat = 2 }
+shutters = { none = 1 }                     # ставен нет (0 %)
+canopy = { none = 3, flat = 5, bracket = 1 }
+door = { modern_strip = 4, plain = 3, sidelights = 2 }
+
+# Схемы §3.10: римский кирпич с охрой и песчаник с терракотой.
+[[styles.prairie.theme]]
+name = "римский кирпич + охра + тёмный шоколад"
+colors = { main = "#7a503c", plinth = "#a99f8d", accent = "#dfd2b8", trim = "#3d332f", roof = "#3d332f" }
+accent_trim = "#8b4a36"
+
+[[styles.prairie.theme]]
+name = "песчаник + терракотовый кирпич + графит"
+colors = { main = "#c8b99e", plinth = "#6d685f", accent = "#8b4a36", trim = "#4a4945", roof = "#4a4945" }
+accent_trim = "#7a503c"
+
+[[styles.prairie.theme]]
+name = "светлая штукатурка + римский кирпич"
+colors = { main = "#d9c7a3", plinth = "#696259", accent = "#7a503c", trim = "#3d332f", roof = "#3d332f" }
+accent_trim = "#3d332f"
+
+[styles.mediterranean]
+source = "docs/styles-research.md §3.11: синтетика по обзорам Mediterranean Revival / Spanish Colonial / Provençal"
+weight = 6.0
+floors_weights = [9, 11]
+roof_weights = { hip = 75, gable = 25 }
+pitch_deg = { hip = 21.0, gable = 20.0 }
+overhang_m = 0.45       # свесы 0,35–0,55 м (§3.11)
+gable_overhang_m = 0.40
+wide_floor_p = 0.15
+finish_weights = { plain = 7, entrance = 2, wainscot = 1 }
+# Арочные окна и веер — схема `arch_fan` (§3.11).
+window_grid = { arch_fan = 5, colonial = 1, transom = 1, none = 1 }
+
+[styles.mediterranean.palette]
+main = { plaster = 85, stone = 15 }
+plinth = { stone = 60, ashlar = 40 }
+accent = { stone = 40, wood = 30, plaster = 30 }
+trim = { wood = 80, metal = 20 }
+roof = { tile_roof = 100 }
+
+[styles.mediterranean.trim]
+sill = { none = 2, stone = 4, flat = 2 }
+casing = { none = 3, segment = 2, flat = 2 }
+shutters = { none = 3, louvered = 4, panel = 3 }   # жалюзийные/филёнчатые, ~60 %
+canopy = { none = 2, arched = 4, bracket = 2 }
+door = { panel6 = 4, arched_plank = 3, sidelights = 2 }
+
+# Схемы §3.11: Прованс / Тоскана и испанский Санта-Барбара.
+[[styles.mediterranean.theme]]
+name = "Прованс / Тоскана"
+colors = { main = "#ebe3d2", plinth = "#a99f8d", accent = "#545e45", trim = "#f0ece1", roof = "#8d4630" }
+accent_trim = "#545e45"
+
+[[styles.mediterranean.theme]]
+name = "испанский / Санта-Барбара"
+colors = { main = "#f4f1ea", plinth = "#cfc6b6", accent = "#9a482d", trim = "#2c2624", roof = "#9a482d" }
+accent_trim = "#2c2624"
+
+[[styles.mediterranean.theme]]
+name = "выгоревшая штукатурка + серо-синие ставни"
+colors = { main = "#e3d5bf", plinth = "#8f8579", accent = "#4a6a7d", trim = "#efe9dd", roof = "#7e3f2b" }
+accent_trim = "#4a6a7d"
+
+[styles.english]
+source = "docs/styles-research.md §3.12: синтетика по канонам английской георгианской архитектуры (1714–1830)"
+weight = 6.0
+floors_weights = [3, 17]
+roof_weights = { hip = 80, gable = 20 }
+pitch_deg = { hip = 25.0, gable = 32.0 }
+overhang_m = 0.32       # аккуратные свесы 0,25–0,40 м (§3.12)
+gable_overhang_m = 0.30
+wide_floor_p = 0.02
+finish_weights = { plain = 10 }
+# Вертикальные sash-окна 6-over-6 — колониальный переплёт (§3.12).
+window_grid = { colonial = 5, casement = 2, transom = 1 }
+
+[styles.english.palette]
+main = { brick = 50, brick_1_5 = 25, clinker = 25 }
+plinth = { ashlar = 50, stone = 30, brick = 20 }
+accent = { ashlar = 60, stone = 40 }
+trim = { wood = 100 }
+roof = { shingle_roof = 50, tile_roof = 30, metal_roof = 20 }
+
+[styles.english.trim]
+sill = { stone = 5, sloped = 3, none = 1 }   # светлые каменные перемычки и подоконники
+casing = { none = 4, flat = 3, pediment = 1 }
+shutters = { none = 1 }                      # ставен нет (~3 %)
+canopy = { none = 2, posts = 3, gable = 2 }
+door = { panel6 = 4, sidelights = 3, colonial_transom = 2 }
+
+# Схемы §3.12: красный английский кирпич и тёплый клинкер с кремовым камнем.
+[[styles.english.theme]]
+name = "красный английский кирпич + белый + сланец"
+colors = { main = "#8a4236", plinth = "#c9c2b4", accent = "#f4f2ec", trim = "#f4f2ec", roof = "#3b4046" }
+accent_trim = "#26382d"
+
+[[styles.english.theme]]
+name = "тёплый клинкер + кремовый камень"
+colors = { main = "#6f4b3e", plinth = "#bfb8aa", accent = "#f0ece1", trim = "#f0ece1", roof = "#383a3e" }
+accent_trim = "#5c2824"
+
+[[styles.english.theme]]
+name = "терракотовый кирпич + светлый камень"
+colors = { main = "#9a4a3a", plinth = "#b6ae9f", accent = "#efeade", trim = "#efeade", roof = "#3a3c40" }
+accent_trim = "#3a3c40"

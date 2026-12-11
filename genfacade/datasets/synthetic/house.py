@@ -21,6 +21,7 @@ from genfacade.schema import (
     RoofKind,
     Trim,
     VariantKind,
+    WindowGrid,
 )
 
 
@@ -52,6 +53,7 @@ class Look:
     wainscot_m: float    # высота нижнего пояса отделки над цоколем (для схемы WAINSCOT)
     porch: bool
     door: VariantKind | None  # вид входной двери; None — глухая
+    muntin: WindowGrid | None  # схема переплёта окон стиля; None — прежняя сетка cols × rows
 
 
 def house(rng: random.Random, cfg: Config, size: Sizes) -> tuple[HouseSpec, Look]:
@@ -76,11 +78,18 @@ def house(rng: random.Random, cfg: Config, size: Sizes) -> tuple[HouseSpec, Look
 
 
 def _roof(rng: random.Random, styled: StyleRule, cfg: Config) -> Roof:
-    """Крыша дома: вид — по весам стиля, уклон — стиля, если задан, иначе по виду крыши."""
+    """Крыша дома: вид — по весам стиля, уклон — стиля, если задан, иначе по виду крыши. Свесы
+    стиля (gf#514) переопределяют свесы вида, включая явный 0; плоская крыша свесов не имеет,
+    у вальмовой нет фронтонного свеса."""
     kind = RoofKind(_weighted(rng, styled.roof_weights))
     roof = cfg.models.spec.roof_shape.roof(kind, PaletteRole.ROOF)
-    return roof.model_copy(update={"pitch_deg": styled.pitch_deg[kind]}) if (
-        kind in styled.pitch_deg) else roof
+    update = {"pitch_deg": styled.pitch_deg[kind]} if kind in styled.pitch_deg else {}
+    if kind is not RoofKind.FLAT:
+        if styled.overhang_m is not None:
+            update["overhang_m"] = styled.overhang_m
+        if styled.gable_overhang_m is not None and kind is not RoofKind.HIP:
+            update["gable_overhang_m"] = styled.gable_overhang_m
+    return roof.model_copy(update=update) if update else roof
 
 
 def _trim(rng: random.Random, weights: TrimWeights) -> HouseTrim:
@@ -144,7 +153,13 @@ def _look(rng: random.Random, spec: HouseSpec, cfg: Config, styled: StyleRule) -
         wainscot_m=on_grid(rng, finish.wainscot_m, syn.spec.grid_m),
         porch=rng.random() < entry.porch_p,
         door=_door_kind(_weighted(rng, syn.facade.door.weights)),
+        muntin=_muntin(rng, styled),
     )
+
+
+def _muntin(rng: random.Random, styled: StyleRule) -> WindowGrid | None:
+    """Схема переплёта окон стиля (gf#511): схема — по весам стиля; весов нет — прежняя сетка."""
+    return None if not styled.window_grid else WindowGrid(_weighted(rng, styled.window_grid))
 
 
 def _head(wanted: float, spec: HouseSpec, cfg: Config) -> tuple[float, float]:

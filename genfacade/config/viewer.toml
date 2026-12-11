@@ -435,6 +435,12 @@ chalet = "шале"
 classic = "классический"
 barnhouse = "барнхаус"
 russian = "русский"
+russian_timber = "русский деревянный"
+american = "американский"
+craftsman = "крафтсман"
+prairie = "стиль прерий"
+mediterranean = "средиземноморский"
+english = "английский"
 
 [labels.trim]    # выводимые элементы — страница «Новый дом»
 sill = "подоконники"

@@ -25,6 +25,7 @@ from genfacade.schema import (
     OpeningVariant,
     Side,
     VariantKind,
+    WindowGrid,
 )
 from genfacade.train import constraints, tokens
 
@@ -65,24 +66,25 @@ def _door(look: Look, rules: FacadeRules) -> OpeningVariant | None:
     return OpeningVariant(kind=VariantKind.GLAZED, cols=cols, rows=rows)
 
 
-def windows(rows: list[list[Opening]], spec: HouseSpec, place: Placer, cfg: Windows
-            ) -> list[Element]:
+def windows(rows: list[list[Opening]], spec: HouseSpec, place: Placer, look: Look,
+            cfg: Windows) -> list[Element]:
     """Окна по этажам (rows — снизу вверх); низ и высоту окна задаёт place — правило линии верха
     (`on_head_line`) или случайная расстановка (`scattered`). Место и ширину задаёт план только на
-    первом этаже."""
+    первом этаже; схема переплёта — одна на дом, из характера дома (`look`, gf#511)."""
     out = []
     for floor, (row, base) in enumerate(zip(rows, spec.floor_levels(), strict=False), start=1):
-        out += [_window(o, (floor, i), place(o, base), cfg) for i, o in enumerate(row, start=1)]
+        out += [_window(o, (floor, i), place(o, base), look, cfg)
+                for i, o in enumerate(row, start=1)]
     return out
 
 
-def _window(o: Opening, number: tuple[int, int], slot: Slot, cfg: Windows) -> Element:
+def _window(o: Opening, number: tuple[int, int], slot: Slot, look: Look, cfg: Windows) -> Element:
     """Окно: номер — (этаж, место в ряду). Заданные планом поля — только на первом этаже."""
     floor, i = number
     return Element(
         id=f"w{floor}_{i}", cls=ElementClass.WINDOW, x_m=o.x_m, y_m=slot.y_m, w_m=o.width_m,
         h_m=slot.h_m, floor=floor, fixed=FROM_PLAN if floor == 1 else [],
-        variant=_variant(o.width_m, slot.h_m, slot.low_m, cfg))
+        variant=_variant(o.width_m, slot.h_m, slot.low_m, look.muntin, cfg))
 
 
 def on_head_line(look: Look, cfg: Windows) -> Placer:
@@ -126,7 +128,9 @@ def window_height(width_m: float, look: Look, cfg: Windows) -> float:
     return look.window_h_m
 
 
-def _variant(w: float, h: float, low: float, cfg: Windows) -> OpeningVariant:
+def _variant(w: float, h: float, low: float, muntin: WindowGrid | None,
+             cfg: Windows) -> OpeningVariant:
     kind = VariantKind.PANORAMIC if low <= EPS else VariantKind.REGULAR  # окно в пол
     rows = 2 if h >= cfg.transom_min_h_m else 1
-    return OpeningVariant(kind=kind, cols=max(1, math.ceil(w / cfg.sash_max_w_m - EPS)), rows=rows)
+    return OpeningVariant(kind=kind, cols=max(1, math.ceil(w / cfg.sash_max_w_m - EPS)),
+                          rows=rows, muntin=muntin)
