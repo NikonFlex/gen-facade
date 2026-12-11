@@ -441,6 +441,50 @@ class DataView(Section):
     attrs: dict[DataAttr, str]
 
 
+class Presentation(Section):
+    """Режим «Презентация» дома объёмом (gf#396): тени, небо, участок и снимки для доклада.
+    Считается только по переключателю — технический режим остаётся прежним."""
+
+    shadow_map_px: int = Field(gt=0)      # сторона карты теней: 2048 — дом с участком
+    shadow_bias: float
+    shadow_normal_bias: float = Field(ge=0)
+    exposure: float = Field(gt=0)
+    fog_density: float = Field(ge=0)       # туман: поле на горизонте тает в цвете неба
+    lawn_margin: float = Field(gt=0)       # газон вокруг дома, м
+    apron_m: float = Field(gt=0)           # отмостка вокруг цоколя, м
+    path_width_m: float = Field(gt=0)      # дорожка от входа, м
+    tree_clearance_m: float = Field(ge=0)  # дерево не ближе этого к пятну дома
+    glass: str
+    grass: str
+    apron: str
+    path: str
+    tree_leaf: str
+    tree_trunk: str
+    sky_day_top: str
+    sky_day_bottom: str
+    sky_sunset_top: str
+    sky_sunset_bottom: str
+    sun_day: str
+    sun_day_intensity: float = Field(gt=0)
+    sun_sunset: str
+    sun_sunset_intensity: float = Field(gt=0)
+    hemi_day_sky: str
+    hemi_day_ground: str
+    hemi_day_intensity: float = Field(ge=0)
+    hemi_sunset_sky: str
+    hemi_sunset_ground: str
+    hemi_sunset_intensity: float = Field(ge=0)
+    fog_day: str
+    fog_sunset: str
+    sun_day_elevation: float               # высота солнца, радианы
+    sun_day_azimuth: float
+    sun_sunset_elevation: float
+    sun_sunset_azimuth: float
+    snap_width: int = Field(gt=0)          # снимок для доклада, px
+    snap_height: int = Field(gt=0)
+    snap_distance: float = Field(gt=0)     # камера снимка — на этом числе радиусов дома
+
+
 class House3d(Section):
     """Дом объёмом в смотрелке: откуда three.js, разрешение текстур фасадов, цвета сцены."""
 
@@ -469,6 +513,7 @@ class House3d(Section):
     plinth_wash_m: float = Field(ge=0)
     cornice_steps: list[tuple[float, float]] = Field(min_length=1)
     window_out_m: float = Field(ge=0)  # окно во фронтоне — на столько наружу от стены (gf#321)
+    presentation: Presentation  # режим «Презентация»: свет, тени, участок, снимки (gf#396)
 
 
 class IfcNames(Section):

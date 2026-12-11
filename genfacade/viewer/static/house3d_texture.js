@@ -19,6 +19,33 @@ export function pixels(sizeM, pxPerM) {
   return Math.max(1, Math.round(sizeM * pxPerM));
 }
 
+// Вид материала (config/library.toml) → рельеф поверхности для режима «Презентация» (gf#396):
+// шероховатость, металличность, сила карты рельефа и характер зёрен. Видов много, а рельефов —
+// шесть, поэтому таблиц две. Нет вида — гладкая штукатурка без рельефа.
+const GRAIN = {
+  brick: "brick", brick_1_5: "brick", brick_long: "brick", clinker: "brick", ashlar: "brick",
+  stone: "stone", concrete: "stone",
+  wood: "wood", log: "wood", blockhouse: "wood", imitation_timber: "wood",
+  siding: "wood", siding_narrow: "wood", siding_wide: "wood", siding_dutch: "wood",
+  board_batten: "wood", board_batten_narrow: "wood",
+  metal: "metal", profiled_sheet: "metal", metal_roof: "metal", metal_tile: "metal",
+  tile_roof: "tile", shingle_roof: "tile", ondulin: "tile",
+};
+const SURFACE = {
+  brick: { roughness: 0.94, metalness: 0, bump: 0.9, tile_m: 0.5 },
+  stone: { roughness: 0.92, metalness: 0, bump: 0.7, tile_m: 0.8 },
+  wood: { roughness: 0.78, metalness: 0, bump: 0.55, tile_m: 0.5 },
+  metal: { roughness: 0.38, metalness: 0.55, bump: 0.2, tile_m: 0.6 },
+  tile: { roughness: 0.82, metalness: 0.05, bump: 0.65, tile_m: 0.7 },
+  plaster: { roughness: 0.9, metalness: 0, bump: 0.12, tile_m: 1.0 },
+};
+
+// surfaceOf: рельеф по виду материала; вид не библиотечный (или None) — штукатурка.
+export function surfaceOf(kind) {
+  const grain = GRAIN[kind] ?? "plaster";
+  return { ...SURFACE[grain], grain };
+}
+
 // UV по метрам для граней выступов: каждый треугольник кладётся в плоскость, к которой он ближе
 // всего (по нормали): передние и задние — (x, y), верх и низ — (x, z), торцы — (z, y); единица UV —
 // метр, поэтому рисунок идёт тем же шагом, что на стене, на любой грани. `positions` —

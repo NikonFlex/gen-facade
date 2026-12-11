@@ -5,19 +5,32 @@
 
 import { refusedFrom } from "/static/refusal.js";
 import { Relief } from "/static/house3d_relief.js";
-import { faceUV, pixels, wallScale, worldUV } from "/static/house3d_texture.js";
+import { buildPrescene, bumpTexture, skyTexture } from "/static/house3d_scene.js";
+import { faceUV, pixels, surfaceOf, wallScale, worldUV } from "/static/house3d_texture.js";
 
 let threeModule = null;
+
+// Два вида 3D (gf#396): технический — как раньше, дешёвый и без теней; презентация — солнце,
+// тени, небо и участок для доклада. Переключатель в шапке вкладки, технический по умолчанию.
+const MODE = { technical: "technical", presentation: "presentation" };
+const ATMOSPHERE = { day: "day", sunset: "sunset" };
+const SNAP_NAMES = ["front", "right", "back", "left"];
 
 export class HouseStage {
   // look — [house3d] из config/viewer.toml (через /api/options).
   constructor(container, look) {
     this.container = container;
     this.look = look;
-    this.view = { azimuth: -0.6, elevation: 0.45, distance: 1 };
+    this.mode = MODE.technical;
+    this.atmosphere = ATMOSPHERE.day;
+    this.view = { azimuth: -0.6, elevation: 0.52, distance: 1 };
   }
 
-  // Ответ смотрелки или отказ с причиной; общий у дома объёмом и у просмотра IFC.
+  get pretty() {
+    return this.mode === MODE.presentation;
+  }
+
+  // Ответ смотрелки или отказ с причиной; общий у дома объёмом и у просмотра IFC (ifc_view.js).
   async _fetch(url) {
     const res = await fetch(url);
     if (!res.ok) throw await refusedFrom(res);
@@ -31,6 +44,7 @@ export class HouseStage {
   // view — взгляд прежнего дома: после правки дом пересобирается с того же места.
   async show(data, view = null) {
     threeModule ??= await import(this.look.three_url);
+    this.data = data;
     this._scene(threeModule, data);
     await this._tiles(threeModule, data.swatches);
     this._roof(threeModule, data);
@@ -39,6 +53,7 @@ export class HouseStage {
     this._ground(threeModule);
     this.pxPerM = this._wallScale(data.walls);
     await Promise.all(data.walls.map((w) => this._wall(threeModule, w)));
+    this._style();
     this._bind();
     if (!view) return this.fit();
     this.view = { ...view };
@@ -46,7 +61,8 @@ export class HouseStage {
   }
 
   fit() {
-    this.view = { ...this.view, distance: this.radius * 3.4 };
+    // Презентация — вместе с участком: газон и деревья должны попасть в кадр.
+    this.view = { ...this.view, distance: this.radius * (this.pretty ? 5 : 3.4) };
     this.render();
   }
 
@@ -66,20 +82,33 @@ export class HouseStage {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.look.pixel_ratio_max));
     this.renderer.setSize(w, h);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;  // мягкие края — дешевле VSM
     this.container.replaceChildren(this.renderer.domElement);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.look.background);
     this.camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 1000);
-    // Свет с двух сторон под разными углами: соседние стены дома разной яркости, угол читается.
-    this.scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+    // Технический свет (по умолчанию): соседние стены дома разной яркости, угол читается.
+    this.tech = new THREE.Group();
+    this.tech.add(new THREE.AmbientLight(0xffffff, 1.6));
     for (const [x, y, z, k] of [[-1, 2, 1.5, 1.4], [1.5, 1, -1, 0.6]]) {
       const light = new THREE.DirectionalLight(0xffffff, k);
       light.position.set(x, y, z);
-      this.scene.add(light);
+      this.tech.add(light);
     }
+    // Свет презентации: солнце с тенями и подсветка неба/земли. Заполняется в _style, когда
+    // известен размер дома; до тех пор группа скрыта.
+    this.sun = new THREE.DirectionalLight(0xffffff, 1);
+    this.sun.castShadow = true;
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+    this.sunGroup = new THREE.Group();
+    this.sunGroup.add(this.sun, this.sun.target, this.hemi);
+    this.sunGroup.visible = false;
+    this.scene.add(this.tech, this.sunGroup);
   }
 
   _scene(THREE, data) {
+    this.prescene?.dispose();  // прежний дом: его газон и деревья отдают текстуры и геометрии
+    for (const sky of this.skies?.values() ?? []) sky.dispose();
     this._canvas(THREE);
     const xs = data.corners.map(([x]) => x), zs = data.corners.map(([, y]) => -y);
     const mid = (v) => (Math.min(...v) + Math.max(...v)) / 2;
@@ -88,6 +117,11 @@ export class HouseStage {
     this.relief = new Relief(THREE, this.look, data.trim);
     this.materials = new Map();  // цвет или id материала → материал: выступов десятки, видов — единицы
     this.tiles = new Map();  // id материала → { texture, size_m } ячейки рисунка
+    this.kinds = new Map(Object.entries(data.kinds ?? {}));  // id материала → вид библиотеки
+    this.skies = new Map();  // атмосфера → текстура неба
+    this.prescene = buildPrescene(THREE, { look: this.look, data, center: this.center, radius: this.radius });
+    this.prescene.group.visible = this.pretty;
+    this.scene.add(this.prescene.group);
   }
 
   // Шаг текстур стен — желаемый px_per_m, но чтобы стена влезла в MAX_TEXTURE_SIZE видеокарты и
@@ -113,14 +147,50 @@ export class HouseStage {
     }));
   }
 
-  // Материал кровли или выступа: рисунок материала палитры, если он есть у дома, иначе цвет.
-  _material(THREE, id, color, side) {
-    const key = `${this.tiles.has(id) ? id : color}|${side ?? ""}`;
-    if (!this.materials.has(key)) {
-      const look = this.tiles.has(id) ? { map: this.tiles.get(id).texture } : { color };
-      this.materials.set(key, new THREE.MeshLambertMaterial({ ...look, ...(side && { side }) }));
+  // Материал кровли, выступа или стены: рисунок материала палитры, если он есть у дома, иначе
+  // цвет. Режим решает, чем красить: технический — Lambert, как раньше; презентация — Standard с
+  // шероховатостью, рельефом и собственным стеклом (gf#396). spec — { id, color, side, kind, map,
+  // span }: id — материал палитры (рисунок берётся из tiles), map — своя текстура (стена), span —
+  // её размер в метрах (рельеф идёт тем же шагом, что рисунок).
+  _material(THREE, spec) {
+    const tile = spec.id != null ? this.tiles.get(spec.id) : null;
+    const map = spec.map ?? tile?.texture ?? null;
+    const kind = spec.kind ?? (spec.id != null ? this.kinds.get(spec.id) : null);
+    const key = [spec.id, spec.color, spec.side, kind, map?.uuid, spec.span].join("|");
+    if (this.materials.has(key)) return this.materials.get(key);
+    const shared = { ...(spec.side && { side: spec.side }), ...(spec.span && { alphaTest: 0.5 }) };
+    let material;
+    if (!this.pretty) {
+      material = new THREE.MeshLambertMaterial({ ...(map ? { map } : { color: spec.color }), ...shared });
+    } else if (kind === "glass") {
+      material = new THREE.MeshPhysicalMaterial({ color: this.look.presentation.glass, roughness: 0.1,
+        metalness: 0.15, clearcoat: 0.7, clearcoatRoughness: 0.12, ...shared });
+    } else {
+      const surface = surfaceOf(kind);
+      const bump = bumpTexture(THREE, surface.grain).clone();
+      bump.needsUpdate = true;
+      const [w, h] = spec.span ?? tile?.size_m ?? [1, 1];
+      bump.repeat.set(w / surface.tile_m, h / surface.tile_m);
+      material = new THREE.MeshStandardMaterial({ ...(map ? { map } : { color: spec.color }),
+        roughness: surface.roughness, metalness: surface.metalness, bumpMap: bump,
+        bumpScale: surface.bump * 0.02, ...shared });
     }
-    return this.materials.get(key);
+    material.userData.gf = { ...spec, kind };
+    this.materials.set(key, material);
+    return material;
+  }
+
+  // Сменить материалы у всех мешей, построенных через _material: кэш другой, а он ещё держит
+  // текстуры вида. Переключение режима — редкое действие, пересборка материалов дешева.
+  _rematerial(THREE) {
+    for (const m of this.materials.values()) {
+      m.bumpMap?.dispose();
+      m.dispose();
+    }
+    this.materials.clear();
+    this.scene.traverse((o) => {
+      if (o.isMesh && o.material?.userData?.gf) o.material = this._material(THREE, o.material.userData.gf);
+    });
   }
 
   _roof(THREE, data) {
@@ -134,7 +204,7 @@ export class HouseStage {
   _items(THREE, items) {
     const at = ([x, y], h) => new THREE.Vector3(x, h, -y);
     const add = (geo, color, position) => {
-      const mesh = new THREE.Mesh(geo, this._material(THREE, null, color));
+      const mesh = new THREE.Mesh(geo, this._material(THREE, { color }));
       mesh.position.copy(position);
       mesh.add(this._edges(THREE, geo));  // рёбра — дочерние: повторяют поворот
       this.scene.add(mesh);
@@ -163,7 +233,7 @@ export class HouseStage {
     const shape = new THREE.Shape(c.footprint.map(([x, y]) => new THREE.Vector2(x, y)));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: c.z1 - c.z0, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, this._material(THREE, null, c.color));
+    const mesh = new THREE.Mesh(geo, this._material(THREE, { color: c.color }));
     mesh.position.set(0, c.z0, 0);
     mesh.add(this._edges(THREE, geo));
     this.scene.add(mesh);
@@ -178,7 +248,8 @@ export class HouseStage {
     for (const a of items.awnings || []) {
       const shape = new THREE.Shape(a.profile.map(([d, z]) => new THREE.Vector2(d, z)));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: a.length, bevelEnabled: false });
-      const mesh = new THREE.Mesh(geo, this._material(THREE, a.material, a.color || this.look.roof));
+      const mesh = new THREE.Mesh(geo, this._material(THREE, {
+        id: a.material, color: a.color || this.look.roof }));
       const [xx, xy, sx, sy] = [...a.x_axis, ...a.sweep];
       mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
         new THREE.Vector3(xx, 0, -xy), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-sx, 0, sy)));
@@ -198,7 +269,7 @@ export class HouseStage {
     for (const d of items.decks || []) this._prism(THREE, d);  // настил под навесом
     for (const p of items.posts || []) {
       const geo = new THREE.BoxGeometry(p.size, p.z1, p.size);
-      const mesh = new THREE.Mesh(geo, this._material(THREE, null, p.color));
+      const mesh = new THREE.Mesh(geo, this._material(THREE, { color: p.color }));
       mesh.position.copy(at(p.center, p.z1 / 2));
       mesh.rotation.y = Math.atan2(p.u[1], p.u[0]);
       mesh.add(this._edges(THREE, geo));
@@ -210,7 +281,8 @@ export class HouseStage {
     const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: roof.thickness_m, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);  // (x, y) плана → (x, −z); выдавливание — вверх
-    const slab = new THREE.Mesh(geo, this._material(THREE, roof.material, roof.color || this.look.roof));
+    const slab = new THREE.Mesh(geo, this._material(THREE, {
+      id: roof.material, color: roof.color || this.look.roof }));
     slab.position.y = height;
     this.scene.add(slab, this._edges(THREE, geo, slab.position));
   }
@@ -221,11 +293,12 @@ export class HouseStage {
     const parts = [[roof.faces, roof.material, roof.color || this.look.roof],
       [roof.above, roof.wall_material, roof.wall || this.look.roof],
       // окна во фронтоне (gf#321): стекло чуть перед гладким многоугольником фронтона
-      [roof.windows || [], null, roof.glass],
+      [roof.windows || [], null, roof.glass, "glass"],
       // мансардные окна (gf#456): рама и стекло на верху кровли, высоты уже с толщиной кровли
-      [roof.skylight_frames || [], null, this.look.edges], [roof.skylights || [], null, roof.glass]];
-    for (const [shapes, id, color] of parts) {
-      const material = this._material(THREE, id, color, THREE.DoubleSide);
+      [roof.skylight_frames || [], null, this.look.edges],
+      [roof.skylights || [], null, roof.glass, "glass"]];
+    for (const [shapes, id, color, kind] of parts) {
+      const material = this._material(THREE, { id, color, side: THREE.DoubleSide, kind });
       for (const shape of shapes) {
         const lift = shapes === roof.faces ? roof.thickness_m : 0;  // грань ската — низ плиты (gf#447)
         const points = shape.map(([x, y, h]) => new THREE.Vector3(x, h + lift, -y));
@@ -241,7 +314,7 @@ export class HouseStage {
         this.scene.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
         // Низ свеса и торцы кровли — сплошным цветом без UV-рисунка (gf#447, gf#399)
         if (lift) this._slopeBody(THREE, points, tris, lift,
-          this._material(THREE, null, color, THREE.DoubleSide));
+          this._material(THREE, { color, side: THREE.DoubleSide }));
       }
     }
   }
@@ -276,6 +349,8 @@ export class HouseStage {
       new THREE.MeshLambertMaterial({ color: this.look.ground }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(this.center.x, -0.01, this.center.z);
+    ground.receiveShadow = true;
+    this.ground = ground;
     this.scene.add(ground);
   }
 
@@ -303,7 +378,9 @@ export class HouseStage {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     const geo = new THREE.PlaneGeometry(w.length_m, w.height_m);
-    const wall = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.5 }));
+    const wall = new THREE.Mesh(geo, this._material(THREE, {
+      id: `wall:${w.side}`, kind: this.kinds.get(w.material), map: texture, span: [w.length_m, w.height_m],
+    }));
     const [[lx, ly], [rx, ry]] = [w.left, w.right];
     wall.position.set((lx + rx) / 2, w.height_m / 2, -(ly + ry) / 2);
     // Плоскость смотрит по +z; поворот ставит её лицом по нормали стороны, и тогда её +x идёт
@@ -326,7 +403,7 @@ export class HouseStage {
     frame.position.set((lx + rx) / 2, 0, -(ly + ry) / 2);
     frame.rotation.y = turn;
     for (const r of w.relief) {
-      const material = this._material(THREE, r.material, r.color);
+      const material = this._material(THREE, { id: r.material, color: r.color });
       for (const raw of this.relief.geometries(r, w)) {
         const geo = this.tiles.has(r.material) ? this._worldUV(THREE, raw, this.tiles.get(r.material).size_m) : raw;
         geo.translate(-w.length_m / 2, 0, 0);
@@ -343,6 +420,152 @@ export class HouseStage {
     const uv = worldUV(out.attributes.position.array);
     out.setAttribute("uv", new THREE.BufferAttribute(uv.map((x, i) => x / (i % 2 ? tileH : tileW)), 2));
     return out;
+  }
+
+  // Переключить вид: технический (как раньше) или презентация. Материалы другие — пересобираем,
+  // свет и фон — по режиму. Зовётся из переключателя в шапке.
+  setMode(mode) {
+    if (mode === this.mode || !(mode in MODE)) return;
+    this.mode = mode;
+    if (!this.renderer) return;
+    this._rematerial(threeModule);
+    this._style();
+    this.fit();  // участок шире дома: при смене вида вписываем заново
+  }
+
+  // Освещение презентации: день или закат. Технический режим атмосферы не имеет.
+  setAtmosphere(name) {
+    if (!(name in ATMOSPHERE) || name === this.atmosphere) return;
+    this.atmosphere = name;
+    if (this.renderer && this.pretty) this._style();
+    this.render();
+  }
+
+  // Переключатели шапки 3D-вида: технический/презентация, день/закат и снимки для доклада.
+  // Строятся здесь, а не в app.js: разметка 3D живёт рядом с его сценой.
+  controls() {
+    const box = document.createElement("div");
+    box.className = "segmented";
+    box.setAttribute("role", "radiogroup");
+    box.setAttribute("aria-label", "Вид 3D");
+    for (const [value, title] of [["technical", "Технический"], ["presentation", "Презентация"]]) {
+      box.append(option("house3d-mode", value, title, value === this.mode, () => {
+        this.setMode(value);
+        light.hidden = !this.pretty;
+      }));
+    }
+    const light = document.createElement("div");
+    light.className = "segmented";
+    light.setAttribute("role", "radiogroup");
+    light.setAttribute("aria-label", "Освещение");
+    for (const [value, title] of [["day", "День"], ["sunset", "Закат"]]) {
+      light.append(option("house3d-light", value, title, value === this.atmosphere,
+        () => this.setAtmosphere(value)));
+    }
+    light.hidden = !this.pretty;
+    this.lightBox = light;
+    const snap = document.createElement("button");
+    snap.type = "button";
+    snap.className = "btn";
+    snap.textContent = "4 ракурса PNG";
+    snap.title = "Снимки дома для доклада: четыре ракурса ¾, 1600×1000";
+    snap.addEventListener("click", () => this._snapshots(snap));
+    return [box, light, snap];
+  }
+
+  // Четыре снимка ¾ вокруг дома — для доклада: главный фасад (сторона входа), правый, задний,
+  // левый. Камера рендерит кадр, canvas отдаёт PNG; после — холст и камера как были.
+  async _snapshots(button) {
+    if (!this.renderer || !this.data) return;
+    const pres = this.look.presentation, el = this.renderer.domElement;
+    const ratio = this.renderer.getPixelRatio(), aspect = this.camera.aspect;
+    const wall = this.data.walls.find((w) => w.relief.some((r) => r.cls === "porch"))
+      ?? this.data.walls[0];
+    const [nx, ny] = wall.normal;
+    const facing = Math.atan2(nx, -ny);  // азимут камеры, смотрящей на эту сторону снаружи
+    const saved = { ...this.view };
+    button.disabled = true;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(pres.snap_width, pres.snap_height, false);
+    this.camera.aspect = pres.snap_width / pres.snap_height;
+    this.camera.updateProjectionMatrix();
+    for (let i = 0; i < SNAP_NAMES.length; i++) {
+      this.view = { azimuth: facing + Math.PI / 4 + (i * Math.PI) / 2,
+        elevation: 0.32, distance: this.radius * pres.snap_distance };
+      this.render();
+      const link = document.createElement("a");
+      link.download = `house-3d-${i + 1}-${SNAP_NAMES[i]}.png`;
+      link.href = el.toDataURL("image/png");
+      link.click();
+      await new Promise((done) => setTimeout(done, 300));  // браузер не любит очередь загрузок
+    }
+    this.view = saved;
+    this.renderer.setPixelRatio(ratio);
+    if (this.container.clientWidth && this.container.clientHeight) {
+      this.renderer.setSize(this.container.clientWidth, this.container.clientHeight, false);
+    }
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+    button.disabled = false;
+    this.render();
+  }
+
+  // Фон, туман, свет и тени по режиму и атмосфере. В техническом — ровно прежняя сцена.
+  _style() {
+    const THREE = threeModule, pres = this.look.presentation, pretty = this.pretty;
+    const sunset = this.atmosphere === ATMOSPHERE.sunset;
+    this.renderer.shadowMap.enabled = pretty;
+    this.renderer.toneMapping = pretty ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    this.renderer.toneMappingExposure = pretty ? pres.exposure : 1;
+    this.scene.background = pretty ? this._sky(THREE, sunset) : new THREE.Color(this.look.background);
+    // Туман: поле уходит к горизонту и тает в цвете неба — видимого края у газона нет.
+    this.scene.fog = pretty ? new THREE.FogExp2(sunset ? pres.fog_sunset : pres.fog_day,
+      pres.fog_density) : null;
+    this.tech.visible = !pretty;
+    this.sunGroup.visible = pretty;
+    if (this.ground) this.ground.visible = !pretty;  // газон презентации закрывает круг
+    if (this.prescene) this.prescene.group.visible = pretty;
+    this._sun(sunset);
+    this.scene.traverse((o) => {
+      if (o.isMesh) o.castShadow = o.receiveShadow = pretty;
+    });
+  }
+
+  // Солнце и подсветка неба: положение — по азимуту и высоте из настроек, тени — по размеру дома.
+  _sun(sunset) {
+    const pres = this.look.presentation, c = this.center;
+    const elevation = sunset ? pres.sun_sunset_elevation : pres.sun_day_elevation;
+    const azimuth = sunset ? pres.sun_sunset_azimuth : pres.sun_day_azimuth;
+    const reach = Math.max(this.radius * 4, 30);
+    this.sun.position.set(c.x + reach * Math.cos(elevation) * Math.sin(azimuth),
+      c.y + reach * Math.sin(elevation), c.z + reach * Math.cos(elevation) * Math.cos(azimuth));
+    this.sun.target.position.copy(c);
+    this.sun.target.updateMatrixWorld();
+    this.sun.color.set(sunset ? pres.sun_sunset : pres.sun_day);
+    this.sun.intensity = sunset ? pres.sun_sunset_intensity : pres.sun_day_intensity;
+    this.hemi.color.set(sunset ? pres.hemi_sunset_sky : pres.hemi_day_sky);
+    this.hemi.groundColor.set(sunset ? pres.hemi_sunset_ground : pres.hemi_day_ground);
+    this.hemi.intensity = sunset ? pres.hemi_sunset_intensity : pres.hemi_day_intensity;
+    const shadow = this.sun.shadow, half = this.radius * 2.2;
+    shadow.mapSize.set(pres.shadow_map_px, pres.shadow_map_px);
+    shadow.bias = pres.shadow_bias;
+    shadow.normalBias = pres.shadow_normal_bias;
+    shadow.camera.left = shadow.camera.bottom = -half;
+    shadow.camera.right = shadow.camera.top = half;
+    shadow.camera.near = 0.5;
+    shadow.camera.far = reach * 2.5;
+    shadow.camera.updateProjectionMatrix();
+  }
+
+  // Небо презентации — canvas-градиент, один на атмосферу.
+  _sky(THREE, sunset) {
+    const key = sunset ? ATMOSPHERE.sunset : ATMOSPHERE.day;
+    if (!this.skies.has(key)) {
+      this.skies.set(key, sunset
+        ? skyTexture(THREE, this.look.presentation.sky_sunset_top, this.look.presentation.sky_sunset_bottom)
+        : skyTexture(THREE, this.look.presentation.sky_day_top, this.look.presentation.sky_day_bottom));
+    }
+    return this.skies.get(key);
   }
 
   _bind() {
@@ -375,6 +598,7 @@ export class HouseStage {
   // открывает по четыре дома на каждом шаге.
   dispose() {
     this.observer?.disconnect();
+    this.prescene?.dispose();
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
   }
@@ -387,6 +611,22 @@ export class HouseStage {
     this.camera.updateProjectionMatrix();
     this.render();
   }
+}
+
+// Переключатель-радио в `.segmented`: подпись, значение и обработчик смены.
+function option(name, value, title, checked, onChange) {
+  const label = document.createElement("label");
+  label.title = title;
+  const input = document.createElement("input");
+  input.type = "radio";
+  input.name = name;
+  input.value = value;
+  input.checked = checked;
+  input.addEventListener("change", onChange);
+  const text = document.createElement("span");
+  text.textContent = title;
+  label.append(input, text);
+  return label;
 }
 
 // Веер треугольников выпуклого многоугольника: вершина 0 и пары соседних.

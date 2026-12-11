@@ -67,16 +67,23 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         # текстуры, иначе у стены со ступенью рамка висит над нижней частью (gf#431). Нет — рамка.
         # У стены с фронтоном силуэт — вместе с фронтоном: одна грань, одна текстура.
         "outline": (whole[k].facade if k in whole else f).silhouette,
+        # Основной материал стены — им режим «Презентация» выбирает рельеф поверхности (gf#396);
+        # на текстуре стены он уже залит рисунком, метры — как у зоны основной отделки.
+        "material": next((z.material for z in f.zones if z.role is PaletteRole.MAIN), None),
         "svg": _wall_svg(f, whole.get(k), pen, look),
         "relief": _relief(f, pen, look),
     } for k, f in enumerate(sheet.facades)]
     roof_part = _roof(sheet, pen, corners, look)
     used = {r["material"] for w in walls for r in w["relief"]} | {
-        roof_part["material"], roof_part["wall_material"]}
+        roof_part["material"], roof_part["wall_material"], *(w["material"] for w in walls)}
     swatches = {m: s for m in used - {None} if (s := swatch(m, pen)) is not None}
+    # Виды материалов палитры (кирпич, дерево, штукатурка…): по ним 3D выбирает шероховатость и
+    # рельеф поверхности — в смотрелке нет таблицы видов, только сыгранные рисунки (gf#396).
+    kinds = {m: pen.kinds[m] for m in used - {None}}
     return {"corners": corners, "eaves_m": sheet.spec.eaves_m,
             "trim": cfg.sheet.trim.model_dump(), "walls": walls, "roof": roof_part,
-            "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches}
+            "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches,
+            "kinds": kinds}
 
 
 class Whole(NamedTuple):
