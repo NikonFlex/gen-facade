@@ -14,7 +14,15 @@ from xml.etree import ElementTree
 import shapely
 
 from genfacade import dormers, porch_roofs, roof, roof_items, skylights, window_shape
-from genfacade.config import Axes, Config, DoorLook, Hatch, Levels, Sheet, SheetLayout
+from genfacade.config import (
+    Axes,
+    Config,
+    DoorLeaf,
+    Hatch,
+    Levels,
+    Sheet,
+    SheetLayout,
+)
 from genfacade.render import hatch, sheet_format, trim
 from genfacade.render.shapes import add_line, box, points
 from genfacade.render.sheet_format import num
@@ -26,12 +34,14 @@ from genfacade.schema import (
     HouseSpec,
     HouseTrim,
     MaterialZone,
+    OpeningVariant,
     PaletteRole,
     Point,
     Polygon,
     SideFacade,
     VariantKind,
     Violation,
+    WindowGrid,
 )
 from genfacade.unfold import plan_corners
 
@@ -435,7 +445,7 @@ def element_paint(e: Element, pen: Pen) -> str:
 
 
 def _glass(g: ElementTree.Element, e: Element, attrs: dict[str, str],
-           shape: Polygon | None) -> None:
+           shape: Polygon | None, cfg: Config) -> None:
     """Стекло окна поверх рамки: у окна не прямоугольником (gf#319) — контур, деление рамы внутри
     него; у прямоугольного — деление рамы по рамке."""
     box = (e.x_m, e.y_m, e.w_m, e.h_m)
@@ -445,9 +455,9 @@ def _glass(g: ElementTree.Element, e: Element, attrs: dict[str, str],
             drawn["stroke"] = attrs["stroke"]
         ElementTree.SubElement(g, "polygon", drawn)
         if e.variant is not None:
-            _mullions(g, e, box, shapely.Polygon(shape))
+            _mullions(g, e, cfg, box, shapely.Polygon(shape))
     elif e.variant is not None:
-        _mullions(g, e, box)
+        _mullions(g, e, cfg, box)
 
 
 def _shape(e: Element, room: window_shape.Gable | None) -> Polygon | None:
@@ -474,6 +484,24 @@ def _casing_shape(e: Element, by: dict[str, Element],
 
 def _element(g: ElementTree.Element, e: Element, pen: Pen, facade: SideFacade,
              shape: Polygon | None = None, round_casing: Polygon | None = None) -> None:
+    attrs, arch_parent, framed = _rect_attrs(e, pen, facade, shape, round_casing)
+    ElementTree.SubElement(g, "rect", attrs)
+    if e.cls is ElementClass.WINDOW:
+        _glass(g, e, attrs, shape, pen.cfg)
+    elif e.cls is ElementClass.DOOR:
+        _door(g, e, pen)
+    elif e.cls is ElementClass.BLIND:
+        _blind(g, e, pen, facade, arch_parent)
+    elif framed:
+        drawn = (trim.casing_round(g, round_casing) if round_casing is not None
+                 else _outline(g, e, pen, facade))
+        drawn.set("fill", attrs["fill"])
+
+
+def _rect_attrs(e: Element, pen: Pen, facade: SideFacade, shape: Polygon | None,
+                round_casing: Polygon | None) -> tuple[dict[str, str], Element | None, bool]:
+    """Атрибуты прямоугольника элемента для разбора и записи, родитель-арка ставни и признак
+    «рисуется контуром, а не прямоугольником»."""
     lib = pen.cfg.library
     attrs = {
         sheet_format.CLS: e.cls, sheet_format.ID: e.id,
@@ -493,17 +521,68 @@ def _element(g: ElementTree.Element, e: Element, pen: Pen, facade: SideFacade,
     framed = _framed(e, pen) or round_casing is not None
     if framed or shape:  # рисунок вида — не прямоугольник: прямоугольник остаётся для разбора
         attrs["class"] = "trim-frame"
-    ElementTree.SubElement(g, "rect", attrs)
-    if e.cls is ElementClass.WINDOW:
-        _glass(g, e, attrs, shape)
-    elif e.cls is ElementClass.DOOR:
-        _door(g, e, pen)
-    elif e.cls is ElementClass.BLIND:
-        trim.shutter(g, e, pen.cfg.derive.find("shutters", pen.trim.shutters), pen.cfg.sheet.trim)
-    elif framed:
-        drawn = (trim.casing_round(g, round_casing) if round_casing is not None
-                 else _outline(g, e, pen, facade))
-        drawn.set("fill", attrs["fill"])
+    arch_parent = _arch_parent(e, facade)
+    if arch_parent is not None:  # арочная ставня: контур — path, прямоугольник — рамка разбора
+        attrs["class"] = "trim-frame"
+        attrs["fill"] = "none"
+    return attrs, arch_parent, framed
+
+
+def _blind(g: ElementTree.Element, e: Element, pen: Pen, facade: SideFacade,
+           arch_parent: Element | None) -> None:
+    """Ставня: у арочного окна верх створки — дугой окна, у остальных — рисунок вида."""
+    if arch_parent is not None:
+        _arch_shutter(g, e, arch_parent, pen, facade)
+        return
+    trim.shutter(g, e, pen.cfg.derive.find("shutters", pen.trim.shutters), pen.cfg.sheet.trim)
+
+
+def _arch_parent(e: Element, facade: SideFacade) -> Element | None:
+    """Арочное окно — родитель ставни: только у него верх створки идёт дугой (gf#511)."""
+    if e.cls is not ElementClass.BLIND or e.parent is None:
+        return None
+    parent = next((p for p in facade.elements if p.id == e.parent), None)
+    if parent is None or parent.cls is not ElementClass.WINDOW or parent.variant is None:
+        return None
+    return parent if parent.variant.kind is VariantKind.ARCH else None
+
+
+def _arch_shutter(g: ElementTree.Element, e: Element, window: Element, pen: Pen,
+                  facade: SideFacade) -> None:
+    """Ставня арочного окна: контур створки — половина дуги арки окна (левая створка — левая,
+    правая — правая), рисунок вида обрезан контуром; прямоугольник остаётся рамкой разбора."""
+    d, contour = _arch_contour(e, window)
+    clip = f"arch-{facade.side.index}-{e.id}"
+    ElementTree.SubElement(ElementTree.SubElement(g, "clipPath", {"id": clip}), "polygon",
+                           {"points": points(contour)})
+    ElementTree.SubElement(g, "path", {"d": d, "fill": element_paint(e, pen)})
+    decor = ElementTree.SubElement(g, "g", {"clip-path": f"url(#{clip})"})
+    trim.shutter(decor, e, pen.cfg.derive.find("shutters", pen.trim.shutters),
+                 pen.cfg.sheet.trim)
+
+
+def _arch_contour(e: Element, window: Element) -> tuple[str, Polygon]:
+    """Контур арочной створки: половина дуги окна, отражённая на створку (у петли — уровень
+    пяты арки, у свободного края — верх); d — путь, contour — тот же контур точками для обрезки."""
+    r = min(window.h_m, window.w_m / 2)
+    spring, top = window.y_m + window.h_m - r, window.y_m + window.h_m
+    step = max(2, window_shape.ARC_POINTS // 4)
+    if e.x_m + e.w_m <= window.x_m + EPS:  # левая створка — левая дуга
+        cx, cy, start = e.x_m, spring, math.pi / 2
+        d = (f"M {num(e.x_m)} {num(e.y_m)} L {num(e.x_m)} {num(top)} "
+             f"A {num(e.w_m)} {num(r)} 0 0 0 {num(e.x_m + e.w_m)} {num(spring)} "
+             f"L {num(e.x_m + e.w_m)} {num(e.y_m)} Z")
+        first = [(e.x_m, e.y_m), (e.x_m, top)]
+    else:  # правая створка — правая дуга
+        cx, cy, start = e.x_m + e.w_m, spring, math.pi
+        d = (f"M {num(e.x_m)} {num(e.y_m)} L {num(e.x_m)} {num(spring)} "
+             f"A {num(e.w_m)} {num(r)} 0 0 0 {num(e.x_m + e.w_m)} {num(top)} "
+             f"L {num(e.x_m + e.w_m)} {num(e.y_m)} Z")
+        first = [(e.x_m, e.y_m), (e.x_m, spring)]
+    arc = [(cx + e.w_m * math.cos(start - math.pi / 2 * k / step),
+            cy + r * math.sin(start - math.pi / 2 * k / step)) for k in range(1, step + 1)]
+    contour = [*first, *arc, (e.x_m + e.w_m, e.y_m)]
+    return d, contour
 
 
 def foot_of(e: Element, elements: list[Element]) -> float:
@@ -517,9 +596,25 @@ def _door(g: ElementTree.Element, e: Element, pen: Pen) -> None:
     leaf = pen.cfg.derive.look("door", pen.trim.door)
     trim.door(g, e, leaf, pen.cfg.library.fill.glass)
     if e.variant is not None:
-        glass = _door_glass(e, pen.cfg.sheet.door, trim.leaf_box(e, leaf))
-        box(g, "door-glass", glass).set("fill", pen.cfg.library.fill.glass)
-        _mullions(g, e, glass)
+        rects = _door_glass(e, pen, leaf)
+        for glass in rects:
+            box(g, "door-glass", glass).set("fill", pen.cfg.library.fill.glass)
+            _mullions(g, e, pen.cfg, glass)
+
+
+def _door_glass(e: Element, pen: Pen, leaf: DoorLeaf) -> list[tuple[float, float, float, float]]:
+    """Где у двери стекло: `glazed` — область вида полотна (без неё — прежняя полоса), `transom` —
+    ровно одна фрамуга сверху, в высоте элемента (gf#511)."""
+    look = pen.cfg.sheet.door
+    x, y, w, h = trim.leaf_box(e, leaf)
+    if e.variant.kind is VariantKind.TRANSOM:
+        return [(x, y + h - h * look.transom_share, w, h * look.transom_share)]
+    if leaf.glass:
+        return [(x + w * x0, y + h * y0, w * (x1 - x0), h * (y1 - y0))
+                for x0, y0, x1, y1 in leaf.glass]
+    low, high = look.glazed_span
+    return [(x + w * look.glass_inset, y + h * low, w * (1 - 2 * look.glass_inset),
+             h * (high - low))]
 
 
 def _framed(e: Element, pen: Pen) -> bool:
@@ -555,14 +650,12 @@ def _material(e: Element, zones: list[MaterialZone]) -> dict[str, str]:
     return {sheet_format.MATERIAL: under[-1].material, sheet_format.ZONE_MATERIAL: "true"}
 
 
-def _mullions(g: ElementTree.Element, e: Element, glass: tuple[float, ...],
+def _mullions(g: ElementTree.Element, e: Element, cfg: Config, glass: tuple[float, ...],
               inside: shapely.Polygon | None = None) -> None:
-    """Деление стекла на створки — линии поверх него, в разбор не входят; у окна не
+    """Деление стекла на створки — линии поверх него, в разбор не входят; схема переплёта
+    (`variant.muntin`) рисует свой рисунок, без схемы — прежняя сетка `cols × rows`; у окна не
     прямоугольником — в пределах контура (inside)."""
-    v, (x0, y0, w, h) = e.variant, glass
-    lines = [((x, y0), (x, y0 + h)) for x in (x0 + w * i / v.cols for i in range(1, v.cols))]
-    lines += [((x0, y), (x0 + w, y)) for y in (y0 + h * j / v.rows for j in range(1, v.rows))]
-    for a, b in lines:
+    for a, b in _mullion_lines(e.variant, glass, cfg):
         if inside is not None:
             cut = inside.intersection(shapely.LineString([a, b]))
             if cut.is_empty or cut.geom_type != "LineString":
@@ -571,15 +664,89 @@ def _mullions(g: ElementTree.Element, e: Element, glass: tuple[float, ...],
         add_line(g, "mullion", a, b)
 
 
-def _door_glass(e: Element, look: DoorLook,
-                leaf: tuple[float, ...]) -> tuple[float, float, float, float]:
-    """Где у двери стекло: в полотне или фрамугой сверху (спека facade, «Элемент», вариант); leaf —
-    полотно: проём, а при боковых стёклах без них."""
-    x, y, w, h = leaf
-    if e.variant.kind is VariantKind.TRANSOM:
-        return (x, y + h - h * look.transom_share, w, h * look.transom_share)
-    low, high = look.glazed_span
-    return (x + w * look.glass_inset, y + h * low, w * (1 - 2 * look.glass_inset), h * (high - low))
+def _mullion_lines(v: OpeningVariant | None, box: tuple[float, ...],
+                   cfg: Config) -> list[tuple[Point, Point]]:
+    """Линии переплёта варианта: схема из настроек, а без схемы — сетка cols × rows."""
+    if v is None:
+        return []
+    if v.muntin is None:
+        return _grid_lines(v, box)
+    look = cfg.derive.muntin[v.muntin.value]
+    match v.muntin:
+        case WindowGrid.NONE:
+            return []
+        case WindowGrid.CASEMENT:
+            x0, y0, _, h = box
+            return [((x, y0), (x, y0 + h)) for x in _even(x0, box[2], v.cols)]
+        case WindowGrid.COLONIAL:
+            return _grid_lines(v, box)
+        case WindowGrid.CRAFTSMAN:
+            return _craftsman_lines(v, box, look.upper)
+        case WindowGrid.PRAIRIE:
+            return _prairie_lines(box, look.border)
+        case WindowGrid.ARCH_FAN:
+            return _fan_lines(box, look.rays, v.kind is VariantKind.ARCH)
+        case WindowGrid.TRANSOM:
+            return _transom_lines(v, box, look.transom_at)
+    return []
+
+
+def _even(start: float, size: float, count: int) -> list[float]:
+    """Доли count по size от start: места деления без краёв."""
+    return [start + size * i / count for i in range(1, count)]
+
+
+def _grid_lines(v: OpeningVariant, box: tuple[float, ...]) -> list[tuple[Point, Point]]:
+    """Прежняя сетка cols × rows — вертикали и горизонтали через равные доли."""
+    x0, y0, w, h = box
+    lines = [((x, y0), (x, y0 + h)) for x in _even(x0, w, v.cols)]
+    lines += [((x0, y), (x0 + w, y)) for y in _even(y0, h, v.rows)]
+    return lines
+
+
+def _craftsman_lines(v: OpeningVariant, box: tuple[float, ...],
+                     upper: float) -> list[tuple[Point, Point]]:
+    """Craftsman 3-over-1: горизонталь на границе верхней части, вертикали только над ней."""
+    x0, y0, w, h = box
+    split = y0 + h * upper
+    lines = [((x0, split), (x0 + w, split)), ((x0, split - h * 0.04), (x0 + w, split - h * 0.04))]
+    lines += [((x, split), (x, y0 + h)) for x in _even(x0, w, v.cols)]
+    return lines
+
+
+def _prairie_lines(box: tuple[float, ...], border: float) -> list[tuple[Point, Point]]:
+    """Prairie: рамка по периметру и квадраты по углам, центр окна остаётся свободным."""
+    x0, y0, w, h = box
+    xl, xr = x0 + w * border, x0 + w * (1 - border)
+    yb, yt = y0 + h * border, y0 + h * (1 - border)
+    return [
+        ((x0, yb), (xl, yb)), ((xr, yb), (x0 + w, yb)),
+        ((x0, yt), (xl, yt)), ((xr, yt), (x0 + w, yt)),
+        ((xl, y0), (xl, yb)), ((xr, y0), (xr, yb)),
+        ((xl, yt), (xl, y0 + h)), ((xr, yt), (xr, y0 + h)),
+    ]
+
+
+def _fan_lines(box: tuple[float, ...], rays: int, arch: bool) -> list[tuple[Point, Point]]:
+    """Arch fan: горизонталь основания и веер лучей к верхнему контуру окна; у прямоугольного —
+    к верхней линии, у арочного — к дуге радиусом min(h, w / 2)."""
+    x0, y0, w, h = box
+    r = min(h, w / 2)
+    base = y0 + h - r
+    hub = (x0 + w / 2, base)
+    targets = ([(x0 + w / 2 + w / 2 * math.cos(a), base + r * math.sin(a))
+                for a in (math.pi * k / (rays + 1) for k in range(1, rays + 1))]
+               if arch else
+               [(x0 + w * k / (rays + 1), y0 + h) for k in range(1, rays + 1)])
+    return [((x0, base), (x0 + w, base)), *((hub, target) for target in targets)]
+
+
+def _transom_lines(v: OpeningVariant, box: tuple[float, ...],
+                   at: float) -> list[tuple[Point, Point]]:
+    """Transom: фрамуга во всю ширину у верха, вертикали створок только ниже неё."""
+    x0, y0, w, h = box
+    y = y0 + h * at
+    return [((x0, y), (x0 + w, y)), *(((x, y0), (x, y)) for x in _even(x0, w, v.cols))]
 
 
 def _axis_labels(sheet: FacadeSheet, letters: str) -> dict[int, tuple[str, str]]:

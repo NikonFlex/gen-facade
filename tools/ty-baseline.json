@@ -177,7 +177,7 @@
     {
       "path": "genfacade/datasets/synthetic/build.py",
       "rule": "invalid-argument-type",
-      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1224:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:899:7`",
+      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1238:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:910:7`",
       "count": 1
     },
     {
@@ -543,20 +543,8 @@
     {
       "path": "genfacade/render/svg.py",
       "rule": "missing-union-attribute",
-      "message": "Attribute `cols` is not defined on `None` in union `OpeningVariant | None`",
-      "count": 2
-    },
-    {
-      "path": "genfacade/render/svg.py",
-      "rule": "missing-union-attribute",
       "message": "Attribute `kind` is not defined on `None` in union `OpeningVariant | None`",
       "count": 1
-    },
-    {
-      "path": "genfacade/render/svg.py",
-      "rule": "missing-union-attribute",
-      "message": "Attribute `rows` is not defined on `None` in union `OpeningVariant | None`",
-      "count": 2
     },
     {
       "path": "genfacade/roof.py",
