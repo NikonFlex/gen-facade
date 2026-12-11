@@ -29,9 +29,13 @@ def num(v: float) -> str:
 
 
 def encode_variant(v: OpeningVariant) -> str:
-    return f"{v.kind}:{v.cols}:{v.rows}"
+    """Вариант строкой; схема переплёта — суффиксом и только если задана: старый лист без неё
+    читается тем же `decode_variant` (gf#511)."""
+    text = f"{v.kind}:{v.cols}:{v.rows}"
+    return text if v.muntin is None else f"{text}:{v.muntin.value}"
 
 
 def decode_variant(text: str) -> OpeningVariant:
-    kind, cols, rows = text.split(":")
-    return OpeningVariant(kind=kind, cols=int(cols), rows=int(rows))
+    kind, cols, rows, *rest = text.split(":")
+    return OpeningVariant(kind=kind, cols=int(cols), rows=int(rows),
+                          muntin=rest[0] if rest else None)

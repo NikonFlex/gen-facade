@@ -19,6 +19,7 @@ from genfacade.schema import (
     HouseSpec,
     PaletteRole,
     Trim,
+    VariantKind,
 )
 
 # Класс выведенного элемента и класс проёма, у которого бывает признак.
@@ -61,7 +62,8 @@ def place(elements: list[Element], marks: Flags, wall: Wall) -> list[Element]:
     окном, подоконник, ставни и козырёк поверх. Признак вида, которого у дома нет, не выводится."""
     def marked(trim: Trim) -> list[Element]:
         return [e for e in elements if e.cls is OWNER[trim] and trim in marks.get(e.id, ())
-                and wall.spec.trim.has(trim)]
+                and wall.spec.trim.has(trim)
+                and (trim is not Trim.SHUTTERS or _shutter_ok(e))]
 
     casings = [[_casing(w, wall)] for w in marked(Trim.CASING)]
     sills = [[_sill(w, wall)] for w in marked(Trim.SILL)]
@@ -151,10 +153,16 @@ def _rows(elements: list[Element]) -> list[list[Element]]:
     return list(floors.values())
 
 
+def _shutter_ok(w: Element) -> bool:
+    """Ставням нужен вертикальный край окна: на скошенном окне (`slope`) их нет (gf#511)."""
+    return w.variant is None or w.variant.kind is not VariantKind.SLOPE
+
+
 def _need(e: Element, marks: Flags, wall: Wall) -> float:
-    """Сколько места сбоку займёт ставня проёма; без признака или вида у дома — нисколько."""
+    """Сколько места сбоку займёт ставня проёма; без признака, вида у дома или на скате —
+    нисколько."""
     if (e.cls is not ElementClass.WINDOW or Trim.SHUTTERS not in marks.get(e.id, ())
-            or not wall.spec.trim.has(Trim.SHUTTERS)):
+            or not wall.spec.trim.has(Trim.SHUTTERS) or not _shutter_ok(e)):
         return 0.0
     return _offset(e, marks, wall) + _shutter_w(e, wall)
 

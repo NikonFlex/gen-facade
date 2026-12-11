@@ -7,7 +7,14 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 EPS = 1e-6  # допуск сравнения координат, м
 
@@ -413,6 +420,19 @@ class VariantKind(StrEnum):
 DOOR_KINDS = (VariantKind.GLAZED, VariantKind.TRANSOM)
 
 
+class WindowGrid(StrEnum):
+    """Схема переплёта окна (`facade: Элемент — класс и прямоугольник`, gf#511): рисунок линий
+    поверх стекла; без схемы (None) рисуется прежняя сетка `cols × rows`."""
+
+    NONE = "none"            # без линий
+    CASEMENT = "casement"    # только вертикали створок
+    COLONIAL = "colonial"    # равномерная сетка
+    CRAFTSMAN = "craftsman"  # горизонталь и вертикали в верхней трети
+    PRAIRIE = "prairie"      # рамка по периметру, свободный центр
+    ARCH_FAN = "arch_fan"    # горизонталь основания и веер лучей вверх
+    TRANSOM = "transom"      # верхняя фрамуга, вертикали ниже
+
+
 class FixedField(StrEnum):
     """Поле элемента, заданное условием, а не моделью."""
 
@@ -520,6 +540,11 @@ class DoorShape(StrEnum):
     PANELS = "panels"          # филёнки в полотне
     DOUBLE = "double"          # двупольная: шов по центру, филёнки на каждом поле
     SIDELIGHTS = "sidelights"  # боковые стёкла по краям проёма
+    CRAFTSMAN_GLASS = "craftsman_glass"  # верхняя рама 3-over-1, полочка, филёнки снизу
+    MODERN_STRIP = "modern_strip"        # узкая вертикальная секция
+    SCANDI_TOP_GLASS = "scandi_top_glass"  # верхняя прямоугольная оправа
+    ARCHED_PLANK = "arched_plank"        # арочный верх, вертикальные доски, малая оправа
+    COLONIAL_TRANSOM = "colonial_transom"  # боковые оправы, рама фрамуги, филёнки
 
 
 class GuidelineCheck(StrEnum):
@@ -863,6 +888,14 @@ class OpeningVariant(Model):
     kind: VariantKind = VariantKind.REGULAR
     cols: int = Field(default=1, ge=1)  # деление рамы на створки
     rows: int = Field(default=1, ge=1)
+    muntin: WindowGrid | None = None  # схема переплёта; None — прежняя сетка cols × rows
+
+    @model_serializer(mode="wrap")
+    def _dump(self, handler):
+        data = handler(self)
+        if data.get("muntin") is None:
+            data.pop("muntin", None)
+        return data
 
 
 class Element(Model):
