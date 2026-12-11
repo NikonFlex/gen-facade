@@ -44,12 +44,21 @@ class Pen(NamedTuple):
     kinds: dict[str, str]  # id материала палитры → вид из библиотеки
     trim: HouseTrim = HouseTrim()
     roof: str | None = None  # id материала кровли в палитре
+    accent_trim: str | None = None  # цвет ставен и двери (gf#510); нет — заливка по материалу
+
+    def accent(self, e: Element) -> str | None:
+        """Цвет акцента обрамления для элемента: только ставни и входная дверь (gf#510)."""
+        return self.accent_trim if e.cls in ACCENT_CLS else None
+
+
+# Ставни и входная дверь: 10 % схемы 60-30-10 — акцент обрамления (gf#510).
+ACCENT_CLS = frozenset({ElementClass.BLIND, ElementClass.DOOR})
 
 
 def pen_for(sheet: FacadeSheet, cfg: Config) -> Pen:
     kinds = {m.id: m.kind for m in sheet.spec.materials}
     return Pen(cfg, palette_colors(sheet.spec, cfg), kinds, sheet.spec.trim,
-               sheet.spec.roof.material)
+               sheet.spec.roof.material, sheet.spec.accent_trim)
 
 
 class Top(NamedTuple):
@@ -249,9 +258,11 @@ def element_material(e: Element, pen: Pen) -> str | None:
 
 
 def _by_material(e: Element, pen: Pen) -> bool:
-    """Элемент залит материалом палитры: материал есть, а класс не из unhatched_cls (те рисуют
-    себя сами). Одно правило на заливку элемента (`element_paint`) и на набор паттернов листа."""
-    return e.material is not None and e.cls not in pen.cfg.library.unhatched_cls
+    """Элемент залит материалом палитры: материал есть, акцента обрамления у него нет, а класс не
+    из unhatched_cls (те рисуют себя сами). Одно правило на заливку элемента (`element_paint`) и
+    на набор паттернов листа."""
+    return (e.material is not None and pen.accent(e) is None
+            and e.cls not in pen.cfg.library.unhatched_cls)
 
 
 def _painted(facade: SideFacade, pen: Pen) -> list[str]:
@@ -420,8 +431,10 @@ def _zone(g: ElementTree.Element, z: MaterialZone, pen: Pen) -> None:
 
 
 def element_fill(e: Element, pen: Pen) -> str:
-    """Цвет элемента: материал палитры дома, иначе цвет класса из библиотеки. Им же красит
-    выступы дом объёмом (render/house3d.py)."""
+    """Цвет элемента: акцент обрамления у ставен и двери (gf#510), иначе материал палитры дома,
+    иначе цвет класса из библиотеки. Им же красит выступы дом объёмом (render/house3d.py)."""
+    if (accent := pen.accent(e)) is not None:
+        return accent
     lib = pen.cfg.library
     return pen.colors.get(e.material or "", lib.class_fill.get(e.cls, lib.fill.other))
 

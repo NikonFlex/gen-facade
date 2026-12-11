@@ -4,6 +4,11 @@
     table.py      — строка таблицы на папку и вся таблица: genfacade metrics
     blind_density.py — плотность окон на стену по длине, этажу и стороне (gf#270)
     calibrate.py  — эталон генератора против подмен: genfacade calibrate
+    color_harmony.py — HEX ↔ OKLCH / CIELAB и балл согласованности палитры (gf#510)
 
 Без torch: метрики считаются и на папках, которые выгрузил `genfacade eval` на другой машине.
 """
+
+from genfacade.metrics.color_harmony import score
+
+__all__ = ["score"]

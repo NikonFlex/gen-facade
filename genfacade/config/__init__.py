@@ -7,6 +7,7 @@ TOML сливается с умолчаниями поключно, sheet.css д
 Здесь только настройки приложения; данные заглушек моделей — в genfacade/models/.
 """
 
+import re
 import tomllib
 from enum import StrEnum
 from importlib.resources import files
@@ -61,6 +62,7 @@ from genfacade.schema import (
 
 DEFAULTS = files(__package__)
 DOOR_FIELD = "door"  # поле HouseTrim с видом полотна двери: у остальных полей none допустим
+HEX_COLOR = re.compile(r"^#[0-9a-f]{6}$")  # цвет темы-якоря палитры (gf#510)
 
 
 class Section(BaseModel):
@@ -953,6 +955,28 @@ class SizeMix(Section):
     real: Sizes
 
 
+class PaletteTheme(Section):
+    """Тема-якорь палитры стиля 60-30-10 (config/styles.toml, gf#510): цвета пяти ролей палитры и
+    акцент обрамления. 60 % — main, 30 % — roof/plinth/accent/trim, 10 % — accent_trim (ставни и
+    входная дверь). Синтетика берёт тему целиком и варьирует её в OKLCH, отбирая вариант по
+    `metrics.color_harmony.score`."""
+
+    name: str
+    colors: dict[PaletteRole, str]
+    accent_trim: str
+
+    @model_validator(mode="after")
+    def _complete(self) -> Self:
+        if set(self.colors) != set(PaletteRole):
+            raise ValueError(f"тема {self.name}: роли {sorted(self.colors)}, "
+                             f"нужны {sorted(PaletteRole)}")
+        bad = [c for c in [*self.colors.values(), self.accent_trim]
+               if not HEX_COLOR.fullmatch(c)]
+        if bad:
+            raise ValueError(f"тема {self.name}: цвета не #rrggbb — {bad}")
+        return self
+
+
 class StyleRule(Section):
     """Параметры одного архитектурного стиля дома (config/styles.toml, gf#399)."""
 
@@ -965,6 +989,8 @@ class StyleRule(Section):
     finish_weights: dict[str, float]
     palette: dict[PaletteRole, dict[str, float]]
     trim: TrimWeights
+    # Темы-якоря палитры (gf#510); нет — синтетика берёт цвета видов из библиотеки, как раньше.
+    theme: list[PaletteTheme] = []
 
     @model_validator(mode="after")
     def _has_all_roles(self) -> Self:

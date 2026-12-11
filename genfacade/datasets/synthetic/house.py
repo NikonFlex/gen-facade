@@ -7,6 +7,7 @@ from enum import Enum
 from genfacade.config import Config, Sizes, StyleRule, TrimWeights, Windows
 from genfacade.datasets.synthetic.plan import on_grid
 from genfacade.datasets.synthetic.sizes import grid
+from genfacade.metrics import color_harmony
 from genfacade.schema import (
     DOOR_KINDS,
     EPS,
@@ -33,6 +34,11 @@ class Scheme(Enum):
     PIERS = "piers"
 
 
+# Палитра (gf#510): сколько вариантов темы-якоря пробовать и с какого балла гармонии принимать.
+PALETTE_ATTEMPTS = 16
+PALETTE_SCORE_MIN = 0.6
+
+
 @dataclass(frozen=True)
 class Look:
     """Чего нет в HouseSpec, но у дома одно на все стены (`generation: Условие модели шага 4`)."""
@@ -50,18 +56,20 @@ class Look:
 
 def house(rng: random.Random, cfg: Config, size: Sizes) -> tuple[HouseSpec, Look]:
     """Параметры и характер дома по таблице стилей (`config/styles.toml`, gf#399); высота этажа
-    и цоколь — из профиля размеров дома."""
+    и цоколь — из профиля размеров дома. Палитра — тема-якорь стиля с вариацией в OKLCH
+    (`facade: Цвет из палитры`, gf#510)."""
     rules = cfg.synthetic.spec
     style = _weighted(rng, {name: s.weight for name, s in cfg.styles.styles.items()})
     styled = cfg.styles.styles[style]
     floors = rng.choices(range(1, len(styled.floors_weights) + 1), styled.floors_weights)[0]
     height = rng.choice(grid(size.floor_height_m, size.floor_height_step_m))  # одна на дом
     plinth = on_grid(rng, size.plinth_m, rules.grid_m)
+    materials, accent_trim = _palette(rng, styled, style)
     spec = HouseSpec(
         building_type=BuildingType.COTTAGE, floors=floors, floor_heights_m=[height] * floors,
         plinth_m=plinth, eaves_m=round(plinth + floors * height, 3),
         roof=_roof(rng, styled, cfg), style=style,
-        materials=[Material(id=role, kind=kind) for role, kind in _palette(rng, styled).items()],
+        materials=materials, accent_trim=accent_trim,
         trim=_trim(rng, styled.trim),
     )
     return spec, _look(rng, spec, cfg, styled)
@@ -80,8 +88,18 @@ def _trim(rng: random.Random, weights: TrimWeights) -> HouseTrim:
     return HouseTrim(**{name: _weighted(rng, w) for name, w in weights})
 
 
-def _palette(rng: random.Random, styled: StyleRule) -> dict[PaletteRole, str]:
-    """Отделка разных ролей — по весам стиля; роли стен, цоколя и акцента выбираются из разных
+def _palette(rng: random.Random, styled: StyleRule,
+             style: str) -> tuple[list[Material], str | None]:
+    """Материалы палитры дома и акцент обрамления: виды — по весам стиля, цвета — из темы-якоря
+    (gf#510). Темы нет — цвета не заданы, действует цвет вида из библиотеки, как до gf#510."""
+    kinds = _kinds(rng, styled)
+    colors, accent_trim = _theme_colors(rng, styled, style)
+    return ([Material(id=role, kind=kind, color=colors.get(role)) for role, kind in kinds.items()],
+            accent_trim)
+
+
+def _kinds(rng: random.Random, styled: StyleRule) -> dict[PaletteRole, str]:
+    """Вид материала каждой роли — по весам стиля; роли стен, цоколя и акцента выбираются из разных
     видов, пока их хватает, чтобы цоколь и акцент не сливались со стеной. Кровля может совпадать
     со стеной (барнхаус: профлист или фальц на стенах и кровле)."""
     kinds: dict[PaletteRole, str] = {}
@@ -90,6 +108,26 @@ def _palette(rng: random.Random, styled: StyleRule) -> dict[PaletteRole, str]:
             {k: w for k, w in weights.items() if k not in kinds.values()} or weights)
         kinds[role] = _weighted(rng, pool)
     return kinds
+
+
+def _theme_colors(rng: random.Random, styled: StyleRule,
+                  style: str) -> tuple[dict[PaletteRole, str], str | None]:
+    """Цвета ролей темы-якоря с контролируемой вариацией в OKLCH; варианты, не прошедшие
+    `color_harmony.score`, отбрасываются, а после попыток берётся тема без изменений (gf#510)."""
+    if not styled.theme:
+        return {}, None
+    theme = rng.choice(styled.theme)
+    anchor = theme.colors
+    for _ in range(PALETTE_ATTEMPTS):
+        candidate = {role: _varied(rng, color) for role, color in anchor.items()}
+        if color_harmony.score(candidate, style) >= PALETTE_SCORE_MIN:
+            return candidate, theme.accent_trim
+    return dict(anchor), theme.accent_trim
+
+
+def _varied(rng: random.Random, color: str) -> str:
+    """Контролируемая вариация цвета темы вокруг якоря: светлота, насыщенность и тон OKLCH."""
+    return color_harmony.varied(color, rng)
 
 
 def _look(rng: random.Random, spec: HouseSpec, cfg: Config, styled: StyleRule) -> Look:

@@ -718,6 +718,9 @@ class HouseSpec(Model):
     style: str = ""
     trim: HouseTrim = HouseTrim()
     materials: list[Material]
+    # Акцент обрамления (gf#510, `facade: Акцент обрамления`): цвет ставен и входной двери —
+    # 10 % схемы 60-30-10. Нет — прежние правила заливки: материал элемента или цвет класса.
+    accent_trim: str | None = Field(default=None, pattern=r"^#[0-9a-f]{6}$")
     # Этажей у нижних частей дома (gf#322); нет — правило конвейера «меньшее крыло ниже»
     # (config/plan.toml, [parts]). Остальное — у главной части: floors, eaves_m, roof.
     wing_floors: int | None = Field(default=None, ge=1)
