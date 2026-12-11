@@ -1,0 +1,61 @@
+/* Опыт с оценками людей (gf#389): пара листов рядом на компьютере и столбиком на телефоне.
+   Цвета и кнопки — theme.css; здесь только раскладка страницы и крупные цели для пальца. */
+.study-page { min-height: 100vh; }
+/* без «потянуть, чтобы обновить»: свайп по листу не должен перезагружать страницу */
+html:has(.study-page), .study-page { overscroll-behavior-y: none; }
+.study-page .topbar { position: static; }
+.study { max-width: 1300px; margin: 0 auto; padding: 16px; }
+.study h1 { font-size: 24px; margin-bottom: 8px; }
+.study .lead { color: var(--muted); max-width: 70ch; margin: 0 0 22px; }
+.study-note { color: var(--faint); font-size: 12.5px; }
+.study-start { max-width: 640px; padding-top: 8vh; }
+.study-who { display: grid; gap: 10px; margin: 18px 0 8px; }
+.study-who label { color: var(--muted); font-size: 13px; }
+.study-who input {
+  min-height: 48px; padding: 8px 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--panel); font-size: 16px;
+}
+.study-who .btn { min-height: 48px; }
+.study-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.study-progress { color: var(--muted); font-variant-numeric: tabular-nums; }
+.study-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.study-card {
+  margin: 16px 0 0; padding: 10px; min-width: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.study-card figcaption { margin: 8px 0; font-weight: 600; color: var(--muted); }
+.study-view {
+  display: block; width: 100%; padding: 0; border: 0; background: var(--paper);
+  border-radius: var(--radius-sm); cursor: zoom-in; overflow: hidden; touch-action: manipulation;
+}
+.study-view img { display: block; width: 100%; height: auto; }
+.study-good { min-height: 40px; width: 100%; }
+.study-good.on-yes { border-color: var(--ok); color: var(--ok); }
+.study-good.on-no { border-color: var(--danger); color: var(--danger); }
+.study-actions {
+  position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; padding: 12px 0; margin-top: 8px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+.study-actions .btn { min-height: 52px; padding: 0 12px; font-weight: 600; }
+.study-actions .key {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: 6px;
+  border-radius: 6px; background: var(--panel-3); color: var(--muted); font-size: 12px;
+}
+.study-done { max-width: 640px; padding-top: 8vh; display: grid; gap: 12px; justify-items: start; }
+.study-zoom {
+  width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0;
+  border: 0; background: var(--bg); cursor: zoom-out;
+}
+.study-zoom[open] { display: grid; place-items: center; }
+.study-zoom img { max-width: 96vw; max-height: 96vh; object-fit: contain; background: var(--paper); }
+@media (max-width: 760px) {
+  .study { padding: 10px; }
+  .study-pair { grid-template-columns: 1fr; gap: 10px; }
+  .study-card { margin-top: 8px; }
+  .study-actions { gap: 8px; }
+  .study-actions .btn { min-height: 56px; padding: 0 6px; font-size: 15px; }
+  .study-actions .key { display: none; }
+  .study h1 { font-size: 21px; }
+}

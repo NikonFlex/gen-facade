@@ -1,6 +1,6 @@
 """Сервер смотрелки: планы и прогоны, примеры датасета, режимы и подписи, файлы трассы, слепая
-проверка листов глазами (/review, gf#268), каталог видов (/catalog, gf#354), правила (/rules,
-gf#356).
+проверка листов глазами (/review, gf#268), опыт с оценками людей (/study, gf#389), каталог видов
+(/catalog, gf#354), правила (/rules, gf#356).
 
 Страница ничего не считает сама: SVG рисует тот же render/, что и на выходе
 (docs/decisions.md, 29.09 «трасса каждого шага и веб-смотрелка»).
@@ -42,9 +42,11 @@ class RunRequest(BaseModel):
     svg: str | None = None
 
 
-def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = None) -> FastAPI:
+def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = None,
+               study: Path | None = None) -> FastAPI:
     """checked — папка `genfacade realtest` для слепой проверки; None — страница /review пуста.
-    marked — папка разметки для правки в браузере (/markup, gf#348); None — из настроек."""
+    marked — папка разметки для правки в браузере (/markup, gf#348); None — из настроек.
+    study — собранный опыт с оценками людей (/study, gf#389); None — outputs/study, если он есть."""
     runs_dir = cfg.viewer.paths.runs_dir
     runs_dir.mkdir(parents=True, exist_ok=True)
     app = FastAPI(title="GenFacade · смотрелка")
@@ -60,6 +62,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     catalog.api(app, cfg)
     newhouse.api(app, cfg)
     rules.api(app, cfg)
+    _mount_study(app, study if study is not None else _default_study(cfg))
     app.mount("/files", StaticFiles(directory=runs_dir), name="files")
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
 
@@ -91,6 +94,20 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
         return FileResponse(str(STATIC.joinpath("catalog.html")))
 
     return app
+
+
+def _mount_study(app: FastAPI, root: Path | None) -> None:
+    """Страница /study и её API; модуль импортируется здесь, чтобы имя `study` — параметр
+    create_app — не спорило с модулем viewer/study.py (сокращения импорта запрещены)."""
+    from genfacade.viewer import study
+
+    study.api(app, root)
+
+
+def _default_study(cfg: Config) -> Path | None:
+    """Собранный опыт рядом с прогонами: outputs/study при outputs/runs (gf#389)."""
+    folder = cfg.viewer.paths.runs_dir.parent / "study"
+    return folder if folder.is_dir() else None
 
 
 async def _revalidate_page(request: Request, call_next):

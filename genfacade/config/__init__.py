@@ -1474,6 +1474,19 @@ class BlindDensity(Section):
         return self
 
 
+class HumanStudy(Section):
+    """Опыт с оценками людей (gf#389, metrics/human_study.py): дома и пары на оценщика, контроль
+    внимания, повторы для самосогласованности и итерации бутстрэпа доверительных интервалов."""
+
+    houses: int
+    pairs_per_rater: int
+    attention_pairs: int
+    repeat_pairs: int
+    attention_min: float
+    bootstrap: int
+    seed: int
+
+
 class Metrics(Section):
     """Метрики оценки (config/metrics.toml, gf#16, gf#143, gf#210)."""
 
@@ -1486,6 +1499,7 @@ class Metrics(Section):
     calibrate: Calibrate
     visual: Visual
     realtest: Realtest
+    human_study: HumanStudy
     tolerances: Tolerances
 
 

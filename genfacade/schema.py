@@ -133,6 +133,9 @@ class Refusal(StrEnum):
     CATALOG_NOT_DRAWN = "catalog_not_drawn"    # каталог: вид в конфиге, образец с ним не строится
     NO_REVIEW = "no_review"                    # смотрелка запущена без --review
     NO_REVIEW_ITEM = "no_review_item"          # нет дома, места или листа проверки
+    NO_STUDY = "no_study"                      # опыт с оценками людей не собран (gf#389)
+    NO_STUDY_ITEM = "no_study_item"            # нет такой пары, листа или оценщика в опыте
+    BAD_STUDY = "bad_study"                    # файл опыта (манифест, голоса) не читается
     NO_MARKUP_HOUSE = "no_markup_house"        # страница правки: нет такого дома в очереди
     NO_MARKUP_SHEET = "no_markup_sheet"        # страница правки: у дома нет листа или страницы
     BAD_MARKUP_EDIT = "bad_markup_edit"        # правка не складывается в разметку
@@ -159,6 +162,9 @@ REFUSAL_TEXT = {
     Refusal.CATALOG_NOT_DRAWN: "образец с таким видом не строится",
     Refusal.NO_REVIEW: "проверка не включена: genfacade serve --review <папка realtest>",
     Refusal.NO_REVIEW_ITEM: "нет в проверке",
+    Refusal.NO_STUDY: "опыт с оценками людей не собран: python3 tools/human_study.py build",
+    Refusal.NO_STUDY_ITEM: "нет такого листа или пары в опыте",
+    Refusal.BAD_STUDY: "файл опыта не читается",
     Refusal.NO_MARKUP_HOUSE: "нет дома в очереди разметки",
     Refusal.NO_MARKUP_SHEET: "у дома нет листа",
     Refusal.BAD_MARKUP_EDIT: "правка не складывается в разметку",

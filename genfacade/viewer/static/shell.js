@@ -12,6 +12,7 @@ export const NAV = [
   { page: "rules", href: "/rules", title: "Правила" },
   { page: "markup", href: "/markup", title: "Разметка" },
   { page: "review", href: "/review", title: "Проверка" },
+  { page: "study", href: "/study", title: "Опыт" },
 ];
 export const NEW_HOUSE = { page: "new", href: "/#new", title: "Новый дом" };
 
