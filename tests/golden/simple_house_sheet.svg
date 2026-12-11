@@ -82,7 +82,7 @@ svg { font-family: "Golos Text", "DejaVu Sans", sans-serif; font-size: 0.3px; }
     <polygon data-role="accent" data-material="accent" points="6.7,0.5 8.200000000000001,0.5 8.200000000000001,3.25 6.7,3.25" fill="url(#hatch-wood-b58a58)" />
     <polygon class="outline" points="0.0,0.0 10.0,0.0 10.0,3.25 0.0,3.25" />
     <rect data-cls="window" data-id="w1_1" x="1.5" y="1.05" width="1.2" height="1.925" fill="#a9c4d8" data-floor="1" data-material="main" data-zone-material="true" data-variant="regular:2:2" data-fixed="x_m,w_m" />
-    <polygon class="window-sash" fill="none" points="1.25,1.1 1.25,1.875 1.45,1.875 1.45,1.1" />
+    <polygon class="window-sash" fill="none" points="2.6500000000000004,1.1 1.55,1.1 1.55,2.9250000000000003 2.6500000000000004,2.9250000000000003" />
     <line class="mullion" x1="2.1" y1="1.05" x2="2.1" y2="2.975" />
     <line class="mullion" x1="1.5" y1="2.0125" x2="2.7" y2="2.0125" />
     <rect data-cls="door" data-id="d1" x="7.0" y="0.5" width="0.9" height="2.1" fill="#7b5230" data-floor="1" data-material="accent" data-zone-material="true" data-fixed="x_m,w_m" />
@@ -122,7 +122,7 @@ svg { font-family: "Golos Text", "DejaVu Sans", sans-serif; font-size: 0.3px; }
     <polygon data-role="main" data-material="main" points="0.0,0.5 5.0,0.5 5.0,3.25 0.0,3.25" fill="#f2efe8" />
     <polygon class="outline" points="0.0,0.0 5.0,0.0 5.0,3.25 0.0,3.25" />
     <rect data-cls="window" data-id="w1_1" x="2.5" y="1.05" width="1.0" height="1.925" fill="#a9c4d8" data-floor="1" data-material="main" data-zone-material="true" data-variant="regular:2:2" data-fixed="x_m,w_m" />
-    <polygon class="window-sash" fill="none" points="1.05,1.1 1.05,1.875 2.45,1.875 2.45,1.1" />
+    <polygon class="window-sash" fill="none" points="3.45,1.1 2.55,1.1 2.55,2.9250000000000003 3.45,2.9250000000000003" />
     <line class="mullion" x1="3.0" y1="1.05" x2="3.0" y2="2.975" />
     <line class="mullion" x1="2.5" y1="2.0125" x2="3.5" y2="2.0125" />
     <rect data-cls="cornice" data-id="c1" x="0.0" y="3.0" width="5.0" height="0.25" fill="#4b4f54" data-material="trim" />
@@ -158,7 +158,7 @@ svg { font-family: "Golos Text", "DejaVu Sans", sans-serif; font-size: 0.3px; }
     <polygon data-role="main" data-material="main" points="0.0,0.5 10.0,0.5 10.0,3.25 0.0,3.25" fill="#f2efe8" />
     <polygon class="outline" points="0.0,0.0 10.0,0.0 10.0,3.25 0.0,3.25" />
     <rect data-cls="window" data-id="w1_1" x="3.0" y="1.05" width="2.0" height="1.925" fill="#a9c4d8" data-floor="1" data-material="main" data-zone-material="true" data-variant="regular:3:2" data-fixed="x_m,w_m" />
-    <polygon class="window-sash" fill="none" points="2.05,1.1 2.05,1.875 2.95,1.875 2.95,1.1" />
+    <polygon class="window-sash" fill="none" points="4.95,1.1 3.05,1.1 3.05,2.9250000000000003 4.95,2.9250000000000003" />
     <line class="mullion" x1="3.6666666666666665" y1="1.05" x2="3.6666666666666665" y2="2.975" />
     <line class="mullion" x1="4.333333333333333" y1="1.05" x2="4.333333333333333" y2="2.975" />
     <line class="mullion" x1="3.0" y1="2.0125" x2="5.0" y2="2.0125" />
@@ -195,7 +195,7 @@ svg { font-family: "Golos Text", "DejaVu Sans", sans-serif; font-size: 0.3px; }
     <polygon data-role="main" data-material="main" points="0.0,0.5 5.0,0.5 5.0,3.25 0.0,3.25" fill="#f2efe8" />
     <polygon class="outline" points="0.0,0.0 5.0,0.0 5.0,3.25 0.0,3.25" />
     <rect data-cls="window" data-id="w1_1" x="2.0" y="1.05" width="1.5" height="1.925" fill="#a9c4d8" data-floor="1" data-material="main" data-zone-material="true" data-variant="regular:2:2" data-fixed="x_m,w_m" />
-    <polygon class="window-sash" fill="none" points="1.55,1.1 1.55,1.875 1.95,1.875 1.95,1.1" />
+    <polygon class="window-sash" fill="none" points="3.45,1.1 2.05,1.1 2.05,2.9250000000000003 3.45,2.9250000000000003" />
     <line class="mullion" x1="2.75" y1="1.05" x2="2.75" y2="2.975" />
     <line class="mullion" x1="2.0" y1="2.0125" x2="3.5" y2="2.0125" />
     <rect data-cls="cornice" data-id="c1" x="0.0" y="3.0" width="5.0" height="0.25" fill="#4b4f54" data-material="trim" />
