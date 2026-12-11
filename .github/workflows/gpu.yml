@@ -25,6 +25,10 @@ on:
         description: "train, retrain: пересобрать дома заново — нужно, если код генератора поменялся с прошлой сборки"
         type: boolean
         default: false
+      fast:
+        description: "realtest, stability, retrain: быстрый realtest без контрольных строк (genplan, generator 505, подмены)"
+        type: boolean
+        default: false
       placement:
         description: "train, finetune, retrain: расстановка проёмов синтетики (gf#217): rules — по правилам генератора, random — случайно в тех же пределах; random собирается в отдельную папку образцов $SAMPLES/random, собранная rules не затирается"
         type: choice
@@ -231,6 +235,7 @@ jobs:
           HOUSES: ${{ inputs.houses }}
           EPOCHS: ${{ inputs.epochs }}
           REBUILD: ${{ inputs.rebuild }}
+          FAST: ${{ inputs.fast }}
           FT_EPOCHS: ${{ inputs.ft_epochs }}
           LR: ${{ inputs.lr }}
           MIX: ${{ inputs.mix }}

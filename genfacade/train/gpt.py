@@ -60,6 +60,17 @@ class LayerNorm(nn.Module):
         return functional.layer_norm(x, self.weight.shape, self.weight, self.bias, 1e-5)
 
 
+class KVCache:
+    """Предвыделенный KV-кэш слоёв трансформера без `torch.cat` на каждом шаге (gf#508).
+    При левом паддинге `pad_lens` хранит число фиктивных позиций слева в каждой строке пачки."""
+
+    def __init__(self, k: list[torch.Tensor], v: list[torch.Tensor],
+                 pad_lens: torch.Tensor | None = None):
+        self.k, self.v = k, v
+        self.pos = 0
+        self.pad_lens = pad_lens
+
+
 class CausalSelfAttention(nn.Module):
 
     def __init__(self, config):
@@ -73,13 +84,25 @@ class CausalSelfAttention(nn.Module):
         self.n_embd = config.n_embd
         self.dropout = config.dropout
 
-    def forward(self, x, past=None):
-        """past — ключи и значения прошлых позиций (KV-кэш); вернуть выход и их же с новыми."""
+    def forward(self, x, past=None, cache: KVCache | None = None, layer: int = 0,
+                attn_mask: torch.Tensor | None = None):
+        """past — кортеж `(k, v)` прошлой длины; cache — предвыделенный `KVCache` (gf#508)."""
         b, t, c = x.size()
         q, k, v = self.c_attn(x).split(self.n_embd, dim=2)
         k = k.view(b, t, self.n_head, c // self.n_head).transpose(1, 2)
         q = q.view(b, t, self.n_head, c // self.n_head).transpose(1, 2)
         v = v.view(b, t, self.n_head, c // self.n_head).transpose(1, 2)
+        if cache is not None:
+            p = cache.pos
+            cache.k[layer][:, :, p:p + t, :] = k
+            cache.v[layer][:, :, p:p + t, :] = v
+            k_all = cache.k[layer][:, :, :p + t, :]
+            v_all = cache.v[layer][:, :, :p + t, :]
+            y = functional.scaled_dot_product_attention(
+                q, k_all, v_all, attn_mask=attn_mask, dropout_p=0,
+                is_causal=(attn_mask is None and p == 0))
+            y = y.transpose(1, 2).contiguous().view(b, t, c)
+            return self.resid_dropout(self.c_proj(y)), None
         if past is not None:
             if t != 1:
                 raise ValueError(f"с кэшем — по одному токену, а пришло {t}")
@@ -115,8 +138,9 @@ class Block(nn.Module):
         self.ln_2 = LayerNorm(config.n_embd, bias=config.bias)
         self.mlp = MLP(config)
 
-    def forward(self, x, past=None):
-        y, present = self.attn(self.ln_1(x), past)
+    def forward(self, x, past=None, cache: KVCache | None = None, layer: int = 0,
+                attn_mask: torch.Tensor | None = None):
+        y, present = self.attn(self.ln_1(x), past, cache=cache, layer=layer, attn_mask=attn_mask)
         x = x + y
         return x + self.mlp(self.ln_2(x)), present
 
@@ -166,24 +190,54 @@ class GPT(nn.Module):
                                         ignore_index=IGNORE)
         return logits, loss
 
+    def new_cache(self, batch_size: int, max_len: int, device: torch.device,
+                  dtype: torch.dtype, pad_lens: torch.Tensor | None = None) -> KVCache:
+        """Предвыделенный KV-кэш на `max_len` позиций (gf#508)."""
+        shape = (batch_size, self.config.n_head, max_len, self.config.n_embd // self.config.n_head)
+        k = [torch.empty(shape, device=device, dtype=dtype) for _ in range(self.config.n_layer)]
+        v = [torch.empty(shape, device=device, dtype=dtype) for _ in range(self.config.n_layer)]
+        return KVCache(k, v, pad_lens)
+
+    def step_cached(self, idx: torch.Tensor, cache: KVCache) -> torch.Tensor:
+        """Сэмплирование с предвыделенным `KVCache` и опциональным левым паддингом (gf#508)."""
+        x, _ = self._hidden(idx, None, cache)
+        return self.lm_head(x[:, [-1], :])
+
     def step(self, idx, past=None):
         """Сэмплирование с KV-кэшем: без past — всё условие, с past — один новый токен.
         Вернуть логиты последней позиции и кэш всех слоёв."""
         x, present = self._hidden(idx, past)
         return self.lm_head(x[:, [-1], :]), present
 
-    def _hidden(self, idx, past):
+    def _hidden(self, idx, past, cache: KVCache | None = None):
         _, t = idx.size()
-        start = 0 if past is None else past[0][0].size(2)
-        if start + t > self.config.block_size:
-            raise ValueError(f"последовательность {start + t} длиннее окна "
-                             f"{self.config.block_size}")
-        pos = torch.arange(start, start + t, dtype=torch.long, device=idx.device)
+        if cache is not None:
+            start = cache.pos
+            if start + t > cache.k[0].size(2):
+                raise ValueError(f"последовательность {start + t} длиннее буфера "
+                                 f"{cache.k[0].size(2)}")
+            raw_pos = torch.arange(start, start + t, dtype=torch.long, device=idx.device)
+            if cache.pad_lens is None:
+                pos, mask = raw_pos, None
+            else:
+                pos = (raw_pos.unsqueeze(0) - cache.pad_lens.unsqueeze(1)).clamp(
+                    0, self.config.block_size - 1)
+                mask = _pad_mask(cache.pad_lens, start, t)
+        else:
+            start = 0 if past is None else past[0][0].size(2)
+            if start + t > self.config.block_size:
+                raise ValueError(f"последовательность {start + t} длиннее окна "
+                                 f"{self.config.block_size}")
+            pos, mask = torch.arange(start, start + t, dtype=torch.long, device=idx.device), None
         x = self.transformer.drop(self.transformer.wte(idx) + self.transformer.wpe(pos))
         present = []
         for i, block in enumerate(self.transformer.h):
-            x, kv = block(x, None if past is None else past[i])
-            present.append(kv)
+            x, kv = block(x, None if past is None else past[i], cache=cache, layer=i,
+                          attn_mask=mask)
+            if cache is None:
+                present.append(kv)
+        if cache is not None:
+            cache.pos += t
         return self.transformer.ln_f(x), present
 
     def configure_optimizers(self, weight_decay, learning_rate, betas, fused):
@@ -195,3 +249,17 @@ class GPT(nn.Module):
         ]
         return torch.optim.AdamW(groups, lr=learning_rate, betas=betas,
                                  fused=fused)
+
+
+def _pad_mask(pad_lens: torch.Tensor, start: int, t: int) -> torch.Tensor:
+    """Булева маска внимания `(b, 1, t, start + t)` при левом паддинге: запрещает смотреть
+    на фиктивные позиции `< pad_lens`, а при prefill (`start == 0`) добавляет причинность.
+    Для самих фиктивных позиций `q < pad_lens` разрешает диагональ, чтобы softmax не дал NaN."""
+    k_idx = torch.arange(start + t, device=pad_lens.device).unsqueeze(0)
+    valid_k = k_idx >= pad_lens.unsqueeze(1)
+    if start > 0:
+        return valid_k[:, None, None, :]
+    q_idx = torch.arange(t, device=pad_lens.device)
+    causal = k_idx <= q_idx.unsqueeze(1)
+    diag = k_idx == q_idx.unsqueeze(1)
+    return ((valid_k.unsqueeze(1) & causal.unsqueeze(0)) | diag.unsqueeze(0)).unsqueeze(1)

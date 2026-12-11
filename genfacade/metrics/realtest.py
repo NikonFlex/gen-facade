@@ -54,12 +54,14 @@ class Rows(NamedTuple):
     vectorized: dict[str, Path] = {}
 
 
-def run(cfg: Config, out: Path, synthetic: int, rows: Rows) -> Path:
+def run(cfg: Config, out: Path, synthetic: int, rows: Rows, *, fast: bool = False) -> Path:
     """Листы строк в каждом режиме и таблицы по ним; synthetic — домов синтетики val, 0 — все.
-    Модели и папки строк проверяются до долгой работы: чужой словарь — отказ сразу."""
+    Модели и папки строк проверяются до долгой работы: чужой словарь — отказ сразу.
+    fast — без контрольных строк (genplan, generator, подмены и real-half), только модели и
+    срезы против эталона (gf#508)."""
     layouts, sheets = _layouts(cfg, rows.models), _sheets(rows.sheets)
     real = calibrate.houses(Source.MANUAL, Split.TEST, 0, cfg)
-    synth = calibrate.houses(Source.SYNTHETIC, Split.VAL, synthetic, cfg)
+    synth = {} if fast else calibrate.houses(Source.SYNTHETIC, Split.VAL, synthetic, cfg)
     prompts = _prompts(real, synth, cfg)
     for mode in Mode:
         given = {name: given_sides(sheet, mode) for name, sheet in real.items()}
@@ -67,12 +69,17 @@ def run(cfg: Config, out: Path, synthetic: int, rows: Rows) -> Path:
                   for name, run_cfg in layouts.items()]
         models += [_copied(source / mode / MODEL, out / mode / name)
                    for name, source in sheets.items()]
-        folders, substitutes = _folders(given, synth, mode, cfg, out / mode)
+        if fast:
+            calibrate.write(out / mode / calibrate.REFERENCE, list(given), list(given.values()))
+            folders, substitutes = [], []
+        else:
+            folders, substitutes = _folders(given, synth, mode, cfg, out / mode)
         traced = _vectorized(given, mode, rows.vectorized, out / mode)
         table.run(models + folders + traced, out / mode / calibrate.REFERENCE, cfg,
                   out / mode / "rows", prompts)
-        table.run([*substitutes, *_in_half(traced), out / mode / HALVES[0]],
-                  out / mode / HALVES[1], cfg, out / mode / "half", prompts)
+        if not fast:
+            table.run([*substitutes, *_in_half(traced), out / mode / HALVES[0]],
+                      out / mode / HALVES[1], cfg, out / mode / "half", prompts)
         _slices(models + folders[:1], out / mode, cfg, prompts)
         _same_houses(models + folders[:1] + traced, traced, out / mode, cfg, prompts)
     (out / SUMMARY).write_text(summary(out, cfg))
@@ -210,7 +217,8 @@ def named_rows(out: Path, mode: Mode) -> list[tuple[str, dict]]:
         rows = json.loads((out / mode / part / table.METRICS).read_text())["rows"]
         return [(Path(k).name, r) for k, r in rows.items()]
 
-    half = [(REAL_HALF if n == HALVES[0] else n, r) for n, r in read("half")]
+    half = ([(REAL_HALF if n == HALVES[0] else n, r) for n, r in read("half")]
+            if (out / mode / "half" / table.METRICS).is_file() else [])
     sliced = [(f"{n}@{s.name}", r) for s in sorted((out / mode / SLICES).glob("*"))
               for n, r in read(f"{SLICES}/{s.name}")]
     return read("rows") + sliced + half
