@@ -996,10 +996,17 @@ class StyleRule(Section):
     floors_weights: list[float]
     roof_weights: dict[RoofKind, float]
     pitch_deg: dict[RoofKind, float] = {}
+    # Свесы крыши стиля (gf#514), м: карнизный и фронтонный. Нет — свес по виду крыши
+    # (`[spec.roof_shape]`); плоская крыша свесов не имеет, у неё всегда 0.
+    overhang_m: float | None = Field(default=None, ge=0.0)
+    gable_overhang_m: float | None = Field(default=None, ge=0.0)
     wide_floor_p: float = Field(ge=0.0, le=1.0)
     finish_weights: dict[str, float]
     palette: dict[PaletteRole, dict[str, float]]
     trim: TrimWeights
+    # Веса схем переплёта окон стиля (gf#511, `WindowGrid`): схема → доля выбора; нет — прежняя
+    # сетка `cols × rows` у окна.
+    window_grid: dict[WindowGrid, float] = {}
     # Темы-якоря палитры (gf#510); нет — синтетика берёт цвета видов из библиотеки, как раньше.
     theme: list[PaletteTheme] = []
 
@@ -1008,6 +1015,8 @@ class StyleRule(Section):
         if set(self.palette) != set(PaletteRole):
             raise ValueError(f"стиль: роли палитры {sorted(self.palette)}, "
                              f"нужны {sorted(PaletteRole)}")
+        if bad := [g.value for g, w in self.window_grid.items() if w <= 0]:
+            raise ValueError(f"стиль: вес схемы переплёта не больше нуля — {bad}")
         return self
 
 

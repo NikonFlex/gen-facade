@@ -30,9 +30,11 @@ def rows(rng: random.Random, side: Side, floors: int, cfg: Config) -> list[list[
 
 
 def _own(rng: random.Random, side: Side, ground: list[Opening], rules: Synthetic) -> list[Opening]:
-    """Свой ряд: ширина — одна из ширин окон плана этой стены, число окон на участке — как в
-    плане, по весам."""
-    width = rng.choice(sorted({o.width_m for o in ground}))
+    """Свой ряд: ширина — одна из ширин окон плана этой стены не шире средней по первому этажу
+    (чтобы верхние окна не вышли крупнее нижних — правило свода `window_lower_not_smaller`)."""
+    mean_w = sum(o.width_m for o in ground) / len(ground)
+    widths = [w for w in sorted({o.width_m for o in ground}) if w <= mean_w + EPS]
+    width = rng.choice(widths or [min(o.width_m for o in ground)])
     found = [o for bay in _bays(side, rules) for o in bay_windows(rng, bay, width, rules.openings)]
     return _row(found)
 

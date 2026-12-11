@@ -48,11 +48,13 @@ def _expected(sheet, mode, cfg):
         elements = []
         for e in written:
             blind = mode is Mode.BLIND and e.cls is ElementClass.WINDOW
+            variant = (e.variant.model_copy(update={"muntin": None})
+                       if e.variant is not None else None)
             elements.append(e.model_copy(update={
                 "id": names[e.id], "parent": names.get(e.parent), "x_m": g(e.x_m), "y_m": g(e.y_m),
                 "w_m": round(max(step, g(e.x_m + e.w_m) - g(e.x_m)), 6),
                 "h_m": round(max(step, g(e.y_m + e.h_m) - g(e.y_m)), 6),
-                "fixed": [] if blind else e.fixed}))
+                "variant": variant, "fixed": [] if blind else e.fixed}))
         marks = {names[k]: v for k, v in derive.flags(f.elements).items()}
         wall = derive.Wall(sheet.spec, f.side.length_m, cfg.derive)
         zones = [z.model_copy(update={"shape": [(g(x), g(y)) for x, y in z.shape]})
