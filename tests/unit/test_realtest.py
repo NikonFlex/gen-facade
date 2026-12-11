@@ -142,3 +142,29 @@ def test_fast_mode_skips_control_rows_and_synthetic(house, cfg, tmp_path, monkey
     assert "| model |" in text
     for skipped in ("genplan", "generator", "random", "foreign", "empty", "real-half"):
         assert f"| {skipped} |" not in text
+
+
+def test_cli_realtest_runs_full_mode_with_folders_and_half(house, cfg, tmp_path, monkeypatch):
+    """CLI `realtest` передаёт флаг `fast` в `realtest.run`; без `--fast` строятся контрольные
+    папки `_folders` и таблица половин `half` (gf#508)."""
+    from genfacade import cli, config
+    from genfacade.metrics import table
+
+    table_outs: list[str] = []
+    monkeypatch.setattr(config, "load", lambda *paths: cfg)
+    monkeypatch.setattr(calibrate, "houses", lambda source, split, count, c: {"h1": house})
+    monkeypatch.setattr(realtest, "_layouts", lambda c, m: {})
+    monkeypatch.setattr(realtest, "_folders", lambda g, s, m, c, o: ([o / "g"], [o / "sub"]))
+    monkeypatch.setattr(table, "run", lambda rows, ref, c, out, p=None: table_outs.append(out.name))
+    monkeypatch.setattr(realtest, "_slices", lambda *a, **kw: None)
+    monkeypatch.setattr(realtest, "_same_houses", lambda *a, **kw: None)
+    monkeypatch.setattr(realtest, "summary", lambda out, c: "| ok |")
+    out_dir = tmp_path / "rt"
+    out_dir.mkdir()
+    args = SimpleNamespace(config=[], out=out_dir, synthetic=0,
+                           model=[], sheets=[], vectorized=[], fast=False)
+    out = cli.realtest(args)
+    assert out == out_dir
+    assert table_outs.count("rows") == len(Mode)
+    assert table_outs.count("half") == len(Mode)
+    assert (out / realtest.SUMMARY).read_text() == "| ok |"
