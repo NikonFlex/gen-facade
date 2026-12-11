@@ -311,8 +311,9 @@ def ticket_task(root: Path) -> Path | None:
     number = ticket_number(root)
     if number is None:
         return None
-    found = sorted(backlog_config(root)["tasks"].glob(f"*-{number:04d}.md"))
-    return found[0] if found else None
+    cfg = backlog_config(root)
+    candidate = cfg["tasks"] / f"{cfg['prefix']}-{number:04d}.md"
+    return candidate if candidate.is_file() else None
 
 
 def local_repeat(call: Call, root: Path) -> tuple[Verdict, str]:

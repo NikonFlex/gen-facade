@@ -37,6 +37,7 @@ WALL_PREFIXES = ("dormer-", "porch-")
 FINISH_PARTS = frozenset({"mullion", "door-glass", "trim-line"})
 HIDDEN_PARTS = frozenset({"background", "trim-frame"})  # фон листа и скрытая рамка разбора
 SKIPPED_TAGS = frozenset({"style", "defs", "title", "desc", "metadata"})
+NO_COLOR = frozenset({"none", "transparent", "inherit"})
 
 Matrix = tuple[float, float, float, float, float, float]  # x' = a·x + c·y + e, y' = b·x + d·y + f
 IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
@@ -278,7 +279,7 @@ def _color(style: dict[str, str], sheet: Looks, first: str = "fill") -> int | No
 
 def _rgb(value: str | None, sheet: Looks) -> int | None:
     """Значение цвета SVG → 0xRRGGBB; `none` и непонятное — None."""
-    if not value or value in ("none", "transparent", "inherit"):
+    if not value or value in NO_COLOR:
         return None
     if value.startswith("url("):
         ident = value[value.index("#") + 1:value.rindex(")")] if "#" in value else ""
