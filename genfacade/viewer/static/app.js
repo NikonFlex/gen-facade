@@ -398,9 +398,10 @@ async function renderHouse() {
   const bar = el("div", { className: "toolbar" });
   bar.append(el("div", { className: "tool-group" }), el("span", { className: "hint" },
     "тянуть — повернуть · колесо — ближе/дальше · двойной щелчок или <kbd>F</kbd> — вписать"));
-  bar.firstChild.append(fit);
   $("stage").replaceChildren(bar, wrap);
   state.stage = new HouseStage(wrap, state.options.house3d);
+  // gf#396: вид 3D (технический/презентация), освещение и снимки для доклада — в шапке вкладки.
+  bar.firstChild.append(fit, ...state.stage.controls());
   fit.addEventListener("click", () => state.stage.fit());
   await loadStage(wrap, `/api/runs/${encodeURIComponent(state.runId)}/house3d`);
 }
