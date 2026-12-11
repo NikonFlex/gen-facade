@@ -6,27 +6,40 @@ svg { font-family: "Golos Text", "DejaVu Sans", sans-serif; font-size: 0.3px; }
 
 .facade { stroke: #2b2b2b; stroke-width: 0.02px; stroke-linejoin: round; }
 .facade [data-role] { stroke: none; }
-.outline { fill: none; stroke-width: 0.04px; }
-.facade [data-cls="window"] { stroke-width: 0.06px; }
-.skylight { stroke-width: 0.06px; }
-.mullion { stroke-width: 0.04px; }
+/* Иерархия толщин ГОСТ 2.303-68 (gf#518): земля 1.5S–2S, контур 1S, проёмы 0.5S–0.7S,
+   переплёты, штриховка и выносные — тонкие. */
+.outline { fill: none; }
+.outline, .roof, .roof-outline { stroke-width: 0.04px; }
+.facade [data-cls="window"], .facade [data-cls="door"] { stroke-width: 0.025px; }
+.skylight { stroke-width: 0.025px; }
+.mullion { stroke-width: 0.015px; }
 /* окно не прямоугольником (gf#319): контур по виду, рамка — только для разбора */
-.window-shape { stroke-width: 0.06px; }
+.window-shape { stroke-width: 0.025px; }
+/* внутренняя обводка створки окна (gf#518): тонкая, поверх стекла */
+.window-sash { fill: none; stroke-width: 0.015px; }
 /* слуховое окно (gf#457): стекло — как окно стены */
-.dormer-glass { stroke-width: 0.06px; }
+.dormer-glass { stroke-width: 0.025px; }
 /* Выводимые элементы (gf#212): рисунок вида поверх прямоугольника; у двускатного козырька и
    козырька на кронштейнах прямоугольник — только рамка разбора, его не видно */
 .trim-line { stroke-width: 0.015px; }
 .trim-frame { fill: none; stroke: none; }
-.door-glass { stroke-width: 0.03px; }
+.door-glass { stroke-width: 0.015px; }
+/* ступени крыльца на листе (gf#518) */
+.porch-riser { stroke-width: 0.015px; }
+/* падающая тень свеса кровли на стену (gf#518): мягкая, без обводки */
+.cast-shadow { fill: #000000; fill-opacity: 0.14; stroke: none; }
 
 .annotations { stroke: #2b2b2b; stroke-width: 0.015px; fill: #2b2b2b; }
 .annotations text { stroke: none; }
-.ground { stroke-width: 0.05px; }
+.ground { stroke-width: 0.08px; }
 .level-marker, .axis-bubble { fill: none; }
 .level-text { font-size: 0.27px; }
-.axis-line { stroke-dasharray: 0.15 0.1; }
+/* ГОСТ 2.303-68: координационная ось — штрихпунктирная тонкая */
+.axis-line { stroke-width: 0.015px; stroke-dasharray: 0.4 0.08 0.06 0.08; }
 .axis-text { text-anchor: middle; }
+/* габаритная размерная цепочка между крайними осями (gf#518) */
+.dim-line { stroke-width: 0.015px; }
+.dim-text { font-size: 0.24px; text-anchor: middle; }
 .title { font-size: 0.42px; text-anchor: middle; }
 
 /* Трасса шага 1: образец стены и палитра дома (render/spec_svg.py) */

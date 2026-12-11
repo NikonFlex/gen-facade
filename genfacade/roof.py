@@ -487,6 +487,30 @@ def roofs(sheet: FacadeSheet) -> HouseRoof | None:
     return dataclasses.replace(house, parts=lines, extensions=tuple(through))
 
 
+class Whole(NamedTuple):
+    """Стена вместе с фронтоном: силуэт в одну грань, стена над карнизом и зона фронтона листа."""
+
+    silhouette: Polygon
+    above: list[Polygon]
+    zone: Polygon | None
+
+
+def merged_walls(sheet: FacadeSheet) -> dict[int, Whole]:
+    """Стены, у которых фронтон слит с силуэтом в одну грань (3D и лист): без шва по карнизу и с
+    единой толщиной внешнего контура. Фронтон, не слившийся в один многоугольник, — не сюда."""
+    house, zones = roofs(sheet), sheet_gables(sheet)
+    found = {}
+    for k, f in enumerate(sheet.facades):
+        above = house_above(house, k) if house is not None else []
+        # вершины — на сетку EPS: карниз силуэта и основание фронтона считаются разными путями и
+        # расходятся в последних знаках — без этого стык по карнизу оставался щелью, а не краем
+        whole = shapely.unary_union([shapely.set_precision(shapely.Polygon(ring), EPS)
+                                     for ring in (f.silhouette or [], *above)])
+        if above and whole.geom_type == "Polygon":
+            found[k] = Whole(list(whole.exterior.coords)[:-1], above, zones[k])
+    return found
+
+
 def _parts_roof(sheet: FacadeSheet) -> HouseRoof | None:
     """Скаты дома без щипцов над карнизными стенами."""
     if (line := roofline(sheet)) is not None:
@@ -976,12 +1000,25 @@ def house_view(house: HouseRoof, k: int, thickness: float) -> list[Polygon]:
         j.high for j in joints(house) if j.normal[0] * toward[0] + j.normal[1] * toward[1] > EPS}
     shown |= {e.part for e in house.extensions if e.into in shown}
     for p, line in ((p, line) for p, line in enumerate(house.parts) if p in shown):
-        shape = _projected(_part_faces(house, p), left, u, thickness)
+        shape = _projected(_part_faces(house, p), left, u, thickness) if line.slopes else \
+            _plate_view(house, k, p, length, thickness)
         for q in (q for q in house.parts if front(q) > front(line) + EPS):
             xs = [(c[0] - left[0]) * u[0] + (c[1] - left[1]) * u[1] for c in q.corners]
             shape = shape.difference(shapely.box(min(xs), -1.0, max(xs), q.eaves))
         shapes.append(_within_spans(shape, house, k, p))
     return polygons(shapely.union_all(shapes).intersection(window))
+
+
+def _plate_view(house: HouseRoof, k: int, part: int, length: float,
+                thickness: float) -> shapely.Geometry:
+    """Плита плоской части на виде стены k: полоса карниз — карниз плюс толщина по участкам её
+    стены, со свесом у края стены (плоской крыши в 2D прежде не было — дом был ниже на толщину)."""
+    line = house.parts[part]
+    bands = [shapely.box(s.x0 - (line.reach if s.x0 <= EPS else 0.0), line.eaves,
+                         s.x1 + (line.reach if s.x1 >= length - EPS else 0.0),
+                         line.eaves + thickness)
+             for s in house.spans[k] if s.part == part]
+    return shapely.union_all(bands) if bands else shapely.Polygon()
 
 
 def _within_spans(shape: shapely.Geometry, house: HouseRoof, k: int, part: int

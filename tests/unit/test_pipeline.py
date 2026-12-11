@@ -147,7 +147,9 @@ def test_step_json_is_what_step_svg_shows(cfg, tmp_path):
     layout = FacadeSheet.model_validate_json((out / pipeline.LAYOUT_JSON).read_text())
     for step, sheet in ((pipeline.LAYOUT, layout), (pipeline.SNAPPED, snapped)):
         parsed = parse_sheet_svg((out / step).read_text())
-        assert all(parsed[f.side.index][0] == f.elements for f in sheet.facades), step
+        # порядок в SVG — z-order отрисовки (gf#518), элементы сравниваются по id
+        assert all(sorted(parsed[f.side.index][0], key=lambda e: e.id)
+                   == sorted(f.elements, key=lambda e: e.id) for f in sheet.facades), step
 
 
 def test_spec_step_svg_has_palette_and_levels(cfg, tmp_path):

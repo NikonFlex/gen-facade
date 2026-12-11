@@ -594,8 +594,8 @@ def test_roof_view_hides_part_behind_nearer_wall():
 # ——— прямоугольный дом — прежний ———
 
 
-def test_rectangular_house_sheet_is_byte_for_byte_as_before(cfg, tmp_path):
-    """Прямоугольный дом — одна часть, лист тот же, что до gf#322 (tests/fixtures)."""
+def test_rectangular_house_sheet_is_byte_for_byte_as_golden(cfg, tmp_path):
+    """Прямоугольный дом — одна часть, лист байт в байт с эталоном (gf#518: стандарт чертежа)."""
     req = pipeline.PlanRun(plan=str(SIMPLE), text="A simple one-storey house")
     out = pipeline.generate(req, SIMPLE.read_text(), tmp_path / "run", cfg)
     assert (out / pipeline.SHEET).read_text() == GOLDEN.read_text()
