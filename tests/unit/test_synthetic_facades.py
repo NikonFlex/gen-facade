@@ -374,12 +374,12 @@ def test_manifest_counts_blind_walls(houses, tmp_path):
 
 
 @pytest.mark.slow
-def test_slope_windows_cross_the_slope_and_zero_share_keeps_the_houses(houses, rect_cfg):
+def test_slope_windows_cross_the_slope_and_zero_share_keeps_the_houses(gable_houses, gable_cfg):
     """`data: Синтетика своим генератором` (gf#319): окно во фронтоне вида `slope` — рамка выходит
     за скат, контур не меньше `slope_share` рамки, дом проходит валидатор (в том числе наличник по
     контуру); при весе `slope` ноль дома прежние байт в байт."""
-    cfg, crossed = rect_cfg, []
-    for h in houses:
+    cfg, crossed = gable_cfg, []
+    for h in gable_houses:
         for f, above in zip(h.sheet.facades, roof.gables(h.sheet), strict=True):
             for w in _roofed(f, h.sheet.spec):
                 if w.variant is None or w.variant.kind is not VariantKind.SLOPE:
@@ -403,7 +403,7 @@ def test_slope_windows_cross_the_slope_and_zero_share_keeps_the_houses(houses, r
 
     zero = without({k: (0.0 if k is VariantKind.SLOPE else v) for k, v in gable.shapes.items()})
     absent = without({k: v for k, v in gable.shapes.items() if k is not VariantKind.SLOPE})
-    for h in houses:  # вес ноль — как без вида: дома прежние (сверено и со старым кодом, 08.11)
+    for h in gable_houses:  # вес ноль — как без вида: дома прежние (сверено со старым кодом, 08.11)
         seed = int(h.id.split("-")[1])
         plain = build.sample(seed, zero)
         assert plain.sheet.model_dump_json() == build.sample(seed, absent).sheet.model_dump_json()
