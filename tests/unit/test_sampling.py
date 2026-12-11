@@ -288,12 +288,16 @@ def test_kv_cache_and_left_padding_match_single_prompts(model):
     ответы на условиях разной длины, что прогон каждого условия по одному без паддинга."""
     sampler = sampling.Sampler(model, end=0, bf16=False)
     greedy = Sampling(temperature=1.0, top_k=1)
-    prompts = [sampling.Prompt([3, 4, 5, 1]),
-               sampling.Prompt([2, 3, 4, 5, 6, 7, 8, 9, 1]),
-               sampling.Prompt([6, 7, 8, 9, 10, 1])]
-    singles = [sampling.answer_all(sampler, [p], greedy, batch=1)[0] for p in prompts]
-    batched = sampling.answer_all(sampler, prompts, greedy, batch=len(prompts))
+    assert sampling.answer_all(sampler, [], greedy, batch=4) == []
+    raw = [[3, 4, 5, 1], [2, 3, 4, 5, 6, 7, 8, 9, 1], [6, 7, 8, 9, 10, 1]]
+    singles = [sampling.answer_all(sampler, [sampling.Prompt(ids, _Ban([]))], greedy, batch=1)[0]
+               for ids in raw]
+    guards = [_Ban([]) for _ in raw]
+    batched = sampling.answer_all(
+        sampler, [sampling.Prompt(ids, g) for ids, g in zip(raw, guards, strict=True)],
+        greedy, batch=len(raw))
     assert batched == singles
+    assert all(g.seen for g in guards)
     # Проверка эквивалентности `step_cached` со старым `step`
     idx = torch.tensor([[3, 4, 5, 1]])
     logits_old, past = model.step(idx)
