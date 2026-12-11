@@ -6,6 +6,7 @@ import { HouseStage } from "/static/house3d.js";
 import { IfcStage } from "/static/ifc_view.js";
 import { dxfButton } from "/static/dxf_button.js";
 import { refusalText, refusedFrom } from "/static/refusal.js";
+import { scheduleView } from "/static/schedule.js";
 import { NAV, markCurrent, topbar } from "/static/shell.js";
 import { SvgStage, metres } from "/static/stage.js";
 import { showData } from "/static/datapage.js";
@@ -26,6 +27,8 @@ const STEP_LAYERS = {
 const HOUSE_STEP = { key: "3d", n: "3D", title: "Дом в 3D" };
 // И в BIM (gf#392): тот же дом объектами IFC — стены, окна, двери, этажи, крыша; файл скачивается.
 const IFC_STEP = { key: "ifc", n: "IFC", title: "BIM (IFC)" };
+// Ведомости по тому же листу (gf#528): проёмы ОК/Д/В, отделка в м² и WWR по сторонам света.
+const SCHEDULE_STEP = { key: "schedule", n: "Σ", title: "Ведомость" };
 const ICON = {
   back: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>',
   play: '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>',
@@ -352,7 +355,7 @@ async function runBody(input) {
 function renderStepper() {
   const input = state.meta.input ? [{ key: "input", n: "", title: "Вход", file: state.meta.input }] : [];
   const house = state.meta.sheet_json
-    ? [HOUSE_STEP, IFC_STEP].map((step) => ({ ...step, file: state.meta.sheet_json })) : [];
+    ? [HOUSE_STEP, IFC_STEP, SCHEDULE_STEP].map((step) => ({ ...step, file: state.meta.sheet_json })) : [];
   const steps = input.concat(state.meta.steps.map((s) => ({ ...s, key: String(s.n) })), house);
   const nodes = steps.flatMap((s, i) => {
     const btn = el("button", {
@@ -380,6 +383,7 @@ async function renderStep(wanted) {
     return mountRestylePanel(HOUSE_STEP.key);
   }
   if (wanted === IFC_STEP.key && state.meta.sheet_json) return showIfc();
+  if (wanted === SCHEDULE_STEP.key && state.meta.sheet_json) return showSchedule();
   const done = state.meta.steps.filter((s) => s.file);
   // Нет такого шага — «Вход»; у примера датасета входа нет — его последний шаг.
   const step = done.find((s) => String(s.n) === wanted) ?? (state.meta.input ? null : done.at(-1));
@@ -495,6 +499,24 @@ async function renderIfc() {
   state.stage = new IfcStage(wrap, state.options.house3d, panel);
   fit.addEventListener("click", () => state.stage.fit());
   await loadStage(wrap, url);
+}
+
+// Ведомости по листу: сервер считает, страница рисует (schedule.js); CSV — тот же расчёт файлом.
+function showSchedule() {
+  state.step = SCHEDULE_STEP.key;
+  history.replaceState(history.state, "", `#run=${encodeURIComponent(state.runId)}&step=${SCHEDULE_STEP.key}`);
+  renderStepper();
+  return renderSchedule();
+}
+
+async function renderSchedule() {
+  state.stage = null;
+  const shown = state.shown;
+  const url = `/api/runs/${encodeURIComponent(state.runId)}/schedule`;
+  const schedule = await (await fetch(url)).json();
+  if (!stale(shown)) {
+    $("stage").replaceChildren(scheduleView(schedule, { csvUrl: `${url}.csv`, labels: state.options }));
+  }
 }
 
 // JSON шага без чертежа: холста у такого шага нет.
