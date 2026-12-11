@@ -130,7 +130,14 @@ def window_height(width_m: float, look: Look, cfg: Windows) -> float:
 
 def _variant(w: float, h: float, low: float, muntin: WindowGrid | None,
              cfg: Windows) -> OpeningVariant:
-    kind = VariantKind.PANORAMIC if low <= EPS else VariantKind.REGULAR  # окно в пол
+    if low <= EPS:
+        kind = VariantKind.PANORAMIC  # окно в пол
+        if muntin is WindowGrid.ARCH_FAN:
+            muntin = WindowGrid.TRANSOM
+    elif muntin is WindowGrid.ARCH_FAN:
+        kind = VariantKind.ARCH  # веерная фрамуга — только в арочном окне
+    else:
+        kind = VariantKind.REGULAR
     rows = 2 if h >= cfg.transom_min_h_m else 1
     return OpeningVariant(kind=kind, cols=max(1, math.ceil(w / cfg.sash_max_w_m - EPS)),
                           rows=rows, muntin=muntin)
