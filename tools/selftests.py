@@ -31,6 +31,7 @@ MODULES: tuple[tuple[str, str], ...] = (
     ("agent_rules.py --selftest", "tools.agent_rules"),
     ("backlog.py --selftest", "tools.backlog"),
     ("bb_tree.py --selftest", "tools.bb.bb_tree"),
+    ("blind_density_probe.py --selftest", "tools.blind_density_probe"),
     ("changelog.py --selftest", "tools.changelog"),
     ("claude_hooks.py --selftest", "tools.claude_hooks"),
     ("clean_contour_jev.py --selftest", "tools.clean_contour_jev"),

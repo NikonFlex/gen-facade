@@ -23,7 +23,7 @@ from pydantic import BaseModel
 
 from genfacade import dormers, entrance_gable, part_roofs, parts, roof
 from genfacade.config import Config, LayoutModel, Parts
-from genfacade.metrics import realism
+from genfacade.metrics import blind_density, realism
 from genfacade.models import stub
 from genfacade.models.stub import ModelError
 from genfacade.plan.genplan_svg import PlanError
@@ -181,7 +181,7 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None) -> Checked:
         raise ModelError(Refusal.MODEL_NO_ANSWER,
                          f"за {len(trace['attempts'])} попыток нет годного ответа; причины — "
                          f"{_reasons(trace['attempts'])}", trace["attempts"])
-    return good[0] if len(good) == 1 else _likeliest(good, Path(req.plan).stem, cfg)
+    return good[0] if len(good) == 1 else _likeliest(good, Path(req.plan).stem, cfg, req.mode)
 
 
 def _layout_parts(bare: FacadeSheet, req: PlanRun, cfg: Config, model) -> Checked:
@@ -271,18 +271,48 @@ def _bad_wall(bad: list[Violation], sheet: FacadeSheet) -> int | None:
     return min(order.index(s) for s in sides)
 
 
-def _likeliest(good: list[Checked], name: str, cfg: Config) -> Checked:
+def _likeliest(good: list[Checked], name: str, cfg: Config, mode: Mode) -> Checked:
     """Годный ответ с наибольшей оценкой дома `house_score` против домов эталона, кроме дома
     name (`metrics.realism.house_scores`, gf#210, gf#245); в трассу — обе оценки каждого ответа.
-    Эталона нет — первый годный."""
+    Глухой режим (gf#270): к оценке добавляется плотность окон на стену — полупустые стены
+    проигрывают нормально остеклённым (`blind_density_weight`, 0 — выбор как до неё). Эталона
+    нет или оценки дома нет — выбор по одной добавке; добавка выключена — первый годный."""
     ref, settings = _reference(cfg, name), cfg.metrics.realism
     scores = [realism.house_scores(realism.walls([g.sheet], settings), ref, settings)
               if len(ref) else {} for g in good]
+    bonus = _blind_bonus(good, cfg) if mode is Mode.BLIND else None
     chosen = [s.get(settings.house_score) for s in scores]
-    best = max(range(len(good)), key=lambda i: -math.inf if chosen[i] is None else chosen[i])
+    keys = _selection_keys(chosen, bonus, cfg.models.layout.blind_density_weight)
+    best = max(range(len(good)), key=lambda i: keys[i])
     good[best].layout["scores"] = {k: [s.get(k) for s in scores] for k in HouseScore}
+    if bonus is not None:
+        good[best].layout["blind_density"] = {
+            "target": cfg.models.layout.blind_target_windows_per_wall, "bonus": bonus}
     good[best].layout["chosen"] = best
     return good[best]
+
+
+def _blind_bonus(good: list[Checked], cfg: Config) -> list[float] | None:
+    """Добавка плотности окон к оценке дома каждого годного ответа; None — вес 0, добавки нет."""
+    weight = cfg.models.layout.blind_density_weight
+    if weight <= 0:
+        return None
+    target = cfg.models.layout.blind_target_windows_per_wall
+    return [blind_density.house_density_score(g.sheet, target) for g in good]
+
+
+def _selection_keys(chosen: list[float | None], bonus: list[float] | None,
+                    weight: float) -> list[float]:
+    """Ключи выбора: оценка дома плюс добавка; оценки дома нет — конечная добавка вместо -inf."""
+    keys = []
+    for i, base in enumerate(chosen):
+        if bonus is None:
+            keys.append(-math.inf if base is None else base)
+        elif base is None:
+            keys.append(weight * bonus[i])
+        else:
+            keys.append(base + weight * bonus[i])
+    return keys
 
 
 _houses: dict[tuple, dict[str, numpy.ndarray]] = {}

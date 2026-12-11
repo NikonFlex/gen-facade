@@ -1184,6 +1184,9 @@ class LayoutModel(Sampling):
     bf16: bool
     constrain: bool
     reference: RealismReference
+    # Плотность окон в «лучшем из N» глухого режима (gf#270): 0 — выбор как до неё
+    blind_density_weight: float = Field(default=1.0, ge=0)
+    blind_target_windows_per_wall: float = Field(default=2.0, gt=0)
 
 
 class FinishColor(Section):
@@ -1362,6 +1365,21 @@ class Tolerances(Section):
     pick: float               # процентиль, предлагаемый как допуск (столбец «предварительно»)
 
 
+class BlindDensity(Section):
+    """Полосы длины стены датчика плотности окон (gf#270, genfacade/metrics/blind_density.py):
+    короткая — короче short_max_m, средняя — до medium_max_m, длинная — от medium_max_m."""
+
+    short_max_m: float
+    medium_max_m: float
+
+    @model_validator(mode="after")
+    def _bands_ordered(self) -> Self:
+        if not 0 < self.short_max_m < self.medium_max_m:
+            raise ValueError(f"blind_density: нужны 0 < short_max_m < medium_max_m, "
+                             f"а не {self.short_max_m} и {self.medium_max_m}")
+        return self
+
+
 class Metrics(Section):
     """Метрики оценки (config/metrics.toml, gf#16, gf#143, gf#210)."""
 
@@ -1369,6 +1387,7 @@ class Metrics(Section):
     pairs: int
     quantile_points: int
     svd: Svd
+    blind_density: BlindDensity
     realism: Realism
     calibrate: Calibrate
     visual: Visual
