@@ -24,6 +24,8 @@ export class HouseStage {
     this.mode = MODE.technical;
     this.atmosphere = ATMOSPHERE.day;
     this.view = { azimuth: -0.6, elevation: 0.52, distance: 1 };
+    this.glassMaterial = null;  // общий материал 3D-стёкол окон: одни и те же окна — один вызов
+    this.envMaps = new Map();   // атмосфера → карта отражений неба для стёкол
   }
 
   get pretty() {
@@ -109,6 +111,7 @@ export class HouseStage {
   _scene(THREE, data) {
     this.prescene?.dispose();  // прежний дом: его газон и деревья отдают текстуры и геометрии
     for (const sky of this.skies?.values() ?? []) sky.dispose();
+    this._dropEnvironments();  // карты отражений — от прежнего контекста
     this._canvas(THREE);
     const xs = data.corners.map(([x]) => x), zs = data.corners.map(([, y]) => -y);
     const mid = (v) => (Math.min(...v) + Math.max(...v)) / 2;
@@ -122,6 +125,10 @@ export class HouseStage {
     this.prescene = buildPrescene(THREE, { look: this.look, data, center: this.center, radius: this.radius });
     this.prescene.group.visible = this.pretty;
     this.scene.add(this.prescene.group);
+    // 3D-стёкла окон (gf#529): плоские меши поверх стен — бликуют только в презентации.
+    this.glazing = new THREE.Group();
+    this.glazing.visible = this.pretty;
+    this.scene.add(this.glazing);
   }
 
   // Шаг текстур стен — желаемый px_per_m, но чтобы стена влезла в MAX_TEXTURE_SIZE видеокарты и
@@ -163,8 +170,8 @@ export class HouseStage {
     if (!this.pretty) {
       material = new THREE.MeshLambertMaterial({ ...(map ? { map } : { color: spec.color }), ...shared });
     } else if (kind === "glass") {
-      material = new THREE.MeshPhysicalMaterial({ color: this.look.presentation.glass, roughness: 0.1,
-        metalness: 0.15, clearcoat: 0.7, clearcoatRoughness: 0.12, ...shared });
+      material = new THREE.MeshPhysicalMaterial({ color: this.look.presentation.glass, roughness: 0.08,
+        metalness: 0.1, clearcoat: 0.9, clearcoatRoughness: 0.05, ...shared });
     } else {
       const surface = surfaceOf(kind);
       const bump = bumpTexture(THREE, surface.grain).clone();
@@ -391,8 +398,34 @@ export class HouseStage {
     outline.position.copy(wall.position);
     outline.rotation.y = wall.rotation.y;
     this.scene.add(wall, outline);
+    this._glazing(THREE, w, wall);
     this._relief(THREE, w, wall.rotation.y);
     this.render();
+  }
+
+  // 3D-стёкла окон стены (gf#529): многоугольники остекления из house3d.py — тонкие плоскости
+  // MeshPhysicalMaterial чуть наружу от текстуры. Свой блик солнца и неба, общий материал на дом.
+  _glazing(THREE, w, wall) {
+    if (!w.glazing?.length) return;
+    this.glassMaterial ??= new THREE.MeshPhysicalMaterial({
+      color: this.look.presentation.glass, roughness: 0.06, metalness: 0.1,
+      envMap: this._env(THREE, this.atmosphere === ATMOSPHERE.sunset),
+      clearcoat: 0.9, clearcoatRoughness: 0.05, transparent: true, opacity: 0.86,
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
+    const frame = new THREE.Group();
+    frame.position.copy(wall.position);
+    frame.rotation.y = wall.rotation.y;
+    for (const poly of w.glazing) {
+      const shape = new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(
+        x - w.length_m / 2, y - w.height_m / 2)));
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), this.glassMaterial);
+      mesh.position.z = this.look.glazing_lift_m;
+      mesh.renderOrder = 1;
+      mesh.userData.glazing = true;  // не бросает тень: стекло пропускает свет
+      frame.add(mesh);
+    }
+    this.glazing.add(frame);
   }
 
   // Выступы стены (цоколь, карниз, подоконник, козырёк, крыльцо): форму по классу и виду строит
@@ -525,9 +558,15 @@ export class HouseStage {
     this.sunGroup.visible = pretty;
     if (this.ground) this.ground.visible = !pretty;  // газон презентации закрывает круг
     if (this.prescene) this.prescene.group.visible = pretty;
+    if (this.glazing) this.glazing.visible = pretty;
     this._sun(sunset);
+    const env = pretty ? this._env(THREE, sunset) : null;
+    if (this.glassMaterial) this._reflect(this.glassMaterial, env);
     this.scene.traverse((o) => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = pretty;
+      if (!o.isMesh) return;
+      const glass = o.userData.glazing === true;  // 3D-стёкла не отбрасывают тень
+      o.castShadow = o.receiveShadow = pretty && !glass;
+      if (o.material?.userData?.gf?.kind === "glass") this._reflect(o.material, env);
     });
   }
 
@@ -568,6 +607,52 @@ export class HouseStage {
     return this.skies.get(key);
   }
 
+  // Карта отражений неба для стёкол (gf#529): шесть граней неба в кубическую текстуру, одна на
+  // атмосферу. Только стёкла получают её в envMap, стены и земля остаются матовыми: в сцене нет
+  // environment, а у матовых материалов envMap не задан.
+  _env(THREE, sunset) {
+    const key = sunset ? ATMOSPHERE.sunset : ATMOSPHERE.day;
+    if (!this.envMaps.has(key)) {
+      const pres = this.look.presentation;
+      const top = sunset ? pres.sky_sunset_top : pres.sky_day_top;
+      const bottom = sunset ? pres.sky_sunset_bottom : pres.sky_day_bottom;
+      const faces = [];
+      for (let i = 0; i < 6; i++) {  // +x, −x, +y (небо), −y (земля), +z, −z
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 32;
+        const ctx = canvas.getContext("2d");
+        if (i === 2 || i === 3) {
+          ctx.fillStyle = i === 2 ? top : bottom;
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, 0, 32);
+          grad.addColorStop(0, top);
+          grad.addColorStop(1, bottom);
+          ctx.fillStyle = grad;
+        }
+        ctx.fillRect(0, 0, 32, 32);
+        faces.push(canvas);
+      }
+      const texture = new THREE.CubeTexture(faces);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+      this.envMaps.set(key, texture);
+    }
+    return this.envMaps.get(key);
+  }
+
+  // Карты отражений неба — на прежний WebGL-контекст: отдать при пересборке сцены и уборке.
+  _dropEnvironments() {
+    for (const env of this.envMaps.values()) env.dispose();
+    this.envMaps.clear();
+  }
+
+  // Материал стекла получает отражение неба; смена — заново собрать шейдер.
+  _reflect(material, env) {
+    if (material.envMap === env) return;
+    material.envMap = env;
+    material.needsUpdate = true;
+  }
+
   _bind() {
     const el = this.renderer.domElement;
     el.addEventListener("pointerdown", (e) => {
@@ -599,6 +684,8 @@ export class HouseStage {
   dispose() {
     this.observer?.disconnect();
     this.prescene?.dispose();
+    this._dropEnvironments();
+    this.glassMaterial?.dispose();
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
   }

@@ -927,10 +927,15 @@ def _door(g: ElementTree.Element, e: Element, pen: Pen) -> None:
     leaf = pen.cfg.derive.look("door", pen.trim.door)
     trim.door(g, e, leaf, pen.cfg.library.fill.glass)
     if e.variant is not None:
-        rects = _door_glass(e, pen, leaf)
-        for glass in rects:
+        for glass in door_glass(e, pen):
             box(g, "door-glass", glass).set("fill", pen.cfg.library.fill.glass)
             _mullions(g, e, pen.cfg, glass)
+
+
+def door_glass(e: Element, pen: Pen) -> list[tuple[float, float, float, float]]:
+    """Где у двери стекло — прямоугольники (x, y, ширина, высота): по ним лист рисует стекло, а
+    дом объёмом строит 3D-стёкла окон (gf#529)."""
+    return _door_glass(e, pen, pen.cfg.derive.look("door", pen.trim.door))
 
 
 def _door_glass(e: Element, pen: Pen, leaf: DoorLeaf) -> list[tuple[float, float, float, float]]:

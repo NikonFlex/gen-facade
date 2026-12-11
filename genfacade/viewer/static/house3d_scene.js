@@ -71,21 +71,43 @@ export function bumpTexture(THREE, grain) {
     ctx.lineTo(x1, y1);
     ctx.stroke();
   };
-  if (grain === "brick" || grain === "tile") {  // ряды кладки и черепицы
-    const step = grain === "brick" ? 8 : 16;
-    for (let y = step; y < 64; y += step) line(0, y, 64, y, 0.5);
-  } else if (grain === "wood") {  // доски и брёвна: продольные волокна
-    for (let x = 0; x < 64; x += 9) line(x, 0, x, 64, 0.35);
-  } else if (grain === "metal") {  // фальц профлиста
-    for (let x = 0; x < 64; x += 16) line(x, 0, x, 64, 0.55);
-  } else {
-    for (let i = 0; i < 260; i++) {  // камень и штукатурка: зерно
+  // Зёрна рельефа: пятна разного тона и размера. Цвет тут — яркость bump-карты, не краска.
+  const speckle = (count, radius, alpha) => {
+    for (let i = 0; i < count; i++) {
       const v = random() > 0.5 ? 0 : 255;
-      ctx.fillStyle = `rgba(${v},${v},${v},${0.06 + random() * 0.1})`;
+      ctx.fillStyle = `rgba(${v},${v},${v},${alpha[0] + random() * (alpha[1] - alpha[0])})`;
       ctx.beginPath();
-      ctx.arc(random() * 64, random() * 64, 0.6 + random() * 1.6, 0, Math.PI * 2);
+      ctx.arc(random() * 64, random() * 64, radius[0] + random() * (radius[1] - radius[0]),
+        0, Math.PI * 2);
       ctx.fill();
     }
+  };
+  if (grain === "brick" || grain === "tile") {  // кладка и черепица: швы и тон каждой штуки
+    const rowH = grain === "brick" ? 8 : 16;
+    const unitW = 16;
+    for (let y = 0; y < 64; y += rowH) {
+      const shift = ((y / rowH) % 2) * (unitW / 2);  // соседние ряды — со сдвигом на полштуки
+      for (let x = -unitW; x < 64 + unitW; x += unitW) {
+        const v = 112 + Math.floor(random() * 80);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x + shift + 1, y + 1, unitW - 2, rowH - 2);
+        line(x + shift, y, x + shift, y + rowH, 0.45);  // вертикальный шов штуки
+      }
+      line(0, y, 64, y, 0.55);  // горизонтальный шов ряда
+    }
+  } else if (grain === "wood") {  // доски и брёвна: продольные волокна
+    for (let x = 0; x < 64; x += 9) line(x, 0, x, 64, 0.35);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.08 + random() * 0.12})`;
+      ctx.fillRect(random() * 64, random() * 64, 1, 2 + random() * 6);
+    }
+  } else if (grain === "metal") {  // фальц профлиста
+    for (let x = 0; x < 64; x += 16) line(x, 0, x, 64, 0.55);
+  } else if (grain === "stone") {  // камень: крупные неровности и мелкая крошка
+    speckle(120, [1.2, 4.0], [0.08, 0.2]);
+    speckle(400, [0.4, 1.2], [0.04, 0.1]);
+  } else {  // штукатурка и бетон: мелкая зернистость
+    speckle(600, [0.3, 1.0], [0.04, 0.1]);
   }
   const texture = canvasTexture(THREE, canvas, false);
   GRAINS.set(grain, texture);
@@ -254,8 +276,9 @@ export function buildPrescene(THREE, { look, data, center, radius }) {
   apron.repeat.setScalar(1 / 0.6);
   paving.repeat.setScalar(1 / 0.6);
   const made = [];
+  // gf#529: участок и деревья — матовые, без пластикового блика: бликуют только окна и металл.
   const standard = (options) => {
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...options });
+    const material = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0, ...options });
     made.push(material);
     return material;
   };
@@ -269,19 +292,19 @@ export function buildPrescene(THREE, { look, data, center, radius }) {
   fieldGrass.repeat.setScalar((fieldHalf * 2) / 2.5);
   textures.push(fieldGrass);
   const field = new THREE.Mesh(new THREE.CircleGeometry(fieldHalf, 64),
-    standard({ map: fieldGrass, color: 0xd8e2cc }));
+    standard({ map: fieldGrass, color: 0xd8e2cc, roughness: 0.98 }));
   field.rotation.x = -Math.PI / 2;
   field.position.set(middle[0], -0.06, -middle[1]);
   field.receiveShadow = true;
   group.add(field);
   const lawn = flat(THREE, [[[middle[0] - half, middle[1] - half], [middle[0] + half, middle[1] - half],
     [middle[0] + half, middle[1] + half], [middle[0] - half, middle[1] + half]]],
-  standard({ map: grass, color: 0xffffff }), -0.02);
+  standard({ map: grass, color: 0xffffff, roughness: 0.98 }), -0.02);
   lawn.receiveShadow = true;
   group.add(lawn);
   const contour = data.corners;
   const ring = flat(THREE, [offsetContour(contour, pres.apron_m), contour],
-    standard({ map: apron, color: 0xffffff }), 0.012);
+    standard({ map: apron, color: 0xffffff, roughness: 0.96 }), 0.012);
   ring.receiveShadow = true;
   group.add(ring);
   const entrance = entranceOf(data.walls);
@@ -291,12 +314,12 @@ export function buildPrescene(THREE, { look, data, center, radius }) {
   const side = [-entrance.dir[1] * pres.path_width_m / 2, entrance.dir[0] * pres.path_width_m / 2];
   const walk = flat(THREE, [[[start[0] - side[0], start[1] - side[1]], [end[0] - side[0], end[1] - side[1]],
     [end[0] + side[0], end[1] + side[1]], [start[0] + side[0], start[1] + side[1]]]],
-  standard({ map: paving, color: 0xffffff }), 0.018);
+  standard({ map: paving, color: 0xffffff, roughness: 0.94 }), 0.018);
   walk.receiveShadow = true;
   group.add(walk);
   const materials = {
-    trunk: standard({ color: pres.tree_trunk, roughness: 0.95 }),
-    leaf: standard({ color: pres.tree_leaf, roughness: 0.9 }),
+    trunk: standard({ color: pres.tree_trunk, roughness: 0.97 }),
+    leaf: standard({ color: pres.tree_leaf, roughness: 0.95 }),
   };
   treeSpots({ center: middle, half, corners: contour, entrance, pres, random })
     .forEach((spot, i) => {

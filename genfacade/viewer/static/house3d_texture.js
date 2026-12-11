@@ -24,20 +24,22 @@ export function pixels(sizeM, pxPerM) {
 // шесть, поэтому таблиц две. Нет вида — гладкая штукатурка без рельефа.
 const GRAIN = {
   brick: "brick", brick_1_5: "brick", brick_long: "brick", clinker: "brick", ashlar: "brick",
-  stone: "stone", concrete: "stone",
+  stone: "stone", concrete: "plaster",
   wood: "wood", log: "wood", blockhouse: "wood", imitation_timber: "wood",
   siding: "wood", siding_narrow: "wood", siding_wide: "wood", siding_dutch: "wood",
   board_batten: "wood", board_batten_narrow: "wood",
   metal: "metal", profiled_sheet: "metal", metal_roof: "metal", metal_tile: "metal",
   tile_roof: "tile", shingle_roof: "tile", ondulin: "tile",
 };
+// gf#529, хозяин 11.12.2026: «материалы все бликуют» — штукатурка, кирпич, камень, дерево и
+// черепица матовые (roughness 0.84–0.95, metalness 0), лёгкий отблеск остаётся только у металла.
 const SURFACE = {
-  brick: { roughness: 0.94, metalness: 0, bump: 0.9, tile_m: 0.5 },
-  stone: { roughness: 0.92, metalness: 0, bump: 0.7, tile_m: 0.8 },
-  wood: { roughness: 0.78, metalness: 0, bump: 0.55, tile_m: 0.5 },
-  metal: { roughness: 0.38, metalness: 0.55, bump: 0.2, tile_m: 0.6 },
-  tile: { roughness: 0.82, metalness: 0.05, bump: 0.65, tile_m: 0.7 },
-  plaster: { roughness: 0.9, metalness: 0, bump: 0.12, tile_m: 1.0 },
+  brick: { roughness: 0.94, metalness: 0, bump: 1.0, tile_m: 0.5 },
+  stone: { roughness: 0.93, metalness: 0, bump: 0.75, tile_m: 0.8 },
+  wood: { roughness: 0.86, metalness: 0, bump: 0.6, tile_m: 0.5 },
+  metal: { roughness: 0.45, metalness: 0.5, bump: 0.2, tile_m: 0.6 },
+  tile: { roughness: 0.86, metalness: 0, bump: 0.65, tile_m: 0.7 },
+  plaster: { roughness: 0.94, metalness: 0, bump: 0.18, tile_m: 1.0 },
 };
 
 // surfaceOf: рельеф по виду материала; вид не библиотечный (или None) — штукатурка.

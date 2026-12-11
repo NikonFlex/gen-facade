@@ -519,6 +519,9 @@ class House3d(Section):
     plinth_wash_m: float = Field(ge=0)
     cornice_steps: list[tuple[float, float]] = Field(min_length=1)
     window_out_m: float = Field(ge=0)  # окно во фронтоне — на столько наружу от стены (gf#321)
+    # 3D-стёкла окон (gf#529): отступ от контура окна на раму и вынос стекла от плоскости стены
+    glazing_inset_m: float = Field(ge=0)
+    glazing_lift_m: float = Field(ge=0)
     presentation: Presentation  # режим «Презентация»: свет, тени, участок, снимки (gf#396)
 
 

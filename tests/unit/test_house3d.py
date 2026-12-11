@@ -15,12 +15,15 @@ from genfacade.render.house3d import _gable_walls, house_3d
 from genfacade.render.sheet_format import num
 from genfacade.render.svg import element_fill, pen_for, sheet_svg
 from genfacade.schema import (
+    EPS,
     Element,
     ElementClass,
     FacadeSheet,
+    OpeningVariant,
     Roof,
     RoofKind,
     SideFacade,
+    VariantKind,
     WallGable,
     ZoneRole,
 )
@@ -81,7 +84,79 @@ def test_wall_texture_is_the_facade(house, cfg):
         assert "<text" not in wall["svg"]
 
 
-def test_relief_is_not_drawn_twice(cfg):
+def test_wall_glazing_is_drawn_from_windows(house, cfg):
+    """gf#529: у каждой стены есть `glazing` — остекление окон в метрах фасада. По нему режим
+    «Презентация» строит 3D-стёкла: плоскость стены бликует только в окнах. Многоугольники не
+    выходят за грань стены."""
+    data = house_3d(house, cfg)
+    with_windows = [(wall, f) for wall, f in zip(data["walls"], house.facades, strict=True)
+                    if any(e.cls is ElementClass.WINDOW for e in f.elements)]
+    assert with_windows
+    for wall, f in with_windows:
+        inside = [e for e in f.elements if e.cls is ElementClass.WINDOW
+                  and e.y_m + e.h_m <= wall["height_m"] + EPS]
+        assert len(wall["glazing"]) == len(inside)
+        for poly in wall["glazing"]:
+            assert len(poly) >= 3
+            for x, y in poly:
+                assert -EPS <= x <= wall["length_m"] + EPS
+                assert -EPS <= y <= wall["height_m"] + EPS
+
+
+def _one_window(house: FacadeSheet, cfg) -> tuple[int, dict, SideFacade, Element]:
+    """Стена ровно с одним окном: по ней сверяем 3D-стекло с рамкой без выбора из нескольких."""
+    data = house_3d(house, cfg)
+    k = next(k for k, f in enumerate(house.facades)
+             if sum(e.cls is ElementClass.WINDOW for e in f.elements) == 1)
+    f = house.facades[k]
+    e = next(e for e in f.elements if e.cls is ElementClass.WINDOW)
+    return k, data["walls"][k], f, e
+
+
+def test_glazing_is_inset_from_the_frame(house, cfg):
+    """Окно в 3D-стекле уже рамки на `glazing_inset_m`: переплёты и рама остаются видны на
+    текстуре, стекло не налезает на них."""
+    look = cfg.viewer.house3d
+    _, wall, _, e = _one_window(house, cfg)
+    [poly] = wall["glazing"]
+    xs = [x for x, _ in poly]
+    ys = [y for _, y in poly]
+    assert min(xs) == pytest.approx(e.x_m + look.glazing_inset_m)
+    assert max(xs) == pytest.approx(e.x_m + e.w_m - look.glazing_inset_m)
+    assert min(ys) == pytest.approx(e.y_m + look.glazing_inset_m)
+    assert max(ys) == pytest.approx(e.y_m + e.h_m - look.glazing_inset_m)
+
+
+def test_glazing_covers_glazed_doors(house, cfg):
+    """Остеклённая дверь (`glazed`/`transom`) тоже даёт 3D-стекло: у стены с дверью без стекла
+    `glazing` меньше, с фрамугой — на одну область больше."""
+    plain = house_3d(house, cfg)
+    door_at = next(k for k, f in enumerate(house.facades)
+                   if any(e.cls is ElementClass.DOOR for e in f.elements))
+    facades = [f.model_copy(update={"elements": [
+        e.model_copy(update={"variant": OpeningVariant(kind=VariantKind.TRANSOM)})
+        if e.cls is ElementClass.DOOR else e for e in f.elements]}) for f in house.facades]
+    glassed = house_3d(house.model_copy(update={"facades": facades}), cfg)
+    assert (len(glassed["walls"][door_at]["glazing"])
+            == len(plain["walls"][door_at]["glazing"]) + 1)
+
+
+def test_arch_window_glazing_follows_its_contour(house, cfg):
+    """Арочное окно — не прямоугольник: контур стекла идёт по дуге (`window_shape`), точек больше
+    четырёх, и все внутри рамки."""
+    k, _, f, e = _one_window(house, cfg)
+    arched = e.model_copy(update={"variant": OpeningVariant(kind=VariantKind.ARCH)})
+    facades = list(house.facades)
+    facades[k] = f.model_copy(update={"elements": [
+        arched if x.id == e.id else x for x in f.elements]})
+    wall = house_3d(house.model_copy(update={"facades": facades}), cfg)["walls"][k]
+    [poly] = wall["glazing"]
+    assert len(poly) > 4
+    assert all(e.x_m - EPS <= x <= e.x_m + e.w_m + EPS for x, _ in poly)
+    assert all(e.y_m - EPS <= y <= e.y_m + e.h_m + EPS for _, y in poly)
+
+
+
     """gf#277: подоконник, карниз, козырёк и цоколь стоят выступом, а на текстуре стены их нет —
     иначе под углом видны оба со сдвигом. На листе фасадов они остаются."""
     look = cfg.viewer.house3d

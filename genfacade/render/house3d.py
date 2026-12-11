@@ -21,6 +21,7 @@ from genfacade.render.svg import (
     Pen,
     Top,
     deck_fill,
+    door_glass,
     element_fill,
     element_material,
     facade_svg,
@@ -29,6 +30,7 @@ from genfacade.render.svg import (
     swatch,
 )
 from genfacade.schema import (
+    DOOR_KINDS,
     EPS,
     Element,
     ElementClass,
@@ -54,7 +56,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     pen = pen_for(sheet, cfg)
     look = _look(sheet, cfg.viewer.house3d)
     whole = _gable_walls(sheet)
-    walls = [{
+    walls: list[dict] = [{
         "side": f.side.index,
         "left": corners[(k + 1) % len(corners)],
         "right": corners[k],
@@ -72,6 +74,9 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         "material": next((z.material for z in f.zones if z.role is PaletteRole.MAIN), None),
         "svg": _wall_svg(f, whole.get(k), pen, look),
         "relief": _relief(f, pen, look),
+        # Остекление окон и остеклённых дверей (gf#529): по этим многоугольникам режим
+        # «Презентация» строит 3D-стёкла — бликуют окна, а не стена.
+        "glazing": _glazing(f, whole.get(k), pen, look, cfg, sheet.spec.eaves_m),
     } for k, f in enumerate(sheet.facades)]
     roof_part = _roof(sheet, pen, corners, look)
     used: set[str] = {
@@ -117,6 +122,42 @@ def _wall_svg(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d) -> st
         return facade_svg(_flat(f, look), pen)
     over = Top(above=whole.above, gable=whole.zone, merged=True)
     return facade_svg(_flat(whole.facade, look), pen, over)
+
+
+def _glazing(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
+             cfg: Config, eaves: float) -> list[Polygon]:
+    """Остекление стены (gf#529) в метрах фасада: окна — по контуру вида (`window_shape`), двери
+    с вариантным стеклом — по областям стекла листа (`door_glass`). Окно ужимается на раму на
+    `glazing_inset_m` и режется по грани стены: часть окна выше карниза у стены без слитого
+    фронтона уже стекло кровли (roof.windows)."""
+    face = whole.facade if whole is not None else f
+    height = max((y for _, y in face.silhouette or []), default=eaves)
+    limit = shapely.box(0.0, 0.0, f.side.length_m, height)
+    gable = (window_shape.gable_room(f.side.length_m, eaves, whole.zone,
+                                     cfg.checks.slope_offset_m)
+             if whole is not None and whole.zone is not None else None)
+    out: list[Polygon] = []
+    for e in f.elements:
+        if e.cls is ElementClass.WINDOW:
+            out += _clipped(window_shape.outline(e, gable), look.glazing_inset_m, limit)
+        elif (e.cls is ElementClass.DOOR and e.variant is not None
+              and e.variant.kind in DOOR_KINDS):
+            for x, y, w, h in door_glass(e, pen):
+                out += _clipped([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], 0.0, limit)
+    return out
+
+
+def _clipped(shape: Polygon, inset: float, limit: shapely.Geometry) -> list[Polygon]:
+    """Многоугольник, ужатый внутрь на `inset` и обрезанный гранью стены. Пустое сжатие —
+    прежний контур: стекло не должно исчезать у маленького окна."""
+    part = shapely.Polygon(shape)
+    if inset > 0:
+        shrunk = part.buffer(-inset, join_style="mitre")
+        part = max((g for g in getattr(shrunk, "geoms", [shrunk]) if g.geom_type == "Polygon"),
+                   key=lambda g: g.area, default=part)
+    cut = part.intersection(limit)
+    return [[(x, y) for x, y in g.exterior.coords[:-1]]
+            for g in getattr(cut, "geoms", [cut]) if g.geom_type == "Polygon" and g.area > EPS]
 
 
 def _items(sheet: FacadeSheet, cfg: Config) -> dict:
