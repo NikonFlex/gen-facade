@@ -284,3 +284,18 @@
   .data-filters .filter-group { flex-wrap: wrap; }
   .data-search .input { width: 100%; flex: 1; }
 }
+
+/* ——— Ведомость фасадов (gf#528): проёмы, отделка и WWR по сторонам света ——— */
+.schedule {
+  position: absolute; inset: 0; overflow-y: auto; display: grid; gap: 14px;
+  padding: 16px 18px; align-content: start; background: var(--panel);
+}
+.schedule-head { display: flex; align-items: flex-start; gap: 12px; }
+.schedule-head > div { flex: 1; min-width: 0; }
+.schedule-head h2 { font-size: 18px; }
+.schedule-head .hint-line { margin: 4px 0 0; }
+.schedule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.schedule-panel .panel-body { padding: 14px 16px; }
+.finish-name { display: inline-flex; align-items: center; gap: 8px; }
+.schedule-totals { margin-top: 14px; }
+@media (max-width: 720px) { .schedule { padding: 10px; } }

@@ -320,6 +320,29 @@ FACING_NORMAL: dict[Facing, Point] = {Facing.X_PLUS: (1.0, 0.0), Facing.X_MINUS:
 DIRECTED_ROOFS = frozenset({RoofKind.GABLE, RoofKind.SHED})
 
 
+class WorldSide(StrEnum):
+    """Сторона света по наружной нормали стены для ведомости WWR (gf#528). План севера не знает:
+    сторона входа — юг, остальные — по протоколу обхода контура (viewer/samples.ORIENTATIONS)."""
+
+    SOUTH = "Юг"
+    EAST = "Восток"
+    NORTH = "Север"
+    WEST = "Запад"
+
+    @property
+    def normal(self) -> Point:
+        return WORLD_NORMAL[self]
+
+    @classmethod
+    def of(cls, normal: Point) -> "WorldSide":
+        """Ближайшая сторона света к наружной нормали стены."""
+        return max(cls, key=lambda s: s.normal[0] * normal[0] + s.normal[1] * normal[1])
+
+
+WORLD_NORMAL: dict[WorldSide, Point] = {WorldSide.SOUTH: (0.0, -1.0), WorldSide.EAST: (1.0, 0.0),
+                                        WorldSide.NORTH: (0.0, 1.0), WorldSide.WEST: (-1.0, 0.0)}
+
+
 class OpeningKind(StrEnum):
     """Проём плана (спека plan-input, «Проём плана», вид)."""
 
@@ -461,6 +484,15 @@ class PaletteRole(StrEnum):
     PLINTH = "plinth"
     ACCENT = "accent"
     TRIM = "trim"
+    ROOF = "roof"
+
+
+class FinishRole(StrEnum):
+    """Строка ведомости отделки фасадов (gf#528, ГОСТ 21.501 форма 9): зоны стены и кровля."""
+
+    MAIN = "main"
+    ACCENT = "accent"
+    PLINTH = "plinth"
     ROOF = "roof"
 
 

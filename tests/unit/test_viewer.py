@@ -66,7 +66,8 @@ def test_page_does_not_repeat_enum_values():
     values = [*Mode, *ElementClass, *VariantKind, *ZoneRole, *RoofKind, *RunOutcome]
     quoted = re.compile("[\"'`](" + "|".join(map(re.escape, values)) + ")[\"'`]")
     key = re.compile(r"\b(" + "|".join(map(re.escape, values)) + r"):")
-    for name in ("app.js", "stage.js", "review.js", "newhouse.js", "datapage.js", "rules.js"):
+    for name in ("app.js", "stage.js", "review.js", "newhouse.js", "datapage.js", "rules.js",
+                 "schedule.js"):
         text = STATIC.joinpath(name).read_text()
         assert not quoted.findall(text) and not key.findall(text), name
     html = STATIC.joinpath("index.html").read_text()
@@ -323,7 +324,7 @@ def test_page_keeps_no_refusal_codes_or_texts():
     """Отказ — только из ответа: кодов и текстов отказов в JS нет, `detail` не подменяется."""
     words = [*Refusal, *REFUSAL_TEXT.values()]
     for name in ("app.js", "review.js", "house3d.js", "house3d_relief.js", "ifc_view.js",
-                 "refusal.js"):
+                 "refusal.js", "schedule.js"):
         text = STATIC.joinpath(name).read_text()
         assert not [w for w in words if w in text], name
         assert ".detail ??" not in text and "err.detail" not in text, name

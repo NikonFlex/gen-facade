@@ -28,6 +28,7 @@ from genfacade.render.dxf import sheet_dxf
 from genfacade.render.house3d import house_3d
 from genfacade.render.ifc import IFC_FILE, house_ifc
 from genfacade.render.svg import sheet_svg
+from genfacade.schedule import build_schedule, schedule_csv
 from genfacade.schema import FacadeSheet, Mode, Refusal, Sample, Source, Split, refusal_record
 from genfacade.viewer import catalog, data_page, houses, markup, newhouse, restyle, review, rules
 
@@ -56,6 +57,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     _api(app, cfg, runs_dir)
     _ifc_api(app, cfg, runs_dir)
     _dxf_api(app, cfg, runs_dir)
+    _schedule_api(app, cfg, runs_dir)
     _samples_api(app, cfg)
     _review_api(app, cfg, checked)
     markup.api(app, cfg, marked or cfg.viewer.markup.folder)
@@ -191,6 +193,20 @@ def _ifc_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
             raise refuse(404, Refusal.HOUSE_NOT_BUILT, str(e)) from e
         head = {"Content-Disposition": f'attachment; filename="{run_id}.ifc"'} if download else {}
         return Response(text, media_type="application/x-step", headers=head)
+
+
+def _schedule_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
+    @app.get("/api/runs/{run_id}/schedule")
+    def run_schedule(run_id: str) -> dict:
+        """Ведомости фасадов прогона (schedule.py, gf#528): проёмы, отделка и WWR."""
+        return build_schedule(_run_sheet(_run_dir(runs_dir, run_id)), cfg).model_dump(mode="json")
+
+    @app.get("/api/runs/{run_id}/schedule.csv")
+    def run_schedule_csv(run_id: str) -> Response:
+        """Те же ведомости файлом CSV для Excel: скачивается, а не открывается в браузере."""
+        text = schedule_csv(build_schedule(_run_sheet(_run_dir(runs_dir, run_id)), cfg))
+        head = {"Content-Disposition": 'attachment; filename="schedule.csv"'}
+        return Response(text, media_type="text/csv; charset=utf-8", headers=head)
 
 
 def _dxf_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
