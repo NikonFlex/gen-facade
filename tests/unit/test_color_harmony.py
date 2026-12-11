@@ -6,8 +6,8 @@ import re
 import pytest
 
 from genfacade import metrics
-from genfacade.datasets.synthetic import house as synthetic
-from genfacade.datasets.synthetic import sizes
+from genfacade.datasets.synthetic import house, sizes
+from genfacade.metrics import color_harmony
 from genfacade.render.parse import parse_sheet_svg
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import Element, ElementClass, PaletteRole
@@ -45,21 +45,25 @@ def _colors(spec) -> dict[PaletteRole, str]:
     return palette
 
 
+def _pick_spec(seed: int, cfg):
+    """Синтетический HouseSpec на фиксированном seed."""
+    spec, _ = house.house(random.Random(f"palette/{seed}"),  # noqa: S311
+                          cfg, sizes.pick(seed, cfg.synthetic))
+    return spec
+
+
 def _synthetic_palettes(cfg) -> dict[str, list[dict[PaletteRole, str]]]:
     """Палитры синтетики по стилям на фиксированных seed."""
     by_style: dict[str, list[dict[PaletteRole, str]]] = {
         name: [] for name in cfg.styles.styles}
     for seed in range(120):
-        spec, _ = synthetic.house(random.Random(f"palette/{seed}"),  # noqa: S311
-                                  cfg, sizes.pick(seed, cfg.synthetic))
+        spec = _pick_spec(seed, cfg)
         assert spec.accent_trim is not None and HEX.fullmatch(spec.accent_trim)
         by_style[spec.style].append(_colors(spec))
     return by_style
 
 
 def test_color_harmony_scores_and_synthetic_palettes(cfg, house):
-    import genfacade.metrics.color_harmony as color_harmony
-
     assert metrics.score is color_harmony.score
 
     white = color_harmony.hex_to_oklch("#ffffff")
@@ -100,10 +104,8 @@ def test_color_harmony_scores_and_synthetic_palettes(cfg, house):
         assert len({palette[PaletteRole.MAIN] for palette in palettes}) >= 3
         assert all(color_harmony.score(palette, style=style) >= 0.6 for palette in palettes)
 
-    first, _ = synthetic.house(random.Random("palette/7"),  # noqa: S311
-                               cfg, sizes.pick(7, cfg.synthetic))
-    second, _ = synthetic.house(random.Random("palette/7"),  # noqa: S311
-                                cfg, sizes.pick(7, cfg.synthetic))
+    first = _pick_spec(7, cfg)
+    second = _pick_spec(7, cfg)
     assert ([(m.id, m.color) for m in first.materials]
             == [(m.id, m.color) for m in second.materials])
     assert first.accent_trim == second.accent_trim
