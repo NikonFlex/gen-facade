@@ -23,14 +23,20 @@ export class SvgStage {
 
   async load(url) {
     stageCss ??= await (await fetch("/static/stage.css")).text();
-    const text = await (await fetch(url)).text();
+    this.show(await (await fetch(url)).text());
+  }
+
+  // Готовый SVG строкой — для «Переодеть дом»: лист меняется без запроса файла прогона.
+  // fit=false сохраняет текущий вид, чтобы переодевание не сбрасывало масштаб (gf#527).
+  show(text, { fit = true } = {}) {
     this.root.innerHTML = `<style>${stageCss}</style>${text}`;
     this.svg = this.root.querySelector("svg");
     this.svg.removeAttribute("width");
     this.svg.removeAttribute("height");
     const [x, y, w, h] = this.svg.getAttribute("viewBox").split(/\s+/).map(Number);
     this.home = { x, y, w, h };
-    this.fit();
+    if (fit || !this.vb) this.fit();
+    else this._apply();
   }
 
   fit() {

@@ -1,0 +1,172 @@
+"""«Переодеть дом»: стиль, палитра OKLCH, отделка и крыша без смещения геометрии (gf#527).
+
+Рестайлинг меняет только параметры дома (`HouseSpec`) и выведенные элементы: координаты проёмов
+`(x_m, y_m, w_m, h_m)` берутся из листа как есть, поэтому окна и двери не «плывут» — в отличие от
+растровых рендеров, где при смене стиля геометрия перерисовывается (docs/decisions.md, gf#527).
+Стиль берётся из `config/styles.toml`, палитра — тема-якорь стиля с вариацией в OKLCH
+(`metrics.color_harmony.py`), по баллу не ниже `color_harmony.MIN_SCORE`.
+"""
+
+import random
+
+from genfacade import derive
+from genfacade.config import Config, StyleRule, TrimWeights
+from genfacade.derive import Wall
+from genfacade.metrics import color_harmony
+from genfacade.schema import (
+    Element,
+    ElementClass,
+    FacadeSheet,
+    HouseSpec,
+    HouseTrim,
+    Material,
+    PaletteRole,
+    Roof,
+    RoofKind,
+    VariantKind,
+    WindowGrid,
+)
+
+# Виды окна, заданные планом или формой: рестайлинг их не меняет, только переплёт (gf#527).
+FIXED_WINDOW_KINDS = frozenset({VariantKind.PANORAMIC, VariantKind.CORNER, VariantKind.STRIP,
+                                VariantKind.SLOPE, VariantKind.OVAL})
+
+
+def restyle_sheet(sheet: FacadeSheet, cfg: Config, *, style: str | None = None,
+                  palette_seed: int | None = None, window_grid: WindowGrid | None = None,
+                  door: str | None = None, shutters: str | None = None,
+                  casing: str | None = None, pitch_deg: float | None = None,
+                  overhang_m: float | None = None) -> tuple[FacadeSheet, float]:
+    """Лист в новом стиле: палитра, отделка, переплёты и крыша — при неизменной геометрии проёмов.
+
+    `palette_seed` делает палитру повторяемой (None — зерно 0, тот же лист при том же наборе
+    параметров); `window_grid`, `door`, `shutters`, `casing` — явный выбор поверх весов стиля;
+    `pitch_deg` и `overhang_m` — явные уклон и свес скатной крыши. Возвращает лист и балл гармонии.
+    """
+    name = style or sheet.spec.style
+    styled = _style(cfg, name)
+    # Зерно палитры повторяет результат, а не шифрует: криптостойкость здесь не нужна (S311).
+    rng = random.Random(0 if palette_seed is None else palette_seed)  # noqa: S311
+    materials, accent_trim, harmony = _palette(rng, styled, sheet.spec)
+    trim = _trim(rng, styled.trim, sheet.spec.trim, (door, shutters, casing))
+    bad = cfg.derive.unknown(trim)
+    if bad:
+        raise ValueError(f"видов нет в derive.toml — {bad}")
+    roof = _roof(sheet.spec.roof, styled, pitch_deg, overhang_m)
+    spec = HouseSpec.model_validate(sheet.spec.model_copy(update={
+        "style": name, "materials": materials, "accent_trim": accent_trim,
+        "trim": trim, "roof": roof,
+    }).model_dump())
+    grid = _grid(rng, styled, window_grid)
+    facades = [_facade(f, spec, grid, cfg) for f in sheet.facades]
+    restyled = sheet.model_copy(update={"spec": spec, "facades": facades})
+    return FacadeSheet.model_validate(restyled.model_dump()), harmony
+
+
+def _style(cfg: Config, name: str) -> StyleRule:
+    """Правило стиля; неизвестный стиль — понятная ошибка, а не KeyError."""
+    if name not in cfg.styles.styles:
+        raise ValueError(f"стиль «{name}» не из styles.toml: {sorted(cfg.styles.styles)}")
+    return cfg.styles.styles[name]
+
+
+def _palette(rng: random.Random, styled: StyleRule,
+             spec: HouseSpec) -> tuple[list[Material], str | None, float]:
+    """Материалы с цветами темы-якоря и акцент обрамления; темы нет — цвета листа как есть."""
+    if not styled.theme:
+        palette = {PaletteRole(m.id): m.color for m in spec.materials if m.color}
+        return list(spec.materials), spec.accent_trim, color_harmony.score(palette)
+    theme, colors, harmony = _best_theme(rng, styled, spec.style)
+    by_role = {role.value: color for role, color in colors.items()}
+    materials = [m.model_copy(update={"color": by_role.get(m.id, m.color)})
+                 for m in spec.materials]
+    return materials, theme.accent_trim, harmony
+
+
+def _best_theme(rng: random.Random, styled: StyleRule, style: str):
+    """Тема стиля с вариацией не ниже порога; ни одна не прошла — лучшая из перебранных."""
+    themes = list(styled.theme)
+    rng.shuffle(themes)
+    best = None
+    for theme in themes:
+        colors, got = color_harmony.varied_palette(rng, theme.colors, style)
+        if got >= color_harmony.MIN_SCORE:
+            return theme, colors, got
+        if best is None or got > best[2]:
+            best = (theme, colors, got)
+    return best
+
+
+def _trim(rng: random.Random, weights: TrimWeights, current: HouseTrim,
+          changes: tuple[str | None, str | None, str | None]) -> HouseTrim:
+    """Виды двери, ставен и наличников: явный выбор, иначе — по весам стиля (gf#527)."""
+    door, shutters, casing = changes
+    return HouseTrim(
+        sill=current.sill, canopy=current.canopy,
+        door=door if door is not None else _pick(rng, weights.door),
+        shutters=shutters if shutters is not None else _pick(rng, weights.shutters),
+        casing=casing if casing is not None else _pick(rng, weights.casing),
+    )
+
+
+def _roof(current: Roof, styled: StyleRule, pitch_deg: float | None,
+          overhang_m: float | None) -> Roof:
+    """Уклон и свесы крыши: у плоской — ноль, у скатной — явные, стиля или прежние (gf#527)."""
+    if current.kind is RoofKind.FLAT:
+        return current.model_copy(update={"pitch_deg": 0.0, "overhang_m": 0.0,
+                                          "gable_overhang_m": 0.0})
+    pitch = pitch_deg if pitch_deg is not None else styled.pitch_deg.get(
+        current.kind, current.pitch_deg)
+    if pitch <= 0:
+        raise ValueError(f"уклон скатной крыши {current.kind}: {pitch}°, нужен больше нуля")
+    overhang = _overhang(overhang_m, styled.overhang_m, current.overhang_m)
+    gable = current.gable_overhang_m
+    if current.kind is not RoofKind.HIP and styled.gable_overhang_m is not None:
+        gable = styled.gable_overhang_m
+    return current.model_copy(update={"pitch_deg": pitch, "overhang_m": overhang,
+                                      "gable_overhang_m": gable})
+
+
+def _overhang(explicit: float | None, styled: float | None, current: float) -> float:
+    """Свес: явный, иначе стиля, иначе прежний."""
+    if explicit is not None:
+        return explicit
+    return current if styled is None else styled
+
+
+def _grid(rng: random.Random, styled: StyleRule,
+          wanted: WindowGrid | None) -> WindowGrid | None:
+    """Схема переплёта: явная, иначе по весам стиля, иначе None — прежняя сетка cols × rows."""
+    if wanted is not None:
+        return wanted
+    return WindowGrid(_pick(rng, styled.window_grid)) if styled.window_grid else None
+
+
+def _facade(facade, spec: HouseSpec, grid: WindowGrid | None, cfg: Config):
+    """Сторона с новым переплётом и пересчитанными выводимыми элементами; проёмы — как были."""
+    base = [_window(e, grid) for e in derive.base(facade.elements)]
+    placed = derive.place(base, derive.flags(facade.elements),
+                          Wall(spec, facade.side.length_m, cfg.derive))
+    return facade.model_copy(update={"elements": placed})
+
+
+def _window(element: Element, grid: WindowGrid | None) -> Element:
+    """Окно с новым переплётом: ARCH_FAN делает окно арочным, остальные схемы — прямоугольным.
+
+    Окна, чья форма задана планом (панорамное, угловое, ленточное, по скату, круглое), её
+    сохраняют: рестайлинг меняет только переплёт, а не проём (gf#527).
+    """
+    if element.cls is not ElementClass.WINDOW or element.variant is None:
+        return element
+    if element.variant.kind in FIXED_WINDOW_KINDS:
+        kind = element.variant.kind
+    else:
+        kind = VariantKind.ARCH if grid is WindowGrid.ARCH_FAN else VariantKind.REGULAR
+    return element.model_copy(update={"variant": element.variant.model_copy(
+        update={"kind": kind, "muntin": grid})})
+
+
+def _pick(rng: random.Random, weights: dict) -> str:
+    """Ключ по весам стиля: `rng.choices` берёт один с вероятностью его веса."""
+    keys = list(weights)
+    return rng.choices(keys, [weights[key] for key in keys])[0]

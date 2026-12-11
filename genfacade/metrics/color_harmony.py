@@ -41,6 +41,9 @@ CONTRAST_HIGH = 40.0
 # Слагаемые балла: гармония, потолок насыщенности, контраст. Контраст весомее: палитра из
 # одинаковых по светлоте цветов — главный признак несогласованной схемы.
 WEIGHTS = {"harmony": 0.08, "chroma": 0.26, "contrast": 0.66}
+# Нижняя граница балла, с которой палитра дома считается согласованной (gf#510): синтетика
+# отбрасывает варианты ниже неё, «Переодеть дом» — повторяет вариацию темы (gf#527).
+MIN_SCORE = 0.6
 
 RGB = tuple[float, float, float]
 Lab = tuple[float, float, float]
@@ -277,3 +280,16 @@ def varied(color: str, rng: random.Random, d_lightness: float = 0.02,
     """Контролируемая вариация цвета вокруг темы-якоря: равномерно в пределах дельт OKLCH."""
     return shift(color, rng.uniform(-d_lightness, d_lightness),
                  rng.uniform(-d_chroma, d_chroma), rng.uniform(-d_hue, d_hue))
+
+
+def varied_palette(rng: random.Random, anchor: Mapping[PaletteRole, str], style: str | None = None,
+                   attempts: int = 16, threshold: float = MIN_SCORE
+                   ) -> tuple[dict[PaletteRole, str], float]:
+    """Палитра вокруг темы-якоря с вариацией в OKLCH: первый вариант не ниже `threshold`, иначе
+    сама тема. Возвращает цвета и балл — одним правилом для синтетики и «Переодеть дом» (gf#527)."""
+    for _ in range(attempts):
+        candidate = {role: varied(color, rng) for role, color in anchor.items()}
+        got = score(candidate, style)
+        if got >= threshold:
+            return candidate, got
+    return dict(anchor), score(anchor, style)

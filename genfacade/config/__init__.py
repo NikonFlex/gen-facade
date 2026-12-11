@@ -378,6 +378,12 @@ class Labels(Section):
     shape: dict[ContourKind, str]   # вид контура случайного плана — «Новый дом»
     kind: dict[str, str]            # вид материала стен, который можно назвать в тексте
     color: dict[str, str]           # цвет, который можно назвать в тексте: слово → русское
+    # Выбор в панели «Переодеть дом» (gf#527): схемы переплёта и виды элементов дома.
+    window_grid: dict[WindowGrid, str] = {}
+    door: dict[str, str] = {}
+    shutters: dict[str, str] = {}
+    casing: dict[str, str] = {}
+    none: str                       # выбор «элемента нет» у ставен и наличников
 
 
 class SamplesView(Section):

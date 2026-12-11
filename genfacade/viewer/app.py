@@ -29,7 +29,7 @@ from genfacade.render.house3d import house_3d
 from genfacade.render.ifc import IFC_FILE, house_ifc
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import FacadeSheet, Mode, Refusal, Sample, Source, Split, refusal_record
-from genfacade.viewer import catalog, data_page, houses, markup, newhouse, review, rules
+from genfacade.viewer import catalog, data_page, houses, markup, newhouse, restyle, review, rules
 
 STATIC = files(__package__).joinpath("static")
 REFERENCE_SLOT = "ref"  # место настоящего листа на странице проверки
@@ -62,6 +62,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     catalog.api(app, cfg)
     newhouse.api(app, cfg)
     rules.api(app, cfg)
+    restyle.api(app, cfg, lambda run_id: _run_dir(runs_dir, run_id))
     _mount_study(app, study if study is not None else _default_study(cfg))
     app.mount("/files", StaticFiles(directory=runs_dir), name="files")
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")

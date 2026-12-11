@@ -177,7 +177,7 @@
     {
       "path": "genfacade/datasets/synthetic/build.py",
       "rule": "invalid-argument-type",
-      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1318:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:957:7`",
+      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1324:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:963:7`",
       "count": 1
     },
     {

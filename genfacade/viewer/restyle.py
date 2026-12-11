@@ -1,0 +1,122 @@
+"""API «Переодеть дом» в смотрелке (gf#527): список выбора и рестайлинг прогона.
+
+Страница ничего не пересобирает сама: палитру, отделку и крышу меняет `genfacade.restyle`, лист и
+дом объёмом рисует тот же `render/`, что и на выходе. Предпросмотр по умолчанию в прогон не
+пишется; `save=true` сохраняет `sheet.json` и `sheet.svg` папки прогона.
+"""
+
+from collections.abc import Callable
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+from genfacade import pipeline, restyle
+from genfacade.config import Config
+from genfacade.plan.genplan_svg import PlanError
+from genfacade.render.house3d import house_3d
+from genfacade.render.svg import sheet_svg
+from genfacade.schema import (
+    NONE_KIND,
+    FacadeSheet,
+    HouseSpec,
+    Refusal,
+    WindowGrid,
+    refusal_record,
+)
+
+
+class RestyleRequest(BaseModel):
+    """Что поменять; поле не задано — по стилю или как было."""
+
+    style: str | None = None
+    palette_seed: int | None = None
+    window_grid: WindowGrid | None = None
+    door: str | None = None
+    shutters: str | None = None
+    casing: str | None = None
+    pitch_deg: float | None = Field(default=None, gt=0, lt=90)
+    overhang_m: float | None = Field(default=None, ge=0)
+    save: bool = False
+
+
+def api(app: FastAPI, cfg: Config, run_dir: Callable[[str], Path]) -> None:
+    """GET /api/restyle/options и POST /api/runs/{run_id}/restyle; `run_dir` — резолвер прогона
+    смотрелки (404 неизвестного прогона), чтобы не повторять его правила в модуле."""
+
+    @app.get("/api/restyle/options")
+    def options() -> dict:
+        return _options(cfg)
+
+    @app.post("/api/runs/{run_id}/restyle")
+    def apply(run_id: str, body: RestyleRequest) -> dict:
+        return _apply(run_dir(run_id), cfg, body)
+
+
+def _options(cfg: Config) -> dict:
+    """12 стилей с русскими подписями, схемы переплёта и виды элементов дома."""
+    labels = cfg.viewer.labels
+    return {
+        "styles": [{"value": name, "title": labels.style.get(name, name)}
+                   for name in cfg.styles.styles],
+        "window_grid": [_choice(k, labels.window_grid.get(k)) for k in WindowGrid],
+        "door": [_choice(k, labels.door.get(k)) for k in cfg.derive.door],
+        "shutters": _element_kinds(cfg.derive.shutters, labels.shutters, labels.none),
+        "casing": _element_kinds(cfg.derive.casing, labels.casing, labels.none),
+    }
+
+
+def _choice(value: object, title: str | None) -> dict:
+    return {"value": value, "title": title or str(value)}
+
+
+def _element_kinds(kinds: dict, labels: dict[str, str], none: str) -> list[dict]:
+    """Виды элемента дома и «нет»: у ставен и наличников элемент бывает не у каждого дома."""
+    return [_choice(k, labels.get(k)) for k in kinds] + [_choice(NONE_KIND, none)]
+
+
+def _apply(folder: Path, cfg: Config, body: RestyleRequest) -> dict:
+    sheet = _sheet(folder)
+    try:
+        new, harmony = restyle.restyle_sheet(
+            sheet, cfg, style=body.style, palette_seed=body.palette_seed,
+            window_grid=body.window_grid, door=body.door, shutters=body.shutters,
+            casing=body.casing, pitch_deg=body.pitch_deg, overhang_m=body.overhang_m)
+        svg, house = sheet_svg(new, cfg), house_3d(new, cfg)
+    except ValueError as e:
+        raise _refuse(422, Refusal.INVALID_REQUEST, str(e)) from e
+    except PlanError as e:
+        raise _refuse(404, Refusal.HOUSE_NOT_BUILT, str(e)) from e
+    if body.save:
+        _save(folder, new, svg, cfg)
+    return {"svg": svg, "house3d": house, "harmony_score": harmony,
+            "palette": _palette(new), "accent_trim": new.spec.accent_trim,
+            "spec_summary": _summary(new.spec)}
+
+
+def _sheet(folder: Path) -> FacadeSheet:
+    sheet = pipeline.read_sheet(folder)
+    if sheet is None:
+        raise _refuse(404, Refusal.NO_SHEET, folder.name)
+    return sheet
+
+
+def _save(folder: Path, sheet: FacadeSheet, svg: str, cfg: Config) -> None:
+    """Сохранить лист в прогон: JSON и SVG — те же файлы, что пишет шаг 6 (pipeline.finish)."""
+    (folder / pipeline.SHEET_JSON).write_text(sheet.model_dump_json(indent=2))
+    (folder / pipeline.SHEET).write_text(svg)
+
+
+def _palette(sheet: FacadeSheet) -> list[dict]:
+    """Палитра по ролям в порядке материалов: свотчи и подписи рисует страница."""
+    return [{"role": m.id, "kind": m.kind, "color": m.color}
+            for m in sheet.spec.materials if m.color]
+
+
+def _summary(spec: HouseSpec) -> dict:
+    return {"style": spec.style, "trim": spec.trim.model_dump(),
+            "roof": spec.roof.model_dump(mode="json")}
+
+
+def _refuse(status: int, code: Refusal, detail: str) -> HTTPException:
+    return HTTPException(status, refusal_record(code, detail))
