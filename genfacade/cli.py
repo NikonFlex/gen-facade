@@ -176,15 +176,21 @@ def guidelines_table(args: argparse.Namespace) -> Path:
     return guidelines.run(config.load(*args.config), args.out)
 
 
-def serve(config_dirs: list[Path], checked: Path | None = None, marked: Path | None = None) -> None:
+def serve(args: argparse.Namespace) -> None:
     # uvicorn и fastapi — в группе [viewer]: без смотрелки пакет их не тянет.
     import uvicorn
 
-    from genfacade.viewer.app import create_app
+    cfg = config.load(*args.config)
+    if args.studio:
+        from genfacade.viewer.studio import create_studio_app
 
-    cfg = config.load(*config_dirs)
-    uvicorn.run(create_app(cfg, checked, marked), host=cfg.viewer.server.host,
-                port=cfg.viewer.server.port)
+        application = create_studio_app(cfg)
+    else:
+        from genfacade.viewer.app import create_app
+
+        application = create_app(cfg, args.review, args.markup)
+    uvicorn.run(application, host=cfg.viewer.server.host,
+                port=args.port or cfg.viewer.server.port)
 
 
 def review_summary(args: argparse.Namespace) -> str:
@@ -228,6 +234,10 @@ def _parser() -> argparse.ArgumentParser:
     d.add_argument("-o", "--out", type=Path,
                    help=f"файл DXF; по умолчанию <прогон>/{DXF_FILE}")
     v = sub.add_parser("serve", help="смотрелка прогонов в браузере")
+    v.add_argument("--studio", action="store_true",
+                   help="продуктовый сайт «GenFacade Studio» на / (gf#536); "
+                        "старая смотрелка — /debug")
+    v.add_argument("--port", type=int, help="порт сервера; по умолчанию [server] port из настроек")
     v.add_argument("--review", type=Path, help="папка genfacade realtest для слепой проверки "
                                                "листов глазами (страница /review, gf#268)")
     v.add_argument("--markup", type=Path, help="папка разметки для проверки и правки домов в "
@@ -339,7 +349,7 @@ COMMANDS = {
 def main(argv: list[str] | None = None) -> None:
     args = _parser().parse_args(argv)
     if args.command not in COMMANDS:
-        serve(args.config, getattr(args, "review", None), getattr(args, "markup", None))
+        serve(args)
         return
     command, refusals = COMMANDS[args.command]
     try:
