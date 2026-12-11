@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { faceUV, pixels, wallScale, worldUV } from "../../genfacade/viewer/static/house3d_texture.js";
+import { faceUV, pixels, surfaceOf, wallScale, worldUV } from "../../genfacade/viewer/static/house3d_texture.js";
 
 const HOUSE = [[10, 3.25], [5, 3.25], [10, 3.25], [5, 3.25]];
 
@@ -62,4 +62,21 @@ test("faceUV: u идёт вправо, если смотреть на грань
 test("faceUV: вертикальная грань над карнизом — v это высота", () => {
   const uv = faceUV([[0, 3, 0], [4, 3, 0], [2, 5, 0]], [2, 0, -3], [1, 0.5]);
   assert.ok(Math.abs(uv[2][1] - 4) < 1e-9);
+});
+
+test("surfaceOf: штукатурка, кирпич, камень и дерево матовые (gf#529)", () => {
+  // Хозяин 11.12.2026: «материалы все бликуют» — у строительных материалов roughness ≥ 0.80.
+  for (const kind of ["plaster", "concrete", "brick", "brick_1_5", "brick_long", "clinker",
+    "stone", "ashlar", "wood", "log", "blockhouse", "imitation_timber", "board_batten",
+    "siding", "tile_roof", "shingle_roof", "ondulin"]) {
+    const surface = surfaceOf(kind);
+    assert.ok(surface.roughness >= 0.8, `${kind}: ${surface.roughness}`);
+    assert.equal(surface.metalness, 0, kind);
+  }
+});
+
+test("surfaceOf: металл — единственный матовый материал с отблеском (gf#529)", () => {
+  const metal = surfaceOf("metal");
+  assert.ok(metal.roughness >= 0.4 && metal.roughness <= 0.5, `${metal.roughness}`);
+  assert.ok(metal.metalness >= 0.45 && metal.metalness <= 0.6, `${metal.metalness}`);
 });

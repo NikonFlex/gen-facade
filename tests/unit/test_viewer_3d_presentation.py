@@ -3,6 +3,7 @@
 смотрит хозяин глазами в смотрелке.
 """
 
+import json
 import shutil
 import subprocess
 
@@ -41,14 +42,43 @@ def test_presentation_controls_in_page():
 
 def test_presentation_light_and_materials():
     """Солнце с тенями, ACES-тонмаппинг, туман и рельеф материалов — в house3d.js; газон,
-    отмостка, дорожка и деревья — в house3d_scene.js."""
+    отмостка, дорожка и деревья — в house3d_scene.js; 3D-стёкла окон — по `glazing` стены."""
     js = (STATIC / "house3d.js").read_text()
     for word in ("castShadow", "PCFSoftShadowMap", "ACESFilmicToneMapping", "FogExp2",
-                 "bumpMap", "MeshPhysicalMaterial", "HemisphereLight"):
+                 "bumpMap", "MeshPhysicalMaterial", "HemisphereLight", "glazing",
+                 "glazing_lift_m", "clearcoat"):
         assert word in js, word
     scene = (STATIC / "house3d_scene.js").read_text()
     for word in ("buildPrescene", "offsetContour", "tree", "grassTexture", "receiveShadow"):
         assert word in scene, word
+
+
+def test_presentation_surfaces_are_matte():
+    """gf#529, хозяин 11.12.2026: «материалы все бликуют». Штукатурка, бетон, кирпич, камень,
+    дерево, сайдинг и черепица в презентации матовые (roughness ≥ 0.80, metalness 0), лёгкий
+    отблеск остаётся только у металла. Значения берём из живого `surfaceOf`, а не из текста."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node не установлен — таблицу рельефов не прочитать")
+    matte = ["plaster", "concrete", "brick", "brick_1_5", "brick_long", "clinker", "stone",
+             "ashlar", "wood", "log", "blockhouse", "imitation_timber", "board_batten",
+             "board_batten_narrow", "siding", "siding_narrow", "siding_wide", "siding_dutch",
+             "tile_roof", "shingle_roof", "ondulin"]
+    kinds = [*matte, "metal"]
+    script = "\n".join([
+        f"import {{ surfaceOf }} from {json.dumps((STATIC / 'house3d_texture.js').as_uri())};",
+        f"const kinds = {json.dumps(kinds)};",
+        "console.log(JSON.stringify(Object.fromEntries(kinds.map((k) => [k, surfaceOf(k)]))));",
+    ])
+    got = subprocess.run([node, "--input-type=module", "-e", script],  # noqa: S603
+                         check=True, capture_output=True, text=True)
+    surfaces = json.loads(got.stdout)
+    for kind in matte:
+        assert surfaces[kind]["roughness"] >= 0.80, kind
+        assert surfaces[kind]["metalness"] == 0, kind
+    metal = surfaces["metal"]
+    assert 0.40 <= metal["roughness"] <= 0.50
+    assert 0.45 <= metal["metalness"] <= 0.60
 
 
 def test_presentation_settings_are_in_config(cfg):

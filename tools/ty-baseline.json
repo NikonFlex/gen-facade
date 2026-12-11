@@ -177,7 +177,7 @@
     {
       "path": "genfacade/datasets/synthetic/build.py",
       "rule": "invalid-argument-type",
-      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1324:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:963:7`",
+      "message": "Argument to function `zones` is incorrect: Expected `genfacade.config.Finish @ genfacade/config/__init__.py:1327:7`, found `genfacade.config.Finish @ genfacade/config/__init__.py:966:7`",
       "count": 1
     },
     {
@@ -394,36 +394,6 @@
       "path": "genfacade/render/house3d.py",
       "rule": "invalid-argument-type",
       "message": "Argument to function `_gable_windows` is incorrect: Expected `list[tuple[float, float]]`, found `list[tuple[float, float]] | None`",
-      "count": 1
-    },
-    {
-      "path": "genfacade/render/house3d.py",
-      "rule": "invalid-argument-type",
-      "message": "Method `__getitem__` of type `Overload[(index: SupportsIndex, /) -> float, (index: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], /) -> tuple[float, ...]]` cannot be called with key of type `Literal[\"material\"]` on object of type `tuple[float, float]`",
-      "count": 1
-    },
-    {
-      "path": "genfacade/render/house3d.py",
-      "rule": "invalid-argument-type",
-      "message": "Method `__getitem__` of type `bound method str.__getitem__(key: SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], /) -> str` cannot be called with key of type `Literal[\"material\"]` on object of type `str`",
-      "count": 1
-    },
-    {
-      "path": "genfacade/render/house3d.py",
-      "rule": "not-iterable",
-      "message": "Object of type `float | tuple[float, float] | list[tuple[float, float]] | ... omitted 3 union elements` may not be iterable",
-      "count": 1
-    },
-    {
-      "path": "genfacade/render/house3d.py",
-      "rule": "not-subscriptable",
-      "message": "Cannot subscript object of type `float*` with no `__getitem__` method",
-      "count": 1
-    },
-    {
-      "path": "genfacade/render/house3d.py",
-      "rule": "not-subscriptable",
-      "message": "Cannot subscript object of type `int` with no `__getitem__` method",
       "count": 1
     },
     {
