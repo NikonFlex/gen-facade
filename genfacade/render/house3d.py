@@ -74,12 +74,16 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         "relief": _relief(f, pen, look),
     } for k, f in enumerate(sheet.facades)]
     roof_part = _roof(sheet, pen, corners, look)
-    used = {r["material"] for w in walls for r in w["relief"]} | {
-        roof_part["material"], roof_part["wall_material"], *(w["material"] for w in walls)}
-    swatches = {m: s for m in used - {None} if (s := swatch(m, pen)) is not None}
+    used: set[str] = {
+        m for m in (
+            *(r["material"] for w in walls for r in w["relief"]),
+            roof_part["material"], roof_part["wall_material"], *(w["material"] for w in walls),
+        ) if isinstance(m, str)
+    }
+    swatches = {m: s for m in used if (s := swatch(m, pen)) is not None}
     # Виды материалов палитры (кирпич, дерево, штукатурка…): по ним 3D выбирает шероховатость и
     # рельеф поверхности — в смотрелке нет таблицы видов, только сыгранные рисунки (gf#396).
-    kinds = {m: pen.kinds[m] for m in used - {None}}
+    kinds = {m: pen.kinds[m] for m in used}
     return {"corners": corners, "eaves_m": sheet.spec.eaves_m,
             "trim": cfg.sheet.trim.model_dump(), "walls": walls, "roof": roof_part,
             "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches,
