@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -28,6 +29,13 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "tmp" / "coverage-pr.xml"
 STAMP = ROOT / "tmp" / "coverage-pr.stamp"
 DEFAULT_BASE = "origin/main"
+# Модули группы [train], чьи тесты пропускаются без torch (`pytest.importorskip("torch")`, gf#508).
+TORCH_ONLY = (
+    "genfacade/train/gpt.py",
+    "genfacade/train/sampling.py",
+    "genfacade/train/fit.py",
+    "genfacade/models/layout.py",
+)
 
 
 def git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -114,9 +122,12 @@ def main(argv: list[str]) -> int:
             return 1
     sibling = Path(sys.executable).parent / "diff-cover"
     diff_cover_bin = str(sibling) if sibling.is_file() else "diff-cover"
+    exclude = []
+    if importlib.util.find_spec("torch") is None:
+        exclude = ["--exclude", *TORCH_ONLY]
     proc = subprocess.run(  # noqa: S603
         [diff_cover_bin, str(REPORT.relative_to(ROOT)), f"--compare-branch={name}",
-         "--config-file", "pyproject.toml", "--show-uncovered"],
+         "--config-file", "pyproject.toml", "--show-uncovered", *exclude],
         cwd=ROOT, check=False,
     )
     return proc.returncode

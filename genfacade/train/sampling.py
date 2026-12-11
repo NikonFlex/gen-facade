@@ -59,50 +59,69 @@ class Sampler:
     @torch.no_grad()
     def answer(self, prompts: torch.Tensor, opts: Sampling,
                guards: list[Guard | None] | None = None,
-               stops: frozenset[int] | None = None) -> list[list[int]]:
+               stops: frozenset[int] | None = None,
+               pad_lens: list[int] | None = None) -> list[list[int]]:
         """Дописывать токены, пока у всех не будет стопового (по умолчанию `<end>`) или не
         кончится окно; вернуть ответы от последнего токена условия (`<answer>`) до стопового
         включительно; у строки, где страж запретил все токены, ответ кончается `BLOCKED` вместо
         стопового (остальные строки пачки живут дальше). Стоп `<wall>` — досэмплировать одну
-        стену (gf#213). Условия в пачке — одной длины: позиции в nanoGPT абсолютные, паддинг
-        слева их бы сдвинул. Прошлые позиции не пересчитываются — KV-кэш (`GPT.step`)."""
+        стену (gf#213). При разной длине условий в пачке `pad_lens` задаёт левый паддинг —
+        каждая строка сохраняет свои абсолютные позиции (gf#508). Предвыделенный `KVCache`
+        убирает `torch.cat` на каждом шаге."""
         self.model.eval()
         stops = stops or frozenset({self.end})
         stop = torch.tensor(sorted(stops), device=self.device)
         idx = prompts.to(self.device)
-        done = torch.zeros(len(idx), dtype=torch.bool, device=self.device)
+        b, t0 = idx.size()
+        has_pad = pad_lens is not None and any(pad_lens)
+        pad_t = torch.tensor(pad_lens, dtype=torch.long, device=self.device) if has_pad else None
+        max_pad = max(pad_lens) if has_pad and pad_lens else 0
+        block = self.model.config.block_size
+        max_buf = block + max_pad
+        dtype = torch.bfloat16 if self.bf16 else next(self.model.parameters()).dtype
+        cache = self.model.new_cache(b, max_buf, self.device, dtype, pad_t)
+        out = torch.empty((b, max_buf), dtype=torch.long, device=self.device)
+        out[:, :t0] = idx
+        done = torch.zeros(b, dtype=torch.bool, device=self.device)
         blocked = torch.zeros_like(done)
-        start = idx.size(1) - 1
+        limit = (pad_t + block) if pad_t is not None else None
+        cur, start = t0, t0 - 1
         with self.autocast():
-            logits, past = self.model.step(idx)
+            logits = self.model.step_cached(idx, cache)
         while True:
             nxt, dead = _pick(_forbid(logits[:, -1, :].float(), guards), opts, int(stop[0]))
             blocked |= dead & ~done     # после стопа страж может запретить всё — это не брак
             _observe(guards, nxt)
-            idx = torch.cat((idx, nxt), dim=1)
+            out[:, cur] = nxt.squeeze(1)
+            cur += 1
             done |= torch.isin(nxt.squeeze(1), stop)
-            if done.all() or idx.size(1) >= self.model.config.block_size:
+            if limit is not None:
+                done |= cur >= limit
+            if done.all() or cur >= max_buf:
                 break
             with self.autocast():
-                logits, past = self.model.step(nxt, past)
-        return _answers(idx, start, stops, blocked)
+                logits = self.model.step_cached(nxt, cache)
+        return _answers(out[:, :cur], start, stops, blocked, pad_lens if has_pad else None, block)
 
 
 def answer_all(sampler: Sampler, prompts: list[Prompt], opts: Sampling,
                batch: int) -> list[list[int]]:
-    """Ответы на много условий: пачками до batch условий одной длины (`Sampler.answer`),
-    в том же порядке, что prompts."""
-    by_length: dict[int, list[int]] = {}
-    for i, p in enumerate(prompts):
-        by_length.setdefault(len(p.ids), []).append(i)
+    """Ответы на много условий: пачками до `batch` условий с сортировкой по длине и левым
+    паддингом при разных длинах (gf#508), в том же порядке, что `prompts`."""
+    if not prompts:
+        return []
+    order = sorted(range(len(prompts)), key=lambda i: len(prompts[i].ids))
     answers: list[list[int]] = [[] for _ in prompts]
-    for rows in by_length.values():
-        for start in range(0, len(rows), batch):
-            group = rows[start:start + batch]
-            stacked = torch.tensor([prompts[i].ids for i in group], dtype=torch.long)
-            guards = [prompts[i].guard for i in group]
-            for i, ids in zip(group, sampler.answer(stacked, opts, guards), strict=True):
-                answers[i] = ids
+    for start in range(0, len(order), batch):
+        group = order[start:start + batch]
+        max_len = max(len(prompts[i].ids) for i in group)
+        pad_lens = [max_len - len(prompts[i].ids) for i in group]
+        rows = [[0] * pad + prompts[i].ids for i, pad in zip(group, pad_lens, strict=True)]
+        stacked = torch.tensor(rows, dtype=torch.long)
+        guards = [prompts[i].guard for i in group]
+        got = sampler.answer(stacked, opts, guards, pad_lens=pad_lens if any(pad_lens) else None)
+        for i, ids in zip(group, got, strict=True):
+            answers[i] = ids
     return answers
 
 
@@ -115,9 +134,12 @@ def _forbid(logits: torch.Tensor, guards: list[Guard | None] | None) -> torch.Te
 
 
 def _observe(guards: list[Guard | None] | None, nxt: torch.Tensor) -> None:
-    for row, g in enumerate(guards or []):
+    if not guards or not any(guards):
+        return
+    chosen = nxt.squeeze(1).tolist()
+    for g, token in zip(guards, chosen, strict=True):
         if g is not None:
-            g.step(int(nxt[row, 0]))
+            g.step(token)
 
 
 def _pick(logits: torch.Tensor, opts: Sampling, stop: int) -> tuple[torch.Tensor, torch.Tensor]:
@@ -137,9 +159,14 @@ def _pick(logits: torch.Tensor, opts: Sampling, stop: int) -> tuple[torch.Tensor
 
 
 def _answers(idx: torch.Tensor, start: int, stops: frozenset[int],
-             blocked: torch.Tensor) -> list[list[int]]:
-    """Ответы по строкам idx от токена start; у запертой стражем стоповый токен заменён BLOCKED."""
-    cut = [_cut(row[start:].tolist(), stops) for row in idx]
+             blocked: torch.Tensor, pad_lens: list[int] | None = None,
+             block: int | None = None) -> list[list[int]]:
+    """Ответы по строкам idx от токена start; у запертой стражем стоповый токен заменён BLOCKED.
+    При левом паддинге строка обрезается не дальше своего окна `pad + block`."""
+    rows = idx[:, start:].tolist()
+    if pad_lens is not None and block is not None:
+        rows = [row[:max(1, pad + block - start)] for row, pad in zip(rows, pad_lens, strict=True)]
+    cut = [_cut(row, stops) for row in rows]
     return [[*ids[:-1], BLOCKED] if dead else ids
             for ids, dead in zip(cut, blocked.tolist(), strict=True)]
 

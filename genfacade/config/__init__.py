@@ -57,6 +57,7 @@ from genfacade.schema import (
     Split,
     Trim,
     VariantKind,
+    WindowGrid,
     ZoneRole,
 )
 
@@ -189,6 +190,16 @@ class DoorLook(Section):
     glass_inset: float
     glazed_span: tuple[float, float]
     transom_share: float
+
+
+class MuntinLook(Section):
+    """Схема переплёта окна (gf#511): доли окна, где стоят линии схемы; у схемы-разметки
+    (`none`, `casement`, `colonial`) поля не нужны и остаются по умолчанию."""
+
+    upper: float = 2 / 3       # craftsman: низ вертикалей в верхней части окна
+    border: float = 0.25       # prairie: отступ периметральной рамки от края
+    transom_at: float = 0.72   # transom: высота верхней фрамуги от низа окна
+    rays: int = Field(default=5, ge=2)  # arch_fan: число веерных лучей
 
 
 class TrimLook(Section):
@@ -1068,13 +1079,15 @@ class CanopyLook(Section):
 
 class DoorLeaf(Section):
     """Рисунок полотна двери: доли полотна; cols, rows — филёнок, inset — отступ (доля ширины),
-    side_share — боковое стекло (доля ширины проёма)."""
+    side_share — боковое стекло (доля ширины проёма), glass — области стекла
+    (`x0, y0, x1, y1` долями полотна) у архитектурных видов (gf#511)."""
 
     shape: DoorShape
     cols: int = 1
     rows: int = 1
     inset: float = 0.0
     side_share: float = 0.0
+    glass: list[tuple[float, float, float, float]] = Field(default_factory=list)
 
 
 class RoofShape(Section):
@@ -1105,6 +1118,7 @@ class Derive(Section):
     shutters: dict[str, ShutterLook]
     canopy: dict[str, CanopyLook]
     door: dict[str, DoorLeaf]
+    muntin: dict[str, MuntinLook]
 
     def kinds(self, name: str) -> list[str]:
         """Виды элемента дома, без none: sill, casing, shutters, canopy, door."""
@@ -1585,6 +1599,14 @@ class Config(Section):
         """Вид материала стаба шага 1 — из [kinds] library.toml: опечатка — ошибка загрузки."""
         if unknown := self.models.spec.kinds() - set(self.library.kinds):
             raise ValueError(f"spec: видов нет в library.toml [kinds] — {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
+    def _muntin_schemes_in_derive(self) -> "Config":
+        """Схемы переплёта из WindowGrid — записи derive.toml: пропущенная схема — ошибка
+        загрузки, а не KeyError при рисовании (gf#511)."""
+        if missing := {g.value for g in WindowGrid} - set(self.derive.muntin):
+            raise ValueError(f"derive.toml: нет схем переплёта — {sorted(missing)}")
         return self
 
     @model_validator(mode="after")

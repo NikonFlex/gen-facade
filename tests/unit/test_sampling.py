@@ -281,3 +281,29 @@ def test_model_accepts_house_with_kind_it_was_not_trained_on(checkpoint, cfg, la
     answer = model.answer(prompt, bare, 0, run).sheet
     assert len(answer.facades) == len(bare.facades)
     assert sheet_svg(answer, grown)
+
+
+def test_kv_cache_and_left_padding_match_single_prompts(model):
+    """gf#508: предвыделенный `KVCache` и левый паддинг в `answer_all` дают те же логиты и
+    ответы на условиях разной длины, что прогон каждого условия по одному без паддинга."""
+    sampler = sampling.Sampler(model, end=0, bf16=False)
+    greedy = Sampling(temperature=1.0, top_k=1)
+    assert sampling.answer_all(sampler, [], greedy, batch=4) == []
+    raw = [[3, 4, 5, 1], [2, 3, 4, 5, 6, 7, 8, 9, 1], [6, 7, 8, 9, 10, 1]]
+    singles = [sampling.answer_all(sampler, [sampling.Prompt(ids, _Ban([]))], greedy, batch=1)[0]
+               for ids in raw]
+    guards = [_Ban([]) for _ in raw]
+    batched = sampling.answer_all(
+        sampler, [sampling.Prompt(ids, g) for ids, g in zip(raw, guards, strict=True)],
+        greedy, batch=len(raw))
+    assert batched == singles
+    assert all(g.seen for g in guards)
+    # Проверка эквивалентности `step_cached` со старым `step`
+    idx = torch.tensor([[3, 4, 5, 1]])
+    logits_old, past = model.step(idx)
+    logits_old2, _ = model.step(torch.tensor([[7]]), past)
+    cache = model.new_cache(1, model.config.block_size, idx.device, logits_old.dtype)
+    logits_new = model.step_cached(idx, cache)
+    logits_new2 = model.step_cached(torch.tensor([[7]]), cache)
+    assert torch.allclose(logits_old, logits_new, atol=1e-5)
+    assert torch.allclose(logits_old2, logits_new2, atol=1e-5)
