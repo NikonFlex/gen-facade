@@ -136,17 +136,20 @@ def test_gentle_slope_refused_by_pitch_alone(monkeypatch):
 
 
 def test_dormer_only_on_views_it_belongs_to():
-    """mae: окно дормера — только на виде его карнизной стены (мудрум, сторона 6); на других
-    видах куски дормера стоят на видимой кровле и не выходят за край стены."""
+    """mae: окно дормера — только на карточке вида его карнизной стены (мудрум, сторона 6); на
+    других видах кусков дормера нет, а сами куски не выходят за край карточки."""
     m = manual.read(CFG.data.manual.paths.markup_dir / "freefarmhouse" / "ffh-mae.toml")
     sheet = manual.house(m, CFG.data.manual)[0].sheet
     root = ElementTree.fromstring(sheet_svg(sheet, CFG))
-    groups = {int(g.get("data-side")): g for g in root.findall("{*}g[@class='facade']")}
-    glass = {k for k, g in groups.items() if g.findall("{*}polygon[@class='dormer-glass']")}
-    assert glass == {6}
-    for k, g in groups.items():
-        length = sheet.facades[k].side.length_m
-        for p in g.findall("{*}polygon"):
+    cards = [g for g in root.findall("{*}g") if g.get("class") == "view"]
+    glass = [c for c in cards if c.findall(".//{*}polygon[@class='dormer-glass']")]
+    own = next(c for c in cards
+               if any(g.get("data-side") == "6" for g in c.findall("{*}g")))
+    assert glass == [own]
+    for c in cards:
+        width = max(float(line.get("x2") or 0.0)
+                    for line in c.findall(".//{*}line") if line.get("class") == "dim-line")
+        for p in c.findall(".//{*}polygon"):
             if p.get("class", "").startswith("dormer"):
                 xs = [float(pt.split(",")[0]) for pt in p.get("points").split()]
-                assert min(xs) >= -EPS and max(xs) <= length + EPS, (k, p.get("class"), xs)
+                assert min(xs) >= -EPS and max(xs) <= width + EPS, (p.get("class"), xs)

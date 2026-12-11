@@ -65,7 +65,11 @@ class Pen(NamedTuple):
 ACCENT_CLS = frozenset({ElementClass.BLIND, ElementClass.DOOR})
 
 # Цвет рамы мансардного окна на кровле: как линия контура листа (sheet.css), не стекло (gf#518).
-SKYLIGHT_FRAME_FILL = "#2b2b2b"
+INK = "#2b2b2b"  # цвет линий листа — как у `.facade` и контура в sheet.css
+SKYLIGHT_FRAME_FILL = INK
+# Обводка общего слоя сводного вида: он лежит вне `.facade`, а CSS листа один на все листы —
+# прямоугольный лист сверяется с эталоном байт в байт (gf#518). Тем же цветом и толщиной.
+LINE_ATTRS = {"stroke": INK, "stroke-width": "0.02px", "stroke-linejoin": "round"}
 SASH_INSET_M = 0.05  # внутренняя обводка створки окна: отступ от края проёма (gf#518)
 
 
@@ -98,6 +102,11 @@ class Top(NamedTuple):
 
 RECT_POINTS = 4  # у прямоугольного силуэта четыре вершины
 NOTHING_ABOVE = Top()  # плоская крыша: над карнизом ничего
+COMMON_CLASS = "facade-top"  # общий слой вида: кровля, трубы и навесы поверх всех его стен
+VIEW_CLASS = "view"  # карточка сводного вида: стены направления и их общий слой
+
+# Четыре главных направления взгляда на дом: наружные нормали стен в осях плана (y вверх).
+MAIN_DIRECTIONS = ((1.0, 0.0), (0.0, -1.0), (-1.0, 0.0), (0.0, 1.0))
 
 
 def tops(sheet: FacadeSheet, cfg: Config) -> list[Top]:
@@ -107,6 +116,61 @@ def tops(sheet: FacadeSheet, cfg: Config) -> list[Top]:
     posts, post_m = porch_roofs.corner_posts(sheet, cfg), cfg.sheet.porch_roof.wing_wall_m
     return [top._replace(awnings=porch_roofs.view(found, corners, k, posts, post_m))
             for k, top in enumerate(_roof_tops(sheet, cfg))]
+
+
+class View(NamedTuple):
+    """Сводный ортографический вид дома (gf#518, Этап C): стороны одного направления взгляда.
+
+    x вида `u` — слева направо для зрителя снаружи; `left` — точка плана, от которой он считается;
+    `width` — полная ширина дома в этом направлении; `offset` — место стены вида, поэтому у каждой
+    стороны остаются свои координаты в её `<g class="facade">` (разбор листа не меняется).
+    """
+
+    sides: list[int]  # стороны, от дальних к ближним: передние выступы перекрывают задние
+    u: Point
+    left: Point
+    width: float
+    offset: dict[int, float]
+    axes: tuple[str, str]  # подписи крайних осей вида
+
+
+def _dot(p: Point, q: Point) -> float:
+    return p[0] * q[0] + p[1] * q[1]
+
+
+def _main_rank(v: Point) -> int:
+    """Порядок вида: ближайшее из четырёх главных направлений (Ю/С/З/В), за ним — исходное."""
+    return max(range(len(MAIN_DIRECTIONS)), key=lambda i: _dot(v, MAIN_DIRECTIONS[i]))
+
+
+def views_of(sheet: FacadeSheet, letters: str) -> list[View]:
+    """Стороны дома по направлениям взгляда — по одному виду на направление.
+
+    Пусто, если направлений больше четырёх (косой контур): такой дом рисуется по сторонам, как
+    прежде. У прямоугольного дома видов четыре, но лист его и так рисует по сторонам.
+    """
+    sides = [f.side for f in sheet.facades]
+    corners = plan_corners(sides)
+    n = len(corners)
+    groups: dict[Point, list[int]] = {}
+    for k, s in enumerate(sides):
+        groups.setdefault((round(s.orientation[0], 6), round(s.orientation[1], 6)), []).append(k)
+    if len(groups) > len(MAIN_DIRECTIONS):
+        return []
+    labels = _axis_labels(sheet, letters)
+    out = []
+    for v, ks in sorted(groups.items(), key=lambda kv: _main_rank(kv[0])):
+        u = (-v[1], v[0])
+        ends = [m for k in ks for m in (k, (k + 1) % n)]
+        u0 = min(_dot(corners[m], u) for m in ends)
+        offset = {k: _dot(corners[(k + 1) % n], u) - u0 for k in ks}
+        left_k = min(ks, key=lambda k: offset[k])
+        right_k = max(ks, key=lambda k: offset[k] + sides[k].length_m)
+        out.append(View(
+            sorted(ks, key=lambda k: _dot(corners[k], v)), u, (u[0] * u0, u[1] * u0),
+            max(_dot(corners[m], u) for m in ends) - u0, offset,
+            (labels[sides[left_k].index][0], labels[sides[right_k].index][1])))
+    return out
 
 
 def _roof_tops(sheet: FacadeSheet, cfg: Config) -> list[Top]:
@@ -191,35 +255,173 @@ def sheet_svg(sheet: FacadeSheet, cfg: Config, violations: list[Violation] | Non
               annotations: bool = True) -> str:
     """Лист всех фасадов; силуэты стен должны быть посчитаны (unfold).
 
+    Дом из четырёх стен — карточка на сторону; сложный (Г-, Т-, П-) — четыре цельных
+    ортографических вида (gf#518, Этап C): стороны одного направления на одном виде, крыша,
+    трубы и навесы — общей проекцией поверх них.
+
     violations — для трассы шагов 4–5: поверх листа запретные зоны и нарушения валидатора.
     Слой без data-cls, поэтому разбор листа его не видит. annotations — отметки, оси, земля
     и подписи: оформление листа (шаг 6), на промежуточных шагах их нет.
     """
     over = tops(sheet, cfg)  # настилы и ступени — по размеченным крыльцам до их слияния с навесом
     sheet = porch_roofs.settled(sheet, cfg)
+    views = views_of(sheet, cfg.sheet.axes.letters) if len(sheet.facades) > RECT_POINTS else []
+    if views:
+        return _whole_sheet(sheet, over, views, cfg, violations, annotations)
+    return _sides_sheet(sheet, over, cfg, violations, annotations)
+
+
+def _sides_sheet(sheet: FacadeSheet, over: list[Top], cfg: Config,
+                 violations: list[Violation] | None, annotations: bool) -> str:
+    """Лист по карточке на сторону — прямоугольный дом и контур не из четырёх направлений."""
     cells, width, height, rights = _layout(sheet, over, cfg.sheet.sheet)
-    mm_per_m = 1000 / cfg.sheet.sheet.scale
     pen = pen_for(sheet, cfg)
-    above = [PaletteRole.MAIN, pen.roof] if any(t.roof for t in over) else []
-    root = canvas(width, height, cfg.css, _patterns(sheet.facades, pen, above))
-    root.set("width", f"{width * mm_per_m:.0f}mm")
-    root.set("height", f"{height * mm_per_m:.0f}mm")
+    root = _sheet_canvas(width, height, sheet, cfg, pen, any(t.roof for t in over))
     axes = _axis_labels(sheet, cfg.sheet.axes.letters)
-    marks_at = levels(sheet.spec, cfg.sheet.levels, _ridge_top(sheet, over))
-    merged = roof.merged_walls(sheet)
+    marks_at, merged = _marks_and_walls(sheet, over, cfg)
     for k, (facade, origin, top, right) in enumerate(
             zip(sheet.facades, cells, over, rights, strict=True)):
-        if k in merged:  # фронтон — в силуэте стены: без шва по карнизу, контур — по целому
-            facade = facade.model_copy(update={"silhouette": merged[k].silhouette})
-            top = top._replace(merged=True)
+        facade, top = _merged_wall(facade, top, k, merged)
         g = _facade_geometry(root, facade, origin, pen, top, decor=True)
-        if violations is not None:
-            _overlay(g, facade, [v for v in violations if v.side == facade.side.index])
+        _side_overlay(g, facade, violations)
         if annotations:
             marks = Marks(marks_at, axes[facade.side.index], cfg.sheet)
             _annotations(root, origin, facade.side.length_m, marks, right)
     ElementTree.indent(root)
     return ElementTree.tostring(root, encoding="unicode")
+
+
+def _whole_sheet(sheet: FacadeSheet, over: list[Top], views: list[View], cfg: Config,
+                 violations: list[Violation] | None, annotations: bool) -> str:
+    """Лист цельных видов: карточка на направление взгляда — кровля, трубы и навесы общей
+    проекцией поверх стен направления (gf#518, Этап C)."""
+    pen = pen_for(sheet, cfg)
+    found = [_view_top(sheet, over, view, cfg) for view in views]
+    bounds = [_view_extent(sheet, view, top) for view, top in zip(views, found, strict=True)]
+    cells, width, height = _grid([b[:2] for b in bounds], [b[2] for b in bounds],
+                                 cfg.sheet.sheet)
+    root = _sheet_canvas(width, height, sheet, cfg, pen, any(t.roof for t in found))
+    marks_at, merged = _marks_and_walls(sheet, over, cfg)
+    for view, top, origin, bound in zip(views, found, cells, bounds, strict=True):
+        card = _view_geometry(root, sheet, over, view, top, origin, pen, merged, violations)
+        if annotations:
+            marks = Marks(marks_at, view.axes, cfg.sheet)
+            _annotations(card, origin, view.width, marks, bound[1] - view.width)
+    ElementTree.indent(root)
+    return ElementTree.tostring(root, encoding="unicode")
+
+
+def _sheet_canvas(width: float, height: float, sheet: FacadeSheet, cfg: Config, pen: Pen,
+                  painted: bool) -> ElementTree.Element:
+    """Корень листа: краски и размеры в мм по масштабу; painted — красить стену над карнизом и
+    кровлю листа (рисунки их материалов нужны `defs`)."""
+    above = [PaletteRole.MAIN, pen.roof] if painted else []
+    mm_per_m = 1000 / cfg.sheet.sheet.scale
+    root = canvas(width, height, cfg.css, _patterns(sheet.facades, pen, above))
+    root.set("width", f"{width * mm_per_m:.0f}mm")
+    root.set("height", f"{height * mm_per_m:.0f}mm")
+    return root
+
+
+def _marks_and_walls(sheet: FacadeSheet, over: list[Top], cfg: Config
+                     ) -> tuple[list[float], dict[int, roof.Whole]]:
+    """Отметки уровней и стены со слитым фронтоном — одни на весь лист."""
+    marks = levels(sheet.spec, cfg.sheet.levels, _ridge_top(sheet, over))
+    return marks, roof.merged_walls(sheet)
+
+
+def _merged_wall(facade: SideFacade, top: Top, k: int,
+                 merged: dict[int, roof.Whole]) -> tuple[SideFacade, Top]:
+    """Стена с фронтоном, слитым в одну грань: силуэт по целому контуру, без шва по карнизу."""
+    if k not in merged:
+        return facade, top
+    return facade.model_copy(update={"silhouette": merged[k].silhouette}), top._replace(merged=True)
+
+
+def _view_geometry(root: ElementTree.Element, sheet: FacadeSheet, over: list[Top], view: View,
+                   top: Top, origin: tuple[float, float], pen: Pen,
+                   merged: dict[int, roof.Whole],
+                   violations: list[Violation] | None) -> ElementTree.Element:
+    """Карточка вида: стены от дальних к ближним, затем общий слой — труба, кровля, окна на ней,
+    желоба и навесы одной проекцией поверх всех стен, без обрезки по длине короткого отрезка."""
+    ox, oy = origin
+    card = ElementTree.SubElement(root, "g", {"class": VIEW_CLASS})
+    for k in view.sides:
+        facade, side_top = _merged_wall(sheet.facades[k], over[k], k, merged)
+        g = _facade_geometry(card, facade, (ox + view.offset[k], oy), pen, side_top,
+                             decor=True, whole=True)
+        _side_overlay(g, facade, violations)
+    g = ElementTree.SubElement(card, "g", {
+        "class": COMMON_CLASS, "transform": f"translate({num(ox)},{num(oy)}) scale(1,-1)",
+        **LINE_ATTRS})
+    _items(g, top, pen, roof_items.ItemKind.CHIMNEY)
+    _awnings(g, top, pen)  # столбы и навесы — под свесом кровли: он их и закрывает
+    _top_layers(g, top, pen)
+    return card
+
+
+def _shift(shape: Polygon, dx: float) -> Polygon:
+    """Многоугольник на dx вправо — из координат стены в координаты вида."""
+    return [(x + dx, y) for x, y in shape]
+
+
+def _moved(view: View, shapes: list[tuple[int, Polygon]]) -> list[Polygon]:
+    """Многоугольники сторон на своих местах вида."""
+    return [_shift(shape, view.offset[k]) for k, shape in shapes]
+
+
+def _view_top(sheet: FacadeSheet, over: list[Top], view: View, cfg: Config) -> Top:
+    """Всё над карнизом сводного вида в координатах 0…ширина: кровля дома разом, трубы, желоба,
+    мансардные и слуховые окна, навесы и стены над карнизом — каждый на своём месте."""
+    corners = plan_corners([f.side for f in sheet.facades])
+    thickness = cfg.sheet.roof.thickness_m
+    house = roof.roofs(sheet)
+    cover = (roof.whole_view(house, (view.left, view.u), thickness) if house is not None
+             else _moved(view, [(k, p) for k in view.sides for p in over[k].roof]))
+    above = _moved(view, [(k, p) for k in view.sides for p in over[k].above])
+    seams = [[(x + view.offset[k], y) for x, y in seam]
+             for k in view.sides for seam in over[k].seams]
+    lights = [skylights.raised(s, thickness + cfg.sheet.skylight.lift_m)
+              for s in skylights.find(sheet, cfg.sheet.skylight)]
+    return Top(above, cover, seams, items=_view_items(sheet, corners, view, cfg),
+               skylights=skylights.on_view(lights, view.left, view.u, cover),
+               dormer=dormers.view(dormers.build(sheet, cfg), (view.left, view.u), thickness,
+                                   [*cover, *above]),
+               awnings=_view_awnings(sheet, corners, view, cfg),
+               overhang=max(over[k].overhang for k in view.sides))
+
+
+def _view_items(sheet: FacadeSheet, corners: list[Point], view: View,
+                cfg: Config) -> list[tuple[roof_items.ItemKind, Polygon]]:
+    """Труба, желоба и водосточные трубы вида: срез одной стороны направления сдвинут на место."""
+    found = roof_items.roof_items(sheet, cfg.sheet.roof_items)
+    k = view.sides[0]
+    return [(kind, _shift(shape, view.offset[k]))
+            for kind, shape in roof_items.view(found, corners, k)]
+
+
+def _view_awnings(sheet: FacadeSheet, corners: list[Point], view: View,
+                  cfg: Config) -> list[tuple[porch_roofs.Part, Polygon]]:
+    """Навесы и угловые колонны вида — так же, срезом одной стороны, сдвинутым на место."""
+    found = porch_roofs.find(sheet, cfg)
+    posts = porch_roofs.corner_posts(sheet, cfg)
+    k = view.sides[0]
+    return [(part, _shift(shape, view.offset[k])) for part, shape in porch_roofs.view(
+        found, corners, k, posts, cfg.sheet.porch_roof.wing_wall_m)]
+
+
+def _view_extent(sheet: FacadeSheet, view: View, top: Top) -> tuple[float, float, float]:
+    """Левый и правый край рисунка вида и его верх: стены на своих местах и всё над карнизом —
+    свес и навес выходят за стену, и ячейка должна их вмещать."""
+    shapes = [*top.above, *top.roof, *top.seams, *(p for _, p in top.items),
+              *(p for _, p in top.awnings), *(p for _, p in top.dormer),
+              *(p for pair in top.skylights for p in pair)]
+    xs = [view.offset[k] + x for k in view.sides
+          for x in (0.0, sheet.facades[k].side.length_m)]
+    xs += [x for shape in shapes for x, _ in shape]
+    ys = [y for k in view.sides for _, y in sheet.facades[k].silhouette or []]
+    ys += [y for shape in shapes for _, y in shape]
+    return min(0.0, min(xs)), max(view.width, max(xs)), max(ys)
 
 
 def _ridge_top(sheet: FacadeSheet, over: list[Top]) -> float | None:
@@ -349,21 +551,31 @@ def _layout(sheet: FacadeSheet, over: list[Top], lay: SheetLayout
     боковых навесов — в ширине ячейки и в отступе слева; `right` — насколько рисунок правее стены
     (от этого отодвигаются отметки уровней)."""
     extents = [_extent(f, t) for f, t in zip(sheet.facades, over, strict=True)]
+    heights = [t.height(f) for f, t in zip(sheet.facades, over, strict=True)]
+    cells, width, height = _grid(extents, heights, lay)
+    rights = [hi - f.side.length_m for f, (_, hi) in zip(sheet.facades, extents, strict=True)]
+    return cells, width, height, rights
+
+
+def _grid(extents: list[tuple[float, float]], heights: list[float], lay: SheetLayout
+          ) -> tuple[list[tuple[float, float]], float, float]:
+    """Места карточек рядами по lay.columns; (ox, oy) — левый край рисунка и уровень земли."""
     col_w = max(hi - lo for lo, hi in extents) + lay.gap_x_m
-    row_h = max(t.height(f) for f, t in zip(sheet.facades, over, strict=True)) + lay.gap_y_m
+    row_h = max(heights) + lay.gap_y_m
     cells = []
     for i, (lo, _) in enumerate(extents):
         row, col = divmod(i, lay.columns)
         ground = lay.margin_top_m + (row + 1) * row_h - lay.gap_y_m
         cells.append((lay.margin_left_m + col * col_w - lo, ground))
-    rows = math.ceil(len(sheet.facades) / lay.columns)
-    rights = [hi - f.side.length_m for f, (_, hi) in zip(sheet.facades, extents, strict=True)]
-    return cells, lay.margin_left_m + lay.columns * col_w, lay.margin_top_m + rows * row_h, rights
+    rows = math.ceil(len(extents) / lay.columns)
+    return cells, lay.margin_left_m + lay.columns * col_w, lay.margin_top_m + rows * row_h
 
 
 def _facade_geometry(root: ElementTree.Element, facade: SideFacade, origin,
                      pen: Pen, top: Top = NOTHING_ABOVE,
-                     decor: bool = False) -> ElementTree.Element:
+                     decor: bool = False, whole: bool = False) -> ElementTree.Element:
+    """Геометрия стены в группе с осью y вверх; whole — стена на сводном виде: кровля, труба и
+    навесы рисуются общей группой вида (`_view_geometry`), здесь только стена."""
     ox, oy = origin
     g = ElementTree.SubElement(root, "g", {
         "class": sheet_format.FACADE_CLASS, sheet_format.SIDE: str(facade.side.index),
@@ -380,7 +592,8 @@ def _facade_geometry(root: ElementTree.Element, facade: SideFacade, origin,
     outline = {"class": "outline", "points": silhouette}
     if not top.merged:
         ElementTree.SubElement(g, "polygon", outline)
-    _items(g, top, pen, roof_items.ItemKind.CHIMNEY)  # труба — за стеной над карнизом и кровлей
+    if not whole:  # труба — за стеной над карнизом и кровлей
+        _items(g, top, pen, roof_items.ItemKind.CHIMNEY)
     _above_eaves(g, top, pen)
     if top.merged:  # фронтон закрыл верх контура: рисуем его по целому силуэту
         ElementTree.SubElement(g, "polygon", outline)
@@ -390,7 +603,9 @@ def _facade_geometry(root: ElementTree.Element, facade: SideFacade, origin,
     by = {e.id: e for e in facade.elements}
     for e in _draw_order(facade.elements):
         _element(g, e, pen, facade, _shape(e, room), _casing_shape(e, by, room))
-    _top_layers(g, top, pen)
+    if not whole:
+        _top_layers(g, top, pen)
+        _awnings(g, top, pen)
     return g
 
 
@@ -427,7 +642,7 @@ def _above_eaves(g: ElementTree.Element, top: Top, pen: Pen) -> None:
 
 
 def _top_layers(g: ElementTree.Element, top: Top, pen: Pen) -> None:
-    """Слои над карнизом, поверх стены: кровля, окна и желоба на ней, навесы."""
+    """Слои над карнизом, поверх стены: кровля, окна и желоба на ней."""
     for shape in top.roof:  # кровля — поверх: свес закрывает верх стены
         ElementTree.SubElement(g, "polygon", {"class": "roof", "points": points(shape),
                                               "fill": _roof_fill(pen)})
@@ -443,7 +658,6 @@ def _top_layers(g: ElementTree.Element, top: Top, pen: Pen) -> None:
         ElementTree.SubElement(g, "polyline", {"class": "outline joint", "points": points(seam)})
     _items(g, top, pen, roof_items.ItemKind.GUTTER)  # желоб и трубы — на кромке кровли и стене
     _items(g, top, pen, roof_items.ItemKind.PIPE)
-    _awnings(g, top, pen)
 
 
 def _awnings(g: ElementTree.Element, top: Top, pen: Pen) -> None:
@@ -492,6 +706,13 @@ def _roof_fill(pen: Pen) -> str:
     """Кровля — материалом крыши дома, если он в палитре; иначе заливкой «прочее»."""
     material = pen.roof
     return paint(material, pen) if material in pen.colors else pen.cfg.library.fill.other
+
+
+def _side_overlay(g: ElementTree.Element, facade: SideFacade,
+                  violations: list[Violation] | None) -> None:
+    """Нарушения валидатора этой стены поверх её геометрии (трасса шагов 4–5)."""
+    if violations is not None:
+        _overlay(g, facade, [v for v in violations if v.side == facade.side.index])
 
 
 def _overlay(g: ElementTree.Element, facade: SideFacade, violations: list[Violation]) -> None:

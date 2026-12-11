@@ -1009,6 +1009,27 @@ def house_view(house: HouseRoof, k: int, thickness: float) -> list[Polygon]:
     return polygons(shapely.union_all(shapes).intersection(window))
 
 
+def whole_view(house: HouseRoof, frame: tuple[Point, Point], thickness: float) -> list[Polygon]:
+    """Кровля всего дома на сводном виде (`render/svg.py`, gf#518, Этап C): frame — начало и
+    направление x вида. Проекция всех граней разом, без обрезки по стене одной стороны: у Г-, Т-,
+    П-дома кровля идёт над всем направлением, а не обрывается на каждом коротком отрезке стены."""
+    left, u = frame
+    sloped = [pair for p, line in enumerate(house.parts) if line.slopes
+              for pair in _part_faces(house, p)]
+    shapes = [_projected(sloped, left, u, thickness)] if sloped else []
+    shapes += [shapely.box(*_slab_band(face, left, u, line.eaves, thickness))
+               for p, line in enumerate(house.parts) if not line.slopes
+               for face in _faces_of(house, p)]
+    return polygons(shapely.union_all(shapes)) if shapes else []
+
+
+def _slab_band(face: list[Point3], left: Point, u: Point, z: float, thickness: float
+               ) -> tuple[float, float, float, float]:
+    """Плита плоской части на виде: полоса от карниза до карниза плюс толщина в пределах грани."""
+    xs = [_on_view(p, left, u)[0] for p in face]
+    return min(xs), z, max(xs), z + thickness
+
+
 def _plate_view(house: HouseRoof, k: int, part: int, length: float,
                 thickness: float) -> shapely.Geometry:
     """Плита плоской части на виде стены k: полоса карниз — карниз плюс толщина по участкам её
