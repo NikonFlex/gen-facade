@@ -23,6 +23,7 @@ import torch
 
 from genfacade.config import Config, Fit, GPTSize
 from genfacade.datasets import store
+from genfacade.parts import house_of, unit_of
 from genfacade.pipeline import git_sha
 from genfacade.schema import Device, Mode, Source, Split
 from genfacade.train import corpus, plot, sampling, tokens
@@ -283,7 +284,8 @@ def sample(trainer: Trainer, source: Source, cfg: Config, rng: numpy.random.Gene
     root = cfg.data.paths.samples_dir
     rows = []
     for i in chosen:
-        walls = tokens.bare(store.read(root, source, part.sample[i]).sheet)
+        sheet = store.read(root, source, house_of(part.sample[i])).sheet
+        walls = tokens.bare(unit_of(part.sample[i], sheet))
         words = [trainer.data.words[t] for t in answers[i]]
         rows.append({"sample": part.sample[i], "mode": part.mode[i], "tokens": words,
                      "error": _decode_error(words, walls, cfg)})

@@ -134,11 +134,16 @@ def side_runs(index: int, length: float, a: Point, b: Point, wings: list[Rect],
             for s in side_spans(index, length, a, b, wings)]
 
 
+def _span_run(x0: float, x1: float, runs: list[WallRun]) -> WallRun:
+    """Участок стены с большей долей отрезка [x0, x1] (при равных — левый)."""
+    share = [(min(x1, r.x1_m) - max(x0, r.x0_m), -j) for j, r in enumerate(runs)]
+    return runs[-max(share)[1]]
+
+
 def home_run(o: Opening, runs: list[WallRun]) -> WallRun:
     """Участок, которому принадлежит проём плана: с большей долей проёма (при равных — левый).
     Проём на границе частей не бракуется, а отдаётся одной из них."""
-    share = [(min(o.x_m + o.width_m, r.x1_m) - max(o.x_m, r.x0_m), -j) for j, r in enumerate(runs)]
-    return runs[-max(share)[1]]
+    return _span_run(o.x_m, o.x_m + o.width_m, runs)
 
 
 def clamped(o: Opening, runs: list[WallRun]) -> Opening:
@@ -280,6 +285,75 @@ def _moved(e: Element, p: Piece, many: bool) -> Element:
 
 def _shifted_zone(z: MaterialZone, dx: float) -> MaterialZone:
     return z.model_copy(update={"shape": [(x + dx, y) for x, y in z.shape]})
+
+
+PART_SEP = "#p"
+
+
+def _split_elements(elements: list[Element], run: WallRun, runs: list[WallRun]) -> list[Element]:
+    length = run.x1_m - run.x0_m
+    mine = [e for e in elements if _span_run(e.x_m, e.x_m + e.w_m, runs) == run]
+    kept = {e.id for e in mine}
+    out = []
+    for e in mine:
+        x0 = max(0.0, min(length, round(e.x_m - run.x0_m, 3)))
+        x1 = max(x0, min(length, round(e.x_m + e.w_m - run.x0_m, 3)))
+        out.append(e.model_copy(update={
+            "x_m": x0, "w_m": round(x1 - x0, 3),
+            "parent": e.parent if e.parent in kept else None,
+        }))
+    return out
+
+
+def _split_zones(zones: list[MaterialZone], run: WallRun) -> list[MaterialZone]:
+    length = run.x1_m - run.x0_m
+    out = []
+    for z in zones:
+        xs = [x for x, _ in z.shape]
+        if max(xs) <= run.x0_m + EPS or min(xs) >= run.x1_m - EPS:
+            continue
+        pts = [(max(0.0, min(length, round(x - run.x0_m, 3))), y) for x, y in z.shape]
+        out.append(z.model_copy(update={"shape": pts}))
+    return out
+
+
+def split(sheet: FacadeSheet) -> dict[int, FacadeSheet]:
+    """Разбить заполненный ступенчатый лист по группам этажностей (`sub_sheets`), сохранив
+    элементы и зоны отделки внутри каждого участка; дом без ступеней — одна запись."""
+    if not stepped(sheet):
+        return {sheet.spec.floors: sheet}
+    out: dict[int, FacadeSheet] = {}
+    for floors, (sub, pcs) in sub_sheets(sheet).items():
+        walls = []
+        for wall, p in zip(sub.facades, pcs, strict=True):
+            src = sheet.facades[p.k]
+            walls.append(wall.model_copy(update={
+                "elements": _split_elements(src.elements, p.run, src.runs),
+                "zones": _split_zones(src.zones, p.run),
+            }))
+        out[floors] = sub.model_copy(update={"facades": walls})
+    return out
+
+
+def records(name: str, sheet: FacadeSheet) -> list[tuple[str, FacadeSheet]]:
+    """Записи корпуса для дома: одна для дома одной высоты, по одной на группу этажностей —
+    для ступенчатого дома (gf#466)."""
+    if not stepped(sheet):
+        return [(name, sheet)]
+    return [(f"{name}{PART_SEP}{floors}", part) for floors, part in split(sheet).items()]
+
+
+def house_of(record_name: str) -> str:
+    """Имя дома по ключу записи корпуса (`rect-000001#p2` → `rect-000001`)."""
+    return record_name.partition(PART_SEP)[0]
+
+
+def unit_of(record_name: str, sheet: FacadeSheet) -> FacadeSheet:
+    """Лист части по ключу записи корпуса (`rect-000001#p2` → 2-этажная группа дома)."""
+    if PART_SEP not in record_name:
+        return sheet
+    floors = int(record_name.partition(PART_SEP)[2])
+    return split(sheet)[floors]
 
 
 def slabs(sheet: FacadeSheet, corners: list[Point]) -> list[tuple[Polygon, float]]:
