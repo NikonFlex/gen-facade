@@ -147,7 +147,7 @@ def realtest(args: argparse.Namespace) -> Path:
     cfg = config.load(*args.config)
     out = args.out or pipeline.new_run_dir(cfg.train.paths.runs_dir, "realtest")
     rows = realtest.Rows(dict(args.model), dict(args.sheets), dict(args.vectorized))
-    return realtest.run(cfg, out, args.synthetic, rows)
+    return realtest.run(cfg, out, args.synthetic, rows, fast=args.fast)
 
 
 def vectorize(args: argparse.Namespace) -> Path:
@@ -290,6 +290,8 @@ def _parser() -> argparse.ArgumentParser:
                         "нет, в строке не считаются, остальные строки — и против тех же домов")
     q.add_argument("-o", "--out", type=Path,
                    help="папка листов и таблиц; по умолчанию runs_dir/<время>-realtest")
+    q.add_argument("--fast", action="store_true",
+                   help="без контрольных строк (genplan, generator, подмены): только модели")
     z = sub.add_parser("vectorize", help="стены реального теста → готовый векторизатор → элементы")
     z.add_argument("backend", choices=list(Backend), type=Backend, help="векторизатор")
     z.add_argument("-o", "--out", type=Path, required=True,

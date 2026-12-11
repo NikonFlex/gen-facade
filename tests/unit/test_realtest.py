@@ -13,7 +13,7 @@ import pytest
 from genfacade import pipeline
 from genfacade.metrics import calibrate, realtest
 from genfacade.models.stub import ModelError
-from genfacade.schema import CalibrationRow, Mode
+from genfacade.schema import CalibrationRow, Mode, Source
 
 NO_ROWS = realtest.Rows({}, {})
 MARKUP = Path(__file__).resolve().parents[2] / "markup"
@@ -120,3 +120,51 @@ def test_slice_rows_hold_only_the_houses_of_the_slice(house, cfg, tmp_path, monk
     lines = (tmp_path / realtest.SUMMARY).read_text().splitlines()
     names = [line.split(" | ")[0] for line in lines]
     assert "| genplan@russian" in names
+
+
+def test_fast_mode_skips_control_rows_and_synthetic(house, cfg, tmp_path, monkeypatch):
+    """gf#508: `--fast` не читает синтетику и не считает контрольные строки (genplan, generator,
+    подмены, real-half) — только строки моделей против эталона."""
+    seen_sources = []
+
+    def fake_houses(source, split, count, c):
+        seen_sources.append(source)
+        return {"h1": house, "h2": house}
+
+    monkeypatch.setattr(calibrate, "houses", fake_houses)
+    monkeypatch.setattr(realtest, "_layouts", lambda c, m: {"model": c})
+    monkeypatch.setattr(realtest, "answers",
+                        lambda given, mode, c, out, model=None: (
+                            calibrate.write(out, list(given), list(given.values())) or out))
+    realtest.run(cfg, tmp_path, 0, NO_ROWS, fast=True)
+    assert seen_sources == [Source.MANUAL]
+    text = (tmp_path / realtest.SUMMARY).read_text()
+    assert "| model |" in text
+    for skipped in ("genplan", "generator", "random", "foreign", "empty", "real-half"):
+        assert f"| {skipped} |" not in text
+
+
+def test_cli_realtest_runs_full_mode_with_folders_and_half(house, cfg, tmp_path, monkeypatch):
+    """CLI `realtest` передаёт флаг `fast` в `realtest.run`; без `--fast` строятся контрольные
+    папки `_folders` и таблица половин `half` (gf#508)."""
+    from genfacade import cli, config
+    from genfacade.metrics import table
+
+    table_outs: list[str] = []
+    monkeypatch.setattr(config, "load", lambda *paths: cfg)
+    monkeypatch.setattr(calibrate, "houses", lambda source, split, count, c: {"h1": house})
+    monkeypatch.setattr(realtest, "_layouts", lambda c, m: {})
+    monkeypatch.setattr(realtest, "_folders", lambda g, s, m, c, o: ([o / "g"], [o / "sub"]))
+    monkeypatch.setattr(table, "run", lambda rows, ref, c, out, p=None: table_outs.append(out.name))
+    monkeypatch.setattr(realtest, "_slices", lambda *a, **kw: None)
+    monkeypatch.setattr(realtest, "_same_houses", lambda *a, **kw: None)
+    monkeypatch.setattr(realtest, "summary", lambda out, c: "| ok |")
+    out_dir = tmp_path / "rt"
+    out_dir.mkdir()
+    args = SimpleNamespace(config=[], out=out_dir, synthetic=0,
+                           model=[], sheets=[], vectorized=[], fast=False)
+    out = cli.realtest(args)
+    assert out == out_dir
+    assert table_outs.count("rows") == len(Mode)
+    assert table_outs.count("half") == len(Mode)
+    assert (out / realtest.SUMMARY).read_text() == "| ok |"

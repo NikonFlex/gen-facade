@@ -193,10 +193,12 @@ model_args() {
 stage_realtest() {
     sheets=""
     [ ! -d "$WORK/base" ] || sheets="--sheets base=$WORK/base"
+    fast=""
+    case "${FAST:-false}" in true | 1) fast=--fast ;; esac
     models=$(model_args)
     : "${models:?нет моделей для реального теста: ни одного model.pt в $WORK}"
     gf manual
-    gf realtest -n "${REALTEST_N:-0}" $models $sheets -o "$WORK/realtest"
+    gf realtest -n "${REALTEST_N:-0}" $fast $models $sheets -o "$WORK/realtest"
     cat "$WORK/realtest/summary.md"
 }
 
@@ -205,6 +207,8 @@ stage_realtest() {
 stability_variant() {
     set -- $1
     [ $# -gt 0 ] || return 0
+    fast=""
+    case "${FAST:-false}" in true | 1) fast=--fast ;; esac
     name=$(printf '%s' "$*" | tr ' ' ',')
     echo "== вариант $name $(date +%T)"
     cfg=$({
@@ -213,7 +217,7 @@ stability_variant() {
             printf '%s = %s\n' "${pair%%=*}" "${pair#*=}"
         done
     } | stage_config "stability-$name" models.toml)
-    gf -c "$cfg" realtest -n "${REALTEST_N:-0}" $(model_args) -o "$WORK/stability/$name" < /dev/null
+    gf -c "$cfg" realtest -n "${REALTEST_N:-0}" $fast $(model_args) -o "$WORK/stability/$name" < /dev/null
 }
 
 stage_stability() {
