@@ -14,6 +14,10 @@
 # Новые стили (`barnhouse`, `russian`) отображаются в базовые стили словаря модели шага 4 через
 # `[model_styles]`: словарь модели не меняется и действующий чекпойнт работает без переобучения
 # (как `[model_kinds]` в `library.toml`, gf#317).
+#
+# Темы-якоря палитры (`[[styles.<стиль>.theme]]`, gf#510): полные схемы 60-30-10 с HEX — 60 % main,
+# 30 % roof/plinth/accent/trim, 10 % accent_trim (ставни и входная дверь). Синтетика берёт тему и
+# варьирует её в OKLCH, отбирая варианты по `genfacade/metrics/color_harmony.py`.
 
 [model_styles]
 barnhouse = "scandinavian"
@@ -42,6 +46,24 @@ shutters = { none = 3, panel = 2.5, louvered = 2.5 }
 canopy = { none = 3, gable = 3, bracket = 1.5, arched = 1.5, posts = 2 }
 door = { plain = 3, panel6 = 4, sidelights = 2 }
 
+# Темы-якоря палитры 60-30-10 (gf#510): 60 % — main, 30 % — roof/plinth/accent/trim, 10 % —
+# accent_trim (ставни и входная дверь). Цвета — схемы 3.3 `docs/styles-research.md`. Синтетика
+# варьирует тему в OKLCH и отбирает варианты по `metrics.color_harmony.score`.
+[[styles.classic.theme]]
+name = "слоновая кость + белый декор + антрацит"
+colors = { main = "#e6decb", plinth = "#7b766e", accent = "#f5f3ee", trim = "#f5f3ee", roof = "#464a50" }
+accent_trim = "#2b3d30"
+
+[[styles.classic.theme]]
+name = "жемчужно-серый + тёплый белый + тёмный шоколад"
+colors = { main = "#c8c4b8", plinth = "#66625c", accent = "#f4f1ea", trim = "#f4f1ea", roof = "#3e3633" }
+accent_trim = "#5c2b24"
+
+[[styles.classic.theme]]
+name = "тёплая штукатурка + белый карниз + графит"
+colors = { main = "#bfb3a1", plinth = "#6e6a63", accent = "#f3efe7", trim = "#efe9dd", roof = "#3a3c40" }
+accent_trim = "#4a3226"
+
 [styles.modern]
 source = "строим.дом.рф: Минимализм (113) + Хайтек (99), n=212 (5,2 %); Solar Decathlon (22)"
 weight = 18.0
@@ -64,6 +86,22 @@ casing = { none = 9, flat = 1 }
 shutters = { none = 1 }
 canopy = { none = 3, flat = 5, bracket = 1 }
 door = { plain = 8, sidelights = 1 }
+
+# Схемы 3.8 `docs/styles-research.md` (gf#510).
+[[styles.modern.theme]]
+name = "белый куб + чёрные рамы + планкен"
+colors = { main = "#f2f2ee", plinth = "#6e7073", accent = "#a67546", trim = "#242629", roof = "#4a4f55" }
+accent_trim = "#9c6b3b"
+
+[[styles.modern.theme]]
+name = "тёплый серый бетон + графит"
+colors = { main = "#c6c8c9", plinth = "#6e7073", accent = "#9c6b3b", trim = "#373d42", roof = "#373d42" }
+accent_trim = "#4c4e52"
+
+[[styles.modern.theme]]
+name = "монохром графит + светлая штукатурка"
+colors = { main = "#4a4f54", plinth = "#8e9194", accent = "#e8e6e0", trim = "#1f2225", roof = "#2b2e33" }
+accent_trim = "#b2814c"
 
 [styles.scandinavian]
 source = "строим.дом.рф: Скандинавский, n=308 (7,5 %)"
@@ -88,6 +126,22 @@ shutters = { none = 8, board = 1, louvered = 1 }
 canopy = { none = 3, flat = 3, gable = 3, bracket = 1 }
 door = { plain = 6, panel6 = 2, sidelights = 1 }
 
+# Схемы 3.6 `docs/styles-research.md` (gf#510).
+[[styles.scandinavian.theme]]
+name = "скандинавский светло-серый + белый"
+colors = { main = "#cfd4d7", plinth = "#7b7d7f", accent = "#f4f3ef", trim = "#f4f3ef", roof = "#383e42" }
+accent_trim = "#a87a4a"
+
+[[styles.scandinavian.theme]]
+name = "шведский Falu Red"
+colors = { main = "#7c352b", plinth = "#7b7d7f", accent = "#f5f6f4", trim = "#f5f6f4", roof = "#27292b" }
+accent_trim = "#e8e4da"
+
+[[styles.scandinavian.theme]]
+name = "глухой графит + сосна"
+colors = { main = "#3d4348", plinth = "#b3b3af", accent = "#c29864", trim = "#252729", roof = "#2f3337" }
+accent_trim = "#c29864"
+
 [styles.barnhouse]
 source = "строим.дом.рф: Барнхаус, n=428 (10,5 %, 3-й стиль в РФ; 98,6 % двускатная)"
 weight = 14.0
@@ -110,6 +164,23 @@ casing = { none = 8, flat = 2 }
 shutters = { none = 1 }
 canopy = { none = 5, flat = 3, gable = 2 }
 door = { plain = 8, sidelights = 1 }
+
+# Схемы 3.7 `docs/styles-research.md` (gf#510): монохром оболочки и тёплое дерево торцов;
+# светлый бетонный цоколь держит контраст схемы.
+[[styles.barnhouse.theme]]
+name = "Nordic Black + медовая лиственница"
+colors = { main = "#2b2e33", plinth = "#8e9194", accent = "#b07c45", trim = "#1f2124", roof = "#2b2e33" }
+accent_trim = "#b07c45"
+
+[[styles.barnhouse.theme]]
+name = "графит RAL 7016 + светлая сосна"
+colors = { main = "#383e42", plinth = "#9a9a96", accent = "#c79d68", trim = "#222426", roof = "#383e42" }
+accent_trim = "#c79d68"
+
+[[styles.barnhouse.theme]]
+name = "профлист + тёплое дерево"
+colors = { main = "#4a5a66", plinth = "#b3b3af", accent = "#c29864", trim = "#22282d", roof = "#3a4750" }
+accent_trim = "#c29864"
 
 [styles.chalet]
 source = "строим.дом.рф: Шале, n=57 (1,4 %; 82 % двускатная, уклон 20–22° в разметке)"
@@ -134,6 +205,22 @@ shutters = { none = 4, board = 3, board_batten_z = 2 }
 canopy = { none = 2, gable = 3, bracket = 4, posts = 1 }
 door = { plain = 5, panel6 = 3 }
 
+# Схемы 3.9 `docs/styles-research.md` (gf#510): каменный низ и тёплое дерево верха.
+[[styles.chalet.theme]]
+name = "классическое швейцарское шале"
+colors = { main = "#8c5e35", plinth = "#a99f8d", accent = "#e8e0cf", trim = "#5d4029", roof = "#3e3531" }
+accent_trim = "#4a3220"
+
+[[styles.chalet.theme]]
+name = "тёмное альпийское дерево + серый сланец"
+colors = { main = "#5d4029", plinth = "#a99f8d", accent = "#e8e0cf", trim = "#4a3220", roof = "#474744" }
+accent_trim = "#8c5e35"
+
+[[styles.chalet.theme]]
+name = "светлый планкен + каменный низ"
+colors = { main = "#a57343", plinth = "#7b756c", accent = "#e8e0cf", trim = "#5d4029", roof = "#3e3531" }
+accent_trim = "#2f3a33"
+
 [styles.russian]
 source = "строим.дом.рф: Русский, n=68 (1,7 %) + 7 бревенчатых домов разметки markup/stroim/"
 weight = 10.0
@@ -156,3 +243,19 @@ casing = { none = 1, flat = 2, wide = 2, pediment = 1 }
 shutters = { none = 4, board = 2, panel = 2, board_batten_z = 1 }
 canopy = { none = 2, gable = 4, bracket = 2, posts = 2 }
 door = { plain = 4, panel6 = 4 }
+
+# Схемы 3.1 и 3.2 `docs/styles-research.md` (gf#510): штукатурка/кирпич и медовое бревно.
+[[styles.russian.theme]]
+name = "графит + тёплая штукатурка"
+colors = { main = "#e6dfd1", plinth = "#6a6762", accent = "#ede8dc", trim = "#474a51", roof = "#474a51" }
+accent_trim = "#9c6b3e"
+
+[[styles.russian.theme]]
+name = "баварский кирпич + шоколад"
+colors = { main = "#8a4f3d", plinth = "#8d8781", accent = "#ede8dc", trim = "#44322d", roof = "#44322d" }
+accent_trim = "#ede8dc"
+
+[[styles.russian.theme]]
+name = "медовый сруб + белые наличники"
+colors = { main = "#b88a54", plinth = "#6d6860", accent = "#f2efe9", trim = "#f2efe9", roof = "#44322d" }
+accent_trim = "#f2efe9"
