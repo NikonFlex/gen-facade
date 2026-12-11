@@ -698,7 +698,7 @@ def _mullion_lines(v: OpeningVariant | None, box: tuple[float, ...],
         case WindowGrid.PRAIRIE:
             return _prairie_lines(box, look.border)
         case WindowGrid.ARCH_FAN:
-            return _fan_lines(box, look.rays, v.kind is VariantKind.ARCH)
+            return _fan_lines(v, box, look.rays, v.kind is VariantKind.ARCH)
         case WindowGrid.TRANSOM:
             return _transom_lines(v, box, look.transom_at)
     return []
@@ -740,9 +740,10 @@ def _prairie_lines(box: tuple[float, ...], border: float) -> list[tuple[Point, P
     ]
 
 
-def _fan_lines(box: tuple[float, ...], rays: int, arch: bool) -> list[tuple[Point, Point]]:
-    """Arch fan: горизонталь основания и веер лучей к верхнему контуру окна; у прямоугольного —
-    к верхней линии, у арочного — к дуге радиусом min(h, w / 2)."""
+def _fan_lines(v: OpeningVariant, box: tuple[float, ...], rays: int,
+               arch: bool) -> list[tuple[Point, Point]]:
+    """Arch fan: горизонталь основания, веер лучей к верхнему контуру и створки ниже основания;
+    у прямоугольного — к верхней линии, у арочного — к дуге радиусом min(h, w / 2)."""
     x0, y0, w, h = box
     r = min(h, w / 2)
     base = y0 + h - r
@@ -751,7 +752,8 @@ def _fan_lines(box: tuple[float, ...], rays: int, arch: bool) -> list[tuple[Poin
                 for a in (math.pi * k / (rays + 1) for k in range(1, rays + 1))]
                if arch else
                [(x0 + w * k / (rays + 1), y0 + h) for k in range(1, rays + 1)])
-    return [((x0, base), (x0 + w, base)), *((hub, target) for target in targets)]
+    lower = [((x, y0), (x, base)) for x in _even(x0, w, v.cols)]
+    return [((x0, base), (x0 + w, base)), *lower, *((hub, target) for target in targets)]
 
 
 def _transom_lines(v: OpeningVariant, box: tuple[float, ...],
