@@ -133,9 +133,12 @@ def _fit(rng: random.Random, k: int, count: int, at: tuple[float, float],
                     t, xs = rng.choice(across)
                 else:
                     variant = t.variant
-            return [Element(id=f"g{k}_{i + 1}", cls=ElementClass.WINDOW, x_m=x, y_m=y,
-                            w_m=t.w_m, h_m=t.h_m, floor=floor, variant=variant)
-                    for i, x in enumerate(xs)]
+            return [Element(
+                id=f"g{k}_{i + 1}", cls=ElementClass.WINDOW, x_m=x, y_m=y,
+                w_m=t.w_m, h_m=t.h_m, floor=floor,
+                variant=(t.variant if variant is not None and variant.kind is VariantKind.SLOPE
+                         and room.contains(_box((x, y, t.w_m, t.h_m))) else variant))
+                for i, x in enumerate(xs)]
     return []
 
 
