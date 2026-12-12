@@ -8,6 +8,7 @@ import pytest
 
 from genfacade import edit
 from genfacade.metrics.step1_eval import EvalRow, evaluate_predictor, format_markdown_table
+from genfacade.models import step1_schema
 from genfacade.models.step1_lora import (
     ADAPTER_ENV_VAR,
     DEFAULT_BASE_MODEL,
@@ -16,13 +17,7 @@ from genfacade.models.step1_lora import (
     parse_step1_json,
     predictor_from_env,
 )
-from genfacade.models.step1_schema import (
-    MaterialPatch,
-    Step1Patch,
-    Step1Response,
-    WallOp,
-    WallOpKind,
-)
+from genfacade.models.step1_schema import MaterialPatch, Step1Patch, Step1Response
 from genfacade.schema import PaletteRole, RoofKind
 from genfacade.train.step1_corpus import CorpusRecord, build_records, write_jsonl
 from genfacade.train.step1_lora import (
@@ -41,7 +36,7 @@ from genfacade.train.step1_lora import (
 def test_parse_step1_json_variants() -> None:
     expected = Step1Response(
         patch=Step1Patch(style="barnhouse", roof_kind=RoofKind.GABLE, shutters=False),
-        wall_ops=[WallOp(kind=WallOpKind.MAKE_BLIND, side="N")],
+        wall_ops=[step1_schema.WallOp(kind=step1_schema.WallOpKind.MAKE_BLIND, side="N")],
         unsupported=["балкон"],
         reply="Применено.",
     )
@@ -335,3 +330,107 @@ def test_train_cli_and_evaluate_suite_mocked(cfg, tmp_path: Path, monkeypatch) -
     ])
     assert code == 0
     assert called["train"] == (train_path, out_dir, 3)
+
+
+class _FakeLoss:
+    def __init__(self, val: float) -> None:
+        self.val = val
+
+    def __truediv__(self, other: float) -> "_FakeLoss":
+        return _FakeLoss(self.val / other)
+
+    def backward(self) -> None:
+        return None
+
+    def detach(self) -> "_FakeLoss":
+        return self
+
+    def cpu(self) -> float:
+        return self.val
+
+
+class _FakeModel:
+    def parameters(self):
+        from types import SimpleNamespace
+
+        return iter([SimpleNamespace(requires_grad=True, device="cpu")])
+
+    def train(self) -> None:
+        return None
+
+    def __call__(self, *, input_ids, attention_mask, labels):
+        from types import SimpleNamespace
+
+        assert len(input_ids) == len(attention_mask) == len(labels)
+        return SimpleNamespace(loss=_FakeLoss(0.5))
+
+    def save_pretrained(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "adapter_config.json").write_text("{}", encoding="utf-8")
+
+
+class _FakeTokenizer:
+    pad_token = None
+    eos_token = "<eos>"  # noqa: S105
+    pad_token_id = 0
+
+    def __call__(self, text: str, *, add_special_tokens: bool = False):
+        return {"input_ids": [1, 2, 3, 4]}
+
+    def save_pretrained(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "tokenizer.json").write_text("{}", encoding="utf-8")
+
+
+class _FakeOptim:
+    def __init__(self, params, lr: float) -> None:
+        self.params = list(params)
+        self.lr = lr
+
+    def zero_grad(self) -> None:
+        return None
+
+    def step(self) -> None:
+        return None
+
+
+def test_train_lora_end_to_end_with_fake_backends(tmp_path: Path, cfg, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from genfacade.train.step1_lora import train_lora
+
+    records = build_records(4, seed=91, prefix="mini", cfg=cfg)
+    train_path = tmp_path / "mini.jsonl"
+    write_jsonl(records, train_path)
+
+    fake_torch = SimpleNamespace(
+        bfloat16="bf16",
+        long="long",
+        optim=SimpleNamespace(AdamW=_FakeOptim),
+        tensor=lambda rows, dtype=None, device=None: rows,
+    )
+    fake_transformers = SimpleNamespace(
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda _: _FakeTokenizer()),
+        BitsAndBytesConfig=lambda **kw: kw,
+        AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *a, **kw: _FakeModel()),
+    )
+    fake_peft = SimpleNamespace(
+        prepare_model_for_kbit_training=lambda m: m,
+        LoraConfig=lambda **kw: kw,
+        get_peft_model=lambda m, c: m,
+    )
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setitem(sys.modules, "transformers", fake_transformers)
+    monkeypatch.setitem(sys.modules, "peft", fake_peft)
+
+    out_dir = tmp_path / "out_lora"
+    adapter = train_lora(
+        train_path,
+        out_dir,
+        LoraConfig(epochs=1, batch_size=2, grad_accum=2),
+    )
+    assert (adapter / "adapter_config.json").is_file()
+    assert (adapter / "tokenizer.json").is_file()
+    loss_log = json.loads((out_dir / "loss.json").read_text(encoding="utf-8"))
+    assert loss_log == [{"epoch": 1, "loss": 0.5}]
