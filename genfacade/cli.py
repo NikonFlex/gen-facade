@@ -136,6 +136,30 @@ def metrics_calibrate(args: argparse.Namespace) -> Path:
     return calibrate.run(args.source, cfg, out)
 
 
+def metrics_novelty(args: argparse.Namespace) -> str:
+    """Новизна стен против обучающей выборки (`evaluation: Новизна и проверка на запоминание`)."""
+    from genfacade.metrics import novelty
+
+    cfg = config.load(*args.config)
+    gen_sheets = novelty.load_sheets(args.gen_dir, limit=args.limit or None)
+    train_sheets = novelty.load_sheets(args.train_dir, limit=args.train_limit or None)
+    ref_sheets = (
+        novelty.load_sheets(args.ref_dir, limit=args.limit or None)
+        if args.ref_dir is not None
+        else None
+    )
+    report = novelty.evaluate_sheets(
+        gen_sheets,
+        train_sheets,
+        cfg.metrics.realism,
+        ref_sheets=ref_sheets,
+        copy_threshold=args.threshold,
+    )
+    if report is None:
+        raise ValueError("недостаточно стен для расчёта новизны")
+    return novelty.format_report(report)
+
+
 def baseline(args: argparse.Namespace) -> Path | str:
     """Листы папки → фасады базового подхода на тех же домах (`evaluation: Базовые подходы`)."""
     from genfacade import baselines
@@ -337,6 +361,18 @@ def _parser() -> argparse.ArgumentParser:
     r = sub.add_parser("guidelines", help="свод правил фасада на домах реального теста → таблица")
     r.add_argument("-o", "--out", type=Path, default=Path("docs/facade-rules.md"),
                    help="файл таблицы; по умолчанию docs/facade-rules.md")
+    nv = sub.add_parser("novelty", help="новизна и проверка на запоминание против train")
+    nv.add_argument("gen_dir", type=Path, help="папка сгенерированных листов или прогонов")
+    nv.add_argument("--train", dest="train_dir", type=Path, required=True,
+                    help="папка обучающей выборки (например data/samples/synthetic)")
+    nv.add_argument("--ref", dest="ref_dir", type=Path, default=None,
+                    help="контрольная выборка реальных домов для nn_ratio")
+    nv.add_argument("--threshold", type=float, default=0.15,
+                    help="порог L2-расстояния для copy_rate (по умолчанию 0.15)")
+    nv.add_argument("--limit", type=int, default=0,
+                    help="ограничение числа домов gen/ref (0 — все)")
+    nv.add_argument("--train-limit", type=int, default=0,
+                    help="ограничение числа домов train (0 — все)")
     return parser
 
 
@@ -351,6 +387,7 @@ COMMANDS: dict[str, tuple[Callable[[argparse.Namespace], Path | str],
     "train": (train, {corpus.CorpusError: "обучение не начато"}),
     "eval": (eval_model, {corpus.CorpusError: "оценка не начата"}),
     "metrics": (metrics_table, {}),
+    "novelty": (metrics_novelty, {ValueError: "новизна не посчитана"}),
     "baseline": (baseline, {}),
     "calibrate": (metrics_calibrate, {}),
     "guidelines": (guidelines_table, {}),
