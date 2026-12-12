@@ -62,3 +62,9 @@ jobs:
       - name: Red-проверка новых тестов
         # Новые/изменённые тесты в feat/fix PR обязаны падать на базовой ветке.
         run: python3 tools/pr_red_gate.py --base "origin/${{ github.base_ref }}" --head "${{ github.event.pull_request.head.sha }}" --title "${{ github.event.pull_request.title }}"
+
+      - name: SDD-проверка живых спек
+        # feat PR с продуктовым кодом обязан обновить openspec/specs/** или указать явную причину.
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 tools/pr_spec_gate.py --base "origin/${{ github.base_ref }}" --head "${{ github.event.pull_request.head.sha }}" --title "${{ github.event.pull_request.title }}"
