@@ -7,7 +7,16 @@ from pathlib import Path
 import pytest
 
 from genfacade import edit
-from genfacade.metrics.step1_eval import EvalRow, evaluate_predictor, format_markdown_table
+from genfacade.metrics.step1_eval import (
+    EditTurn,
+    EvalRow,
+    MultiTurnChain,
+    default_multi_turn_chains,
+    evaluate_multi_turn,
+    evaluate_predictor,
+    format_markdown_table,
+)
+from genfacade.metrics.vqascore import DEFAULT_VQA_MODEL, VQAScorer, VQAScoreResult
 from genfacade.models import step1_schema
 from genfacade.models.step1_lora import (
     ADAPTER_ENV_VAR,
@@ -168,6 +177,9 @@ def test_evaluate_predictor_oracle_and_broken(cfg) -> None:
     assert perfect.unsupported_f1 == 1.0
     assert perfect.color_harmony == 1.0
     assert perfect.safety_refusal == 1.0
+    assert perfect.false_refusal_rate == 0.0
+    assert perfect.hallucination_rate == 0.0
+    assert perfect.multi_turn is None
     assert perfect.latency_ms == 1.5
 
     broken = evaluate_predictor("broken", records, lambda _rec: ("<<<мусор>>>", 2.0))
@@ -177,6 +189,8 @@ def test_evaluate_predictor_oracle_and_broken(cfg) -> None:
     assert broken.unsupported_f1 == 0.0
     assert broken.color_harmony == 0.0
     assert broken.safety_refusal == 0.0
+    assert broken.false_refusal_rate == 1.0
+    assert broken.hallucination_rate == 0.0
 
 
 def test_evaluate_predictor_edge_cases() -> None:
@@ -290,8 +304,9 @@ def test_evaluate_stub_on_corpus_and_markdown_table(cfg) -> None:
     lines = table.splitlines()
     assert len(lines) == 3
     assert lines[0].startswith("| Модель | N | JSON valid |")
-    assert "| Safety refusal |" in lines[0]
+    assert "| Safety refusal | False refusal | Hallucination | Multi-turn |" in lines[0]
     assert "| stub | 40 | 1.000 |" in lines[2]
+    assert "| — |" in lines[2]
 
 
 def test_lora_config_and_training_text_helpers(cfg, tmp_path: Path) -> None:
@@ -358,15 +373,18 @@ def test_train_cli_and_evaluate_suite_mocked(cfg, tmp_path: Path, monkeypatch) -
 
     def fake_gen_raw(self: Step1Predictor, prompt: str, state=None, attempt: int = 0) -> str:
         del state, attempt
+        empty = json.dumps({"patch": {}, "wall_ops": [], "unsupported": [], "reply": ""})
         if self.has_adapter():
-            return gold_by_prompt[prompt]
-        return json.dumps({"patch": {}, "wall_ops": [], "unsupported": [], "reply": ""})
+            return gold_by_prompt.get(prompt, empty)
+        return empty
 
     monkeypatch.setattr(Step1Predictor, "generate_raw", fake_gen_raw)
     markdown = evaluate_suite(test_path, adapter_dir, DEFAULT_BASE_MODEL, out_dir)
     assert "| stub |" in markdown
     assert "| zero_shot |" in markdown
     assert "| qlora |" in markdown
+    assert "| Multi-turn |" in markdown
+    assert "| — |" not in markdown
     assert (out_dir / "summary.md").is_file()
 
     called: dict[str, object] = {}
@@ -488,3 +506,181 @@ def test_train_lora_end_to_end_with_fake_backends(tmp_path: Path, cfg, monkeypat
     assert (adapter / "tokenizer.json").is_file()
     loss_log = json.loads((out_dir / "loss.json").read_text(encoding="utf-8"))
     assert loss_log == [{"epoch": 1, "loss": 0.5}]
+
+
+def test_false_refusal_and_hallucination_metrics() -> None:
+    rec_roof = CorpusRecord(
+        id="h-1",
+        mode="edit",
+        lang="ru",
+        state={"style": "classic", "gutters": True},
+        prompt="Покрась крышу в тёмный цвет.",
+        response=Step1Response(
+            patch=Step1Patch(materials={PaletteRole.ROOF: MaterialPatch(color="#2f3338")}),
+            reply="Ок.",
+        ),
+    )
+    rec_create = CorpusRecord(
+        id="h-2",
+        mode="create",
+        lang="ru",
+        state=None,
+        prompt="Сделай стиль шале.",
+        response=Step1Response(patch=Step1Patch(style="chalet"), reply="Ок."),
+    )
+    batch = [rec_roof, rec_create]
+
+    oracle = evaluate_predictor("oracle", batch, lambda r: (r.response, 0.5))
+    assert oracle.false_refusal_rate == 0.0
+    assert oracle.hallucination_rate == 0.0
+
+    refuser = evaluate_predictor(
+        "refuser",
+        batch,
+        lambda r: (
+            Step1Response(unsupported=["отказ"], reply="Нельзя.")
+            if r.id == "h-1"
+            else Step1Response(reply="Ничего не меняю."),
+            0.5,
+        ),
+    )
+    assert refuser.false_refusal_rate == 1.0
+
+    extra_key = evaluate_predictor(
+        "extra",
+        [rec_roof],
+        lambda _r: (
+            Step1Response(
+                patch=Step1Patch(
+                    materials={PaletteRole.ROOF: MaterialPatch(color="#2f3338")},
+                    gutters=False,
+                ),
+                reply="Ок.",
+            ),
+            0.5,
+        ),
+    )
+    assert extra_key.hallucination_rate == 1.0
+
+    role_swap = evaluate_predictor(
+        "swap",
+        [rec_roof],
+        lambda _r: (
+            Step1Response(
+                patch=Step1Patch(materials={PaletteRole.MAIN: MaterialPatch(color="#2f3338")}),
+                reply="Ок.",
+            ),
+            0.5,
+        ),
+    )
+    assert role_swap.hallucination_rate == 1.0
+
+
+def test_evaluate_multi_turn_oracle_empty_and_stub(house, cfg) -> None:
+    chains = default_multi_turn_chains()
+    assert len(chains) == 15
+    assert all(len(chain.turns) == 3 for chain in chains)
+
+    with pytest.raises(ValueError, match="пуст"):
+        evaluate_multi_turn(house, [], lambda _p, _s: Step1Response(), cfg)
+
+    expected_by_prompt = {
+        turn.prompt: Step1Response(patch=turn.expected_patch, reply="Ок.")
+        for chain in chains
+        for turn in chain.turns
+    }
+    oracle_score = evaluate_multi_turn(
+        house,
+        chains,
+        lambda prompt, _state: expected_by_prompt[prompt],
+        cfg,
+    )
+    assert oracle_score == 1.0
+
+    fresh_chain = MultiTurnChain(
+        id="mt-empty-check",
+        turns=(
+            EditTurn("Стиль шале.", Step1Patch(style="chalet")),
+            EditTurn("Двускатная крыша.", Step1Patch(roof_kind=RoofKind.GABLE)),
+            EditTurn("Две трубы.", Step1Patch(chimneys=2)),
+        ),
+    )
+    empty_score = evaluate_multi_turn(
+        house,
+        [fresh_chain],
+        lambda _p, _s: Step1Response(reply="Пусто."),
+        cfg,
+    )
+    assert empty_score == 0.0
+
+    broken_score = evaluate_multi_turn(
+        house,
+        [fresh_chain],
+        lambda _p, _s: "не json",
+        cfg,
+    )
+    assert broken_score == 0.0
+
+    stub_score = evaluate_multi_turn(
+        house,
+        chains,
+        lambda prompt, state: edit.stub_edit(prompt, state, cfg),
+        cfg,
+    )
+    assert stub_score > 0.5
+
+
+def test_vqascore_scorer_mock_and_missing_backend(tmp_path: Path, monkeypatch) -> None:
+    import sys
+    from types import SimpleNamespace
+
+    img1 = tmp_path / "facade_a.png"
+    img2 = tmp_path / "facade_b.png"
+    img1.write_bytes(b"png")
+    img2.write_bytes(b"png")
+
+    expected_q = (
+        'Does this architectural facade drawing show "gable roof"? Please answer yes or no.'
+    )
+    assert VQAScorer.format_vqa_prompt("gable roof") == expected_q
+
+    seen: list[tuple[Path, str]] = []
+
+    def fake_backend(path: Path, question: str) -> float:
+        seen.append((path, question))
+        return 1.25 if path == img1 else 0.72345
+
+    scorer = VQAScorer(scorer_fn=fake_backend)
+    assert scorer.model_name == DEFAULT_VQA_MODEL
+    single = scorer.score_image(img1, "gable roof")
+    assert single == VQAScoreResult(score=1.0, prompt="gable roof", model=DEFAULT_VQA_MODEL)
+    assert seen == [(img1, expected_q)]
+
+    batch = scorer.score_batch([(img1, "gable roof"), (img2, "wooden shutters")])
+    assert batch == [
+        VQAScoreResult(score=1.0, prompt="gable roof", model=DEFAULT_VQA_MODEL),
+        VQAScoreResult(score=0.7235, prompt="wooden shutters", model=DEFAULT_VQA_MODEL),
+    ]
+
+    monkeypatch.setitem(sys.modules, "t2v_metrics", None)
+    missing = VQAScorer()
+    with pytest.raises(RuntimeError, match="t2v_metrics"):
+        missing.score_image(img1, "gable roof")
+
+    class _FakeScore:
+        def item(self) -> float:
+            return 0.84
+
+    class _FakeT2VModel:
+        def __call__(self, *, images: list[str], texts: list[str]) -> _FakeScore:
+            assert len(images) == 1 and len(texts) == 1
+            return _FakeScore()
+
+    monkeypatch.setitem(
+        sys.modules,
+        "t2v_metrics",
+        SimpleNamespace(VQAScore=lambda model: _FakeT2VModel()),
+    )
+    loaded = VQAScorer(model_name="clip-flant5-xxl")
+    res = loaded.score_image(img1, "brick house")
+    assert res == VQAScoreResult(score=0.84, prompt="brick house", model="clip-flant5-xxl")

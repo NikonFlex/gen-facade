@@ -11,13 +11,22 @@ import argparse
 import json
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from genfacade import config, edit
-from genfacade.metrics.step1_eval import EvalRow, evaluate_predictor, format_markdown_table
+from genfacade.datasets.synthetic import build
+from genfacade.metrics.step1_eval import (
+    EvalRow,
+    MultiTurnChain,
+    default_multi_turn_chains,
+    evaluate_multi_turn,
+    evaluate_predictor,
+    format_markdown_table,
+)
 from genfacade.models.step1_lora import DEFAULT_BASE_MODEL, Step1Predictor
+from genfacade.schema import FacadeSheet
 from genfacade.train.step1_corpus import CorpusRecord, read_jsonl
 
 IM_START = "<|im_start|>"
@@ -221,10 +230,34 @@ def evaluate_suite(
     """Оценить `stub`, `zero_shot` и `qlora` на `test.jsonl` и сохранить `summary.md`."""
     records = read_jsonl(test_path)
     app_cfg = config.load()
+    base_sheet = build.sample(0, app_cfg).sheet
+    chains = default_multi_turn_chains()
+
+    stub_row = evaluate_predictor("stub", records, lambda rec: _timed_stub(rec, app_cfg))
+    stub_mt = evaluate_multi_turn(
+        base_sheet,
+        chains,
+        lambda prompt, state: edit.stub_edit(prompt, state, app_cfg),
+        app_cfg,
+    )
     rows: list[EvalRow] = [
-        evaluate_predictor("stub", records, lambda rec: _timed_stub(rec, app_cfg)),
-        _eval_predictor_raw("zero_shot", records, Step1Predictor(None, base_model=base_model)),
-        _eval_predictor_raw("qlora", records, Step1Predictor(adapter_dir, base_model=base_model)),
+        replace(stub_row, multi_turn=stub_mt),
+        _eval_predictor_raw(
+            "zero_shot",
+            records,
+            Step1Predictor(None, base_model=base_model),
+            base_sheet,
+            chains,
+            app_cfg,
+        ),
+        _eval_predictor_raw(
+            "qlora",
+            records,
+            Step1Predictor(adapter_dir, base_model=base_model),
+            base_sheet,
+            chains,
+            app_cfg,
+        ),
     ]
     markdown = format_markdown_table(rows)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -242,13 +275,23 @@ def _eval_predictor_raw(
     name: str,
     records: Sequence[CorpusRecord],
     predictor: Step1Predictor,
+    base_sheet: FacadeSheet,
+    chains: Sequence[MultiTurnChain],
+    app_cfg: config.Config,
 ) -> EvalRow:
     def _run(rec: CorpusRecord) -> tuple[str, float]:
         started = time.perf_counter()
         raw = predictor.generate_raw(rec.prompt, rec.state)
         return raw, (time.perf_counter() - started) * 1000.0
 
-    return evaluate_predictor(name, records, _run)
+    row = evaluate_predictor(name, records, _run)
+    mt_score = evaluate_multi_turn(
+        base_sheet,
+        chains,
+        lambda prompt, state: predictor.generate_raw(prompt, state),
+        app_cfg,
+    )
+    return replace(row, multi_turn=mt_score)
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
