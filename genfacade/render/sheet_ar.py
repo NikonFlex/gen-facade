@@ -29,7 +29,15 @@ from genfacade.schedule import (
     _variant_key,
     build_schedule,
 )
-from genfacade.schema import OPENINGS, Element, FacadeSheet, FinishRole, Point, SideFacade
+from genfacade.schema import (
+    OPENINGS,
+    Element,
+    ElementClass,
+    FacadeSheet,
+    FinishRole,
+    Point,
+    SideFacade,
+)
 
 # Лист A3 альбомный, мм; сетка чертежа — ГОСТ 21.101 (рамка 20/5/5/5).
 PAPER_W = 420.0
@@ -226,7 +234,7 @@ def _side_origins(inner: ElementTree.Element) -> dict[int, Point]:
         side = node.get("data-side")
         classes = (node.get("class") or "").split()
         match = TRANSLATE.match(node.get("transform", ""))
-        if side is not None and "facade" in classes and match is not None:
+        if side is not None and ElementClass.FACADE in classes and match is not None:
             found[int(side)] = (float(match[1]), float(match[2]))
     return found
 
