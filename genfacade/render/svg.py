@@ -856,7 +856,7 @@ def _glass(g: ElementTree.Element, e: Element, attrs: dict[str, str],
     area = (shapely.Polygon(shape) if shape
             else shapely.box(e.x_m, e.y_m, e.x_m + e.w_m, e.y_m + e.h_m))
     if shape:
-        drawn = {"class": "window-shape window-pane", "points": points(shape),
+        drawn = {"class": "window-shape", "points": points(shape),
                  "fill": attrs["fill"]}
         if "stroke" in attrs:
             drawn["stroke"] = attrs["stroke"]
