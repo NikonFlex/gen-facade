@@ -1,0 +1,774 @@
+"""Движок итеративных правок дома (gf#573): `apply_edit` и rule-based fallback `stub_edit`.
+
+Правки облика, крыши, палитры и декора применяются поверх готового листа с сохранением координат
+проёмов `(x_m, y_m, w_m, h_m)`. Операции `wall_ops` точечно правят выбранную сторону дома.
+Пустой патч без `wall_ops` (например, чистый `unsupported`) возвращает исходный лист без изменений.
+"""
+
+import random
+import re
+from dataclasses import dataclass
+
+from genfacade import derive, restyle
+from genfacade.config import Config
+from genfacade.derive import Wall
+from genfacade.metrics import color_harmony
+from genfacade.models.step1_schema import (
+    MaterialPatch,
+    PorchPatch,
+    Step1Patch,
+    Step1Response,
+    WallOp,
+    WallOpKind,
+)
+from genfacade.schema import (
+    NONE_KIND,
+    OPENINGS,
+    ChimneySpot,
+    Dormer,
+    DormerRoof,
+    Element,
+    ElementClass,
+    FacadeSheet,
+    Facing,
+    FixedField,
+    HouseSpec,
+    HouseTrim,
+    Material,
+    OpeningVariant,
+    PaletteRole,
+    PorchKind,
+    PorchRoof,
+    Roof,
+    RoofKind,
+    SideFacade,
+    Trim,
+    VariantKind,
+    WindowGrid,
+    WorldSide,
+)
+
+CODE_TO_WORLD: dict[str, WorldSide] = {
+    "N": WorldSide.NORTH,
+    "S": WorldSide.SOUTH,
+    "E": WorldSide.EAST,
+    "W": WorldSide.WEST,
+}
+ROOF_TO_PORCH: dict[RoofKind, PorchKind] = {
+    RoofKind.FLAT: PorchKind.FLAT,
+    RoofKind.GABLE: PorchKind.GABLE,
+    RoofKind.HIP: PorchKind.HIP,
+    RoofKind.SHED: PorchKind.SHED,
+    RoofKind.MANSARD: PorchKind.SHED,
+    RoofKind.HALF_HIP: PorchKind.HIP,
+}
+UNSUPPORTED_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r"\bбалкон\w*|\bbalcon(?:y|ies)\b", "балкон"),
+    (r"\bлоджи\w*|\bloggia\b", "лоджия"),
+    (r"\bэркер\w*|\bbay\s+window\w*", "эркер"),
+    (r"\bбассейн\w*|\bswimming\s+pool\b|\bpool\b", "бассейн"),
+    (r"\bзабор\w*|\bfence\b", "забор"),
+    (r"подземн\w*\s+гараж\w*|underground\s+garage", "подземный гараж"),
+    (r"вертол[её]тн\w*\s+площадк\w*|\bhelipad\b", "вертолётная площадка"),
+    (r"\bлифт\w*|\belevator\b", "лифт"),
+    (r"\bротонд\w*|\brotunda\b", "ротонда"),
+    (r"зимн\w*\s+сад\w*|winter\s+garden|\bconservatory\b", "зимний сад"),
+)
+STYLE_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r"русск\w*\s+(?:сруб|бревн|брус|дерев)|russian\s+timber", "russian_timber"),
+    (r"барнхаус|\bbarnhouse\b|\bbarn\b", "barnhouse"),
+    (r"скандинав|\bscandinav", "scandinavian"),
+    (r"шале|\bchalet\b|фахверк", "chalet"),
+    (r"средиземномор|\bmediterranean\b|прованс", "mediterranean"),
+    (r"крафтсмен|\bcraftsman\b", "craftsman"),
+    (r"прери|\bprairie\b", "prairie"),
+    (r"английск|\benglish\b|георгиан", "english"),
+    (r"американск|\bamerican\b|колониальн", "american"),
+    (r"русск|\brussian\b|дач", "russian"),
+    (r"модерн|минимализ|хайтек|современн|\bmodern\b", "modern"),
+    (r"классич|классик|\bclassic\b", "classic"),
+)
+ROOF_PATTERNS: tuple[tuple[str, RoofKind], ...] = (
+    (r"полувальм|half[\s_-]?hip", RoofKind.HALF_HIP),
+    (r"мансардн(?!\w*\s+окн)|\bmansard\b", RoofKind.MANSARD),
+    (r"двускат|\bgable\b", RoofKind.GABLE),
+    (r"вальмов|\bhip\b", RoofKind.HIP),
+    (r"односкат|\bshed\b", RoofKind.SHED),
+    (r"плоск|\bflat\b", RoofKind.FLAT),
+)
+COLOR_WORDS: tuple[tuple[str, str], ...] = (
+    (r"т[её]мн|антрацит|графит|ч[её]рн|\bdark\b|\bblack\b|\bcharcoal\b", "#2f3338"),
+    (r"светл|бел|кремов|слонов|\blight\b|\bwhite\b|\bcream\b", "#ece7dc"),
+    (r"зел[её]н|изумруд|\bgreen\b", "#355442"),
+    (r"красн|бордов|терракот|кирпичн|\bred\b|\bterracotta\b", "#7c382c"),
+    (r"сер\w*|\bgr[ae]y\b", "#6f757c"),
+    (r"син\w*|голуб|\bblue\b", "#384f69"),
+    (r"коричнев|шоколад|деревян|\bbrown\b", "#593e30"),
+    (r"бежев|песочн|\bbeige\b", "#d8cbb5"),
+)
+SIDE_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r"север|\bnorth\b", "N"),
+    (r"\bюг\w*|южн|\bsouth\b", "S"),
+    (r"восток|восточн|\beast\b", "E"),
+    (r"запад|\bwest\b", "W"),
+)
+NEGATION_RE = re.compile(
+    r"(?:^|[\s,;])(?:без|убер\w*|удал\w*|скрой\w*|убрать|выкл\w*|no|without|remove)\s+$"
+)
+ROOF_LABELS: dict[RoofKind, str] = {
+    RoofKind.FLAT: "плоская",
+    RoofKind.GABLE: "двускатная",
+    RoofKind.HIP: "вальмовая",
+    RoofKind.SHED: "односкатная",
+    RoofKind.MANSARD: "мансардная",
+    RoofKind.HALF_HIP: "полувальмовая",
+}
+SIDE_LABELS: dict[str, str] = {
+    "N": "северная стена",
+    "S": "южная стена",
+    "E": "восточная стена",
+    "W": "западная стена",
+    "all": "все стены",
+}
+
+
+@dataclass(frozen=True)
+class EditResult:
+    """Итог применения `Step1Response` к листу фасадов."""
+
+    sheet: FacadeSheet
+    changed: bool
+    harmony_score: float
+    reply: str
+    unsupported: list[str]
+    environment: str | None
+
+
+def sheet_harmony(sheet: FacadeSheet) -> float:
+    """Балл цветовой гармонии OKLCH текущей палитры листа."""
+    roles = {role.value: role for role in PaletteRole}
+    palette = {roles[m.id]: m.color for m in sheet.spec.materials if m.color and m.id in roles}
+    return color_harmony.score(palette, sheet.spec.style)
+
+
+def apply_edit(
+    sheet: FacadeSheet,
+    response: Step1Response,
+    cfg: Config,
+    *,
+    seed: int | None = None,
+) -> EditResult:
+    """Применить Step1Response к листу: правки облика сохраняют проёмы, wall_ops правят стены."""
+    patch = response.patch
+    if patch.is_empty() and not response.wall_ops:
+        return EditResult(
+            sheet=sheet,
+            changed=False,
+            harmony_score=sheet_harmony(sheet),
+            reply=response.reply,
+            unsupported=list(response.unsupported),
+            environment=None,
+        )
+
+    current = sheet
+    if patch.style is not None:
+        current = _apply_restyle(current, patch, cfg, seed)
+    else:
+        current = _apply_incremental_patch(current, patch, cfg)
+
+    current = _apply_spec_extras(current, patch, cfg)
+    current = _rebuild_derived(current, patch, cfg)
+
+    if response.wall_ops:
+        current = _apply_wall_ops(current, response.wall_ops, cfg, seed)
+
+    harmony = sheet_harmony(current)
+    if patch.materials:
+        current = _soft_harmonize(current)
+        harmony = sheet_harmony(current)
+
+    validated = FacadeSheet.model_validate(current.model_dump())
+    return EditResult(
+        sheet=validated,
+        changed=True,
+        harmony_score=harmony,
+        reply=response.reply,
+        unsupported=list(response.unsupported),
+        environment=patch.environment,
+    )
+
+
+def _apply_restyle(
+    sheet: FacadeSheet,
+    patch: Step1Patch,
+    cfg: Config,
+    seed: int | None,
+) -> FacadeSheet:
+    """Смена стиля через `restyle_sheet` с наложением явных полей из патча."""
+    shutters = _resolve_toggle(patch.shutters, sheet.spec.trim.shutters, "panel")
+    casing = _resolve_toggle(patch.casing, sheet.spec.trim.casing, "flat")
+    restyled, _ = restyle.restyle_sheet(
+        sheet,
+        cfg,
+        style=patch.style,
+        palette_seed=seed,
+        window_grid=patch.window_grid,
+        door=patch.door_kind.value if patch.door_kind is not None else None,
+        shutters=shutters,
+        casing=casing,
+        roof_kind=patch.roof_kind,
+        pitch_deg=patch.roof_pitch_deg,
+    )
+    return restyled
+
+
+def _apply_incremental_patch(
+    sheet: FacadeSheet,
+    patch: Step1Patch,
+    cfg: Config,
+) -> FacadeSheet:
+    """Точечные правки крыши, отделки и переплёта без случайной смены палитры."""
+    spec = sheet.spec
+    roof = _updated_roof(spec.roof, patch, cfg)
+    trim = _updated_trim(spec.trim, patch, roof.kind, cfg)
+    new_spec = HouseSpec.model_validate(
+        spec.model_copy(update={"roof": roof, "trim": trim}).model_dump()
+    )
+    facades = sheet.facades
+    if patch.window_grid is not None:
+        facades = [
+            f.model_copy(
+                update={"elements": [_with_grid(e, patch.window_grid) for e in f.elements]}
+            )
+            for f in facades
+        ]
+    return sheet.model_copy(update={"spec": new_spec, "facades": facades})
+
+
+def _updated_roof(current: Roof, patch: Step1Patch, cfg: Config) -> Roof:
+    if patch.roof_kind is None and patch.roof_pitch_deg is None:
+        return current
+    base = restyle.roof_for_kind(current, patch.roof_kind, cfg)
+    if base.kind is RoofKind.FLAT:
+        return base
+    pitch = base.pitch_deg if patch.roof_pitch_deg is None else max(5.0, patch.roof_pitch_deg)
+    upper = base.upper_pitch_deg
+    if base.kind is RoofKind.MANSARD and upper is not None and upper >= pitch:
+        upper = round(pitch * 0.4, 2)
+    return base.model_copy(update={"pitch_deg": pitch, "upper_pitch_deg": upper})
+
+
+def _updated_trim(
+    current: HouseTrim,
+    patch: Step1Patch,
+    roof_kind: RoofKind,
+    cfg: Config,
+) -> HouseTrim:
+    door = patch.door_kind.value if patch.door_kind is not None else current.door
+    shutters = _resolve_toggle(patch.shutters, current.shutters, "panel") or current.shutters
+    casing = _resolve_toggle(patch.casing, current.casing, "flat") or current.casing
+    canopy = current.canopy
+    if patch.canopy is not None:
+        if patch.canopy != NONE_KIND and patch.canopy not in cfg.derive.canopy:
+            raise ValueError(f"неизвестный козырёк: {patch.canopy}")
+        canopy = patch.canopy
+    canopy = derive.canopy_for_roof(canopy, roof_kind)
+    return HouseTrim(
+        sill=current.sill,
+        casing=casing,
+        shutters=shutters,
+        canopy=canopy,
+        door=door,
+    )
+
+
+def _resolve_toggle(flag: bool | None, current: str, default_kind: str) -> str | None:
+    if flag is None:
+        return None
+    if not flag:
+        return NONE_KIND
+    return default_kind if current == NONE_KIND else current
+
+
+def _floor_updates(spec: HouseSpec, patch: Step1Patch) -> dict[str, object]:
+    updates: dict[str, object] = {}
+    if patch.wing_floors is not None:
+        updates["wing_floors"] = patch.wing_floors
+    if patch.floors is not None and patch.floors != spec.floors:
+        floor_h = spec.floor_heights_m[0]
+        heights = [floor_h] * patch.floors
+        updates["floors"] = patch.floors
+        updates["floor_heights_m"] = heights
+        updates["eaves_m"] = round(spec.plinth_m + sum(heights), 3)
+    return updates
+
+
+def _apply_spec_extras(sheet: FacadeSheet, patch: Step1Patch, cfg: Config) -> FacadeSheet:
+    """Точечное обновление материалов, этажности, труб, водостока, террасы, мансардных окон."""
+    spec = sheet.spec
+    updates: dict[str, object] = _floor_updates(spec, patch)
+    simple = (
+        ("gable_over_entrance", patch.gable_over_entrance),
+        ("gutters", patch.gutters),
+        ("skylights", patch.skylights),
+    )
+    for key, val in simple:
+        if val is not None:
+            updates[key] = val
+    if patch.materials:
+        updates["materials"] = _patch_materials(spec.materials, patch.materials)
+    if patch.accent_trim is not None:
+        updates["accent_trim"] = patch.accent_trim.lower()
+    if patch.chimneys is not None:
+        updates["chimneys"] = _build_chimneys(patch.chimneys, cfg)
+    if patch.dormers is not None:
+        updates["dormers"] = _build_dormers(patch.dormers, sheet, cfg)
+    if patch.porch_roof is not None:
+        updates["porch_roofs"] = _patch_porch(spec, sheet, patch.porch_roof)
+    if patch.canopy is not None and patch.style is not None:
+        updates["trim"] = _updated_trim(spec.trim, patch, spec.roof.kind, cfg)
+
+    if not updates:
+        return sheet
+    new_spec = HouseSpec.model_validate(spec.model_copy(update=updates).model_dump())
+    return sheet.model_copy(update={"spec": new_spec})
+
+
+def _patch_materials(
+    current: list[Material],
+    patches: dict[PaletteRole, MaterialPatch],
+) -> list[Material]:
+    by_id = {role.value: mp for role, mp in patches.items()}
+    result: list[Material] = []
+    for mat in current:
+        mp = by_id.get(mat.id)
+        if mp is None:
+            result.append(mat)
+            continue
+        upd: dict[str, object] = {}
+        if mp.kind is not None:
+            upd["kind"] = mp.kind
+        if mp.color is not None:
+            upd["color"] = mp.color.lower()
+        result.append(mat.model_copy(update=upd))
+    return result
+
+
+def _build_chimneys(count: int, cfg: Config) -> list[ChimneySpot]:
+    if count <= 0:
+        return []
+    if count == 1:
+        return [ChimneySpot(along=cfg.models.spec.chimney_at)]
+    return [ChimneySpot(along=round((i + 1) / (count + 1), 3)) for i in range(count)]
+
+
+DEFAULT_DORMER_WIDTH_M = 1.2
+
+
+def _build_dormers(count: int, sheet: FacadeSheet, cfg: Config) -> list[Dormer]:
+    if count <= 0:
+        return []
+    entrance = next((f for f in sheet.facades if f.side.has_entrance), sheet.facades[0])
+    facing = Facing.of(entrance.side.orientation)
+    width = DEFAULT_DORMER_WIDTH_M
+    return [
+        Dormer(facing=facing, at=round((i + 1) / (count + 1), 3), width_m=width,
+               roof=DormerRoof.GABLE)
+        for i in range(count)
+    ]
+
+
+def _patch_porch(
+    spec: HouseSpec,
+    sheet: FacadeSheet,
+    porch: PorchPatch,
+) -> list[PorchRoof]:
+    if porch.enabled is False:
+        return []
+    kind = _porch_kind(porch.roof_kind, spec.roof.kind)
+    if spec.porch_roofs:
+        updated: list[PorchRoof] = []
+        for item in spec.porch_roofs:
+            upd: dict[str, object] = {}
+            if porch.roof_kind is not None:
+                upd["kind"] = kind
+            if porch.columns is not None:
+                upd["column_style"] = porch.columns
+            if porch.railings is not None:
+                upd["railing_style"] = porch.railings
+            if porch.deck is not None:
+                upd["deck_material"] = porch.deck
+            updated.append(item.model_copy(update=upd))
+        return updated
+    front = next((f for f in sheet.facades if f.side.has_entrance), sheet.facades[0])
+    width = round(min(3.0, max(1.6, front.side.length_m - 0.6)), 3)
+    first_h = spec.floor_heights_m[0]
+    first_top = spec.plinth_m + first_h
+    bottom = round(max(first_top - 0.5, spec.plinth_m + first_h * 0.5), 3)
+    top = round(bottom + 0.25 if kind is PorchKind.FLAT else min(first_top, bottom + 0.35), 3)
+    return [
+        PorchRoof(
+            side=front.side.index,
+            x_m=(0.0, width),
+            depth_m=2.5,
+            bottom_m=bottom,
+            top_m=top,
+            kind=kind,
+            posts=3,
+            railing=True,
+            column_style=porch.columns,
+            railing_style=porch.railings,
+            deck_material=porch.deck,
+        )
+    ]
+
+
+def _porch_kind(requested: PorchKind | RoofKind | None, house_roof: RoofKind) -> PorchKind:
+    if isinstance(requested, PorchKind):
+        return requested
+    if isinstance(requested, RoofKind):
+        return ROOF_TO_PORCH[requested]
+    return PorchKind.FLAT if house_roof is RoofKind.FLAT else PorchKind.SHED
+
+
+def _rebuild_derived(sheet: FacadeSheet, patch: Step1Patch, cfg: Config) -> FacadeSheet:
+    """Пересчитать выводимые элементы всех сторон с сохранением координат проёмов."""
+    facades = [_place_facade(f, sheet.spec, patch, cfg) for f in sheet.facades]
+    return sheet.model_copy(update={"facades": facades})
+
+
+def _place_facade(
+    facade: SideFacade,
+    spec: HouseSpec,
+    patch: Step1Patch,
+    cfg: Config,
+) -> SideFacade:
+    base_elems = derive.base(facade.elements)
+    marks = derive.flags(facade.elements)
+    for elem in base_elems:
+        if elem.cls is ElementClass.WINDOW:
+            if patch.shutters is True:
+                marks.setdefault(elem.id, set()).add(Trim.SHUTTERS)
+            if patch.casing is True:
+                marks.setdefault(elem.id, set()).add(Trim.CASING)
+        elif elem.cls is ElementClass.DOOR and patch.canopy not in (None, NONE_KIND):
+            marks.setdefault(elem.id, set()).add(Trim.CANOPY)
+    placed = derive.place(
+        base_elems,
+        marks,
+        Wall(spec, facade.side.length_m, cfg.derive, side=facade.side.index),
+    )
+    return facade.model_copy(update={"elements": placed})
+
+
+def _with_grid(elem: Element, grid: WindowGrid) -> Element:
+    if elem.cls is not ElementClass.WINDOW or elem.variant is None:
+        return elem
+    return elem.model_copy(update={"variant": elem.variant.model_copy(update={"muntin": grid})})
+
+
+def _apply_wall_ops(
+    sheet: FacadeSheet,
+    ops: list[WallOp],
+    cfg: Config,
+    seed: int | None,
+) -> FacadeSheet:
+    facades = list(sheet.facades)
+    rng = random.Random(42 if seed is None else seed)  # noqa: S311
+    for op in ops:
+        targets = _target_indices(facades, op.side)
+        for idx in targets:
+            facade = facades[idx]
+            if op.kind is WallOpKind.MAKE_BLIND:
+                facades[idx] = _make_blind(facade)
+            elif op.kind is WallOpKind.MAKE_PANORAMIC:
+                facades[idx] = _make_panoramic(facade, sheet.spec, cfg)
+            elif op.kind is WallOpKind.REGENERATE_SIDE:
+                facades[idx] = _regenerate_side(facade, sheet.spec, cfg, rng)
+    return sheet.model_copy(update={"facades": facades})
+
+
+def _target_indices(facades: list[SideFacade], side: str) -> list[int]:
+    if side == "all":
+        return list(range(len(facades)))
+    wanted = CODE_TO_WORLD[side]
+    return [i for i, f in enumerate(facades) if WorldSide.of(f.side.orientation) is wanted]
+
+
+def _make_blind(facade: SideFacade) -> SideFacade:
+    removed = {e.id for e in facade.elements if e.cls is ElementClass.WINDOW}
+    kept = [e for e in facade.elements if e.id not in removed and e.parent not in removed]
+    return facade.model_copy(update={"elements": kept})
+
+
+def _make_panoramic(facade: SideFacade, spec: HouseSpec, cfg: Config) -> SideFacade:
+    marks = derive.flags(facade.elements)
+    updated: list[Element] = []
+    for elem in derive.base(facade.elements):
+        if elem.cls is not ElementClass.WINDOW:
+            updated.append(elem)
+            continue
+        floor_idx = min(max((elem.floor or 1) - 1, 0), len(spec.floor_heights_m) - 1)
+        y_floor = spec.plinth_m + sum(spec.floor_heights_m[:floor_idx])
+        floor_h = spec.floor_heights_m[floor_idx]
+        h_pan = round(max(1.2, min(floor_h - 0.35, spec.eaves_m - y_floor - 0.15)), 3)
+        variant = (elem.variant or OpeningVariant()).model_copy(
+            update={"kind": VariantKind.PANORAMIC}
+        )
+        updated.append(elem.model_copy(update={"y_m": round(y_floor, 3), "h_m": h_pan,
+                                               "variant": variant}))
+    placed = derive.place(
+        updated, marks, Wall(spec, facade.side.length_m, cfg.derive, side=facade.side.index)
+    )
+    return facade.model_copy(update={"elements": placed})
+
+
+def _regenerate_side(
+    facade: SideFacade,
+    spec: HouseSpec,
+    cfg: Config,
+    rng: random.Random,
+) -> SideFacade:
+    marks = derive.flags(facade.elements)
+    base_elems = derive.base(facade.elements)
+    others = [e for e in base_elems if e.cls is not ElementClass.WINDOW]
+    windows = [e for e in base_elems if e.cls is ElementClass.WINDOW]
+    length = facade.side.length_m
+    margin = 0.55
+
+    new_windows: list[Element] = []
+    if windows:
+        for win in windows:
+            if FixedField.X in win.fixed:
+                new_windows.append(win)
+                continue
+            delta = rng.choice((-0.35, -0.25, 0.25, 0.35))
+            candidate_x = round(max(margin, min(length - margin - win.w_m, win.x_m + delta)), 3)
+            if abs(candidate_x - win.x_m) < 0.05:
+                alt = round(max(margin, min(length - margin - win.w_m, win.x_m - delta)), 3)
+                candidate_x = alt
+            cand = win.model_copy(update={"x_m": candidate_x})
+            chosen = cand if _can_place_window(cand, others, new_windows, facade) else win
+            new_windows.append(chosen)
+    else:
+        floor_h = spec.floor_heights_m[0]
+        win_w = min(1.2, max(0.8, round(length * 0.18, 2)))
+        win_h = round(min(1.4, floor_h - 1.1), 3)
+        win_y = round(spec.plinth_m + 0.85, 3)
+        for frac in (0.3, 0.7):
+            cx = round(max(margin, min(length - margin - win_w, length * frac - win_w / 2)), 3)
+            cand = Element(
+                id=f"w_regen_{facade.side.index}_{len(new_windows)}",
+                cls=ElementClass.WINDOW,
+                x_m=cx,
+                y_m=win_y,
+                w_m=win_w,
+                h_m=win_h,
+                floor=1,
+                variant=OpeningVariant(kind=VariantKind.REGULAR, cols=2, rows=1),
+            )
+            if _can_place_window(cand, others, new_windows, facade):
+                new_windows.append(cand)
+                marks[cand.id] = {Trim.SILL}
+
+    placed = derive.place(
+        others + new_windows,
+        marks,
+        Wall(spec, length, cfg.derive, side=facade.side.index),
+    )
+    return facade.model_copy(update={"elements": placed})
+
+
+def _can_place_window(
+    cand: Element,
+    others: list[Element],
+    placed: list[Element],
+    facade: SideFacade,
+) -> bool:
+    blockers = [e for e in others if e.cls in OPENINGS] + placed
+    return _fits_wall(cand, blockers, facade)
+
+
+def _fits_wall(cand: Element, blockers: list[Element], facade: SideFacade) -> bool:
+    for other in blockers:
+        if derive.hits(cand, other):
+            return False
+    for zone in facade.side.forbidden:
+        if cand.x_m < zone.x1_m and cand.x_m + cand.w_m > zone.x0_m:
+            return False
+    return True
+
+
+def _soft_harmonize(sheet: FacadeSheet) -> FacadeSheet:
+    """Мягкая коррекция насыщенности основной стены при просадке балла гармонии ниже порога."""
+    materials: list[Material] = []
+    for mat in sheet.spec.materials:
+        if mat.id == PaletteRole.MAIN and mat.color:
+            lightness, chroma, hue = color_harmony.hex_to_oklch(mat.color)
+            if chroma > color_harmony.MAIN_CHROMA_CAP:
+                fixed = color_harmony.oklch_to_hex(
+                    lightness, color_harmony.MAIN_CHROMA_CAP * 0.9, hue
+                )
+                materials.append(mat.model_copy(update={"color": fixed}))
+                continue
+        materials.append(mat)
+    new_spec = sheet.spec.model_copy(update={"materials": materials})
+    return sheet.model_copy(update={"spec": new_spec})
+
+
+def stub_edit(prompt: str, state: dict[str, object], cfg: Config) -> Step1Response:
+    """Rule-based разбор команд правки и неподдерживаемых фич до подключения LoRA шага 1."""
+    del cfg
+    low = prompt.lower().strip()
+    unsupported = _find_unsupported(low)
+    patch_data: dict[str, object] = {}
+    notes: list[str] = []
+
+    _parse_style_and_roof(low, patch_data, notes)
+    _parse_toggles(low, patch_data, notes)
+    _parse_colors(low, state, patch_data, notes)
+    wall_ops = _parse_wall_ops(low, notes)
+
+    patch = Step1Patch.model_validate(patch_data)
+    reply = _build_reply(notes, unsupported)
+    return Step1Response(patch=patch, wall_ops=wall_ops, unsupported=unsupported, reply=reply)
+
+
+def _find_unsupported(low: str) -> list[str]:
+    return [label for pattern, label in UNSUPPORTED_PATTERNS if re.search(pattern, low)]
+
+
+def _is_negated(low: str, start: int) -> bool:
+    window = low[max(0, start - 24):start]
+    return bool(NEGATION_RE.search(window))
+
+
+def _parse_style_and_roof(
+    low: str,
+    patch_data: dict[str, object],
+    notes: list[str],
+) -> None:
+    for pattern, style in STYLE_PATTERNS:
+        if re.search(pattern, low):
+            patch_data["style"] = style
+            notes.append(f"стиль → {style}")
+            break
+    for pattern, roof_kind in ROOF_PATTERNS:
+        if re.search(pattern, low):
+            patch_data["roof_kind"] = roof_kind
+            notes.append(f"крыша → {ROOF_LABELS[roof_kind]}")
+            break
+
+
+def _parse_toggles(
+    low: str,
+    patch_data: dict[str, object],
+    notes: list[str],
+) -> None:
+    specs: tuple[tuple[str, str, str, object, object], ...] = (
+        (r"ставн\w*|\bshutter\w*", "shutters", "ставни", True, False),
+        (r"наличник\w*|\bcasing\b", "casing", "наличники", True, False),
+        (r"водосток\w*|желоб\w*|\bgutter\w*", "gutters", "водосток", True, False),
+        (r"дымоход\w*|камин\w*|\bтруб\w*|\bchimney\w*", "chimneys", "труба", 1, 0),
+        (r"мансардн\w*\s+окн\w*|окн\w*\s+в\s+крыш\w*|\bskylight\w*", "skylights",
+         "мансардные окна", 2, 0),
+        (r"дормер\w*|слухов\w*\s+окн\w*|\bdormer\w*", "dormers", "слуховое окно", 1, 0),
+    )
+    for pattern, field, label, on_val, off_val in specs:
+        match = re.search(pattern, low)
+        if match is None:
+            continue
+        enabled = not _is_negated(low, match.start())
+        patch_data[field] = on_val if enabled else off_val
+        notes.append(f"{label}: {'вкл' if enabled else 'выкл'}")
+
+    porch_match = re.search(r"террас\w*|веранд\w*|\bterrace\b|\bveranda\b|\bporch\b", low)
+    if porch_match is not None:
+        enabled = not _is_negated(low, porch_match.start())
+        patch_data["porch_roof"] = PorchPatch(enabled=enabled)
+        notes.append(f"терраса: {'добавлена' if enabled else 'убрана'}")
+
+
+def _parse_colors(
+    low: str,
+    state: dict[str, object],
+    patch_data: dict[str, object],
+    notes: list[str],
+) -> None:
+    materials: dict[PaletteRole, MaterialPatch] = {}
+    state_mats = state.get("materials")
+    cur_colors = state_mats if isinstance(state_mats, dict) else {}
+
+    hex_match = re.search(r"#[0-9a-f]{6}", low)
+    roof_ctx = bool(re.search(r"крыш|кровл|\broof\b", low))
+    wall_ctx = bool(re.search(r"стен|фасад|\bwall\b", low))
+
+    if re.search(r"темнее|\bdarker\b", low):
+        role = PaletteRole.ROOF if roof_ctx or not wall_ctx else PaletteRole.MAIN
+        base_hex = _current_color(cur_colors, role, "#555960")
+        materials[role] = MaterialPatch(color=color_harmony.shift(base_hex, d_lightness=-0.15))
+        notes.append(f"цвет {role.value} темнее")
+    elif re.search(r"светлее|\blighter\b", low):
+        role = PaletteRole.ROOF if roof_ctx and not wall_ctx else PaletteRole.MAIN
+        base_hex = _current_color(cur_colors, role, "#8c887f")
+        materials[role] = MaterialPatch(color=color_harmony.shift(base_hex, d_lightness=0.15))
+        notes.append(f"цвет {role.value} светлее")
+    elif hex_match is not None:
+        role = PaletteRole.ROOF if roof_ctx and not wall_ctx else PaletteRole.MAIN
+        materials[role] = MaterialPatch(color=hex_match.group(0))
+        notes.append(f"цвет {role.value} → {hex_match.group(0)}")
+    elif roof_ctx or wall_ctx:
+        for pattern, hex_color in COLOR_WORDS:
+            if re.search(pattern, low):
+                role = PaletteRole.ROOF if roof_ctx and not wall_ctx else PaletteRole.MAIN
+                materials[role] = MaterialPatch(color=hex_color)
+                notes.append(f"цвет {role.value} → {hex_color}")
+                break
+
+    if materials:
+        patch_data["materials"] = materials
+
+
+def _current_color(cur_colors: dict[object, object], role: PaletteRole, fallback: str) -> str:
+    entry = cur_colors.get(role.value)
+    if isinstance(entry, dict):
+        color = entry.get("color")
+        if isinstance(color, str) and color.startswith("#"):
+            return color
+    return fallback
+
+
+def _parse_wall_ops(low: str, notes: list[str]) -> list[WallOp]:
+    side = "all"
+    for pattern, code in SIDE_PATTERNS:
+        if re.search(pattern, low):
+            side = code
+            break
+    ops: list[WallOp] = []
+    if re.search(r"глух\w*|\bblind\b|без\s+окон|убер\w*\s+окн|удал\w*\s+окн", low):
+        ops.append(WallOp(kind=WallOpKind.MAKE_BLIND, side=side))
+        notes.append(f"глухая ({SIDE_LABELS[side]})")
+    if re.search(r"панорамн\w*|\bpanoramic\b|окн\w*\s+в\s+пол", low):
+        ops.append(WallOp(kind=WallOpKind.MAKE_PANORAMIC, side=side))
+        notes.append(f"панорамные окна ({SIDE_LABELS[side]})")
+    if re.search(r"перегенерир\w*|перестрой\w*|пересобери|\bregenerate\b", low):
+        ops.append(WallOp(kind=WallOpKind.REGENERATE_SIDE, side=side))
+        notes.append(f"перегенерация ({SIDE_LABELS[side]})")
+    return ops
+
+
+def _build_reply(notes: list[str], unsupported: list[str]) -> str:
+    parts: list[str] = []
+    if notes:
+        parts.append("Применено: " + ", ".join(notes) + ".")
+    if unsupported:
+        parts.append(
+            "Не поддерживается движком: " + ", ".join(unsupported) + " — не добавлено."
+        )
+    if not parts:
+        return (
+            "Не распознал правку. Можно менять: стиль, крышу, цвета, ставни, наличники, "
+            "террасу, водосток, трубы, мансардные окна, а также делать стены глухими, "
+            "панорамными или перегенерировать сторону."
+        )
+    return " ".join(parts)

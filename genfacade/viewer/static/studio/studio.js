@@ -338,6 +338,7 @@ async function renderHouse(scene, side) {
   }
   stage.setAtmosphere(document.querySelector('input[name="st-light"]:checked')?.value ?? "day");
   if (state.restyleLatest?.house3d) await stage.show(state.restyleLatest.house3d, stage.view);
+  await mountEditChat(side);
   await mountRestylePanel(side);
 }
 
@@ -410,6 +411,109 @@ function syncRestyle(result, input) {
   Object.assign(state, { restyleLatest: result, restyleInput: input });
   if (!state.stage || !result.house3d) return;
   state.stage.show(result.house3d, state.stage.view).catch((err) => toast(err.message, "error"));
+}
+
+// ——— чат итеративных правок и версии дома (gf#573) ———
+
+async function mountEditChat(side) {
+  if (!state.meta?.sheet_json) return;
+  const box = el("section", { className: "st-chat", id: "st-chat" });
+  const head = el("div", { className: "st-chat-head" });
+  head.append(el("h3", { className: "st-side-title" }, "Изменить дом (чат)"));
+  const verBar = el("div", { className: "st-versions", id: "st-versions" });
+  const feed = el("div", { className: "st-chat-feed", id: "st-chat-feed" });
+  const form = el("form", { className: "st-chat-form" });
+  const input = el("input", {
+    className: "input st-chat-input",
+    type: "text",
+    placeholder: "Крыша мансардная, добавить террасу…",
+    autocomplete: "off",
+  });
+  const submit = el("button", { className: "btn st-chat-send", type: "submit" }, "Применить");
+  form.append(input, submit);
+  box.append(head, verBar, feed, form);
+  side.append(box);
+
+  const renderVersions = (versions, current) => {
+    verBar.replaceChildren();
+    for (const item of versions ?? []) {
+      const btn = el(
+        "button",
+        {
+          className: `st-ver${item.version === current ? " active" : ""}`,
+          type: "button",
+          title: item.prompt || item.reply || `v${item.version}`,
+        },
+        `v${item.version}`,
+      );
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          const res = await api(fileUrl(`versions/${item.version}/restore`), {});
+          renderVersions(res.versions, res.version);
+          applyEditBundle(res);
+          toast(`Версия v${res.version}`);
+        } catch (err) {
+          toast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      verBar.append(btn);
+    }
+  };
+
+  const appendMessage = (prompt, reply, unsupported) => {
+    if (prompt) feed.append(el("p", { className: "st-chat-msg st-chat-user" }, prompt));
+    if (reply) feed.append(el("p", { className: "st-chat-msg st-chat-bot" }, reply));
+    if (unsupported?.length) {
+      feed.append(
+        el(
+          "p",
+          { className: "st-chat-msg st-chat-unsupported" },
+          `Не поддерживается: ${unsupported.join(", ")}`,
+        ),
+      );
+    }
+    feed.scrollTop = feed.scrollHeight;
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const prompt = input.value.trim();
+    if (!prompt) return;
+    input.disabled = submit.disabled = true;
+    try {
+      const res = await api(fileUrl("edit"), { prompt });
+      input.value = "";
+      appendMessage(prompt, res.reply, res.unsupported);
+      renderVersions(res.versions, res.version);
+      if (res.changed) applyEditBundle(res);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      input.disabled = submit.disabled = false;
+      input.focus();
+    }
+  });
+
+  try {
+    const info = await api(fileUrl("versions"));
+    renderVersions(info.versions, info.current);
+    for (const item of (info.versions ?? []).slice(-4)) {
+      if (item.prompt) appendMessage(item.prompt, item.reply, item.unsupported);
+    }
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+function applyEditBundle(res) {
+  state.restyleLatest = { svg: res.svg, house3d: res.house3d };
+  if (state.stage && res.house3d) {
+    state.stage.show(res.house3d, state.stage.view).catch((err) => toast(err.message, "error"));
+    if (res.environment) state.stage.setEnvironment?.(res.environment);
+  }
 }
 
 // ——— вкладка 2: чертёж АР и ведомости ———

@@ -147,16 +147,25 @@ def _trim(rng: random.Random, weights: TrimWeights, current: HouseTrim,
     )
 
 
-def _roof(current: Roof, styled: StyleRule, cfg: Config, roof_kind: RoofKind | None,
-          pitch_deg: float | None, overhang_m: float | None) -> Roof:
-    """Уклон и свесы крыши: у плоской — ноль, у скатной — явные, стиля или прежние (gf#527).
-    Новый вид крыши (`roof_kind`) берёт уклон, свесы и пропорции вида из настроек (gf#543)."""
+def roof_for_kind(current: Roof, roof_kind: RoofKind | None, cfg: Config) -> Roof:
+    """Базовая крыша выбранного вида с нулевыми свесами для плоской кровли."""
     kind = current.kind if roof_kind is None else roof_kind
     base = current if kind is current.kind else cfg.models.spec.roof_shape.roof(
         kind, current.material)
     if kind is RoofKind.FLAT:
         return base.model_copy(update={"pitch_deg": 0.0, "overhang_m": 0.0,
-                                       "gable_overhang_m": 0.0})
+                                       "gable_overhang_m": 0.0, "down_to": None})
+    return base
+
+
+def _roof(current: Roof, styled: StyleRule, cfg: Config, roof_kind: RoofKind | None,
+          pitch_deg: float | None, overhang_m: float | None) -> Roof:
+    """Уклон и свесы крыши: у плоской — ноль, у скатной — явные, стиля или прежние (gf#527).
+    Новый вид крыши (`roof_kind`) берёт уклон, свесы и пропорции вида из настроек (gf#543)."""
+    base = roof_for_kind(current, roof_kind, cfg)
+    kind = base.kind
+    if kind is RoofKind.FLAT:
+        return base
     pitch = pitch_deg if pitch_deg is not None else styled.pitch_deg.get(kind, base.pitch_deg)
     if pitch <= 0:
         raise ValueError(f"уклон скатной крыши {kind}: {pitch}°, нужен больше нуля")
