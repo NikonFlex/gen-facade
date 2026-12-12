@@ -32,8 +32,10 @@ from genfacade.schema import (
     DormerRoof,
     ElementClass,
     Facing,
+    GroundCover,
     GuidelineCheck,
     GuidelineUse,
+    HedgeKind,
     HouseScore,
     HouseTrim,
     LevelKind,
@@ -58,6 +60,8 @@ from genfacade.schema import (
     SillShape,
     Source,
     Split,
+    Surface,
+    TreeKind,
     Trim,
     VariantKind,
     WallDecorKind,
@@ -541,6 +545,52 @@ class Reveal(Section):
         return self.kinds.get(kind or "", self.default)
 
 
+class Environment(Section):
+    """Окружение 3D-презентации (биом, gf#560): покрытие и рельеф участка, деревья, кусты,
+    валуны, небо, туман и свет. Стиль дома ссылается на запись полем `environment`; смотрелка
+    берёт те же значения для ручного переключения среды."""
+
+    title: str                     # подпись среды в переключателе — русская
+    ground: str                    # цвет земли
+    ground_kind: GroundCover       # рисунок процедурной текстуры газона, снега, луга
+    path: str                      # цвет дорожки
+    path_kind: Surface
+    apron: str                     # цвет отмостки
+    apron_kind: Surface
+    trees: list[TreeKind] = Field(min_length=1)  # виды деревьев участка, по порядку
+    leaf: str                      # листва основного вида
+    leaf_alt: str                  # листва второго вида (берёза, кипарис, смесь)
+    trunk: str                     # ствол
+    bark: str                      # кора берёзы
+    hedge: HedgeKind = HedgeKind.NONE
+    boulders: int = Field(ge=0, le=20)
+    hills: bool = False            # кольцо холмов на горизонте
+    hill: str                      # цвет холмов
+    boulder: str                   # цвет валунов
+    hill_snow: bool = False        # снежные шапки на холмах
+    sky_top: str                   # небо днём: верх и горизонт
+    sky_bottom: str
+    sun: str                       # цвет солнца днём
+    fog: str                       # туман днём
+    sunset_top: str | None = None  # нет — цвета заката из [house3d.presentation]
+    sunset_bottom: str | None = None
+    sun_sunset: str | None = None
+    fog_sunset: str | None = None
+
+    @model_validator(mode="after")
+    def _colors_are_hex(self) -> Self:
+        """Цвет среды — HEX: опечатка в цвете — ошибка загрузки, а не молчаливая чёрная сцена."""
+        names = ("ground", "path", "apron", "leaf", "leaf_alt", "trunk", "bark", "hill",
+                 "boulder", "sky_top", "sky_bottom", "sun", "fog")
+        optional = ("sunset_top", "sunset_bottom", "sun_sunset", "fog_sunset")
+        bad = [f for f in names if not HEX_COLOR.fullmatch(getattr(self, f))]
+        bad += [f for f in optional
+                if (value := getattr(self, f)) is not None and not HEX_COLOR.fullmatch(value)]
+        if bad:
+            raise ValueError(f"цвет среды не HEX — {bad}")
+        return self
+
+
 class House3d(Section):
     """Дом объёмом в смотрелке: откуда three.js, разрешение текстур фасадов, цвета сцены."""
 
@@ -598,6 +648,26 @@ class House3d(Section):
     ridge_w_m: float = Field(gt=0)        # коньковая планка: ширина и высота
     ridge_h_m: float = Field(gt=0)
     presentation: Presentation  # режим «Презентация»: свет, тени, участок, снимки (gf#396)
+    # Окружение 3D-презентации (биомы, gf#560): среда по стилю и подписи переключателя. Стиля
+    # нет в таблице — `environment_default`; «Авто» следует за стилем после «Переодеть дом».
+    environment_label: str       # подпись переключателя — «Среда»
+    environment_auto: str        # пункт «Авто (по стилю)»
+    environment_default: str     # окружение дома со стилем не из таблицы 12
+    environments: dict[str, Environment]
+
+    @model_validator(mode="after")
+    def _environments_are_complete(self) -> Self:
+        """Окружение по умолчанию и подписи на месте: пустая таблица или опечатка — ошибка
+        загрузки, а не пустой переключатель в смотрелке."""
+        if self.environment_default not in self.environments:
+            raise ValueError(f"house3d: окружения по умолчанию {self.environment_default!r} "
+                             f"нет в [house3d.environments]")
+        unnamed = [name for name, env in self.environments.items() if not env.title.strip()]
+        if unnamed:
+            raise ValueError(f"house3d: у окружений нет подписи — {unnamed}")
+        if not self.environment_label.strip() or not self.environment_auto.strip():
+            raise ValueError("house3d: нет подписи переключателя среды")
+        return self
 
 
 class IfcNames(Section):
@@ -1196,6 +1266,9 @@ class StyleRule(Section):
     porch_roof_kind: PorchKind = PorchKind.MAIN
     # Стилевой декор стены (gf#542): сетка балок, угловой руст или пилястры; none — без декора.
     wall_decor: WallDecorKind = WallDecorKind.NONE
+    # Окружение 3D-презентации (gf#560): id записи [house3d.environments] viewer.toml; пусто у
+    # старого пользовательского styles.toml — берётся окружение по умолчанию.
+    environment: str = ""
 
     @model_validator(mode="after")
     def _has_all_roles(self) -> Self:
@@ -1241,6 +1314,11 @@ class StyleTable(Section):
         """Стилевой декор стены (gf#542); стиля нет в таблице — без декора."""
         rule = self.styles.get(style)
         return WallDecorKind.NONE if rule is None else rule.wall_decor
+
+    def environment(self, style: str, default: str) -> str:
+        """Окружение 3D-презентации стиля (gf#560); стиля нет или поле пустое — по умолчанию."""
+        rule = self.styles.get(style)
+        return rule.environment if rule is not None and rule.environment else default
 
 
 class Synthetic(Section):
@@ -1922,6 +2000,18 @@ class Config(Section):
                                     and not (k == NONE_KIND and n != DOOR_FIELD)])}
         if bad_trim:
             raise ValueError(f"styles.toml: видов нет в derive.toml — {bad_trim}")
+        return self
+
+    @model_validator(mode="after")
+    def _styles_have_environments(self) -> "Config":
+        """У каждого стиля есть окружение 3D-презентации, и оно есть в [house3d.environments]
+        (gf#560): пропуск или опечатка — ошибка загрузки, а не дом в чужом биоме."""
+        envs = self.viewer.house3d.environments
+        missing = {name: rule.environment or None for name, rule in self.styles.styles.items()
+                   if rule.environment not in envs}
+        if missing:
+            raise ValueError(f"styles.toml: окружения нет в viewer.toml [house3d.environments] — "
+                             f"{missing}")
         return self
 
     @model_validator(mode="after")

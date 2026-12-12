@@ -78,6 +78,7 @@ deck_material = "stone"         # каменный настил
 porch_roof_kind = "main"        # продолжение крыши дома
 
 wall_decor = "quoins"           # угловой руст
+environment = "classic_garden"
 
 [styles.classic.palette]
 main = { brick = 25, brick_1_5 = 15, plaster = 28, siding = 10, siding_dutch = 5, clinker = 7, wood = 10 }
@@ -129,6 +130,7 @@ deck_material = "concrete"      # бетонная площадка
 porch_roof_kind = "flat"        # плоская кровля
 
 wall_decor = "none"
+environment = "modern_gravel"
 
 [styles.modern.palette]
 main = { plaster = 48, wood = 18, brick = 10, brick_long = 8, siding_wide = 8, stone = 8 }
@@ -177,6 +179,7 @@ deck_material = "wood"          # террасная доска
 porch_roof_kind = "main"
 
 wall_decor = "none"
+environment = "scandi_snow"
 
 [styles.scandinavian.palette]
 main = { wood = 25, imitation_timber = 20, board_batten = 15, board_batten_narrow = 10, plaster = 15, siding = 10, siding_narrow = 5 }
@@ -226,6 +229,7 @@ deck_material = "wood"
 porch_roof_kind = "shed"
 
 wall_decor = "none"
+environment = "barnhouse_meadow"
 
 [styles.barnhouse.palette]
 main = { wood = 30, board_batten = 20, board_batten_narrow = 15, profiled_sheet = 20, metal_roof = 10, siding = 5 }
@@ -275,6 +279,7 @@ deck_material = "wood"
 porch_roof_kind = "main"
 
 wall_decor = "half_timber"      # сетка тёмных балок по светлой стене
+environment = "alpine_snow"
 
 [styles.chalet.palette]
 main = { wood = 32, imitation_timber = 18, blockhouse = 12, plaster = 24, brick = 14 }
@@ -323,6 +328,7 @@ deck_material = "wood"
 porch_roof_kind = "main"
 
 wall_decor = "none"
+environment = "russian_birch"
 
 [styles.russian.palette]
 main = { log = 30, blockhouse = 15, imitation_timber = 15, brick = 25, brick_1_5 = 15 }
@@ -373,6 +379,7 @@ deck_material = "wood"
 porch_roof_kind = "main"
 
 wall_decor = "none"
+environment = "russian_forest"
 
 [styles.russian_timber.palette]
 main = { log = 35, blockhouse = 20, imitation_timber = 20, wood = 15, brick = 10 }
@@ -422,6 +429,7 @@ deck_material = "stone"
 porch_roof_kind = "main"
 
 wall_decor = "quoins"           # угловой руст
+environment = "american_suburb"
 
 [styles.american.palette]
 main = { siding = 40, siding_narrow = 25, siding_dutch = 15, board_batten = 10, brick = 10 }
@@ -471,6 +479,7 @@ deck_material = "wood"
 porch_roof_kind = "gable"
 
 wall_decor = "none"
+environment = "craftsman_hills"
 
 [styles.craftsman.palette]
 main = { siding_narrow = 40, wood = 30, plaster = 20, board_batten_narrow = 10 }
@@ -520,6 +529,7 @@ deck_material = "wood"
 porch_roof_kind = "main"
 
 wall_decor = "none"
+environment = "prairie_steppe"
 
 [styles.prairie.palette]
 main = { brick_long = 40, plaster = 30, stone = 15, ashlar = 10, wood = 5 }
@@ -569,6 +579,7 @@ deck_material = "stone"
 porch_roof_kind = "shed"
 
 wall_decor = "none"
+environment = "mediterranean_south"
 
 [styles.mediterranean.palette]
 main = { plaster = 85, stone = 15 }
@@ -618,6 +629,7 @@ deck_material = "stone"
 porch_roof_kind = "main"
 
 wall_decor = "pilasters"        # пилястры с базой и капителью
+environment = "english_hedge"
 
 [styles.english.palette]
 main = { brick = 50, brick_1_5 = 25, clinker = 25 }

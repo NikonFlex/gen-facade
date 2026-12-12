@@ -79,6 +79,12 @@ ground = "#262b32"
 background = "#171b21"   # тёмная тема смотрелки (gf#356): сцена — как панель страницы
 edges = "#3a4652"      # рёбра стен и крыши — чтобы углы дома читались
 outline = true         # рисовать рёбра линией (выкл — углы читаются светом с двух сторон)
+# Окружение 3D-презентации (gf#560): биом по стилю дома. Подписи переключателя — здесь, чтобы
+# страница не держала ни одного русского слова среды в JS; «Авто» следует за стилем после
+# «Переодеть дом», а ручной выбор живёт до следующей загрузки сцены.
+environment_label = "Среда"
+environment_auto = "Авто (по стилю)"
+environment_default = "classic_garden"   # стиля нет в таблице 12 — классический сад
 
 # Формы выступов (gf#305, хозяин 05.11: козырёк, карниз, цоколь и крыльцо — не коробки). Вид
 # козырька и подоконника берётся из параметров дома, размеры вида — из config/derive.toml и
@@ -190,6 +196,305 @@ sun_sunset_azimuth = -0.85
 snap_width = 1600            # снимок для доклада: 1600 × 1000
 snap_height = 1000
 snap_distance = 4.6          # камера снимка — на этом числе радиусов дома от центра
+
+# Среды (биомы) 3D-презентации: земля и её рисунок, дорожка и отмостка, деревья, кусты, валуны,
+# холмы на горизонте, небо, туман и свет. Цвета — HEX; закат без своих цветов берёт
+# [house3d.presentation] (sky_sunset_*, sun_sunset, fog_sunset), чтобы режим «Закат» работал.
+[house3d.environments.classic_garden]
+title = "Классический сад"
+ground = "#5f8a4a"
+ground_kind = "lawn"
+path = "#c4bcac"
+path_kind = "paving"
+apron = "#b3ada0"
+apron_kind = "concrete"
+trees = ["broadleaf", "broadleaf", "broadleaf", "broadleaf"]
+leaf = "#4c7a3d"
+leaf_alt = "#5f8f47"
+trunk = "#5b4634"
+bark = "#e9e5db"
+hedge = "balls"
+boulders = 0
+hills = false
+hill = "#6b7f55"
+boulder = "#8f908a"
+hill_snow = false
+sky_top = "#7fb2e8"
+sky_bottom = "#dfeefb"
+sun = "#fff3d8"
+fog = "#cfe0ef"
+
+[house3d.environments.modern_gravel]
+title = "Современный гравий"
+ground = "#3f5638"
+ground_kind = "dark_lawn"
+path = "#8b8f92"
+path_kind = "gravel"
+apron = "#9a9ea1"
+apron_kind = "concrete"
+trees = ["pine", "pine", "pine"]
+leaf = "#3e5a4a"
+leaf_alt = "#4d6b58"
+trunk = "#7a5741"
+bark = "#ded8cc"
+hedge = "none"
+boulders = 3
+hills = false
+hill = "#5c6a52"
+boulder = "#8a8d90"
+hill_snow = false
+sky_top = "#9fc4e6"
+sky_bottom = "#e6eef5"
+sun = "#fff1dd"
+fog = "#d8e3ec"
+
+[house3d.environments.scandi_snow]
+title = "Северный снег"
+ground = "#eef2f5"
+ground_kind = "snow"
+path = "#9c9f9c"
+path_kind = "flagstone"
+apron = "#b0b3b2"
+apron_kind = "concrete"
+trees = ["snow_spruce", "snow_spruce", "snow_spruce"]
+leaf = "#355843"
+leaf_alt = "#4a6b56"
+trunk = "#4a3c2f"
+bark = "#ece8de"
+hedge = "none"
+boulders = 2
+hills = true
+hill = "#b7c7d2"
+boulder = "#8f959b"
+hill_snow = true
+sky_top = "#b8cfe4"
+sky_bottom = "#eaf2f8"
+sun = "#eaf2ff"
+fog = "#d9e6f0"
+
+[house3d.environments.barnhouse_meadow]
+title = "Луговой барнхаус"
+ground = "#7c8a4f"
+ground_kind = "meadow"
+path = "#9a9388"
+path_kind = "gravel"
+apron = "#8c867b"
+apron_kind = "gravel"
+trees = ["pine", "pine"]
+leaf = "#4a6a45"
+leaf_alt = "#6b7f4a"
+trunk = "#7a5741"
+bark = "#ded8cc"
+hedge = "none"
+boulders = 1
+hills = true
+hill = "#8c9a62"
+boulder = "#95978e"
+hill_snow = false
+sky_top = "#8fbbe6"
+sky_bottom = "#e8f1f7"
+sun = "#fff3d8"
+fog = "#d7e5ef"
+
+[house3d.environments.alpine_snow]
+title = "Снежные Альпы"
+ground = "#f1f4f6"
+ground_kind = "snow"
+path = "#a8a49a"
+path_kind = "flagstone"
+apron = "#9a968c"
+apron_kind = "flagstone"
+trees = ["snow_spruce", "snow_spruce", "snow_spruce"]
+leaf = "#2f4f3d"
+leaf_alt = "#466450"
+trunk = "#4a3a2c"
+bark = "#ece8de"
+hedge = "none"
+boulders = 3
+hills = true
+hill = "#b9ccd9"
+boulder = "#8d9398"
+hill_snow = true
+sky_top = "#8fb7df"
+sky_bottom = "#e8f2fa"
+sun = "#ffffff"
+fog = "#dce9f5"
+sunset_top = "#46628f"
+sunset_bottom = "#f7c999"
+sun_sunset = "#ffb070"
+fog_sunset = "#edc39b"
+
+[house3d.environments.russian_birch]
+title = "Русская берёза"
+ground = "#6f9a52"
+ground_kind = "lawn"
+path = "#b98a6a"
+path_kind = "brick"
+apron = "#a89b8a"
+apron_kind = "concrete"
+trees = ["birch", "birch", "broadleaf", "birch"]
+leaf = "#79a85a"
+leaf_alt = "#94b96a"
+trunk = "#5b4634"
+bark = "#e9e5db"
+hedge = "balls"
+boulders = 0
+hills = false
+hill = "#7f9660"
+boulder = "#8f908a"
+hill_snow = false
+sky_top = "#86b6e6"
+sky_bottom = "#e9f2fb"
+sun = "#fff4dc"
+fog = "#d4e4f0"
+
+[house3d.environments.russian_forest]
+title = "Русский лес"
+ground = "#4f6f45"
+ground_kind = "forest"
+path = "#8b7a5f"
+path_kind = "wood"
+apron = "#6f6656"
+apron_kind = "gravel"
+trees = ["pine", "birch", "pine", "birch"]
+leaf = "#3f6042"
+leaf_alt = "#6f9152"
+trunk = "#6b4a32"
+bark = "#e9e5db"
+hedge = "none"
+boulders = 3
+hills = true
+hill = "#556b4f"
+boulder = "#8b8d86"
+hill_snow = false
+sky_top = "#79a9d8"
+sky_bottom = "#e2edf6"
+sun = "#fff2d6"
+fog = "#c9dbe8"
+
+[house3d.environments.american_suburb]
+title = "Американский пригород"
+ground = "#6aa456"
+ground_kind = "lawn"
+path = "#c9c3b6"
+path_kind = "concrete"
+apron = "#b7b1a4"
+apron_kind = "concrete"
+trees = ["broadleaf", "broadleaf", "broadleaf"]
+leaf = "#4d8442"
+leaf_alt = "#6b9f4d"
+trunk = "#5b4634"
+bark = "#e9e5db"
+hedge = "balls"
+boulders = 0
+hills = false
+hill = "#7aa05c"
+boulder = "#8f908a"
+hill_snow = false
+sky_top = "#86b9ea"
+sky_bottom = "#eaf3fc"
+sun = "#fff6e2"
+fog = "#d5e6f4"
+
+[house3d.environments.craftsman_hills]
+title = "Крафтсман в холмах"
+ground = "#5f8f4e"
+ground_kind = "lawn"
+path = "#8f8170"
+path_kind = "cobble"
+apron = "#9b8f7c"
+apron_kind = "flagstone"
+trees = ["broadleaf", "pine", "broadleaf"]
+leaf = "#4a7a3e"
+leaf_alt = "#688f4a"
+trunk = "#5b4634"
+bark = "#e9e5db"
+hedge = "balls"
+boulders = 2
+hills = true
+hill = "#7d9361"
+boulder = "#8d8f88"
+hill_snow = false
+sky_top = "#82b3e0"
+sky_bottom = "#e3eff8"
+sun = "#fff2d8"
+fog = "#cfdfea"
+
+[house3d.environments.prairie_steppe]
+title = "Прерии"
+ground = "#b9a45f"
+ground_kind = "steppe"
+path = "#c2b08a"
+path_kind = "flagstone"
+apron = "#ab9c7f"
+apron_kind = "concrete"
+trees = ["broadleaf", "broadleaf"]
+leaf = "#7d8f43"
+leaf_alt = "#9aaa55"
+trunk = "#6b5334"
+bark = "#e9e5db"
+hedge = "none"
+boulders = 1
+hills = false
+hill = "#b7a56d"
+boulder = "#98917f"
+hill_snow = false
+sky_top = "#9dc2e8"
+sky_bottom = "#f1eee2"
+sun = "#ffeec8"
+fog = "#e6e1cf"
+
+[house3d.environments.mediterranean_south]
+title = "Юг Средиземноморья"
+ground = "#c9b47a"
+ground_kind = "dry"
+path = "#b66a4a"
+path_kind = "terracotta"
+apron = "#cbb79a"
+apron_kind = "paving"
+trees = ["cypress", "cypress", "cypress"]
+leaf = "#3e5b36"
+leaf_alt = "#567344"
+trunk = "#6d5638"
+bark = "#ece6d8"
+hedge = "none"
+boulders = 2
+hills = true
+hill = "#b09a68"
+boulder = "#b09a78"
+hill_snow = false
+sky_top = "#86bce8"
+sky_bottom = "#f7eed8"
+sun = "#fff0c4"
+fog = "#e9ddc4"
+sunset_top = "#3f5d8a"
+sunset_bottom = "#f6c08a"
+sun_sunset = "#ffb070"
+fog_sunset = "#e6b184"
+
+[house3d.environments.english_hedge]
+title = "Английский сад"
+ground = "#2f6b3d"
+ground_kind = "lawn"
+path = "#6b6256"
+path_kind = "cobble"
+apron = "#857b6a"
+apron_kind = "flagstone"
+trees = ["broadleaf", "broadleaf", "broadleaf", "broadleaf"]
+leaf = "#2e6136"
+leaf_alt = "#428047"
+trunk = "#4f3c2c"
+bark = "#e9e5db"
+hedge = "hedge"
+boulders = 0
+hills = false
+hill = "#4f7a4c"
+boulder = "#8f908a"
+hill_snow = false
+sky_top = "#7fa9d1"
+sky_bottom = "#e6eef4"
+sun = "#fff1d4"
+fog = "#cfdde7"
 
 # Выступы стены (gf#268, хозяин 03.11): что встаёт коробкой перед текстурой фасада и на сколько
 # метров выступает. Цвет — тот же, что на листе (render/svg.element_fill, палитра дома).

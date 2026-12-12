@@ -31,6 +31,8 @@ export class HouseStage {
     this.atmosphere = ATMOSPHERE.day;
     this.view = { azimuth: -0.6, elevation: 0.52, distance: 1 };
     this.envMaps = new Map();   // атмосфера → карта отражений неба для стёкол
+    this.envPick = "auto";      // среда 3D-презентации: «Авто» следует за стилем (gf#560)
+    this.envBox = null;         // переключатель среды в шапке 3D-вида
   }
 
   get pretty() {
@@ -127,8 +129,9 @@ export class HouseStage {
     this.materials = new Map();  // цвет или id материала → материал: выступов десятки, видов — единицы
     this.tiles = new Map();  // id материала → { texture, size_m } ячейки рисунка
     this.kinds = new Map(Object.entries(data.kinds ?? {}));  // id материала → вид библиотеки
-    this.skies = new Map();  // атмосфера → текстура неба
-    this.prescene = buildPrescene(THREE, { look: this.look, data, center: this.center, radius: this.radius });
+    this.skies = new Map();  // атмосфера + среда → текстура неба
+    this.prescene = buildPrescene(THREE, { look: this.look, data, center: this.center,
+      radius: this.radius, environment: this._environment(data) });
     this.prescene.group.visible = this.pretty;
     this.scene.add(this.prescene.group);
   }
@@ -933,6 +936,7 @@ export class HouseStage {
     if (!this.renderer) return;
     this._rematerial(threeModule);
     this._style();
+    this._syncPresentation();
     this.fit();  // участок шире дома: при смене вида вписываем заново
   }
 
@@ -942,6 +946,60 @@ export class HouseStage {
     this.atmosphere = name;
     if (this.renderer && this.pretty) this._style();
     this.render();
+  }
+
+  // Окружение (биом) 3D-презентации (gf#560): «Авто» — по стилю дома, иначе запись из настроек.
+  // Сцена перестраивается без сброса камеры и без перезагрузки дома.
+  setEnvironment(value) {
+    if (value === this.envPick || (value !== "auto" && !this.look.environments?.[value])) return;
+    this.envPick = value;
+    if (!this.renderer || !this.data) return;
+    this.prescene?.dispose();
+    this.prescene = buildPrescene(threeModule, { look: this.look, data: this.data,
+      center: this.center, radius: this.radius, environment: this._environment(this.data) });
+    this.prescene.group.visible = this.pretty;
+    this.scene.add(this.prescene.group);
+    this._style();
+    this.render();
+  }
+
+  // Среда, которую строит сцена: ручной выбор, иначе биом стиля из ответа дома.
+  _environment(data = this.data) {
+    const environments = this.look.environments ?? {};
+    const pick = this.envPick !== "auto" && environments[this.envPick] ? this.envPick : null;
+    const id = pick ?? data?.environment ?? this.look.environment_default;
+    return { id, ...(environments[id] ?? environments[this.look.environment_default] ?? {}) };
+  }
+
+  // Переключатель «Среда» для шапки вкладки: список сред и «Авто» — из настроек, не из JS.
+  environmentControl() {
+    const box = document.createElement("label");
+    box.className = "env-pick";
+    const title = document.createElement("span");
+    title.textContent = this.look.environment_label;
+    const select = document.createElement("select");
+    select.className = "select env-select";
+    select.setAttribute("aria-label", this.look.environment_label);
+    for (const [value, text] of [["auto", this.look.environment_auto],
+      ...Object.entries(this.look.environments ?? {}).map(([id, env]) => [id, env.title])]) {
+      const item = document.createElement("option");
+      item.value = value;
+      item.textContent = text;
+      select.append(item);
+    }
+    select.value = this.envPick;
+    select.addEventListener("change", () => this.setEnvironment(select.value));
+    box.append(title, select);
+    this.envBox = box;
+    this.envSelect = select;
+    this._syncPresentation();
+    return box;
+  }
+
+  // Переключатели шапки видны только в «Презентации»; технический и BIM — без окружения.
+  _syncPresentation() {
+    if (this.lightBox) this.lightBox.hidden = !this.pretty;
+    if (this.envBox) this.envBox.hidden = !this.pretty;
   }
 
   // Переключатели шапки 3D-вида: технический/презентация, день/закат и снимки для доклада.
@@ -954,7 +1012,6 @@ export class HouseStage {
     for (const [value, title] of [["technical", "Технический"], ["presentation", "Презентация"]]) {
       box.append(option("house3d-mode", value, title, value === this.mode, () => {
         this.setMode(value);
-        light.hidden = !this.pretty;
       }));
     }
     const light = document.createElement("div");
@@ -965,8 +1022,8 @@ export class HouseStage {
       light.append(option("house3d-light", value, title, value === this.atmosphere,
         () => this.setAtmosphere(value)));
     }
-    light.hidden = !this.pretty;
     this.lightBox = light;
+    this._syncPresentation();
     const snap = document.createElement("button");
     snap.type = "button";
     snap.className = "btn";
@@ -1013,33 +1070,36 @@ export class HouseStage {
     this.render();
   }
 
-  // Фон, туман, свет и тени по режиму и атмосфере. В техническом — ровно прежняя сцена.
+  // Фон, туман, свет и тени по режиму, атмосфере и среде. В техническом — ровно прежняя сцена.
   _style() {
     const THREE = threeModule, pres = this.look.presentation, pretty = this.pretty;
     const sunset = this.atmosphere === ATMOSPHERE.sunset;
+    const env = this._environment();
     this.renderer.shadowMap.enabled = pretty;
     this.renderer.toneMapping = pretty ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     this.renderer.toneMappingExposure = pretty ? pres.exposure : 1;
-    this.scene.background = pretty ? this._sky(THREE, sunset) : new THREE.Color(this.look.background);
+    this.scene.background = pretty ? this._sky(THREE, sunset, env) : new THREE.Color(this.look.background);
     // Туман: поле уходит к горизонту и тает в цвете неба — видимого края у газона нет.
-    this.scene.fog = pretty ? new THREE.FogExp2(sunset ? pres.fog_sunset : pres.fog_day,
+    this.scene.fog = pretty ? new THREE.FogExp2(
+      sunset ? env.fog_sunset ?? pres.fog_sunset : env.fog ?? pres.fog_day,
       pres.fog_density) : null;
     this.tech.visible = !pretty;
     this.sunGroup.visible = pretty;
     if (this.ground) this.ground.visible = !pretty;  // газон презентации закрывает круг
     if (this.prescene) this.prescene.group.visible = pretty;
-    this._sun(sunset);
-    const env = pretty ? this._env(THREE, sunset) : null;
+    this._sun(sunset, env);
+    const map = pretty ? this._env(THREE, sunset, env) : null;
     this.scene.traverse((o) => {
       if (!o.isMesh) return;
       const glass = o.userData.glazing === true;  // 3D-стёкла не отбрасывают тень
       o.castShadow = o.receiveShadow = pretty && !glass;
-      if (o.material?.userData?.gf?.kind === "glass") this._reflect(o.material, env);
+      if (o.material?.userData?.gf?.kind === "glass") this._reflect(o.material, map);
     });
   }
 
-  // Солнце и подсветка неба: положение — по азимуту и высоте из настроек, тени — по размеру дома.
-  _sun(sunset) {
+  // Солнце и подсветка неба: положение — по азимуту и высоте из настроек, тени — по размеру дома;
+  // цвет — из среды (небо биома), интенсивность — из режима презентации.
+  _sun(sunset, env) {
     const pres = this.look.presentation, c = this.center;
     const elevation = sunset ? pres.sun_sunset_elevation : pres.sun_day_elevation;
     const azimuth = sunset ? pres.sun_sunset_azimuth : pres.sun_day_azimuth;
@@ -1048,10 +1108,10 @@ export class HouseStage {
       c.y + reach * Math.sin(elevation), c.z + reach * Math.cos(elevation) * Math.cos(azimuth));
     this.sun.target.position.copy(c);
     this.sun.target.updateMatrixWorld();
-    this.sun.color.set(sunset ? pres.sun_sunset : pres.sun_day);
+    this.sun.color.set(sunset ? env.sun_sunset ?? pres.sun_sunset : env.sun ?? pres.sun_day);
     this.sun.intensity = sunset ? pres.sun_sunset_intensity : pres.sun_day_intensity;
-    this.hemi.color.set(sunset ? pres.hemi_sunset_sky : pres.hemi_day_sky);
-    this.hemi.groundColor.set(sunset ? pres.hemi_sunset_ground : pres.hemi_day_ground);
+    this.hemi.color.set(sunset ? pres.hemi_sunset_sky : env.sky_top ?? pres.hemi_day_sky);
+    this.hemi.groundColor.set(sunset ? pres.hemi_sunset_ground : env.hill ?? pres.hemi_day_ground);
     this.hemi.intensity = sunset ? pres.hemi_sunset_intensity : pres.hemi_day_intensity;
     const shadow = this.sun.shadow, half = this.radius * 2.2;
     shadow.mapSize.set(pres.shadow_map_px, pres.shadow_map_px);
@@ -1064,26 +1124,27 @@ export class HouseStage {
     shadow.camera.updateProjectionMatrix();
   }
 
-  // Небо презентации — canvas-градиент, один на атмосферу.
-  _sky(THREE, sunset) {
-    const key = sunset ? ATMOSPHERE.sunset : ATMOSPHERE.day;
+  // Небо презентации — canvas-градиент, один на среду и атмосферу.
+  _sky(THREE, sunset, env) {
+    const key = `${env.id}/${sunset ? ATMOSPHERE.sunset : ATMOSPHERE.day}`;
     if (!this.skies.has(key)) {
-      this.skies.set(key, sunset
-        ? skyTexture(THREE, this.look.presentation.sky_sunset_top, this.look.presentation.sky_sunset_bottom)
-        : skyTexture(THREE, this.look.presentation.sky_day_top, this.look.presentation.sky_day_bottom));
+      const pres = this.look.presentation;
+      this.skies.set(key, skyTexture(THREE,
+        sunset ? env.sunset_top ?? pres.sky_sunset_top : env.sky_top ?? pres.sky_day_top,
+        sunset ? env.sunset_bottom ?? pres.sky_sunset_bottom : env.sky_bottom ?? pres.sky_day_bottom));
     }
     return this.skies.get(key);
   }
 
   // Карта отражений неба для стёкол (gf#529): шесть граней неба в кубическую текстуру, одна на
-  // атмосферу. Только стёкла получают её в envMap, стены и земля остаются матовыми: в сцене нет
-  // environment, а у матовых материалов envMap не задан.
-  _env(THREE, sunset) {
-    const key = sunset ? ATMOSPHERE.sunset : ATMOSPHERE.day;
+  // среду и атмосферу. Только стёкла получают её в envMap, стены и земля остаются матовыми.
+  _env(THREE, sunset, env) {
+    const key = `${env.id}/${sunset ? ATMOSPHERE.sunset : ATMOSPHERE.day}`;
     if (!this.envMaps.has(key)) {
       const pres = this.look.presentation;
-      const top = sunset ? pres.sky_sunset_top : pres.sky_day_top;
-      const bottom = sunset ? pres.sky_sunset_bottom : pres.sky_day_bottom;
+      const top = sunset ? env.sunset_top ?? pres.sky_sunset_top : env.sky_top ?? pres.sky_day_top;
+      const bottom = sunset ? env.sunset_bottom ?? pres.sky_sunset_bottom
+        : env.sky_bottom ?? pres.sky_day_bottom;
       const faces = [];
       for (let i = 0; i < 6; i++) {  // +x, −x, +y (небо), −y (земля), +z, −z
         const canvas = document.createElement("canvas");

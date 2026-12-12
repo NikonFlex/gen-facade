@@ -332,6 +332,51 @@ class WallDecorKind(StrEnum):
     PILASTERS = "pilasters"      # пилястры с базой и капителью по краям стены
 
 
+class GroundCover(StrEnum):
+    """Покрытие земли в окружении 3D-презентации (gf#560): цвет — настройка среды, вид —
+    рисунок процедурной текстуры (`viewer/static/house3d_scene.js`)."""
+
+    LAWN = "lawn"              # ухоженный газон
+    DARK_LAWN = "dark_lawn"    # тёмный газон модерна
+    SNOW = "snow"              # снежная поляна
+    MEADOW = "meadow"          # дикий луг с разнотравьем
+    FOREST = "forest"          # хвойная поляна с иглами
+    STEPPE = "steppe"          # золотисто-оливковая равнина
+    DRY = "dry"                # сухой южный грунт
+
+
+class Surface(StrEnum):
+    """Покрытие дорожки и отмостки в окружении 3D-презентации (gf#560)."""
+
+    PAVING = "paving"          # светлая брусчатка
+    CONCRETE = "concrete"      # крупные бетонные плиты
+    FLAGSTONE = "flagstone"    # природный плитняк
+    GRAVEL = "gravel"          # гравий и щебень
+    WOOD = "wood"              # деревянный настил
+    BRICK = "brick"            # тёплая плитка «кирпичик»
+    COBBLE = "cobble"          # булыжник
+    TERRACOTTA = "terracotta"  # терракотовая плитка
+
+
+class TreeKind(StrEnum):
+    """Вид дерева в окружении 3D-презентации (gf#560): геометрию строит просмотр."""
+
+    SPRUCE = "spruce"            # ель
+    SNOW_SPRUCE = "snow_spruce"  # ель с белыми заснеженными ярусами
+    BIRCH = "birch"              # берёза: белый ствол с тёмными полосками
+    PINE = "pine"                # сосна: высокий рыжеватый ствол и шапка хвои
+    BROADLEAF = "broadleaf"      # раскидистый дуб или клён
+    CYPRESS = "cypress"          # высокий узкий стройный кипарис
+
+
+class HedgeKind(StrEnum):
+    """Кусты окружения (gf#560): стриженные шары у дома или живая изгородь вдоль дорожки."""
+
+    NONE = "none"
+    BALLS = "balls"  # кусты-шары у цоколя и по углам
+    HEDGE = "hedge"  # низкая стриженная изгородь вдоль дорожки
+
+
 class DeckMaterial(StrEnum):
     """Материал настила террасы (gf#539): террасная доска, камень/плитка или бетон."""
 

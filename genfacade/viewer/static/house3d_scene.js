@@ -5,7 +5,7 @@
 // Метры плана → сцена (x, высота, −y), как у дома (house3d.js). Материалы — MeshStandardMaterial:
 // предсцена видна только с солнцем и тенями.
 
-import { offsetRing } from "/static/house3d_texture.js";
+import { offsetRing } from "./house3d_texture.js";
 
 const SEED = 2654435761;  // простой хеш углов контура → seed: участок один и тот же от загрузки к загрузке
 
@@ -189,31 +189,234 @@ export function roughnessTexture(THREE, grain) {
   });
 }
 
-// Трава: зелёная основа и короткие травинки двух тонов. Текстура повторяется на участке.
-function grassTexture(THREE, color, random) {
-  const { canvas, ctx } = squareCanvas(256);
+// ——— биом (gf#560): чистые рецепты сцены ———
+// Вид земли и покрытия — закрытые наборы из схемы (GroundCover, Surface): рисунок текстуры
+// выбирается по виду, цвет приходит из среды. Рецепты отделены от canvas и three.js, чтобы
+// шаблоны биомов проверялись в node без WebGL.
+
+const GROUND = {
+  lawn: { blades: 2600 },
+  dark_lawn: { blades: 1800, dark: true },
+  snow: { snow: true, sparkle: 900, patches: 18 },
+  meadow: { blades: 1400, tufts: 90, flowers: 70 },
+  forest: { blades: 600, needles: 300 },
+  steppe: { blades: 500, tufts: 60, dry: true },
+  dry: { blades: 220, cracks: 18, dry: true },
+};
+
+const SURFACE = {
+  paving: { slab: 32, joint: 1, shift: true },
+  concrete: { slab: 64, joint: 2 },
+  brick: { slab: 32, joint: 2, shift: true, warm: true },
+  terracotta: { slab: 32, joint: 2, warm: true },
+  flagstone: { irregular: true, stones: 24 },
+  cobble: { stones: 80, round: true },
+  gravel: { dots: 600 },
+  wood: { planks: 8 },
+};
+
+// Дерево — ствол и кроны из низкополигональных примитивов: конус (ель, кипарис) или шар
+// (лиственное). `snow` — белые ярусы ели, `bark` и `stripes` — белый ствол берёзы с полосками.
+const TREE = {
+  spruce: {
+    material: "leaf",
+    trunk: { r0: 0.09, r1: 0.15, h: 1.6 },
+    crowns: [{ shape: "cone", y: 1.35, r: 0.95, h: 1.5 },
+      { shape: "cone", y: 2.1, r: 0.7, h: 1.3 }],
+  },
+  snow_spruce: {
+    material: "leaf", snow: 0.3,
+    trunk: { r0: 0.09, r1: 0.15, h: 1.5 },
+    crowns: [{ shape: "cone", y: 1.3, r: 0.98, h: 1.45, snow: 0.34 },
+      { shape: "cone", y: 2.1, r: 0.72, h: 1.3, snow: 0.3 }],
+  },
+  birch: {
+    material: "leaf_alt", bark: true, stripes: 5,
+    trunk: { r0: 0.06, r1: 0.09, h: 2.3 },
+    crowns: [{ shape: "ball", y: 2.5, r: 0.85 }, { shape: "ball", y: 2.95, r: 0.6 }],
+  },
+  pine: {
+    material: "leaf",
+    trunk: { r0: 0.07, r1: 0.18, h: 3.1 },
+    crowns: [{ shape: "cone", y: 3.25, r: 0.95, h: 1.4 },
+      { shape: "ball", y: 3.0, r: 0.7 }, { shape: "ball", y: 3.5, r: 0.55 }],
+  },
+  broadleaf: {
+    material: "leaf",
+    trunk: { r0: 0.12, r1: 0.22, h: 1.8 },
+    crowns: [{ shape: "ball", y: 2.35, r: 1.25 }, { shape: "ball", y: 2.9, r: 0.95 },
+      { shape: "ball", y: 2.1, r: 0.85 }],
+  },
+  cypress: {
+    material: "leaf_alt", tall: 4.4, narrow: true,
+    trunk: { r0: 0.05, r1: 0.09, h: 0.7 },
+    crowns: [{ shape: "cone", y: 2.5, r: 0.58, h: 3.9 }],
+  },
+};
+
+export function groundRecipe(kind) {
+  return GROUND[kind] ?? GROUND.lawn;
+}
+
+export function surfaceRecipe(kind) {
+  return SURFACE[kind] ?? SURFACE.concrete;
+}
+
+export function treeParts(kind) {
+  return TREE[kind] ?? TREE.broadleaf;
+}
+
+// План биома: что строить на участке. Деревья — с готовыми рецептами, чтобы сцена и тест
+// читали одно и то же описание.
+export function biomePlan(environment) {
+  const env = environment ?? {};
+  const kinds = Array.isArray(env.trees) && env.trees.length ? env.trees : ["broadleaf"];
+  return {
+    ground: env.ground_kind ?? "lawn",
+    path: env.path_kind ?? "paving",
+    apron: env.apron_kind ?? "concrete",
+    trees: kinds.map((kind) => ({ kind, parts: treeParts(kind) })),
+    hedge: env.hedge ?? "none",
+    boulders: env.boulders ?? 0,
+    hills: env.hills === true,
+  };
+}
+
+function filledCanvas(size, color) {
+  const { canvas, ctx } = squareCanvas(size);
   ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) {
-    ctx.fillStyle = random() > 0.45 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)";
-    ctx.fillRect(random() * 256, random() * 256, 1, 1 + random() * 3);
+  ctx.fillRect(0, 0, size, size);
+  return { canvas, ctx };
+}
+
+function drawStrokes(ctx, count, style, step, random) {
+  ctx.strokeStyle = style;
+  for (let i = 0; i < count; i++) {
+    const x = random() * 256, y = random() * 256;
+    const [dx, dy] = step(random);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + dx, y + dy);
+    ctx.stroke();
+  }
+}
+
+// Земля: основа и короткие штрихи по виду — травинки газона, искры и проплешины снега, сухие
+// былинки луга и степи, иглы хвойной поляны.
+function groundTexture(THREE, color, kind, random) {
+  const recipe = groundRecipe(kind);
+  const { canvas, ctx } = filledCanvas(256, color);
+  const dot = (x, y, w, h, alpha) => {
+    const v = random() > 0.5 ? 255 : 0;
+    ctx.fillStyle = `rgba(${v},${v},${v},${alpha})`;
+    ctx.fillRect(x, y, w, h);
+  };
+  const stroke = (x, y, len, alpha) => {
+    ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (random() - 0.5) * 1.6, y - len);
+    ctx.stroke();
+  };
+  if (recipe.snow) {
+    for (let i = 0; i < recipe.sparkle; i++) dot(random() * 256, random() * 256, 1, 1, 0.12);
+    for (let i = 0; i < recipe.patches; i++) {  // талый грунт у стволов и на солнце
+      ctx.fillStyle = `rgba(120,130,138,${0.05 + random() * 0.05})`;
+      ctx.beginPath();
+      ctx.ellipse(random() * 256, random() * 256, 8 + random() * 22, 4 + random() * 10,
+        random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    for (let i = 0; i < recipe.blades; i++) {
+      stroke(random() * 256, random() * 256, 1 + random() * 3, 0.05 + random() * 0.06);
+    }
+  }
+  if (recipe.dark) {
+    for (let i = 0; i < 500; i++) dot(random() * 256, random() * 256, 1, 2, 0.1);
+  }
+  if (recipe.tufts) {  // сухие пучки луга и степи
+    drawStrokes(ctx, recipe.tufts, "rgba(196,176,104,0.35)", (r) => [-1 + r() * 2, -3 - r() * 4], random);
+  }
+  if (recipe.flowers) {
+    for (let i = 0; i < recipe.flowers; i++) {
+      ctx.fillStyle = random() > 0.5 ? "rgba(240,226,150,0.55)" : "rgba(244,244,236,0.5)";
+      ctx.beginPath();
+      ctx.arc(random() * 256, random() * 256, 0.8 + random() * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (recipe.needles) {  // хвоя под деревьями
+    drawStrokes(ctx, recipe.needles, "rgba(48,54,38,0.35)", (r) => [2 + r() * 2, 1], random);
+  }
+  if (recipe.cracks) {  // сухая земля юга: тонкие трещины
+    drawStrokes(ctx, recipe.cracks, "rgba(96,74,52,0.18)", (r) => [6 + r() * 14, (r() - 0.5) * 10], random);
   }
   return canvasTexture(THREE, canvas, true);
 }
 
-// Бетон отмостки и плитки дорожки: крапины и шов через каждые полметра.
-function pavingTexture(THREE, color, random, joints) {
-  const { canvas, ctx } = squareCanvas(128);
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 700; i++) {
-    const v = random() > 0.5 ? 255 : 0;
-    ctx.fillStyle = `rgba(${v},${v},${v},${0.04 + random() * 0.06})`;
-    ctx.fillRect(random() * 128, random() * 128, 1, 1);
-  }
-  if (joints) {
-    ctx.fillStyle = "rgba(0,0,0,0.18)";
-    for (let k = 0; k < 128; k += 32) ctx.fillRect(0, k, 128, 1);
+function grassTexture(THREE, color, random, kind = "lawn") {
+  return groundTexture(THREE, color, kind, random);
+}
+
+// Дорожка и отмостка: плиты, кладка, плитняк, булыжник, гравий, доски и терракота — одним
+// рисунком по виду покрытия, цвет из среды.
+function surfaceTexture(THREE, color, kind, random) {
+  const recipe = surfaceRecipe(kind);
+  const { canvas, ctx } = filledCanvas(256, color);
+  const tone = (alpha) => `rgba(${random() > 0.5 ? "255,255,255" : "0,0,0"},${alpha})`;
+  if (recipe.dots) {  // гравий и щебень
+    for (let i = 0; i < recipe.dots; i++) {
+      ctx.fillStyle = tone(0.05 + random() * 0.12);
+      const r = 0.6 + random() * 1.8;
+      ctx.beginPath();
+      ctx.arc(random() * 256, random() * 256, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (recipe.planks) {  // деревянный настил: доски со швами
+    const step = 256 / recipe.planks;
+    for (let x = 0; x < 256; x += step) {
+      ctx.fillStyle = tone(0.05 + random() * 0.06);
+      ctx.fillRect(x + 1, 0, step - 2, 256);
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fillRect(x, 0, 1, 256);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = tone(0.05);
+        ctx.fillRect(x + 2 + random() * (step - 4), random() * 256, 1, 4 + random() * 14);
+      }
+    }
+  } else if (recipe.irregular) {  // плитняк: камни неправильной формы
+    for (let i = 0; i < recipe.stones; i++) {
+      const x = random() * 256, y = random() * 256, r = 8 + random() * 12;
+      ctx.fillStyle = tone(0.05 + random() * 0.1);
+      ctx.strokeStyle = "rgba(0,0,0,0.2)";
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * (0.6 + random() * 0.4), random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (recipe.stones) {  // булыжник: круглые камни в швах
+    for (let i = 0; i < recipe.stones; i++) {
+      const x = random() * 256, y = random() * 256, r = 4 + random() * 7;
+      ctx.fillStyle = tone(0.06 + random() * 0.1);
+      ctx.strokeStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else {  // плиты и кладка: сетка со сдвигом рядов
+    const step = recipe.slab;
+    for (let y = 0; y < 256; y += step) {
+      const shift = recipe.shift ? ((y / step) % 2) * (step / 2) : 0;
+      for (let x = -step; x < 256 + step; x += step) {
+        ctx.fillStyle = tone(0.04 + random() * 0.08);
+        ctx.fillRect(x + shift + recipe.joint, y + recipe.joint, step - recipe.joint * 2,
+          step - recipe.joint * 2);
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fillRect(0, y, 256, recipe.joint);
+    }
   }
   return canvasTexture(THREE, canvas, true);
 }
@@ -270,70 +473,179 @@ function clearance([x, y], corners) {
   }));
 }
 
-// Деревья по углам участка: детерминированно, не ближе clearance к стенам и вне полосы перед
-// главным фасадом с входом — он должен оставаться виден на снимках.
-function treeSpots({ center, half, corners, entrance, pres, random }) {
+// Пятна на лужайке: у каждого квадранта — свой заход, не ближе clearance к стенам и вне полосы
+// перед главным фасадом с входом — он должен оставаться виден на снимках.
+function lawnSpot({ center, half, corners, entrance, clearance_m, random, taken }) {
   const [nx, ny] = entrance.dir;
   const span = entrance.wall.length_m / 2 + 1.2;
   const inFront = ([x, y]) => {
     const [dx, dy] = [x - entrance.mid[0], y - entrance.mid[1]];
     return dx * nx + dy * ny > 0 && Math.abs(dx * -ny + dy * nx) < span;
   };
+  for (let k = 0; k < 36; k++) {
+    const angle = random() * Math.PI * 2;
+    const reach = half * (0.35 + random() * 0.5);
+    const p = [center[0] + Math.cos(angle) * reach, center[1] + Math.sin(angle) * reach];
+    const inside = Math.abs(p[0] - center[0]) < half - 1.2
+      && Math.abs(p[1] - center[1]) < half - 1.2;
+    if (!inside || clearance(p, corners) < clearance_m || inFront(p)) continue;
+    if (taken.some(([x, y]) => Math.hypot(x - p[0], y - p[1]) < 1.8)) continue;
+    taken.push(p);
+    return p;
+  }
+  return null;
+}
+
+// Деревья: точки по квадрантам, детерминированно, по числу из среды.
+function treeSpots({ center, half, corners, entrance, pres, random, count }) {
+  const taken = [];
   const spots = [];
-  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    for (let k = 0; k < 24; k++) {
-      const reach = half * (0.55 + 0.3 * random());
-      const p = [center[0] + sx * reach, center[1] + sy * reach * (0.85 + 0.3 * random())];
-      const inside = Math.abs(p[0] - center[0]) < half - 1.5
-        && Math.abs(p[1] - center[1]) < half - 1.5;
-      if (!inside || clearance(p, corners) < pres.tree_clearance_m || inFront(p)) continue;
-      spots.push(p);
-      break;
-    }
+  for (let i = 0; i < count; i++) {
+    const spot = lawnSpot({ center, half, corners, entrance, clearance_m: pres.tree_clearance_m,
+      random, taken });
+    if (spot) spots.push(spot);
   }
   return spots;
 }
 
-// Дерево: ствол и крона — два конуса (ель) или низкополигональный шар (лиственное). Геометрий на
-// участок — по числу деревьев, каждое не больше шестигранника.
-function plant(THREE, [x, y], scale, round, materials) {
+// Дерево вида из рецепта: ствол, полоски коры берёзы, кроны-шары или конусы и снежные ярусы.
+function plant(THREE, [x, y], scale, kind, materials) {
   const group = new THREE.Group();
+  const parts = treeParts(kind);
   group.position.set(x, 0, -y);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 1.5, 5), materials.trunk);
-  trunk.position.y = 0.75;
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(parts.trunk.r0, parts.trunk.r1, parts.trunk.h, 5),
+    parts.bark ? materials.bark : materials.trunk);
+  trunk.position.y = parts.trunk.h / 2;
   group.add(trunk);
-  if (round) {
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 0), materials.leaf);
-    crown.position.y = 1.85;
-    group.add(crown);
-  } else {
-    for (const [h, r] of [[1.35, 0.95], [2.05, 0.7]]) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 1.4, 6), materials.leaf);
-      cone.position.y = h;
-      group.add(cone);
+  if (parts.stripes) {
+    for (let i = 0; i < parts.stripes; i++) {
+      const stripe = new THREE.Mesh(
+        new THREE.CylinderGeometry(parts.trunk.r1 * 1.04, parts.trunk.r1 * 1.04, 0.06, 5),
+        materials.bark_dark);
+      stripe.position.y = 0.25 + (i * parts.trunk.h * 0.7) / parts.stripes;
+      group.add(stripe);
+    }
+  }
+  for (const crown of parts.crowns) {
+    const material = materials[parts.material] ?? materials.leaf;
+    const crownMesh = crown.shape === "cone"
+      ? new THREE.Mesh(new THREE.ConeGeometry(crown.r, crown.h, 6), material)
+      : new THREE.Mesh(new THREE.IcosahedronGeometry(crown.r, 1), material);
+    crownMesh.position.y = crown.y;
+    group.add(crownMesh);
+    if (crown.snow) {  // белый ярус поверх зелёного: ель в снегу
+      const snow = new THREE.Mesh(new THREE.ConeGeometry(crown.r * 0.9, crown.h * 0.5, 6),
+        materials.snow);
+      snow.position.y = crown.y + crown.h * 0.18;
+      group.add(snow);
     }
   }
   group.scale.setScalar(scale);
   return group;
 }
 
-// Собрать предсцену дома: газон, отмостка, дорожка, деревья. Возвращает группу и уборку.
-export function buildPrescene(THREE, { look, data, center, radius }) {
+// Кусты-шары у цоколя и по углам: стриженные изумрудные шары не выше метра.
+function bushBalls(THREE, { corners, center, entrance, random, material }) {
+  const group = new THREE.Group();
+  const [nx, ny] = entrance.dir;
+  const span = entrance.wall.length_m / 2 + 1.2;
+  for (const [x, y] of corners) {
+    const [ox, oy] = unit([x - center[0], y - center[1]]);
+    const [px, py] = [x + ox * 1.5, y + oy * 1.5];
+    const [dx, dy] = [px - entrance.mid[0], py - entrance.mid[1]];
+    if (dx * nx + dy * ny > 0 && Math.abs(dx * -ny + dy * nx) < span) continue;
+    const r = 0.5 + random() * 0.15;
+    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material);
+    ball.position.set(px, r * 0.9, -py);
+    ball.scale.y = 0.85;
+    group.add(ball);
+  }
+  return group;
+}
+
+// Живая изгородь вдоль дорожки: коробки в две линии по обе стороны, со швом между кустами.
+function hedgeRow(THREE, { start, end, side, pres, material }) {
+  const group = new THREE.Group();
+  const [dx, dy] = unit([end[0] - start[0], end[1] - start[1]]);
+  const length = Math.hypot(end[0] - start[0], end[1] - start[1]) - 2.0;
+  const [px, py] = [-dy, dx];
+  const count = Math.max(3, Math.round(length / 0.85));
+  const geometry = new THREE.BoxGeometry(0.8, 0.6, 0.5);
+  const offset = pres.path_width_m / 2 + 0.45;
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.5) / count;
+    const at = [start[0] + dx * (1.0 + length * t), start[1] + dy * (1.0 + length * t)];
+    for (const sign of [-1, 1]) {
+      const bush = new THREE.Mesh(geometry, material);
+      bush.position.set(at[0] + px * offset * sign, 0.3, -(at[1] + py * offset * sign));
+      bush.rotation.y = Math.atan2(dy, dx);
+      group.add(bush);
+    }
+  }
+  return group;
+}
+
+// Валуны: серые низкополигональные камни, вросшие в землю, не ближе зазора к дому.
+function boulderField(THREE, { center, half, corners, entrance, pres, random, count, taken, material }) {
+  const group = new THREE.Group();
+  for (let i = 0; i < count; i++) {
+    const spot = lawnSpot({ center, half, corners, entrance, clearance_m: pres.tree_clearance_m * 0.6,
+      random, taken });
+    if (!spot) continue;
+    const r = 0.32 + random() * 0.32;
+    const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material);
+    stone.position.set(spot[0], r * 0.55, -spot[1]);
+    stone.scale.set(1 + random() * 0.35, 0.6 + random() * 0.2, 1 + random() * 0.35);
+    stone.rotation.set(random() * 0.5, random() * Math.PI, random() * 0.5);
+    group.add(stone);
+  }
+  return group;
+}
+
+// Холмы на горизонте: кольцо приплюснутых низкополигональных куполов за участком, чтобы
+// горизонт был живым, а не плоским диском. Снежные шапки — у альпийских и северных сред.
+function horizonHills(THREE, { center, fieldHalf, random, snow, material, snowMaterial }) {
+  const group = new THREE.Group();
+  const count = 16;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + random() * 0.12;
+    const reach = fieldHalf * (0.84 + random() * 0.1);
+    const r = 4 + random() * 5;
+    const h = (snow ? 1.4 : 0.8) + random() * (snow ? 2.2 : 1.4);
+    const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material);
+    hill.scale.y = h / r;
+    hill.position.set(center[0] + Math.cos(angle) * reach, h * 0.15 - 0.35,
+      -(center[1] + Math.sin(angle) * reach));
+    group.add(hill);
+    if (snow) {
+      const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.62, 1), snowMaterial);
+      cap.scale.y = 0.26;
+      cap.position.y = h * 0.58;
+      hill.add(cap);
+    }
+  }
+  return group;
+}
+
+// Собрать предсцену дома: биом по стилю — земля, отмостка, дорожка, деревья, кусты, валуны,
+// холмы. Возвращает группу и уборку.
+export function buildPrescene(THREE, { look, data, center, radius, environment }) {
   const pres = look.presentation;
+  const env = environment ?? {};
+  const plan = biomePlan(env);
   const random = seeded(seedOf(data.corners));
   const half = radius + pres.lawn_margin;
   const group = new THREE.Group();
   group.name = "prescene";
-  const textures = [
-    grassTexture(THREE, pres.grass, random),
-    pavingTexture(THREE, pres.apron, random, false),
-    pavingTexture(THREE, pres.path, random, true),
-  ];
-  const [grass, apron, paving] = textures;
+  const grass = grassTexture(THREE, env.ground ?? pres.grass, random, plan.ground);
+  const apron = surfaceTexture(THREE, env.apron ?? pres.apron, plan.apron, random);
+  const paving = surfaceTexture(THREE, env.path ?? pres.path, plan.path, random);
   // ShapeGeometry кладёт UV в метрах плана: repeat — это 1 / размер плитки в метрах.
   grass.repeat.setScalar(1 / 1.5);
-  apron.repeat.setScalar(1 / 0.6);
-  paving.repeat.setScalar(1 / 0.6);
+  apron.repeat.setScalar(1 / (plan.apron === "gravel" ? 0.8 : 1.2));
+  paving.repeat.setScalar(1 / (["gravel", "wood"].includes(plan.path) ? 0.9 : 0.6));
+  const textures = [grass, apron, paving];
   const made = [];
   // gf#529: участок и деревья — матовые, без пластикового блика: бликуют только окна и металл.
   const standard = (options) => {
@@ -351,7 +663,7 @@ export function buildPrescene(THREE, { look, data, center, radius }) {
   fieldGrass.repeat.setScalar((fieldHalf * 2) / 2.5);
   textures.push(fieldGrass);
   const field = new THREE.Mesh(new THREE.CircleGeometry(fieldHalf, 64),
-    standard({ map: fieldGrass, color: 0xd8e2cc, roughness: 0.98 }));
+    standard({ map: fieldGrass, color: 0xffffff, roughness: 0.98 }));
   field.rotation.x = -Math.PI / 2;
   field.position.set(middle[0], -0.06, -middle[1]);
   field.receiveShadow = true;
@@ -377,23 +689,55 @@ export function buildPrescene(THREE, { look, data, center, radius }) {
   walk.receiveShadow = true;
   group.add(walk);
   const materials = {
-    trunk: standard({ color: pres.tree_trunk, roughness: 0.97 }),
-    leaf: standard({ color: pres.tree_leaf, roughness: 0.95 }),
+    trunk: standard({ color: env.trunk ?? pres.tree_trunk, roughness: 0.97 }),
+    bark: standard({ color: env.bark ?? pres.tree_trunk, roughness: 0.95 }),
+    bark_dark: standard({ color: pres.tree_trunk, roughness: 0.97 }),
+    leaf: standard({ color: env.leaf ?? pres.tree_leaf, roughness: 0.95 }),
+    leaf_alt: standard({ color: env.leaf_alt ?? pres.tree_leaf, roughness: 0.95 }),
+    snow: standard({ color: 0xf3f7fa, roughness: 0.9 }),
+    hedge: standard({ color: env.leaf_alt ?? pres.tree_leaf, roughness: 0.96 }),
+    stone: standard({ color: env.boulder ?? pres.apron, roughness: 0.98 }),
+    hill: standard({ color: env.hill ?? pres.grass, roughness: 1 }),
+    hill_snow: standard({ color: 0xeef4f8, roughness: 1 }),
   };
-  treeSpots({ center: middle, half, corners: contour, entrance, pres, random })
-    .forEach((spot, i) => {
-      group.add(plant(THREE, spot, 0.9 + random() * 0.5, i % 2 === 0, materials));
-    });
+  const spots = treeSpots({ center: middle, half, corners: contour, entrance, pres, random,
+    count: plan.trees.length });
+  spots.forEach((spot, i) => {
+    const kind = plan.trees[i]?.kind ?? "broadleaf";
+    group.add(plant(THREE, spot, 0.9 + random() * 0.5, kind, materials));
+  });
+  if (plan.hedge === "hedge") {
+    group.add(hedgeRow(THREE, { start, end, side, pres, material: materials.hedge }));
+  } else if (plan.hedge === "balls") {
+    group.add(bushBalls(THREE, { corners: contour, center: middle, entrance, random,
+      material: materials.hedge }));
+  }
+  if (plan.boulders) {
+    group.add(boulderField(THREE, { center: middle, half, corners: contour, entrance, pres, random,
+      count: plan.boulders, taken: [...spots], material: materials.stone }));
+  }
+  const hills = plan.hills
+    ? horizonHills(THREE, { center: middle, fieldHalf, random, snow: env.hill_snow === true,
+      material: materials.hill, snowMaterial: materials.hill_snow })
+    : null;
+  if (hills) group.add(hills);
   group.traverse((o) => {
     if (o.isMesh) {
-      o.castShadow = !o.material.map || o.material === materials.leaf || o.material === materials.trunk;
+      o.castShadow = !o.material.map;
       o.receiveShadow = true;
     }
   });
+  if (hills) hills.traverse((o) => { if (o.isMesh) o.castShadow = false; });  // холмы за тенями
   return {
     group,
     dispose() {
-      group.traverse((o) => o.isMesh && o.geometry.dispose());
+      const seen = new Set();
+      group.traverse((o) => {
+        if (o.isMesh && !seen.has(o.geometry)) {
+          seen.add(o.geometry);
+          o.geometry.dispose();
+        }
+      });
       made.forEach((material) => material.dispose());
       textures.forEach((texture) => texture.dispose());
     },
