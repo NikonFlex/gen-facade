@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101216">
+  <title>GenFacade Studio · фасады и 3D-модель дома по плану</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f0a35b'/%3E%3Cpath d='M16 7l9 18H7z' fill='%2314171c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/theme.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/studio/studio.css">
+</head>
+<body class="studio">
+  <header class="st-header">
+    <a class="st-brand" href="#/" aria-label="GenFacade Studio — проекты">
+      <span class="st-mark" aria-hidden="true">▲</span><span>GenFacade <b>Studio</b></span>
+    </a>
+    <nav class="st-nav" aria-label="Разделы">
+      <a href="#/" class="st-nav-link" data-nav="projects">Проекты</a>
+      <a href="/debug" class="st-nav-link st-debug" target="_blank" rel="noopener">Отладчик ↗</a>
+    </nav>
+  </header>
+
+  <main class="st-main" id="studio-screen" data-state="loading">
+    <section class="st-landing" id="landing" hidden>
+      <div class="st-hero">
+        <div class="st-hero-copy">
+          <p class="st-eyebrow">Генеративный фасадный модуль</p>
+          <h1>Фасады и 3D-модель дома <em>по плану и описанию</em></h1>
+          <p class="st-lead">Опишите дом словами и выберите план GenPlan — Studio соберёт
+            цветные чертежи всех сторон, объёмный дом в BIM и ведомости для проекта.</p>
+          <ul class="st-pillars">
+            <li><b>7 шагов</b><span>от текста до листа АР</span></li>
+            <li><b>Режим 1 и 2</b><span>глухой куб или окна из плана</span></li>
+            <li><b>IFC и DXF</b><span>в любой BIM- и CAD-программе</span></li>
+          </ul>
+        </div>
+
+        <form class="st-gen" id="st-form" aria-labelledby="st-gen-title">
+          <div class="st-gen-head">
+            <h2 id="st-gen-title">Новый дом</h2>
+            <span class="chip accent">генерация</span>
+          </div>
+          <label class="field">
+            <span>Описание дома</span>
+            <textarea class="textarea" id="st-text" rows="3" spellcheck="false"
+              placeholder="Two-storey Scandinavian house with a gable roof, wood siding and large windows."></textarea>
+          </label>
+          <div class="st-examples" id="st-examples" aria-label="Примеры описаний"></div>
+          <div class="st-row">
+            <label class="field st-grow">
+              <span>План GenPlan</span>
+              <select class="select" id="st-plans" aria-label="План дома"></select>
+            </label>
+            <div class="field st-grow">
+              <span>Режим</span>
+              <div class="segmented" id="st-modes" role="radiogroup" aria-label="Режим генерации"></div>
+            </div>
+          </div>
+          <button class="st-go" id="st-go" type="submit">
+            <span>Сгенерировать</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="st-progress" id="st-progress" hidden aria-live="polite">
+            <div class="st-progress-track"><span></span></div>
+            <p id="st-progress-text">Читаем план…</p>
+          </div>
+        </form>
+      </div>
+
+      <section class="st-gallery" aria-labelledby="st-runs-title">
+        <div class="st-section-head">
+          <div>
+            <p class="st-eyebrow">Портфолио</p>
+            <h2 id="st-runs-title">Готовые проекты</h2>
+          </div>
+          <span class="chip" id="st-runs-count"></span>
+        </div>
+        <ul class="cards st-runs" id="st-runs" aria-live="polite"></ul>
+      </section>
+    </section>
+
+    <section class="st-project" id="project" hidden>
+      <header class="st-project-head">
+        <button class="btn ghost st-back" id="st-back" type="button">← Проекты</button>
+        <div class="st-project-title">
+          <p class="st-eyebrow">Проект</p>
+          <h1 id="st-run-title">Дом</h1>
+          <div class="st-run-meta" id="st-run-meta"></div>
+        </div>
+        <nav class="st-tabs" id="st-tabs" aria-label="Вкладки проекта" role="tablist">
+          <button class="st-tab" type="button" role="tab" data-tab="3d" aria-selected="true">3D-модель</button>
+          <button class="st-tab" type="button" role="tab" data-tab="ar" aria-selected="false">Чертёж АР</button>
+          <button class="st-tab" type="button" role="tab" data-tab="pipeline" aria-selected="false">Пайплайн</button>
+        </nav>
+        <div class="st-exports" aria-label="Экспорт проекта">
+          <a class="btn st-export" id="st-export-pdf" href="#" title="PDF листа АР">PDF</a>
+          <a class="btn st-export" id="st-export-ifc" href="#" title="BIM-модель IFC4">IFC</a>
+          <a class="btn st-export" id="st-export-dxf" href="#" title="Чертёж в DXF для CAD">DXF</a>
+          <a class="btn st-export" id="st-export-svg" href="#" title="Векторный лист SVG">SVG</a>
+          <a class="btn st-export" id="st-export-csv" href="#" title="Ведомости для Excel">CSV</a>
+        </div>
+      </header>
+
+      <section class="st-panel" id="st-panel-3d" role="tabpanel" aria-label="3D-модель">
+        <div class="st-3d">
+          <div class="st-3dbar">
+            <div class="segmented" id="st-view" role="radiogroup" aria-label="Вид 3D">
+              <label><input type="radio" name="st-view" value="presentation" checked><span>Презентация</span></label>
+              <label><input type="radio" name="st-view" value="technical"><span>Технический</span></label>
+              <label><input type="radio" name="st-view" value="bim"><span>BIM-слои (IFC)</span></label>
+            </div>
+            <div class="segmented" id="st-light" role="radiogroup" aria-label="Освещение">
+              <label><input type="radio" name="st-light" value="day" checked><span>День</span></label>
+              <label><input type="radio" name="st-light" value="sunset"><span>Закат</span></label>
+            </div>
+            <div class="st-3d-actions" id="st-snap-slot"></div>
+            <span class="st-hint">тянуть — повернуть · колесо — ближе · двойной щелчок — вписать</span>
+          </div>
+          <div class="st-3dbody">
+            <div class="st-scene" id="st-scene" aria-label="3D-сцена дома"></div>
+            <aside class="st-side" id="st-side" aria-label="Панель проекта"></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="st-panel" id="st-panel-ar" role="tabpanel" aria-label="Чертёж АР" hidden>
+        <div class="st-ar">
+          <div class="st-ar-head">
+            <div class="st-tool-group">
+              <button class="btn" id="st-ar-fit" type="button">Вписать</button>
+              <span class="st-zoom" id="st-ar-zoom">100%</span>
+            </div>
+            <div class="st-ar-actions">
+              <a class="btn" id="st-ar-pdf" href="#" title="Скачать PDF">Скачать PDF</a>
+              <a class="btn" id="st-ar-svg" href="#" title="Скачать SVG">SVG</a>
+              <a class="btn" id="st-ar-dxf" href="#" title="Скачать DXF">DXF</a>
+              <a class="btn" id="st-ar-csv" href="#" title="Скачать CSV">CSV</a>
+            </div>
+          </div>
+          <div class="st-ar-canvas" id="st-ar-canvas"></div>
+          <div class="st-ar-schedule" id="st-ar-schedule"></div>
+        </div>
+      </section>
+
+      <section class="st-panel" id="st-panel-pipeline" role="tabpanel" aria-label="Пайплайн" hidden>
+        <div class="st-pipeline" id="st-pipe"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="st-footer">
+    <span>GenFacade Studio</span>
+    <span>план GenPlan + описание → фасады, BIM и лист АР · ИТМО, 2026/27</span>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script type="module" src="/static/studio/studio.js"></script>
+</body>
+</html>
