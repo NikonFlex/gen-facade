@@ -517,7 +517,7 @@ jobs:
 
       - name: Зависимости QLoRA шага 1
         if: inputs.job == 'train_step1'
-        run: '"$VENV/bin/pip" install -q transformers peft bitsandbytes accelerate'
+        run: '"$VENV/bin/pip" install -q --upgrade "transformers>=4.51" peft bitsandbytes accelerate'
 
       - name: Корпус, обучение QLoRA и оценка шага 1
         # gf#575: корпус 4 800 train + 200 test → 4-bit QLoRA Qwen3-4B-Instruct-2507 → оценка stub/zero_shot/qlora.
