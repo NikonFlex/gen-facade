@@ -70,21 +70,35 @@ def labels(archive: Path, model: str) -> dict[str, Label]:
 
 def read(path: Path, marks: dict[str, Label]) -> list[Component]:
     """Компоненты OBJ; многоугольные грани режутся веером на треугольники."""
-    points, groups, current = [], {}, None
+    vertices, groups = parse(path)
+    return [_component(vertices, name, tris, marks) for name, tris in groups.items() if len(tris)]
+
+
+def parse(path: Path) -> tuple[numpy.ndarray, dict[str | None, numpy.ndarray]]:
+    """Вершины OBJ и треугольники по объектам `o`: имя объекта → тройки номеров вершин (0-based).
+
+    Грани до первого `o` — объект без имени: для BuildingNet таких нет, а голая 3D-модель
+    (gf#393) бывает без групп. Многоугольная грань режется веером на треугольники.
+    """
+    points: list[list[float]] = []
+    groups: dict[str | None, list[tuple[int, int, int]]] = {}
+    current: str | None = None
     for line in path.read_text(errors="ignore").splitlines():
         head, _, rest = line.partition(" ")
         if head == "v":
             points.append([float(t) for t in rest.split()[:3]])
         elif head == "o":
-            current = groups.setdefault(rest.strip(), [])
-        elif head == "f" and current is not None:
+            current = rest.strip()
+        elif head == "f":
             ids = [int(t.split("/")[0]) - 1 for t in rest.split()]
-            current += [(ids[0], a, b) for a, b in zip(ids[1:], ids[2:], strict=False)]
-    vertices = numpy.array(points)  # один раз на модель, а не на каждый из тысяч компонентов
-    return [_component(vertices, name, tris, marks) for name, tris in groups.items() if tris]
+            fan = [(ids[0], a, b) for a, b in zip(ids[1:], ids[2:], strict=False)]
+            groups.setdefault(current, []).extend(fan)
+    return (numpy.array(points),
+            {name: numpy.array(tris) for name, tris in groups.items() if tris})
 
 
-def _component(points: numpy.ndarray, name: str, tris: list, marks: dict[str, Label]) -> Component:
-    used, faces = numpy.unique(numpy.array(tris), return_inverse=True)
-    return Component(marks.get(name, Label.UNDETERMINED), points[used],
-                     faces.reshape(-1, 3))
+def _component(points: numpy.ndarray, name: str | None, tris: numpy.ndarray,
+               marks: dict[str, Label]) -> Component:
+    used, faces = numpy.unique(tris, return_inverse=True)
+    label = marks.get(name) if name is not None else None
+    return Component(label or Label.UNDETERMINED, points[used], faces.reshape(-1, 3))
