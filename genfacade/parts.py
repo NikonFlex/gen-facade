@@ -134,6 +134,27 @@ def side_runs(index: int, length: float, a: Point, b: Point, wings: list[Rect],
             for s in side_spans(index, length, a, b, wings)]
 
 
+def cut(w: Rect, lines: list[tuple[bool, float]], tol: float) -> list[Rect]:
+    """Крыло w по линиям разреза: x = c (True) и y = c (False); близкие линии — одна, у края — нет.
+    Линия режет любое крыло, что её пересекает: ступень карниза — виртуальные крылья листа
+    (gf#422), разрез разметки — части одной высоты под разными крышами (gf#460)."""
+    pieces = [w]
+    for vertical in (True, False):
+        lo, hi = (w.x0_m, w.x1_m) if vertical else (w.y0_m, w.y1_m)
+        cs = sorted(c for v, c in lines if v == vertical and lo + tol < c < hi - tol)
+        groups: list[list[float]] = []
+        for c in cs:
+            if groups and c - groups[-1][-1] <= tol:
+                groups[-1].append(c)
+            else:
+                groups.append([c])
+        edges = [lo, *(round(sum(g) / len(g), SNAP) + 0.0 for g in groups), hi]
+        pieces = [Rect(x0_m=a, y0_m=p.y0_m, x1_m=b, y1_m=p.y1_m) if vertical
+                  else Rect(x0_m=p.x0_m, y0_m=a, x1_m=p.x1_m, y1_m=b)
+                  for p in pieces for a, b in zip(edges[:-1], edges[1:], strict=True)]
+    return pieces
+
+
 def _span_run(x0: float, x1: float, runs: list[WallRun]) -> WallRun:
     """Участок стены с большей долей отрезка [x0, x1] (при равных — левый)."""
     share = [(min(x1, r.x1_m) - max(x0, r.x0_m), -j) for j, r in enumerate(runs)]

@@ -645,13 +645,76 @@ def test_tent_from_the_wall_corner_is_a_wall_gable_of_a_house_without_wings():
     assert marilyn.wings and not marilyn.wall_gables
 
 
-def test_real_georgia_has_wall_gables_at_the_corner():
-    """ffh-georgia: щипцы над карнизными стенами у угла — западная и восточная стены (16' от угла);
-    северный стоит на торце крыши дома, её фронтон его не строит. Кровля без дыр."""
+def test_real_georgia_roofs_of_parts_with_a_cross_gable():
+    """ffh-georgia (gf#460): корпус одной высоты разрезан на части — переднюю (конёк восток–запад,
+    щипцы на W и E: 16'-1" от юга) и заднюю, а заднюю — на поперечное крыло (15'-9" от востока,
+    конёк север–юг, щипец на N) и остаток. Щипцы строит крыша части, а не щипец над карнизной
+    стеной (gf#431): `wall_gables` пуст. Кровля без дыр."""
     sheet = manual.house(real("ffh-georgia"), CFG.data.manual)[0].sheet
-    assert sorted(g.side for g in sheet.wall_gables) == [1, 2, 3]
+    assert not sheet.wall_gables
+    areas = sorted((w.x1_m - w.x0_m) * (w.y1_m - w.y0_m) for w in sheet.wings)
+    assert areas[-1] == pytest.approx(ft(24) * ft(16.08), rel=0.02)  # передняя часть
+    west, north, east = (roof.sheet_gables(sheet)[k] for k in (1, 2, 3))
+    assert [west[0][0], west[-1][0]] == pytest.approx([ft(9.92), ft(26)], abs=0.05)
+    assert [north[0][0], north[-1][0]] == pytest.approx([0.0, ft(15.9)], abs=0.05)
+    assert [east[0][0], east[-1][0]] == pytest.approx([0.0, ft(16.08)], abs=0.05)
     house = roof.roofs(sheet)
     assert len(house.parts) == 3 and uncovered(house) == pytest.approx(0.0, abs=1e-6)
+    cross, rest, front = sheet.roofs
+    assert (cross.kind, cross.down_to) == (RoofKind.GABLE, Facing.X_PLUS)  # конёк север–юг
+    assert rest.kind is RoofKind.FLAT  # остаток задней половины: ската над соседями нет
+    assert front == sheet.spec.roof
+
+
+def test_real_maryland_butterfly_wings_and_core_roof():
+    """sd-maryland-2017 (gf#460): корпус одной высоты разрезан на крылья — два односкатных
+    «бабочкой» 1,5:12 низом к ядру и ядро двускатное 4:12 коньком север–юг; у теплицы свой щипец,
+    у тамбура плоская кровля. Кровля без дыр, участков стен и ступеней нет: высота одна."""
+    sheet = manual.house(real("sd-maryland-2017"), CFG.data.manual)[0].sheet
+    assert not any(f.runs for f in sheet.facades) and not sheet.wall_gables
+    sheds = [r for r in sheet.roofs if r.kind is RoofKind.SHED]
+    assert [r.pitch_deg for r in sheds] == pytest.approx([7.125, 7.125])
+    assert {r.down_to for r in sheds} == {Facing.Y_PLUS, Facing.Y_MINUS}  # низ ската — к ядру
+    assert any(r.kind is RoofKind.FLAT for r in sheet.roofs)  # тамбур
+    assert max(r.pitch_deg for r in sheet.roofs if r.kind is RoofKind.GABLE) == pytest.approx(20.3)
+    house = roof.roofs(sheet)
+    core = house.parts[roof.main_part(house)]
+    assert len(core.slopes) == 2 and all(abs(s.inward[0]) <= 1e-9 for s in core.slopes)
+    assert uncovered(house) == pytest.approx(0.0, abs=1e-6)
+
+
+def test_wrong_wing_split_is_refused():
+    """Разрез крыла (gf#460) вне стены — ошибка разметки; разрез, что не режет ни одного крыла
+    разбиения (у края крыла), — отказ: пример не пишется."""
+    with pytest.raises(manual.BadMarkup, match="разрез крыла на x"):
+        manual.house(markup(wing_splits=[{"side": 1, "x": 80.0}]), CFG.data.manual)
+    with pytest.raises(manual.Unsupported, match="не режет крыло"):
+        manual.house(markup(wing_splits=[{"side": 1, "x": 100.0}]), CFG.data.manual)
+
+
+def split_markup(x_ft: float, **changes) -> Markup:
+    """Дом 12' × 20' с разрезом крыла поперёк левой стены на x футов от её левого края (gf#460)."""
+    return markup(wing_splits=[{"side": 1, "x": 100.0 + x_ft * PT}], **changes)
+
+
+def test_wing_split_makes_parts_of_one_height_with_their_own_roofs():
+    """Разрез крыла линией (gf#460): у дома одной высоты участков стен нет — их даёт только ступень
+    карниза (gf#422); разрез режет прямоугольник на части, у каждой своя крыша, а стены, участки и
+    силуэт прежние."""
+    shed = manual.PartRoofMark(side=1, x=(100.0, 100.0 + 8 * PT), kind=RoofKind.SHED,
+                              pitch_deg=math.degrees(math.atan(2 / 12)), down=3)
+    sample, _ = manual.house(split_markup(8.0).model_copy(update={"part_roofs": [shed]}),
+                             CFG.data.manual)
+    sheet = sample.sheet
+    assert sorted((w.x1_m - w.x0_m) * (w.y1_m - w.y0_m) for w in sheet.wings) == pytest.approx(
+        [ft(12) * ft(8), ft(12) * ft(12)])
+    assert not any(f.runs for f in sheet.facades) and not sheet.wall_gables
+    assert [len(f.silhouette) for f in sheet.facades] == [4, 4, 4, 4]
+    assert [r.kind for r in sheet.roofs] == [RoofKind.SHED, RoofKind.GABLE]
+    assert sheet.roofs[1] == sheet.spec.roof
+    house = roof.roofs(sheet)
+    assert len(house.parts) == 2 and uncovered(house) == pytest.approx(0.0, abs=1e-6)
+    assert errors(validate(sheet, CFG.checks)) == []
 
 
 def test_real_western_wings_have_shed_roofs_sloping_outwards():

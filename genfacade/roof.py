@@ -142,8 +142,10 @@ def builds(sheet: FacadeSheet) -> bool:
 
 def _wing_rects(sheet: FacadeSheet) -> list[Rect]:
     """Крылья контура не из четырёх сторон — хранимые листом, без них разбиение контура. Контур,
-    что не разбивается на прямоугольники (косой), — пусто: скатов у него нет, как раньше."""
-    if len(sheet.facades) == RECT_SIDES:
+    что не разбивается на прямоугольники (косой), — пусто: скатов у него нет, как раньше.
+    Прямоугольник у хранимых крыльев — дом одной высоты, разрезанный на части под разными крышами
+    (gf#460, `wing_splits` разметки): крылья берём как есть."""
+    if not sheet.wings and len(sheet.facades) == RECT_SIDES:
         return []
     try:
         return parts_of(sheet, plan_corners([f.side for f in sheet.facades]))
