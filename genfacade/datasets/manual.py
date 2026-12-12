@@ -205,6 +205,16 @@ class PartRoofMark(Model):
         return self
 
 
+class WingSplitMark(Model):
+    """Разрез крыла линией (gf#460): у частей одной высоты своего участка стены нет (их даёт
+    только ступень карниза, gf#422), и крыши частей некуда привязать. Линия — поперёк стены
+    стороны `side` на x pt вида от её левого края; сборщик режет ею контур, и части становятся
+    крыльями плана."""
+
+    side: int = Field(ge=0)
+    x: float
+
+
 class ChimneyMark(Model):
     """Дымовая труба с чертежа (gf#454, gf#471): центр трубы на виде стороны `side` в x pt и
     вынос центра от стены этого вида внутрь дома `depth_m` в метрах (со второго вида или плана) —
@@ -277,6 +287,7 @@ class Markup(Model):
     roof_down: int | None = Field(default=None, ge=0)
     roof_unified: bool = False  # единая крыша по внешнему габариту (над нишами/вырезами)
     part_roofs: list[PartRoofMark] = []  # свои крыши частей; у остальных — крыша дома
+    wing_splits: list[WingSplitMark] = []  # разрезы крыльев одной высоты на части (gf#460)
     chimneys: list[ChimneyMark] = []  # дымовые трубы на чертеже (gf#454, gf#470); нет — труб нет
     gutters: bool = False  # водосток на чертеже (gf#454)
     dormers: list[DormerMark] = []       # слуховые окна главной части (gf#457)
@@ -579,7 +590,8 @@ def _parted(plan: Plan, sheet: FacadeSheet, m: Markup, c: _Contour) -> tuple[Pla
     sheet = sheet.model_copy(update={"facades": facades, "wall_gables": c.tents})
     if not c.rects:
         if m.part_roofs:
-            raise BadMarkup(f"{m.id}: крыши частей у дома без частей")
+            raise BadMarkup(f"{m.id}: крыши частей у дома без частей — у контура нет крыльев и "
+                            f"разрезов крыла (`wing_splits`, gf#460)")
         return plan, sheet
     plan = plan.model_copy(update={"wings": c.rects})
     return plan, roof.with_covered(unfold(sheet.model_copy(update={
@@ -681,16 +693,19 @@ def _levels(m: Markup, ring: list[Point], lengths: list[float], cfg: Manual, cut
     отметку несут участки
     карниза, заходящие на него дальше `length_tol_m`; у крыла все участки одной отметки, иначе
     части не ложатся на крылья (ступень внутри крыла, крыло в две отметки) — `Unsupported`; с `cut`
-    крыло перед этим режется по линиям ступени (`_stepped`, gf#422).
+    крыло перед этим режется по линиям ступени (`_stepped`, gf#422), после — по разрезам разметки
+    (`_splits`, gf#460).
     Разбиений контура несколько (`candidates`): берётся первое, на котором отметки ложатся.
     Отметка в пределах `eaves_tol_m` от карниза дома — он сам."""
     base = parts.Level(len(m.floor_heights), _spec(m).eaves_m)
+    splits = _splits(m, ring, lengths, cfg)
     refusal = None
     options = candidates(ring) or [[]]
     for rects in options:
         try:
             if cut:
                 rects = _stepped(m, ring, lengths, cfg, rects, base)
+            rects = _split(rects or [_box(ring)], splits, cfg) if splits else rects
             return _levels_on(m, ring, lengths, cfg, rects, base)
         except Unsupported as e:
             refusal = refusal or e  # первый отказ — по разбиению `wings`, его и называем
@@ -730,6 +745,52 @@ def _distinct(levels: list[parts.Level], cfg: Manual) -> list[parts.Level]:
     return out
 
 
+class _Split(NamedTuple):
+    """Разрез крыла в плане: линия x = c (True) или y = c (False), концы стены sideside от угла a
+    к углу b, расстояние t от a до точки разреза и подпись места для отказа."""
+
+    line: tuple[bool, float]
+    a: Point
+    b: Point
+    t: float
+    where: str
+
+
+def _split(rects: list[Rect], splits: list[_Split], cfg: Manual) -> list[Rect]:
+    """Крылья по разрезам разметки (gf#460): линия режет крыло, что лежит на её стене в её точке
+    (`edge_runs`: крыльев в контуре может быть несколько). Не режет ни одного — разбиение контура
+    другое (`Unsupported`: берётся следующее)."""
+    out = rects
+    for split in splits:
+        home = next((out[k] for k, t0, t1 in edge_runs(split.a, split.b, out)
+                     if t0 - cfg.length_tol_m <= split.t <= t1 + cfg.length_tol_m), None)
+        pieces = parts.cut(home, [split.line], cfg.length_tol_m) if home is not None else []
+        if len(pieces) < 2:
+            raise Unsupported(f"{split.where} не режет крыло этого разбиения контура")
+        out = [p for w in out for p in (pieces if w is home else [w])]
+    return out
+
+
+def _splits(m: Markup, ring: list[Point], lengths: list[float], cfg: Manual) -> list[_Split]:
+    """Разрезы крыльев из разметки в плане: линия поперёк стены стороны на x pt вида. Стороны нет
+    или x за стеной — ошибка разметки (`BadMarkup`: дом идёт в `rejected`)."""
+    out = []
+    for mark in m.wing_splits:
+        if mark.side >= len(m.sides):
+            raise BadMarkup(f"{m.id}: разрез крыла на стороне {mark.side}, а сторон {len(m.sides)}")
+        e, length = m.sides[mark.side], lengths[mark.side]
+        x = (mark.x - e.wall[0]) * m.m_per_unit / m.scale(e)
+        if not -cfg.length_tol_m <= x <= length + cfg.length_tol_m:
+            raise BadMarkup(f"{m.id}: {e.view}: разрез крыла на x {mark.x} — вне стены")
+        a, b = ring[mark.side], ring[(mark.side + 1) % len(ring)]
+        u = ((a[0] - b[0]) / length, (a[1] - b[1]) / length)  # слева направо — как x вида
+        point = (b[0] + u[0] * x, b[1] + u[1] * x)
+        vertical = abs(u[0]) > abs(u[1])  # стена вдоль x — линия разреза x = c
+        out.append(_Split((vertical, point[0] if vertical else point[1]), a, b, length - x,
+                          f"{m.id}: {e.view}: разрез крыла на x {mark.x}"))
+    return out
+
+
 def _stepped(m: Markup, ring: list[Point], lengths: list[float], cfg: Manual,
              rects: list[Rect], base: parts.Level) -> list[Rect]:
     """Крылья по ступеням карниза (gf#422): крыло, на грани которого карниз меняется, режется
@@ -753,7 +814,7 @@ def _stepped(m: Markup, ring: list[Point], lengths: list[float], cfg: Manual,
                     steps[j].append((horizontal, point[0] if horizontal else point[1]))
     out: list[Rect] = []
     for w, lines in zip(wings, steps, strict=True):
-        out.extend(_cut(w, lines, cfg))
+        out.extend(parts.cut(w, lines, cfg.length_tol_m))
     if len(out) == len(wings):
         raise Unsupported(f"{m.id}: части разной высоты — линий ступени карниза нет (gf#422)")
     return out
@@ -775,26 +836,6 @@ def _jumps(marks: list[tuple[Point, parts.Level]], base: parts.Level, length: fl
              if cfg.length_tol_m < v < length - cfg.length_tol_m}
     return sorted(c for c in cands if not _same(level(c - cfg.length_tol_m),
                                                 level(c + cfg.length_tol_m), cfg))
-
-
-def _cut(w: Rect, lines: list[tuple[bool, float]], cfg: Manual) -> list[Rect]:
-    """Крыло w по линиям ступени: x = c (True) и y = c (False); близкие — одна, у края — нет."""
-    pieces = [w]
-    for vertical in (True, False):
-        lo, hi = (w.x0_m, w.x1_m) if vertical else (w.y0_m, w.y1_m)
-        cs = sorted(c for v, c in lines if v == vertical and lo + cfg.length_tol_m < c
-                    < hi - cfg.length_tol_m)
-        groups: list[list[float]] = []
-        for c in cs:
-            if groups and c - groups[-1][-1] <= cfg.length_tol_m:
-                groups[-1].append(c)
-            else:
-                groups.append([c])
-        edges = [lo, *(round(sum(g) / len(g), parts.SNAP) + 0.0 for g in groups), hi]
-        pieces = [Rect(x0_m=a, y0_m=p.y0_m, x1_m=b, y1_m=p.y1_m) if vertical
-                  else Rect(x0_m=p.x0_m, y0_m=a, x1_m=p.x1_m, y1_m=b)
-                  for p in pieces for a, b in zip(edges[:-1], edges[1:], strict=True)]
-    return pieces
 
 
 def _raw(m: Markup, e: Elevation, cfg: Manual) -> list[tuple[Point, parts.Level]]:

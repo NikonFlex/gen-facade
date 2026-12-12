@@ -17,12 +17,13 @@ from genfacade.schema import (
     ElementClass,
     Facing,
     Mode,
+    Rect,
     Roof,
     RoofKind,
     Rule,
     WallGable,
 )
-from genfacade.unfold import unfold
+from genfacade.unfold import plan_corners, unfold
 from genfacade.validate import validate
 
 CFG = config.load()
@@ -437,6 +438,26 @@ def test_t_and_u_houses_of_one_height_are_roofed_without_holes(outline):
     reach = shapely.Polygon(house.corners).buffer(house.parts[0].overhang + 1e-6,
                                                   join_style="mitre")
     assert projection(house).difference(reach).area == pytest.approx(0.0, abs=1e-6)
+
+
+def test_rectangle_with_stored_wings_is_roofed_per_part():
+    """Прямоугольник с хранимыми крыльями — дом одной высоты, разрезанный на части под разными
+    крышами (gf#460, `wing_splits` разметки): крыша строится по крыльям, а не одна на дом."""
+    sheet = bare(RoofKind.GABLE)
+    assert roof.roofline(sheet) is not None and len(roof.roofs(sheet).parts) == 1
+    xs = [c[0] for c in plan_corners([f.side for f in sheet.facades])]
+    ys = [c[1] for c in plan_corners([f.side for f in sheet.facades])]
+    mid = (min(ys) + max(ys)) / 2
+    flat = Roof(kind=RoofKind.FLAT, pitch_deg=0.0)
+    sheet = sheet.model_copy(update={"wings": [
+        Rect(x0_m=min(xs), y0_m=min(ys), x1_m=max(xs), y1_m=mid),
+        Rect(x0_m=min(xs), y0_m=mid, x1_m=max(xs), y1_m=max(ys))],
+        "roofs": [flat, sheet.spec.roof]})
+    house = roof.roofs(sheet)
+    assert roof.roofline(sheet) is None and len(house.parts) == 2
+    assert house.parts[0].slopes == []  # плоская крыша части
+    assert len(house.parts[1].slopes) == 2  # крыша дома двускатная
+    assert house.extensions == () and uncovered(house) == pytest.approx(0.0, abs=1e-6)
 
 
 def test_wing_house_with_pitched_roof_has_no_roof_flat_warning():

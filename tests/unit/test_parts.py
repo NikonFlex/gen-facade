@@ -128,6 +128,18 @@ def test_rectangle_is_one_part():
     assert l_plan(()).wings == []
 
 
+def test_wing_is_cut_by_lines_into_parts_of_one_height():
+    """Разрез крыла линией (gf#460): крыло одной высоты режется по линиям x = c и y = c на части
+    под разными крышами; линия у края крыла не режет, близкие линии — одна (gf#422)."""
+    box = Rect(x0_m=0.0, y0_m=0.0, x1_m=8.0, y1_m=12.0)
+    pieces = parts.cut(box, [(True, 3.0), (False, 9.0)], 0.1)
+    assert [(p.x0_m, p.y0_m, p.x1_m, p.y1_m) for p in pieces] == [
+        (0.0, 0.0, 3.0, 9.0), (0.0, 9.0, 3.0, 12.0),
+        (3.0, 0.0, 8.0, 9.0), (3.0, 9.0, 8.0, 12.0)]
+    assert parts.cut(box, [(True, 0.05), (False, 12.0)], 0.1) == [box]
+    assert len(parts.cut(box, [(True, 4.0), (True, 4.05)], 0.1)) == 2
+
+
 def test_l_shape_splits_into_two_wings_main_whole():
     """Г режется двумя способами; основной объём остаётся целым — самое большое крыло больше."""
     plan = l_plan()
