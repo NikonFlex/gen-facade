@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17)"
+        description: "probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 000 + 150, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
-        options: [probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase]
+        options: [probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1]
         default: probe
       houses:
         description: "train, retrain: сколько синтетических домов в корпусе (собранные раньше не пересобираются)"
@@ -233,7 +233,7 @@ jobs:
       - name: Монитор GPU
         # Загрузка GPU и видеопамять — раз в 10 с: PyTorch сам их не меряет. Процесс живёт до
         # конца задания — раннер убирает его сам.
-        if: inputs.job == 'train' || inputs.job == 'finetune' || inputs.job == 'retrain'
+        if: inputs.job == 'train' || inputs.job == 'finetune' || inputs.job == 'retrain' || inputs.job == 'train_step1'
         run: |
           mkdir -p "$OUT"
           nohup /usr/lib/wsl/lib/nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,memory.total \
@@ -513,4 +513,50 @@ jobs:
           path: |
             ${{ env.OUT }}/calibrate/*/metrics.json
             ${{ env.OUT }}/rows/*/metrics.json
+          if-no-files-found: ignore
+
+      - name: Зависимости QLoRA шага 1
+        if: inputs.job == 'train_step1'
+        run: '"$VENV/bin/pip" install -q transformers peft bitsandbytes accelerate'
+
+      - name: Корпус, обучение QLoRA и оценка шага 1
+        # gf#575: корпус 4 000 train + 150 test → 4-bit QLoRA Qwen3-4B-Instruct-2507 → оценка stub/zero_shot/qlora.
+        if: inputs.job == 'train_step1'
+        run: |
+          mkdir -p "$OUT/step1/data"
+          python - "$OUT/step1/data" <<'PY'
+          import sys
+          from pathlib import Path
+
+          from genfacade.config import load_config
+          from genfacade.train.step1_corpus import (
+              build_records,
+              normalize_prompt,
+              validate_corpus,
+              write_jsonl,
+          )
+
+          data_dir = Path(sys.argv[1])
+          cfg = load_config()
+          train = build_records(4000, seed=42, prefix="train", cfg=cfg)
+          used = {(r.mode, normalize_prompt(r.prompt)) for r in train}
+          test = build_records(150, seed=1042, prefix="test", cfg=cfg, exclude_prompts=used)
+          stats = validate_corpus(train, test, cfg)
+          write_jsonl(train, data_dir / "train.jsonl")
+          write_jsonl(test, data_dir / "test.jsonl")
+          print(f"Корпус шага 1 готов: train={stats.train_count}, test={stats.test_count}")
+          PY
+          python -m genfacade.train.step1_lora \
+            --train "$OUT/step1/data/train.jsonl" \
+            --eval-test "$OUT/step1/data/test.jsonl" \
+            --out "$OUT/step1" \
+            --epochs 3
+          [ ! -f "$OUT/gpu.csv" ] || cp "$OUT/gpu.csv" "$OUT/step1/"
+
+      - name: Артефакт QLoRA шага 1
+        if: always() && inputs.job == 'train_step1'
+        uses: actions/upload-artifact@v7
+        with:
+          name: step1-lora-${{ github.run_id }}
+          path: ${{ env.OUT }}/step1
           if-no-files-found: ignore

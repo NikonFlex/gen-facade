@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from genfacade import edit, pipeline
 from genfacade.config import Config
+from genfacade.models.step1_lora import predictor_from_env
 from genfacade.models.step1_schema import extract_step1_state
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.render.house3d import house_3d
@@ -145,7 +146,7 @@ def _handle_edit(folder: Path, cfg: Config, prompt: str) -> dict[str, object]:
     versions: list[dict[str, object]] = raw_versions if isinstance(raw_versions, list) else []
 
     state = extract_step1_state(sheet)
-    response = edit.stub_edit(prompt, state, cfg)
+    response = predictor_from_env().predict(prompt, state, cfg)
     try:
         result = edit.apply_edit(sheet, response, cfg)
     except ValueError as exc:

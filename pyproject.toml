@@ -73,9 +73,16 @@ fail_under = 80
 python-version = "3.12"
 
 [tool.ty.analysis]
-# Опциональные SDK облачных поставщиков (genfacade/llm.py) — extras, в CI .[dev] их нет;
-# тот же список, что DEP001 у deptry: код подключает их только при явном вызове облака.
-allowed-unresolved-imports = ["anthropic", "openai"]
+# Опциональные SDK облачных поставщиков (genfacade/llm.py) и GPU-стек QLoRA (step1_lora.py) —
+# в CI .[dev] их нет; код подключает их лениво только при явном вызове облака или адаптера.
+allowed-unresolved-imports = [
+    "anthropic",
+    "bitsandbytes",
+    "openai",
+    "peft",
+    "torch",
+    "transformers",
+]
 
 [tool.ty.src]
 # опциональные extras train/visual (torch, matplotlib, torch-fidelity) в CI .[dev] не ставятся
@@ -91,8 +98,8 @@ known_first_party = ["genfacade", "braille"]
 ignore_notebooks = true
 
 [tool.deptry.per_rule_ignores]
-# опциональные SDK в genfacade/llm.py (подключаются только при явном вызове облачного API)
-DEP001 = ["anthropic", "openai"]
+# опциональные SDK в genfacade/llm.py и GPU-стек QLoRA в step1_lora.py (ленивый импорт)
+DEP001 = ["anthropic", "bitsandbytes", "openai", "peft", "transformers"]
 # dev-инструменты и опциональные extras: код ядра их не импортирует напрямую
 DEP002 = [
     "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
