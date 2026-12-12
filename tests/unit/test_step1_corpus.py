@@ -1,0 +1,210 @@
+"""Тесты генератора и валидатора корпуса шага 1 (gf#574)."""
+
+import json
+from dataclasses import replace
+
+import pytest
+
+from genfacade.edit import apply_edit
+from genfacade.metrics import color_harmony
+from genfacade.models.step1_schema import (
+    MaterialPatch,
+    Step1Patch,
+    Step1Response,
+    WallOp,
+    WallOpKind,
+)
+from genfacade.schema import PaletteRole, RoofKind
+from genfacade.train.step1_corpus import (
+    ALL_MODES,
+    ALL_ROOFS,
+    ALL_WALL_OPS,
+    SYSTEM_PROMPT,
+    CorpusRecord,
+    CorpusStats,
+    build_records,
+    normalize_prompt,
+    read_jsonl,
+    validate_corpus,
+    write_jsonl,
+)
+
+
+def test_build_and_validate_corpus(cfg):
+    train = build_records(240, seed=101, prefix="train", cfg=cfg)
+    used = {(rec.mode, normalize_prompt(rec.prompt)) for rec in train}
+    test = build_records(60, seed=202, prefix="test", cfg=cfg, exclude_prompts=used)
+
+    assert len(train) == 240
+    assert len(test) == 60
+    assert train[0].id == "train-00001"
+    assert test[0].id == "test-00001"
+
+    stats = validate_corpus(train, test, cfg)
+    assert isinstance(stats, CorpusStats)
+    assert stats.train_count == 240
+    assert stats.test_count == 60
+    assert set(stats.styles) == set(cfg.styles.styles)
+    assert set(stats.roofs) == {r.value for r in ALL_ROOFS}
+    assert set(stats.wall_ops) == {op.value for op in ALL_WALL_OPS}
+    assert set(stats.modes) == set(ALL_MODES)
+    assert set(stats.langs) == {"ru", "en"}
+    assert set(stats.environments) == set(cfg.viewer.house3d.environments)
+    assert stats.unsupported_records > 0
+
+    for rec in (*train, *test):
+        validated = Step1Response.model_validate(rec.response.model_dump())
+        assert validated == rec.response
+
+
+def test_chat_example_format_and_harmony(cfg):
+    records = build_records(120, seed=303, prefix="sample", cfg=cfg)
+    for rec in records:
+        _assert_valid_chat_and_palette(rec)
+
+    assert any(r.response.patch.porch_roof is not None for r in records)
+    assert any(r.response.patch.wall_decor is not None for r in records)
+    assert any(
+        r.response.patch.shutters is False
+        or r.response.patch.casing is False
+        or r.response.patch.gutters is False
+        for r in records
+    )
+
+
+def _assert_valid_chat_and_palette(rec: CorpusRecord) -> None:
+    chat = rec.to_chat_example()
+    assert chat["id"] == rec.id
+    assert chat["mode"] == rec.mode
+    assert chat["lang"] == rec.lang
+    messages = chat["messages"]
+    assert isinstance(messages, list)
+    assert len(messages) == 3
+    assert messages[0] == {"role": "system", "content": SYSTEM_PROMPT}
+    assert messages[1]["role"] == "user"
+    assert messages[2]["role"] == "assistant"
+    assert Step1Response.model_validate_json(messages[2]["content"]) == rec.response
+
+    patch = rec.response.patch
+    if patch.materials:
+        palette = {r: mp.color for r, mp in patch.materials.items() if mp.color}
+        if PaletteRole.MAIN in palette and len(palette) >= 2:
+            assert color_harmony.score(palette, patch.style) >= color_harmony.MIN_SCORE
+
+
+def test_jsonl_roundtrip(tmp_path, cfg):
+    records = build_records(80, seed=404, prefix="rt", cfg=cfg)
+    path = tmp_path / "nested" / "corpus.jsonl"
+    write_jsonl(records, path)
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 80
+    first_obj = json.loads(lines[0])
+    assert {"id", "mode", "lang", "messages"} <= set(first_obj)
+
+    loaded = read_jsonl(path)
+    assert loaded == records
+
+
+def test_validate_detects_train_test_leakage(cfg):
+    train = build_records(120, seed=501, prefix="tr", cfg=cfg)
+    test = build_records(60, seed=502, prefix="te", cfg=cfg)
+    leaked = replace(test[0], mode=train[0].mode, prompt=f"  {train[0].prompt.upper()}  ")
+    if leaked.mode == "create":
+        leaked = replace(leaked, state=None, response=train[0].response)
+    else:
+        leaked = replace(leaked, state=train[0].state, response=train[0].response)
+
+    with pytest.raises(ValueError, match="Утечка между train и test"):
+        validate_corpus(train, [leaked, *test[1:]], cfg)
+
+
+def test_validate_rejects_broken_records(cfg):
+    with pytest.raises(ValueError, match="Корпус пуст"):
+        validate_corpus([], [], cfg)
+
+    with pytest.raises(ValueError, match="count должен быть > 0"):
+        build_records(0, seed=1, prefix="bad", cfg=cfg)
+
+    train = build_records(120, seed=601, prefix="tr", cfg=cfg)
+    test = build_records(60, seed=602, prefix="te", cfg=cfg)
+    create_rec = next(r for r in train if r.mode == "create")
+    edit_rec = next(r for r in train if r.mode == "edit")
+    unsup_rec = next(r for r in train if r.mode == "unsupported")
+    mixed_rec = next(r for r in train if r.mode == "mixed")
+
+    bad_cases = (
+        replace(create_rec, prompt="   "),
+        replace(create_rec, state={"style": "classic"}),
+        replace(edit_rec, state=None),
+        replace(unsup_rec, response=Step1Response(
+            patch=Step1Patch(style="classic"), unsupported=["балкон"], reply="x"
+        )),
+        replace(mixed_rec, response=Step1Response(
+            patch=Step1Patch(style="classic"), unsupported=[], reply="x"
+        )),
+        replace(create_rec, response=Step1Response(
+            patch=Step1Patch(style="unknown_style"), reply="x"
+        )),
+        replace(create_rec, response=Step1Response(
+            patch=Step1Patch(environment="unknown_env"), reply="x"
+        )),
+        replace(create_rec, response=Step1Response(
+            patch=Step1Patch(canopy="unknown_canopy"), reply="x"
+        )),
+        replace(create_rec, response=Step1Response(
+            patch=Step1Patch(materials={
+                PaletteRole.MAIN: MaterialPatch(color="#ff00ff"),
+                PaletteRole.ROOF: MaterialPatch(color="#fe01fe"),
+            }),
+            reply="x",
+        )),
+    )
+    for bad in bad_cases:
+        with pytest.raises(ValueError):
+            validate_corpus([bad, *train[1:]], test, cfg)
+
+
+def test_validate_rejects_incomplete_coverage(cfg):
+    one = CorpusRecord(
+        id="only-1",
+        mode="create",
+        lang="ru",
+        state=None,
+        prompt="Одноэтажный классический дом с плоской крышей.",
+        response=Step1Response(
+            patch=Step1Patch(style="classic", floors=1, roof_kind=RoofKind.FLAT),
+            reply="Готово.",
+        ),
+    )
+    with pytest.raises(ValueError, match="Не покрыты"):
+        validate_corpus([one], [], cfg)
+
+
+def test_exclude_prompts_and_apply_edit_compat(house, cfg):
+    train = build_records(80, seed=701, prefix="tr", cfg=cfg)
+    excluded = {(r.mode, normalize_prompt(r.prompt)) for r in train}
+    test = build_records(40, seed=701, prefix="te", cfg=cfg, exclude_prompts=excluded)
+    assert all((r.mode, normalize_prompt(r.prompt)) not in excluded for r in test)
+
+    for mode in ("edit", "unsupported", "mixed"):
+        rec = next(r for r in train if r.mode == mode)
+        res = apply_edit(house, rec.response, cfg, seed=1)
+        if mode == "unsupported":
+            assert not res.changed
+            assert res.unsupported
+        else:
+            assert res.changed
+
+    wall_rec = CorpusRecord(
+        id="w-1",
+        mode="edit",
+        lang="ru",
+        state={"style": "classic"},
+        prompt="Сделай северную стену глухой.",
+        response=Step1Response(
+            wall_ops=[WallOp(kind=WallOpKind.MAKE_BLIND, side="N")],
+            reply="Готово.",
+        ),
+    )
+    assert apply_edit(house, wall_rec.response, cfg, seed=1).changed
