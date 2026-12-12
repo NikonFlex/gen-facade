@@ -120,9 +120,9 @@ ENUMS = {"mode": Mode, "type": BuildingType, "roof": RoofKind, "open": OpeningKi
          "cls": ElementClass, "var": VariantKind, "mat": PaletteRole, "role": ZoneRole,
          "fix": FixedField, "has": Presence, "trim": Trim}
 PREFIX = {enum: name for name, enum in ENUMS.items()}
-# Вид крыши, которого в словаре модели нет (gf#543): модель видит его образом прежнего —
-# мансардная как двускатная, полувальмовая как вальмовая. Чекпойнт не переобучается.
-MODEL_ROOF = {RoofKind.MANSARD: RoofKind.GABLE, RoofKind.HALF_HIP: RoofKind.HIP}
+# Псевдонимы «вид крыши → образ в словаре модели»: новому виду без переобучения можно дать образ
+# прежнего. С gf#559 пусто: мансардная и полувальмовая крыши — полноценные токены словаря.
+MODEL_ROOF: dict[RoofKind, RoofKind] = {}
 HALF_STEP_UP = 1e-6  # запас на хвост float при округлении полушага; допуск, не настройка
 KIND = "kind"    # вид материала из библиотеки — открытый набор из config/library.toml
 STYLE = "style"  # стиль дома — открытый набор из config/synthetic.toml

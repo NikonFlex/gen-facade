@@ -5,7 +5,7 @@ import hashlib
 
 from genfacade.train import tokens
 
-FROZEN = (484, "c59f16114f90164d618d12f34991a4a349d24999cdb3606bdaad3ade8e01dcdc")
+FROZEN = (494, "04df99c5643f7651c1265a7cc5db8b87322646057a50f7f3ddf8cfcc5a37ee14")
 
 
 def fingerprint(cfg) -> tuple[int, str]:

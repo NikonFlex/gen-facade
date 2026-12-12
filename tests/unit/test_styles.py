@@ -43,14 +43,15 @@ def test_synthetic_uses_diverse_roof_materials(cfg: Config):
     assert {"metal_tile", "profiled_sheet", "shingle_roof", "metal_roof"} <= roofs
 
 
-def test_new_styles_keep_model_vocabulary_unchanged(cfg: Config):
-    """Новые стили из `[model_styles]` не добавляют новых токенов в словарь модели шага 4:
-    чекпойнт работает без переобучения."""
-    style_tokens = [t for t in tokens.vocabulary(cfg) if t.startswith("style:")]
-    assert style_tokens == ["style:", "style:modern", "style:scandinavian", "style:chalet",
-                            "style:classic"]
-    assert cfg.styles.model_style("barnhouse") == "scandinavian"
-    assert cfg.styles.model_style("russian") == "classic"
+def test_all_twelve_styles_have_their_own_model_tokens(cfg: Config):
+    """Все 12 стилей таблицы — своими токенами словаря модели шага 4 (gf#559): псевдонимов в
+    `[model_styles]` нет, отображение стиля тождественное, словарь — 494 токена."""
+    style_tokens = {t for t in tokens.vocabulary(cfg) if t.startswith("style:")}
+    assert style_tokens == {"style:", *(f"style:{s}" for s in cfg.styles.styles)}
+    assert cfg.styles.model_styles == {}
+    for style in cfg.styles.styles:
+        assert cfg.styles.model_style(style) == style, style
+    assert len(tokens.vocabulary(cfg)) == 494
 
 
 def test_step1_recognizes_new_styles_and_roof_materials(cfg: Config):

@@ -24,7 +24,6 @@ STYLES = (
     "classic", "modern", "scandinavian", "barnhouse", "chalet", "russian",
     "russian_timber", "american", "craftsman", "prairie", "mediterranean", "english",
 )
-BASE_STYLES = {"classic", "modern", "scandinavian", "chalet"}
 # Характерные пары «схема переплёта / вид двери» из docs/styles-research.md §3.4–3.11.
 GRID_DOOR_PAIRS = {
     "american": (WindowGrid.COLONIAL, "colonial_transom"),
@@ -51,10 +50,10 @@ def _only(cfg: Config, style: str) -> Config:
 
 
 def _check_themes_and_mapping(cfg: Config) -> None:
-    """Темы-якоря: >= 3 на стиль и балл гармонии; стиль — в базовую четвёрку словаря модели."""
+    """Темы-якоря: >= 3 на стиль и балл гармонии; стиль — своим токеном словаря модели (gf#559)."""
     for style in STYLES:
         rule = cfg.styles.styles[style]
-        assert cfg.styles.model_style(style) in BASE_STYLES, style
+        assert cfg.styles.model_style(style) == style, style
         assert len(rule.theme) >= 3, f"{style}: тем {len(rule.theme)}"
         for theme in rule.theme:
             assert HEX.fullmatch(theme.accent_trim), (style, theme.name)

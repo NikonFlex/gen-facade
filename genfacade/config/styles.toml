@@ -18,9 +18,9 @@
 # - подробный разбор, паспорта 12 стилей и свод источников — `docs/styles-research.md`;
 #   библиотека видов — `docs/library-catalog.md`, раздел «Стили домов».
 #
-# Все стили, кроме четырёх базовых (`classic`, `modern`, `scandinavian`, `chalet`), отображаются в
-# них через `[model_styles]`: словарь модели шага 4 не меняется и действующий чекпойнт работает без
-# переобучения (как `[model_kinds]` в `library.toml`, gf#317).
+# С gf#559 все 12 стилей — своими токенами `style:<стиль>` словаря модели шага 4: `[model_styles]`
+# пуст, механизм псевдонимов остаётся рабочим (как `[model_kinds]` в `library.toml` для под-видов
+# материалов, gf#317).
 #
 # Темы-якоря палитры (`[[styles.<стиль>.theme]]`, gf#510): полные схемы 60-30-10 с HEX — 60 % main,
 # 30 % roof/plinth/accent/trim, 10 % accent_trim (ставни и входная дверь). Синтетика берёт тему и
@@ -52,20 +52,13 @@ quoins_out_m = 0.03
 pilasters_out_m = 0.04
 
 [model_styles]
-barnhouse = "scandinavian"
-russian = "classic"
-russian_timber = "scandinavian"
-american = "classic"
-craftsman = "chalet"
-prairie = "chalet"
-mediterranean = "classic"
-english = "classic"
+# Псевдонимы «стиль → образ в словаре модели шага 4»; пусто с gf#559 — у каждого стиля свой токен.
 
 [styles.classic]
 source = "строим.дом.рф: Классический (2187) + Европейский (713) + Американский (97), n=2997 (73,3 %); FreeFarmhouse (27)"
 weight = 30.0
 floors_weights = [12, 16, 2]
-roof_weights = { gable = 50, hip = 50 }
+roof_weights = { gable = 40, hip = 40, mansard = 10, half_hip = 10 }
 pitch_deg = { gable = 35.0, hip = 25.0, mansard = 62.0, half_hip = 35.0 }
 overhang_m = 0.60       # свесы классики: 0,50–0,70 м (docs/styles-research.md §3.3)
 gable_overhang_m = 0.50
@@ -262,7 +255,7 @@ accent_trim = "#c29864"
 source = "строим.дом.рф: Шале, n=57 (1,4 %; 82 % двускатная, уклон 20–22° в разметке)"
 weight = 12.0
 floors_weights = [14, 15, 1]
-roof_weights = { gable = 84, hip = 16 }
+roof_weights = { gable = 70, half_hip = 20, hip = 10 }
 pitch_deg = { gable = 22.0, hip = 20.0, half_hip = 32.0 }
 overhang_m = 1.00       # раскинутые свесы 1,00–1,80 м (§3.9); матрица gf#514 держит 0,8–1,2 м
 gable_overhang_m = 0.90
@@ -310,7 +303,7 @@ accent_trim = "#2f3a33"
 source = "строим.дом.рф: Русский, n=68 (1,7 %) + 7 бревенчатых домов разметки markup/stroim/"
 weight = 10.0
 floors_weights = [15, 14, 1]
-roof_weights = { gable = 57, hip = 43 }
+roof_weights = { gable = 45, hip = 25, mansard = 20, half_hip = 10 }
 pitch_deg = { gable = 35.0, hip = 25.0, mansard = 62.0, half_hip = 36.0 }
 overhang_m = 0.55       # свесы 0,45–0,65 м (§3.1)
 gable_overhang_m = 0.50
@@ -360,8 +353,8 @@ accent_trim = "#f2efe9"
 source = "docs/styles-research.md §3.2: бревенчатый подкорпус markup/stroim/ (7 домов) + 68 проектов «Русский» строим.дом.рф"
 weight = 6.0
 floors_weights = [11, 9]
-roof_weights = { gable = 65, hip = 35 }
-pitch_deg = { gable = 35.0, hip = 27.0 }
+roof_weights = { gable = 55, mansard = 30, half_hip = 15 }
+pitch_deg = { gable = 35.0, hip = 27.0, mansard = 60.0, half_hip = 32.0 }
 overhang_m = 0.60       # свесы 0,50–0,75 м (§3.2)
 gable_overhang_m = 0.55
 wide_floor_p = 0.12     # панорамных мало: конструктив сруба
@@ -604,8 +597,8 @@ accent_trim = "#4a6a7d"
 source = "docs/styles-research.md §3.12: синтетика по канонам английской георгианской архитектуры (1714–1830)"
 weight = 6.0
 floors_weights = [3, 17]
-roof_weights = { hip = 80, gable = 20 }
-pitch_deg = { hip = 25.0, gable = 32.0 }
+roof_weights = { hip = 60, gable = 20, half_hip = 10, mansard = 10 }
+pitch_deg = { hip = 25.0, gable = 32.0, mansard = 55.0, half_hip = 30.0 }
 overhang_m = 0.32       # аккуратные свесы 0,25–0,40 м (§3.12)
 gable_overhang_m = 0.30
 wide_floor_p = 0.02

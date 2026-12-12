@@ -14,11 +14,12 @@ from roof_cover import uncovered
 from test_roof import L_HOUSE, bare, wing_house
 
 from genfacade import config, restyle, roof
+from genfacade.datasets.synthetic import build
 from genfacade.models import stub
 from genfacade.render.house3d import house_3d
 from genfacade.render.ifc import house_ifc
 from genfacade.render.svg import _ridge_top, sheet_svg, tops
-from genfacade.schema import EPS, Roof, RoofKind
+from genfacade.schema import EPS, Mode, Roof, RoofKind
 from genfacade.train import tokens
 
 CFG = config.load()
@@ -82,12 +83,30 @@ def test_new_kinds_are_in_every_closed_set():
     assert shape.upper_pitch_deg[RoofKind.MANSARD] < shape.pitch_deg[RoofKind.MANSARD]
 
 
-def test_model_sees_new_kinds_as_old_ones():
-    """Словарь модели шага 4 не растёт: мансардная — двускатная, полувальмовая — вальмовая."""
-    assert tokens.roof_tok(RoofKind.MANSARD) == tokens.tok(RoofKind.GABLE)
-    assert tokens.roof_tok(RoofKind.HALF_HIP) == tokens.tok(RoofKind.HIP)
-    assert tokens.tok(RoofKind.GABLE) in tokens.vocabulary(CFG)
-    assert tokens.tok(RoofKind.MANSARD) not in tokens.vocabulary(CFG)
+def test_model_sees_new_kinds_as_their_own_tokens():
+    """Словарь модели шага 4 знает все 6 видов крыши (gf#559): мансардная и полувальмовая —
+    своими токенами, а не образами двускатной и вальмовой."""
+    assert tokens.roof_tok(RoofKind.MANSARD) == tokens.tok(RoofKind.MANSARD)
+    assert tokens.roof_tok(RoofKind.HALF_HIP) == tokens.tok(RoofKind.HALF_HIP)
+    vocab = set(tokens.vocabulary(CFG))
+    assert {tokens.tok(kind) for kind in RoofKind} <= vocab
+
+
+def test_synthetic_builds_new_roofs_and_writes_them_as_tokens():
+    """Синтетика на 100 сидах ставит мансардную и полувальмовую крыши по весам стилей, пишет вид
+    крыши своим токеном и разбирает ответ назад без ошибок (gf#559)."""
+    kinds = set()
+    for seed in range(100):
+        sheet = build.sample(seed, CFG).sheet
+        kind = sheet.spec.roof.kind
+        kinds.add(kind)
+        answer = tokens.encode(sheet, Mode.WITH_OPENINGS, CFG)
+        assert tokens.tok(kind) in answer, (seed, kind)
+        back = tokens.decode(tokens.answer(sheet, Mode.WITH_OPENINGS, CFG),
+                             tokens.bare(sheet), CFG)
+        assert back.spec.roof.kind is kind, seed
+        assert len(back.facades) == len(sheet.facades), seed
+    assert {RoofKind.MANSARD, RoofKind.HALF_HIP} <= kinds, sorted(kinds)
 
 
 def test_styles_set_pitch_for_new_kinds():
