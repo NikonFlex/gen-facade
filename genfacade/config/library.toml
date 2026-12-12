@@ -88,6 +88,10 @@ clinker = { vertical = false, line_m = 0.008, groove_m = 0.0, width_m = 0.25, co
 metal_roof = { vertical = true, line_m = 0.015, groove_m = 0.0, width_m = 0.5, courses = [
     { h_m = 0.5, joints_m = [] },           # фальц через 500 мм
 ] }
+tile_roof = { vertical = false, line_m = 0.012, groove_m = 0.0, width_m = 0.3, courses = [
+    { h_m = 0.3, joints_m = [0.075] },      # керамическая черепица 300 × 300 мм вразбежку (согласовано с 3D PBR 0,9 м)
+    { h_m = 0.3, joints_m = [0.225] },
+] }
 
 # --- gf#317. Размеры: `docs/library-catalog.md`, раздел «Материалы и цвета» ---
 brick_1_5 = { vertical = false, line_m = 0.012, groove_m = 0.0, width_m = 0.26, courses = [

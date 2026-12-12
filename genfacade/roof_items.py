@@ -35,6 +35,13 @@ KEEP_MIN_M = 10 * EPS  # желоба короче этого — крошка �
 POINT_RIDGE_M = 0.05  # конёк короче этого — вершина шатра: доли конька не определены (gf#471)
 SINGLE_PIPE_MAX_M = 12.0  # карниз до этой длины — одна труба с одного конца, длиннее — две (gf#562)
 GUTTER_SLOPE = 0.008  # уклон желоба к одиночной трубе (8 мм/м, читается на листе и в 3D)
+PIPE_SCALE = 0.72  # тонкий диаметр трубы в 2D/3D: 0,09 * 0,72 ≈ 0,065 м (как в house3d.js, gf#567)
+PIPE_BASE_M = 0.18  # низ вертикального ствола трубы (ниже — сливной носик)
+PIPE_SPOUT_M = 0.08  # низ сливного носика у отмостки
+PIPE_SPOUT_OUT_M = 0.16  # вынос сливного носика наружу от цоколя
+PIPE_FUNNEL_H_M = 0.08  # высота воронки-приёмника под желобом
+PIPE_CLAMP_H_M = 0.03  # высота хомута крепления трубы к стене
+PIPE_CLAMP_FRACS = (0.35, 0.72)  # доли высоты ствола, на которых стоят два хомута
 
 
 class ItemKind(StrEnum):
@@ -380,11 +387,68 @@ def view(items: Items, corners: list[Point], k: int) -> list[tuple[ItemKind, Pol
             out.append((ItemKind.GUTTER,
                         _rect(xa - g.size / 2, z_front - g.size, xa + g.size / 2, z_front)))
     for p in items.pipes:
-        x, d = at(p.center)
-        if _on_wall(p.wall, p.normal, at, toward) or (
+        _, d = at(p.center)
+        on_wall = _on_wall(p.wall, p.normal, at, toward)
+        if on_wall or (
                 abs(p.normal[0] * toward[0] + p.normal[1] * toward[1]) <= EPS and d >= front):
-            out.append((ItemKind.PIPE, _rect(x - p.diameter / 2, 0.0, x + p.diameter / 2, p.z_top)))
+            for poly in _pipe_shapes(p, at, on_wall):
+                out.append((ItemKind.PIPE, poly))
     return out
+
+
+def _pipe_shapes(p: Pipe, at: Callable[[Point], Point], on_wall: bool) -> list[Polygon]:
+    """2D-геометрия водосточной трубы, совпадающая с 3D (`house3d.js`, gf#567): тонкий ствол
+    (~0,065 м) от 0,18 м до колена, воронка под желобом, наклонное колено, 2 хомута и сливной
+    носик внизу (0,18 → 0,08 м)."""
+    r = p.diameter * PIPE_SCALE / 2
+    xc, _ = at(p.center)
+    xe, _ = at(p.elbow)
+    dx, dy = p.elbow[0] - p.center[0], p.elbow[1] - p.center[1]
+    dist = math.hypot(dx, dy)
+    drop = min(dist * 0.9, p.z_top * 0.25)
+    y_knee = max(0.25, p.z_top - drop)
+    y_base = min(PIPE_BASE_M, y_knee - EPS)
+
+    # 1. Вертикальный ствол от 0,18 м до колена
+    stem = _rect(xc - r, y_base, xc + r, y_knee)
+    # 2. Воронка-приёмник под желобом (высота 0,08 м, верх 1,55 * d, низ 1,05 * d)
+    y_f0 = p.z_top - PIPE_FUNNEL_H_M * 0.25
+    y_f1 = y_f0 + PIPE_FUNNEL_H_M
+    funnel: Polygon = [
+        (xe - r * 1.05, y_f0), (xe + r * 1.05, y_f0),
+        (xe + r * 1.55, y_f1), (xe - r * 1.55, y_f1),
+    ]
+    # 3. Колено от верха ствола к воронке
+    knee = _segment_poly((xc, y_knee), (xe, p.z_top), r)
+    # 4. Два хомута крепления на долях 0,35 и 0,72 высоты ствола
+    clamps = [
+        _rect(xc - r * 1.35, y - PIPE_CLAMP_H_M / 2, xc + r * 1.35, y + PIPE_CLAMP_H_M / 2)
+        for frac in PIPE_CLAMP_FRACS
+        for y in (y_base + (y_knee - y_base) * frac,)
+    ]
+    # 5. Сливной носик внизу (0,18 → 0,08 м): на торце — отвод наружу, на фасаде — трапеция
+    spout: Polygon = [
+        (xc - r * 1.15, PIPE_SPOUT_M), (xc + r * 1.15, PIPE_SPOUT_M),
+        (xc + r, y_base), (xc - r, y_base),
+    ]
+    if not on_wall and dist > 1e-4:
+        tip = (p.center[0] + dx / dist * PIPE_SPOUT_OUT_M,
+               p.center[1] + dy / dist * PIPE_SPOUT_OUT_M)
+        xt, _ = at(tip)
+        if abs(xt - xc) > EPS:
+            spout = _segment_poly((xc, y_base), (xt, PIPE_SPOUT_M), r)
+    return [stem, knee, funnel, *clamps, spout]
+
+
+def _segment_poly(a: Point, b: Point, half_w: float) -> Polygon:
+    """Полоса шириной `2 * half_w` вдоль отрезка a→b; при нулевой длине — прямоугольник."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy)
+    if length <= EPS:
+        return _rect(a[0] - half_w, min(a[1], b[1]), a[0] + half_w, max(a[1], b[1]))
+    nx, ny = -dy / length * half_w, dx / length * half_w
+    return [(a[0] - nx, a[1] - ny), (a[0] + nx, a[1] + ny),
+            (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny)]
 
 
 def _on_wall(wall: tuple[Point, Point], normal: Point, at, toward: Point) -> bool:

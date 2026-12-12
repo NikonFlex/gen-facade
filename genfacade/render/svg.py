@@ -14,7 +14,7 @@ from xml.etree import ElementTree
 
 import shapely
 
-from genfacade import dormers, porch_roofs, roof, roof_items, skylights, window_shape
+from genfacade import dormers, parts, porch_roofs, roof, roof_items, skylights, window_shape
 from genfacade.config import (
     Axes,
     Config,
@@ -76,6 +76,18 @@ SKYLIGHT_FRAME_FILL = INK
 # прямоугольный лист сверяется с эталоном байт в байт (gf#518). Тем же цветом и толщиной.
 LINE_ATTRS = {"stroke": INK, "stroke-width": "0.02px", "stroke-linejoin": "round"}
 SASH_INSET_M = 0.05  # внутренняя обводка створки окна: отступ от края проёма (gf#518)
+GLASS_GRAD_ID = "window-glass-grad"  # диагональный градиент остекления 2D (gf#567)
+GLASS_GRAD_FILL = f"url(#{GLASS_GRAD_ID})"
+
+
+def _glass_gradient() -> ElementTree.Element:
+    """Диагональный градиент остекления на 2D-листе (gf#567): перекликается с 3D-стеклом."""
+    grad = ElementTree.Element("linearGradient", {
+        "id": GLASS_GRAD_ID, "x1": "0%", "y1": "100%", "x2": "100%", "y2": "0%",
+    })
+    for offset, color in (("0%", "#1e3248"), ("55%", "#4a6b8a"), ("100%", "#7fa4c4")):
+        ElementTree.SubElement(grad, "stop", {"offset": offset, "stop-color": color})
+    return grad
 
 
 def pen_for(sheet: FacadeSheet, cfg: Config) -> Pen:
@@ -97,11 +109,12 @@ class Top(NamedTuple):
     awnings: list[tuple[porch_roofs.Part, Polygon]] = []  # навесы на столбах: поверх стены (gf#472)
     merged: bool = False  # фронтон уже в силуэте стены (3D): без линии по карнизу, контур — сверху
     overhang: float = 0.0  # свес карнизной кровли над стеной: им ширится падающая тень (gf#518)
+    step_walls: list[Polygon] = []  # закрывающие стены перепада ступенчатых домов в 2D (gf#567)
 
     def height(self, facade: SideFacade) -> float:
         """Верх рисунка стороны: силуэт стены, стена над карнизом, кровля и труба."""
         shapes = [facade.silhouette or [], *self.above, *self.roof, *(p for _, p in self.items)]
-        shapes += [p for _, p in self.awnings]
+        shapes += [p for _, p in self.awnings] + self.step_walls
         return max(y for shape in shapes for _, y in shape)
 
 
@@ -305,7 +318,8 @@ def _whole_sheet(sheet: FacadeSheet, over: list[Top], views: list[View], cfg: Co
     bounds = [_view_extent(sheet, view, top) for view, top in zip(views, found, strict=True)]
     cells, width, height = _grid([b[:2] for b in bounds], [b[2] for b in bounds],
                                  cfg.sheet.sheet)
-    root = _sheet_canvas(width, height, sheet, cfg, pen, any(t.roof for t in found))
+    root = _sheet_canvas(width, height, sheet, cfg, pen,
+                         any(t.roof or t.step_walls for t in found))
     marks_at, merged = _marks_and_walls(sheet, over, cfg)
     for view, top, origin, bound in zip(views, found, cells, bounds, strict=True):
         card = _view_geometry(root, sheet, over, view, top, origin, pen, merged, violations)
@@ -322,7 +336,8 @@ def _sheet_canvas(width: float, height: float, sheet: FacadeSheet, cfg: Config, 
     кровлю листа (рисунки их материалов нужны `defs`)."""
     above = [PaletteRole.MAIN, pen.roof] if painted else []
     mm_per_m = 1000 / cfg.sheet.sheet.scale
-    root = canvas(width, height, cfg.css, _patterns(sheet.facades, pen, above))
+    defs = [_glass_gradient(), *_patterns(sheet.facades, pen, above)]
+    root = canvas(width, height, cfg.css, defs)
     root.set("width", f"{width * mm_per_m:.0f}mm")
     root.set("height", f"{height * mm_per_m:.0f}mm")
     return root
@@ -359,6 +374,9 @@ def _view_geometry(root: ElementTree.Element, sheet: FacadeSheet, over: list[Top
     g = ElementTree.SubElement(card, "g", {
         "class": COMMON_CLASS, "transform": f"translate({num(ox)},{num(oy)}) scale(1,-1)",
         **LINE_ATTRS})
+    for shape in top.step_walls:
+        ElementTree.SubElement(g, "polygon", {"class": "step-wall", "points": points(shape),
+                                              "fill": _main(pen)})
     _items(g, top, pen, roof_items.ItemKind.CHIMNEY)
     _awnings(g, top, pen)  # столбы и навесы — под свесом кровли: он их и закрывает
     _top_layers(g, top, pen)
@@ -388,12 +406,31 @@ def _view_top(sheet: FacadeSheet, over: list[Top], view: View, cfg: Config) -> T
              for k in view.sides for seam in over[k].seams]
     lights = [skylights.raised(s, thickness + cfg.sheet.skylight.lift_m)
               for s in skylights.find(sheet, cfg.sheet.skylight)]
+    step_walls = (_view_step_walls(sheet, corners, view)
+                  if house is None and parts.stepped(sheet) else [])
     return Top(above, cover, seams, items=_view_items(sheet, corners, view, cfg),
                skylights=skylights.on_view(lights, view.left, view.u, cover),
                dormer=dormers.view(dormers.build(sheet, cfg), (view.left, view.u), thickness,
                                    [*cover, *above]),
                awnings=_view_awnings(sheet, corners, view, cfg),
-               overhang=max(over[k].overhang for k in view.sides))
+               overhang=max(over[k].overhang for k in view.sides),
+               step_walls=step_walls)
+
+
+def _view_step_walls(sheet: FacadeSheet, corners: list[Point], view: View) -> list[Polygon]:
+    """Проекция закрывающих стен перепада ступенчатого дома с плоской крышей на сводный 2D-вид
+    (gf#567): только стены, обращённые нормалью в сторону зрителя этого вида."""
+    toward = (view.u[1], -view.u[0])
+    out: list[Polygon] = []
+    for w in parts.step_wall_segments(parts.slabs(sheet, corners)):
+        if _dot(w.normal, toward) <= EPS:
+            continue
+        u0 = _dot((w.a[0] - view.left[0], w.a[1] - view.left[1]), view.u)
+        u1 = _dot((w.b[0] - view.left[0], w.b[1] - view.left[1]), view.u)
+        if abs(u1 - u0) > EPS:
+            lo, hi = min(u0, u1), max(u0, u1)
+            out.append([(lo, w.z_low), (hi, w.z_low), (hi, w.z_high), (lo, w.z_high)])
+    return out
 
 
 def _view_items(sheet: FacadeSheet, corners: list[Point], view: View,
@@ -418,7 +455,7 @@ def _view_awnings(sheet: FacadeSheet, corners: list[Point], view: View,
 def _view_extent(sheet: FacadeSheet, view: View, top: Top) -> tuple[float, float, float]:
     """Левый и правый край рисунка вида и его верх: стены на своих местах и всё над карнизом —
     свес и навес выходят за стену, и ячейка должна их вмещать."""
-    shapes = [*top.above, *top.roof, *top.seams, *(p for _, p in top.items),
+    shapes = [*top.above, *top.roof, *top.seams, *top.step_walls, *(p for _, p in top.items),
               *(p for _, p in top.awnings), *(p for _, p in top.dormer),
               *(p for pair in top.skylights for p in pair)]
     xs = [view.offset[k] + x for k in view.sides
@@ -444,7 +481,8 @@ def facade_svg(facade: SideFacade, pen: Pen, over: Top = NOTHING_ABOVE) -> str:
     Для текстуры дома объёмом (render/house3d.py); `over` — фронтон, если силуэт уже с ним."""
     top = _top(facade)
     main: list[str | None] = [PaletteRole.MAIN] if over.above else []
-    root = canvas(facade.side.length_m, top, pen.cfg.css, _patterns([facade], pen, main))
+    root = canvas(facade.side.length_m, top, pen.cfg.css,
+                  [_glass_gradient(), *_patterns([facade], pen, main)])
     if len(facade.silhouette or []) > RECT_POINTS:  # ступень (gf#322): над ней — не белый фон
         root.remove(next(e for e in root if e.get("class") == "background"))
     _facade_geometry(root, facade, (0.0, top), pen, over)
@@ -458,7 +496,7 @@ def facade_roof_svg(sheet: FacadeSheet, cfg: Config, k: int) -> str:
     pen, pad = pen_for(sheet, cfg), sheet.spec.roof.reach
     above = [PaletteRole.MAIN, pen.roof] if top.roof else []
     root = canvas(facade.side.length_m + 2 * pad, top.height(facade), cfg.css,
-                  _patterns([facade], pen, above))
+                  [_glass_gradient(), *_patterns([facade], pen, above)])
     _facade_geometry(root, facade, (pad, top.height(facade)), pen, top)
     return ElementTree.tostring(root, encoding="unicode")
 
@@ -684,7 +722,7 @@ def _top_layers(g: ElementTree.Element, top: Top, pen: Pen) -> None:
                                               "fill": _roof_fill(pen)})
     for frame, glass in top.skylights:  # мансардные окна — на кровле поверх неё
         for shape, name, fill in ((frame, "skylight", SKYLIGHT_FRAME_FILL),
-                                  (glass, "skylight-glass", pen.cfg.library.fill.glass)):
+                                  (glass, "skylight-glass", GLASS_GRAD_FILL)):
             ElementTree.SubElement(g, "polygon", {"class": name, "points": points(shape),
                                                   "fill": fill})
     for part, shape in top.dormer:  # слуховые окна — на кровле дома (gf#457)
@@ -718,7 +756,7 @@ def porch_fill(part: porch_roofs.Part, pen: Pen) -> str:
     if part is porch_roofs.Part.METAL:
         return pen.colors.get(PaletteRole.TRIM, METAL_FILL)
     if part is porch_roofs.Part.RAIL_PANE:
-        return pen.cfg.library.fill.glass
+        return GLASS_GRAD_FILL
     if part in (porch_roofs.Part.DECK, porch_roofs.Part.STEP):
         return deck_fill(pen)
     if part in (porch_roofs.Part.WING, porch_roofs.Part.GABLE):
@@ -751,7 +789,7 @@ def _main(pen: Pen) -> str:
 def _dormer_fill(part: dormers.Part, pen: Pen) -> str:
     """Заливка куска дормера: стена — цвет стен, крыша — кровли, окно — стекла."""
     if part is dormers.Part.GLASS:
-        return pen.cfg.library.fill.glass
+        return GLASS_GRAD_FILL
     return _main(pen) if part is dormers.Part.WALL else _roof_fill(pen)
 
 
@@ -818,7 +856,8 @@ def _glass(g: ElementTree.Element, e: Element, attrs: dict[str, str],
     area = (shapely.Polygon(shape) if shape
             else shapely.box(e.x_m, e.y_m, e.x_m + e.w_m, e.y_m + e.h_m))
     if shape:
-        drawn = {"class": "window-shape", "points": points(shape), "fill": attrs["fill"]}
+        drawn = {"class": "window-shape", "points": points(shape),
+                 "fill": attrs["fill"]}
         if "stroke" in attrs:
             drawn["stroke"] = attrs["stroke"]
         ElementTree.SubElement(g, "polygon", drawn)
@@ -880,7 +919,6 @@ def _rect_attrs(e: Element, pen: Pen, facade: SideFacade, shape: Polygon | None,
                 round_casing: Polygon | None) -> tuple[dict[str, str], Element | None, bool]:
     """Атрибуты прямоугольника элемента для разбора и записи, родитель-арка ставни и признак
     «рисуется контуром, а не прямоугольником»."""
-    lib = pen.cfg.library
     attrs = {
         sheet_format.CLS: e.cls, sheet_format.ID: e.id,
         "x": num(e.x_m), "y": num(e.y_m), "width": num(e.w_m), "height": num(e.h_m),
@@ -893,12 +931,14 @@ def _rect_attrs(e: Element, pen: Pen, facade: SideFacade, shape: Polygon | None,
     if e.fixed:
         attrs[sheet_format.FIXED] = ",".join(e.fixed)
     if e.cls is ElementClass.WINDOW:
-        attrs["fill"] = lib.fill.glass  # материал окна красит раму
+        attrs["fill"] = GLASS_GRAD_FILL  # материал окна красит раму
         if e.material:
             attrs["stroke"] = pen.colors[e.material]
     framed = _framed(e, pen) or round_casing is not None
     if framed or shape:  # рисунок вида — не прямоугольник: прямоугольник остаётся для разбора
         attrs["class"] = "trim-frame"
+    elif e.cls is ElementClass.WINDOW:
+        attrs["class"] = "window-pane"
     arch_parent = _arch_parent(e, facade)
     if arch_parent is not None:  # арочная ставня: контур — path, прямоугольник — рамка разбора
         attrs["class"] = "trim-frame"
@@ -981,10 +1021,10 @@ def _porch_risers(g: ElementTree.Element, e: Element, pen: Pen) -> None:
 def _door(g: ElementTree.Element, e: Element, pen: Pen) -> None:
     """Дверь: рисунок полотна — по виду дома, стекло поверх него — по варианту элемента."""
     leaf = pen.cfg.derive.look("door", pen.trim.door)
-    trim.door(g, e, leaf, pen.cfg.library.fill.glass)
+    trim.door(g, e, leaf, GLASS_GRAD_FILL)
     if e.variant is not None:
         for glass in door_glass(e, pen):
-            box(g, "door-glass", glass).set("fill", pen.cfg.library.fill.glass)
+            box(g, "door-glass", glass).set("fill", GLASS_GRAD_FILL)
             _mullions(g, e, pen.cfg, glass)
 
 

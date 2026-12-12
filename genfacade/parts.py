@@ -16,6 +16,8 @@
 
 from typing import NamedTuple
 
+import shapely
+
 from genfacade.config import Parts
 from genfacade.plan.wings import SNAP, edge_runs, wings
 from genfacade.schema import (
@@ -383,3 +385,45 @@ def slabs(sheet: FacadeSheet, corners: list[Point]) -> list[tuple[Polygon, float
     eaves = {r.part: r.eaves_m for f in sheet.facades for r in f.runs}
     return [([(w.x0_m, w.y0_m), (w.x1_m, w.y0_m), (w.x1_m, w.y1_m), (w.x0_m, w.y1_m)], eaves[k])
             for k, w in enumerate(parts_of(sheet, corners))]
+
+
+class StepWall(NamedTuple):
+    """Вертикальная стена перепада высот на стыке частей ступенчатого дома (gf#562, gf#567)."""
+
+    a: Point
+    b: Point
+    z_low: float
+    z_high: float
+    normal: Point  # наружная нормаль стены перепада: от высокой части в сторону низкой
+
+
+def step_wall_segments(part_slabs: list[tuple[Polygon, float]]) -> list[StepWall]:
+    """Общие рёбра частей разной высоты ступенчатого дома с плоской крышей: отрезок `a→b`,
+    высоты `z_low..z_high` и наружная нормаль (в сторону низкой части)."""
+    polys = [(shapely.Polygon(shape), h) for shape, h in part_slabs]
+    out: list[StepWall] = []
+    for i, (poly_a, h_a) in enumerate(polys):
+        for poly_b, h_b in polys[i + 1:]:
+            if abs(h_a - h_b) <= EPS:
+                continue
+            low_poly, z_low, z_high = (poly_a, h_a, h_b) if h_a < h_b else (poly_b, h_b, h_a)
+            shared = poly_a.boundary.intersection(poly_b.boundary)
+            parts_geom = shared.geoms if hasattr(shared, "geoms") else (shared,)
+            for seg in parts_geom:
+                if not isinstance(seg, shapely.LineString) or seg.length <= EPS:
+                    continue
+                (x0, y0), (x1, y1) = seg.coords[0], seg.coords[-1]
+                nx, ny = -(y1 - y0) / seg.length, (x1 - x0) / seg.length
+                mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+                probe = min(0.05, seg.length / 4)
+                if not low_poly.covers(shapely.Point(mx + nx * probe, my + ny * probe)):
+                    nx, ny = -nx, -ny
+                out.append(StepWall((x0, y0), (x1, y1), z_low, z_high, (nx, ny)))
+    return out
+
+
+def step_walls(part_slabs: list[tuple[Polygon, float]]) -> list[list[tuple[float, float, float]]]:
+    """Вертикальные закрывающие стены перепада высот (3D-четырёхугольники) для 3D и 2D."""
+    return [[(w.a[0], w.a[1], w.z_low), (w.b[0], w.b[1], w.z_low),
+             (w.b[0], w.b[1], w.z_high), (w.a[0], w.a[1], w.z_high)]
+            for w in step_wall_segments(part_slabs)]

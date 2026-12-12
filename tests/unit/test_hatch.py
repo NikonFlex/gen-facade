@@ -75,9 +75,10 @@ def test_pattern_declared_once_per_sheet(house, cfg):
     ids = [p.get("id") for p in root.iterfind(".//{*}pattern")]
     assert len(ids) == len(set(ids))
     assert sum(i.startswith("hatch-brick") for i in ids) == 1
-    # каждая ссылка на рисунок ведёт в <defs>
+    # каждая ссылка на рисунок или градиент ведёт в <defs>
+    defs_ids = {d.get("id") for d in root.iterfind(".//{*}defs/*") if d.get("id")}
     used = {m.group(1) for m in URL.finditer(sheet_svg(sheet, cfg))}
-    assert used <= set(ids)
+    assert used <= defs_ids
 
 
 def test_same_kind_other_color_is_other_pattern(house, cfg):
@@ -138,15 +139,15 @@ def test_element_from_material_is_hatched_blind_and_window_are_not(house, cfg):
     fills = {r.get(ID): r.get("fill") for r in root.iterfind(".//{*}rect") if r.get(ID)}
     assert URL.fullmatch(fills[boxes[ElementClass.CORNICE].id])
     assert fills[boxes[ElementClass.BLIND].id] == palette_colors(sheet.spec, cfg)["accent"]
-    assert fills[boxes[ElementClass.WINDOW].id] == cfg.library.fill.glass
+    assert fills[boxes[ElementClass.WINDOW].id] == "url(#window-glass-grad)"
 
 
 def test_wall_texture_for_3d_carries_its_patterns(house, cfg):
-    """Текстура стены в 3D — тот же SVG: паттерны в <defs> самой стены, ссылки не висят."""
+    """Текстура стены в 3D — тот же SVG: паттерны и градиенты в <defs> самой стены."""
     sheet = with_kind(house, "main", "siding")
     for wall in house_3d(sheet, cfg)["walls"]:
         root = _root(wall["svg"])
-        ids = set(_patterns(root))
+        ids = {d.get("id") for d in root.iterfind(".//{*}defs/*") if d.get("id")}
         used = {m.group(1) for m in URL.finditer(wall["svg"])}
         assert used and used <= ids
 
