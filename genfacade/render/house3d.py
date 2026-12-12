@@ -89,6 +89,8 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         "trims": _trims(f, pen, look),
         # Стилевой декор стены (gf#542): куски балок, руста и пилястр и их выступ из стены.
         **_decor(f, pen),
+        # Зоны второй отделки (акцент, пояс) для PBR в «Презентации» (gf#563).
+        "zones": _wall_zones(f, whole.get(k), pen, look, sheet.spec.eaves_m),
         "svg": _wall_svg(f, whole.get(k), pen, look),
         "relief": _relief(f, pen, look),
         # Остекление окон и остеклённых дверей (gf#529): по этим многоугольникам режим
@@ -99,6 +101,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     used: set[str] = {
         m for m in (
             *(r["material"] for w in walls for r in w["relief"]),
+            *(z["material"] for w in walls for z in w["zones"]),
             roof_part["material"], roof_part["wall_material"], *(w["material"] for w in walls),
         ) if isinstance(m, str)
     }
@@ -274,9 +277,21 @@ def _frame_color(e: Element, pen: Pen) -> str:
     return pen.colors.get(PaletteRole.TRIM, element_fill(e, pen))
 
 
+def _shutter_side(e: Element, by_id: dict[str, Element]) -> str | None:
+    """С какой стороны от своего окна стоит ставня (gf#563): вокруг этого края (петли у окна)
+    створка поворачивается наружу в 3D-презентации."""
+    if e.cls is not ElementClass.BLIND or e.parent is None:
+        return None
+    parent = by_id.get(e.parent)
+    if parent is None:
+        return None
+    return "left" if e.x_m + e.w_m / 2 < parent.x_m + parent.w_m / 2 else "right"
+
+
 def _trims(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
     """Наличники и ставни стены (gf#534): рамка элемента, вид из derive.toml, цвет листа и вынос
     наружу — форму по ним строит просмотр."""
+    by_id = {e.id: e for e in f.elements}
     out = []
     for e in f.elements:
         if e.cls not in BUILT_TRIMS:
@@ -291,7 +306,39 @@ def _trims(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
             "width_m": getattr(form, "width_m", 0.0), "rise_m": getattr(form, "rise_m", 0.0),
             "project_m": look.casing_out_m if e.cls is ElementClass.MOLDING else look.shutter_out_m,
             "face_m": look.shutter_face_m,
+            "side": _shutter_side(e, by_id),
         })
+    return out
+
+
+def _wall_zones(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
+                eaves: float) -> list[dict]:
+    """Зоны отделки стены, кроме основной и выступов (акцент, пояс): полигоны с вырезанными
+    проёмами для 3D-презентации (gf#563) — каждая зона получает свой PBR-материал и цвет."""
+    face = whole.facade if whole is not None else f
+    wall_ring = face.silhouette or [
+        (0.0, 0.0), (f.side.length_m, 0.0), (f.side.length_m, eaves), (0.0, eaves),
+    ]
+    wall_poly = shapely.Polygon(wall_ring)
+    limit, gable = _wall_limit(f, whole, eaves, pen.cfg.checks.slope_offset_m)
+    holes = [shapely.Polygon(_opening_shape(e, gable)).intersection(limit)
+             for e in f.elements if e.cls in OPENINGS]
+    cut_area = wall_poly.difference(shapely.unary_union(holes)) if holes else wall_poly
+    out: list[dict] = []
+    for z in f.zones:
+        if z.role is ZoneRole.MAIN or z.role in look.relief_role:
+            continue
+        clipped = shapely.Polygon(z.shape).intersection(cut_area)
+        for part in getattr(clipped, "geoms", [clipped]):
+            if isinstance(part, shapely.Polygon) and part.area > EPS:
+                out.append({
+                    "role": z.role,
+                    "material": z.material,
+                    "color": pen.colors.get(z.material, pen.cfg.library.fill.wall),
+                    "kind": pen.kinds.get(z.material),
+                    "outer": [(x, y) for x, y in part.exterior.coords[:-1]],
+                    "holes": [[(x, y) for x, y in ring.coords[:-1]] for ring in part.interiors],
+                })
     return out
 
 

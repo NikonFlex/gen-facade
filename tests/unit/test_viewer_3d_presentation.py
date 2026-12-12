@@ -13,8 +13,9 @@ from fastapi.testclient import TestClient
 from simple_house import SIMPLE
 
 from genfacade import config
+from genfacade.datasets.synthetic import build
 from genfacade.render.house3d import house_3d
-from genfacade.schema import GroundCover, Mode, Surface, TreeKind
+from genfacade.schema import GroundCover, Mode, Surface, TreeKind, ZoneRole
 from genfacade.viewer.app import STATIC, create_app
 
 SCRIPTS = ("house3d.js", "house3d_scene.js", "house3d_texture.js", "app.js")
@@ -169,3 +170,93 @@ def test_scripts_parse(name):
     if node is None:
         pytest.skip("node не установлен — синтаксис JS не проверить")
     subprocess.run([node, "--check", str(STATIC / name)], check=True)  # noqa: S603
+
+
+def test_presentation_glass_is_opaque_and_reflective(cfg):
+    """gf#563: в «Презентации» стекло окон непрозрачно-бликующее — с тёмной матовой подложкой
+    интерьера за стеклом и высоким clearcoat / низкой шероховатостью на MeshPhysicalMaterial."""
+    pres = cfg.viewer.house3d.presentation
+    assert re.fullmatch(r"#[0-9a-f]{6}", pres.glass_backing)
+    js = (STATIC / "house3d.js").read_text()
+    for word in ("_backingMesh", "glass_backing", "envMapIntensity", "reflectivity"):
+        assert word in js, word
+    clearcoat = re.search(r"clearcoat:\s*([0-9.]+)", js)
+    roughness = re.search(r'MeshPhysicalMaterial\(\{[^}]*roughness:\s*([0-9.]+)', js, re.S)
+    assert clearcoat is not None and float(clearcoat.group(1)) >= 0.9
+    assert roughness is not None and float(roughness.group(1)) <= 0.08
+
+
+def _read_surfaces(kinds: list[str]) -> dict:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node не установлен — таблицу рельефов не прочитать")
+    uri = json.dumps((STATIC / "house3d_texture.js").as_uri())
+    script = (f"import {{ surfaceOf }} from {uri};"
+              f"const ks = {json.dumps(kinds)};"
+              "console.log(JSON.stringify(Object.fromEntries(ks.map((k) => [k, surfaceOf(k)]))));")
+    got = subprocess.run([node, "--input-type=module", "-e", script],  # noqa: S603
+                         check=True, capture_output=True, text=True)
+    return json.loads(got.stdout)
+
+
+def test_smooth_materials_have_no_relief_maps():
+    """gf#563: для гладких штукатурки и бетона normalMap, bumpMap и roughnessMap не накладываются —
+    поверхность ровная матовая без шума и клеточки."""
+    surfaces = _read_surfaces(["plaster", "concrete"])
+    for kind in ("plaster", "concrete"):
+        assert surfaces[kind]["smooth"] is True, kind
+        assert surfaces[kind]["normal"] == 0, kind
+        assert surfaces[kind]["bump"] == 0, kind
+        assert surfaces[kind]["rough"] == 0, kind
+        assert surfaces[kind]["roughness"] >= 0.90, kind
+        assert surfaces[kind]["metalness"] == 0, kind
+    js = (STATIC / "house3d.js").read_text()
+    assert "surface.smooth" in js
+
+
+def test_relief_materials_use_unified_pbr_without_svg_overlay():
+    """gf#563: рельефные стены и кровля в «Презентации» используют единую PBR-тройку
+    (colorTexture + normalTexture + roughnessTexture) в одном масштабе в метрах без второй
+    2D SVG-штриховки поверх неё."""
+    relief_kinds = ["brick", "clinker", "stone", "wood", "log", "siding", "board_batten",
+                    "tile_roof", "shingle_roof", "metal_roof", "metal_tile"]
+    surfaces = _read_surfaces(relief_kinds)
+    for kind in relief_kinds:
+        assert surfaces[kind]["smooth"] is False, kind
+        assert surfaces[kind]["normal"] > 0, kind
+        assert surfaces[kind]["rough"] > 0, kind
+        assert surfaces[kind]["tile_w_m"] > 0 and surfaces[kind]["tile_h_m"] > 0, kind
+    scene = (STATIC / "house3d_scene.js").read_text()
+    assert "export function colorTexture" in scene
+    js = (STATIC / "house3d.js").read_text()
+    assert "colorTexture" in js and "svgMap" in js
+
+
+def test_wall_zones_carry_materials_and_colors_for_presentation(cfg):
+    """gf#563: цветовые зоны отделки стены (акцент, пояс) передаются в 3D со своим материалом,
+    цветом и видом, чтобы в «Презентации» каждая зона получала свой PBR-материал."""
+    sheet = next(s for s in (build.sample(k, cfg).sheet for k in range(30))
+                 if any(z.role not in (ZoneRole.MAIN, ZoneRole.PLINTH)
+                        for f in s.facades for z in f.zones))
+    data = house_3d(sheet, cfg)
+    zones = [z for w in data["walls"] for z in w["zones"]]
+    assert zones
+    for z in zones:
+        assert z["material"] in data["kinds"]
+        assert re.fullmatch(r"#[0-9a-f]{6}", z["color"])
+        assert z["kind"] in cfg.library.kinds
+        assert len(z["outer"]) >= 3
+        assert isinstance(z["holes"], list)
+
+
+def test_shutters_swing_outward_around_inner_hinge(cfg):
+    """gf#563: ставни в 3D-презентации поворачиваются на ~12° наружу вокруг внутренней петли
+    у окна (левая — вокруг правого края, правая — вокруг левого); `house_3d` отдаёт сторону."""
+    sheet = next(s for s in (build.sample(k, cfg).sheet for k in range(30))
+                 if any(e.cls == "blind" for f in s.facades for e in f.elements))
+    data = house_3d(sheet, cfg)
+    shutters = [t for w in data["walls"] for t in w["trims"] if t["cls"] == "blind"]
+    assert shutters
+    assert {"left", "right"} <= {t["side"] for t in shutters}
+    js = (STATIC / "house3d.js").read_text()
+    assert "SHUTTER_SWING" in js and "shutterAngle" in js

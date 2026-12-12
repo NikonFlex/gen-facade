@@ -6,7 +6,7 @@
 
 import { refusedFrom } from "/static/refusal.js";
 import { Relief } from "/static/house3d_relief.js";
-import { buildPrescene, bumpTexture, normalTexture, roughnessTexture, skyTexture } from "/static/house3d_scene.js";
+import { buildPrescene, colorTexture, normalTexture, roughnessTexture, skyTexture } from "/static/house3d_scene.js";
 import { faceUV, muntinLines, offsetRing, pixels, surfaceOf, wallScale, worldUV } from "/static/house3d_texture.js";
 
 let threeModule = null;
@@ -16,6 +16,7 @@ let threeModule = null;
 const MODE = { technical: "technical", presentation: "presentation" };
 const ATMOSPHERE = { day: "day", sunset: "sunset" };
 const SNAP_NAMES = ["front", "right", "back", "left"];
+const SHUTTER_SWING = (12 * Math.PI) / 180;  // поворот створки ставни наружу в «Презентации» (gf#563)
 // Вид вида террасы (gf#539) → вид библиотеки для рельефа материала в «Презентации».
 const MEMBER_KIND = {
   post: "wood", "post-light": "plaster", "post-stone": "stone", "post-brace": "wood",
@@ -166,48 +167,71 @@ export class HouseStage {
     }));
   }
 
-  // Материал кровли, выступа или стены: рисунок материала палитры, если он есть у дома, иначе
-  // цвет. Режим решает, чем красить: технический — Lambert, как раньше; презентация — Standard с
-  // шероховатостью, normalMap и roughnessMap (gf#534), собственным стеклом (gf#396). spec —
-  // { id, color, side, kind, map, span }: id — материал палитры (рисунок берётся из tiles), map —
-  // своя текстура (стена), span — её размер в метрах (рельеф идёт тем же шагом, что рисунок).
+  // Материал кровли, выступа или стены: в «Техническом» режиме — MeshLambertMaterial с SVG-рисунком
+  // листа (`svgMap` / `tiles`), как раньше; в «Презентации» — гладкий матовый Standard без карт
+  // рельефа для `plaster`/`concrete`, единая PBR-тройка (`colorMap` + `normalMap` + `roughnessMap`)
+  // без второй SVG-штриховки для рельефных материалов, бликующее стекло поверх тёмной подложки (gf#563).
   _material(THREE, spec) {
     const tile = spec.id != null ? this.tiles.get(spec.id) : null;
-    const map = spec.map ?? tile?.texture ?? null;
+    const techMap = spec.svgMap ?? spec.map ?? tile?.texture ?? null;
     const kind = spec.kind ?? (spec.id != null ? this.kinds.get(spec.id) : null);
-    const key = [spec.id, spec.color, spec.side, kind, map?.uuid, spec.span].join("|");
+    const key = [spec.id, spec.color, spec.side, kind, techMap?.uuid, spec.span].join("|");
     if (this.materials.has(key)) return this.materials.get(key);
-    const shared = { ...(spec.side && { side: spec.side }), ...(spec.span && { alphaTest: 0.5 }) };
+    const shared = {
+      ...(spec.side && { side: spec.side }),
+      ...(!this.pretty && spec.svgMap && { alphaTest: 0.5 }),
+    };
     let material;
     if (!this.pretty) {
       const color = kind === "glass" ? spec.color ?? this.look.presentation.glass : spec.color;
-      material = new THREE.MeshLambertMaterial({ ...(map ? { map } : { color }), ...shared });
+      material = new THREE.MeshLambertMaterial({ ...(techMap ? { map: techMap } : { color }), ...shared });
+    } else if (kind === "backing") {
+      material = new THREE.MeshStandardMaterial({
+        color: spec.color ?? this.look.presentation.glass_backing,
+        roughness: 0.95, metalness: 0, ...shared,
+      });
     } else if (kind === "glass") {
-      material = new THREE.MeshPhysicalMaterial({ color: this.look.presentation.glass, roughness: 0.06,
-        metalness: 0.1, clearcoat: 0.9, clearcoatRoughness: 0.05,
-        transparent: true, opacity: this.look.presentation.glass_opacity, ...shared });
+      material = new THREE.MeshPhysicalMaterial({
+        color: this.look.presentation.glass, roughness: 0.04, metalness: 0.12,
+        clearcoat: 1.0, clearcoatRoughness: 0.03, reflectivity: 1.0, envMapIntensity: 1.6,
+        transparent: true, opacity: this.look.presentation.glass_opacity, ...shared,
+      });
     } else {
       const surface = surfaceOf(kind);
-      const [w, h] = spec.span ?? tile?.size_m ?? [1, 1];
-      material = new THREE.MeshStandardMaterial({ ...(map ? { map } : { color: spec.color }),
-        roughness: surface.roughness, metalness: surface.metalness,
-        bumpMap: this._surfaceMap(THREE, bumpTexture, surface, [w, h]),
-        bumpScale: surface.bump * 0.02,
-        normalMap: this._surfaceMap(THREE, normalTexture, surface, [w, h]),
-        normalScale: new THREE.Vector2(surface.normal, surface.normal),
-        roughnessMap: this._surfaceMap(THREE, roughnessTexture, surface, [w, h]), ...shared });
+      if (spec.map || surface.smooth) {
+        material = new THREE.MeshStandardMaterial({
+          ...(spec.map ? { map: spec.map } : {}),
+          color: spec.color ?? "#ffffff",
+          roughness: surface.roughness, metalness: surface.metalness,
+          bumpMap: null, normalMap: null, roughnessMap: null, ...shared,
+        });
+      } else {
+        const [w, h] = spec.span ?? tile?.size_m ?? [1, 1];
+        const colorMap = this._surfaceMap(THREE, colorTexture, surface, [w, h]);
+        const normalMap = this._surfaceMap(THREE, normalTexture, surface, [w, h]);
+        const roughnessMap = this._surfaceMap(THREE, roughnessTexture, surface, [w, h]);
+        material = new THREE.MeshStandardMaterial({
+          color: spec.color ?? "#ffffff", map: colorMap,
+          roughness: surface.roughness, metalness: surface.metalness,
+          bumpMap: null, normalMap,
+          normalScale: new THREE.Vector2(surface.normal, surface.normal),
+          roughnessMap, ...shared,
+        });
+        material.userData.ownedMaps = [colorMap, normalMap, roughnessMap];
+      }
     }
     material.userData.gf = { ...spec, kind };
     this.materials.set(key, material);
     return material;
   }
 
-  // Карта рельефа на материал: общая текстура вида, своя копия с повтором по размеру стены —
-  // рисунок и рельеф идут одним шагом (gf#534).
+  // Карта PBR на материал: общая текстура вида, своя копия с повтором в одном масштабе в метрах
+  // (`tile_w_m × tile_h_m`) для colorMap, normalMap и roughnessMap (gf#534, gf#563).
   _surfaceMap(THREE, make, surface, [w, h]) {
     const map = make(THREE, surface.grain).clone();
     map.needsUpdate = true;
-    map.repeat.set(w / surface.tile_m, h / surface.tile_m);
+    map.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    map.repeat.set(w / surface.tile_w_m, h / surface.tile_h_m);
     return map;
   }
 
@@ -215,7 +239,7 @@ export class HouseStage {
   // текстуры вида. Переключение режима — редкое действие, пересборка материалов дешева.
   _rematerial(THREE) {
     for (const m of this.materials.values()) {
-      for (const map of [m.bumpMap, m.normalMap, m.roughnessMap]) map?.dispose();
+      for (const map of m.userData.ownedMaps ?? []) map?.dispose();
       m.dispose();
     }
     this.materials.clear();
@@ -269,28 +293,47 @@ export class HouseStage {
   // Дымовая труба, желоб и водосточные трубы (gf#454): план (x, y) и высота → сцена (x, высота, −y).
   _items(THREE, items) {
     const at = ([x, y], h) => new THREE.Vector3(x, h, -y);
-    const add = (geo, color, position) => {
-      const mesh = new THREE.Mesh(geo, this._material(THREE, { color }));
+    const add = (geo, color, position, { edges = true, kind = null } = {}) => {
+      const mesh = new THREE.Mesh(geo, this._material(THREE, { color, kind }));
       mesh.position.copy(position);
-      mesh.add(this._edges(THREE, geo));  // рёбра — дочерние: повторяют поворот
+      if (edges) mesh.add(this._edges(THREE, geo));  // рёбра — дочерние: повторяют поворот
       this.scene.add(mesh);
       return mesh;
+    };
+    const tube = (a, b, r, color) => {
+      const len = a.distanceTo(b);
+      if (len < 1e-6) return null;
+      const m = add(new THREE.CylinderGeometry(r, r, len, 14), color,
+        a.clone().add(b).multiplyScalar(0.5), { edges: false, kind: "metal" });
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      return m;
     };
     for (const c of items.chimneys) this._prism(THREE, c);
     for (const g of items.gutters) {
       const [a, b] = [at(g.a, g.z - g.size / 2), at(g.b, g.z - g.size / 2)];
-      const geo = new THREE.BoxGeometry(a.distanceTo(b), g.size, g.size);
-      const mesh = add(geo, g.color, a.clone().add(b).multiplyScalar(0.5));
+      const geo = new THREE.BoxGeometry(a.distanceTo(b), g.size * 0.85, g.size * 0.85);
+      const mesh = add(geo, g.color, a.clone().add(b).multiplyScalar(0.5),
+        { edges: !this.presentation, kind: "metal" });
       mesh.rotation.y = Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]);
     }
     for (const p of items.pipes) {
-      const r = p.diameter / 2;
-      add(new THREE.CylinderGeometry(r, r, p.z_top, 12), p.color, at(p.center, p.z_top / 2));
-      const [from, to] = [at(p.center, p.z_top), at(p.elbow, p.z_top)];
-      if (from.distanceTo(to) < 1e-6) continue;
-      const elbow = add(new THREE.CylinderGeometry(r, r, from.distanceTo(to), 12), p.color,
-        from.clone().add(to).multiplyScalar(0.5));
-      elbow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+      const r = p.diameter * 0.36;
+      const top = at(p.elbow, p.z_top);
+      const dx = p.elbow[0] - p.center[0], dy = p.elbow[1] - p.center[1];
+      const drop = Math.min(Math.hypot(dx, dy) * 0.9, p.z_top * 0.25);
+      const knee = at(p.center, Math.max(0.25, p.z_top - drop));
+      const base = at(p.center, 0.18);
+      tube(base, knee, r, p.color);
+      tube(knee, top, r, p.color);
+      const out = Math.hypot(dx, dy) > 1e-4 ? [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)] : [0, 0];
+      if (out[0] || out[1]) {  // сливной носик внизу трубы наружу от цоколя
+        tube(base, at([p.center[0] + out[0] * 0.16, p.center[1] + out[1] * 0.16], 0.08), r, p.color);
+      }
+      for (const frac of [0.35, 0.72]) {  // тонкие хомуты крепления
+        const y = 0.18 + (knee.y - 0.18) * frac;
+        add(new THREE.CylinderGeometry(r * 1.28, r * 1.28, 0.03, 14), p.color,
+          at(p.center, y), { edges: false, kind: "metal" });
+      }
     }
   }
 
@@ -485,7 +528,7 @@ export class HouseStage {
         }
         const geo = new THREE.BufferGeometry().setFromPoints(tris.map((i) => points[i]));
         geo.computeVertexNormals();
-        if (this.tiles.has(id)) this._faceUV(THREE, geo, points, tris, this.tiles.get(id).size_m);
+        if (id != null) this._faceUV(THREE, geo, points, tris, this.tiles.get(id)?.size_m ?? [1, 1]);
         this.scene.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
         // Низ свеса и торцы кровли — сплошным цветом без UV-рисунка (gf#447, gf#399)
         if (lift) this._slopeBody(THREE, points, tris, lift,
@@ -552,7 +595,8 @@ export class HouseStage {
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     const geo = this._wallGeometry(THREE, w);
     const wall = new THREE.Mesh(geo, this._material(THREE, {
-      id: `wall:${w.side}`, kind: this.kinds.get(w.material), map: texture, span: [w.length_m, w.height_m],
+      id: `wall:${w.side}`, color: w.color, kind: this.kinds.get(w.material),
+      svgMap: texture, span: [w.length_m, w.height_m],
     }));
     const [[lx, ly], [rx, ry]] = [w.left, w.right];
     wall.position.set((lx + rx) / 2, w.height_m / 2, -(ly + ry) / 2);
@@ -569,6 +613,7 @@ export class HouseStage {
     frame.position.copy(wall.position);
     frame.rotation.y = wall.rotation.y;
     this.scene.add(frame);
+    this._wallZones(THREE, frame, w);
     this._reveals(THREE, frame, w);
     this._openings3d(THREE, frame, w);
     this._trims3d(THREE, frame, w);
@@ -577,23 +622,42 @@ export class HouseStage {
     this.render();
   }
 
+  // Зоны второй отделки (акцент, пояс) для «Презентации» (gf#563): свой PBR-материал и цвет,
+  _planarGeo(THREE, outer, holes, w, divX, divY) {
+    const shape = this._ccwShape(THREE, outer, w);
+    for (const h of holes) shape.holes.push(this._cwPath(THREE, h, w));
+    const geo = new THREE.ShapeGeometry(shape, 1);
+    geo.computeVertexNormals();
+    const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      uv[i * 2] = (pos.getX(i) + w.length_m / 2) / divX;
+      uv[i * 2 + 1] = (pos.getY(i) + w.height_m / 2) / divY;
+    }
+    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    return geo;
+  }
+
+  // проёмы уже вырезаны в house3d.py; в «Техническом» режиме скрыты (там их рисует SVG стены).
+  _wallZones(THREE, parent, w) {
+    for (const z of w.zones || []) {
+      const geo = this._planarGeo(THREE, z.outer, z.holes || [], w, 1, 1);
+      const mesh = new THREE.Mesh(geo, this._material(THREE, {
+        id: z.material, color: z.color, kind: z.kind, span: [1, 1],
+      }));
+      mesh.position.z = 0.004;
+      mesh.visible = this.pretty;
+      mesh.userData.prettyOnly = true;
+      parent.add(mesh);
+    }
+  }
+
   // Стена с настоящими вырезами проёмов (gf#534): силуэт стены и дыры под окна и двери. UV —
   // метры стены, делённые на её длину и высоту: рисунок фасада ложится на стену без сдвига, а
   // вырез убирает нарисованное окно — в проёме стоит объёмная рама.
   _wallGeometry(THREE, w) {
     const L = w.length_m, H = w.height_m;
     const ring = w.outline || [[0, 0], [L, 0], [L, H], [0, H]];
-    const shape = this._ccwShape(THREE, ring, w);
-    for (const o of w.openings || []) shape.holes.push(this._cwPath(THREE, o.outline, w));
-    const geo = new THREE.ShapeGeometry(shape, 1);
-    geo.computeVertexNormals();
-    const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
-    for (let i = 0; i < pos.count; i++) {
-      uv[i * 2] = (pos.getX(i) + L / 2) / L;
-      uv[i * 2 + 1] = (pos.getY(i) + H / 2) / H;
-    }
-    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-    return geo;
+    return this._planarGeo(THREE, ring, (w.openings || []).map((o) => o.outline), w, L, H);
   }
 
   _ccwShape(THREE, points, w) {
@@ -666,9 +730,23 @@ export class HouseStage {
   _window(THREE, parent, w, o) {
     const { frame, depth, inner } = this._recessedFrame(THREE, parent, w, o);
     const glassZ = -o.reveal_m - depth * this.look.glass_setback;
-    parent.add(this._glassMesh(THREE, this._ccwShape(THREE, inner, w), glassZ));
+    const shape = this._ccwShape(THREE, inner, w);
+    parent.add(this._backingMesh(THREE, shape, glassZ - 0.03));
+    parent.add(this._glassMesh(THREE, shape, glassZ));
     this._muntins(THREE, parent, w, o, inner, glassZ, frame);
     if (!o.has_sill) this._outlet(THREE, parent, w, o);
+  }
+
+  // Тёмная матовая подложка интерьера за стеклом окна (gf#563): убирает просвечивание пустого
+  // дома в «Презентации», оставляя «Технический» режим прежним.
+  _backingMesh(THREE, shape, z) {
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape),
+      this._material(THREE, { kind: "backing", color: this.look.presentation.glass_backing,
+        side: THREE.DoubleSide }));
+    mesh.position.z = z;
+    mesh.visible = this.pretty;
+    mesh.userData.backing = true;
+    return mesh;
   }
 
   // 3D-стекло: MeshPhysicalMaterial с отражением неба (в техническом — Lambert), блик не тонет
@@ -812,19 +890,29 @@ export class HouseStage {
   _shutter(THREE, parent, w, t, material) {
     const [x0, y0, x1, y1] = [t.x0, t.y0, t.x1, t.y1];
     const z = t.project_m, f = t.face_m;
-    this._box(THREE, parent, wallX(w, x0), wallX(w, x1), wallY(w, y0), wallY(w, y1), 0, z, material);
-    this._frameBars(THREE, parent, w, [x0, y0, x1, y1], z, z + f, f, material);
+    const hingeX = wallX(w, t.side === "left" ? x1 : x0);
+    const pivot = new THREE.Group();
+    pivot.position.x = hingeX;
+    pivot.userData.shutterAngle = t.side === "left" ? SHUTTER_SWING
+      : t.side === "right" ? -SHUTTER_SWING : 0;
+    pivot.rotation.y = this.pretty ? pivot.userData.shutterAngle : 0;
+    const leaf = new THREE.Group();
+    leaf.position.x = -hingeX;
+    pivot.add(leaf);
+    parent.add(pivot);
+    this._box(THREE, leaf, wallX(w, x0), wallX(w, x1), wallY(w, y0), wallY(w, y1), 0, z, material);
+    this._frameBars(THREE, leaf, w, [x0, y0, x1, y1], z, z + f, f, material);
     if (t.shape === "louver") {
       for (let y = y0 + f; y < y1 - f; y += this.trim.louver_step_m) {
-        this._box(THREE, parent, wallX(w, x0 + f), wallX(w, x1 - f), wallY(w, y),
+        this._box(THREE, leaf, wallX(w, x0 + f), wallX(w, x1 - f), wallY(w, y),
           wallY(w, y + f * 0.6), z, z + f, material);
       }
     } else if (t.shape === "board" || t.shape === "batten_z") {
-      this._boards(THREE, parent, w, [x0 + f, y0 + f, x1 - f, y1 - f], z, f, material);
-      if (t.shape === "batten_z") this._battens(THREE, parent, w, [x0, y0, x1, y1], z, f, material);
+      this._boards(THREE, leaf, w, [x0 + f, y0 + f, x1 - f, y1 - f], z, f, material);
+      if (t.shape === "batten_z") this._battens(THREE, leaf, w, [x0, y0, x1, y1], z, f, material);
     } else {
       const ix = (x1 - x0) * this.trim.panel_inset, iy = (y1 - y0) * this.trim.panel_inset;
-      this._frameBars(THREE, parent, w, [x0 + ix, y0 + iy, x1 - ix, y1 - iy], z, z + f, f, material);
+      this._frameBars(THREE, leaf, w, [x0 + ix, y0 + iy, x1 - ix, y1 - iy], z, z + f, f, material);
     }
   }
 
@@ -882,7 +970,8 @@ export class HouseStage {
     for (const r of w.relief) {
       const material = this._material(THREE, { id: r.material, color: r.color });
       for (const raw of this.relief.geometries(r, w)) {
-        const geo = this.tiles.has(r.material) ? this._worldUV(THREE, raw, this.tiles.get(r.material).size_m) : raw;
+        const geo = r.material != null
+          ? this._worldUV(THREE, raw, this.tiles.get(r.material)?.size_m ?? [1, 1]) : raw;
         this._wallMesh(THREE, frame, geo, material, w);
       }
     }
@@ -1090,9 +1179,11 @@ export class HouseStage {
     this._sun(sunset, env);
     const map = pretty ? this._env(THREE, sunset, env) : null;
     this.scene.traverse((o) => {
+      if (o.userData.shutterAngle) o.rotation.y = pretty ? o.userData.shutterAngle : 0;
+      if (o.userData.prettyOnly || o.userData.backing) o.visible = pretty;
       if (!o.isMesh) return;
-      const glass = o.userData.glazing === true;  // 3D-стёкла не отбрасывают тень
-      o.castShadow = o.receiveShadow = pretty && !glass;
+      const noShadow = o.userData.glazing === true || o.userData.backing === true;
+      o.castShadow = o.receiveShadow = pretty && !noShadow;
       if (o.material?.userData?.gf?.kind === "glass") this._reflect(o.material, map);
     });
   }
@@ -1148,17 +1239,22 @@ export class HouseStage {
       const faces = [];
       for (let i = 0; i < 6; i++) {  // +x, −x, +y (небо), −y (земля), +z, −z
         const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 32;
+        canvas.width = canvas.height = 64;
         const ctx = canvas.getContext("2d");
         if (i === 2 || i === 3) {
           ctx.fillStyle = i === 2 ? top : bottom;
+          ctx.fillRect(0, 0, 64, 64);
         } else {
-          const grad = ctx.createLinearGradient(0, 0, 0, 32);
+          const grad = ctx.createLinearGradient(0, 0, 0, 64);
           grad.addColorStop(0, top);
+          grad.addColorStop(0.58, bottom);
           grad.addColorStop(1, bottom);
           ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 64, 64);
+          ctx.fillStyle = "rgba(255,255,255,0.28)";
+          ctx.fillRect(6, 14, 24, 5);
+          ctx.fillRect(34, 22, 22, 4);
         }
-        ctx.fillRect(0, 0, 32, 32);
         faces.push(canvas);
       }
       const texture = new THREE.CubeTexture(faces);

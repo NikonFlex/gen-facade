@@ -498,7 +498,8 @@ class Presentation(Section):
     path_width_m: float = Field(gt=0)      # дорожка от входа, м
     tree_clearance_m: float = Field(ge=0)  # дерево не ближе этого к пятну дома
     glass: str
-    glass_opacity: float = Field(ge=0, le=1)  # 3D-стекло: пропускает часть света, но бликует
+    glass_opacity: float = Field(ge=0, le=1)  # 3D-стекло поверх тёмной подложки интерьера
+    glass_backing: str = "#15202e"         # тёмная матовая подложка за стеклом окна (gf#563)
     grass: str
     apron: str
     path: str
