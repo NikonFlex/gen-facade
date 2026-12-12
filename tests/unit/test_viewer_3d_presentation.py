@@ -42,14 +42,16 @@ def test_presentation_controls_in_page():
 
 def test_presentation_light_and_materials():
     """Солнце с тенями, ACES-тонмаппинг, туман и рельеф материалов — в house3d.js; газон,
-    отмостка, дорожка и деревья — в house3d_scene.js; 3D-стёкла окон — по `glazing` стены."""
+    отмостка, дорожка и деревья — в house3d_scene.js; вырезы проёмов с откосами, рамой и
+    3D-стеклом — по `openings` стены (gf#534)."""
     js = (STATIC / "house3d.js").read_text()
     for word in ("castShadow", "PCFSoftShadowMap", "ACESFilmicToneMapping", "FogExp2",
-                 "bumpMap", "MeshPhysicalMaterial", "HemisphereLight", "glazing",
-                 "glazing_lift_m", "clearcoat"):
+                 "bumpMap", "normalMap", "roughnessMap", "MeshPhysicalMaterial", "HemisphereLight",
+                 "openings", "reveal_m", "glazing", "clearcoat"):
         assert word in js, word
     scene = (STATIC / "house3d_scene.js").read_text()
-    for word in ("buildPrescene", "offsetContour", "tree", "grassTexture", "receiveShadow"):
+    for word in ("buildPrescene", "offsetContour", "tree", "grassTexture", "receiveShadow",
+                 "normalTexture", "roughnessTexture"):
         assert word in scene, word
 
 

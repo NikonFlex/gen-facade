@@ -461,6 +461,7 @@ class Presentation(Section):
     path_width_m: float = Field(gt=0)      # дорожка от входа, м
     tree_clearance_m: float = Field(ge=0)  # дерево не ближе этого к пятну дома
     glass: str
+    glass_opacity: float = Field(ge=0, le=1)  # 3D-стекло: пропускает часть света, но бликует
     grass: str
     apron: str
     path: str
@@ -489,6 +490,22 @@ class Presentation(Section):
     snap_width: int = Field(gt=0)          # снимок для доклада, px
     snap_height: int = Field(gt=0)
     snap_distance: float = Field(gt=0)     # камера снимка — на этом числе радиусов дома
+
+
+class Reveal(Section):
+    """Глубина откоса проёма (gf#534): по виду материала стены и виду окна. Витражи заподлицо —
+    `flush`, хотя стена у них кирпичная: глубокая посадка разрезала бы сплошное остекление."""
+
+    default: float = Field(ge=0)
+    flush: float = Field(ge=0)
+    flush_kinds: list[VariantKind]
+    kinds: dict[str, float]
+
+    def depth(self, kind: str | None, variant: VariantKind | None) -> float:
+        """Откос окна вида `variant` в стене из материала вида `kind`."""
+        if variant is not None and variant in self.flush_kinds:
+            return self.flush
+        return self.kinds.get(kind or "", self.default)
 
 
 class House3d(Section):
@@ -522,6 +539,31 @@ class House3d(Section):
     # 3D-стёкла окон (gf#529): отступ от контура окна на раму и вынос стекла от плоскости стены
     glazing_inset_m: float = Field(ge=0)
     glazing_lift_m: float = Field(ge=0)
+    # Объём проёма (gf#534): откос по материалу стены, рама, переплёты, отлив, наличники и ставни
+    reveal_m: Reveal
+    frame_m: float = Field(gt=0)          # ширина 3D-рамы окна и двери по контуру проёма
+    frame_depth_m: float = Field(gt=0)    # глубина коробки рамы внутрь стены
+    muntin_lift_m: float = Field(ge=0)    # переплёт выступает над стеклом
+    muntin_w_m: float = Field(gt=0)       # ширина бруска переплёта
+    glass_setback: float = Field(ge=0, lt=1)  # стекло в глубине коробки — доля frame_depth_m
+    outlet_out_m: float = Field(ge=0)     # наружный отлив под окном, вынос от стены
+    outlet_h_m: float = Field(gt=0)
+    outlet_pad_m: float = Field(ge=0)     # отлив шире окна на столько с каждой стороны
+    casing_out_m: float = Field(ge=0)     # наличник наружу от плоскости стены
+    shutter_out_m: float = Field(ge=0)    # ставня наружу от плоскости стены
+    shutter_face_m: float = Field(gt=0)   # обвязка/рельеф створки над её полотном
+    door_leaf_m: float = Field(gt=0)      # толщина полотна двери
+    door_molding_m: float = Field(gt=0)   # ширина филёнки/рейки на полотне
+    door_face_m: float = Field(gt=0)      # выступ филёнки/рейки над полотном
+    garage_panel_m: float = Field(gt=0)   # шаг горизонтальных полос секционных ворот
+    handle_height_m: float = Field(gt=0)
+    handle_len_m: float = Field(gt=0)
+    handle_r_m: float = Field(gt=0)
+    hardware: str
+    fascia_m: float = Field(gt=0)         # лобовая доска кровли: высота
+    fascia_depth_m: float = Field(gt=0)   # её толщина
+    ridge_w_m: float = Field(gt=0)        # коньковая планка: ширина и высота
+    ridge_h_m: float = Field(gt=0)
     presentation: Presentation  # режим «Презентация»: свет, тени, участок, снимки (gf#396)
 
 

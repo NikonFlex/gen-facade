@@ -5,6 +5,8 @@
 // Метры плана → сцена (x, высота, −y), как у дома (house3d.js). Материалы — MeshStandardMaterial:
 // предсцена видна только с солнцем и тенями.
 
+import { offsetRing } from "/static/house3d_texture.js";
+
 const SEED = 2654435761;  // простой хеш углов контура → seed: участок один и тот же от загрузки к загрузке
 
 // Детерминированный генератор 0..1 (mulberry32): деревья и зёрна травы не «прыгают» между
@@ -25,10 +27,10 @@ function seedOf(corners) {
 }
 
 // Холст size × size и его контекст: предсцене хватает процедурных текстур 64–256 px.
-function squareCanvas(size) {
+function squareCanvas(size, readback = false) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
-  return { canvas, ctx: canvas.getContext("2d") };
+  return { canvas, ctx: canvas.getContext("2d", { willReadFrequently: readback }) };
 }
 
 // Текстура из canvas с повтором: рисунок газона и мощения идёт плиткой, без швов на весь участок.
@@ -54,13 +56,18 @@ export function skyTexture(THREE, top, bottom) {
   return canvasTexture(THREE, canvas, true);
 }
 
-// Карта рельефа для режима «Презентация»: серый canvas с зерном по виду материала (bumpMap
+// Карта высот рельефа для режима «Презентация»: серый canvas с зерном по виду материала (bumpMap
 // берёт яркость). 64 px на ячейку и RepeatWrapping — рельеф идёт мелким шагом, без памяти на стены.
-const GRAINS = new Map();
+// Из той же карты высот собираются normalMap (свет и тень от шва) и roughnessMap (матовая кладка
+// против гладкого металла) — один рисунок, три карты, без второй таблицы видов (gf#534).
+const HEIGHTS = new Map();
+const BUMPS = new Map();
+const NORMALS = new Map();
+const ROUGHS = new Map();
 
-export function bumpTexture(THREE, grain) {
-  if (GRAINS.has(grain)) return GRAINS.get(grain);
-  const { canvas, ctx } = squareCanvas(64);
+function heightCanvas(grain) {
+  if (HEIGHTS.has(grain)) return HEIGHTS.get(grain);
+  const { canvas, ctx } = squareCanvas(64, true);
   ctx.fillStyle = "#808080";
   ctx.fillRect(0, 0, 64, 64);
   const random = seeded(grain.length * SEED);
@@ -109,9 +116,77 @@ export function bumpTexture(THREE, grain) {
   } else {  // штукатурка и бетон: мелкая зернистость
     speckle(600, [0.3, 1.0], [0.04, 0.1]);
   }
+  HEIGHTS.set(grain, canvas);
+  return canvas;
+}
+
+// Пиксели карты высот — normalMap и roughnessMap строятся из одного чтения холста.
+function heightPixels(grain) {
+  const source = heightCanvas(grain), size = source.width;
+  return { size, data: source.getContext("2d").getImageData(0, 0, size, size).data };
+}
+
+// Холст и его ImageData под карту: normalMap и roughnessMap пишут пиксели одинаково.
+function pixelsCanvas(size) {
+  const { canvas, ctx } = squareCanvas(size);
+  return { canvas, ctx, out: ctx.createImageData(size, size) };
+}
+
+// Готовая карта: пиксели на холст, холст в текстуру, текстура в кэш вида.
+function finishMap(THREE, grain, { canvas, ctx, out }, cache) {
+  ctx.putImageData(out, 0, 0);
   const texture = canvasTexture(THREE, canvas, false);
-  GRAINS.set(grain, texture);
+  cache.set(grain, texture);
   return texture;
+}
+
+export function bumpTexture(THREE, grain) {
+  if (!BUMPS.has(grain)) {
+    const texture = canvasTexture(THREE, heightCanvas(grain), false);
+    BUMPS.set(grain, texture);
+  }
+  return BUMPS.get(grain);
+}
+
+// Карта по карте высот: чтение, отрисовка пикселей и кэш — одни и те же у normalMap и roughnessMap.
+function makeMap(THREE, grain, cache, paint) {
+  if (cache.has(grain)) return cache.get(grain);
+  const { size, data } = heightPixels(grain);
+  const target = pixelsCanvas(size);
+  paint({ size, src: data, out: target.out });
+  return finishMap(THREE, grain, target, cache);
+}
+
+// normalMap по карте высот: наклон яркости соседних точек — нормаль, карта отвечает за свет и
+// тень швов кладки, фасок досок и волн черепицы (gf#534).
+export function normalTexture(THREE, grain) {
+  return makeMap(THREE, grain, NORMALS, ({ size, src, out }) => {
+    const at = (x, y) => src[(((y + size) % size) * size + ((x + size) % size)) * 4];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = (at(x + 1, y) - at(x - 1, y)) / 255, dy = (at(x, y + 1) - at(x, y - 1)) / 255;
+        const n = [dx * 2, dy * 2, 1];
+        const len = Math.hypot(...n);
+        const i = (y * size + x) * 4;
+        out.data[i] = (n[0] / len * 0.5 + 0.5) * 255;
+        out.data[i + 1] = (n[1] / len * 0.5 + 0.5) * 255;
+        out.data[i + 2] = (n[2] / len * 0.5 + 0.5) * 255;
+        out.data[i + 3] = 255;
+      }
+    }
+  });
+}
+
+// roughnessMap по карте высот: шов и фаска чуть шершавее поля, металл ровнее — блик не идёт
+// одинаково по всей стене (gf#534).
+export function roughnessTexture(THREE, grain) {
+  return makeMap(THREE, grain, ROUGHS, ({ src, out }) => {
+    for (let i = 0; i < src.length; i += 4) {
+      const v = 120 + (src[i] / 255) * 110;
+      out.data[i] = out.data[i + 1] = out.data[i + 2] = v;
+      out.data[i + 3] = 255;
+    }
+  });
 }
 
 // Трава: зелёная основа и короткие травинки двух тонов. Текстура повторяется на участке.
@@ -148,26 +223,10 @@ const unit = ([x, y]) => {
   return [x / len, y / len];
 };
 
-// Внешняя нормаль стороны плана: контур идёт по часовой, поэтому (−dy, dx).
-const outward = ([ax, ay], [bx, by]) => unit([ay - by, bx - ax]);
-
-// Контур наружу на d: каждая сторона сдвигается по своей нормали, соседние продолжаются до
-// пересечения — угол остаётся углом (отмостка повторяет контур цоколя). Стороны параллельны —
-// берём сдвинутые концы.
+// Контур наружу на d: отмостка повторяет контур цоколя. Обход контура плана — по часовой,
+// offsetRing сдвигает контур против часовой внутрь: разворачиваем туда и обратно со знаком минус.
 export function offsetContour(points, d) {
-  const n = points.length;
-  const lines = points.map((p, i) => {
-    const [nx, ny] = outward(p, points[(i + 1) % n]);
-    return { a: [p[0] + nx * d, p[1] + ny * d], u: [points[(i + 1) % n][0] - p[0],
-      points[(i + 1) % n][1] - p[1]] };
-  });
-  return points.map((_, i) => {
-    const l = lines[(i - 1 + n) % n], m = lines[i];
-    const cross = l.u[0] * m.u[1] - l.u[1] * m.u[0];
-    if (Math.abs(cross) < 1e-9) return m.a;
-    const t = ((m.a[0] - l.a[0]) * m.u[1] - (m.a[1] - l.a[1]) * m.u[0]) / cross;
-    return [l.a[0] + l.u[0] * t, l.a[1] + l.u[1] * t];
-  });
+  return offsetRing([...points].reverse(), -d).reverse();
 }
 
 // Плоский многоугольник плана на высоте h: Shape в (x, y) → сцена (x, h, −y).
