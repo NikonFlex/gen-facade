@@ -41,7 +41,7 @@ SKIPPED = {
     "style": "оформление без изменения поведения",
 }
 CODE_PREFIXES = ("genfacade/", "tools/")
-TEST_FILE = re.compile(r"^tests/test_[^/]+\.py$")
+TEST_FILE = re.compile(r"^tests/(?:.+/)?test_[^/]+\.py$")
 TITLE_TYPE = re.compile(r"^([a-z]+)(?:\([^)]*\))?!?\s*:", re.I)
 
 
@@ -183,11 +183,11 @@ def selftest() -> int:
     bad: list[str] = []
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
-        # «Всегда зелёный» тест: правка кода есть, но тест проходит и на старом коде.
+        # «Всегда зелёный» тест во вложенной папке (как tests/unit/test_*.py): обязан ловиться.
         root = tmp / "fake"
-        base, head = make_repo(root, "test_fake.py", 1, "def unused():\n    return 0")
+        base, head = make_repo(root, "unit/test_fake.py", 1, "def unused():\n    return 0")
         code, output = capture(root, base, head, "feat: новая функция")
-        if code != 1 or "tests/test_fake.py" not in output:
+        if code != 1 or "tests/unit/test_fake.py" not in output:
             bad.append(f"фейковый тест не пойман: код {code}, вывод {output!r}")
         # Настоящий feat-тест падает на базе (answer() = 1, ждём 2).
         root = tmp / "real"

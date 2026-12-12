@@ -46,6 +46,7 @@ MODULES: tuple[tuple[str, str], ...] = (
     ("post_merge.py --selftest", "tools.post_merge"),
     ("pr_link.py --selftest", "tools.pr_link"),
     ("pr_red_gate.py --selftest", "tools.pr_red_gate"),
+    ("pr_spec_gate.py --selftest", "tools.pr_spec_gate"),
     ("req_status.py --selftest", "tools.req_status"),
     ("scenario.py --selftest", "tools.scenario_selftest"),
     ("secret_scan.py --selftest", "tools.secret_scan"),
