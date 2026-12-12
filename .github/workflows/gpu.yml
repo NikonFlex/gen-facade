@@ -65,7 +65,7 @@ on:
         options: [train, pretrain]
         default: train
       base_ref:
-        description: "retrain: коммит кода, на котором отвечает модель init_run (словарь токенов новый код не читает): 52b943ec… — gf#155 (умолчание), 929290d6… — gf#212 (run 41186638178)"
+        description: "retrain: полный sha коммита, на котором отвечает модель init_run (короткий sha actions/checkout принимает за имя ветки и падает): 52b943ec370febfb4ec7fde60b4c43b3a35577c6 — gf#155 (умолчание), 929290d6… — gf#212 (run 41186638178)"
         type: string
         default: "52b943ec370febfb4ec7fde60b4c43b3a35577c6"
       mix:
