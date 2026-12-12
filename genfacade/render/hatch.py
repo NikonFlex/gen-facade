@@ -79,4 +79,5 @@ def _segments(hatch: Hatch) -> list[tuple[tuple[float, float], tuple[float, floa
         y += course.h_m
     if hatch.vertical:
         out = [((y1, x1), (y2, x2)) for (x1, y1), (x2, y2) in out]
-    return [tuple((round(x, PRECISION), round(y, PRECISION)) for x, y in seg) for seg in out]
+    return [((round(a[0], PRECISION), round(a[1], PRECISION)),
+             (round(b[0], PRECISION), round(b[1], PRECISION))) for a, b in out]

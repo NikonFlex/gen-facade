@@ -3,7 +3,7 @@
 from xml.etree import ElementTree
 
 from genfacade.render import sheet_format
-from genfacade.schema import Element, MaterialZone
+from genfacade.schema import Element, ElementClass, FixedField, MaterialZone, Polygon, ZoneRole
 
 
 def parse_sheet_svg(text: str) -> dict[int, tuple[list[Element], list[MaterialZone]]]:
@@ -18,28 +18,42 @@ def parse_sheet_svg(text: str) -> dict[int, tuple[list[Element], list[MaterialZo
             continue
         elements = [_element(r) for r in g.findall(f"{{*}}rect[@{sheet_format.CLS}]")]
         zones = [_zone(p) for p in g.findall(f"{{*}}polygon[@{sheet_format.ROLE}]")]
-        result[int(g.get(sheet_format.SIDE))] = (elements, zones)
+        result[int(_attr(g, sheet_format.SIDE))] = (elements, zones)
     return result
 
 
 def _element(r: ElementTree.Element) -> Element:
-    data = {
-        "id": r.get(sheet_format.ID), "cls": r.get(sheet_format.CLS),
-        "x_m": float(r.get("x")), "y_m": float(r.get("y")),
-        "w_m": float(r.get("width")), "h_m": float(r.get("height")),
-        "parent": r.get(sheet_format.PARENT),
-        "material": None if r.get(sheet_format.ZONE_MATERIAL) else r.get(sheet_format.MATERIAL),
-    }
-    if r.get(sheet_format.FLOOR) is not None:
-        data["floor"] = int(r.get(sheet_format.FLOOR))
-    if r.get(sheet_format.VARIANT):
-        data["variant"] = sheet_format.decode_variant(r.get(sheet_format.VARIANT))
-    if r.get(sheet_format.FIXED):
-        data["fixed"] = r.get(sheet_format.FIXED).split(",")
-    return Element(**data)
+    element = Element(
+        id=_attr(r, sheet_format.ID), cls=ElementClass(_attr(r, sheet_format.CLS)),
+        x_m=float(_attr(r, "x")), y_m=float(_attr(r, "y")),
+        w_m=float(_attr(r, "width")), h_m=float(_attr(r, "height")),
+        parent=r.get(sheet_format.PARENT),
+        material=None if r.get(sheet_format.ZONE_MATERIAL) else r.get(sheet_format.MATERIAL))
+    floor = r.get(sheet_format.FLOOR)
+    if floor is not None:
+        element = element.model_copy(update={"floor": int(floor)})
+    variant = r.get(sheet_format.VARIANT)
+    if variant:
+        element = element.model_copy(update={"variant": sheet_format.decode_variant(variant)})
+    fixed = r.get(sheet_format.FIXED)
+    if fixed:
+        element = element.model_copy(update={"fixed": [FixedField(v) for v in fixed.split(",")]})
+    return element
 
 
 def _zone(p: ElementTree.Element) -> MaterialZone:
-    pts = [tuple(float(c) for c in pair.split(",")) for pair in p.get("points").split()]
-    material, role = p.get(sheet_format.MATERIAL), p.get(sheet_format.ROLE)
-    return MaterialZone(shape=pts, material=material, role=role)
+    pts: Polygon = []
+    for pair in _attr(p, "points").split():
+        x, y = pair.split(",")
+        pts.append((float(x), float(y)))
+    return MaterialZone(shape=pts, material=_attr(p, sheet_format.MATERIAL),
+                        role=ZoneRole(_attr(p, sheet_format.ROLE)))
+
+
+def _attr(node: ElementTree.Element, name: str) -> str:
+    """Обязательный атрибут элемента: свой лист (render/svg.py) пишет их всегда;
+    нет — лист чужой."""
+    value = node.get(name)
+    if value is None:
+        raise ValueError(f"на листе нет атрибута {name}")
+    return value

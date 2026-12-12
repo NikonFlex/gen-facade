@@ -286,8 +286,9 @@ def hidden_paths(answer: Answer, cfg: Config) -> int:
     index, order = raster_read.classes(load(answer.picture), cfg), raster_read.palette(cfg)
     limit, count = cfg.baselines.vectorizer.hidden_path_share, 0
     for shape in answer.traced.shapes:
-        box = tuple(round(v) for v in shape.box)
+        x0, y0, x1, y1 = (round(v) for v in shape.box)
         cls = order.index(nearest(shape.color, cfg))
+        box = (x0, y0, x1, y1)
         count += raster_read.visible_share(index, box, cls) < limit
     return count
 

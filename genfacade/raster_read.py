@@ -83,14 +83,14 @@ class Forest:
 
     def __init__(self) -> None:
         self.parent: list[int] = []
-        self.box: list[list[int]] = []
+        self.box: list[Box] = []
         self.area: list[int] = []
         self.cls: list[int] = []
 
     def add(self, x0: int, x1: int, y: int, cls: int) -> int:
         self.parent.append(len(self.parent))
         self.cls.append(cls)
-        self.box.append([x0, y, x1, y + 1])
+        self.box.append((x0, y, x1, y + 1))
         self.area.append(x1 - x0)
         return len(self.parent) - 1
 
@@ -107,7 +107,7 @@ class Forest:
         self.parent[b] = a
         low = [min(p, q) for p, q in zip(self.box[a], self.box[b], strict=True)]
         high = [max(p, q) for p, q in zip(self.box[a], self.box[b], strict=True)]
-        self.box[a] = [low[0], low[1], high[2], high[3]]
+        self.box[a] = (low[0], low[1], high[2], high[3])
         self.area[a] += self.area[b]
 
 
@@ -139,4 +139,4 @@ def regions(index: numpy.ndarray, cfg: Config) -> list[Region]:
         link(forest, above, below)
         above = below
     roots = [k for k in range(len(forest.parent)) if forest.find(k) == k]
-    return [Region(order[forest.cls[k]], tuple(forest.box[k]), forest.area[k]) for k in roots]
+    return [Region(order[forest.cls[k]], forest.box[k], forest.area[k]) for k in roots]

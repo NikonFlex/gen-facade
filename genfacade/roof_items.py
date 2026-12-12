@@ -323,7 +323,8 @@ def _pieces(line: Roofline, k: int, cut: Cut) -> list[tuple[Gutter, list[tuple[P
 
 def _edge_of(g: Gutter, half: float) -> tuple[Point, Point]:
     """Край свеса под осью желоба: ось сдвинута от него наружу на полсечения."""
-    return tuple((x - g.normal[0] * half, y - g.normal[1] * half) for x, y in (g.a, g.b))
+    return ((g.a[0] - g.normal[0] * half, g.a[1] - g.normal[1] * half),
+            (g.b[0] - g.normal[0] * half, g.b[1] - g.normal[1] * half))
 
 
 def _pipe(g: Gutter, end: tuple[Point, bool], cfg: RoofItemsLook) -> Pipe:

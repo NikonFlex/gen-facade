@@ -101,9 +101,10 @@ def _named_colors(names, cfg: SpecStub) -> list[Color]:
     отделка, решает её ряд, поэтому образец — цвет первого имени, а в форме остаётся слово."""
     found: dict[str, Color] = {}
     for n in names:
-        if cfg.colors[n].words and cfg.colors[n].hex:
-            word = _word(cfg.colors[n].words)
-            found.setdefault(word, Color(name=word, hex=cfg.colors[n].hex))
+        color = cfg.colors[n]
+        if color.words and color.hex:
+            word = _word(color.words)
+            found.setdefault(word, Color(name=word, hex=color.hex))
     return list(found.values())
 
 

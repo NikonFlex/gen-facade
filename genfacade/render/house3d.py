@@ -440,8 +440,9 @@ def _gable_parts(sheet: FacadeSheet, house: roof.HouseRoof, pen: Pen,
         left, u, _ = roof.axis(house.corners, k)
         for shape in roof.house_above(house, k):
             above.append([(left[0] + u[0] * x, left[1] + u[1] * x, y) for x, y in shape])
-        if zones[k] is not None:
-            windows += _gable_windows(f, (left, u), zones[k], sheet.spec.eaves_m, look,
+        zone = zones[k]
+        if zone is not None:
+            windows += _gable_windows(f, (left, u), zone, sheet.spec.eaves_m, look,
                                       pen.cfg.checks.slope_offset_m)
     return above, windows
 

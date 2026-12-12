@@ -27,7 +27,9 @@ def placed(sheet: FacadeSheet, share: float, pitch_deg: float, min_m: float) -> 
     """Лист со щипцом над входом шириной `share` участка стены и уклоном `pitch_deg`, если он
     встал: крыша строится на одну часть больше; иначе лист как есть."""
     house = roof.roofs(sheet)
-    found = None if house is None else over_entrance(sheet, house, share, pitch_deg, min_m)
+    if house is None:
+        return sheet
+    found = over_entrance(sheet, house, share, pitch_deg, min_m)
     if found is None:
         return sheet
     out = sheet.model_copy(update={"wall_gables": [found]})

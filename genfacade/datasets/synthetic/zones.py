@@ -5,7 +5,7 @@
 """
 
 from genfacade import roof
-from genfacade.config import Finish
+from genfacade.config import FinishRules
 from genfacade.datasets.synthetic.house import Look, Scheme
 from genfacade.schema import (
     Element,
@@ -20,7 +20,7 @@ from genfacade.schema import (
 Box = tuple[float, float, float, float]  # x0, y0, x1, y1
 
 
-def zones(wall: SideFacade, spec: HouseSpec, look: Look, cfg: Finish) -> list[MaterialZone]:
+def zones(wall: SideFacade, spec: HouseSpec, look: Look, cfg: FinishRules) -> list[MaterialZone]:
     """Зоны стены по её проёмам (`wall.elements`) и схеме отделки дома."""
     length, zone = wall.side.length_m, MaterialZone.rect
     base = [
@@ -32,7 +32,7 @@ def zones(wall: SideFacade, spec: HouseSpec, look: Look, cfg: Finish) -> list[Ma
                    for box in _accents(wall, spec, look, cfg)]
 
 
-def _accents(wall: SideFacade, spec: HouseSpec, look: Look, cfg: Finish) -> list[Box]:
+def _accents(wall: SideFacade, spec: HouseSpec, look: Look, cfg: FinishRules) -> list[Box]:
     length, low, top = wall.side.length_m, spec.plinth_m, spec.eaves_m
     if look.scheme is Scheme.ENTRANCE:
         pad = cfg.entrance_pad_m

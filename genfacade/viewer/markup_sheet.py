@@ -9,6 +9,7 @@ import io
 from pathlib import Path
 
 import pdfplumber
+from pdfplumber.page import Page
 from PIL import Image
 
 from genfacade.config import Config
@@ -21,7 +22,7 @@ def pdf_path(cfg: Config, m: Markup) -> Path:
     return cfg.data.manual.paths.pdf_dirs[editor.source] / m.pdf
 
 
-def _page(pdf: Path, number: int) -> pdfplumber.page.Page:
+def _page(pdf: Path, number: int) -> Page:
     """Страница PDF; нет файла или страницы — отказ с причиной."""
     if not pdf.exists():
         raise Refused(Refusal.NO_MARKUP_SHEET, f"нет файла {pdf}")

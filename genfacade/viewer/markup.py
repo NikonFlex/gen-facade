@@ -141,8 +141,11 @@ def _built(cfg: Config, m: manual.Markup) -> dict:
         if not cfg.viewer.markup.roof_items:  # отложено: файл цел, строим без них
             m = m.model_copy(update={"chimneys": [], "gutters": False})
         sample = manual.house(m, cfg.data.manual)[0]
+        plan = sample.plan
+        if plan is None:  # сборка из разметки строит план всегда
+            raise Refused(Refusal.HOUSE_NOT_BUILT, "у разметки нет плана")
         return {"sheet": sheet_svg(sample.sheet, cfg), "house3d": house_3d(sample.sheet, cfg),
-                "plan": plan_svg(sample.plan, cfg), "plan_sides": len(sample.plan.sides),
+                "plan": plan_svg(plan, cfg), "plan_sides": len(plan.sides),
                 "source_plan": f"/api/markup/{m.id}/plan.jpg"}
     except (manual.Unsupported, manual.BadMarkup, PlanError) as e:
         raise Refused(Refusal.HOUSE_NOT_BUILT, str(e)) from e
@@ -219,13 +222,15 @@ def _house_form(cfg: Config) -> list[dict]:
                ("roof_material", library), ("material", library),
                ("plinth_material", library), ("trim_material", library),
                ("second_material", library), *trims]
-    rows = [{"name": n, "type": Control.SELECT, "choices": c, "empty": _nullable(n)}
-            for n, c in selects]
+    rows: list[dict] = [
+        {"name": n, "type": Control.SELECT, "choices": c, "empty": _nullable(n),
+         "label": editor.labels.house[n]} for n, c in selects]
     rows += [{"name": n, "type": Control.NUMBER, "step": editor.house_step[n],
-              "empty": _nullable(n)} for n in NUMBERS]
+              "empty": _nullable(n), "label": editor.labels.house[n]} for n in NUMBERS]
     if editor.roof_items:
-        rows.append({"name": "gutters", "type": Control.FLAG})
-    return [{**r, "label": editor.labels.house[r["name"]]} for r in rows]
+        rows.append({"name": "gutters", "type": Control.FLAG,
+                     "label": editor.labels.house["gutters"]})
+    return rows
 
 
 def _nullable(name: str) -> bool:

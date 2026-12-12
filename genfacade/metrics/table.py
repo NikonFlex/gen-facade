@@ -181,8 +181,11 @@ def _houses(sheets: list[FacadeSheet], ref: Reference, cfg: Config) -> dict:
     settings = cfg.metrics.realism
     scores = [realism.house_scores(realism.walls([s], settings), ref.realism, settings)
               for s in sheets]
-    return {HOUSE_COLUMNS[k]: _round(_mean([s[k] for s in scores if s[k] is not None]))
-            for k in HouseScore}
+
+    def column(k: HouseScore) -> float | None:
+        return _mean([v for s in scores if (v := s[k]) is not None])
+
+    return {HOUSE_COLUMNS[k]: _round(column(k)) for k in HouseScore}
 
 
 def _round(v: float | None) -> float | None:

@@ -72,6 +72,11 @@ fail_under = 80
 [tool.ty.environment]
 python-version = "3.12"
 
+[tool.ty.analysis]
+# Опциональные SDK облачных поставщиков (genfacade/llm.py) — extras, в CI .[dev] их нет;
+# тот же список, что DEP001 у deptry: код подключает их только при явном вызове облака.
+allowed-unresolved-imports = ["anthropic", "openai"]
+
 [tool.ty.src]
 # опциональные extras train/visual (torch, matplotlib, torch-fidelity) в CI .[dev] не ставятся
 exclude = [

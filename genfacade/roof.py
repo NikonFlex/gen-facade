@@ -23,7 +23,7 @@
 
 import dataclasses
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations
 from typing import NamedTuple
@@ -207,6 +207,8 @@ def eave_walls(sheet: FacadeSheet) -> set[int]:
         return set(range(len(sheet.facades)))
     if _parted(sheet):
         house = roofs(sheet)
+        if house is None:  # дом из частей без скатов — карниза нет ни у одной стены
+            return set()
         return {k for k, f in enumerate(sheet.facades) if any(
             math.dist(s.inward, (-f.side.orientation[0], -f.side.orientation[1])) <= EPS
             for span in house.spans[k] for s in house.parts[span.part].slopes)}
@@ -294,7 +296,8 @@ def axis(corners: list[Point], k: int) -> tuple[Point, Point, float]:
     return left, ((right[0] - left[0]) / length, (right[1] - left[1]) / length), length
 
 
-PlanToView = Callable[[Point], tuple[float, float]]  # точка плана → (x вдоль стены, d к зрителю)
+# Точка плана (или её вершина в объёме) → (x вдоль стены, d к зрителю); читаются только x, y.
+PlanToView = Callable[[Point | Point3], tuple[float, float]]
 
 
 class ViewFrame(NamedTuple):
@@ -687,7 +690,8 @@ class Wing(NamedTuple):
     taller: list[Rect]
 
 
-def _lines(sheet: FacadeSheet, rects: list[Rect], eaves: Sequence[float],
+def _lines(sheet: FacadeSheet, rects: list[Rect],
+           eaves: Sequence[float] | Mapping[int, float],
            spans: list[list[Span]]) -> list[Roofline]:
     """Скаты каждого крыла rects с карнизом eaves[k]."""
     ranks = [_rank(eaves[k], shapely.box(w.x0_m, w.y0_m, w.x1_m, w.y1_m).area, k)
@@ -1037,8 +1041,11 @@ def main_faces(sheet: FacadeSheet) -> tuple[Roofline, list[tuple[Slope, list[Poi
     house = roofs(sheet)
     if house is None:
         return None
+    base_parts = _parts_roof(sheet)
+    if base_parts is None:  # части без скатов — и у `roofs` скатов нет
+        return None
     best = 0
-    for j in range(1, len(_parts_roof(sheet).parts)):
+    for j in range(1, len(base_parts.parts)):
         if _outranks(_line_rank(house.parts[j], j), _line_rank(house.parts[best], best)):
             best = j
     if len(house.parts) == 1:
@@ -1274,15 +1281,23 @@ def _under(face: list[Point3], line: Roofline, left: Point, u: Point, toward: Po
     return out
 
 
+def _heights(a: ForbiddenZone, b: ForbiddenZone
+             ) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Низ и верх двух зон под кровлей: высоты у них заданы — их ставит `_under`."""
+    if a.y0_m is None or a.y1_m is None or b.y0_m is None or b.y1_m is None:
+        raise ValueError("зона под кровлей без высоты: их ставит только `_under`")
+    return (a.y0_m, b.y0_m), (a.y1_m, b.y1_m)
+
+
 def _joined(zones: list[ForbiddenZone]) -> list[ForbiddenZone]:
     """Зоны, что пересекаются по x, — одной: рамка по x и высоте всех."""
     out: list[ForbiddenZone] = []
     for z in sorted(zones, key=lambda z: z.x0_m):
         if out and z.x0_m <= out[-1].x1_m + EPS:
             last = out[-1]
-            out[-1] = ForbiddenZone(
-                x0_m=last.x0_m, x1_m=max(last.x1_m, z.x1_m),
-                y0_m=min(last.y0_m, z.y0_m), y1_m=max(last.y1_m, z.y1_m))
+            low, high = _heights(last, z)
+            out[-1] = ForbiddenZone(x0_m=last.x0_m, x1_m=max(last.x1_m, z.x1_m),
+                                    y0_m=min(low), y1_m=max(high))
         else:
             out.append(z)
     return out

@@ -4,7 +4,7 @@ import random
 from dataclasses import dataclass
 from enum import Enum
 
-from genfacade.config import Config, Sizes, StyleRule, TrimWeights, Windows
+from genfacade.config import Config, Sizes, StyleRule, TrimWeights, Windows, param_number
 from genfacade.datasets.synthetic.plan import on_grid
 from genfacade.datasets.synthetic.sizes import grid
 from genfacade.metrics import color_harmony
@@ -175,7 +175,7 @@ def _casing_top(spec: HouseSpec, cfg: Config) -> float:
 def _frieze(cfg: Config) -> float:
     """Фриз — наименьший зазор правила свода «окно не прижато к карнизу»."""
     rule = next(g for g in cfg.guidelines.guideline if g.check is GuidelineCheck.HEAD_TO_EAVES)
-    return rule.params["min"]
+    return param_number(rule.params, "min")
 
 
 def _heights(head: float, rules: Windows) -> list[float]:

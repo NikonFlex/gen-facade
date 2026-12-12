@@ -30,7 +30,7 @@ def windows(rng: random.Random, bays: list[Span], widths: list[float], cfg: Open
     between = math.ceil(_units(cfg.between_m, g))
     most = len(cfg.per_bay_weights) - 1
     cap = sum(min(most, (hi - lo + between) // (min(sizes) + between)) for lo, hi in free)
-    placed: list[Span] = []
+    placed: list[tuple[int, int]] = []
     for _ in range(rng.randint(min(least, cap), cap)):
         spot = _spot(rng, free, placed, (sizes, between))
         if spot is None:

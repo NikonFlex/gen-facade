@@ -391,7 +391,8 @@ def _above_cover(ring: list[Point3], b: Built, thickness: float) -> list[Point3]
             out.append(a)
         if (ga >= 0) != (gc >= 0):
             k = ga / (ga - gc)
-            out.append(tuple(a[i] + k * (c[i] - a[i]) for i in range(3)))  # type: ignore[arg-type]
+            out.append((a[0] + k * (c[0] - a[0]), a[1] + k * (c[1] - a[1]),
+                        a[2] + k * (c[2] - a[2])))
     return out
 
 
