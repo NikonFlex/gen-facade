@@ -1,5 +1,6 @@
 """Продуктовый сайт «GenFacade Studio» (gf#536): витрина на `/`, API смотрелки, пайплайн."""
 
+import json
 import tomllib
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from simple_house import SIMPLE
 
-from genfacade import config
+from genfacade import config, pipeline
 from genfacade.cli import _parser
 from genfacade.schema import (
     ElementClass,
@@ -135,6 +136,34 @@ def test_pipeline_shows_four_run_steps(client):
 def test_pipeline_refuses_unknown_run(client):
     got = client.get("/api/runs/nope/pipeline")
     assert got.status_code == 404 and got.json()["detail"]["code"] == Refusal.NO_RUN
+
+
+def test_pipeline_endpoint_reads_ready_and_incomplete_runs(studio, client, house):
+    """Быстрая проверка `/api/runs/{id}/pipeline` без полного прогона (покрывает все ветки)."""
+    ready = studio / "runs" / "r1"
+    ready.mkdir(parents=True)
+    sheet_json = house.model_dump_json()
+    (ready / pipeline.SPEC).write_text(json.dumps({"spec": {"floors": 1}, "colors": {}}))
+    (ready / "04_layout.json").write_text(sheet_json)
+    (ready / "05_validated.json").write_text(sheet_json)
+    (ready / "violations.json").write_text(json.dumps([{"code": "TEST", "side": 0}]))
+    meta = {
+        "date": "2026-12-12", "plan_input": "input_plan.svg", "errors": 0, "warnings": 1,
+        "request": {"text": "test", "plan": SIMPLE.stem, "mode": Mode.BLIND},
+        "layout": {"model": "stub", "attempts": []}, "violations": "violations.json",
+        "steps": [{"n": 4, "json": "04_layout.json"}, {"n": 5, "json": "05_validated.json"}],
+    }
+    (ready / pipeline.META).write_text(json.dumps(meta))
+    got = client.get("/api/runs/r1/pipeline").json()
+    assert got["spec"]["spec"]["floors"] == 1
+    assert got["model"]["facades"] == 4 and got["model"]["elements"] > 0
+    assert got["check"]["openings"] > 0 and len(got["check"]["violations"]) == 1
+
+    partial = studio / "runs" / "r2"
+    partial.mkdir(parents=True)
+    (partial / pipeline.META).write_text(json.dumps({"steps": []}))
+    empty = client.get("/api/runs/r2/pipeline").json()
+    assert empty["spec"] is None and empty["model"] is None and empty["check"] is None
 
 
 @pytest.mark.slow
