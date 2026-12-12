@@ -103,6 +103,9 @@ class Step1Predictor:
         cfg: Config,
     ) -> Step1Response:
         """Вернуть валидный `Step1Response`: LoRA при наличии адаптера, иначе `stub_edit`."""
+        guarded = edit.guard_prompt(prompt)
+        if guarded is not None:
+            return guarded
         if not self.has_adapter():
             return edit.stub_edit(prompt, state or {}, cfg)
         messages = format_step1_messages(prompt, state)

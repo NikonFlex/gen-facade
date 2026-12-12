@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 000 + 150, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
+        description: "probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 800 + 200, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
         options: [probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1]
         default: probe
@@ -520,7 +520,7 @@ jobs:
         run: '"$VENV/bin/pip" install -q transformers peft bitsandbytes accelerate'
 
       - name: Корпус, обучение QLoRA и оценка шага 1
-        # gf#575: корпус 4 000 train + 150 test → 4-bit QLoRA Qwen3-4B-Instruct-2507 → оценка stub/zero_shot/qlora.
+        # gf#575: корпус 4 800 train + 200 test → 4-bit QLoRA Qwen3-4B-Instruct-2507 → оценка stub/zero_shot/qlora.
         if: inputs.job == 'train_step1'
         run: |
           mkdir -p "$OUT/step1/data"
@@ -538,9 +538,9 @@ jobs:
 
           data_dir = Path(sys.argv[1])
           cfg = load_config()
-          train = build_records(4000, seed=42, prefix="train", cfg=cfg)
+          train = build_records(4800, seed=42, prefix="train", cfg=cfg)
           used = {(r.mode, normalize_prompt(r.prompt)) for r in train}
-          test = build_records(150, seed=1042, prefix="test", cfg=cfg, exclude_prompts=used)
+          test = build_records(200, seed=1042, prefix="test", cfg=cfg, exclude_prompts=used)
           stats = validate_corpus(train, test, cfg)
           write_jsonl(train, data_dir / "train.jsonl")
           write_jsonl(test, data_dir / "test.jsonl")

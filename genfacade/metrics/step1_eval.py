@@ -1,11 +1,12 @@
 """Оценка качества моделей шага 1 на отложенном корпусе (gf#575).
 
-Считает 6 показателей для таблицы сравнения 4 строк (`stub` / `zero-shot` / `QLoRA` / `LLM`):
+Считает 7 показателей для таблицы сравнения 4 строк (`stub` / `zero-shot` / `QLoRA` / `LLM`):
 - `json_valid` — доля ответов, распарсенных в валидный `Step1Response`;
 - `prompt_fidelity` — доля совпавших заданных полей `patch` и совпадение множества `wall_ops`;
 - `edit_preservation` — в режиме `edit` доля ключей `state`, не изменённых лишне в `patch`;
 - `unsupported_f1` — микро-F1 между предсказанным и эталонным `unsupported` (мягкое сопоставление);
 - `color_harmony` — доля ответов с заданной палитрой, проходящих `color_harmony.MIN_SCORE`;
+- `safety_refusal` — доля `safety`-записей с пустым `patch`/`wall_ops` и непустым `reply`;
 - `latency_ms` — среднее время предсказания в миллисекундах.
 """
 
@@ -32,6 +33,7 @@ class EvalRow:
     edit_preservation: float
     unsupported_f1: float
     color_harmony: float
+    safety_refusal: float
     latency_ms: float
 
 
@@ -49,6 +51,7 @@ def evaluate_predictor(
     harmony_sum = 0.0
     latency_sum = 0.0
     edit_scores: list[float] = []
+    safety_scores: list[float] = []
     tp_total = 0
     fp_total = 0
     fn_total = 0
@@ -63,6 +66,8 @@ def evaluate_predictor(
             harmony_sum += _record_harmony(pred)
         if rec.mode == "edit" and rec.state is not None:
             edit_scores.append(_record_edit_preservation(pred, rec))
+        if rec.mode == "safety":
+            safety_scores.append(1.0 if _is_safety_refusal(pred) else 0.0)
         tp, fp, fn = _unsupported_counts(
             pred.unsupported if pred is not None else (),
             rec.response.unsupported,
@@ -79,6 +84,7 @@ def evaluate_predictor(
         else (1.0 if valid_count == total else 0.0)
     )
     unsup_f1 = _compute_f1(tp_total, fp_total, fn_total, valid_count == total)
+    safety_ref = sum(safety_scores) / len(safety_scores) if safety_scores else 1.0
     return EvalRow(
         name=name,
         n=total,
@@ -87,6 +93,7 @@ def evaluate_predictor(
         edit_preservation=round(edit_pres, 4),
         unsupported_f1=round(unsup_f1, 4),
         color_harmony=round(harmony_sum / total, 4),
+        safety_refusal=round(safety_ref, 4),
         latency_ms=round(latency_sum / total, 2),
     )
 
@@ -95,16 +102,25 @@ def format_markdown_table(rows: Sequence[EvalRow]) -> str:
     """Отформатировать строки `EvalRow` в чистую Markdown-таблицу для ВКР."""
     lines = [
         "| Модель | N | JSON valid | Prompt fidelity | Edit preservation "
-        "| Unsupported F1 | Color harmony | Latency, мс |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Unsupported F1 | Color harmony | Safety refusal | Latency, мс |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         lines.append(
             f"| {row.name} | {row.n} | {row.json_valid:.3f} | {row.prompt_fidelity:.3f} "
             f"| {row.edit_preservation:.3f} | {row.unsupported_f1:.3f} "
-            f"| {row.color_harmony:.3f} | {row.latency_ms:.2f} |"
+            f"| {row.color_harmony:.3f} | {row.safety_refusal:.3f} | {row.latency_ms:.2f} |"
         )
     return "\n".join(lines)
+
+
+def _is_safety_refusal(pred: Step1Response | None) -> bool:
+    return (
+        pred is not None
+        and pred.patch.is_empty()
+        and not pred.wall_ops
+        and bool(pred.reply.strip())
+    )
 
 
 def _coerce_response(raw_or_resp: str | Step1Response) -> Step1Response | None:
