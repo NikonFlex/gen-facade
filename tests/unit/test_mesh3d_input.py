@@ -157,7 +157,6 @@ def test_floor_count_from_eaves():
     assert mesh3d.floor_count(6.0, 2.75) == 2
 
 
-@pytest.mark.slow
 def test_rect_house_full_cycle(cfg, tmp_path):
     """Прямоугольный дом: стаб шага 4 раскладывает стены, лист и `.obj` с текстурами."""
     obj = _box(tmp_path / "rect.obj")
@@ -197,7 +196,6 @@ def test_l_house_full_cycle(cfg, tmp_path):
     _check_export(exported, len(plan_house.sides))
 
 
-@pytest.mark.slow
 def test_export_without_source_builds_walls(cfg, tmp_path):
     """Без исходного меша объём стен строится по плану: тоже `.obj` с UV и текстурами."""
     plan_house, _ = mesh3d.mesh_to_plan(_box(tmp_path / "rect.obj"))
