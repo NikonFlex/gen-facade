@@ -8,6 +8,7 @@
 обратно (`flags`), так запись токенами и разбор сходятся.
 """
 
+import math
 from typing import NamedTuple
 
 from genfacade.config import Derive
@@ -18,9 +19,24 @@ from genfacade.schema import (
     ElementClass,
     HouseSpec,
     PaletteRole,
+    RoofKind,
     Trim,
     VariantKind,
 )
+
+# Минимальный зазор от верха двери до нижней кромки свеса крыши для козырька (gf#562).
+CANOPY_EAVE_CLEAR_M = 0.3
+# Козырьки, несовместимые с плоской/односкатной крышей (gf#562): приводятся к `flat`.
+FLAT_ROOF_KINDS = frozenset({RoofKind.FLAT, RoofKind.SHED})
+FLAT_BAD_CANOPIES = frozenset({"gable", "arched"})
+
+
+def canopy_for_roof(canopy: str, roof_kind: RoofKind) -> str:
+    """Форма козырька, согласованная с видом крыши дома (gf#562): для плоской и односкатной
+    крыш (`FLAT`, `SHED`) недопустимы `gable` и `arched` — приводятся к `flat`."""
+    if roof_kind in FLAT_ROOF_KINDS and canopy in FLAT_BAD_CANOPIES:
+        return "flat"
+    return canopy
 
 # Класс выведенного элемента и класс проёма, у которого бывает признак.
 DERIVED = {Trim.SILL: ElementClass.SILL, Trim.CASING: ElementClass.MOLDING,
@@ -34,11 +50,14 @@ Flags = dict[str, set[Trim]]  # имя проёма → его признаки
 
 
 class Wall(NamedTuple):
-    """Что нужно выводу кроме проёмов: параметры дома, длина стены, размеры видов."""
+    """Что нужно выводу кроме проёмов: параметры дома, длина стены, размеры видов, опционально
+    номер стороны и высота нижней кромки свеса (gf#562)."""
 
     spec: HouseSpec
     length_m: float
     cfg: Derive
+    side: int | None = None
+    eave_low_m: float | None = None
 
 
 def flags(elements: list[Element]) -> Flags:
@@ -175,10 +194,35 @@ def _fits(row: list[Element], needs: list[float], i: int, length_m: float) -> bo
             and right + EPS >= needs[i] + (needs[i + 1] if i < last else 0.0))
 
 
+def _under_porch_roof(d: Element, wall: Wall) -> bool:
+    """Дверь прикрыта навесом террасы (`PorchRoof`) на своей стороне."""
+    if wall.side is None:
+        return False
+    return any(p.side == wall.side
+               and min(d.x_m + d.w_m, p.x_m[1]) - max(d.x_m, p.x_m[0]) > EPS
+               for p in wall.spec.porch_roofs)
+
+
+def _eave_low(wall: Wall) -> float | None:
+    """Нижняя кромка свеса скатной крыши на этой стене (None для плоской или без свеса)."""
+    if wall.eave_low_m is not None:
+        return wall.eave_low_m
+    r = wall.spec.roof
+    if r.kind is RoofKind.FLAT or r.pitch_deg <= 0 or r.overhang_m <= 0:
+        return None
+    return wall.spec.eaves_m - math.tan(math.radians(r.pitch_deg)) * r.overhang_m
+
+
 def _canopy(d: Element, elements: list[Element], wall: Wall) -> Element | None:
-    """Козырёк над дверью; под карнизом тесно — ниже, но не ниже min_h_m, иначе его нет. Дверь
-    за краем стены (ответ недоученной модели, gf#217) — козырька нет: ширина ушла бы в минус, а
-    дверь и так брак валидатора (`outside`)."""
+    """Козырёк над дверью; под карнизом тесно — ниже, но не ниже min_h_m, иначе его нет. Под
+    низкой кромкой свеса (≤ верх двери + 0,3 м) или под навесом террасы козырёк не строится
+    (gf#562). Дверь за краем стены (ответ недоученной модели, gf#217) — козырька нет: ширина ушла
+    бы в минус, а дверь и так брак валидатора (`outside`)."""
+    if _under_porch_roof(d, wall):
+        return None
+    eave_low = _eave_low(wall)
+    if eave_low is not None and eave_low <= d.y_m + d.h_m + CANOPY_EAVE_CLEAR_M + EPS:
+        return None
     look = wall.cfg.look("canopy", wall.spec.trim.canopy)
     x0, x1 = max(0.0, d.x_m - look.pad_m), min(wall.length_m, d.x_m + d.w_m + look.pad_m)
     y = d.y_m + d.h_m + look.gap_m

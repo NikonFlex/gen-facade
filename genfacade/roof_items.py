@@ -33,6 +33,8 @@ from genfacade.unfold import plan_corners
 Point3 = tuple[float, float, float]
 KEEP_MIN_M = 10 * EPS  # желоба короче этого — крошка после вычитания, не желоб
 POINT_RIDGE_M = 0.05  # конёк короче этого — вершина шатра: доли конька не определены (gf#471)
+SINGLE_PIPE_MAX_M = 12.0  # карниз до этой длины — одна труба с одного конца, длиннее — две (gf#562)
+GUTTER_SLOPE = 0.004  # уклон желоба к одиночной трубе (4 мм/м)
 
 
 class ItemKind(StrEnum):
@@ -54,8 +56,8 @@ class Chimney:
 
 @dataclass(frozen=True)
 class Gutter:
-    """Желоб: ось в плане от a к b, верх z, сечение size × size, сторона части и её наружная
-    нормаль."""
+    """Желоб: ось в плане от a к b, верх z (отметка свеса), отметки концов za и zb (с уклоном к
+    одиночной трубе), сечение size × size, сторона части и её наружная нормаль."""
 
     a: Point
     b: Point
@@ -63,6 +65,13 @@ class Gutter:
     size: float
     wall: tuple[Point, Point]
     normal: Point
+    za: float | None = None
+    zb: float | None = None
+
+    def z_ends(self) -> tuple[float, float]:
+        """Высоты верха желоба в точках a и b."""
+        return (self.z if self.za is None else self.za,
+                self.z if self.zb is None else self.zb)
 
 
 @dataclass(frozen=True)
@@ -315,8 +324,12 @@ def _pieces(line: Roofline, k: int, cut: Cut) -> list[tuple[Gutter, list[tuple[P
             if (q[0] - p[0]) * t[0] + (q[1] - p[1]) * t[1] < 0:
                 p, q = q, p
             walled = [e for e in (p, q) if any(math.dist(e, f) <= 10 * EPS for f in _ends(free))]
+            za, zb = z, z
+            if len(walled) == 2 and min(piece.length, math.dist(*wall)) <= SINGLE_PIPE_MAX_M + EPS:
+                walled = [walled[0]]
+                za = z - GUTTER_SLOPE * piece.length
             centre = [(x + out[0] * half, y + out[1] * half) for x, y in (p, q)]
-            result.append((Gutter(centre[0], centre[1], z, cfg.gutter_m, wall, out),
+            result.append((Gutter(centre[0], centre[1], z, cfg.gutter_m, wall, out, za, zb),
                            [(e, e is p) for e in walled]))
     return result
 
@@ -339,7 +352,9 @@ def _pipe(g: Gutter, end: tuple[Point, bool], cfg: RoofItemsLook) -> Pipe:
     r = cfg.pipe_m / 2
     centre = (a[0] + t[0] * s + out[0] * r, a[1] + t[1] * s + out[1] * r)
     elbow = (x + out[0] * cfg.gutter_m / 2, y + out[1] * cfg.gutter_m / 2)
-    return Pipe(centre, elbow, g.z - cfg.gutter_m / 2, cfg.pipe_m, g.wall, g.normal)
+    za, zb = g.z_ends()
+    z_end = za if first else zb
+    return Pipe(centre, elbow, z_end - cfg.gutter_m / 2, cfg.pipe_m, g.wall, g.normal)
 
 
 # ——— на виде стены ———
@@ -356,11 +371,14 @@ def view(items: Items, corners: list[Point], k: int) -> list[tuple[ItemKind, Pol
         out.append((ItemKind.CHIMNEY, _rect(min(xs), c.z0, max(xs), c.z1)))
     for g in items.gutters:
         (xa, da), (xb, db) = at(g.a), at(g.b)
+        za, zb = g.z_ends()
         if _on_wall(g.wall, g.normal, at, toward):
-            out.append((ItemKind.GUTTER, _rect(min(xa, xb), g.z - g.size, max(xa, xb), g.z)))
-        elif abs(xa - xb) <= EPS and max(da, db) >= front:  # торцом: стена по длине желоба
             out.append((ItemKind.GUTTER,
-                        _rect(xa - g.size / 2, g.z - g.size, xa + g.size / 2, g.z)))
+                        [(xa, za - g.size), (xb, zb - g.size), (xb, zb), (xa, za)]))
+        elif abs(xa - xb) <= EPS and max(da, db) >= front:  # торцом: стена по длине желоба
+            z_front = za if da >= db else zb
+            out.append((ItemKind.GUTTER,
+                        _rect(xa - g.size / 2, z_front - g.size, xa + g.size / 2, z_front)))
     for p in items.pipes:
         x, d = at(p.center)
         if _on_wall(p.wall, p.normal, at, toward) or (

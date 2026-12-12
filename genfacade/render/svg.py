@@ -501,8 +501,19 @@ def swatch(material: str, pen: Pen) -> dict | None:
             "width_m": width, "height_m": height}
 
 
+def _canopy_roof(e: Element, pen: Pen) -> str | None:
+    """Материал кровли дома для козырька (gf#562): козырёк визуально совпадает с крышей."""
+    if e.cls is ElementClass.CANOPY:
+        roof_mat = pen.roof or PaletteRole.ROOF
+        if roof_mat in pen.colors:
+            return roof_mat
+    return None
+
+
 def element_material(e: Element, pen: Pen) -> str | None:
     """Материал палитры, которым элемент залит на листе, — или None, если он залит цветом класса."""
+    if (roof_mat := _canopy_roof(e, pen)) is not None:
+        return roof_mat
     return e.material if _by_material(e, pen) else None
 
 
@@ -516,10 +527,7 @@ def _by_material(e: Element, pen: Pen) -> bool:
 
 def _painted(facade: SideFacade, pen: Pen) -> list[str]:
     """Материалы, которыми на этой стене красят зоны и элементы."""
-    by_material: list[str] = []
-    for e in facade.elements:
-        if e.material is not None and _by_material(e, pen):
-            by_material.append(e.material)
+    by_material = [m for e in facade.elements if (m := element_material(e, pen)) is not None]
     return [z.material for z in facade.zones] + by_material
 
 
@@ -783,10 +791,13 @@ def _zone(g: ElementTree.Element, z: MaterialZone, pen: Pen) -> None:
 
 
 def element_fill(e: Element, pen: Pen) -> str:
-    """Цвет элемента: акцент обрамления у ставен и двери (gf#510), иначе материал палитры дома,
-    иначе цвет класса из библиотеки. Им же красит выступы дом объёмом (render/house3d.py)."""
+    """Цвет элемента: акцент обрамления у ставен и двери (gf#510), кровля дома у козырька
+    (gf#562), иначе материал палитры дома, иначе цвет класса из библиотеки. Им же красит
+    выступы дом объёмом (render/house3d.py)."""
     if (accent := pen.accent(e)) is not None:
         return accent
+    if (roof_mat := _canopy_roof(e, pen)) is not None:
+        return pen.colors[roof_mat]
     lib = pen.cfg.library
     return pen.colors.get(e.material or "", lib.class_fill.get(e.cls, lib.fill.other))
 

@@ -22,6 +22,7 @@ import shapely
 
 from genfacade import roof
 from genfacade.config import Config, House3d, Sheet
+from genfacade.derive import CANOPY_EAVE_CLEAR_M
 from genfacade.schema import (
     EPS,
     ColumnStyle,
@@ -497,11 +498,49 @@ def _column(q: Post, u: Point, base: float, post_m: float, style: ColumnStyle) -
     return out
 
 
-def settled(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
-    """Лист без крылец и козырьков двери, что слились с навесом: у двери или размеченного крыльца
-    на настиле площадка — сам настил, а ступени идут от его края; козырёк (`canopy`) в отрезке
-    навеса заменяется кровлей навеса."""
+def _eave_low_at(house: roof.HouseRoof, k: int, x: float) -> float | None:
+    """Нижняя кромка свеса на карнизной стороне k в координате x; на щипцовой стене — None."""
+    spans = house.spans[k]
+    span = next((s for s in spans if s.x0 - EPS <= x <= s.x1 + EPS), spans[0])
+    line = house.parts[span.part]
+    _, u, _ = roof.axis(house.corners, k)
+    inward = (-u[1], u[0])
+    slope = next((s for s in line.slopes
+                  if math.dist(s.inward, inward) <= EPS and line.slope_base(s) <= line.eaves + EPS),
+                 None)
+    if slope is None:
+        return None
+    return line.slope_base(slope) - line.slope_rise(slope) * line.overhang
+
+
+def _low_eave_canopies(sheet: FacadeSheet) -> dict[int, set[str]]:
+    """Козырьки дверей под низкой кромкой свеса карнизной стены (gf#562): если кромка свеса не
+    выше верха двери + 0,3 м (или верха козырька), отдельный козырёк убирается."""
+    house = roof.roofs(sheet)
+    if house is None:
+        return {}
     gone: dict[int, set[str]] = {}
+    for k, f in enumerate(sheet.facades):
+        by_id = {e.id: e for e in f.elements}
+        for e in f.elements:
+            if e.cls is not ElementClass.CANOPY:
+                continue
+            eave_low = _eave_low_at(house, k, e.x_m + e.w_m / 2)
+            if eave_low is None:
+                continue
+            door = by_id.get(e.parent) if e.parent is not None else None
+            limit = (door.y_m + door.h_m + CANOPY_EAVE_CLEAR_M) if door is not None else (
+                e.y_m + e.h_m)
+            if eave_low <= limit + EPS:
+                gone.setdefault(k, set()).add(e.id)
+    return gone
+
+
+def settled(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
+    """Лист без крылец и козырьков двери, что слились с навесом или попадают под низкий свес
+    кровли (gf#562): у двери или размеченного крыльца на настиле площадка — сам настил, а ступени
+    идут от его края; козырёк (`canopy`) в отрезке навеса или под низкой кромкой свеса убирается."""
+    gone = _low_eave_canopies(sheet)
     for p in sheet.spec.porch_roofs:
         ids = gone.setdefault(p.side, set())
         ids.update(e.id for e in sheet.facades[p.side].elements

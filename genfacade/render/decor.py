@@ -71,9 +71,11 @@ def _wall(facade: SideFacade, spec: HouseSpec) -> _Wall:
     bottom, length = spec.plinth_m, facade.side.length_m
     boxes = [shapely.box(e.x_m, e.y_m, e.x_m + e.w_m, e.y_m + e.h_m)
              for e in facade.elements if e.cls in OPENINGS]
+    rect = shapely.box(0.0, bottom, length, top)
+    bounds = shapely.Polygon(facade.silhouette).intersection(rect) if facade.silhouette else rect
     return _Wall(bottom, top, length,
                  shapely.union_all(boxes) if boxes else shapely.Polygon(),
-                 shapely.box(0.0, bottom, length, top))
+                 bounds)
 
 
 def _polygons(shape: shapely.Geometry) -> list[Polygon]:
@@ -184,18 +186,25 @@ def _quoins(facade: SideFacade, spec: HouseSpec, look: WallDecor) -> list[Piece]
     return out
 
 
+def _edge_top(wall: _Wall, x0: float, x1: float) -> float:
+    """Верх стены на вертикальной полосе [x0, x1] (у щипца — карниз, а не конёк)."""
+    strip = wall.bounds.intersection(shapely.box(x0, wall.bottom, x1, wall.top))
+    return strip.bounds[3] if not strip.is_empty else wall.top
+
+
 def _pilasters(facade: SideFacade, spec: HouseSpec, look: WallDecor) -> list[Piece]:
     """Пилястры по краям стены: база, ствол и капитель."""
     wall = _wall(facade, spec)
-    height = wall.top - wall.bottom
-    base = min(look.pilaster_base_m, height / 2)
-    capital = min(look.pilaster_capital_m, height / 2)
-    parts = ((DecorPart.BASE, wall.bottom, wall.bottom + base),
-             (DecorPart.SHAFT, wall.bottom + base, wall.top - capital),
-             (DecorPart.CAPITAL, wall.top - capital, wall.top))
     out: list[Piece] = []
     for x0 in (0.0, wall.length - look.pilaster_w_m):
         x1 = x0 + look.pilaster_w_m
+        top = _edge_top(wall, x0, x1)
+        height = top - wall.bottom
+        base = min(look.pilaster_base_m, height / 2)
+        capital = min(look.pilaster_capital_m, height / 2)
+        parts = ((DecorPart.BASE, wall.bottom, wall.bottom + base),
+                 (DecorPart.SHAFT, wall.bottom + base, top - capital),
+                 (DecorPart.CAPITAL, top - capital, top))
         for part, y0, y1 in parts:
             if y1 - y0 > EPS:
                 pad = 0.0 if part is DecorPart.SHAFT else look.pilaster_pad_m

@@ -254,9 +254,13 @@ export class HouseStage {
       this._roofBoards(THREE, data.roof);
       return;
     }
-    // Дом из частей разной высоты (gf#322): плита над каждой частью на её карнизе.
+    // Дом из частей разной высоты (gf#322): плита над каждой частью на её карнизе и стены
+    // перепада высот (gf#562) между соседними частями.
     const slabs = data.roof.slabs || [{ shape: data.roof.flat, height_m: data.eaves_m }];
     for (const { shape, height_m } of slabs) this._slab(THREE, shape, height_m, data.roof);
+    if (data.roof.above?.length) {
+      this._slopes(THREE, { ...data.roof, faces: [], windows: [], skylight_frames: [], skylights: [] });
+    }
   }
 
   // Лобовые и торцевые доски по краям свесов и коньковая планка по рёбрам конька (gf#534):
@@ -310,11 +314,14 @@ export class HouseStage {
     };
     for (const c of items.chimneys) this._prism(THREE, c);
     for (const g of items.gutters) {
-      const [a, b] = [at(g.a, g.z - g.size / 2), at(g.b, g.z - g.size / 2)];
+      const za = g.za ?? g.z, zb = g.zb ?? g.z;
+      const [a, b] = [at(g.a, za - g.size / 2), at(g.b, zb - g.size / 2)];
       const geo = new THREE.BoxGeometry(a.distanceTo(b), g.size * 0.85, g.size * 0.85);
       const mesh = add(geo, g.color, a.clone().add(b).multiplyScalar(0.5),
-        { edges: !this.presentation, kind: "metal" });
+        { edges: !this.pretty, kind: "metal" });
+      mesh.rotation.order = "YXZ";
       mesh.rotation.y = Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]);
+      mesh.rotation.z = Math.atan2(zb - za, Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]));
     }
     for (const p of items.pipes) {
       const r = p.diameter * 0.36;

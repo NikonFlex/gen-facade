@@ -170,9 +170,9 @@ def test_flat_roof_has_no_gutters(house):
 
 def test_gutters_along_eaves_and_pipe_at_each_end():
     """Сценарий «Водосток двускатного дома»: два желоба по 10 м + свесы фронтонов вдоль длинных
-    сторон по краю свеса, четыре трубы у углов на стене, до земли."""
+    сторон по краю свеса, по одной трубе у угла на стене (карниз ≤ 12 м), до земли."""
     found = roof_items.of_house(gable_house(), [], True, LOOK)
-    assert len(found.gutters) == 2 and len(found.pipes) == 4
+    assert len(found.gutters) == 2 and len(found.pipes) == 2
     for g in found.gutters:
         assert math.dist(g.a, g.b) == pytest.approx(10.6)
         assert g.z == pytest.approx(3.25 - PITCH35 * 0.5)  # низ кровли у края свеса
@@ -186,7 +186,7 @@ def test_gutters_along_eaves_and_pipe_at_each_end():
 
 def test_hip_roof_gutters_on_all_sides():
     found = roof_items.of_house(hip_house(), [], True, LOOK)
-    assert (len(found.gutters), len(found.pipes)) == (4, 8)
+    assert (len(found.gutters), len(found.pipes)) == (4, 4)
 
 
 def test_house_without_gutters_flag_has_none():
@@ -222,7 +222,7 @@ def test_sheet_draws_chimney_gutters_pipes(house):
         "roof": SPEC.roof_shape.roof(RoofKind.GABLE, "roof")})})
     svg = sheet_svg(sheet, CFG)
     assert svg.count("roof-item chimney") == 4 and "roof-item gutter" in svg
-    assert svg.count("roof-item pipe") >= 4
+    assert svg.count("roof-item pipe") >= 2
     assert LOOK.chimney_fill in svg
     plain = sheet.model_copy(update={"spec": sheet.spec.model_copy(
         update={"chimneys": [], "gutters": False})})
@@ -247,12 +247,12 @@ def test_3d_data_and_ifc_have_objects(house):
     items = house_3d(sheet, CFG)["items"]
     assert len(items["chimneys"]) == 1
     assert items["chimneys"][0]["z1"] > items["chimneys"][0]["z0"]
-    assert len(items["gutters"]) == 2 and len(items["pipes"]) == 4
+    assert len(items["gutters"]) == 2 and len(items["pipes"]) == 2
     text = house_ifc(sheet, CFG)
     got = counts(text)
     assert got["IFCCHIMNEY"] == 1
     assert text.count(",.GUTTER.)") == 2
-    assert got["IFCPIPESEGMENT"] >= 2 + 4  # желоба и трубы, плюс отводы
+    assert got["IFCPIPESEGMENT"] >= 2 + 2  # желоба и трубы, плюс отводы
     bare = house_ifc(house.model_copy(update={"spec": spec.model_copy(update={
         "chimneys": [], "gutters": False})}), CFG)
     assert "IFCCHIMNEY" not in counts(bare) and "IFCPIPESEGMENT" not in counts(bare)
@@ -356,13 +356,15 @@ def test_eave_view_draws_pipes_and_gutter_over_wall_and_roof(house):
     for m in re.finditer(r'class="roof-item pipe" points="([^"]+)"', group):
         pts = [tuple(map(float, p.split(","))) for p in m[1].split()]
         xs.append((min(x for x, _ in pts), max(x for x, _ in pts)))
-    assert len(xs) == 2
+    assert len(xs) == 1
     assert all(b - a == pytest.approx(0.09) for a, b in xs)
     length = house.facades[0].side.length_m
-    assert sorted(round(a + 0.045, 3) for a, _ in xs) == pytest.approx([0.15, length - 0.15])
+    center = round(xs[0][0] + 0.045, 3)
+    assert min(center, length - center) == pytest.approx(0.15)
     gutter = re.search(r'class="roof-item gutter" points="([^"]+)"', group)[1]
-    ys = [float(p.split(",")[1]) for p in gutter.split()]
-    assert max(ys) - min(ys) == pytest.approx(0.125)
+    pts = [tuple(map(float, p.split(","))) for p in gutter.split()]
+    assert abs(pts[3][1] - pts[0][1]) == pytest.approx(0.125)
+    assert abs(pts[2][1] - pts[1][1]) == pytest.approx(0.125)
 
 
 def test_markup_two_chimneys_give_two_ridge_fractions():
