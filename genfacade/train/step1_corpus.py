@@ -12,8 +12,8 @@ import random
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
-from typing import Literal
 
 from genfacade.config import Config, StyleRule
 from genfacade.metrics import color_harmony
@@ -38,10 +38,32 @@ from genfacade.schema import (
     WindowGrid,
 )
 
-ModeKind = Literal["create", "edit", "unsupported", "mixed", "safety"]
-LangKind = Literal["ru", "en"]
 
-ALL_MODES: tuple[ModeKind, ...] = ("create", "edit", "unsupported", "mixed", "safety")
+class ModeKind(StrEnum):
+    CREATE = "create"
+    EDIT = "edit"
+    UNSUPPORTED = "unsupported"
+    MIXED = "mixed"
+    SAFETY = "safety"
+
+
+class LangKind(StrEnum):
+    RU = "ru"
+    EN = "en"
+
+
+class ShortTrait(StrEnum):
+    ADD_PORCH = "add_porch"
+    ADD_PANORAMIC = "add_panoramic"
+    MAT_BRICK = "mat_brick"
+    MAT_STUCCO = "mat_stucco"
+    MAT_WOOD = "mat_wood"
+    DARK_ROOF = "dark_roof"
+    ADD_SHUTTERS = "add_shutters"
+    ADD_CHIMNEY = "add_chimney"
+
+
+ALL_MODES: tuple[ModeKind, ...] = tuple(ModeKind)
 ALL_ROOFS: tuple[RoofKind, ...] = tuple(RoofKind)
 ALL_WALL_OPS: tuple[WallOpKind, ...] = tuple(WallOpKind)
 ALL_SIDES: tuple[str, ...] = ("N", "S", "E", "W", "all")
@@ -696,15 +718,15 @@ FIGURATIVE_STYLES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ),
 )
 
-SHORT_TRAITS: tuple[tuple[str, str, str, object], ...] = (
-    ("porch", "с террасой", "with a terrace", True),
-    ("panoramic", "с панорамными окнами", "with panoramic windows", WindowGrid.NONE),
-    ("brick", "из красного кирпича", "of red brick", "brick"),
-    ("stucco", "со светлой штукатуркой", "with light stucco", "plaster"),
-    ("wood", "из тёплого дерева", "of warm timber", "wood"),
-    ("dark_roof", "с тёмной крышей", "with a dark roof", "#2f3338"),
-    ("shutters", "со ставнями", "with shutters", True),
-    ("chimney", "с каминной трубой", "with a fireplace chimney", 1),
+SHORT_TRAITS: tuple[tuple[ShortTrait, str, str, object], ...] = (
+    (ShortTrait.ADD_PORCH, "с террасой", "with a terrace", True),
+    (ShortTrait.ADD_PANORAMIC, "с панорамными окнами", "with panoramic windows", WindowGrid.NONE),
+    (ShortTrait.MAT_BRICK, "из красного кирпича", "of red brick", "brick"),
+    (ShortTrait.MAT_STUCCO, "со светлой штукатуркой", "with light stucco", "plaster"),
+    (ShortTrait.MAT_WOOD, "из тёплого дерева", "of warm timber", "wood"),
+    (ShortTrait.DARK_ROOF, "с тёмной крышей", "with a dark roof", "#2f3338"),
+    (ShortTrait.ADD_SHUTTERS, "со ставнями", "with shutters", True),
+    (ShortTrait.ADD_CHIMNEY, "с каминной трубой", "with a fireplace chimney", 1),
 )
 
 NEG_ROOF_LABELS: dict[RoofKind, tuple[str, str]] = {
@@ -1389,16 +1411,19 @@ def _create_short_parts(req: _CreateReq) -> tuple[str, dict[str, object], str]:
     return raw, patch_data, _create_reply(style, roof_kind, floors, lang, ctx.rng)
 
 
-def _apply_short_trait(key: str, val: object, patch_data: dict[str, object]) -> None:
-    if key == "porch":
+def _apply_short_trait(key: ShortTrait, val: object, patch_data: dict[str, object]) -> None:
+    if key is ShortTrait.ADD_PORCH:
         patch_data["porch_roof"] = PorchPatch(enabled=True)
-    elif key == "panoramic" and isinstance(val, WindowGrid):
+    elif key is ShortTrait.ADD_PANORAMIC and isinstance(val, WindowGrid):
         patch_data["window_grid"] = val
-    elif key == "shutters":
+    elif key is ShortTrait.ADD_SHUTTERS:
         patch_data["shutters"] = True
-    elif key == "chimney":
+    elif key is ShortTrait.ADD_CHIMNEY:
         patch_data["chimneys"] = 1
-    elif key in ("brick", "stucco", "wood") and isinstance(val, str):
+    elif (
+        key in (ShortTrait.MAT_BRICK, ShortTrait.MAT_STUCCO, ShortTrait.MAT_WOOD)
+        and isinstance(val, str)
+    ):
         _set_main_material_kind(patch_data, val)
 
 
@@ -1448,7 +1473,8 @@ def _create_negative_parts(req: _CreateReq) -> tuple[str, dict[str, object], str
     mats = patch_data["materials"]
     if isinstance(mats, dict) and isinstance(mats.get(PaletteRole.MAIN), MaterialPatch):
         if mats[PaletteRole.MAIN].kind == forbid_mat:
-            _set_main_material_kind(patch_data, "brick" if forbid_mat != "brick" else "plaster")
+            alt_kind = next(k for k, _, _ in NEG_MAT_EXCLUSIONS if k != forbid_mat)
+            _set_main_material_kind(patch_data, alt_kind)
     roof_txt = NEG_ROOF_LABELS[forbid_roof][lang_idx]
     mat_txt = mat_ru if lang_idx == 0 else mat_en
     floor_txt = ctx.rng.choice(FLOOR_RU[floors] if lang == "ru" else FLOOR_EN[floors])
