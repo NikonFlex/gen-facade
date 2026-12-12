@@ -528,7 +528,7 @@ jobs:
           import sys
           from pathlib import Path
 
-          from genfacade.config import load_config
+          from genfacade import config
           from genfacade.train.step1_corpus import (
               build_records,
               normalize_prompt,
@@ -537,7 +537,7 @@ jobs:
           )
 
           data_dir = Path(sys.argv[1])
-          cfg = load_config()
+          cfg = config.load()
           train = build_records(4800, seed=42, prefix="train", cfg=cfg)
           used = {(r.mode, normalize_prompt(r.prompt)) for r in train}
           test = build_records(200, seed=1042, prefix="test", cfg=cfg, exclude_prompts=used)
