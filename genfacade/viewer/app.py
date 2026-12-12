@@ -34,6 +34,7 @@ from genfacade.viewer import (
     ar,
     catalog,
     data_page,
+    edit,
     houses,
     markup,
     newhouse,
@@ -76,6 +77,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     newhouse.api(app, cfg)
     rules.api(app, cfg)
     restyle.api(app, cfg, lambda run_id: _run_dir(runs_dir, run_id))
+    edit.register(app, cfg)
     _mount_study(app, study if study is not None else _default_study(cfg))
     app.mount("/files", StaticFiles(directory=runs_dir), name="files")
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
