@@ -25,6 +25,31 @@
 # Темы-якоря палитры (`[[styles.<стиль>.theme]]`, gf#510): полные схемы 60-30-10 с HEX — 60 % main,
 # 30 % roof/plinth/accent/trim, 10 % accent_trim (ставни и входная дверь). Синтетика берёт тему и
 # варьирует её в OKLCH, отбирая варианты по `genfacade/metrics/color_harmony.py`.
+#
+# Стилевой декор стены (gf#542): `wall_decor` у стиля — `half_timber` (сетка тёмных балок,
+# `chalet`), `quoins` (угловой руст, `classic` и `american`), `pilasters` (пилястры, `english`)
+# или `none`. Отдельных имён фахверка, колониального и неоклассики в таблице 12 нет
+# (`docs/styles-research.md` §4): их роль играют ближайшие стили — Alpine chalet, Colonial
+# american и Georgian english. Размеры декора — `[decor]` ниже, геометрию режет по проёмам
+# `render/decor.py`; на листе и в 3D она одна.
+
+[decor]
+color = "#4a3524"          # балки, если в палитре дома нет отделки
+seam = "#2b2b2b"           # шов камней руста и деталей пилястры на листе
+seam_w_m = 0.01
+beam_w_m = 0.16            # ширина балки фахверка
+bay_m = 1.4                # крайний пролёт укосины без проёма
+clear_m = 0.02             # зазор балки от проёма
+quoin_h_m = 0.3            # высота камня руста
+quoin_long_m = 0.6
+quoin_short_m = 0.4
+pilaster_w_m = 0.35
+pilaster_pad_m = 0.05      # база и капитель шире ствола
+pilaster_base_m = 0.25
+pilaster_capital_m = 0.25
+half_timber_out_m = 0.025  # выступ из стены в 3D
+quoins_out_m = 0.03
+pilasters_out_m = 0.04
 
 [model_styles]
 barnhouse = "scandinavian"
@@ -51,6 +76,8 @@ column_style = "classic"       # белые колонны с базой и ка
 railing_style = "balusters"     # классические балясины
 deck_material = "stone"         # каменный настил
 porch_roof_kind = "main"        # продолжение крыши дома
+
+wall_decor = "quoins"           # угловой руст
 
 [styles.classic.palette]
 main = { brick = 25, brick_1_5 = 15, plaster = 28, siding = 10, siding_dutch = 5, clinker = 7, wood = 10 }
@@ -101,6 +128,8 @@ railing_style = "glass"         # стеклянный экран в тёмно�
 deck_material = "concrete"      # бетонная площадка
 porch_roof_kind = "flat"        # плоская кровля
 
+wall_decor = "none"
+
 [styles.modern.palette]
 main = { plaster = 48, wood = 18, brick = 10, brick_long = 8, siding_wide = 8, stone = 8 }
 plinth = { concrete = 70, stone = 30 }
@@ -146,6 +175,8 @@ column_style = "timber"        # деревянный брус
 railing_style = "vertical"      # частые вертикальные рейки
 deck_material = "wood"          # террасная доска
 porch_roof_kind = "main"
+
+wall_decor = "none"
 
 [styles.scandinavian.palette]
 main = { wood = 25, imitation_timber = 20, board_batten = 15, board_batten_narrow = 10, plaster = 15, siding = 10, siding_narrow = 5 }
@@ -194,6 +225,8 @@ railing_style = "glass"         # стеклянный экран
 deck_material = "wood"
 porch_roof_kind = "shed"
 
+wall_decor = "none"
+
 [styles.barnhouse.palette]
 main = { wood = 30, board_batten = 20, board_batten_narrow = 15, profiled_sheet = 20, metal_roof = 10, siding = 5 }
 plinth = { concrete = 85, metal = 15 }
@@ -241,6 +274,8 @@ railing_style = "cross"         # крестовые Х-образные
 deck_material = "wood"
 porch_roof_kind = "main"
 
+wall_decor = "half_timber"      # сетка тёмных балок по светлой стене
+
 [styles.chalet.palette]
 main = { wood = 32, imitation_timber = 18, blockhouse = 12, plaster = 24, brick = 14 }
 plinth = { stone = 70, ashlar = 30 }
@@ -286,6 +321,8 @@ column_style = "timber"
 railing_style = "cross"
 deck_material = "wood"
 porch_roof_kind = "main"
+
+wall_decor = "none"
 
 [styles.russian.palette]
 main = { log = 30, blockhouse = 15, imitation_timber = 15, brick = 25, brick_1_5 = 15 }
@@ -335,6 +372,8 @@ railing_style = "cross"
 deck_material = "wood"
 porch_roof_kind = "main"
 
+wall_decor = "none"
+
 [styles.russian_timber.palette]
 main = { log = 35, blockhouse = 20, imitation_timber = 20, wood = 15, brick = 10 }
 plinth = { stone = 50, brick = 30, concrete = 20 }
@@ -381,6 +420,8 @@ column_style = "classic"
 railing_style = "balusters"
 deck_material = "stone"
 porch_roof_kind = "main"
+
+wall_decor = "quoins"           # угловой руст
 
 [styles.american.palette]
 main = { siding = 40, siding_narrow = 25, siding_dutch = 15, board_batten = 10, brick = 10 }
@@ -429,6 +470,8 @@ railing_style = "vertical"
 deck_material = "wood"
 porch_roof_kind = "gable"
 
+wall_decor = "none"
+
 [styles.craftsman.palette]
 main = { siding_narrow = 40, wood = 30, plaster = 20, board_batten_narrow = 10 }
 plinth = { stone = 50, clinker = 30, brick = 20 }
@@ -475,6 +518,8 @@ column_style = "craftsman"
 railing_style = "vertical"
 deck_material = "wood"
 porch_roof_kind = "main"
+
+wall_decor = "none"
 
 [styles.prairie.palette]
 main = { brick_long = 40, plaster = 30, stone = 15, ashlar = 10, wood = 5 }
@@ -523,6 +568,8 @@ railing_style = "balusters"
 deck_material = "stone"
 porch_roof_kind = "shed"
 
+wall_decor = "none"
+
 [styles.mediterranean.palette]
 main = { plaster = 85, stone = 15 }
 plinth = { stone = 60, ashlar = 40 }
@@ -569,6 +616,8 @@ column_style = "timber"
 railing_style = "cross"
 deck_material = "stone"
 porch_roof_kind = "main"
+
+wall_decor = "pilasters"        # пилястры с базой и капителью
 
 [styles.english.palette]
 main = { brick = 50, brick_1_5 = 25, clinker = 25 }

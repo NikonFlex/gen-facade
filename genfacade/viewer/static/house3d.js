@@ -570,6 +570,7 @@ export class HouseStage {
     this._openings3d(THREE, frame, w);
     this._trims3d(THREE, frame, w);
     this._relief(THREE, w, wall.rotation.y);
+    this._decor(THREE, w, wall.rotation.y);
     this.render();
   }
 
@@ -874,19 +875,45 @@ export class HouseStage {
   // Выступы стены (цоколь, карниз, подоконник, козырёк, крыльцо): форму по классу и виду строит
   // Relief (house3d_relief.js) в осях стены — x от её левого края, y от земли, z наружу.
   _relief(THREE, w, turn) {
-    const frame = new THREE.Group();
-    const [[lx, ly], [rx, ry]] = [w.left, w.right];
-    frame.position.set((lx + rx) / 2, 0, -(ly + ry) / 2);
-    frame.rotation.y = turn;
+    const frame = this._wallFrame(THREE, w, turn);
     for (const r of w.relief) {
       const material = this._material(THREE, { id: r.material, color: r.color });
       for (const raw of this.relief.geometries(r, w)) {
         const geo = this.tiles.has(r.material) ? this._worldUV(THREE, raw, this.tiles.get(r.material).size_m) : raw;
-        geo.translate(-w.length_m / 2, 0, 0);
-        frame.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
+        this._wallMesh(THREE, frame, geo, material, w);
       }
     }
     this.scene.add(frame);
+  }
+
+  // Стилевой декор стены (gf#542): балки, руст и пилястры — полигоны из /house3d, выдавленные
+  // наружу на depth. Многоугольник уже обрезан по проёмам (render/decor.py), поэтому окно не
+  // перекрывается.
+  _decor(THREE, w, turn) {
+    if (!w.decor?.length) return;
+    const frame = this._wallFrame(THREE, w, turn);
+    const material = this._material(THREE, { color: w.decor[0].color });
+    for (const d of w.decor) {
+      const shape = new THREE.Shape(d.points.map(([x, y]) => new THREE.Vector2(x, y)));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: d.depth, bevelEnabled: false });
+      this._wallMesh(THREE, frame, geo, material, w);
+    }
+    this.scene.add(frame);
+  }
+
+  // Группа в осях стены: центр стены по x/z и поворот по нормали, начало y — земля.
+  _wallFrame(THREE, w, turn) {
+    const frame = new THREE.Group();
+    const [[lx, ly], [rx, ry]] = [w.left, w.right];
+    frame.position.set((lx + rx) / 2, 0, -(ly + ry) / 2);
+    frame.rotation.y = turn;
+    return frame;
+  }
+
+  // Меш куска в осях стены: x от левого края, y от земли; сдвиг к центру и обводка.
+  _wallMesh(THREE, frame, geo, material, w) {
+    geo.translate(-w.length_m / 2, 0, 0);
+    frame.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
   }
 
   // UV выступа в метрах стены, делённых на ячейку рисунка: шов выступа идёт тем же шагом, что на
