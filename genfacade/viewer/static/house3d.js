@@ -251,18 +251,24 @@ export class HouseStage {
   }
 
   _roof(THREE, data) {
+    const before = this.scene.children.length;
     if (data.roof.faces.length) {
       this._slopes(THREE, data.roof);
       this._roofBoards(THREE, data.roof);
-      return;
+    } else {
+      // Дом из частей разной высоты (gf#322): плита над каждой частью на её карнизе и стены
+      // перепада высот (gf#562) между соседними частями.
+      const slabs = data.roof.slabs || [{ shape: data.roof.flat, height_m: data.eaves_m }];
+      for (const { shape, height_m } of slabs) this._slab(THREE, shape, height_m, data.roof);
+      if (data.roof.above?.length) {
+        this._slopes(THREE, { ...data.roof, faces: [], windows: [], skylight_frames: [], skylights: [] });
+      }
     }
-    // Дом из частей разной высоты (gf#322): плита над каждой частью на её карнизе и стены
-    // перепада высот (gf#562) между соседними частями.
-    const slabs = data.roof.slabs || [{ shape: data.roof.flat, height_m: data.eaves_m }];
-    for (const { shape, height_m } of slabs) this._slab(THREE, shape, height_m, data.roof);
-    if (data.roof.above?.length) {
-      this._slopes(THREE, { ...data.roof, faces: [], windows: [], skylight_frames: [], skylights: [] });
-    }
+    const bim = {
+      type: "IfcRoof", material: data.roof.material, kind: this.kinds.get(data.roof.material),
+      color: data.roof.color, thickness_m: data.roof.thickness_m, eaves_m: data.eaves_m,
+    };
+    for (let i = before; i < this.scene.children.length; i++) this.scene.children[i].userData.bim = bim;
   }
 
   // Лобовые и торцевые доски по краям свесов и коньковая планка по рёбрам конька (gf#534):
@@ -630,6 +636,11 @@ export class HouseStage {
       id: `wall:${w.side}`, color: w.color, kind: this.kinds.get(w.material),
       svgMap: texture, span: [w.length_m, w.height_m],
     }));
+    wall.userData.bim = {
+      type: "IfcWall", side: w.side, length_m: +w.length_m.toFixed(2),
+      height_m: +w.height_m.toFixed(2), material: w.material,
+      kind: this.kinds.get(w.material), color: w.color,
+    };
     const [[lx, ly], [rx, ry]] = [w.left, w.right];
     wall.position.set((lx + rx) / 2, w.height_m / 2, -(ly + ry) / 2);
     // Плоскость смотрит по +z; поворот ставит её лицом по нормали стороны, и тогда её +x идёт
@@ -754,8 +765,16 @@ export class HouseStage {
 
   _openings3d(THREE, parent, w) {
     for (const o of w.openings || []) {
-      if (o.cls === "window") this._window(THREE, parent, w, o);
-      else this._door(THREE, parent, w, o);
+      const grp = new THREE.Group();
+      grp.userData.bim = {
+        type: o.cls === "door" ? "IfcDoor" : "IfcWindow", side: w.side,
+        width_m: +(o.x1 - o.x0).toFixed(2), height_m: +(o.y1 - o.y0).toFixed(2),
+        sill_m: +o.y0.toFixed(2), reveal_m: o.reveal_m,
+        frame_color: o.frame_color, door_style: o.door_style || null,
+      };
+      parent.add(grp);
+      if (o.cls === "window") this._window(THREE, grp, w, o);
+      else this._door(THREE, grp, w, o);
     }
   }
 
@@ -1350,7 +1369,12 @@ export class HouseStage {
         this.render();
       };
       el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", () => el.removeEventListener("pointermove", move), { once: true });
+      el.addEventListener("pointerup", (ev) => {
+        el.removeEventListener("pointermove", move);
+        if (e.button === 0 && !pan && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) {
+          this._pick(ev);
+        }
+      }, { once: true });
     });
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -1406,6 +1430,47 @@ export class HouseStage {
     window.addEventListener("blur", this._onBlur);
     this.observer = new ResizeObserver(() => this._resize());
     this.observer.observe(this.container);
+  }
+
+  // Интерактивный выбор BIM-элементов прямо в 3D-презентации (gf#589).
+  setSelectHandler(fn) {
+    this.onSelect = fn;
+  }
+
+  clearSelection() {
+    if (this._selBox) {
+      this.scene?.remove(this._selBox);
+      this._selBox.dispose?.();
+      this._selBox = null;
+      this.render();
+    }
+  }
+
+  _pick(ev) {
+    if (!this.onSelect || !threeModule || !this.scene || !this.camera) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ptr = new threeModule.Vector2(
+      ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+      -((ev.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    const ray = new threeModule.Raycaster();
+    ray.setFromCamera(ptr, this.camera);
+    const hits = ray.intersectObjects(this.scene.children, true);
+    let found = null;
+    for (const hit of hits) {
+      let cur = hit.object;
+      while (cur && !cur.userData?.bim) cur = cur.parent;
+      if (cur?.userData?.bim) { found = cur; break; }
+    }
+    this.clearSelection();
+    if (found) {
+      this._selBox = new threeModule.BoxHelper(found, 0xa16207);
+      this.scene.add(this._selBox);
+      this.render();
+      this.onSelect(found.userData.bim);
+    } else {
+      this.onSelect(null);
+    }
   }
 
   // Отдать WebGL-контекст: у браузера их немного (на телефоне — около 8), а страница проверки

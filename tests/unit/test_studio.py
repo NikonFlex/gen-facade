@@ -92,13 +92,25 @@ def test_studio_static_files_are_in_the_package():
 
 
 def test_studio_imports_existing_stages():
-    """3D, BIM, чертёж, переодевание и ведомости — те же модули смотрелки, а не копии."""
+    """3D (с BIM-кликом), чертёж и ведомости — те же модули смотрелки, а не копии (gf#589)."""
     script = STATIC.joinpath("studio", "studio.js").read_text()
-    for module in ("house3d.js", "ifc_view.js", "restyle.js", "schedule.js", "stage.js"):
+    for module in ("house3d.js", "schedule.js", "stage.js"):
         assert f'from "/static/{module}"' in script, module
     assert "class HouseStage" not in script and "class IfcStage" not in script
-    assert "new HouseStage(" in script and "new IfcStage(" in script and "new SvgStage(" in script
-    assert "/api/studio" in script and 'ar.svg' in script
+    assert "new HouseStage(" in script and "new SvgStage(" in script
+    assert "setSelectHandler(" in script
+    assert "/api/studio" in script and "ar.svg" in script
+
+
+def test_studio_spatial_glass_layout_and_controls(client):
+    """gf#589: Spatial Glass — 2 вкладки (3D и АР), единое меню скачивания, карточка BIM-свойств."""
+    page = client.get("/").text
+    assert 'data-tab="3d"' in page and 'data-tab="ar"' in page
+    assert 'data-tab="pipeline"' not in page
+    assert 'id="st-dl-menu"' in page and 'id="st-bim-card"' in page
+    assert 'id="st-passport"' in page and 'id="st-env-menu"' in page
+    house3d_js = STATIC.joinpath("house3d.js").read_text()
+    assert "setSelectHandler(" in house3d_js and "Raycaster" in house3d_js
 
 
 def test_studio_does_not_repeat_enum_values():
