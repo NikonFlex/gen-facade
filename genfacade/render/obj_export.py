@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy
+from PIL import Image, ImageDraw
 
 from genfacade.config import Config
 from genfacade.plan import mesh3d
@@ -105,14 +106,28 @@ def _sides(sheet: FacadeSheet, corners: list[tuple[float, float]]) -> list[_Side
     return found
 
 
+def _fallback_png(facade: SideFacade, pen: Pen, png: Path, width_px: int) -> None:
+    """Простой растр стены через Pillow, когда в системе нет `rsvg-convert`."""
+    length = max(facade.side.length_m, EPS)
+    top = max((y for _, y in facade.silhouette), default=facade.eaves_m) or 1.0
+    height_px = max(1, round(width_px * top / length))
+    img = Image.new("RGB", (width_px, height_px), pen.cfg.library.fill.other)
+    draw = ImageDraw.Draw(img)
+    sx, sy = width_px / length, height_px / top
+    for elem in facade.elements:
+        box = [elem.x_m * sx, (top - elem.y_m - elem.h_m) * sy,
+               (elem.x_m + elem.w_m) * sx, (top - elem.y_m) * sy]
+        draw.rectangle(box, fill=pen.cfg.library.fill.glass)
+    img.save(png)
+
+
 def _texture(facade: SideFacade, k: int, pen: Pen, cfg: Config, out_dir: Path) -> Path:
     """Текстура стены: SVG листа этой стены и его PNG для `.mtl`."""
     svg = out_dir / f"wall_{k:02d}.svg"
     png = out_dir / f"wall_{k:02d}.png"
     svg.write_text(facade_svg(facade, pen))
     if not to_png(svg, png, cfg.sheet.preview.width_px):
-        raise RuntimeError("rsvg-convert не найден: текстуры стен иначе не сделать "
-                           "(пакет librsvg2-bin)")
+        _fallback_png(facade, pen, png, cfg.sheet.preview.width_px)
     return png
 
 
