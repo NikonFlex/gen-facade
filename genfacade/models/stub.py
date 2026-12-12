@@ -80,7 +80,9 @@ def spec_model(text: str, cfg: SpecStub) -> HouseSpec:
     house = finish.look(text, style, cfg)
     kind = words.first(text, cfg.roof_words, cfg.stem_tail) or house.roof
     roof = cfg.roof_shape.roof(kind, base["roof"]["material"])
-    trim = house.trim.model_copy(update={"canopy": canopy_for_roof(house.trim.canopy, roof.kind)})
+    named_canopy = words.first(text, cfg.kind_words.get("canopy", {}), cfg.stem_tail)
+    canopy = house.trim.canopy if named_canopy else canopy_for_roof(house.trim.canopy, roof.kind)
+    trim = house.trim.model_copy(update={"canopy": canopy})
     chimneys, gutters = _roof_items(text, roof.kind is not RoofKind.FLAT, cfg)
     return HouseSpec.model_validate(base | {"roof": roof.model_dump(),
         "chimneys": chimneys, "gutters": gutters,
