@@ -32,8 +32,15 @@ from genfacade.schema import (
     FacadeSheet,
     PaletteRole,
     Point,
+    RoofKind,
     SideFacade,
 )
+
+# Вид крыши дома → IfcRoofTypeEnum (IFC4). Полувальмовой в перечислении нет — NOTDEFINED.
+ROOF_TYPE = {
+    RoofKind.FLAT: "FLAT_ROOF", RoofKind.SHED: "SHED_ROOF", RoofKind.GABLE: "GABLE_ROOF",
+    RoofKind.HIP: "HIP_ROOF", RoofKind.MANSARD: "MANSARD_ROOF", RoofKind.HALF_HIP: "NOTDEFINED",
+}
 
 Vec = tuple[float, ...]
 SCHEMA = "IFC4"
@@ -609,7 +616,8 @@ class IfcHouse:
                 n=n), place, self.w.shape([item]), None, Enum("ROOF")))
         self.roof_slabs = slabs
         self.roof_ref = self.w.product("IfcRoof", "roof", self.ifc.names.roof, self.building_place,
-                                       None, None, Enum("NOTDEFINED"))
+                                       None, None,
+                                       Enum(ROOF_TYPE[self.sheet.spec.roof.kind]))
         self.w.relate("IfcRelAggregates", "roof", self.roof_ref, slabs)
         self.contained[top].append(self.roof_ref)
 

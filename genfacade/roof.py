@@ -56,10 +56,17 @@ Point3 = tuple[float, float, float]
 
 @dataclass(frozen=True)
 class Slope:
-    """Скат от стены: кромка проходит через угол `at`, `inward` — нормаль стены внутрь дома."""
+    """Плоскость ската: кромка проходит через точку `at`, `inward` — нормаль стены внутрь дома.
+
+    `base` и `rise` — высота кромки и рост на метр глубины. Пусто — карниз дома и уклон крыши
+    (`Roofline`): так скат идёт от карниза. Свои значения — у верхнего пологого ската мансардной
+    (кромка на переломе) и у малой вальмы полувальмовой (кромка на верху усечённого щипца).
+    """
 
     at: Point
     inward: Point
+    base: float | None = None
+    rise: float | None = None
 
     def depth(self, p: Point) -> float:
         """Насколько точка плана глубже кромки внутрь дома (за стеной — меньше нуля)."""
@@ -77,8 +84,20 @@ class Roofline:
     overhang: float  # карнизный свес — за стену со скатом
     gable_overhang: float  # фронтонный — за стену без ската (щипец, торец)
 
+    def slope_base(self, s: Slope) -> float:
+        """Высота кромки ската: своя (перелом, усечение) или карниз дома."""
+        return self.eaves if s.base is None else s.base
+
+    def slope_rise(self, s: Slope) -> float:
+        """Рост ската на метр глубины: свой (верхний пологий) или уклон крыши."""
+        return self.rise if s.rise is None else s.rise
+
+    def slope_height(self, s: Slope, p: Point) -> float:
+        """Высота плоскости ската s над точкой плана p."""
+        return self.slope_base(s) + self.slope_rise(s) * s.depth(p)
+
     def height(self, p: Point) -> float:
-        return self.eaves + self.rise * min((s.depth(p) for s in self.slopes), default=0.0)
+        return min((self.slope_height(s, p) for s in self.slopes), default=self.eaves)
 
     @property
     def reach(self) -> float:
@@ -87,11 +106,19 @@ class Roofline:
 
     def side_overhangs(self) -> list[float]:
         """Свес каждой стороны контура: карнизный у стороны со скатом, фронтонный — у остальных.
-        Скатов нет (плоская крыша) — карнизный по всем сторонам."""
+        Скатов нет (плоская крыша) — карнизный по всем сторонам. Малая вальма полувальмовой идёт
+        от верха усечённого щипца: её свес в плане — не вынос карниза, а ноль (иначе кровля ушла
+        бы за щипец вниз по скату)."""
         if not self.slopes:
             return [self.overhang] * len(self.corners)
-        sloped = [any(math.dist(s.at, c) <= EPS for s in self.slopes) for c in self.corners]
-        return [self.overhang if on else self.gable_overhang for on in sloped]
+        out = []
+        for c in self.corners:
+            anchored = [s for s in self.slopes if math.dist(s.at, c) <= EPS]
+            if anchored and min(self.slope_base(s) for s in anchored) > self.eaves + EPS:
+                out.append(0.0)
+            else:
+                out.append(self.overhang if anchored else self.gable_overhang)
+        return out
 
     def outline(self) -> shapely.Geometry:
         """Контур кровли в плане: каждая сторона вынесена наружу на свой свес. Свесы равны —
@@ -124,9 +151,9 @@ def roofline(sheet: FacadeSheet) -> Roofline | None:
     if _parted(sheet) or not builds(sheet):
         return None
     corners = plan_corners(sides)
+    normals = [s.orientation for s in sides]
     eaves = _eave_sides(*_walls(sheet), roof)
-    slopes = [Slope(corners[k], (-s.orientation[0], -s.orientation[1]))
-              for k, s in enumerate(sides) if k in eaves]
+    slopes = _roof_slopes(corners, normals, eaves, roof, sheet.spec.eaves_m)
     rise = math.tan(math.radians(roof.pitch_deg))
     return Roofline(corners, slopes, sheet.spec.eaves_m, rise, roof.overhang_m,
                     roof.gable_overhang)
@@ -200,7 +227,58 @@ def _eave_sides(lengths: list[float], entrances: list[bool], normals: list[Point
     long = (first, first + 2)
     low = next((k for k in long if entrances[k]), first)
     return {RoofKind.FLAT: set(), RoofKind.HIP: set(range(RECT_SIDES)), RoofKind.GABLE: set(long),
-            RoofKind.SHED: {low}}[roof.kind]
+            RoofKind.SHED: {low}, RoofKind.MANSARD: set(long),
+            RoofKind.HALF_HIP: set(long)}[roof.kind]
+
+
+def _roof_slopes(corners: list[Point], normals: list[Point], on: set[int], roof: Roof,
+                 eaves: float) -> list[Slope]:
+    """Плоскости скатов вида roof от карнизных стен on (gf#543: и верхние/торцевые у мансардной
+    и полувальмовой). Плоскости идут от карниза с уклоном крыши; у мансардной над переломом —
+    вторая, пологая, у полувальмовой на торцах — малая вальма от верха усечённого щипца."""
+    rise = math.tan(math.radians(roof.pitch_deg))
+    slopes = [Slope(corners[k], (-normals[k][0], -normals[k][1])) for k in sorted(on)]
+    half = _halfspan(corners, normals, on)
+    if half is None:
+        return slopes
+    if roof.kind is RoofKind.MANSARD:
+        return _mansard_slopes(corners, normals, sorted(on), roof, eaves, rise, half)
+    if roof.kind is RoofKind.HALF_HIP:
+        return slopes + _half_hip_slopes(corners, normals, on, roof, eaves, rise, half)
+    return slopes
+
+
+def _halfspan(corners: list[Point], normals: list[Point], on: set[int]) -> float | None:
+    """Половина пролёта между двумя противоположными карнизными стенами; их нет — None."""
+    sides = sorted(on)
+    if len(sides) != 2:
+        return None
+    k, j = sides
+    if normals[k][0] * normals[j][0] + normals[k][1] * normals[j][1] > -0.5:
+        return None
+    span = abs((corners[j][0] - corners[k][0]) * normals[k][0]
+               + (corners[j][1] - corners[k][1]) * normals[k][1])
+    return span / 2 if span > EPS else None
+
+
+def _mansard_slopes(corners: list[Point], normals: list[Point], sides: list[int], roof: Roof,
+                    eaves: float, rise: float, half: float) -> list[Slope]:
+    """Скаты мансардной: от каждого карниза крутой нижний, от перелома — пологий верхний."""
+    broken, out = roof.break_frac * half, []
+    for k in sides:
+        inward = (-normals[k][0], -normals[k][1])
+        out.append(Slope(corners[k], inward))
+        at = (corners[k][0] + inward[0] * broken, corners[k][1] + inward[1] * broken)
+        out.append(Slope(at, inward, base=eaves + rise * broken, rise=roof.upper_rise))
+    return out
+
+
+def _half_hip_slopes(corners: list[Point], normals: list[Point], on: set[int], roof: Roof,
+                     eaves: float, rise: float, half: float) -> list[Slope]:
+    """Малые вальмы полувальмовой на торцах: от верха усечённого щипца до конька."""
+    base = eaves + half * rise * (1 - roof.hip_frac)
+    return [Slope(corners[k], (-normals[k][0], -normals[k][1]), base=base, rise=rise)
+            for k in range(len(corners)) if k not in on]
 
 
 def wall_axis(line: Roofline, k: int) -> tuple[Point, Point, float]:
@@ -253,8 +331,8 @@ def _breaks(line: Roofline, at, x0: float, x1: float) -> list[float]:
     """Где на отрезке [x0, x1] линии at(x) над домом сменяется скат — излом верха; с концами."""
     xs = {x0, x1}
     for a, b in combinations(line.slopes, 2):
-        gap0 = a.depth(at(x0)) - b.depth(at(x0))
-        gap1 = a.depth(at(x1)) - b.depth(at(x1))
+        gap0 = line.slope_height(a, at(x0)) - line.slope_height(b, at(x0))
+        gap1 = line.slope_height(a, at(x1)) - line.slope_height(b, at(x1))
         if abs(gap1 - gap0) > EPS and x0 + EPS < (
                 x := x0 + gap0 / (gap0 - gap1) * (x1 - x0)) < x1 - EPS:
             xs.add(x)
@@ -286,22 +364,25 @@ def faces(line: Roofline, base: shapely.Geometry | None = None
     for s in line.slopes:
         area = base
         for other in (o for o in line.slopes if o is not s):
-            area = area.intersection(_not_above(s, other))
+            area = area.intersection(_not_above(line, s, other))
         for piece in getattr(area, "geoms", [area]):
             if isinstance(piece, shapely.Polygon) and piece.area > EPS:
                 ring = list(shapely.Polygon(piece).exterior.coords)[:-1]
-                out.append((s, [(x, y, line.eaves + line.rise * s.depth((x, y)))
-                                for x, y in ring]))
+                out.append((s, [(x, y, line.slope_height(s, (x, y))) for x, y in ring]))
     return out
 
 
-def _not_above(s: Slope, other: Slope) -> shapely.Polygon:
-    """Полуплоскость, где скат s не выше ската other: (n_s − n_o)·p ≤ n_s·a_s − n_o·a_o."""
-    n = (s.inward[0] - other.inward[0], s.inward[1] - other.inward[1])
-    c = s.inward[0] * s.at[0] + s.inward[1] * s.at[1] - (
-        other.inward[0] * other.at[0] + other.inward[1] * other.at[1])
-    if math.hypot(*n) <= EPS:  # скаты параллельны в одну сторону — у прямоугольника не бывает
-        raise ValueError("два ската от параллельных стен с одной стороны")
+def _not_above(line: Roofline, s: Slope, other: Slope) -> shapely.Polygon:
+    """Полуплоскость, где скат s не выше ската other: (r_s·n_s − r_o·n_o)·p ≤ c_o − c_s +
+    r_o·a_o·n_o − r_s·a_s·n_s, c — высота кромки. Плоскости одного направления (мансардная:
+    крутой и пологий скат от одной стены) — сравнение высот, а не нормалей."""
+    rs, ro = line.slope_rise(s), line.slope_rise(other)
+    n = (rs * s.inward[0] - ro * other.inward[0], rs * s.inward[1] - ro * other.inward[1])
+    c = (line.slope_base(other) - line.slope_base(s)
+         + rs * (s.inward[0] * s.at[0] + s.inward[1] * s.at[1])
+         - ro * (other.inward[0] * other.at[0] + other.inward[1] * other.at[1]))
+    if math.hypot(*n) <= EPS:  # плоскости параллельны: одна всегда выше — вся площадь или пусто
+        return halfplane((1.0, 0.0), FAR) if c >= -EPS else shapely.Polygon()
     return halfplane(n, c)
 
 
@@ -636,7 +717,7 @@ def _part_line(sheet: FacadeSheet, spans: list[list[Span]], part: int, wing: Win
                                       .intersection(shapely.box(r.x0_m, r.y0_m, r.x1_m, r.y1_m)
                                                     ).length > EPS for r in taller)}
         on = _off_walls(on, butts, roof.kind)
-    slopes = [Slope(corners[k], (-n[0], -n[1])) for k, n in enumerate(normals) if k in on]
+    slopes = _roof_slopes(corners, normals, on, roof, eaves)
     if _ledge(corners, roof.reach):
         slopes = []
     return Roofline(corners, slopes, eaves, math.tan(math.radians(roof.pitch_deg)),
@@ -654,6 +735,8 @@ def _off_walls(on: set[int], butts: set[int], kind: RoofKind) -> set[int]:
         across = {(k + 1) % RECT_SIDES for k in on}  # другая пара стен напротив
         if not across & butts:
             return across
+    if kind in (RoofKind.MANSARD, RoofKind.HALF_HIP):
+        return on  # ломаная и полувальмовая держат форму: крыло под ними не «в один скат»
     free = on - butts
     if not free and kind is RoofKind.SHED:
         free = {(k + 2) % RECT_SIDES for k in on}
@@ -713,9 +796,9 @@ class Plane(NamedTuple):
 
 
 def _plane(line: Roofline, s: Slope) -> Plane:
-    k = line.rise
+    k = line.slope_rise(s)
     return Plane(k * s.inward[0], k * s.inward[1],
-                 line.eaves - k * (s.at[0] * s.inward[0] + s.at[1] * s.inward[1]))
+                 line.slope_base(s) - k * (s.at[0] * s.inward[0] + s.at[1] * s.inward[1]))
 
 
 def _extensions(parts: list[Roofline]) -> tuple[Extension, ...]:

@@ -31,18 +31,23 @@ from genfacade.schema import (
 # Виды окна, заданные планом или формой: рестайлинг их не меняет, только переплёт (gf#527).
 FIXED_WINDOW_KINDS = frozenset({VariantKind.PANORAMIC, VariantKind.CORNER, VariantKind.STRIP,
                                 VariantKind.SLOPE, VariantKind.OVAL})
+# Скатные крыши со фронтоном торца: им стиль задаёт фронтонный свес (gf#451). У вальмовой и
+# полувальмовой торца без ската нет — вальма (gf#543).
+GABLE_ROOFS = frozenset({RoofKind.GABLE, RoofKind.SHED, RoofKind.MANSARD})
 
 
 def restyle_sheet(sheet: FacadeSheet, cfg: Config, *, style: str | None = None,
                   palette_seed: int | None = None, window_grid: WindowGrid | None = None,
                   door: str | None = None, shutters: str | None = None,
                   casing: str | None = None, pitch_deg: float | None = None,
-                  overhang_m: float | None = None) -> tuple[FacadeSheet, float]:
+                  overhang_m: float | None = None, roof_kind: RoofKind | None = None
+                  ) -> tuple[FacadeSheet, float]:
     """Лист в новом стиле: палитра, отделка, переплёты и крыша — при неизменной геометрии проёмов.
 
     `palette_seed` делает палитру повторяемой (None — зерно 0, тот же лист при том же наборе
     параметров); `window_grid`, `door`, `shutters`, `casing` — явный выбор поверх весов стиля;
-    `pitch_deg` и `overhang_m` — явные уклон и свес скатной крыши. Возвращает лист и балл гармонии.
+    `pitch_deg` и `overhang_m` — явные уклон и свес скатной крыши; `roof_kind` — новый вид
+    крыши (gf#543: мансардная и полувальмовая тоже), без него вид прежний. Возвращает лист и балл.
     """
     name = style or sheet.spec.style
     styled = _style(cfg, name)
@@ -53,7 +58,7 @@ def restyle_sheet(sheet: FacadeSheet, cfg: Config, *, style: str | None = None,
     bad = cfg.derive.unknown(trim)
     if bad:
         raise ValueError(f"видов нет в derive.toml — {bad}")
-    roof = _roof(sheet.spec.roof, styled, pitch_deg, overhang_m)
+    roof = _roof(sheet.spec.roof, styled, cfg, roof_kind, pitch_deg, overhang_m)
     spec = HouseSpec.model_validate(sheet.spec.model_copy(update={
         "style": name, "materials": materials, "accent_trim": accent_trim,
         "trim": trim, "roof": roof,
@@ -141,22 +146,25 @@ def _trim(rng: random.Random, weights: TrimWeights, current: HouseTrim,
     )
 
 
-def _roof(current: Roof, styled: StyleRule, pitch_deg: float | None,
-          overhang_m: float | None) -> Roof:
-    """Уклон и свесы крыши: у плоской — ноль, у скатной — явные, стиля или прежние (gf#527)."""
-    if current.kind is RoofKind.FLAT:
-        return current.model_copy(update={"pitch_deg": 0.0, "overhang_m": 0.0,
-                                          "gable_overhang_m": 0.0})
-    pitch = pitch_deg if pitch_deg is not None else styled.pitch_deg.get(
-        current.kind, current.pitch_deg)
+def _roof(current: Roof, styled: StyleRule, cfg: Config, roof_kind: RoofKind | None,
+          pitch_deg: float | None, overhang_m: float | None) -> Roof:
+    """Уклон и свесы крыши: у плоской — ноль, у скатной — явные, стиля или прежние (gf#527).
+    Новый вид крыши (`roof_kind`) берёт уклон, свесы и пропорции вида из настроек (gf#543)."""
+    kind = current.kind if roof_kind is None else roof_kind
+    base = current if kind is current.kind else cfg.models.spec.roof_shape.roof(
+        kind, current.material)
+    if kind is RoofKind.FLAT:
+        return base.model_copy(update={"pitch_deg": 0.0, "overhang_m": 0.0,
+                                       "gable_overhang_m": 0.0})
+    pitch = pitch_deg if pitch_deg is not None else styled.pitch_deg.get(kind, base.pitch_deg)
     if pitch <= 0:
-        raise ValueError(f"уклон скатной крыши {current.kind}: {pitch}°, нужен больше нуля")
-    overhang = _overhang(overhang_m, styled.overhang_m, current.overhang_m)
-    gable = current.gable_overhang_m
-    if current.kind is not RoofKind.HIP and styled.gable_overhang_m is not None:
+        raise ValueError(f"уклон скатной крыши {kind}: {pitch}°, нужен больше нуля")
+    overhang = _overhang(overhang_m, styled.overhang_m, base.overhang_m)
+    gable = base.gable_overhang_m
+    if kind in GABLE_ROOFS and styled.gable_overhang_m is not None:
         gable = styled.gable_overhang_m
-    return current.model_copy(update={"pitch_deg": pitch, "overhang_m": overhang,
-                                      "gable_overhang_m": gable})
+    return base.model_copy(update={"pitch_deg": pitch, "overhang_m": overhang,
+                                   "gable_overhang_m": gable})
 
 
 def _overhang(explicit: float | None, styled: float | None, current: float) -> float:

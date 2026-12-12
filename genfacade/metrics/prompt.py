@@ -69,6 +69,8 @@ ROOF_RU = {
     RoofKind.GABLE: "двускатная крыша",
     RoofKind.HIP: "вальмовая крыша",
     RoofKind.SHED: "односкатная крыша",
+    RoofKind.MANSARD: "мансардная крыша",
+    RoofKind.HALF_HIP: "полувальмовая крыша",
 }
 FLOOR_RU = {1: "одноэтажный", 2: "двухэтажный", 3: "трёхэтажный"}
 

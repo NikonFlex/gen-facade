@@ -69,10 +69,12 @@ def find(sheet: FacadeSheet, look: SkylightLook) -> list[Skylight]:
     if sheet.spec.skylights == 0 or main is None:
         return []
     line, faces = main
-    if not line.slopes or math.degrees(math.atan(line.rise)) < look.min_pitch_deg - EPS:
+    if not line.slopes:
         return []
     out = []
     for number, slope in enumerate(line.slopes):
+        if math.degrees(math.atan(line.slope_rise(slope))) < look.min_pitch_deg - EPS:
+            continue  # пологий верхний скат мансардной окна не держит
         pieces = [face for s, face in faces if s is slope]
         if pieces:
             big = max(pieces, key=lambda f: shapely.Polygon([(x, y) for x, y, _ in f]).area)
@@ -87,8 +89,9 @@ def _row(line: roof.Roofline, number: int, face: list[Point3], count: int, look:
     u = (-slope.inward[1], slope.inward[0])
     local = shapely.Polygon([((x - slope.at[0]) * u[0] + (y - slope.at[1]) * u[1],
                               slope.depth((x, y))) for x, y, _ in face])
-    cos = math.cos(math.atan(line.rise))
-    d0 = look.sill_m / line.rise
+    rise = line.slope_rise(slope)
+    cos = math.cos(math.atan(rise))
+    d0 = look.sill_m / rise
     d1 = d0 + look.length_m * cos
     span = _free(local, d0, d1 + look.ridge_margin_m * cos)  # выше окна — запас до конька
     if span is None:
@@ -125,6 +128,7 @@ def _ring(line: roof.Roofline, number: int, u: Point, t: tuple[float, float],
 
     def at(tt: float, dd: float) -> Point3:
         return (slope.at[0] + u[0] * tt + slope.inward[0] * dd,
-                slope.at[1] + u[1] * tt + slope.inward[1] * dd, line.eaves + line.rise * dd)
+                slope.at[1] + u[1] * tt + slope.inward[1] * dd,
+                line.slope_base(slope) + line.slope_rise(slope) * dd)
 
     return [at(t[0], d[0]), at(t[1], d[0]), at(t[1], d[1]), at(t[0], d[1])]

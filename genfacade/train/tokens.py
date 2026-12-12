@@ -120,6 +120,9 @@ ENUMS = {"mode": Mode, "type": BuildingType, "roof": RoofKind, "open": OpeningKi
          "cls": ElementClass, "var": VariantKind, "mat": PaletteRole, "role": ZoneRole,
          "fix": FixedField, "has": Presence, "trim": Trim}
 PREFIX = {enum: name for name, enum in ENUMS.items()}
+# Вид крыши, которого в словаре модели нет (gf#543): модель видит его образом прежнего —
+# мансардная как двускатная, полувальмовая как вальмовая. Чекпойнт не переобучается.
+MODEL_ROOF = {RoofKind.MANSARD: RoofKind.GABLE, RoofKind.HALF_HIP: RoofKind.HIP}
 HALF_STEP_UP = 1e-6  # запас на хвост float при округлении полушага; допуск, не настройка
 KIND = "kind"    # вид материала из библиотеки — открытый набор из config/library.toml
 STYLE = "style"  # стиль дома — открытый набор из config/synthetic.toml
@@ -130,10 +133,16 @@ def tok(value: StrEnum) -> str:
     return f"{PREFIX[type(value)]}:{value}"
 
 
+def roof_tok(kind: RoofKind) -> str:
+    """Токен вида крыши: вида нет в словаре модели — её образ прежнего вида (`MODEL_ROOF`)."""
+    return tok(MODEL_ROOF.get(kind, kind))
+
+
 def vocabulary(cfg: Config) -> list[str]:
     """Все токены в постоянном порядке: номер токена — его место в этом списке."""
     numbers = [str(n) for n in range(units(cfg.tokens.max_m, cfg.tokens) + 1)]
-    values = [tok(v) for enum in ENUMS.values() for v in enum]
+    values = [tok(v) for enum in ENUMS.values() for v in enum
+              if not (enum is RoofKind and v in MODEL_ROOF)]
     kinds = [f"{KIND}:{k}" for k in cfg.library.kinds if k not in cfg.library.model_kinds]
     styles = [f"{STYLE}:{s}" for s in ["", *cfg.synthetic.spec.styles]
               if s not in cfg.styles.model_styles]
@@ -190,7 +199,7 @@ def condition(sheet: FacadeSheet, mode: Mode, cfg: Config) -> list[str]:
     out = [Mark.HOUSE, tok(mode), tok(spec.building_type), str(spec.floors),
            *(str(units(h, t)) for h in spec.floor_heights_m),
            str(units(spec.plinth_m, t)), str(units(spec.eaves_m, t)),
-           tok(spec.roof.kind), f"{STYLE}:{cfg.styles.model_style(spec.style)}",
+           roof_tok(spec.roof.kind), f"{STYLE}:{cfg.styles.model_style(spec.style)}",
            *(tok(Presence.YES if spec.trim.has(t) else Presence.NO) for t in Trim)]
     for m in spec.materials:
         out += [_material(m.id), f"{KIND}:{cfg.library.model_kind(m.kind)}"]

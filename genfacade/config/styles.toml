@@ -66,7 +66,7 @@ source = "строим.дом.рф: Классический (2187) + Европ
 weight = 30.0
 floors_weights = [12, 16, 2]
 roof_weights = { gable = 50, hip = 50 }
-pitch_deg = { gable = 35.0, hip = 25.0 }
+pitch_deg = { gable = 35.0, hip = 25.0, mansard = 62.0, half_hip = 35.0 }
 overhang_m = 0.60       # свесы классики: 0,50–0,70 м (docs/styles-research.md §3.3)
 gable_overhang_m = 0.50
 wide_floor_p = 0.25
@@ -263,7 +263,7 @@ source = "строим.дом.рф: Шале, n=57 (1,4 %; 82 % двускатн
 weight = 12.0
 floors_weights = [14, 15, 1]
 roof_weights = { gable = 84, hip = 16 }
-pitch_deg = { gable = 22.0, hip = 20.0 }
+pitch_deg = { gable = 22.0, hip = 20.0, half_hip = 32.0 }
 overhang_m = 1.00       # раскинутые свесы 1,00–1,80 м (§3.9); матрица gf#514 держит 0,8–1,2 м
 gable_overhang_m = 0.90
 wide_floor_p = 0.45
@@ -311,7 +311,7 @@ source = "строим.дом.рф: Русский, n=68 (1,7 %) + 7 бреве�
 weight = 10.0
 floors_weights = [15, 14, 1]
 roof_weights = { gable = 57, hip = 43 }
-pitch_deg = { gable = 35.0, hip = 25.0 }
+pitch_deg = { gable = 35.0, hip = 25.0, mansard = 62.0, half_hip = 36.0 }
 overhang_m = 0.55       # свесы 0,45–0,65 м (§3.1)
 gable_overhang_m = 0.50
 wide_floor_p = 0.20
@@ -409,7 +409,7 @@ source = "docs/styles-research.md §3.4: FreeFarmhouse (n=27) + McAlester, Mouzo
 weight = 6.0
 floors_weights = [12, 16]
 roof_weights = { gable = 100 }
-pitch_deg = { gable = 38.0 }
+pitch_deg = { gable = 38.0, mansard = 58.0 }
 overhang_m = 0.45       # свесы 0,35–0,55 м (§3.4)
 gable_overhang_m = 0.40
 wide_floor_p = 0.04     # панорамных почти нет
