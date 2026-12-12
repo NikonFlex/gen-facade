@@ -106,6 +106,26 @@ def test_tables_and_wwr_are_filled_from_the_schedule(house, cfg):
                for side in schedule.wwr_by_side)
 
 
+def test_finish_table_names_materials_in_russian(house, cfg):
+    """Форма 9: в колонке «Материал» — подпись вида из `viewer.toml`, а не английский id."""
+    sheet = with_gable(house)
+    body = cells(root_of(sheet, cfg))
+    kinds = [row.kind for row in build_schedule(sheet, cfg).finishes if row.kind]
+    assert kinds
+    for kind in kinds:
+        assert cfg.viewer.labels.kind[kind] in body
+        assert kind not in body
+
+
+def test_finish_table_falls_back_to_the_kind_id(house, cfg):
+    """Вида нет в `[labels.kind]` — в ведомости остаётся сам id, а не пустая ячейка."""
+    sheet = with_gable(house)
+    kind = next(row.kind for row in build_schedule(sheet, cfg).finishes if row.kind)
+    local = cfg.model_copy(deep=True)
+    del local.viewer.labels.kind[kind]
+    assert kind in cells(root_of(sheet, local))
+
+
 def test_stamp_has_project_sheet_scale_and_author(house, cfg):
     """Штамп АР: проект, наименование листа, организация, масштаб и формат A3."""
     root = root_of(house, cfg)
