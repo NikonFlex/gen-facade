@@ -410,7 +410,7 @@ async function renderHouse() {
   const fit = el("button", { className: "icon-btn", title: "Вписать (F)", ariaLabel: "Вписать" }, ICON.fit);
   const bar = el("div", { className: "toolbar" });
   bar.append(el("div", { className: "tool-group" }), el("span", { className: "hint" },
-    "тянуть — повернуть · колесо — ближе/дальше · двойной щелчок или <kbd>F</kbd> — вписать"));
+    "WASD — полёт · Q/E — высота · ПКМ — сдвиг · <kbd>F</kbd> — к дому"));
   $("stage").replaceChildren(bar, wrap);
   state.stage = new HouseStage(wrap, state.options.house3d);
   // gf#396: вид 3D (технический/презентация), освещение и снимки для доклада — в шапке вкладки.

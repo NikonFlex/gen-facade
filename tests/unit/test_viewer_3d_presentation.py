@@ -260,3 +260,14 @@ def test_shutters_swing_outward_around_inner_hinge(cfg):
     assert {"left", "right"} <= {t["side"] for t in shutters}
     js = (STATIC / "house3d.js").read_text()
     assert "SHUTTER_SWING" in js and "shutterAngle" in js
+
+
+def test_3d_free_fly_camera_controls():
+    """gf#569: свободный полёт камеры в 3D — WASD/стрелки/QE/Shift, ПКМ панорамирование,
+    игнорирование полей ввода, зажим высоты `y >= 0.4`, возврат по F и очистка в dispose."""
+    js = (STATIC / "house3d.js").read_text()
+    for token in ("KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "KeyF", "ShiftLeft",
+                  "contextmenu", "homeCenter", "minCamY = 0.4", "removeEventListener"):
+        assert token in js, token
+    studio_html = (STATIC / "studio" / "index.html").read_text()
+    assert "WASD" in studio_html and "Q/E" in studio_html
