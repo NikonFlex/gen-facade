@@ -20,6 +20,7 @@ from genfacade.schema import (
     OPENINGS,
     ElementClass,
     Mode,
+    PaletteRole,
     Refusal,
     RoofKind,
     VariantKind,
@@ -108,6 +109,38 @@ def test_explicit_trim_kinds_win_over_style(house, cfg):
                                    door="double", shutters="louvered", casing="wide")
     assert (new.spec.trim.door, new.spec.trim.shutters, new.spec.trim.casing) == (
         "double", "louvered", "wide")
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_style_sets_the_material_kinds(house, cfg, style):
+    """Вид материала каждой роли — из палитры выбранного стиля, а не прежний (gf#541)."""
+    new, _ = restyle.restyle_sheet(house, cfg, style=style, palette_seed=5)
+    palette = cfg.styles.styles[style].palette
+    for material in new.spec.materials:
+        assert material.kind in palette[PaletteRole(material.id)], material.id
+
+
+def _with_kind(sheet, kind: str):
+    """Дом с заданным видом основного материала — как после генерации с другим стилем."""
+    spec = sheet.spec.model_copy(update={"materials": [
+        m.model_copy(update={"kind": kind}) if m.id == PaletteRole.MAIN else m
+        for m in sheet.spec.materials]})
+    return sheet.model_copy(update={"spec": spec})
+
+
+def _reveals(sheet, cfg) -> list[float]:
+    return [o["reveal_m"] for wall in house_3d(sheet, cfg)["walls"] for o in wall["openings"]]
+
+
+def test_style_changes_wall_kind_and_the_3d_reveal(house, cfg):
+    """Дерево → английский кирпич: kind стены меняется, и 3D сразу берёт глубокий откос (gf#541)."""
+    wooden = _with_kind(house, "wood")
+    new, _ = restyle.restyle_sheet(wooden, cfg, style="english", palette_seed=3)
+    main = next(m for m in new.spec.materials if m.id == PaletteRole.MAIN)
+    assert main.kind in cfg.styles.styles["english"].palette[PaletteRole.MAIN]
+    assert main.kind != "wood"
+    assert set(_reveals(wooden, cfg)) == {cfg.viewer.house3d.reveal_m.kinds["wood"]}
+    assert set(_reveals(new, cfg)) == {cfg.viewer.house3d.reveal_m.kinds[main.kind]}
 
 
 @pytest.fixture

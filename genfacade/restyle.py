@@ -4,7 +4,8 @@
 `(x_m, y_m, w_m, h_m)` берутся из листа как есть, поэтому окна и двери не «плывут» — в отличие от
 растровых рендеров, где при смене стиля геометрия перерисовывается (docs/decisions.md, gf#527).
 Стиль берётся из `config/styles.toml`, палитра — тема-якорь стиля с вариацией в OKLCH
-(`metrics.color_harmony.py`), по баллу не ниже `color_harmony.MIN_SCORE`.
+(`metrics.color_harmony.py`), по баллу не ниже `color_harmony.MIN_SCORE`. Виды материалов палитры
+(`Material.kind`) тоже берутся из стиля (gf#541): по ним 3D выбирает глубину откоса и фактуру.
 """
 
 import random
@@ -72,15 +73,46 @@ def _style(cfg: Config, name: str) -> StyleRule:
 
 def _palette(rng: random.Random, styled: StyleRule,
              spec: HouseSpec) -> tuple[list[Material], str | None, float]:
-    """Материалы с цветами темы-якоря и акцент обрамления; темы нет — цвета листа как есть."""
+    """Материалы стиля: цвет — тема-якорь, вид (`kind`) — веса палитры ролей (gf#541).
+
+    Вид материала меняется вместе со стилем всегда, даже если темы нет: по нему 3D выбирает
+    глубину откоса и фактуру (gf#534), а лист — название в ведомости отделки.
+    """
+    colors, harmony, accent_trim = _theme(rng, styled, spec)
+    kinds = _kinds(rng, styled)
+    by_role = {role.value: color for role, color in colors.items()}
+    materials = [m.model_copy(update={"color": by_role.get(m.id, m.color),
+                                      "kind": kinds.get(m.id, m.kind)})
+                 for m in spec.materials]
+    return materials, accent_trim, harmony
+
+
+def _theme(rng: random.Random, styled: StyleRule,
+           spec: HouseSpec) -> tuple[dict[PaletteRole, str], float, str | None]:
+    """Цвета ролей темы-якоря с баллом гармонии; темы нет — прежние цвета листа как есть."""
     if not styled.theme:
         palette = {PaletteRole(m.id): m.color for m in spec.materials if m.color}
-        return list(spec.materials), spec.accent_trim, color_harmony.score(palette)
+        return palette, color_harmony.score(palette), spec.accent_trim
     theme, colors, harmony = _best_theme(rng, styled, spec.style)
-    by_role = {role.value: color for role, color in colors.items()}
-    materials = [m.model_copy(update={"color": by_role.get(m.id, m.color)})
-                 for m in spec.materials]
-    return materials, theme.accent_trim, harmony
+    return colors, harmony, theme.accent_trim
+
+
+def _kinds(rng: random.Random, styled: StyleRule) -> dict[str, str]:
+    """Вид материала каждой роли — по весам палитры стиля (`styles.toml`).
+
+    Цоколь, акцент и карниз берутся не того же вида, что уже выбранные выше, пока виды не
+    кончились: иначе строки ведомости «цоколь» и «акцент» выходили бы одним материалом.
+    """
+    kinds: dict[str, str] = {}
+    for role, weights in styled.palette.items():
+        pool = weights if role is PaletteRole.ROOF else _free(weights, kinds.values())
+        kinds[role.value] = _pick(rng, pool)
+    return kinds
+
+
+def _free(weights: dict[str, float], taken) -> dict[str, float]:
+    """Веса без уже выбранных видов; все виды заняты — исходные веса, а не пустой выбор."""
+    return {kind: w for kind, w in weights.items() if kind not in taken} or weights
 
 
 def _best_theme(rng: random.Random, styled: StyleRule, style: str):

@@ -379,11 +379,17 @@ def _finish_table(root: ElementTree.Element, ctx: ArContext, box: Box) -> float:
     top = _table(root, FINISH_COLS, FINISH_HEADERS,
                  "Ведомость отделки фасадов (форма 9, ГОСТ 21.501)", (box.x, box.y))
     for number, row in enumerate(ctx.schedule.finishes, 1):
-        cells = (str(number), row.label, row.kind, "", _area(row.area_m2))
+        cells = (str(number), row.label, _kind_label(row.kind, ctx.cfg), "",
+                 _area(row.area_m2))
         _table_row(root, (box.x, top), FINISH_COLS, cells)
         _swatch(root, _column_x(box.x, FINISH_COLS, 3), top, row.color)
         top += ROW_H
     return top
+
+
+def _kind_label(kind: str, cfg: Config) -> str:
+    """Материал в ведомости — по-русски из `viewer.toml`; вида нет в подписях — id как есть."""
+    return cfg.viewer.labels.kind.get(kind, kind)
 
 
 def _opening_table(root: ElementTree.Element, ctx: ArContext, box: Box) -> float:
