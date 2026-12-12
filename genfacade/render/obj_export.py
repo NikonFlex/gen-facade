@@ -109,7 +109,7 @@ def _sides(sheet: FacadeSheet, corners: list[tuple[float, float]]) -> list[_Side
 def _fallback_png(facade: SideFacade, pen: Pen, png: Path, width_px: int) -> None:
     """Простой растр стены через Pillow, когда в системе нет `rsvg-convert`."""
     length = max(facade.side.length_m, EPS)
-    top = max((y for _, y in facade.silhouette), default=facade.eaves_m) or 1.0
+    top = max((y for _, y in facade.silhouette), default=3.0) or 1.0
     height_px = max(1, round(width_px * top / length))
     img = Image.new("RGB", (width_px, height_px), pen.cfg.library.fill.other)
     draw = ImageDraw.Draw(img)
