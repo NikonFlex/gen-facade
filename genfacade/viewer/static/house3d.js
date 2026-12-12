@@ -315,17 +315,40 @@ export class HouseStage {
     for (const c of items.chimneys) this._prism(THREE, c);
     for (const g of items.gutters) {
       const za = g.za ?? g.z, zb = g.zb ?? g.z;
-      const [a, b] = [at(g.a, za - g.size / 2), at(g.b, zb - g.size / 2)];
-      const geo = new THREE.BoxGeometry(a.distanceTo(b), g.size * 0.85, g.size * 0.85);
-      const mesh = add(geo, g.color, a.clone().add(b).multiplyScalar(0.5),
-        { edges: !this.pretty, kind: "metal" });
-      mesh.rotation.order = "YXZ";
-      mesh.rotation.y = Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]);
-      mesh.rotation.z = Math.atan2(zb - za, Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]));
+      const r = g.size * 0.52;
+      const [a, b] = [at(g.a, za), at(g.b, zb)];
+      const len = a.distanceTo(b);
+      if (len < 1e-6) continue;
+      // Полукруглый открытый сверху жёлоб: ось вдоль a→b (с точным уклоном), дно вниз.
+      const axis = b.clone().sub(a).normalize();
+      const side = new THREE.Vector3(0, -1, 0).cross(axis).normalize();
+      const down = axis.clone().cross(side).normalize();
+      const mat4 = new THREE.Matrix4().makeBasis(down, axis, side);
+      const trough = new THREE.CylinderGeometry(r, r, len, 14, 1, true, 0, Math.PI);
+      const mesh = new THREE.Mesh(trough, this._material(THREE, {
+        color: g.color, kind: "metal", side: THREE.DoubleSide,
+      }));
+      mesh.position.copy(a.clone().add(b).multiplyScalar(0.5));
+      mesh.quaternion.setFromRotationMatrix(mat4);
+      this.scene.add(mesh);
+      // Торцевые заглушки полукругом на обоих концах жёлоба.
+      const capGeo = new THREE.CircleGeometry(r, 12, -Math.PI / 2, Math.PI);
+      for (const [end, sign] of [[a, -1], [b, 1]]) {
+        const cap = new THREE.Mesh(capGeo, this._material(THREE, {
+          color: g.color, kind: "metal", side: THREE.DoubleSide,
+        }));
+        cap.position.copy(end);
+        cap.quaternion.setFromRotationMatrix(
+          new THREE.Matrix4().makeBasis(down, side.clone().multiplyScalar(sign), axis.clone().multiplyScalar(sign)));
+        this.scene.add(cap);
+      }
     }
     for (const p of items.pipes) {
       const r = p.diameter * 0.36;
       const top = at(p.elbow, p.z_top);
+      // Воронка-приёмник под жёлобом на входе в верхнее колено трубы.
+      add(new THREE.CylinderGeometry(r * 1.55, r * 1.05, 0.08, 14), p.color,
+        top.clone().add(new THREE.Vector3(0, 0.02, 0)), { edges: false, kind: "metal" });
       const dx = p.elbow[0] - p.center[0], dy = p.elbow[1] - p.center[1];
       const drop = Math.min(Math.hypot(dx, dy) * 0.9, p.z_top * 0.25);
       const knee = at(p.center, Math.max(0.25, p.z_top - drop));
