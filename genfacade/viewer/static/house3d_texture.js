@@ -19,27 +19,30 @@ export function pixels(sizeM, pxPerM) {
   return Math.max(1, Math.round(sizeM * pxPerM));
 }
 
-// Вид материала (config/library.toml) → рельеф поверхности для режима «Презентация» (gf#396):
-// шероховатость, металличность, сила карты рельефа и характер зёрен. Видов много, а рельефов —
-// шесть, поэтому таблиц две. Нет вида — гладкая штукатурка без рельефа.
+// Вид материала (config/library.toml) → рельеф поверхности для режима «Презентация» (gf#396, gf#563):
+// шероховатость, металличность, сила PBR-карт и единый шаг плитки в метрах (tile_w_m × tile_h_m).
+// Гладкие материалы (штукатурка, бетон, гладкий металл) идут с smooth: true — без карт рельефа.
 const GRAIN = {
-  brick: "brick", brick_1_5: "brick", brick_long: "brick", clinker: "brick", ashlar: "brick",
-  stone: "stone", concrete: "plaster",
+  brick: "brick", brick_1_5: "brick", brick_long: "brick", clinker: "brick",
+  stone: "stone", ashlar: "stone",
+  plaster: "plaster", concrete: "plaster",
   wood: "wood", log: "wood", blockhouse: "wood", imitation_timber: "wood",
   siding: "wood", siding_narrow: "wood", siding_wide: "wood", siding_dutch: "wood",
-  board_batten: "wood", board_batten_narrow: "wood",
-  metal: "metal", profiled_sheet: "metal", metal_roof: "metal", metal_tile: "metal",
+  board_batten: "wood_v", board_batten_narrow: "wood_v",
+  metal: "metal", profiled_sheet: "metal_seam", metal_roof: "metal_seam", metal_tile: "metal_seam",
   tile_roof: "tile", shingle_roof: "tile", ondulin: "tile",
 };
-// gf#529, хозяин 11.12.2026: «материалы все бликуют» — штукатурка, кирпич, камень, дерево и
-// черепица матовые (roughness 0.84–0.95, metalness 0), лёгкий отблеск остаётся только у металла.
+// gf#529, gf#563: строительные материалы матовые (roughness 0.85–0.93, metalness 0), отблеск —
+// только у металла; гладкие штукатурка и бетон без normalMap/bumpMap/roughnessMap.
 const SURFACE = {
-  brick: { roughness: 0.94, metalness: 0, bump: 1.0, normal: 1.0, rough: 0.35, tile_m: 0.5 },
-  stone: { roughness: 0.93, metalness: 0, bump: 0.75, normal: 0.9, rough: 0.3, tile_m: 0.8 },
-  wood: { roughness: 0.86, metalness: 0, bump: 0.6, normal: 0.7, rough: 0.2, tile_m: 0.5 },
-  metal: { roughness: 0.45, metalness: 0.5, bump: 0.2, normal: 0.5, rough: 0.1, tile_m: 0.6 },
-  tile: { roughness: 0.86, metalness: 0, bump: 0.65, normal: 0.8, rough: 0.2, tile_m: 0.7 },
-  plaster: { roughness: 0.94, metalness: 0, bump: 0.18, normal: 0.25, rough: 0.12, tile_m: 1.0 },
+  brick: { roughness: 0.92, metalness: 0, bump: 0, normal: 0.85, rough: 0.3, tile_m: 0.8, tile_w_m: 1.04, tile_h_m: 0.6, smooth: false },
+  stone: { roughness: 0.93, metalness: 0, bump: 0, normal: 0.9, rough: 0.3, tile_m: 1.0, tile_w_m: 1.2, tile_h_m: 0.8, smooth: false },
+  wood: { roughness: 0.86, metalness: 0, bump: 0, normal: 0.65, rough: 0.22, tile_m: 1.0, tile_w_m: 1.2, tile_h_m: 0.96, smooth: false },
+  wood_v: { roughness: 0.86, metalness: 0, bump: 0, normal: 0.7, rough: 0.22, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.2, smooth: false },
+  metal: { roughness: 0.45, metalness: 0.5, bump: 0, normal: 0, rough: 0, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.0, smooth: true },
+  metal_seam: { roughness: 0.45, metalness: 0.5, bump: 0, normal: 0.55, rough: 0.15, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.0, smooth: false },
+  tile: { roughness: 0.85, metalness: 0, bump: 0, normal: 0.85, rough: 0.25, tile_m: 0.9, tile_w_m: 0.9, tile_h_m: 0.9, smooth: false },
+  plaster: { roughness: 0.93, metalness: 0, bump: 0, normal: 0, rough: 0, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.0, smooth: true },
 };
 
 // surfaceOf: рельеф по виду материала; вид не библиотечный (или None) — штукатурка.

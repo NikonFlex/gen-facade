@@ -81,14 +81,30 @@ test("surfaceOf: металл — единственный матовый мат
   assert.ok(metal.metalness >= 0.45 && metal.metalness <= 0.6, `${metal.metalness}`);
 });
 
-test("surfaceOf: у рельефа есть сила normalMap и roughnessMap (gf#534)", () => {
-  for (const kind of ["brick", "stone", "wood", "plaster", "metal", "tile_roof"]) {
+test("surfaceOf: штукатурка и бетон гладкие матовые без карт рельефа (gf#563)", () => {
+  for (const kind of ["plaster", "concrete", null, undefined]) {
     const surface = surfaceOf(kind);
+    assert.equal(surface.smooth, true, String(kind));
+    assert.ok(surface.roughness >= 0.9, `${kind}: ${surface.roughness}`);
+    assert.equal(surface.metalness, 0, String(kind));
+    assert.equal(surface.normal, 0, `${kind}: normal`);
+    assert.equal(surface.bump, 0, `${kind}: bump`);
+    assert.equal(surface.rough, 0, `${kind}: rough`);
+  }
+});
+
+test("surfaceOf: рельефные стены и кровля имеют единый масштаб в метрах и PBR-силы (gf#534, gf#563)", () => {
+  for (const kind of ["brick", "clinker", "stone", "wood", "log", "siding", "board_batten",
+    "tile_roof", "shingle_roof", "metal_roof", "metal_tile"]) {
+    const surface = surfaceOf(kind);
+    assert.equal(surface.smooth, false, `${kind}: smooth`);
     assert.ok(surface.normal > 0, `${kind}: normal`);
     assert.ok(surface.rough > 0, `${kind}: rough`);
     assert.ok(surface.tile_m > 0, `${kind}: tile_m`);
+    assert.ok(surface.tile_w_m > 0 && surface.tile_h_m > 0, `${kind}: tile_w_m/tile_h_m`);
   }
-  assert.ok(surfaceOf("brick").normal > surfaceOf("plaster").normal);
+  assert.notEqual(surfaceOf("wood").grain, surfaceOf("board_batten").grain);
+  assert.equal(surfaceOf("metal_roof").grain, "metal_seam");
 });
 
 test("offsetRing: прямоугольник ужимается на d со всех сторон, углы остаются углами", () => {

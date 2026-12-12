@@ -56,73 +56,193 @@ export function skyTexture(THREE, top, bottom) {
   return canvasTexture(THREE, canvas, true);
 }
 
-// Карта высот рельефа для режима «Презентация»: серый canvas с зерном по виду материала (bumpMap
-// берёт яркость). 64 px на ячейку и RepeatWrapping — рельеф идёт мелким шагом, без памяти на стены.
-// Из той же карты высот собираются normalMap (свет и тень от шва) и roughnessMap (матовая кладка
-// против гладкого металла) — один рисунок, три карты, без второй таблицы видов (gf#534).
-const HEIGHTS = new Map();
+// Единая согласованная PBR-тройка (colorMap + normalMap + roughnessMap) 256×256 в одном масштабе
+// в метрах для режима «Презентация» (gf#534, gf#563): высота и нейтральный тон рисуются в одном
+// проходе (без второй SVG-штриховки поверх), а `material.color` окрашивает карту в цвет палитры.
+const PBR_SIZE = 256;
+const PBR_PAIRS = new Map();
+const COLORS = new Map();
 const BUMPS = new Map();
 const NORMALS = new Map();
 const ROUGHS = new Map();
 
-function heightCanvas(grain) {
-  if (HEIGHTS.has(grain)) return HEIGHTS.get(grain);
-  const { canvas, ctx } = squareCanvas(64, true);
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(0, 0, 64, 64);
-  const random = seeded(grain.length * SEED);
-  const line = (x0, y0, x1, y1, alpha) => {
-    ctx.strokeStyle = `rgba(0,0,0,${alpha})`;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
-  };
-  // Зёрна рельефа: пятна разного тона и размера. Цвет тут — яркость bump-карты, не краска.
-  const speckle = (count, radius, alpha) => {
-    for (let i = 0; i < count; i++) {
-      const v = random() > 0.5 ? 0 : 255;
-      ctx.fillStyle = `rgba(${v},${v},${v},${alpha[0] + random() * (alpha[1] - alpha[0])})`;
-      ctx.beginPath();
-      ctx.arc(random() * 64, random() * 64, radius[0] + random() * (radius[1] - radius[0]),
-        0, Math.PI * 2);
-      ctx.fill();
+const gray = (v) => {
+  const n = Math.max(0, Math.min(255, Math.round(v)));
+  return `rgb(${n},${n},${n})`;
+};
+
+function cellHash(a, b, seed) {
+  let h = (Math.imul(a + 17, 374761393) ^ Math.imul(b + 31, 668265263) ^ seed) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function paintBrick(hCtx, cCtx, size) {
+  const cols = 4, rows = 8, bw = size / cols, bh = size / rows, gap = 3;
+  hCtx.fillStyle = gray(52);
+  hCtx.fillRect(0, 0, size, size);
+  cCtx.fillStyle = gray(188);
+  cCtx.fillRect(0, 0, size, size);
+  for (let r = 0; r < rows; r++) {
+    const offset = r % 2 === 1 ? bw * 0.5 : 0;
+    for (let c = -1; c <= cols; c++) {
+      const tone = cellHash((c + cols) % cols, r, 101) - 0.5;
+      const x = c * bw + offset, y = r * bh;
+      hCtx.fillStyle = gray(182 + tone * 26);
+      hCtx.fillRect(x + gap / 2, y + gap / 2, bw - gap, bh - gap);
+      cCtx.fillStyle = gray(232 + tone * 28);
+      cCtx.fillRect(x + gap / 2, y + gap / 2, bw - gap, bh - gap);
     }
-  };
-  if (grain === "brick" || grain === "tile") {  // кладка и черепица: швы и тон каждой штуки
-    const rowH = grain === "brick" ? 8 : 16;
-    const unitW = 16;
-    for (let y = 0; y < 64; y += rowH) {
-      const shift = ((y / rowH) % 2) * (unitW / 2);  // соседние ряды — со сдвигом на полштуки
-      for (let x = -unitW; x < 64 + unitW; x += unitW) {
-        const v = 112 + Math.floor(random() * 80);
-        ctx.fillStyle = `rgb(${v},${v},${v})`;
-        ctx.fillRect(x + shift + 1, y + 1, unitW - 2, rowH - 2);
-        line(x + shift, y, x + shift, y + rowH, 0.45);  // вертикальный шов штуки
-      }
-      line(0, y, 64, y, 0.55);  // горизонтальный шов ряда
-    }
-  } else if (grain === "wood") {  // доски и брёвна: продольные волокна
-    for (let x = 0; x < 64; x += 9) line(x, 0, x, 64, 0.35);
-    for (let i = 0; i < 40; i++) {
-      ctx.fillStyle = `rgba(0,0,0,${0.08 + random() * 0.12})`;
-      ctx.fillRect(random() * 64, random() * 64, 1, 2 + random() * 6);
-    }
-  } else if (grain === "metal") {  // фальц профлиста
-    for (let x = 0; x < 64; x += 16) line(x, 0, x, 64, 0.55);
-  } else if (grain === "stone") {  // камень: крупные неровности и мелкая крошка
-    speckle(120, [1.2, 4.0], [0.08, 0.2]);
-    speckle(400, [0.4, 1.2], [0.04, 0.1]);
-  } else {  // штукатурка и бетон: мелкая зернистость
-    speckle(600, [0.3, 1.0], [0.04, 0.1]);
   }
-  HEIGHTS.set(grain, canvas);
-  return canvas;
+}
+
+function paintStone(hCtx, cCtx, size) {
+  const heights = [72, 54, 68, 62];
+  const cuts = [[0, 92, 178], [38, 126, 214], [18, 110, 194], [54, 150, 226]];
+  const gap = 4;
+  hCtx.fillStyle = gray(46);
+  hCtx.fillRect(0, 0, size, size);
+  cCtx.fillStyle = gray(178);
+  cCtx.fillRect(0, 0, size, size);
+  let y = 0;
+  heights.forEach((rh, r) => {
+    const js = cuts[r];
+    js.forEach((x0, idx) => {
+      const next = idx + 1 < js.length ? js[idx + 1] : js[0] + size;
+      const w = next - x0;
+      const tone = cellHash(idx, r, 211) - 0.5;
+      for (const ox of [0, -size]) {
+        hCtx.fillStyle = gray(176 + tone * 38);
+        hCtx.fillRect(x0 + ox + gap / 2, y + gap / 2, w - gap, rh - gap);
+        cCtx.fillStyle = gray(224 + tone * 36);
+        cCtx.fillRect(x0 + ox + gap / 2, y + gap / 2, w - gap, rh - gap);
+      }
+    });
+    y += rh;
+  });
+}
+
+function paintWoodH(hCtx, cCtx, size) {
+  const rows = 6, bh = size / rows, random = seeded(307 * SEED);
+  for (let r = 0; r < rows; r++) {
+    const y = r * bh, tone = cellHash(0, r, 307) - 0.5;
+    const hGrad = hCtx.createLinearGradient(0, y, 0, y + bh);
+    hGrad.addColorStop(0, gray(198));
+    hGrad.addColorStop(0.84, gray(162));
+    hGrad.addColorStop(0.92, gray(66));
+    hGrad.addColorStop(1, gray(66));
+    hCtx.fillStyle = hGrad;
+    hCtx.fillRect(0, y, size, bh);
+    const cGrad = cCtx.createLinearGradient(0, y, 0, y + bh);
+    cGrad.addColorStop(0, gray(238 + tone * 18));
+    cGrad.addColorStop(0.84, gray(224 + tone * 18));
+    cGrad.addColorStop(0.92, gray(178));
+    cGrad.addColorStop(1, gray(178));
+    cCtx.fillStyle = cGrad;
+    cCtx.fillRect(0, y, size, bh);
+    for (let k = 0; k < 14; k++) {
+      const gy = y + 3 + random() * (bh - 8);
+      cCtx.fillStyle = `rgba(0,0,0,${0.03 + random() * 0.04})`;
+      cCtx.fillRect(0, gy, size, 1 + random());
+    }
+  }
+}
+
+function paintWoodV(hCtx, cCtx, size) {
+  const cols = 4, bw = size / cols, batten = 10, random = seeded(409 * SEED);
+  for (let c = 0; c < cols; c++) {
+    const x = c * bw, tone = cellHash(c, 0, 409) - 0.5;
+    hCtx.fillStyle = gray(155);
+    hCtx.fillRect(x, 0, bw, size);
+    cCtx.fillStyle = gray(228 + tone * 16);
+    cCtx.fillRect(x, 0, bw, size);
+    hCtx.fillStyle = gray(74);
+    hCtx.fillRect(x, 0, batten + 4, size);
+    hCtx.fillStyle = gray(234);
+    hCtx.fillRect(x + 2, 0, batten, size);
+    cCtx.fillStyle = gray(184);
+    cCtx.fillRect(x, 0, batten + 4, size);
+    cCtx.fillStyle = gray(242 + tone * 10);
+    cCtx.fillRect(x + 2, 0, batten, size);
+    for (let k = 0; k < 10; k++) {
+      const gx = x + batten + 5 + random() * (bw - batten - 7);
+      cCtx.fillStyle = `rgba(0,0,0,${0.03 + random() * 0.04})`;
+      cCtx.fillRect(gx, 0, 1, size);
+    }
+  }
+}
+
+function paintTile(hCtx, cCtx, size) {
+  const rows = 6, cols = 6, rh = size / rows, cw = size / cols;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh, shift = (r % 2) * (cw / 2);
+    for (let c = -1; c <= cols; c++) {
+      const id = ((c % cols) + cols) % cols;
+      const tone = cellHash(id, r, 503) - 0.5;
+      const x = c * cw + shift;
+      const hGrad = hCtx.createLinearGradient(x, 0, x + cw, 0);
+      hGrad.addColorStop(0, gray(115));
+      hGrad.addColorStop(0.5, gray(212));
+      hGrad.addColorStop(1, gray(115));
+      hCtx.fillStyle = hGrad;
+      hCtx.fillRect(x, y, cw, rh - 3);
+      const cGrad = cCtx.createLinearGradient(x, 0, x + cw, 0);
+      cGrad.addColorStop(0, gray(206 + tone * 20));
+      cGrad.addColorStop(0.5, gray(242 + tone * 20));
+      cGrad.addColorStop(1, gray(206 + tone * 20));
+      cCtx.fillStyle = cGrad;
+      cCtx.fillRect(x, y, cw, rh - 3);
+    }
+    hCtx.fillStyle = gray(52);
+    hCtx.fillRect(0, y + rh - 3, size, 3);
+    cCtx.fillStyle = gray(172);
+    cCtx.fillRect(0, y + rh - 3, size, 3);
+  }
+}
+
+function paintMetalSeam(hCtx, cCtx, size) {
+  const seams = 2, step = size / seams;
+  hCtx.fillStyle = gray(140);
+  hCtx.fillRect(0, 0, size, size);
+  cCtx.fillStyle = gray(236);
+  cCtx.fillRect(0, 0, size, size);
+  for (let i = 0; i < seams; i++) {
+    const x = i * step;
+    hCtx.fillStyle = gray(84);
+    hCtx.fillRect(x, 0, 10, size);
+    hCtx.fillStyle = gray(242);
+    hCtx.fillRect(x + 2, 0, 6, size);
+    cCtx.fillStyle = gray(190);
+    cCtx.fillRect(x, 0, 10, size);
+    cCtx.fillStyle = gray(248);
+    cCtx.fillRect(x + 2, 0, 6, size);
+  }
+}
+
+function pbrPair(grain) {
+  if (PBR_PAIRS.has(grain)) return PBR_PAIRS.get(grain);
+  const h = squareCanvas(PBR_SIZE, true), c = squareCanvas(PBR_SIZE, false);
+  const painters = {
+    brick: paintBrick, stone: paintStone, wood: paintWoodH,
+    wood_v: paintWoodV, tile: paintTile, metal_seam: paintMetalSeam,
+  };
+  const paint = painters[grain];
+  if (paint) {
+    paint(h.ctx, c.ctx, PBR_SIZE);
+  } else {
+    h.ctx.fillStyle = gray(128);
+    h.ctx.fillRect(0, 0, PBR_SIZE, PBR_SIZE);
+    c.ctx.fillStyle = gray(255);
+    c.ctx.fillRect(0, 0, PBR_SIZE, PBR_SIZE);
+  }
+  const pair = { height: h.canvas, color: c.canvas };
+  PBR_PAIRS.set(grain, pair);
+  return pair;
 }
 
 // Пиксели карты высот — normalMap и roughnessMap строятся из одного чтения холста.
 function heightPixels(grain) {
-  const source = heightCanvas(grain), size = source.width;
+  const source = pbrPair(grain).height, size = source.width;
   return { size, data: source.getContext("2d").getImageData(0, 0, size, size).data };
 }
 
@@ -140,9 +260,19 @@ function finishMap(THREE, grain, { canvas, ctx, out }, cache) {
   return texture;
 }
 
+// Текстура базового тона PBR (sRGB): нейтральный рисунок в одном масштабе с normalMap и
+// roughnessMap, окрашивается цветом палитры дома через `material.color` (gf#563).
+export function colorTexture(THREE, grain) {
+  if (!COLORS.has(grain)) {
+    const texture = canvasTexture(THREE, pbrPair(grain).color, true);
+    COLORS.set(grain, texture);
+  }
+  return COLORS.get(grain);
+}
+
 export function bumpTexture(THREE, grain) {
   if (!BUMPS.has(grain)) {
-    const texture = canvasTexture(THREE, heightCanvas(grain), false);
+    const texture = canvasTexture(THREE, pbrPair(grain).height, false);
     BUMPS.set(grain, texture);
   }
   return BUMPS.get(grain);
@@ -165,7 +295,7 @@ export function normalTexture(THREE, grain) {
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const dx = (at(x + 1, y) - at(x - 1, y)) / 255, dy = (at(x, y + 1) - at(x, y - 1)) / 255;
-        const n = [dx * 2, dy * 2, 1];
+        const n = [dx * 2.2, dy * 2.2, 1];
         const len = Math.hypot(...n);
         const i = (y * size + x) * 4;
         out.data[i] = (n[0] / len * 0.5 + 0.5) * 255;
@@ -182,7 +312,7 @@ export function normalTexture(THREE, grain) {
 export function roughnessTexture(THREE, grain) {
   return makeMap(THREE, grain, ROUGHS, ({ src, out }) => {
     for (let i = 0; i < src.length; i += 4) {
-      const v = 120 + (src[i] / 255) * 110;
+      const v = 242 - (src[i] / 255) * 52;
       out.data[i] = out.data[i + 1] = out.data[i + 2] = v;
       out.data[i + 3] = 255;
     }
