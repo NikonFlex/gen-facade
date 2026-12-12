@@ -109,7 +109,7 @@ class Built:
 
     def rise_at(self, p: Point) -> float:
         """Низ кровли ската над точкой плана."""
-        return self.line.eaves + self.line.rise * self.slope.depth(p)
+        return self.line.slope_height(self.slope, p)
 
     def hole(self) -> shapely.Polygon:
         """Основание дормера на скате в плане: лицо, щёчки и линия встречи крыши со скатом."""
@@ -144,7 +144,7 @@ def _place(sheet: FacadeSheet, house: roof.HouseRoof, d: Dormer, cfg: Config) ->
         return None
     slope, frame, length = found
     s0, s1 = d.at * length - d.width_m / 2, d.at * length + d.width_m / 2
-    profile = _profile(cfg.dormer, line, d, _ridge(line))
+    profile = _profile(cfg.dormer, line, slope, d, _ridge(line))
     if profile is None or s0 < -EPS or s1 > length + EPS:
         return None
     window = _window(cfg.dormer, profile, (s0, s1), cfg.sheet.roof.thickness_m)
@@ -180,24 +180,27 @@ def _ridge(line: roof.Roofline) -> float:
     return max(z for _, face in roof.faces(line) for *_, z in face)
 
 
-def _profile(r: DormerRules, line: roof.Roofline, d: Dormer, ridge: float) -> Profile | None:
-    """Сечение дормера по правилам; не ложится на скат — None."""
-    if math.degrees(math.atan(line.rise)) < r.min_pitch_deg - EPS:
+def _profile(r: DormerRules, line: roof.Roofline, slope: roof.Slope, d: Dormer,
+             ridge: float) -> Profile | None:
+    """Сечение дормера по правилам; не ложится на скат — None. Скат может начинаться не от карниза
+    дома (верхний скат мансардной, малая вальма полувальмовой) — низ считается от его кромки."""
+    base, rise = line.slope_base(slope), line.slope_rise(slope)
+    if math.degrees(math.atan(rise)) < r.min_pitch_deg - EPS:
         return None
     d0 = r.face_offset_m
-    zb, top = line.eaves + line.rise * d0, line.eaves + r.face_top_m
+    zb, top = base + rise * d0, line.eaves + r.face_top_m
     if top <= zb + EPS:
         return None
     if d.roof is DormerRoof.GABLE:
         peak = top + d.width_m / 2 * math.tan(math.radians(r.gable_pitch_deg))
-        found = Profile(d.roof, d0, zb, top, (top - line.eaves) / line.rise,
-                        (peak - line.eaves) / line.rise, peak)
+        found = Profile(d.roof, d0, zb, top, (top - base) / rise,
+                        (peak - base) / rise, peak)
     else:
         tilt = math.tan(math.radians(r.shed_pitch_deg))
-        if line.rise <= tilt + EPS:
+        if rise <= tilt + EPS:
             return None
-        meet = (top - tilt * d0 - line.eaves) / (line.rise - tilt)
-        found = Profile(d.roof, d0, zb, top, meet, meet, line.eaves + line.rise * meet)
+        meet = (top - tilt * d0 - base) / (rise - tilt)
+        found = Profile(d.roof, d0, zb, top, meet, meet, base + rise * meet)
     return found if found.z_top <= ridge - r.below_ridge_m + EPS else None
 
 

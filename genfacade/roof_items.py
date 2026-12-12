@@ -243,9 +243,11 @@ class Cut(NamedTuple):
 
 
 def _eave_sides(line: Roofline) -> list[int]:
-    """Стороны части со скатом — карнизные (низ ската на стене)."""
+    """Стороны части со скатом от карниза дома — карнизные (низ ската на стене). Малая вальма
+    полувальмовой начинается выше карниза: желоба на её кромке у стены нет."""
     return [k for k, c in enumerate(line.corners)
-            if any(math.dist(s.at, c) <= EPS for s in line.slopes)]
+            if any(math.dist(s.at, c) <= EPS and line.slope_base(s) <= line.eaves + EPS
+                   for s in line.slopes)]
 
 
 def _others(house: HouseRoof, order: list[int], number: int) -> shapely.Geometry:
@@ -296,7 +298,10 @@ def _pieces(line: Roofline, k: int, cut: Cut) -> list[tuple[Gutter, list[tuple[P
     этого стыка трубы не получает."""
     a, t, out, _ = _frame(line, k)
     d = line.side_overhangs()[k]
-    z = line.eaves - line.rise * d
+    slope = next((s for s in line.slopes if math.dist(s.at, a) <= EPS), None)
+    base = line.eaves if slope is None else line.slope_base(slope)
+    rise = line.rise if slope is None else line.slope_rise(slope)
+    z = base - rise * d  # низ желоба у края свеса
     cfg = cut.cfg
     half = cfg.gutter_m / 2
     wall = (a, line.corners[(k + 1) % len(line.corners)])

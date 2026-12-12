@@ -1278,12 +1278,19 @@ class RoofShape(Section):
     pitch_deg: dict[RoofKind, float]
     overhang_m: dict[RoofKind, float]
     gable_overhang_m: dict[RoofKind, float]
+    # Мансардная (gf#543): уклон верхнего ската по виду и доля перелома по полупролёту;
+    # полувальмовая — доля полупролёта, срезанная вальмой на торце.
+    upper_pitch_deg: dict[RoofKind, float] = {}
+    break_frac: float = 0.45
+    hip_frac: float = 0.4
 
     def roof(self, kind: RoofKind, material: str | None) -> Roof:
         """Крыша вида kind: у плоской уклона и свеса нет, у вальмовой нет фронтонного свеса."""
         if kind is RoofKind.FLAT:
             return Roof(kind=kind, material=material)
         return Roof(kind=kind, material=material, pitch_deg=self.pitch_deg[kind],
+                    upper_pitch_deg=self.upper_pitch_deg.get(kind),
+                    break_frac=self.break_frac, hip_frac=self.hip_frac,
                     overhang_m=self.overhang_m[kind],
                     gable_overhang_m=self.gable_overhang_m.get(kind))
 

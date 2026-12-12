@@ -21,6 +21,7 @@ from genfacade.schema import (
     FacadeSheet,
     HouseSpec,
     Refusal,
+    RoofKind,
     WindowGrid,
     refusal_record,
 )
@@ -35,6 +36,7 @@ class RestyleRequest(BaseModel):
     door: str | None = None
     shutters: str | None = None
     casing: str | None = None
+    roof_kind: RoofKind | None = None
     pitch_deg: float | None = Field(default=None, gt=0, lt=90)
     overhang_m: float | None = Field(default=None, ge=0)
     save: bool = False
@@ -60,6 +62,7 @@ def _options(cfg: Config) -> dict:
         "styles": [{"value": name, "title": labels.style.get(name, name)}
                    for name in cfg.styles.styles],
         "window_grid": [_choice(k, labels.window_grid.get(k)) for k in WindowGrid],
+        "roof_kind": [_choice(k, labels.roof.get(k)) for k in RoofKind],
         "door": [_choice(k, labels.door.get(k)) for k in cfg.derive.door],
         "shutters": _element_kinds(cfg.derive.shutters, labels.shutters, labels.none),
         "casing": _element_kinds(cfg.derive.casing, labels.casing, labels.none),
@@ -81,7 +84,8 @@ def _apply(folder: Path, cfg: Config, body: RestyleRequest) -> dict:
         new, harmony = restyle.restyle_sheet(
             sheet, cfg, style=body.style, palette_seed=body.palette_seed,
             window_grid=body.window_grid, door=body.door, shutters=body.shutters,
-            casing=body.casing, pitch_deg=body.pitch_deg, overhang_m=body.overhang_m)
+            casing=body.casing, pitch_deg=body.pitch_deg, overhang_m=body.overhang_m,
+            roof_kind=body.roof_kind)
         svg, house = sheet_svg(new, cfg), house_3d(new, cfg)
     except ValueError as e:
         raise _refuse(422, Refusal.INVALID_REQUEST, str(e)) from e

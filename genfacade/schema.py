@@ -5,6 +5,7 @@
 снаружи), y вверх от уровня земли.
 """
 
+import math
 from enum import StrEnum
 
 from pydantic import (
@@ -17,6 +18,7 @@ from pydantic import (
 )
 
 EPS = 1e-6  # допуск сравнения координат, м
+MANSARD_UPPER_SHARE = 0.3  # верхний уклон мансардной без своего значения — доля нижнего
 
 Point = tuple[float, float]
 Polygon = list[Point]
@@ -275,6 +277,8 @@ class RoofKind(StrEnum):
     GABLE = "gable"  # двускатная: скаты от длинных сторон, фронтоны на коротких
     HIP = "hip"      # вальмовая: скаты от всех сторон
     SHED = "shed"    # односкатная: скат от одной длинной стороны вверх к другой
+    MANSARD = "mansard"    # мансардная (ломаная): крутой нижний скат, перелом, пологий верхний
+    HALF_HIP = "half_hip"  # полувальмовая: усечённый щипец на торце и малая вальма над ним
 
 
 class PorchKind(StrEnum):
@@ -694,6 +698,12 @@ class Roof(Model):
     kind: RoofKind
     material: str | None = None  # покрытие из палитры
     pitch_deg: float = Field(default=0.0, ge=0, lt=90)  # уклон ската; у плоской — 0
+    # Мансардная (gf#543): уклон верхнего ската; нет — доля нижнего (`MANSARD_UPPER_SHARE`).
+    upper_pitch_deg: float | None = Field(default=None, gt=0, lt=90)
+    # Мансардная: доля полупролёта от карниза до перелома (0…1). Полувальмовая: доля полупролёта,
+    # срезанная вальмой на торце (0…1).
+    break_frac: float = Field(default=0.45, gt=0, lt=1)
+    hip_frac: float = Field(default=0.4, gt=0, lt=1)
     overhang_m: float = Field(default=0.0, ge=0)        # свес карнизный: за стену со скатом
     # Свес фронтонный: за стену без ската (щипец, торец). Нет — равен карнизному (gf#451).
     gable_overhang_m: float | None = Field(default=None, ge=0)
@@ -718,9 +728,20 @@ class Roof(Model):
         if (self.kind is RoofKind.FLAT) != (self.pitch_deg == 0):
             raise ValueError(f"крыша {self.kind}: уклон {self.pitch_deg}° — у плоской 0, "
                              "у скатной больше")
+        if self.kind is RoofKind.MANSARD and self.upper_pitch_deg is not None \
+                and self.upper_pitch_deg >= self.pitch_deg:
+            raise ValueError(f"мансардная: верхний скат {self.upper_pitch_deg}° не положе "
+                             f"нижнего {self.pitch_deg}°")
         if self.down_to is not None and self.kind not in DIRECTED_ROOFS:
             raise ValueError(f"крыша {self.kind}: направления ската у неё нет")
         return self
+
+    @property
+    def upper_rise(self) -> float:
+        """Рост верхнего ската мансардной на метр; своего уклона нет — доля нижнего."""
+        deg = self.upper_pitch_deg if self.upper_pitch_deg is not None \
+            else self.pitch_deg * MANSARD_UPPER_SHARE
+        return math.tan(math.radians(deg))
 
 
 class DormerRoof(StrEnum):

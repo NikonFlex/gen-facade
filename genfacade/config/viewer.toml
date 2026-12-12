@@ -554,6 +554,8 @@ flat = "плоская"
 gable = "двускатная"
 hip = "вальмовая"
 shed = "односкатная"
+mansard = "мансардная"
+half_hip = "полувальмовая"
 
 [labels.outcome]   # итог прогона на странице «Дома» (gf#356); tone — окраска из theme.css
 clean = { title = "без брака", tone = "ok" }
