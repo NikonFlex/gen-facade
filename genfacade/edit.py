@@ -532,7 +532,7 @@ def _apply_wall_ops(
 
 
 def _target_indices(facades: list[SideFacade], side: str) -> list[int]:
-    if side == "all":
+    if side not in CODE_TO_WORLD:
         return list(range(len(facades)))
     wanted = CODE_TO_WORLD[side]
     return [i for i, f in enumerate(facades) if WorldSide.of(f.side.orientation) is wanted]
