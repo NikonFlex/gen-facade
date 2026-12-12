@@ -2,7 +2,7 @@
 
 > ⚠ Формула новизны «структура выучена + текст + вектор + регулярность» ниже — история (до 28.09). Актуальная — docs/plan.md §3 и раздел «Фасады по плану» в конце файла.
 
-Обновлено: 2026-09-25
+Обновлено: 2026-12-12
 
 Статус: `не читано` → `просмотрено` (абстракт/скимминг) → `прочитано` (можно цитировать).
 Перед внесением в текст диплома **сверить выходные данные с первоисточником** —
@@ -274,8 +274,8 @@ Aghimien, Akšamija · `10.1016/j.buildenv.2026.115041`
 **«Впервые накладываем ограничение регулярности на боксы фасада» — тоже занято.**
 
 - **Beyond Segmentation: Structurally Informed Facade Parsing from Imperfect Images** ·
-  Janicki, Plocharski, Musialski · **EUROGRAPHICS 2026 Short Paper** ·
-  https://arxiv.org/abs/2604.09260 `[проверено: страница arXiv]`
+  Janicki, Płocharski, Musialski · **EUROGRAPHICS 2026 Short Paper** ·
+  https://arxiv.org/abs/2604.09260 `[проверено: arXiv, 12.12.2026]`
   YOLOv8 плюс собственный лёгкий **alignment loss**, поощряющий решётчатую
   согласованность боксов. **Эксперименты на CMP.** Но это **парсинг** (image → boxes),
   не генерация; текста нет, SVG нет.
@@ -312,16 +312,21 @@ EG 2026 Short. У них уже есть и выученная структур�
 
 ## Что переиспользовать технически
 
-Все — `[не проверено]`, найдены агентом, первоисточники не открывались:
+Статус проверки указан в каждой строке; строки без пометки — `[не проверено]`, найдены агентом:
 
 | Работа | Чем полезна |
 |---|---|
-| DesigNet: Learning to Draw Vector Graphics as Designers Do · arXiv:2604.06494 | **снэппинг к осям внутри генеративной векторной модели**, дифференцируемо через straight-through estimator. Готовый рецепт жёсткого геометрического ограничения |
-| Structural Evaluation Metrics for SVG Generation · arXiv:2604.08809 | метрики Purity/Coverage/Compactness/Locality над элементами SVG |
-| SketchGen: Generating Constrained CAD Sketches · NeurIPS 2021 | формализм «примитив + ограничение как токены» — альтернатива нашему представлению |
-| Tell2Design · ACL 2023, arXiv:2311.15941 | 80k+ планировок с текстовыми инструкциями. **Прямой аналог нашей задачи в соседнем домене.** Для фасадов такого датасета нет — это и новизна, и работа |
-| DiffPlanner · arXiv:2508.13738 | содержит цитату против растрового промежуточного шага: «converting vector→raster→vector ... often resulting in information loss» |
-| Канон layout-метрик: LayoutTransformer, LayoutDM, LayoutDiffusion | **Alignment** (6 типов выравнивания), **Overlap**, mIoU, FID над layout-фичами — готовый набор для группы метрик «геометрическая корректность» |
+| **Qwen3 Technical Report** · Qwen Team · `arXiv:2505.09388` `[проверено: arXiv, 12.12.2026]` | Apache 2.0, 0.6B–235B, unified thinking/non-thinking, 119 языков — базовое семейство для шага 1 (`Qwen3-4B-Instruct-2507`) |
+| **Constrained Decoding Eliminates Structural Failures in Small LLMs but Reveals a Scale-Dependent Semantic Gap** · Chavan · Sep 2026 · `arXiv:2609.23742` `[проверено: arXiv, 12.12.2026]` | 0.6B–4B (Qwen3, Llama 3.2, Phi-4-mini): constrained decoding даёт 100 % валидность схемы, но не закрывает семантический разрыв → обоснование дообучения 4-bit QLoRA на шаге 1 |
+| **XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models** · `arXiv:2411.15100` `[проверено: arXiv, 12.12.2026]` | эффективный движок структурированной генерации (грамматика/JSON-схема) для LLM |
+| **StructEval: Benchmarking LLMs' Capabilities to Generate Structural Outputs** · TMLR · `arXiv:2505.20139` `[проверено: arXiv, 12.12.2026]` | бенчмарк оценки способности LLM порождать структурированный вывод (JSON/схемы) |
+| **DesigNet: Learning to Draw Vector Graphics as Designers Do** · Guija-Valiente, Suárez · `arXiv:2604.06494` `[проверено: arXiv, 12.12.2026]` | **снэппинг к осям внутри генеративной векторной модели**, дифференцируемо через straight-through estimator. Готовый рецепт жёсткого геометрического ограничения |
+| **Structural Evaluation Metrics for SVG Generation via Leave-One-Out Analysis** · Zhu et al. · `arXiv:2604.08809` `[проверено: arXiv, 12.12.2026]` | метрики структурной оценки элементов SVG через leave-one-out анализ |
+| **Unified Vector Floorplan Generation via Markup Representation** · Shiohara, Yamasaki · `arXiv:2604.04859` `[проверено: arXiv, 12.12.2026]` | единое markup-представление (FML/FMLM) для генерации векторных планировок |
+| SketchGen: Generating Constrained CAD Sketches · NeurIPS 2021 `[не проверено]` | формализм «примитив + ограничение как токены» — альтернатива нашему представлению |
+| Tell2Design · ACL 2023, arXiv:2311.15941 `[не проверено]` | 80k+ планировок с текстовыми инструкциями. **Прямой аналог нашей задачи в соседнем домене.** Для фасадов такого датасета нет — это и новизна, и работа |
+| DiffPlanner · arXiv:2508.13738 `[не проверено]` | содержит цитату против растрового промежуточного шага: «converting vector→raster→vector ... often resulting in information loss» |
+| Канон layout-метрик: LayoutTransformer, LayoutDM, LayoutDiffusion `[не проверено]` | **Alignment** (6 типов выравнивания), **Overlap**, mIoU, FID над layout-фичами — готовый набор для группы метрик «геометрическая корректность» |
 
 ## Целенаправленно искали и НЕ нашли
 
@@ -509,8 +514,7 @@ SWD, CLIP — всё перцептивное, метрики структурн
 (Journal of Building Engineering 2025, авторы не установлены) · Controllable
 generation of building representations (Frontiers of Architectural Research 2026,
 `10.1016/j.foar.2026.01.018`) · DeepFacade (IJCAI 2017) · Building Facade Parsing
-R-CNN (arXiv:2205.05912) · Unified Vector Floorplan Generation via Markup
-Representation (CVPR 2026, arXiv:2604.04859) · LayoutGPT (NeurIPS 2023) ·
+R-CNN (arXiv:2205.05912) · LayoutGPT (NeurIPS 2023) ·
 Deformed Lattice Detection (TPAMI 2009) · Deep Vectorization of Technical
 Drawings (ECCV 2020) · StarVector, Chat2SVG, OmniSVG, SVGFusion, LLM4SVG.
 
@@ -528,7 +532,7 @@ Drawings (ECCV 2020) · StarVector, Chat2SVG, OmniSVG, SVGFusion, LLM4SVG.
 
 - **ShellMaker: Language-Guided Exterior Completion under Structural Constraints** ·
   Xu, Aliaga · **ECCV 2026** · arXiv:2606.31680 · https://ruiqixu37.github.io/ShellMaker_web/
-  `[проверено: страница arXiv + HTML-версия]`. Вход — каркас здания (контур, стены,
+  `[проверено: arXiv, 12.12.2026]`. Вход — каркас здания (контур, стены,
   **заданные** проёмы) + текст стиля; выход — 3D-меш с PBR-материалами
   и параметрической крышей. Проёмы не генерирует. Ограничение из §4.7 дословно:
   «treats the facade as a single massing shell and stylizes openings uniformly
@@ -551,9 +555,8 @@ Drawings (ECCV 2020) · StarVector, Chat2SVG, OmniSVG, SVGFusion, LLM4SVG.
   understanding, poses a challenge for all LLMs» — аргумент для режима,
   где модуль ставит проёмы сам.
 
-**ProxyBuild** (Tang, Li, Fan, arXiv:2609.23386, 20.09.2026) — текст →
-структурированное редактируемое 3D-здание `[проверено: аннотация]`; ставит ли
-модель окна сама, по аннотации не видно — агент утверждал, что да, не подтверждено.
+**ProxyBuild: Text-Guided Structured 3D Building Generation with Mesh-Anchored Procedural Proxies** (Tang, Li, Fan, arXiv:2609.23386, 20.09.2026) — текст →
+структурированное редактируемое 3D-здание с mesh-anchored процедурными прокси `[проверено: arXiv, 12.12.2026]`; плана этажа на входе и векторного чертежа на выходе нет.
 
 **Из отчёта агента, лично не открывал** `[не проверено]`: BuildingBlock (SIGGRAPH 2025, arXiv:2505.04051),
 CityGenAgent (arXiv:2602.05362), Retrieval-Augmented Sketch-Guided 3D Building
