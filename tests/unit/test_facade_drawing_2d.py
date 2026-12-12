@@ -59,7 +59,7 @@ def test_skylight_frame_is_dark_and_glass_is_glass():
     glasses = [n for n in root.iter() if n.get("class") == "skylight-glass"]
     assert frames and glasses
     assert {n.get("fill") for n in frames} == {"#2b2b2b"}
-    assert {n.get("fill") for n in glasses} == {CFG.library.fill.glass}
+    assert {n.get("fill") for n in glasses} == {"url(#window-glass-grad)"}
 
 
 def test_deck_and_steps_survive_settled_by_taking_tops_before_it():

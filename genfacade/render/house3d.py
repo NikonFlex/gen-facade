@@ -459,7 +459,7 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
     if house is None and parts.stepped(sheet):
         part_slabs = parts.slabs(sheet, corners)
         slabs = [{"shape": shape, "height_m": h} for shape, h in part_slabs]
-        return {"faces": [], "above": _step_walls(part_slabs),
+        return {"faces": [], "above": parts.step_walls(part_slabs),
                 "color": pen.colors.get(pen.roof or ""),
                 "wall": pen.colors.get(PaletteRole.MAIN), "flat": None, "slabs": slabs,
                 "material": material, "wall_material": wall_material}
@@ -481,27 +481,6 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
             "color": pen.colors.get(pen.roof or ""), "wall": pen.colors.get(PaletteRole.MAIN),
             "material": material, "wall_material": wall_material,
             "windows": windows, "glass": pen.cfg.library.fill.glass}
-
-
-def _step_walls(part_slabs: list[tuple[Polygon, float]]) -> list[list[roof.Point3]]:
-    """Вертикальные закрывающие стены перепада высот на ступенчатом доме с плоской крышей
-    (gf#562): по общим рёбрам частей разной высоты от `z_low` до `z_high`."""
-    polys = [(shapely.Polygon(shape), h) for shape, h in part_slabs]
-    walls: list[list[roof.Point3]] = []
-    for i, (poly_a, h_a) in enumerate(polys):
-        for poly_b, h_b in polys[i + 1:]:
-            if abs(h_a - h_b) <= EPS:
-                continue
-            shared = poly_a.boundary.intersection(poly_b.boundary)
-            z_low, z_high = (h_a, h_b) if h_a < h_b else (h_b, h_a)
-            parts_geom = shared.geoms if hasattr(shared, "geoms") else (shared,)
-            for seg in parts_geom:
-                if not isinstance(seg, shapely.LineString) or seg.length <= EPS:
-                    continue
-                (x0, y0), (x1, y1) = seg.coords[0], seg.coords[-1]
-                walls.append([(x0, y0, z_low), (x1, y1, z_low),
-                              (x1, y1, z_high), (x0, y0, z_high)])
-    return walls
 
 
 def _gable_parts(sheet: FacadeSheet, house: roof.HouseRoof, pen: Pen,

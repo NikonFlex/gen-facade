@@ -305,7 +305,7 @@ def test_roof_comes_with_its_pattern_swatch(house, cfg, kind):
 def test_no_pattern_no_swatch_wall_above_eaves_keeps_the_wall_material(house, cfg):
     """Штукатурка и бетон без рисунка — ячейки нет, просмотр красит цветом; стена над карнизом
     (щипец) — материал main с рисунком, как стена под карнизом."""
-    plain = house_3d(_gabled(house, cfg, "tile_roof"), cfg)
+    plain = house_3d(_gabled(house, cfg, "concrete"), cfg)
     assert plain["roof"]["material"] == "roof" and "roof" not in plain["swatches"]
     brick = house_3d(_gabled(house, cfg, "tile_roof", "brick_1_5"), cfg)
     assert brick["roof"]["wall_material"] == "main" and "main" in brick["swatches"]

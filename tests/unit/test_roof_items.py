@@ -343,8 +343,8 @@ def test_markup_chimney_beyond_wall_clamps_and_far_is_error():
 
 
 def test_eave_view_draws_pipes_and_gutter_over_wall_and_roof(house):
-    """На виде карнизной стены трубы — полосы 0,09 м в 0,15 м от углов в пределах стены, желоб —
-    полоса 0,125 м; в документе они идут после стены и кровли (рисуются поверх)."""
+    """На виде карнизной стены труба — 6 деталей (ствол ~0,065 м в 0,15 м от угла, воронка, колено,
+    2 хомута, носик), желоб — полоса 0,125 м; в документе они идут после стены и кровли."""
     import re
     spec = house.spec.model_copy(update={
         "gutters": True, "roof": SPEC.roof_shape.roof(RoofKind.GABLE, "roof")})
@@ -352,14 +352,16 @@ def test_eave_view_draws_pipes_and_gutter_over_wall_and_roof(house):
     group = svg.split('class="facade"')[1].split("</g>")[0]  # первый вид — карнизная стена
     assert group.index('class="roof"') < group.index("roof-item pipe")
     assert group.index('class="roof"') < group.index("roof-item gutter")
-    xs = []
+    boxes = []
     for m in re.finditer(r'class="roof-item pipe" points="([^"]+)"', group):
         pts = [tuple(map(float, p.split(","))) for p in m[1].split()]
-        xs.append((min(x for x, _ in pts), max(x for x, _ in pts)))
-    assert len(xs) == 1
-    assert all(b - a == pytest.approx(0.09) for a, b in xs)
+        xs, ys = [x for x, _ in pts], [y for _, y in pts]
+        boxes.append((min(xs), min(ys), max(xs), max(ys)))
+    assert len(boxes) == 6
+    stem = max(boxes, key=lambda b: b[3] - b[1])
+    assert stem[2] - stem[0] == pytest.approx(0.09 * 0.72)
     length = house.facades[0].side.length_m
-    center = round(xs[0][0] + 0.045, 3)
+    center = round((stem[0] + stem[2]) / 2, 3)
     assert min(center, length - center) == pytest.approx(0.15)
     gutter = re.search(r'class="roof-item gutter" points="([^"]+)"', group)[1]
     pts = [tuple(map(float, p.split(","))) for p in gutter.split()]

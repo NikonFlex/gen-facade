@@ -37,18 +37,49 @@ def tile_m(hatch: Hatch) -> tuple[float, float]:
 
 
 def pattern(kind: str, hatch: Hatch, color: str, darkening: float) -> ElementTree.Element:
-    """`<pattern>`: фон цвета материала и линии швов; id — pattern_id(kind, color)."""
+    """`<pattern>`: фон цвета материала, мягкая тоновая вариация (gf#567) и линии швов;
+    id — pattern_id(kind, color)."""
     size = tile_m(hatch)
     node = ElementTree.Element("pattern", {
         "id": pattern_id(kind, color), "patternUnits": "userSpaceOnUse",
         "width": num(size[0]), "height": num(size[1])})
     ElementTree.SubElement(node, "rect", {"width": num(size[0]), "height": num(size[1]),
                                           "fill": color})
+    for x, y, w, h, fill in _tone_rects(hatch):
+        ElementTree.SubElement(node, "rect", {
+            "x": num(x), "y": num(y), "width": num(w), "height": num(h), "fill": fill,
+        })
     ElementTree.SubElement(node, "path", {
         "d": " ".join(f"M{num(x1)},{num(y1)}L{num(x2)},{num(y2)}"
                       for (x1, y1), (x2, y2) in _segments(hatch)),
         "fill": "none", "stroke": darken(color, darkening), "stroke-width": num(hatch.line_m)})
     return node
+
+
+def _tone_rects(hatch: Hatch) -> list[tuple[float, float, float, float, str]]:
+    """Лёгкая детерминированная тоновая вариация плиток/рядов внутри `<pattern>` (gf#567):
+    2–3 полупрозрачных прямоугольника убирают «плоскую раскраску», не утяжеляя SVG."""
+    out: list[tuple[float, float, float, float, str]] = []
+    y = 0.0
+    if len(hatch.courses) > 1:
+        for i, course in enumerate(hatch.courses):
+            stops = [0.0, *sorted(course.joints_m), hatch.width_m]
+            for j, (x0, x1) in enumerate(zip(stops[:-1], stops[1:], strict=True)):
+                tone = (i * 3 + j) % 3
+                if tone == 0:
+                    out.append((x0, y, x1 - x0, course.h_m, "rgba(0,0,0,0.05)"))
+                elif tone == 1:
+                    out.append((x0, y, x1 - x0, course.h_m, "rgba(255,255,255,0.05)"))
+            y += course.h_m
+    elif hatch.courses:
+        h = hatch.courses[0].h_m
+        out.append((0.0, 0.0, hatch.width_m, h * 0.35, "rgba(0,0,0,0.04)"))
+        out.append((0.0, h * 0.55, hatch.width_m, h * 0.35, "rgba(255,255,255,0.04)"))
+    if hatch.vertical:
+        out = [(ry, rx, rh, rw, fill) for rx, ry, rw, rh, fill in out]
+    return [(round(x, PRECISION), round(y, PRECISION), round(w, PRECISION),
+             round(h, PRECISION), fill)
+            for x, y, w, h, fill in out if w > 0 and h > 0]
 
 
 def swatch(kind: str, hatch: Hatch, color: str, darkening: float) -> str:
