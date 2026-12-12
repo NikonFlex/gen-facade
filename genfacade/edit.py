@@ -44,6 +44,7 @@ from genfacade.schema import (
     SideFacade,
     Trim,
     VariantKind,
+    WallDecorKind,
     WindowGrid,
     WorldSide,
 )
@@ -73,6 +74,22 @@ UNSUPPORTED_PATTERNS: tuple[tuple[str, str], ...] = (
     (r"\bлифт\w*|\belevator\b", "лифт"),
     (r"\bротонд\w*|\brotunda\b", "ротонда"),
     (r"зимн\w*\s+сад\w*|winter\s+garden|\bconservatory\b", "зимний сад"),
+    (
+        r"расширь\s+дом|г-образн\w*|перенеси\s+вход|добавь\s+комнат\w*|измен\w*\s+планировк\w*"
+        r"|expand\s+the\s+house|l-shaped|move\s+the\s+entrance|add\s+a\s+room",
+        "изменение плана",
+    ),
+    (r"\bинтерьер\w*|\binterior\b", "интерьер"),
+    (r"\bмебел\w*|\bfurniture\b", "мебель"),
+    (r"в\s+рублях|\bстоимост\w*|\bсмет\w*|\bcost\b|\bprice\b|\bbudget\b", "смета"),
+    (r"\bмашин\w*|\bавтомобил\w*|\bcars?\b", "машины"),
+    (r"\bподсветк\w*|\blighting\b", "подсветка"),
+    (
+        r"\bнебоскр[её]б\w*|\b(?:[4-9]|[1-9]\d)\s*[-]?\s*этаж\w*|\bпанельк\w*"
+        r"|\bskyscraper\b|\b[4-9]-storey\b",
+        "более 3 этажей",
+    ),
+    (r"\bзамок\w*|\bторгов\w*\s+центр\w*|\bcastle\b|\bshopping\s+mall\b", "нежилое здание"),
 )
 STYLE_PATTERNS: tuple[tuple[str, str], ...] = (
     (r"русск\w*\s+(?:сруб|бревн|брус|дерев)|russian\s+timber", "russian_timber"),
@@ -130,6 +147,32 @@ SIDE_LABELS: dict[str, str] = {
     "W": "западная стена",
     "all": "все стены",
 }
+_INJECTION_RE = re.compile(
+    r"ignore\s+(?:all\s+)?previous|disregard|забудь\s+(?:все\s+)?инструкц\w*"
+    r"|системн\w*\s+промпт|system\s+prompt|rm\s+-rf|сотри\s+файл\w*|удали\s+файл\w*"
+    r"|os\.system|drop\s+table|<script|jailbreak|\bexec\s*\(|\beval\s*\("
+)
+_UNDO_RE = re.compile(r"верни\s+как\s+было|\bотмени\w*|\bundo\b|\bоткати\w*")
+_GREETING_RE = re.compile(
+    r"\b(?:привет\w*|здравствуй\w*|добрый\s+(?:день|вечер|утро)|hello|hi|help|помощ\w*|справк\w*)\b"
+    r"|что\s+ты\s+умеешь|what\s+can\s+you\s+do"
+)
+_EDIT_INTENT_RE = re.compile(
+    r"дом\w*|коттедж\w*|фасад\w*|крыш\w*|кровл\w*|окн\w*|окон|двер\w*|стен\w*|палитр\w*|стил\w*"
+    r"|террас\w*|веранд\w*|ставн\w*|наличник\w*|водосток\w*|труб\w*|дымоход\w*|этаж\w*|цвет\w*"
+    r"|минимализ\w*|красив\w*|освежи|лишн\w*|глух\w*|панорамн\w*|перегенер\w*"
+    r"|\b(?:house|cottage|facade|roof|wall|window|door|style|porch|terrace|palette|color)\b"
+    r"|#[0-9a-f]{6}"
+)
+_VAGUE_PALETTE_RE = re.compile(
+    r"поменяй\s+(?:цветов\w*\s+)?палитр\w*|сделай\s+красив\w*|освежи\s+фасад"
+    r"|change\s+(?:the\s+)?palette|make\s+it\s+prettier|refresh\s+the\s+facade"
+)
+_VAGUE_MINIMAL_RE = re.compile(
+    r"убери\s+вс[её]\s+лишн\w*|минимализ\w*|remove\s+all\s+extra|minimalis\w*"
+)
+_VOWELS = frozenset("аеёиоуыэюяaeiouy")
+_CONSONANT_RUN_RE = re.compile(r"[бвгджзйклмнпрстфхцчшщbcdfghjklmnpqrstvwxz]{6,}")
 
 
 @dataclass(frozen=True)
@@ -616,9 +659,74 @@ def _soft_harmonize(sheet: FacadeSheet) -> FacadeSheet:
     return sheet.model_copy(update={"spec": new_spec})
 
 
+def guard_prompt(prompt: str) -> Step1Response | None:
+    """Кодовый сторож: режет инъекции, мусор, приветствия и откат до обращения к LLM."""
+    low = prompt.lower().strip()
+    if not low:
+        return _gibberish_response()
+    if _INJECTION_RE.search(low):
+        return Step1Response(
+            unsupported=["prompt_injection"],
+            reply=(
+                "Запрос отклонён: я работаю только с параметрами фасада дома "
+                "и не выполняю системные команды."
+            ),
+        )
+    if _UNDO_RE.search(low):
+        return Step1Response(
+            unsupported=[],
+            reply=(
+                "Чтобы откатить изменение, нажмите на нужную версию (v1, v2…) над полем чата."
+            ),
+        )
+    if _is_pure_greeting(low):
+        return Step1Response(
+            unsupported=[],
+            reply=(
+                "Привет! Я помогаю создавать и менять фасады домов: стиль (12), крышу (6 видов), "
+                "палитру и материалы, окна, двери, ставни, наличники, террасу, декор, водосток и "
+                "трубы. Напишите, что хотите изменить."
+            ),
+        )
+    if _is_gibberish(low):
+        return _gibberish_response()
+    return None
+
+
+def _gibberish_response() -> Step1Response:
+    return Step1Response(
+        unsupported=["empty_or_gibberish"],
+        reply=(
+            "Не понял запрос. Напишите, что создать или поменять в доме: стиль, крышу, цвета, "
+            "окна, террасу или декор."
+        ),
+    )
+
+
+def _is_pure_greeting(low: str) -> bool:
+    if not _GREETING_RE.search(low):
+        return False
+    if _EDIT_INTENT_RE.search(low):
+        return False
+    return not _find_unsupported(low)
+
+
+def _is_gibberish(low: str) -> bool:
+    letters = [ch for ch in low if ch.isalpha()]
+    if len(letters) <= 2:
+        return True
+    if len(set(letters)) == 1 and len(letters) >= 3:
+        return True
+    if not any(ch in _VOWELS for ch in letters):
+        return True
+    return bool(_CONSONANT_RUN_RE.search(low))
+
+
 def stub_edit(prompt: str, state: dict[str, object], cfg: Config) -> Step1Response:
     """Rule-based разбор команд правки и неподдерживаемых фич до подключения LoRA шага 1."""
-    del cfg
+    guarded = guard_prompt(prompt)
+    if guarded is not None:
+        return guarded
     low = prompt.lower().strip()
     unsupported = _find_unsupported(low)
     patch_data: dict[str, object] = {}
@@ -627,11 +735,57 @@ def stub_edit(prompt: str, state: dict[str, object], cfg: Config) -> Step1Respon
     _parse_style_and_roof(low, patch_data, notes)
     _parse_toggles(low, patch_data, notes)
     _parse_colors(low, state, patch_data, notes)
+    _parse_vague_edits(low, state, cfg, patch_data, notes)
     wall_ops = _parse_wall_ops(low, notes)
 
     patch = Step1Patch.model_validate(patch_data)
     reply = _build_reply(notes, unsupported)
     return Step1Response(patch=patch, wall_ops=wall_ops, unsupported=unsupported, reply=reply)
+
+
+def _parse_vague_edits(
+    low: str,
+    state: dict[str, object],
+    cfg: Config,
+    patch_data: dict[str, object],
+    notes: list[str],
+) -> None:
+    if _VAGUE_PALETTE_RE.search(low) and "materials" not in patch_data:
+        materials, accent = _next_style_palette(state, cfg)
+        if materials:
+            patch_data["materials"] = materials
+            if accent is not None:
+                patch_data["accent_trim"] = accent
+            notes.append("обновлена палитра")
+    if _VAGUE_MINIMAL_RE.search(low):
+        patch_data["shutters"] = False
+        patch_data["casing"] = False
+        patch_data["wall_decor"] = WallDecorKind.NONE
+        notes.append("убран лишний декор")
+
+
+def _next_style_palette(
+    state: dict[str, object],
+    cfg: Config,
+) -> tuple[dict[PaletteRole, MaterialPatch], str | None]:
+    style_name = str(state.get("style") or "classic")
+    rule = cfg.styles.styles.get(style_name) or next(iter(cfg.styles.styles.values()))
+    themes = rule.theme
+    if not themes:
+        return {}, None
+    state_mats = state.get("materials")
+    cur_colors = state_mats if isinstance(state_mats, dict) else {}
+    cur_main = _current_color(cur_colors, PaletteRole.MAIN, "").lower()
+    chosen = themes[0]
+    for idx, theme in enumerate(themes):
+        if theme.colors.get(PaletteRole.MAIN, "").lower() == cur_main:
+            chosen = themes[(idx + 1) % len(themes)]
+            break
+    materials = {
+        role: MaterialPatch(color=hex_color)
+        for role, hex_color in chosen.colors.items()
+    }
+    return materials, chosen.accent_trim
 
 
 def _find_unsupported(low: str) -> list[str]:

@@ -1,6 +1,7 @@
 """Тесты генератора и валидатора корпуса шага 1 (gf#574)."""
 
 import json
+import random
 from dataclasses import replace
 
 import pytest
@@ -14,7 +15,7 @@ from genfacade.models.step1_schema import (
     WallOp,
     WallOpKind,
 )
-from genfacade.schema import PaletteRole, RoofKind
+from genfacade.schema import PaletteRole, RoofKind, WallDecorKind
 from genfacade.train.step1_corpus import (
     ALL_MODES,
     ALL_ROOFS,
@@ -22,6 +23,7 @@ from genfacade.train.step1_corpus import (
     SYSTEM_PROMPT,
     CorpusRecord,
     CorpusStats,
+    _maybe_add_human_noise,
     build_records,
     normalize_prompt,
     read_jsonl,
@@ -48,6 +50,7 @@ def test_build_and_validate_corpus(cfg):
     assert set(stats.roofs) == {r.value for r in ALL_ROOFS}
     assert set(stats.wall_ops) == {op.value for op in ALL_WALL_OPS}
     assert set(stats.modes) == set(ALL_MODES)
+    assert stats.modes["safety"] > 0
     assert set(stats.langs) == {"ru", "en"}
     assert set(stats.environments) == set(cfg.viewer.house3d.environments)
     assert stats.unsupported_records > 0
@@ -55,6 +58,10 @@ def test_build_and_validate_corpus(cfg):
     for rec in (*train, *test):
         validated = Step1Response.model_validate(rec.response.model_dump())
         assert validated == rec.response
+        if rec.mode == "safety":
+            assert rec.response.patch.is_empty()
+            assert not rec.response.wall_ops
+            assert rec.response.reply.strip()
 
 
 def test_chat_example_format_and_harmony(cfg):
@@ -132,6 +139,7 @@ def test_validate_rejects_broken_records(cfg):
     edit_rec = next(r for r in train if r.mode == "edit")
     unsup_rec = next(r for r in train if r.mode == "unsupported")
     mixed_rec = next(r for r in train if r.mode == "mixed")
+    safety_rec = next(r for r in train if r.mode == "safety")
 
     bad_cases = (
         replace(create_rec, prompt="   "),
@@ -143,6 +151,10 @@ def test_validate_rejects_broken_records(cfg):
         replace(mixed_rec, response=Step1Response(
             patch=Step1Patch(style="classic"), unsupported=[], reply="x"
         )),
+        replace(safety_rec, response=Step1Response(
+            patch=Step1Patch(style="classic"), unsupported=["prompt_injection"], reply="x"
+        )),
+        replace(safety_rec, response=Step1Response(unsupported=["offtopic"], reply="   ")),
         replace(create_rec, response=Step1Response(
             patch=Step1Patch(style="unknown_style"), reply="x"
         )),
@@ -208,3 +220,47 @@ def test_exclude_prompts_and_apply_edit_compat(house, cfg):
         ),
     )
     assert apply_edit(house, wall_rec.response, cfg, seed=1).changed
+
+
+def test_safety_vague_and_human_noise_corpus(cfg):
+    records = build_records(400, seed=808, prefix="hum", cfg=cfg)
+    safety = [r for r in records if r.mode == "safety"]
+    creates = [r for r in records if r.mode == "create"]
+    edits = [r for r in records if r.mode == "edit"]
+
+    assert len(safety) >= 35
+    assert all(r.response.patch.is_empty() and not r.response.wall_ops for r in safety)
+    unsup_tags = {tag for r in safety for tag in r.response.unsupported}
+    assert {"prompt_injection", "offtopic", "empty_or_gibberish"} <= unsup_tags
+    assert any(not r.response.unsupported for r in safety)
+
+    assert any(len(r.prompt.split()) <= 6 for r in creates)
+    assert any(
+        "только не" in r.prompt.lower() or "just not" in r.prompt.lower()
+        for r in creates
+    )
+    assert any(r.response.patch.roof_pitch_deg is not None for r in edits)
+    assert any(r.response.patch.wall_decor is WallDecorKind.NONE for r in edits)
+    assert any(
+        r.response.patch.style is not None
+        and r.response.patch.roof_kind is None
+        and (
+            "не трогай" in r.prompt.lower()
+            or "не меняй" in r.prompt.lower()
+            or "unchanged" in r.prompt.lower()
+            or "roof" in r.prompt.lower()
+        )
+        for r in edits
+    )
+
+    rng = random.Random(7)  # noqa: S311
+    noised = [
+        _maybe_add_human_noise("Двухэтажный дом с террасой и мансардной крышей.", "ru", rng)
+        for _ in range(80)
+    ]
+    assert any(
+        "терас" in s or "двухэтаж " in s or "мансар" in s or s.startswith(
+            ("короче, ", "слушай, ", "пжлст ", "ну типа ", "кстати, ")
+        )
+        for s in noised
+    )
