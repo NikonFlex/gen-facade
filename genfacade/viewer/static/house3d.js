@@ -72,6 +72,7 @@ export class HouseStage {
 
   fit() {
     // Презентация — вместе с участком: газон и деревья должны попасть в кадр.
+    if (this.homeCenter) this.center.copy(this.homeCenter);
     this.view = { ...this.view, distance: this.radius * (this.pretty ? 5 : 3.4) };
     this.render();
   }
@@ -124,6 +125,7 @@ export class HouseStage {
     const xs = data.corners.map(([x]) => x), zs = data.corners.map(([, y]) => -y);
     const mid = (v) => (Math.min(...v) + Math.max(...v)) / 2;
     this.center = new THREE.Vector3(mid(xs), data.eaves_m / 2, mid(zs));
+    this.homeCenter = this.center.clone();
     this.radius = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs), data.eaves_m) / 2;
     this.relief = new Relief(THREE, this.look, data.trim);
     this.trim = data.trim;  // размеры наличника, ставни, филёнки двери (config/sheet.toml)
@@ -1310,14 +1312,34 @@ export class HouseStage {
 
   _bind() {
     const el = this.renderer.domElement;
+    const minCamY = 0.4;
+    const clampFloor = () => {
+      const camY = this.center.y + this.view.distance * Math.sin(this.view.elevation);
+      if (camY < minCamY) this.center.y += minCamY - camY;
+    };
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
     el.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
-      const start = { x: e.clientX, y: e.clientY, view: { ...this.view } };
+      const pan = e.button === 2 || (e.button === 0 && e.shiftKey);
+      if (e.button !== 0 && !pan) return;
+      const start = { x: e.clientX, y: e.clientY, view: { ...this.view }, center: this.center.clone() };
       el.setPointerCapture(e.pointerId);
       const move = (ev) => {
-        const k = 0.008;
-        this.view.azimuth = start.view.azimuth - (ev.clientX - start.x) * k;
-        this.view.elevation = Math.min(1.5, Math.max(0.02, start.view.elevation + (ev.clientY - start.y) * k));
+        const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+        if (pan) {
+          const s = this.view.distance * 0.0014;
+          const a = this.view.azimuth;
+          this.center.set(
+            start.center.x - dx * s * Math.cos(a),
+            start.center.y + dy * s,
+            start.center.z + dx * s * Math.sin(a),
+          );
+          clampFloor();
+        } else {
+          const k = 0.008;
+          this.view.azimuth = start.view.azimuth - dx * k;
+          this.view.elevation = Math.min(1.5, Math.max(-0.35, start.view.elevation + dy * k));
+          clampFloor();
+        }
         this.render();
       };
       el.addEventListener("pointermove", move);
@@ -1326,10 +1348,55 @@ export class HouseStage {
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
       const d = this.view.distance * Math.exp(e.deltaY * 0.0015);
-      this.view.distance = Math.min(this.radius * 12, Math.max(this.radius * 0.8, d));
+      this.view.distance = Math.min(this.radius * 12, Math.max(0.8, d));
+      clampFloor();
       this.render();
     }, { passive: false });
     el.addEventListener("dblclick", () => this.fit());
+    const FLY_CODES = new Set([
+      "KeyW", "KeyS", "KeyA", "KeyD", "KeyQ", "KeyE",
+      "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+      "Space", "ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight",
+    ]);
+    this._keys = new Set();
+    let last = 0;
+    const tick = (now) => {
+      if (!this._keys.size) { this._flyRaf = 0; return; }
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      const boost = this._keys.has("ShiftLeft") || this._keys.has("ShiftRight") ? 2.5 : 1;
+      const step = 8.0 * boost * dt;
+      const a = this.view.azimuth;
+      const fwd = (this._keys.has("KeyW") || this._keys.has("ArrowUp") ? 1 : 0)
+        - (this._keys.has("KeyS") || this._keys.has("ArrowDown") ? 1 : 0);
+      const right = (this._keys.has("KeyD") || this._keys.has("ArrowRight") ? 1 : 0)
+        - (this._keys.has("KeyA") || this._keys.has("ArrowLeft") ? 1 : 0);
+      const up = (this._keys.has("KeyE") || this._keys.has("Space") ? 1 : 0)
+        - (this._keys.has("KeyQ") || this._keys.has("ControlLeft") || this._keys.has("ControlRight") ? 1 : 0);
+      if (fwd || right || up) {
+        this.center.x += (-Math.sin(a) * fwd + Math.cos(a) * right) * step;
+        this.center.z += (-Math.cos(a) * fwd - Math.sin(a) * right) * step;
+        this.center.y += up * step * 0.75;
+        clampFloor();
+        this.render();
+      }
+      this._flyRaf = requestAnimationFrame(tick);
+    };
+    const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA"
+      || t.tagName === "SELECT" || t.isContentEditable);
+    this._onKeyDown = (e) => {
+      if (typing(e.target) || !this.container.offsetParent) return;
+      if (e.code === "KeyF") { this.fit(); return; }
+      if (!FLY_CODES.has(e.code)) return;
+      e.preventDefault();
+      this._keys.add(e.code);
+      if (!this._flyRaf) { last = 0; this._flyRaf = requestAnimationFrame(tick); }
+    };
+    this._onKeyUp = (e) => { this._keys.delete(e.code); };
+    this._onBlur = () => { this._keys.clear(); };
+    window.addEventListener("keydown", this._onKeyDown);
+    window.addEventListener("keyup", this._onKeyUp);
+    window.addEventListener("blur", this._onBlur);
     this.observer = new ResizeObserver(() => this._resize());
     this.observer.observe(this.container);
   }
@@ -1337,6 +1404,11 @@ export class HouseStage {
   // Отдать WebGL-контекст: у браузера их немного (на телефоне — около 8), а страница проверки
   // открывает по четыре дома на каждом шаге.
   dispose() {
+    if (this._flyRaf) cancelAnimationFrame(this._flyRaf);
+    this._keys?.clear();
+    if (this._onKeyDown) window.removeEventListener("keydown", this._onKeyDown);
+    if (this._onKeyUp) window.removeEventListener("keyup", this._onKeyUp);
+    if (this._onBlur) window.removeEventListener("blur", this._onBlur);
     this.observer?.disconnect();
     this.prescene?.dispose();
     this._dropEnvironments();
