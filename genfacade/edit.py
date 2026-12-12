@@ -248,17 +248,12 @@ def _apply_incremental_patch(
 def _updated_roof(current: Roof, patch: Step1Patch, cfg: Config) -> Roof:
     if patch.roof_kind is None and patch.roof_pitch_deg is None:
         return current
-    kind = current.kind if patch.roof_kind is None else patch.roof_kind
-    base = current if kind is current.kind else cfg.models.spec.roof_shape.roof(
-        kind, current.material
-    )
-    if kind is RoofKind.FLAT:
-        return base.model_copy(
-            update={"pitch_deg": 0.0, "overhang_m": 0.0, "gable_overhang_m": 0.0, "down_to": None}
-        )
+    base = restyle.roof_for_kind(current, patch.roof_kind, cfg)
+    if base.kind is RoofKind.FLAT:
+        return base
     pitch = base.pitch_deg if patch.roof_pitch_deg is None else max(5.0, patch.roof_pitch_deg)
     upper = base.upper_pitch_deg
-    if kind is RoofKind.MANSARD and upper is not None and upper >= pitch:
+    if base.kind is RoofKind.MANSARD and upper is not None and upper >= pitch:
         upper = round(pitch * 0.4, 2)
     return base.model_copy(update={"pitch_deg": pitch, "upper_pitch_deg": upper})
 
