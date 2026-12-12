@@ -12,7 +12,7 @@ import tomllib
 from enum import StrEnum
 from importlib.resources import files
 from pathlib import Path
-from typing import Self
+from typing import NamedTuple, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -22,9 +22,11 @@ from genfacade.schema import (
     CanopyShape,
     CasingShape,
     CheckState,
+    ColumnStyle,
     ContourKind,
     DataAttr,
     DataRole,
+    DeckMaterial,
     Device,
     DoorShape,
     DormerRoof,
@@ -43,6 +45,7 @@ from genfacade.schema import (
     Placement,
     PlanShape,
     PorchKind,
+    RailingStyle,
     Region,
     RejectReason,
     Roof,
@@ -1084,6 +1087,21 @@ class PaletteTheme(Section):
         return self
 
 
+class PorchStyle(NamedTuple):
+    """Вид террасы дома (gf#539): колонны, перила, настил и кровля навеса — из стиля."""
+
+    column: ColumnStyle
+    railing: RailingStyle
+    deck: DeckMaterial
+    roof: PorchKind
+
+
+# Умолчание для дома без стиля (лист размеченного дома, `style = ""`) и для пользовательской
+# таблицы без полей террасы: прежний вид столба — деревянный брус, балясины и доска.
+DEFAULT_PORCH = PorchStyle(ColumnStyle.TIMBER, RailingStyle.BALUSTERS, DeckMaterial.WOOD,
+                           PorchKind.MAIN)
+
+
 class StyleRule(Section):
     """Параметры одного архитектурного стиля дома (config/styles.toml, gf#399)."""
 
@@ -1105,6 +1123,12 @@ class StyleRule(Section):
     window_grid: dict[WindowGrid, float] = {}
     # Темы-якоря палитры (gf#510); нет — синтетика берёт цвета видов из библиотеки, как раньше.
     theme: list[PaletteTheme] = []
+    # Вид террасы стиля (gf#539): колонны, перила, настил и кровля навеса. Нет — умолчание
+    # `DEFAULT_PORCH` (старые пользовательские styles.toml читаются без правки).
+    column_style: ColumnStyle = ColumnStyle.TIMBER
+    railing_style: RailingStyle = RailingStyle.BALUSTERS
+    deck_material: DeckMaterial = DeckMaterial.WOOD
+    porch_roof_kind: PorchKind = PorchKind.MAIN
 
     @model_validator(mode="after")
     def _has_all_roles(self) -> Self:
@@ -1134,6 +1158,14 @@ class StyleTable(Section):
     def model_style(self, style: str) -> str:
         """Стиль дома в условии модели шага 4."""
         return self.model_styles.get(style, style)
+
+    def porch(self, style: str) -> PorchStyle:
+        """Вид террасы стиля дома; стиля нет в таблице (лист размеченного дома) — умолчание."""
+        rule = self.styles.get(style)
+        if rule is None:
+            return DEFAULT_PORCH
+        return PorchStyle(rule.column_style, rule.railing_style, rule.deck_material,
+                          rule.porch_roof_kind)
 
 
 class Synthetic(Section):

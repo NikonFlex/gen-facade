@@ -25,6 +25,8 @@ from genfacade.schema import (
     HouseSpec,
     MaterialZone,
     Mode,
+    PorchKind,
+    PorchRoof,
     Refusal,
     Refused,
     Roof,
@@ -34,6 +36,13 @@ from genfacade.schema import (
 )
 
 DATA = files(__package__).joinpath("stub_data")
+# Терраса по слову описания (gf#539): сторона входа (0), вынос и ширина заготовки, число столбов.
+# Вид колонн, перил и настила не пишем — он берётся из стиля дома (styles.toml) на рендере,
+# `PorchRoof` с пустыми полями читается старыми файлами разметки без изменений.
+TERRACE_WORDS = ["террас", "веранд", "terrace", "veranda"]
+TERRACE_DEPTH_M = 2.5
+TERRACE_WIDTH_M = 3.0
+TERRACE_POSTS = 3
 
 
 class ModelError(Refused):
@@ -77,8 +86,26 @@ def spec_model(text: str, cfg: SpecStub) -> HouseSpec:
         "floors": floors, "floor_heights_m": [height] * floors,
         "style": style, "skylights": _skylights(text, roof, cfg),
         "dormers": _dormers(text, cfg, kind),
+        "porch_roofs": _terrace(text, base, cfg, height, floors),
         "eaves_m": round(base["plinth_m"] + height * floors, 3),
         "trim": house.trim.model_dump(), "materials": [m.model_dump() for m in house.materials]})
+
+
+def _terrace(text: str, base: dict, cfg: SpecStub, height: float,
+             floors: int) -> list[PorchRoof]:
+    """Терраса по описанию (gf#539): «терраса» или «веранда» — крытая площадка на стороне входа
+    (0), с настилом, перилами и столбами. «Без террасы» её убирает. План появится на шаге 2,
+    поэтому отрезок заготовки — от левого угла стены; модель шага 1 (#13) заменит его планом."""
+    found = words.tokens(text)
+    asked = any(words.phrase_at(found, i, TERRACE_WORDS, cfg.stem_tail)
+                and not (i and found[i - 1] in cfg.negations) for i in range(len(found)))
+    if not asked:
+        return []
+    plinth, top = base["plinth_m"], base["plinth_m"] + height * floors
+    bottom = max(top - height * 0.45, plinth + height * 0.5)
+    return [PorchRoof(side=0, x_m=(0.0, TERRACE_WIDTH_M), depth_m=TERRACE_DEPTH_M,
+                      bottom_m=round(bottom, 3), top_m=round(bottom + height * 0.12, 3),
+                      kind=PorchKind.MAIN, posts=TERRACE_POSTS, railing=True)]
 
 
 def gable_over_entrance(text: str, cfg: SpecStub) -> bool:

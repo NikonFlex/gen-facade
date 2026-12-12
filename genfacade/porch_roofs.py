@@ -24,6 +24,8 @@ from genfacade import roof
 from genfacade.config import Config, Sheet
 from genfacade.schema import (
     EPS,
+    ColumnStyle,
+    DeckMaterial,
     Element,
     ElementClass,
     FacadeSheet,
@@ -31,6 +33,7 @@ from genfacade.schema import (
     Polygon,
     PorchKind,
     PorchRoof,
+    RailingStyle,
     RoofKind,
     StairsSide,
     VariantKind,
@@ -38,19 +41,55 @@ from genfacade.schema import (
 from genfacade.unfold import plan_corners
 
 BISECT_STEPS = 40  # деление пополам при поиске встречи: точность в доли микрона
+# Стилевые размеры террасы (gf#539), м: база и капитель классической колонны, уширение
+# постамента крафтсмена, вынос подкоса деревянного столба и шаг балясин/реек.
+COLUMN_BASE_M = 0.12
+COLUMN_CAP_M = 0.12
+COLUMN_FLARE = 1.5
+CRAFTSMAN_PEDESTAL_SHARE = 0.38
+CRAFTSMAN_PEDESTAL_MAX_M = 0.95
+CRAFTSMAN_PEDESTAL_FLARE = 1.8
+TIMBER_BRACE_M = 0.42
+TIMBER_BRACE_DROP_M = 0.8
+BALUSTER_STEP_M = 0.14
+VERTICAL_STEP_M = 0.075
+CROSS_BAY_M = 1.2
 
 
 class Part(StrEnum):
     """Что нарисовано на виде стены."""
 
     ROOF = "roof"
-    POST = "post"
+    POST = "post"                  # деревянный столб (брус)
+    POST_LIGHT = "post-light"      # белая колонна классики
+    POST_STONE = "post-stone"      # каменный постамент крафтсмена
+    POST_BRACE = "post-brace"      # подкос деревянного столба
+    METAL = "metal"                # металлическая стойка и рама стекла
     DECK = "deck"
     STEP = "step"
     GABLE = "gable"
     WING = "wing"      # боковая стенка вместо столбов (gf#472)
     RAIL = "rail"      # ограждение террасы
+    RAIL_PANE = "rail-pane"  # стеклянный экран ограждения
     COLUMN = "column"  # угловая колонна под единой крышей (`corner_posts`)
+
+
+class Member(NamedTuple):
+    """Кусок колонны или ограждения (gf#539): квадратное сечение от точки `a` до `b`.
+
+    План — `a` и `b`, высоты — в этих точках (`za`, `zb`); стороны сечения — `ta` и `tb`. Так
+    одна запись задаёт и вертикальный столб (a = b), и сужающийся (ta > tb), и диагональный
+    подкос или крестовину (a ≠ b, za ≠ zb). Стеклянный экран (`RAIL_PANE`) — плоскость между
+    `a` и `b` от `za` до `zb`, толщина `ta` — глубина рамы.
+    """
+
+    part: Part
+    a: Point
+    b: Point
+    za: float
+    zb: float
+    ta: float
+    tb: float
 
 
 class Post(NamedTuple):
@@ -95,7 +134,18 @@ class Awning:
     decks: list[Deck] = field(default_factory=list)
     stairs: list[Deck] = field(default_factory=list)
     wing_walls: list[Deck] = field(default_factory=list)
-    railings: list[Deck] = field(default_factory=list)
+    rails: list[Member] = field(default_factory=list)
+    columns: list[Member] = field(default_factory=list)
+    column: ColumnStyle = ColumnStyle.TIMBER
+    railing: RailingStyle = RailingStyle.BALUSTERS
+    deck: DeckMaterial = DeckMaterial.WOOD
+
+    @property
+    def railings(self) -> list[Deck]:
+        """Ригели ограждения полосами — прежний вид ограждения: по горизонтальным кускам `rails`.
+        Им пользуются проверки и старые вызовы; лист и 3D рисуют куски `rails` по стилю."""
+        return [Deck(_member_ring(m), min(m.za, m.zb), max(m.za, m.zb))
+                for m in self.rails if m.part is Part.RAIL and abs(m.za - m.zb) <= EPS]
 
     @property
     def footprint(self) -> list[Point]:
@@ -203,13 +253,24 @@ def _awning(sheet: FacadeSheet, house: roof.HouseRoof | None, p: PorchRoof,
         cover = cover._replace(surface=roof.surface(house))
     made = _continued if p.kind is PorchKind.MAIN else _own
     found = made(frame, p, cover, cfg.sheet)
+    styled = cfg.styles.porch(sheet.spec.style)
+    style = (p.column_style or styled.column, p.railing_style or styled.railing,
+             p.deck_material or styled.deck)
     decks = _decks(sheet, p, frame, cfg)
     stairs = _stairs(sheet, p, frame, cfg)
     walls = _wing_walls(sheet, p, frame, (cfg, cover)) if p.wing_walls else []
-    rails = _railings(sheet, p, frame, (cfg, found.posts, stairs)) if p.railing else []
+    rails = (_railings(sheet, p, frame, (cfg, found.posts, stairs, style[1]))
+             if p.railing else [])
     posts = [] if p.wing_walls else found.posts
+    columns = _columns(posts, u, _base_of(decks), cfg.sheet.porch_roof.post_m, style[0])
     return replace(found, posts=posts, decks=decks, stairs=stairs, wing_walls=walls,
-                   railings=rails)
+                   rails=rails, columns=columns, column=style[0], railing=style[1],
+                   deck=style[2])
+
+
+def _base_of(decks: list[Deck]) -> float:
+    """Низ столба: верх настила, если он есть, — столб стоит на нём, а не пробивает до земли."""
+    return max((d.z1 for d in decks), default=0.0)
 
 
 def _overlaps(e: Element, x0: float, x1: float) -> bool:
@@ -344,29 +405,96 @@ def _wing_walls(sheet: FacadeSheet, p: PorchRoof, frame: Frame,
 
 
 def _railings(sheet: FacadeSheet, p: PorchRoof, frame: Frame,
-              ctx: tuple[Config, list[Post], list[Deck]]) -> list[Deck]:
-    """Ограждение террасы (`railing = true`): два горизонтальных ригеля по бокам и между
-    соседними столбами спереди, пропуская пролёт, где выходит лестница."""
-    cfg, posts, stairs = ctx
+              ctx: tuple[Config, list[Post], list[Deck], RailingStyle]) -> list[Member]:
+    """Ограждение террасы (`railing = true`): ригели по бокам и между соседними столбами спереди,
+    пропуская пролёт, где выходит лестница; вид заполнения — стиль дома (gf#539)."""
+    cfg, posts, stairs, style = ctx
     if not _has_deck(sheet, p, cfg):
         return []
     look, floor = cfg.sheet.porch_roof, sheet.spec.plinth_m
     bar, h = look.railing_bar_m, look.railing_h_m
     dx0, dx1 = _deck_span(sheet, p, cfg)
     a, b = dx0 - p.x_m[0], dx1 - p.x_m[0]
-    zs = [(floor + h - bar, floor + h), (floor + h / 2 - bar / 2, floor + h / 2 + bar / 2)]
     xs = sorted([(q.at[0] - frame.left[0]) * frame.u[0] + (q.at[1] - frame.left[1]) * frame.u[1]
                  for q in posts]) or [a + bar / 2, b - bar / 2]
     d_rail = (max(p.depth_m - _inset(p, cfg.sheet) - look.post_m / 2, look.post_m / 2)
               if posts else p.depth_m - bar / 2)
     x_lo, x_hi = xs[0], xs[-1]
-    rings = [_box_ring(frame, (x - bar / 2, x + bar / 2), (0.0, d_rail)) for x in (x_lo, x_hi)]
+    spans = [(frame.at(x, 0.0), frame.at(x, d_rail)) for x in (x_lo, x_hi)]
     stair_xs = [((pt[0] - frame.left[0]) * frame.u[0] + (pt[1] - frame.left[1]) * frame.u[1])
                 for s in stairs for pt in s.ring]
     s_lo, s_hi = (min(stair_xs), max(stair_xs)) if stair_xs else (math.inf, -math.inf)
-    rings += [_box_ring(frame, (x0, x1), (d_rail - bar / 2, d_rail + bar / 2))
+    spans += [(frame.at(x0, d_rail), frame.at(x1, d_rail))
               for x0, x1 in pairwise(xs) if min(x1, s_hi) - max(x0, s_lo) <= EPS]
-    return [Deck(r, z0, z1) for r in rings for z0, z1 in zs]
+    return [m for q0, q1 in spans for m in _rail_members(q0, q1, floor, style, bar, h)]
+
+
+def _along(a: Point, b: Point, t: float) -> Point:
+    """Точка на отрезке `a`–`b` в доле `t`."""
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def _rail_members(a: Point, b: Point, floor: float, style: RailingStyle, bar: float,
+                  h: float) -> list[Member]:
+    """Ограждение одного пролёта между точками плана `a` и `b`: ригели и заполнение по стилю."""
+    top, bottom = floor + h, floor + bar / 2
+    edge = Part.METAL if style is RailingStyle.GLASS else Part.RAIL
+    out = [Member(edge, a, b, top, top, bar, bar),
+           Member(edge, a, b, bottom, bottom, bar, bar)]
+    length = math.dist(a, b)
+    if style is RailingStyle.GLASS:
+        out += [Member(Part.METAL, q, q, bottom, top, bar, bar) for q in (a, b)]
+        out.append(Member(Part.RAIL_PANE, a, b, floor + bar, top - bar / 2, bar / 3, bar / 3))
+        return out
+    step = VERTICAL_STEP_M if style is RailingStyle.VERTICAL else BALUSTER_STEP_M
+    if style is RailingStyle.CROSS:
+        bays = max(1, math.ceil(length / CROSS_BAY_M))
+        for i in range(bays):
+            p0, p1 = _along(a, b, i / bays), _along(a, b, (i + 1) / bays)
+            out += [Member(Part.RAIL, p0, p1, bottom, top, bar / 2, bar / 2),
+                    Member(Part.RAIL, p1, p0, bottom, top, bar / 2, bar / 2)]
+        return out
+    count = max(1, round(length / step))
+    width = bar * (0.55 if style is RailingStyle.BALUSTERS else 0.33)
+    out += [Member(Part.RAIL, q, q, bottom, top, width, width)
+            for q in (_along(a, b, i / count) for i in range(count + 1))]
+    return out
+
+
+def _columns(posts: list[Post], u: Point, base: float, post_m: float,
+             style: ColumnStyle) -> list[Member]:
+    """Колонны навеса по стилю (gf#539): классика — база и капитель, брус — подкосы, крафтсмен —
+    широкий постамент и сужающийся столб, сталь — тонкая тёмная стойка."""
+    return [m for q in posts for m in _column(q, u, base, post_m, style)]
+
+
+def _column(q: Post, u: Point, base: float, post_m: float, style: ColumnStyle) -> list[Member]:
+    """Куски одной колонны: `q.at` — центр в плане, `q.top` — верх под кровлей."""
+    c, top = q.at, q.top
+    height = max(top - base, post_m)
+    if style is ColumnStyle.CLASSIC:
+        neck, cap = min(COLUMN_BASE_M, height / 4), min(COLUMN_CAP_M, height / 4)
+        wide = post_m * COLUMN_FLARE
+        return [Member(Part.POST_LIGHT, c, c, base, base + neck, wide, wide),
+                Member(Part.POST_LIGHT, c, c, base + neck, top - cap, post_m, post_m),
+                Member(Part.POST_LIGHT, c, c, top - cap, top, wide, wide)]
+    if style is ColumnStyle.CRAFTSMAN:
+        ped = min(CRAFTSMAN_PEDESTAL_MAX_M, height * CRAFTSMAN_PEDESTAL_SHARE)
+        out = [Member(Part.POST_STONE, c, c, base, base + ped,
+                      post_m * CRAFTSMAN_PEDESTAL_FLARE, post_m * CRAFTSMAN_PEDESTAL_FLARE)]
+        if top > base + ped:
+            out.append(Member(Part.POST, c, c, base + ped, top, post_m, post_m * 0.62))
+        return out
+    if style is ColumnStyle.STEEL:
+        thin = post_m * 0.42
+        return [Member(Part.METAL, c, c, base, top, thin, thin)]
+    drop = min(TIMBER_BRACE_DROP_M, height * 0.45)
+    out = [Member(Part.POST, c, c, base, top, post_m, post_m)]
+    for side in (-1.0, 1.0):
+        end = (c[0] + u[0] * TIMBER_BRACE_M * side, c[1] + u[1] * TIMBER_BRACE_M * side)
+        out.append(Member(Part.POST_BRACE, c, end, top - drop, top,
+                          post_m * 0.35, post_m * 0.35))
+    return out
 
 
 def settled(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
@@ -690,18 +818,41 @@ def view(awnings: list[Awning], corners: list[Point], k: int,
     return out
 
 
-def _post_base(a: Awning) -> float:
-    """Низ столба: верх настила, если он есть, — столб стоит на нём, а не пробивает до земли."""
-    return max((d.z1 for d in a.decks), default=0.0)
+def _member_ring(m: Member) -> list[Point]:
+    """Четыре угла в плане вокруг отрезка `a`–`b` шириной `ta`: полоса ригеля/столба."""
+    half = m.ta / 2
+    dx, dy = m.b[0] - m.a[0], m.b[1] - m.a[1]
+    length = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / length * half, dx / length * half
+    return [(m.a[0] - nx, m.a[1] - ny), (m.b[0] - nx, m.b[1] - ny),
+            (m.b[0] + nx, m.b[1] + ny), (m.a[0] + nx, m.a[1] + ny)]
+
+
+def _member_view(m: Member, at: roof.PlanToView) -> tuple[Part, Polygon] | None:
+    """Кусок колонны или ограждения на виде: полоса по ширине в плане (столб — вертикаль,
+    крестовина — наклонная). Стеклянный экран — четырёхугольник от низа до верха."""
+    xa, xb = at(m.a)[0], at(m.b)[0]
+    za, zb = m.za, m.zb
+    if m.part is Part.RAIL_PANE:
+        return (m.part, [(xa, za), (xb, za), (xb, zb), (xa, zb)])
+    if abs(xa - xb) <= EPS:
+        wide = max(m.ta, m.tb) / 2
+        x = (xa + xb) / 2
+        return (m.part, _rect(x - wide, min(za, zb), x + wide, max(za, zb)))
+    return (m.part, [(xa - m.ta / 2, za), (xb - m.tb / 2, zb),
+                     (xb + m.tb / 2, zb), (xa + m.ta / 2, za)])
+
+
+def _members_view(members: list[Member], at: roof.PlanToView) -> list[tuple[Part, Polygon]]:
+    """Куски колонн и ограждений на виде стены."""
+    return [found for m in members if (found := _member_view(m, at)) is not None]
 
 
 def _front(a: Awning, at: roof.PlanToView) -> list[tuple[Part, Polygon]]:
     """Спереди: настил, столбы от земли и кровля — сечение (фронтон) или полоса между низом и
     верхом. Заполненный фронтон двускатного навеса закрывает столбы за ним."""
     out = _decks_view(a, at, low_first=False)
-    base = _post_base(a)
-    out += [(Part.POST, _rect(x - a.post_m / 2, base, x + a.post_m / 2, p.top))
-            for p in a.posts for x in (at(p.at)[0],)]
+    out += _members_view(a.columns, at)
     if not a.profile:
         return out
     if a.outward:
@@ -726,9 +877,9 @@ def _side(a: Awning, at: roof.PlanToView, sign: float) -> list[tuple[Part, Polyg
     x = at(a.left)[0]
     out = _decks_view(a, at, low_first=True)
     if a.posts:
-        c = at(a.posts[0].at)[0]
-        top = max(p.top for p in a.posts)
-        out.append((Part.POST, _rect(c - a.post_m / 2, _post_base(a), c + a.post_m / 2, top)))
+        out += _members_view([m for m in a.columns
+                              if m.part in (Part.POST, Part.POST_LIGHT, Part.POST_STONE,
+                                            Part.METAL)], at)
     if not a.profile:
         return out
     ends = sorted((x, x + a.depth * sign))
@@ -747,11 +898,11 @@ def _decks_view(a: Awning, at: roof.PlanToView, low_first: bool) -> list[tuple[P
     (виден подступёнок), сбоку длинные нижние — раньше (виден профиль) — `low_first`."""
     out = []
     for kind, blocks in ((Part.DECK, a.decks), (Part.WING, a.wing_walls),
-                         (Part.RAIL, a.railings),
                          (Part.STEP, sorted(a.stairs, key=lambda d: d.z1, reverse=not low_first))):
         for d in blocks:
             xs = [at(p)[0] for p in d.ring]
             out.append((kind, _rect(min(xs), d.z0, max(xs), d.z1)))
+    out += _members_view(a.rails, at)
     return out
 
 
