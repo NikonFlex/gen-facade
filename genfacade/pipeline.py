@@ -145,6 +145,8 @@ def _trace_files() -> set[str]:
 def _write(out: Path, n: int, model: BaseModel, svg: str) -> None:
     """Выход шага n: JSON и SVG (`generation: Трасса шагов`)."""
     step = STEPS[n - 1]
+    if step.json is None or step.svg is None:  # шаги 1–6 пишут оба файла
+        raise ValueError(f"шаг {n}: у шага нет JSON или SVG в схеме")
     (out / step.json).write_text(model.model_dump_json(indent=2))
     (out / step.svg).write_text(svg)
 
@@ -264,8 +266,8 @@ def _failed_wall(answer, bad: list[Violation]) -> int | None:
 def _bad_wall(bad: list[Violation], sheet: FacadeSheet) -> int | None:
     """Номер стены в ответе (порядок `sheet.facades`), на которой первая ошибка; ошибка не
     на стене (угол) — None: досэмплировать надо весь дом."""
-    sides = [v.side for v in bad]
-    if None in sides or any(v.rule is Rule.CORNER for v in bad):
+    sides = [v.side for v in bad if v.side is not None]
+    if len(sides) != len(bad) or any(v.rule is Rule.CORNER for v in bad):
         return None
     order = [f.side.index for f in sheet.facades]
     return min(order.index(s) for s in sides)
@@ -432,8 +434,7 @@ def write_meta(out: Path, cfg: Config, extra: dict) -> Path:
 
 def _steps(done: list[int]) -> list[dict]:
     """Шаги схемы для meta.json: у незаписанного — без файлов."""
-    return [(s if s.n in done else s._replace(**dict.fromkeys(FILE_FIELDS)))._asdict()
-            for s in STEPS]
+    return [(s if s.n in done else Step(s.n, s.title, None))._asdict() for s in STEPS]
 
 
 def git_sha() -> str | None:

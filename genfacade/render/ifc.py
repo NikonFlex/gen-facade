@@ -42,7 +42,7 @@ ROOF_TYPE = {
     RoofKind.HIP: "HIP_ROOF", RoofKind.MANSARD: "MANSARD_ROOF", RoofKind.HALF_HIP: "NOTDEFINED",
 }
 
-Vec = tuple[float, ...]
+Vec = tuple[float, float, float]  # точка объёма: x, y плана, высота
 SCHEMA = "IFC4"
 IFC_FILE = "house.ifc"  # имя файла выгрузки: в папке прогона и в шапке IFC
 AUTHOR = "genfacade"
@@ -70,7 +70,7 @@ def counts(text: str) -> dict[str, int]:
 
 
 def _sub(a: Vec, b: Vec) -> Vec:
-    return tuple(x - y for x, y in zip(a, b, strict=True))
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 
 def _length(a: Vec) -> float:
@@ -80,11 +80,11 @@ def _length(a: Vec) -> float:
 def _perp(a: Vec, z: Vec) -> Vec:
     """Часть вектора a, перпендикулярная единичному z."""
     k = _dot(a, z)
-    return tuple(x - k * c for x, c in zip(a, z, strict=True))
+    return (a[0] - k * z[0], a[1] - k * z[1], a[2] - k * z[2])
 
 
 def _up(n: Vec) -> Vec:
-    return n if n[2] >= 0 else tuple(-c for c in n)
+    return n if n[2] >= 0 else (-n[0], -n[1], -n[2])
 
 
 def _frame(points: list[Vec], normal: Vec) -> tuple[Vec, Vec, Vec, Vec]:
@@ -104,7 +104,7 @@ def _dot(a: Vec, b: Vec) -> float:
 
 def _unit(a: Vec) -> Vec:
     n = math.sqrt(_dot(a, a))
-    return tuple(x / n for x in a)
+    return (a[0] / n, a[1] / n, a[2] / n)
 
 
 def _normal(points: list[Vec]) -> Vec:
@@ -114,11 +114,13 @@ def _normal(points: list[Vec]) -> Vec:
         n[0] += (p[1] - q[1]) * (p[2] + q[2])
         n[1] += (p[2] - q[2]) * (p[0] + q[0])
         n[2] += (p[0] - q[0]) * (p[1] + q[1])
-    return _unit(tuple(n))
+    return _unit((n[0], n[1], n[2]))
 
 
 def _rgb(color: str) -> tuple[float, float, float]:
-    return tuple(int(color[i:i + 2], 16) / RGB_MAX for i in (1, 3, 5))  # type: ignore[return-value]
+    """Цвет `#rrggbb` → доли каналов 0…1."""
+    return (int(color[1:3], 16) / RGB_MAX, int(color[3:5], 16) / RGB_MAX,
+            int(color[5:7], 16) / RGB_MAX)
 
 
 class Writer:
@@ -339,9 +341,10 @@ class IfcHouse:
         (lx, ly), u = self._axis(k)
         tops = [self.roof_top((lx + u[0] * x - u[1] * d, ly + u[1] * x + u[0] * d))
                 for x in (-t, 0.0) for d in (0.0, t)]
-        if any(top is None for top in tops):
+        top = min((t for t in tops if t is not None), default=None)
+        if top is None:  # у какой-то вершины кровли нет — верх плиты не срезать
             return moved
-        cap = min(tops) - self.ifc.roof_seat_m
+        cap = top - self.ifc.roof_seat_m
         return moved.intersection(shapely.box(-t, -1.0, 0.0, cap).union(
             shapely.box(0.0, -1.0, roof.FAR, roof.FAR)))
 

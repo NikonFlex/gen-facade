@@ -17,6 +17,7 @@
 """
 
 from collections import Counter
+from collections.abc import Mapping
 
 from genfacade.config import Config
 from genfacade.schema import Element, ElementClass, FacadeSheet, SideFacade
@@ -57,25 +58,27 @@ def edge_error_cm(ref: Element, found: Element) -> float:
     return sum(abs(d) for d in edges) / 4 * CM
 
 
-def wall(ref: list[Element], found: list[Element], threshold: float) -> Counter:
+def wall(ref: list[Element], found: list[Element], threshold: float) -> dict[str, float]:
     """Счётчики одной стены: исходы эталонных элементов по классам, лишние, сумма ошибки рамки."""
-    out: Counter = Counter()
+    out: dict[str, float] = {}
     for cls in CLASSES:
         theirs = [e for e in found if e.cls is cls]
         mine = [e for e in ref if e.cls is cls]
         out[f"{cls}.ref"], out[f"{cls}.vec"] = len(mine), len(theirs)
         for r in mine:
             result = outcome(r, found, threshold)
-            out[f"{cls}.{result}"] += 1
+            out[f"{cls}.{result}"] = out.get(f"{cls}.{result}", 0) + 1
             if result == "matched":
-                out[f"{cls}.edge_cm"] += edge_error_cm(r, max(theirs, key=lambda e: iou(r, e)))
+                key = f"{cls}.edge_cm"
+                shift = edge_error_cm(r, max(theirs, key=lambda e: iou(r, e)))
+                out[key] = out.get(key, 0.0) + shift
         out[f"{cls}.spurious"] = sum(all(iou(r, e) < threshold for r in ref) for e in theirs)
     return out
 
 
-def aligned(windows: list[Element], tol: float) -> Counter:
+def aligned(windows: list[Element], tol: float) -> Counter[str]:
     """Окон с парой в ряду (тот же низ) и на оси (тот же левый край, другой этаж)."""
-    out: Counter = Counter(windows=len(windows))
+    out: Counter[str] = Counter(windows=len(windows))
     for w in windows:
         others = [o for o in windows if o is not w]
         out["row"] += any(abs(o.y_m - w.y_m) <= tol for o in others)
@@ -91,13 +94,19 @@ def report(real: dict[str, FacadeSheet], seen: dict[str, list[list[Element]]],
            found: dict[str, list[list[Element]]], cfg: Config) -> dict:
     """Суммы по домам, которые векторизатор успел: исходы эталонных элементов `seen` (видимых на
     растре), лишние, ошибка рамки, выравнивание у эталона (`ref_*`) и у векторизатора (`vec_*`)."""
-    run, total = cfg.baselines.vectorizer, Counter()
+    run, total = cfg.baselines.vectorizer, {}
     for name, walls in found.items():
         sheet = real[name]
         for f, ref, got in zip(sheet.facades, seen[name], walls, strict=True):
-            total += wall(ref, got, run.match_iou)
+            _add(total, wall(ref, got, run.match_iou))
             tol = run.align_px * max(f.side.length_m, sheet.spec.eaves_m) / run.long_side_px
             for key, items in (("ref", ref), ("vec", got)):
                 windows = [e for e in items if e.cls is ElementClass.WINDOW]
-                total += Counter({f"{key}_{k}": v for k, v in aligned(windows, tol).items()})
+                _add(total, {f"{key}_{k}": v for k, v in aligned(windows, tol).items()})
     return {"houses": len(found), **dict(sorted(total.items()))}
+
+
+def _add(total: dict[str, float], extra: Mapping[str, float]) -> None:
+    """Прибавить счётчики одной стены к суммам дома; целые остаются целыми в JSON."""
+    for key, value in extra.items():
+        total[key] = total.get(key, 0) + value

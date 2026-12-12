@@ -15,6 +15,11 @@ from genfacade.schema import ContourKind, Point
 Rect = tuple[float, float, float, float]  # x0, y0, x1, y1
 
 
+def _box(x0: float, y0: float, x1: float, y1: float) -> Rect:
+    """Прямоугольник части: x0, y0, x1, y1 — координаты как дали, без приведения вида."""
+    return (x0, y0, x1, y1)
+
+
 class Layout(NamedTuple):
     """Контур и его части. wings — комнаты-крылья: между соседними стоит перегородка; alcoves —
     части контура без перегородки (эркер: комната продолжается в него)."""
@@ -63,9 +68,9 @@ def _notch(width: float, depth: float, cfg: Contours, pick: _Pick) -> Layout:
     ring = [(0, 0), (width, 0), (width, depth - nd), (width - nw, depth - nd),
             (width - nw, depth), (0, depth)]
     if pick.rng.random() < 0.5:
-        wings = [(0, 0, width, depth - nd), (0, depth - nd, width - nw, depth)]
+        wings = [_box(0, 0, width, depth - nd), _box(0, depth - nd, width - nw, depth)]
     else:
-        wings = [(0, 0, width - nw, depth), (width - nw, 0, width, depth - nd)]
+        wings = [_box(0, 0, width - nw, depth), _box(width - nw, 0, width, depth - nd)]
     return Layout(ring, wings, [])
 
 
@@ -77,10 +82,11 @@ def _courtyard(width: float, depth: float, cfg: Contours, pick: _Pick) -> Layout
     ring = [(0, 0), (width, 0), (width, depth), (x + nw, depth), (x + nw, depth - nd),
             (x, depth - nd), (x, depth), (0, depth)]
     if pick.rng.random() < 0.5:
-        wings = [(0, 0, width, depth - nd), (0, depth - nd, x, depth),
-                 (x + nw, depth - nd, width, depth)]
+        wings = [_box(0, 0, width, depth - nd), _box(0, depth - nd, x, depth),
+                 _box(x + nw, depth - nd, width, depth)]
     else:
-        wings = [(0, 0, x, depth), (x, 0, x + nw, depth - nd), (x + nw, 0, width, depth)]
+        wings = [_box(0, 0, x, depth), _box(x, 0, x + nw, depth - nd),
+                 _box(x + nw, 0, width, depth)]
     return Layout(ring, wings, [])
 
 
@@ -89,7 +95,7 @@ def _stem(width: float, depth: float, box: tuple[float, float, float], alcove: b
     x, sw, sd = box
     ring = [(0, 0), (x, 0), (x, -sd), (x + sw, -sd), (x + sw, 0), (width, 0), (width, depth),
             (0, depth)]
-    base, stem = (0, 0, width, depth), (x, -sd, x + sw, 0)
+    base, stem = _box(0, 0, width, depth), _box(x, -sd, x + sw, 0)
     return Layout(ring, [base] if alcove else [base, stem], [stem] if alcove else [])
 
 
@@ -134,7 +140,9 @@ def _moved(found: Layout, turns: int, mirror: bool) -> Layout:
     low = (min(x for x, _ in ring), min(y for _, y in ring))
 
     def shifted(r: Rect) -> Rect:
-        return tuple(round(v - low[i % 2], 3) for i, v in enumerate(rect(r)))
+        x0, y0, x1, y1 = rect(r)
+        return _box(round(x0 - low[0], 3), round(y0 - low[1], 3),
+                    round(x1 - low[0], 3), round(y1 - low[1], 3))
 
     ring = [(round(x - low[0], 3), round(y - low[1], 3)) for x, y in ring]
     return Layout(ring[::-1] if mirror else ring, [shifted(r) for r in found.wings],

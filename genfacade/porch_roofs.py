@@ -21,7 +21,7 @@ from typing import NamedTuple
 import shapely
 
 from genfacade import roof
-from genfacade.config import Config, Sheet
+from genfacade.config import Config, House3d, Sheet
 from genfacade.schema import (
     EPS,
     ColumnStyle,
@@ -342,7 +342,7 @@ def _merged_spans(raw: list[tuple[float, float]]) -> list[list[float]]:
 
 
 def _side_stairs(p: PorchRoof, frame: Frame, span: tuple[float, float],
-                 step_cfg: tuple[float, object]) -> list[Deck]:
+                 step_cfg: tuple[float, House3d]) -> list[Deck]:
     """Ступени сбоку от настила (слева `LEFT` или справа `RIGHT`): идут от бокового края настила
     вдоль стены наружу на ширину глубины настила."""
     top, look = step_cfg
@@ -775,6 +775,8 @@ def _continued_profile(cover: Cover, frame: Frame, size: tuple[float, float, flo
         return []
     if cover.sloped:
         return _slab([(d, cover.height(frame.at(length / 2, d))) for d in (reach, depth)], thick)
+    if cover.line is None:  # плоская кровля дома — сечение щипца не строят
+        return []
     xs = sorted(_breaks(cover.line, frame, length), reverse=True)
     return _slab([(length - x, cover.height(frame.at(x, 0.0))) for x in xs], thick)
 

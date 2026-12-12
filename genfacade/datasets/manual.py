@@ -709,6 +709,8 @@ def _levels(m: Markup, ring: list[Point], lengths: list[float], cfg: Manual, cut
             return _levels_on(m, ring, lengths, cfg, rects, base)
         except Unsupported as e:
             refusal = refusal or e  # первый отказ — по разбиению `wings`, его и называем
+    if refusal is None:  # не бывает: разбиений нет — выше вернулся `candidates(ring) or [[]]`
+        raise Unsupported(f"{m.id}: контур не разложен на крылья")
     raise refusal
 
 
@@ -887,7 +889,7 @@ def _outline(m: Markup, cfg: Manual) -> rect_house.Footprint:
         raise BadContour(f"{m.id}: повороты сторон не замыкают обход по часовой")
     lengths = [(e.wall[1] - e.wall[0]) / m.scale(e) * m.m_per_unit for e in m.sides]
     steps = [numpy.array((ny, -nx)) for nx, ny in normals]  # по часовой: нормаль на −90°
-    gap = sum(d * length for d, length in zip(steps, lengths, strict=True))
+    gap = numpy.sum([d * length for d, length in zip(steps, lengths, strict=True)], axis=0)
     if numpy.hypot(*gap) > cfg.length_tol_m:
         raise BadContour(f"{m.id}: контур не замкнулся — невязка {numpy.hypot(*gap):.2f} м")
     for axis in (0, 1):

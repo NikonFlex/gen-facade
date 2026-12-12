@@ -70,12 +70,24 @@ def text(value: str) -> str:
 
 def value(v: object) -> str:
     """Атрибут сущности: None — `$`, bool — `.T.`, число, строка, Ref, Enum, список — `(…)`."""
-    if v is None:
-        return "$"
     if isinstance(v, Ref):
         return f"#{v.number}"
     if isinstance(v, Typed):
         return f"{v.kind.upper()}({value(v.v)})"
+    if isinstance(v, list | tuple):
+        return _items(v)
+    return _scalar(v)
+
+
+def _items(values: list | tuple) -> str:
+    """Список STEP: значения через запятую в скобках."""
+    return "(" + ",".join(value(x) for x in values) + ")"
+
+
+def _scalar(v: object) -> str:
+    """Одиночное значение STEP: `$`, `.ENUM.`, `.T.`, число, строка."""
+    if v is None:
+        return "$"
     if isinstance(v, Star):
         return str(v)
     if isinstance(v, Enum):
@@ -88,7 +100,7 @@ def value(v: object) -> str:
         return f"{v:.6f}"
     if isinstance(v, str):
         return text(v)
-    return "(" + ",".join(value(x) for x in v) + ")"
+    raise TypeError(f"STEP: атрибут {type(v).__name__} не записать")
 
 
 class Step:

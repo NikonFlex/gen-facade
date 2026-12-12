@@ -13,7 +13,7 @@ from statistics import mean
 
 from pydantic import BaseModel
 
-from genfacade.config import Config, Guideline
+from genfacade.config import Config, Guideline, param_class, param_number, param_numbers
 from genfacade.datasets import store
 from genfacade.metrics.measures import floor_of, level_of, storeys
 from genfacade.schema import (
@@ -60,7 +60,7 @@ def _floors(es: list[Element], sheet: FacadeSheet) -> dict[int, list[Element]]:
 
 
 def _within(v: float, p: Params) -> bool:
-    return p.get("min", -inf) - EPS <= v <= p.get("max", inf) + EPS
+    return param_number(p, "min", -inf) - EPS <= v <= param_number(p, "max", inf) + EPS
 
 
 def _near(v: float, row: list[float], tol: float) -> bool:
@@ -84,24 +84,27 @@ def _entrance_doors(f: SideFacade, sheet: FacadeSheet) -> list[Element]:
 # ——— размеры и пропорции ———
 
 def aspect(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
-    return [_within(e.h_m / e.w_m, p) for f in sheet.facades for e in _of(f, p["cls"])]
+    return [_within(e.h_m / e.w_m, p) for f in sheet.facades
+            for e in _of(f, param_class(p, "cls"))]
 
 
 def size_row(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
-    tol, heights = p["tol_m"], p.get("heights", [])
-    return [_near(e.w_m, p["widths"], tol) and (not heights or _near(e.h_m, heights, tol))
-            for f in sheet.facades for e in _of(f, p["cls"])]
+    tol, heights = param_number(p, "tol_m"), param_numbers(p, "heights", [])
+    return [_near(e.w_m, param_numbers(p, "widths"), tol)
+            and (not heights or _near(e.h_m, heights, tol))
+            for f in sheet.facades for e in _of(f, param_class(p, "cls"))]
 
 
 def module(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
-    m = p["module_m"]
-    return [all(abs(v - round(v / m) * m) <= p["tol_m"] + EPS for v in (e.w_m, e.h_m))
-            for f in sheet.facades for e in _of(f, p["cls"])]
+    m, tol = param_number(p, "module_m"), param_number(p, "tol_m")
+    return [all(abs(v - round(v / m) * m) <= tol + EPS for v in (e.w_m, e.h_m))
+            for f in sheet.facades for e in _of(f, param_class(p, "cls"))]
 
 
 def door_size(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
-    return [e.w_m + EPS >= p["min_w"] and e.h_m + EPS >= p["min_h"]
-            and e.w_m <= p.get("max_w", inf) + EPS and e.h_m <= p.get("max_h", inf) + EPS
+    return [e.w_m + EPS >= param_number(p, "min_w") and e.h_m + EPS >= param_number(p, "min_h")
+            and e.w_m <= param_number(p, "max_w", inf) + EPS
+            and e.h_m <= param_number(p, "max_h", inf) + EPS
             for f in sheet.facades for e in _of(f, ElementClass.DOOR)]
 
 
@@ -112,16 +115,20 @@ def door_height(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
 
 def window_types(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     """Размеров окон на фасаде и на доме не больше заданного; размеры ближе tol — один."""
+    tol, per_facade, per_house = (param_number(p, "tol_m"), param_number(p, "per_facade"),
+                                  param_number(p, "per_house"))
+
     def count(ws: list[Element]) -> int:
         kinds: list[Element] = []
         for w in ws:
-            if not any(abs(w.w_m - k.w_m) <= p["tol_m"] and abs(w.h_m - k.h_m) <= p["tol_m"]
+            if not any(abs(w.w_m - k.w_m) <= tol and abs(w.h_m - k.h_m) <= tol
                        for k in kinds):
                 kinds.append(w)
         return len(kinds)
-    per_wall = [count(_of(f, ElementClass.WINDOW)) <= p["per_facade"] for f in sheet.facades]
+
+    per_wall = [count(_of(f, ElementClass.WINDOW)) <= per_facade for f in sheet.facades]
     every = [w for f in sheet.facades for w in _of(f, ElementClass.WINDOW)]
-    return [*per_wall, count(every) <= p["per_house"]] if every else []
+    return [*per_wall, count(every) <= per_house] if every else []
 
 
 def shutter_width(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
@@ -140,7 +147,7 @@ def sill_height(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     """Низ окна над полом своего этажа; окна в пол (ниже skip_below_m) не в счёт."""
     sills = [w.y_m - level_of(w, sheet.spec) for f in sheet.facades
              for w in _of(f, ElementClass.WINDOW)]
-    return [_within(s, p) for s in sills if s + EPS >= p["skip_below_m"]]
+    return [_within(s, p) for s in sills if s + EPS >= param_number(p, "skip_below_m")]
 
 
 def head_height(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
@@ -153,7 +160,7 @@ def head_to_eaves(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool
     без карниза — до отметки карниза дома. От отметки зазор засчитывал окно, упёртое в карниз
     0,25 м (gf#212)."""
     spec = sheet.spec
-    return [_eaves_line(f, w, spec.eaves_m) - _head(f, w) + EPS >= p["min"]
+    return [_eaves_line(f, w, spec.eaves_m) - _head(f, w) + EPS >= param_number(p, "min")
             for f in sheet.facades for w in _of(f, ElementClass.WINDOW)
             if floor_of(w, spec) == spec.floors]
 
@@ -182,40 +189,42 @@ def floor_height(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]
 
 def head_line(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     """Верх окон этажа стены (и дверей, если doors = 1) на одной линии."""
-    cls = OPENINGS if p.get("doors") else (ElementClass.WINDOW,)
+    cls = OPENINGS if param_number(p, "doors", 0.0) else (ElementClass.WINDOW,)
     out = []
     for f in sheet.facades:
         for es in _floors([e for e in f.elements if e.cls in cls], sheet).values():
             if len(es) > 1:
                 tops = [_top(e) for e in es]
-                out.append(max(tops) - min(tops) <= p["tol_m"] + EPS)
+                out.append(max(tops) - min(tops) <= param_number(p, "tol_m") + EPS)
     return out
 
 
 def vertical_axes(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     """Окно верхнего этажа стоит центром над окном этажа ниже."""
     out = []
+    tol = param_number(p, "tol_m")
     for f in sheet.facades:
         floors = _floors(_of(f, ElementClass.WINDOW), sheet)
         for n, ws in floors.items():
             below = floors.get(n - 1, [])
-            out += [any(abs(_center(w) - _center(v)) <= p["tol_m"] + EPS for v in below)
+            out += [any(abs(_center(w) - _center(v)) <= tol + EPS for v in below)
                     for w in ws if below]
     return out
 
 
 def corner_distance(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
-    return [min(e.x_m, f.side.length_m - e.x_m - e.w_m) + EPS >= p["min"]
-            for f in sheet.facades for e in _of(f, p["cls"])]
+    return [min(e.x_m, f.side.length_m - e.x_m - e.w_m) + EPS >= param_number(p, "min")
+            for f in sheet.facades for e in _of(f, param_class(p, "cls"))]
 
 
 def pier_min(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     """Простенок между соседними проёмами этажа не уже min."""
     out = []
+    min_m = param_number(p, "min")
     for f in sheet.facades:
         for es in _floors(_openings(f), sheet).values():
             pairs = zip(es, es[1:], strict=False)
-            out += [b.x_m - a.x_m - a.w_m + EPS >= p["min"] for a, b in pairs]
+            out += [b.x_m - a.x_m - a.w_m + EPS >= min_m for a, b in pairs]
     return out
 
 
@@ -225,7 +234,7 @@ def door_head_line(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[boo
     for f in sheet.facades:
         ground = _floors(_openings(f), sheet).get(1, [])
         tops = [_top(w) for w in ground if w.cls is ElementClass.WINDOW]
-        out += [abs(_top(d) - mean(tops)) <= p["tol_m"] + EPS
+        out += [abs(_top(d) - mean(tops)) <= param_number(p, "tol_m") + EPS
                 for d in ground if d.cls is ElementClass.DOOR and tops]
     return out
 
@@ -249,9 +258,10 @@ def symmetry(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
         if not doors:
             continue
         axis = _center(doors[0])
+        tol = param_number(p, "tol_m")
         for es in _floors(_openings(f), sheet).values():
-            out += [any(abs(2 * axis - _center(e) - _center(m)) <= p["tol_m"] + EPS
-                        and abs(e.w_m - m.w_m) <= p["tol_m"] + EPS for m in es) for e in es]
+            out += [any(abs(2 * axis - _center(e) - _center(m)) <= tol + EPS
+                        and abs(e.w_m - m.w_m) <= tol + EPS for m in es) for e in es]
     return out
 
 
@@ -288,11 +298,12 @@ def light_ratio(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
 def sill_under_window(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     """У окна (не в пол) — подоконник: родитель — окно или полоса под его низом."""
     out = []
+    skip, tol = param_number(p, "skip_below_m"), param_number(p, "tol_m")
     for f in sheet.facades:
         sills = _of(f, ElementClass.SILL)
         for w in _of(f, ElementClass.WINDOW):
-            if w.y_m - level_of(w, sheet.spec) + EPS >= p["skip_below_m"]:
-                out.append(any(s.parent == w.id or _under(s, w, p["tol_m"]) for s in sills))
+            if w.y_m - level_of(w, sheet.spec) + EPS >= skip:
+                out.append(any(s.parent == w.id or _under(s, w, tol) for s in sills))
     return out
 
 

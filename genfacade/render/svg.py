@@ -8,6 +8,7 @@ SVG разбирается обратно без потерь. Геометри�
 """
 
 import math
+from collections.abc import Sequence
 from typing import NamedTuple
 from xml.etree import ElementTree
 
@@ -241,7 +242,7 @@ def add_text(g: ElementTree.Element, css_class: str, at: Point, text: str) -> No
 
 
 def canvas(width: float, height: float, css: str,
-           patterns: list[ElementTree.Element] = ()) -> ElementTree.Element:
+           patterns: Sequence[ElementTree.Element] = ()) -> ElementTree.Element:
     """Корень SVG в метрах: стиль, рисунки материалов (`<defs>`) и белый фон."""
     root = ElementTree.Element("svg", {"xmlns": sheet_format.SVG_NS,
                                        "viewBox": f"0 0 {num(width)} {num(height)}"})
@@ -442,7 +443,7 @@ def facade_svg(facade: SideFacade, pen: Pen, over: Top = NOTHING_ABOVE) -> str:
     """Одна стена без подписей: SVG ровно по стене (длина × верх силуэта), левый край — x = 0.
     Для текстуры дома объёмом (render/house3d.py); `over` — фронтон, если силуэт уже с ним."""
     top = _top(facade)
-    main = [PaletteRole.MAIN] if over.above else []
+    main: list[str | None] = [PaletteRole.MAIN] if over.above else []
     root = canvas(facade.side.length_m, top, pen.cfg.css, _patterns([facade], pen, main))
     if len(facade.silhouette or []) > RECT_POINTS:  # ступень (gf#322): над ней — не белый фон
         root.remove(next(e for e in root if e.get("class") == "background"))
@@ -515,12 +516,15 @@ def _by_material(e: Element, pen: Pen) -> bool:
 
 def _painted(facade: SideFacade, pen: Pen) -> list[str]:
     """Материалы, которыми на этой стене красят зоны и элементы."""
-    by_material = [e.material for e in facade.elements if _by_material(e, pen)]
+    by_material: list[str] = []
+    for e in facade.elements:
+        if e.material is not None and _by_material(e, pen):
+            by_material.append(e.material)
     return [z.material for z in facade.zones] + by_material
 
 
 def _patterns(facades: list[SideFacade], pen: Pen,
-              above: list[str | None] = ()) -> list[ElementTree.Element]:
+              above: Sequence[str | None] = ()) -> list[ElementTree.Element]:
     """Рисунки материалов, которые нужны листу, — по одному на пару вид × цвет, а не на зону;
     `above` — материалы над карнизом (стена выше карниза и кровля, gf#320)."""
     found = {}
@@ -984,7 +988,7 @@ def _door_glass(e: Element, pen: Pen, leaf: DoorLeaf) -> list[tuple[float, float
     ровно одна фрамуга сверху, в высоте элемента (gf#511)."""
     look = pen.cfg.sheet.door
     x, y, w, h = trim.leaf_box(e, leaf)
-    if e.variant.kind is VariantKind.TRANSOM:
+    if e.variant is not None and e.variant.kind is VariantKind.TRANSOM:
         return [(x, y + h - h * look.transom_share, w, h * look.transom_share)]
     if leaf.glass:
         return [(x + w * x0, y + h * y0, w * (x1 - x0), h * (y1 - y0))

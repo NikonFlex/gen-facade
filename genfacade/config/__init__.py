@@ -315,6 +315,35 @@ class PlanConfig(Section):
 GuidelineParams = dict[str, ElementClass | float | list[float]]
 
 
+def param_number(params: GuidelineParams, key: str, default: float | None = None) -> float:
+    """Число параметра правила свода: значение из guidelines.toml, проверенное по виду.
+
+    Ключа нет — default (если задан); иначе отказ: опечатку в имени ловит тест `PARAMS`, а сюда
+    значение обязано прийти числом (`Config.load` проверяет состав ключей, а не их вид)."""
+    value = params[key] if key in params else default
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"guidelines: параметр {key} — не число: {value!r}")
+    return float(value)
+
+
+def param_numbers(params: GuidelineParams, key: str,
+                  default: list[float] | None = None) -> list[float]:
+    """Ряд чисел параметра правила: ширины, высоты (в метрах)."""
+    value = params[key] if key in params else default
+    if not isinstance(value, list) or any(isinstance(v, bool) or not isinstance(v, (int, float))
+                                          for v in value):
+        raise ValueError(f"guidelines: параметр {key} — не ряд чисел: {value!r}")
+    return [float(v) for v in value]
+
+
+def param_class(params: GuidelineParams, key: str) -> ElementClass:
+    """Класс элемента параметра правила (`cls`): окно, дверь, ставня."""
+    value = params[key]
+    if not isinstance(value, ElementClass):
+        raise ValueError(f"guidelines: параметр {key} — не класс элемента: {value!r}")
+    return value
+
+
 class Checks(Section):
     """Шаг 5: допуски привязки и валидатора (config/checks.toml); norms — параметры правил свода
     с `use = ["validate"]` по виду проверки (gf#242): их не пишут в checks.toml, их кладёт `load`
@@ -1009,7 +1038,10 @@ class TrimWeights(Section):
     door: dict[str, float]
 
 
-class Finish(Section):
+class FinishRules(Section):
+    """Зоны отделки синтетики (config/synthetic.toml, [facade.finish]): не путать с отделкой
+    библиотеки (`Finish`, [finish.*])."""
+
     weights: dict[str, float]  # ключи — схемы отделки (datasets/synthetic/zones.py, Scheme)
     entrance_pad_m: float
     wainscot_m: Range
@@ -1035,7 +1067,7 @@ class FacadeRules(Section):
     door: Door
     trim: TrimWeights
     cornice: Cornice
-    finish: Finish
+    finish: FinishRules
     entry: Entry
     gable: GableWindows
 

@@ -115,8 +115,13 @@ def _hits(a: Element, b: Element, cfg: Checks) -> bool:
 def _owners(f: SideFacade) -> dict[str, str]:
     """Проём и его выводимые элементы (ребёнок проёма класса из derive.TRIM_OF) → имя проёма."""
     openings = {e.id for e in f.elements if e.cls in OPENINGS}
-    return {e.id: e.id if e.id in openings else e.parent for e in f.elements
-            if e.id in openings or (e.cls in TRIM_OF and e.parent in openings)}
+    owners: dict[str, str] = {}
+    for e in f.elements:
+        if e.id in openings:
+            owners[e.id] = e.id
+        elif e.cls in TRIM_OF and e.parent is not None and e.parent in openings:
+            owners[e.id] = e.parent
+    return owners
 
 
 def _outside(f: SideFacade, above: Polygon | None, spec: HouseSpec,
@@ -158,6 +163,8 @@ def _slope(f: SideFacade, above: Polygon | None, spec: HouseSpec,
     if above is None:
         return []
     gable = _room(f, above, spec, cfg)
+    if gable is None:  # фронтона выше карниза нет — и скатов нет
+        return []
     wide = gable.room.buffer(cfg.eps_m)
     near = f"ближе {cfg.slope_offset_m:.2f} м к скату"
     out = [_v(f, Rule.SLOPE, e, f"окно {e.id} во фронтоне {near}")

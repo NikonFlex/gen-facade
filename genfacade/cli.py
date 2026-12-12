@@ -4,6 +4,7 @@ stability, review."""
 
 import argparse
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from genfacade import config, llm, pipeline
@@ -135,7 +136,7 @@ def metrics_calibrate(args: argparse.Namespace) -> Path:
     return calibrate.run(args.source, cfg, out)
 
 
-def baseline(args: argparse.Namespace) -> Path:
+def baseline(args: argparse.Namespace) -> Path | str:
     """Листы папки → фасады базового подхода на тех же домах (`evaluation: Базовые подходы`)."""
     from genfacade import baselines
 
@@ -341,7 +342,8 @@ def _parser() -> argparse.ArgumentParser:
 
 # Команда → что делает и какие отказы, кроме Refused, печатаются строкой с причиной, а не
 # трассой. Refused (план, модель) печатается своим кодом — тем же текстом, что в смотрелке.
-COMMANDS = {
+COMMANDS: dict[str, tuple[Callable[[argparse.Namespace], Path | str],
+                          dict[type[Exception], str]]] = {
     "synth": (synth, {batch.BuildError: "сборка остановлена"}),
     "buildingnet": (buildingnet, {}),
     "manual": (markup, {}),
