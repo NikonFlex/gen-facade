@@ -16,6 +16,7 @@ from genfacade.render.sheet_format import num
 from genfacade.render.svg import element_fill, pen_for, sheet_svg
 from genfacade.schema import (
     EPS,
+    OPENINGS,
     Element,
     ElementClass,
     FacadeSheet,
@@ -377,3 +378,125 @@ def test_wall_with_gable_is_one_face_on_real_houses(cfg, house, side):
     стена со щипцом всё равно одна грань, а не стена и фронтон кровлей отдельно."""
     sample, _ = manual.house(manual.read(Path("markup/stroim") / f"{house}.toml"), cfg.data.manual)
     assert side in _gable_walls(porch_roofs.settled(sample.sheet, cfg))
+
+
+# --- Объём проёмов и кровли (gf#534) ---
+
+def _main_material(sheet: FacadeSheet) -> str:
+    """Материал основной отделки стены — по нему выбирается глубина откоса."""
+    return next(z.material for f in sheet.facades for z in f.zones if z.role is ZoneRole.MAIN)
+
+
+def _reclad(sheet: FacadeSheet, kind: str) -> FacadeSheet:
+    """Дом, у которого основной материал стены — вида `kind` (кирпич, дерево, штукатурка…)."""
+    main = _main_material(sheet)
+    palette = [m.model_copy(update={"kind": kind, "color": None}) if m.id == main else m
+               for m in sheet.spec.materials]
+    return sheet.model_copy(update={"spec": sheet.spec.model_copy(update={"materials": palette})})
+
+
+def test_reveal_depths_by_material_and_window_kind(cfg):
+    """gf#534, ГОСТ 30971 / СП 50.13330: кирпич и камень — глубокий откос 0,14 м, штукатурка и
+    бетон — 0,09 м, дерево и сайдинг — 0,04 м; панорамное, угловое и ленточное остекление —
+    заподлицо 0,015 м, независимо от стены."""
+    reveal = cfg.viewer.house3d.reveal_m
+    assert reveal.kinds["brick"] == 0.14 and reveal.kinds["clinker"] == 0.14
+    assert reveal.kinds["stone"] == 0.14
+    assert reveal.kinds["plaster"] == 0.09 and reveal.kinds["concrete"] == 0.09
+    assert reveal.kinds["wood"] == 0.04 and reveal.kinds["siding"] == 0.04
+    assert reveal.default == 0.09 and reveal.flush == 0.015
+    assert {VariantKind.PANORAMIC, VariantKind.CORNER, VariantKind.STRIP} == set(reveal.flush_kinds)
+    for kind in (VariantKind.PANORAMIC, VariantKind.CORNER, VariantKind.STRIP):
+        assert reveal.depth("brick", kind) == 0.015
+
+
+def test_openings_follow_wall_material_and_window_kind(house, cfg):
+    """Дом объёмом отдаёт проёмы с вырезом и глубиной откоса: у одного и того же окна она
+    меняется вслед за видом материала стены, а панорамное стекло садится заподлицо."""
+    reveal = cfg.viewer.house3d.reveal_m
+    k, _, f, e = _one_window(house, cfg)
+    for kind in ("brick", "plaster", "wood"):
+        wall = house_3d(_reclad(house, kind), cfg)["walls"][k]
+        found = next(o for o in wall["openings"] if o["x0"] == pytest.approx(e.x_m))
+        assert found["reveal_m"] == reveal.kinds[kind]
+        assert found["frame_m"] == cfg.viewer.house3d.frame_m
+        assert len(found["outline"]) >= 4
+    panoramic = f.model_copy(update={"elements": [
+        x.model_copy(update={"variant": OpeningVariant(kind=VariantKind.PANORAMIC)})
+        if x.id == e.id else x for x in f.elements]})
+    facades = list(house.facades)
+    facades[k] = panoramic
+    sheet = _reclad(house.model_copy(update={"facades": facades}), "brick")
+    wall = house_3d(sheet, cfg)["walls"][k]
+    panoramic_opening = next(o for o in wall["openings"] if o["x0"] == pytest.approx(e.x_m))
+    assert panoramic_opening["reveal_m"] == reveal.flush
+
+
+def test_every_opening_is_a_hole_in_the_wall(house, cfg):
+    """Их количество и контур — проёмы стены ниже её верха: окна, двери и ворота. Контур выреза
+    лежит в пределах стены, стекло окна помечено `has_glass`."""
+    data = house_3d(house, cfg)
+    for wall, f in zip(data["walls"], house.facades, strict=True):
+        below = [e for e in f.elements if e.cls in OPENINGS
+                 and e.y_m + e.h_m <= wall["height_m"] + EPS]
+        assert len(wall["openings"]) == len(below)
+        for o in wall["openings"]:
+            for x, y in o["outline"]:
+                assert -EPS <= x <= wall["length_m"] + EPS
+                assert -EPS <= y <= wall["height_m"] + EPS
+        windows = [o for o in wall["openings"] if o["cls"] is ElementClass.WINDOW]
+        assert all(o["has_glass"] for o in windows)
+
+
+def test_trims_stand_out_and_leave_the_wall_texture(house, cfg):
+    """Наличник и ставня — 3D-мешами наружу (наличник +2,5 см, ставня +3,5 см): их нет на
+    текстуре стены, иначе под углом видны оба со сдвигом (как у выступов gf#277)."""
+    k, _, f, e = _one_window(house, cfg)
+    casing = Element(id="m_test", cls=ElementClass.MOLDING, parent=e.id,
+                     x_m=e.x_m - 0.1, y_m=e.y_m, w_m=e.w_m + 0.2, h_m=e.h_m + 0.2)
+    blind = Element(id="b_test", cls=ElementClass.BLIND, parent=e.id,
+                    x_m=e.x_m - 0.8, y_m=e.y_m, w_m=0.5, h_m=e.h_m)
+    trim = f.model_copy(update={"elements": [*f.elements, casing, blind]})
+    spec = house.spec.model_copy(update={"trim": house.spec.trim.model_copy(
+        update={"casing": "flat", "shutters": "panel"})})
+    facades = list(house.facades)
+    facades[k] = trim
+    wall = house_3d(house.model_copy(update={"spec": spec, "facades": facades}), cfg)["walls"][k]
+    got = {t["cls"]: t for t in wall["trims"]}
+    assert got[ElementClass.MOLDING]["project_m"] == cfg.viewer.house3d.casing_out_m
+    assert got[ElementClass.BLIND]["project_m"] == cfg.viewer.house3d.shutter_out_m
+    assert got[ElementClass.MOLDING]["shape"] == "frame"
+    assert got[ElementClass.BLIND]["shape"] == "panel"
+    assert got[ElementClass.BLIND]["width_m"] == 0.0  # у створки ширина — от окна, не от вида
+    assert 'data-id="m_test"' not in wall["svg"] and 'data-id="b_test"' not in wall["svg"]
+
+
+def test_door_opening_carries_style_and_glass(house, cfg):
+    """Дверь в проёме: вид полотна дома, филёнки и области стекла; фрамуга даёт стекло в 3D."""
+    k = next(k for k, f in enumerate(house.facades)
+             if any(e.cls is ElementClass.DOOR for e in f.elements))
+    f = house.facades[k]
+    door = next(e for e in f.elements if e.cls is ElementClass.DOOR)
+    glassed = f.model_copy(update={"elements": [
+        x.model_copy(update={"variant": OpeningVariant(kind=VariantKind.TRANSOM)})
+        if x.id == door.id else x for x in f.elements]})
+    facades = list(house.facades)
+    facades[k] = glassed
+    wall = house_3d(house.model_copy(update={"facades": facades}), cfg)["walls"][k]
+    found = next(o for o in wall["openings"] if o["x0"] == pytest.approx(door.x_m))
+    assert found["cls"] is ElementClass.DOOR
+    assert found["door_style"] == house.spec.trim.door
+    assert found["door"]["shape"] == cfg.derive.door[house.spec.trim.door].shape
+    assert found["frame_color"] and found["door_color"]
+    assert found["has_glass"] and found["glass"]
+
+
+def test_roof_carries_boards_and_thickness(house, cfg):
+    """Кровля с объёмом (gf#534): толщина пирога из листа и размеры лобовой доски и коньковой
+    планки — из `[house3d]`, в JS своих чисел нет."""
+    data = house_3d(_gabled(house, cfg, "metal_roof"), cfg)
+    roof, look = data["roof"], cfg.viewer.house3d
+    assert roof["thickness_m"] == cfg.sheet.roof.thickness_m
+    assert (roof["fascia_m"], roof["fascia_depth_m"]) == (look.fascia_m, look.fascia_depth_m)
+    assert (roof["ridge_w_m"], roof["ridge_h_m"]) == (look.ridge_w_m, look.ridge_h_m)
+    assert roof["board_color"]

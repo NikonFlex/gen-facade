@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { faceUV, pixels, surfaceOf, wallScale, worldUV } from "../../genfacade/viewer/static/house3d_texture.js";
+import { faceUV, muntinLines, offsetRing, pixels, surfaceOf, wallScale, worldUV } from "../../genfacade/viewer/static/house3d_texture.js";
 
 const HOUSE = [[10, 3.25], [5, 3.25], [10, 3.25], [5, 3.25]];
 
@@ -79,4 +79,46 @@ test("surfaceOf: металл — единственный матовый мат
   const metal = surfaceOf("metal");
   assert.ok(metal.roughness >= 0.4 && metal.roughness <= 0.5, `${metal.roughness}`);
   assert.ok(metal.metalness >= 0.45 && metal.metalness <= 0.6, `${metal.metalness}`);
+});
+
+test("surfaceOf: у рельефа есть сила normalMap и roughnessMap (gf#534)", () => {
+  for (const kind of ["brick", "stone", "wood", "plaster", "metal", "tile_roof"]) {
+    const surface = surfaceOf(kind);
+    assert.ok(surface.normal > 0, `${kind}: normal`);
+    assert.ok(surface.rough > 0, `${kind}: rough`);
+    assert.ok(surface.tile_m > 0, `${kind}: tile_m`);
+  }
+  assert.ok(surfaceOf("brick").normal > surfaceOf("plaster").normal);
+});
+
+test("offsetRing: прямоугольник ужимается на d со всех сторон, углы остаются углами", () => {
+  const ring = [[0, 0], [2, 0], [2, 1], [0, 1]];
+  const want = [[0.1, 0.1], [1.9, 0.1], [1.9, 0.9], [0.1, 0.9]];
+  offsetRing(ring, 0.1).forEach(([x, y], i) => {
+    assert.ok(Math.abs(x - want[i][0]) < 1e-9 && Math.abs(y - want[i][1]) < 1e-9, `${x} ${y}`);
+  });
+});
+
+test("offsetRing: арка сохраняет дугу, все точки внутри контура (рамка окна)", () => {
+  const arch = [[0, 0], [1, 0], [1, 0.5], [0.5, 1], [0, 0.5]];
+  const inner = offsetRing(arch, 0.08);
+  assert.equal(inner.length, arch.length);
+  for (const [x, y] of inner) assert.ok(x >= 0.07 && x <= 0.93 && y >= 0.07 && y <= 0.93, `${x} ${y}`);
+});
+
+test("muntinLines: схема без линий, casement — вертикали, colonial — сетка", () => {
+  assert.deepEqual(muntinLines({ scheme: "none", cols: 3, rows: 2 }), []);
+  assert.deepEqual(muntinLines({ scheme: "casement", cols: 3, rows: 1 }),
+    [[1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 2 / 3, 1]]);
+  assert.deepEqual(muntinLines({ scheme: "colonial", cols: 2, rows: 2 }),
+    [[0.5, 0, 0.5, 1], [0, 0.5, 1, 0.5]]);
+});
+
+test("muntinLines: без схемы — сетка cols × rows, craftsman и transom режут по своим долям", () => {
+  assert.deepEqual(muntinLines({ cols: 1, rows: 1 }), []);
+  assert.deepEqual(muntinLines({ scheme: "transom", cols: 2, rows: 1, transom_at: 0.7 }),
+    [[0, 0.7, 1, 0.7], [0.5, 0, 0.5, 0.7]]);
+  const craftsman = muntinLines({ scheme: "craftsman", cols: 2, rows: 1, upper: 0.6 });
+  assert.deepEqual(craftsman[0], [0, 0.6, 1, 0.6]);
+  assert.deepEqual(craftsman[1], [0.5, 0.6, 0.5, 1]);
 });

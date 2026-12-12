@@ -34,12 +34,12 @@ const GRAIN = {
 // gf#529, хозяин 11.12.2026: «материалы все бликуют» — штукатурка, кирпич, камень, дерево и
 // черепица матовые (roughness 0.84–0.95, metalness 0), лёгкий отблеск остаётся только у металла.
 const SURFACE = {
-  brick: { roughness: 0.94, metalness: 0, bump: 1.0, tile_m: 0.5 },
-  stone: { roughness: 0.93, metalness: 0, bump: 0.75, tile_m: 0.8 },
-  wood: { roughness: 0.86, metalness: 0, bump: 0.6, tile_m: 0.5 },
-  metal: { roughness: 0.45, metalness: 0.5, bump: 0.2, tile_m: 0.6 },
-  tile: { roughness: 0.86, metalness: 0, bump: 0.65, tile_m: 0.7 },
-  plaster: { roughness: 0.94, metalness: 0, bump: 0.18, tile_m: 1.0 },
+  brick: { roughness: 0.94, metalness: 0, bump: 1.0, normal: 1.0, rough: 0.35, tile_m: 0.5 },
+  stone: { roughness: 0.93, metalness: 0, bump: 0.75, normal: 0.9, rough: 0.3, tile_m: 0.8 },
+  wood: { roughness: 0.86, metalness: 0, bump: 0.6, normal: 0.7, rough: 0.2, tile_m: 0.5 },
+  metal: { roughness: 0.45, metalness: 0.5, bump: 0.2, normal: 0.5, rough: 0.1, tile_m: 0.6 },
+  tile: { roughness: 0.86, metalness: 0, bump: 0.65, normal: 0.8, rough: 0.2, tile_m: 0.7 },
+  plaster: { roughness: 0.94, metalness: 0, bump: 0.18, normal: 0.25, rough: 0.12, tile_m: 1.0 },
 };
 
 // surfaceOf: рельеф по виду материала; вид не библиотечный (или None) — штукатурка.
@@ -98,4 +98,47 @@ export function faceUV(points, center, [tileW, tileH]) {
   const u = points.map((p) => dot(p, right)), v = points.map((p) => dot(p, d));
   const u0 = Math.min(...u), v0 = Math.min(...v);
   return points.map((_, i) => [(u[i] - u0) / tileW, (v[i] - v0) / tileH]);
+}
+
+// Контур внутрь на d: каждая сторона сдвигается по своей внутренней нормали, соседние
+// продолжаются до пересечения — рамка окна идут от края проёма с постоянной шириной, как на
+// листе. points — обход против часовой стрелки (внутренняя нормаль — слева от стороны).
+export function offsetRing(points, d) {
+  const n = points.length;
+  const lines = points.map((p, i) => {
+    const q = points[(i + 1) % n];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    const nx = -(q[1] - p[1]) / len, ny = (q[0] - p[0]) / len;
+    return { a: [p[0] + nx * d, p[1] + ny * d], u: [q[0] - p[0], q[1] - p[1]] };
+  });
+  return points.map((_, i) => {
+    const l = lines[(i - 1 + n) % n], m = lines[i];
+    const cross = l.u[0] * m.u[1] - l.u[1] * m.u[0];
+    if (Math.abs(cross) < 1e-9) return m.a;
+    const t = ((m.a[0] - l.a[0]) * m.u[1] - (m.a[1] - l.a[1]) * m.u[0]) / cross;
+    return [l.a[0] + l.u[0] * t, l.a[1] + l.u[1] * t];
+  });
+}
+
+// Линии переплёта в долях стекла [x0, y0, x1, y1] (gf#511): в 3D они выступают над стеклом, а
+// стена рисует их же. Схему и её доли присылает house3d.py из derive.toml, без схемы — сетка
+// cols × rows, как на листе без `muntin`.
+export function muntinLines({ scheme = null, cols = 1, rows = 1,
+  upper = 2 / 3, border = 0.25, transom_at = 0.72, rays = 5 } = {}) {
+  const vs = (from, to) => Array.from({ length: cols - 1 }, (_, k) => [(k + 1) / cols, from, (k + 1) / cols, to]);
+  const hs = (from, to) => Array.from({ length: rows - 1 }, (_, k) => [from, (k + 1) / rows, to, (k + 1) / rows]);
+  switch (scheme) {
+    case "none": return [];
+    case "casement": return vs(0, 1);
+    case "colonial": return [...vs(0, 1), ...hs(0, 1)];
+    case "craftsman": return [[0, upper, 1, upper], ...vs(upper, 1)];
+    case "prairie": return [[border, 0, border, 1], [1 - border, 0, 1 - border, 1],
+      [0, border, 1, border], [0, 1 - border, 1, 1 - border]];
+    case "transom": return [[0, transom_at, 1, transom_at], ...vs(0, transom_at)];
+    case "arch_fan": {
+      const raysFrom = Array.from({ length: rays }, (_, k) => k / (rays - 1));
+      return [[0, 0.5, 1, 0.5], ...raysFrom.map((t) => [0.5, 0.5, 0.02 + 0.96 * t, 1])];
+    }
+    default: return [...vs(0, 1), ...hs(0, 1)];
+  }
 }

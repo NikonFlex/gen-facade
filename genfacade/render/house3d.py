@@ -1,7 +1,9 @@
 """Дом объёмом для просмотра: стены по контуру плана, фасад стороны — текстурой, крыша — скатами
 из roof.py (над прямоугольным домом, gf#320) или плоская, стена над карнизом — цветом стены;
 выступы (цоколь, карниз, подоконник, козырёк, крыльцо) идут отдельно и несут класс и вид — форму
-по ним строит viewer/static/house3d_relief.js (gf#305).
+по ним строит viewer/static/house3d_relief.js (gf#305). Проёмы (gf#534) — вырез в стене, откос
+глубиной по материалу, 3D-рама с переплётом и стеклом, дверь, наличник и ставня; размеры и глубина
+откосов — в [house3d] viewer.toml.
 
 Это просмотр листа, а не 3D-модель для GenPlan: окна в 3D-конвертер — шаг 7, его делает Егор
 (docs/decisions.md, 21.09 — «для демонстрации достаточно натянуть фасад на куб»). Координаты —
@@ -32,6 +34,7 @@ from genfacade.render.svg import (
 from genfacade.schema import (
     DOOR_KINDS,
     EPS,
+    OPENINGS,
     Element,
     ElementClass,
     FacadeSheet,
@@ -40,11 +43,13 @@ from genfacade.schema import (
     Point,
     Polygon,
     SideFacade,
+    ZoneRole,
     signed_area,
 )
 from genfacade.unfold import plan_corners
 
 TRIM_OF = {cls: trim for trim, cls in DERIVED.items()}  # класс выводимого элемента → его вид у дома
+BUILT_TRIMS = (ElementClass.MOLDING, ElementClass.BLIND)  # наличник и ставня: 3D-мешем (gf#534)
 
 
 def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
@@ -71,7 +76,13 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         "outline": (whole[k].facade if k in whole else f).silhouette,
         # Основной материал стены — им режим «Презентация» выбирает рельеф поверхности (gf#396);
         # на текстуре стены он уже залит рисунком, метры — как у зоны основной отделки.
-        "material": next((z.material for z in f.zones if z.role is PaletteRole.MAIN), None),
+        "material": (main := next((z.material for z in f.zones if z.role is ZoneRole.MAIN), None)),
+        # Цвет стены — откосам проёмов: в текстуре он уже нарисован, а откосам нужна заливка.
+        "color": pen.colors.get(main or "", pen.cfg.library.fill.wall),
+        # Проёмы объёмом (gf#534): вырез в стене, откос глубиной по материалу, 3D-рама, стекло.
+        "openings": _openings(f, whole.get(k), pen, look, sheet.spec.eaves_m),
+        # Наличники и ставни — 3D-мешами наружу от стены, а не рисунком (gf#534).
+        "trims": _trims(f, pen, look),
         "svg": _wall_svg(f, whole.get(k), pen, look),
         "relief": _relief(f, pen, look),
         # Остекление окон и остеклённых дверей (gf#529): по этим многоугольникам режим
@@ -124,18 +135,24 @@ def _wall_svg(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d) -> st
     return facade_svg(_flat(whole.facade, look), pen, over)
 
 
+def _wall_limit(f: SideFacade, whole: Whole | None, eaves: float,
+                offset: float) -> tuple[shapely.Polygon, window_shape.Gable | None]:
+    """Грань стены для окон: её высота (со щипцом, если он слит) и место окна во фронтоне —
+    общее у остекления (gf#529) и проёмов (gf#534)."""
+    face = whole.facade if whole is not None else f
+    height = max((y for _, y in face.silhouette or []), default=eaves)
+    gable = (window_shape.gable_room(f.side.length_m, eaves, whole.zone, offset)
+             if whole is not None and whole.zone is not None else None)
+    return shapely.box(0.0, 0.0, f.side.length_m, height), gable
+
+
 def _glazing(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
              cfg: Config, eaves: float) -> list[Polygon]:
     """Остекление стены (gf#529) в метрах фасада: окна — по контуру вида (`window_shape`), двери
     с вариантным стеклом — по областям стекла листа (`door_glass`). Окно ужимается на раму на
     `glazing_inset_m` и режется по грани стены: часть окна выше карниза у стены без слитого
     фронтона уже стекло кровли (roof.windows)."""
-    face = whole.facade if whole is not None else f
-    height = max((y for _, y in face.silhouette or []), default=eaves)
-    limit = shapely.box(0.0, 0.0, f.side.length_m, height)
-    gable = (window_shape.gable_room(f.side.length_m, eaves, whole.zone,
-                                     cfg.checks.slope_offset_m)
-             if whole is not None and whole.zone is not None else None)
+    limit, gable = _wall_limit(f, whole, eaves, cfg.checks.slope_offset_m)
     out: list[Polygon] = []
     for e in f.elements:
         if e.cls is ElementClass.WINDOW:
@@ -158,6 +175,113 @@ def _clipped(shape: Polygon, inset: float, limit: shapely.Geometry) -> list[Poly
     cut = part.intersection(limit)
     return [[(x, y) for x, y in g.exterior.coords[:-1]]
             for g in getattr(cut, "geoms", [cut]) if g.geom_type == "Polygon" and g.area > EPS]
+
+
+def _opening_shape(e: Element, gable: window_shape.Gable | None) -> Polygon:
+    """Контур проёма в метрах фасада: у окна — по виду (арка, овал, срез скатом), у двери —
+    прямоугольник рамки."""
+    if e.cls is ElementClass.WINDOW:
+        return window_shape.outline(e, gable)
+    box = shapely.box(e.x_m, e.y_m, e.x_m + e.w_m, e.y_m + e.h_m)
+    return [(x, y) for x, y in box.exterior.coords[:-1]]
+
+
+def _largest(geom: shapely.Geometry) -> shapely.Polygon | None:
+    """Наибольший многоугольник пересечения: проём, срезанный гранью стены, — один вырез."""
+    best = None
+    for part in getattr(geom, "geoms", [geom]):
+        if part.geom_type == "Polygon" and not part.is_empty:
+            if best is None or part.area > best.area:
+                best = part
+    return best
+
+
+def _openings(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
+              eaves: float) -> list[dict]:
+    """Проёмы стены объёмом (gf#534): полигон в метрах фасада, глубина откоса по материалу стены
+    и виду окна, рама, переплёт, вид двери, стекло. Окно целиком выше грани стены — оно в кровле,
+    выреза в стене нет."""
+    limit, gable = _wall_limit(f, whole, eaves, pen.cfg.checks.slope_offset_m)
+    material = next((z.material for z in f.zones if z.role is ZoneRole.MAIN), None)
+    found = []
+    for e in f.elements:
+        if e.cls not in OPENINGS:
+            continue
+        part = _largest(shapely.Polygon(_opening_shape(e, gable)).intersection(limit))
+        if part is not None and part.area > EPS:
+            found.append(_opening(e, part, pen, look, material, f))
+    return found
+
+
+def _opening(e: Element, part: shapely.Polygon, pen: Pen, look: House3d,
+             material: str | None, f: SideFacade) -> dict:
+    """Запись проёма: прямоугольник, контур, класс, откос, рама и переплёт, дверь и стекло."""
+    variant = e.variant.kind if e.variant is not None else None
+    leaf = variant in DOOR_KINDS and e.cls is ElementClass.DOOR
+    glass = door_glass(e, pen) if leaf else []
+    return {
+        "x0": part.bounds[0], "y0": part.bounds[1], "x1": part.bounds[2], "y1": part.bounds[3],
+        "outline": [(x, y) for x, y in part.exterior.coords[:-1]],
+        "cls": e.cls,
+        "reveal_m": look.reveal_m.depth(pen.kinds.get(material or ""), variant),
+        "frame_m": look.frame_m,
+        "cols": e.variant.cols if e.variant is not None else 1,
+        "rows": e.variant.rows if e.variant is not None else 1,
+        "muntin": _muntin(e, pen),
+        "door_style": pen.trim.door if e.cls is ElementClass.DOOR else None,
+        "door": _door_leaf(e, pen),
+        "frame_color": _frame_color(e, pen),
+        "door_color": element_fill(e, pen) if e.cls is not ElementClass.WINDOW else None,
+        "has_glass": e.cls is ElementClass.WINDOW or bool(glass),
+        "glass": glass,
+        "has_sill": any(x.cls is ElementClass.SILL and x.parent == e.id for x in f.elements),
+    }
+
+
+def _muntin(e: Element, pen: Pen) -> dict | None:
+    """Схема переплёта окна (gf#511) с её долями из derive.toml: 3D рисует линии по ним, а не по
+    своей таблице — рисунок стекла на стене и в объёме один."""
+    if e.variant is None or e.variant.muntin is None:
+        return None
+    found = pen.cfg.derive.look("muntin", e.variant.muntin)
+    return {"scheme": e.variant.muntin, **found.model_dump()}
+
+
+def _door_leaf(e: Element, pen: Pen) -> dict | None:
+    """Рисунок полотна двери (derive.toml): форма, филёнки и области стекла."""
+    if e.cls is not ElementClass.DOOR:
+        return None
+    leaf = pen.cfg.derive.look("door", pen.trim.door)
+    return {"shape": leaf.shape, "cols": leaf.cols, "rows": leaf.rows, "inset": leaf.inset,
+            "side_share": leaf.side_share}
+
+
+def _frame_color(e: Element, pen: Pen) -> str:
+    """Цвет 3D-рамы: цвет материала окна, без материала — цвет отделки дома."""
+    if e.material is not None:
+        return pen.colors.get(e.material, element_fill(e, pen))
+    return pen.colors.get(PaletteRole.TRIM, element_fill(e, pen))
+
+
+def _trims(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
+    """Наличники и ставни стены (gf#534): рамка элемента, вид из derive.toml, цвет листа и вынос
+    наружу — форму по ним строит просмотр."""
+    out = []
+    for e in f.elements:
+        if e.cls not in BUILT_TRIMS:
+            continue
+        name = "casing" if e.cls is ElementClass.MOLDING else "shutters"
+        kind = pen.trim.casing if e.cls is ElementClass.MOLDING else pen.trim.shutters
+        form = pen.cfg.derive.find(name, kind)
+        out.append({
+            "cls": e.cls, "x0": e.x_m, "y0": e.y_m, "x1": e.x_m + e.w_m, "y1": e.y_m + e.h_m,
+            "color": element_fill(e, pen), "material": element_material(e, pen),
+            "shape": form.shape if form is not None else None,
+            "width_m": getattr(form, "width_m", 0.0), "rise_m": getattr(form, "rise_m", 0.0),
+            "project_m": look.casing_out_m if e.cls is ElementClass.MOLDING else look.shutter_out_m,
+            "face_m": look.shutter_face_m,
+        })
+    return out
 
 
 def _items(sheet: FacadeSheet, cfg: Config) -> dict:
@@ -226,6 +350,11 @@ def _roof(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3d) -> 
     уровень карниза, верх — выше на неё по вертикали (gf#447)."""
     data = _roof_shape(sheet, pen, corners, look)
     data["thickness_m"] = pen.cfg.sheet.roof.thickness_m  # одна на лист, 3D и IFC (gf#447)
+    # Объём кровли (gf#534): лобовые/торцевые доски, коньковая планка и их цвет — цвет отделки
+    # дома, без неё — цвет рёбер листа; размеры сюда, в 3D своих чисел нет.
+    data |= {"board_color": pen.colors.get(PaletteRole.TRIM, look.edges),
+             "fascia_m": look.fascia_m, "fascia_depth_m": look.fascia_depth_m,
+             "ridge_w_m": look.ridge_w_m, "ridge_h_m": look.ridge_h_m}
     return data | _skylights(sheet, pen.cfg)
 
 
@@ -326,7 +455,8 @@ def _flat(f: SideFacade, look: House3d) -> SideFacade:
     фасадов (render/svg.sheet_svg) выступающее остаётся."""
     return f.model_copy(update={
         "zones": [z for z in f.zones if not _is_relief(z, look)],
-        "elements": [e for e in f.elements if not _is_relief(e, look)]})
+        "elements": [e for e in f.elements
+                     if not _is_relief(e, look) and e.cls not in BUILT_TRIMS]})
 
 
 def _relief(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
