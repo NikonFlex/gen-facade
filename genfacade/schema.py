@@ -299,6 +299,33 @@ class StairsSide(StrEnum):
     RIGHT = "right"
 
 
+class ColumnStyle(StrEnum):
+    """Вид колонны террасы (gf#539): облик столба навеса; умолчания стилей — styles.toml.
+    Геометрию считает код (`porch_roofs.py`), модель шага 4 вид не выбирает."""
+
+    CLASSIC = "classic"      # белая колонна с базой и капителью
+    TIMBER = "timber"        # деревянный брус с диагональными подкосами
+    CRAFTSMAN = "craftsman"  # сужающийся столб на каменном/кирпичном постаменте
+    STEEL = "steel"          # тонкая тёмная металлическая стойка
+
+
+class RailingStyle(StrEnum):
+    """Вид ограждения террасы (gf#539): `railing = true` у навеса — каким он нарисован."""
+
+    BALUSTERS = "balusters"  # классические вертикальные балясины
+    CROSS = "cross"          # деревянные крестовые Х-образные
+    VERTICAL = "vertical"    # частые вертикальные рейки
+    GLASS = "glass"          # стеклянный экран в тонкой тёмной раме
+
+
+class DeckMaterial(StrEnum):
+    """Материал настила террасы (gf#539): террасная доска, камень/плитка или бетон."""
+
+    WOOD = "wood"
+    STONE = "stone"
+    CONCRETE = "concrete"
+
+
 class Facing(StrEnum):
     """Сторона плана по наружной нормали стены, оси плана (y — вверх): куда спускается скат
     крыши (gf#431, `facade: Направление ската`)."""
@@ -743,6 +770,11 @@ class PorchRoof(Model):
     open_gable: bool = False  # двускатный навес без глухой стены-фронтона на торце
     wing_walls: bool = False  # продолжение боковых стен вместо столбов
     railing: bool = False  # ограждение по периметру настила между столбами
+    # Вид террасы (gf#539): колонны, перила и настил. Нет — умолчания стиля дома
+    # (`StyleTable.porch`); старые файлы разметки без полей читаются как раньше.
+    column_style: ColumnStyle | None = None
+    railing_style: RailingStyle | None = None
+    deck_material: DeckMaterial | None = None
 
     @model_validator(mode="after")
     def _check(self) -> "PorchRoof":

@@ -4,6 +4,11 @@
 # палитры (включая вид кровли), видов выводимых элементов, схем переплёта окон (gf#511), доли
 # панорамных окон и схем отделки стен.
 #
+# Терраса стиля (gf#539): `column_style` — вид колонн (classic/timber/craftsman/steel),
+# `railing_style` — вид ограждения (balusters/cross/vertical/glass), `deck_material` — настил
+# (wood/stone/concrete), `porch_roof_kind` — кровля навеса (main/shed/flat/gable). Их ставит
+# навес, если у PorchRoof стиль не задан явно; старые файлы разметки читаются по умолчанию.
+#
 # Первоисточники:
 # - статистика 4 088 карточек проектов ИЖС строим.дом.рф (`data/stroim/cards/*.json`,
 #   справочники `/api/v1/catalogs`: `ARCHITECTURAL_STYLE`, `FACADE_MATERIAL`, `ROOF_TYPE`,
@@ -42,6 +47,10 @@ gable_overhang_m = 0.50
 wide_floor_p = 0.25
 finish_weights = { plain = 4, entrance = 2, wainscot = 2, corners = 2, piers = 2 }
 window_grid = { colonial = 4, casement = 2, transom = 1, none = 1 }
+column_style = "classic"       # белые колонны с базой и капителью
+railing_style = "balusters"     # классические балясины
+deck_material = "stone"         # каменный настил
+porch_roof_kind = "main"        # продолжение крыши дома
 
 [styles.classic.palette]
 main = { brick = 25, brick_1_5 = 15, plaster = 28, siding = 10, siding_dutch = 5, clinker = 7, wood = 10 }
@@ -87,6 +96,10 @@ wide_floor_p = 0.85
 finish_weights = { plain = 4, entrance = 3, wainscot = 1, corners = 1, piers = 3 }
 # Без колониального переплёта и арочного веера: матрица gf#514 (§3.8).
 window_grid = { casement = 5, transom = 2, none = 1 }
+column_style = "steel"         # тонкие тёмные стойки
+railing_style = "glass"         # стеклянный экран в тёмной раме
+deck_material = "concrete"      # бетонная площадка
+porch_roof_kind = "flat"        # плоская кровля
 
 [styles.modern.palette]
 main = { plaster = 48, wood = 18, brick = 10, brick_long = 8, siding_wide = 8, stone = 8 }
@@ -129,6 +142,10 @@ gable_overhang_m = 0.30
 wide_floor_p = 0.65
 finish_weights = { plain = 4, entrance = 3, wainscot = 1, corners = 1, piers = 2 }
 window_grid = { none = 3, casement = 2, craftsman = 1, transom = 1 }
+column_style = "timber"        # деревянный брус
+railing_style = "vertical"      # частые вертикальные рейки
+deck_material = "wood"          # террасная доска
+porch_roof_kind = "main"
 
 [styles.scandinavian.palette]
 main = { wood = 25, imitation_timber = 20, board_batten = 15, board_batten_narrow = 10, plaster = 15, siding = 10, siding_narrow = 5 }
@@ -172,6 +189,10 @@ wide_floor_p = 0.85
 finish_weights = { plain = 5, entrance = 3, wainscot = 1, piers = 1 }
 # Без колониального переплёта и арочного веера: матрица gf#514 (§3.7).
 window_grid = { none = 5, transom = 1, casement = 1 }
+column_style = "steel"         # тонкие тёмные стойки
+railing_style = "glass"         # стеклянный экран
+deck_material = "wood"
+porch_roof_kind = "shed"
 
 [styles.barnhouse.palette]
 main = { wood = 30, board_batten = 20, board_batten_narrow = 15, profiled_sheet = 20, metal_roof = 10, siding = 5 }
@@ -215,6 +236,10 @@ gable_overhang_m = 0.90
 wide_floor_p = 0.45
 finish_weights = { plain = 2, entrance = 2, wainscot = 5, corners = 1, piers = 1 }
 window_grid = { craftsman = 3, casement = 2, none = 1, transom = 1 }
+column_style = "timber"
+railing_style = "cross"         # крестовые Х-образные
+deck_material = "wood"
+porch_roof_kind = "main"
 
 [styles.chalet.palette]
 main = { wood = 32, imitation_timber = 18, blockhouse = 12, plaster = 24, brick = 14 }
@@ -257,6 +282,10 @@ gable_overhang_m = 0.50
 wide_floor_p = 0.20
 finish_weights = { plain = 5, entrance = 2, wainscot = 2, corners = 2 }
 window_grid = { casement = 2, none = 2, colonial = 2, transom = 1 }
+column_style = "timber"
+railing_style = "cross"
+deck_material = "wood"
+porch_roof_kind = "main"
 
 [styles.russian.palette]
 main = { log = 30, blockhouse = 15, imitation_timber = 15, brick = 25, brick_1_5 = 15 }
@@ -301,6 +330,10 @@ gable_overhang_m = 0.55
 wide_floor_p = 0.12     # панорамных мало: конструктив сруба
 finish_weights = { plain = 7, entrance = 2, wainscot = 1 }
 window_grid = { none = 2, casement = 2, colonial = 1, transom = 1 }
+column_style = "timber"
+railing_style = "cross"
+deck_material = "wood"
+porch_roof_kind = "main"
 
 [styles.russian_timber.palette]
 main = { log = 35, blockhouse = 20, imitation_timber = 20, wood = 15, brick = 10 }
@@ -344,6 +377,10 @@ wide_floor_p = 0.04     # панорамных почти нет
 finish_weights = { plain = 9, entrance = 1 }
 # Узкие вертикальные 6-over-6 окна — колониальный переплёт (§3.4).
 window_grid = { colonial = 5, transom = 1, casement = 2, none = 1 }
+column_style = "classic"
+railing_style = "balusters"
+deck_material = "stone"
+porch_roof_kind = "main"
 
 [styles.american.palette]
 main = { siding = 40, siding_narrow = 25, siding_dutch = 15, board_batten = 10, brick = 10 }
@@ -387,6 +424,10 @@ wide_floor_p = 0.10
 finish_weights = { wainscot = 5, plain = 4, entrance = 1.5, corners = 1 }
 # Верхняя рама 3-over-1, нижняя часть цельная — схема `craftsman` (§3.5).
 window_grid = { craftsman = 5, casement = 1, transom = 1, none = 1 }
+column_style = "craftsman"     # сужающийся столб на каменном постаменте
+railing_style = "vertical"
+deck_material = "wood"
+porch_roof_kind = "gable"
 
 [styles.craftsman.palette]
 main = { siding_narrow = 40, wood = 30, plaster = 20, board_batten_narrow = 10 }
@@ -430,6 +471,10 @@ wide_floor_p = 0.50
 finish_weights = { wainscot = 5, plain = 2.5, entrance = 2 }
 # Горизонтальные ленточные группы окон — схема `prairie` (§3.10).
 window_grid = { prairie = 5, casement = 2, transom = 1, none = 1 }
+column_style = "craftsman"
+railing_style = "vertical"
+deck_material = "wood"
+porch_roof_kind = "main"
 
 [styles.prairie.palette]
 main = { brick_long = 40, plaster = 30, stone = 15, ashlar = 10, wood = 5 }
@@ -473,6 +518,10 @@ wide_floor_p = 0.15
 finish_weights = { plain = 7, entrance = 2, wainscot = 1 }
 # Арочные окна и веер — схема `arch_fan` (§3.11).
 window_grid = { arch_fan = 5, colonial = 1, transom = 1, none = 1 }
+column_style = "classic"
+railing_style = "balusters"
+deck_material = "stone"
+porch_roof_kind = "shed"
 
 [styles.mediterranean.palette]
 main = { plaster = 85, stone = 15 }
@@ -516,6 +565,10 @@ wide_floor_p = 0.02
 finish_weights = { plain = 10 }
 # Вертикальные sash-окна 6-over-6 — колониальный переплёт (§3.12).
 window_grid = { colonial = 5, casement = 2, transom = 1 }
+column_style = "timber"
+railing_style = "cross"
+deck_material = "stone"
+porch_roof_kind = "main"
 
 [styles.english.palette]
 main = { brick = 50, brick_1_5 = 25, clinker = 25 }

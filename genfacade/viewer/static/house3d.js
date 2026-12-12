@@ -16,6 +16,11 @@ let threeModule = null;
 const MODE = { technical: "technical", presentation: "presentation" };
 const ATMOSPHERE = { day: "day", sunset: "sunset" };
 const SNAP_NAMES = ["front", "right", "back", "left"];
+// Вид вида террасы (gf#539) → вид библиотеки для рельефа материала в «Презентации».
+const MEMBER_KIND = {
+  post: "wood", "post-light": "plaster", "post-stone": "stone", "post-brace": "wood",
+  metal: "metal", rail: "wood", "rail-pane": "glass",
+};
 
 export class HouseStage {
   // look — [house3d] из config/viewer.toml (через /api/options).
@@ -137,16 +142,23 @@ export class HouseStage {
       this.look.texture_budget_mpx * 1e6);
   }
 
+  // Текстура из холста: цвет как sRGB, повтор рисунка и анизотропия — общие у рисунков
+  // материалов и настила террасы.
+  _texture(THREE, canvas) {
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    return texture;
+  }
+
   // Ячейки рисунков материалов (swatches дома) → повторяющиеся текстуры: кровлю и выступы
   // выкладывают ими тем же шагом, что на листе. Ячейка мала, поэтому шаг — желаемый px_per_m.
   async _tiles(THREE, swatches) {
     await Promise.all(Object.entries(swatches).map(async ([id, s]) => {
       const canvas = await rasterize(s.svg, pixels(s.width_m, this.look.px_per_m),
         pixels(s.height_m, this.look.px_per_m));
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const texture = this._texture(THREE, canvas);
       this.tiles.set(id, { texture, size_m: [s.width_m, s.height_m] });
     }));
   }
@@ -279,13 +291,115 @@ export class HouseStage {
     }
   }
 
-  // Призма по четырём углам в плане от z0 до z1 (труба, настил под навесом).
+  // Призма по четырём углам в плане от z0 до z1 (труба, настил под навесом). Настил несёт вид
+  // материала (`kind`, gf#539): доска, камень или бетон — своей текстурой в метре плана.
   _prism(THREE, c) {
     const shape = new THREE.Shape(c.footprint.map(([x, y]) => new THREE.Vector2(x, y)));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: c.z1 - c.z0, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, this._material(THREE, { color: c.color }));
+    const map = c.kind ? this._deckTexture(THREE, c.kind, c.tint ?? c.color) : null;
+    const mesh = new THREE.Mesh(geo, this._material(THREE, {
+      color: map ? "#ffffff" : c.color, map }));
     mesh.position.set(0, c.z0, 0);
+    mesh.add(this._edges(THREE, geo));
+    this.scene.add(mesh);
+  }
+
+  // Текстура настила террасы (gf#539): ячейка 1 × 1 м в метрах плана, поэтому доска или плитка
+  // идут тем же шагом на любой площадке. Цвет — настила, швы и зёрна — темнее и светлее его.
+  _deckTexture(THREE, kind, color) {
+    this.deckTextures ??= new Map();
+    const key = `${kind}|${color}`;
+    if (this.deckTextures.has(key)) return this.deckTextures.get(key);
+    const side = 256;  // 1 м → 256 px
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = side;
+    const g = canvas.getContext("2d");
+    const base = color || this.look.roof;
+    g.fillStyle = base;
+    g.fillRect(0, 0, side, side);
+    const shade = (amount) => {
+      const n = parseInt(base.slice(1), 16);
+      const mix = (v) => Math.max(0, Math.min(255, Math.round(v + amount)));
+      return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+    };
+    if (kind === "wood") {
+      const step = Math.round(side * 0.14);  // доска 140 мм
+      for (let y = 0, i = 0; y < side; y += step, i++) {
+        g.fillStyle = shade(i % 2 ? 6 : -6);
+        g.fillRect(0, y, side, step);
+        g.strokeStyle = shade(-38);
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(0, y + 0.5);
+        g.lineTo(side, y + 0.5);
+        g.stroke();
+        g.strokeStyle = shade(-14);
+        g.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {
+          const gy = y + step * (0.2 + k * 0.2);
+          g.beginPath();
+          g.moveTo(0, gy);
+          g.bezierCurveTo(side / 3, gy + 2, (2 * side) / 3, gy - 2, side, gy);
+          g.stroke();
+        }
+      }
+    } else if (kind === "stone") {
+      const step = side * 0.5;  // плитка 500 мм
+      for (let y = 0, row = 0; y < side; y += step, row++) {
+        for (let x = 0, col = 0; x < side; x += step, col++) {
+          g.fillStyle = shade(((row + col) % 3 - 1) * 7);
+          g.fillRect(x, y, step, step);
+        }
+      }
+      g.strokeStyle = shade(-30);
+      g.lineWidth = 2;
+      for (let q = 0; q <= side; q += step) {
+        g.beginPath();
+        g.moveTo(q, 0);
+        g.lineTo(q, side);
+        g.moveTo(0, q);
+        g.lineTo(side, q);
+        g.stroke();
+      }
+    } else {
+      for (let i = 0; i < side * 4; i++) {  // бетон: мелкое зерно
+        const x = (i * 97) % side, y = (i * 53) % side;
+        g.fillStyle = shade(((i * 7) % 9) - 4);
+        g.fillRect(x, y, 2, 2);
+      }
+    }
+    const texture = this._texture(THREE, canvas);
+    this.deckTextures.set(key, texture);
+    return texture;
+  }
+
+  // Кусок колонны или ограждения (gf#539): квадратное сечение от точки `a` к `b` высотами
+  // `za`/`zb`, стороны `ta`/`tb` (сужающаяся колонна). Стекло (`rail-pane`) — плоский экран между
+  // точками от низа до верха.
+  _member(THREE, m) {
+    const at = (p, h) => new THREE.Vector3(p[0], h, -p[1]);
+    const kind = MEMBER_KIND[m.part] ?? "wood";
+    if (m.part === "rail-pane") {
+      const [a, b] = [at(m.a, m.za), at(m.b, m.za)];
+      const [c, d] = [at(m.b, m.zb), at(m.a, m.zb)];
+      const geo = new THREE.BufferGeometry().setFromPoints([a, b, c, a, c, d]);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, this._material(THREE, { color: m.color, kind,
+        side: THREE.DoubleSide }));
+      mesh.userData.glazing = true;  // стекло не отбрасывает тень
+      this.scene.add(mesh, this._edges(THREE, geo));
+      return;
+    }
+    const [a, b] = [at(m.a, m.za), at(m.b, m.zb)];
+    const length = a.distanceTo(b);
+    if (length < 1e-6) return;
+    const geo = new THREE.CylinderGeometry(m.tb / Math.SQRT2, m.ta / Math.SQRT2, length, 4);
+    geo.rotateY(Math.PI / 4);  // квадрат гранями к стене, а не углом
+    const mesh = new THREE.Mesh(geo, this._material(THREE, { color: m.color, kind }));
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+      b.clone().sub(a).normalize());
     mesh.add(this._edges(THREE, geo));
     this.scene.add(mesh);
   }
@@ -318,13 +432,20 @@ export class HouseStage {
         skylight_frames: [], skylights: [] });
     }
     for (const d of items.decks || []) this._prism(THREE, d);  // настил под навесом
-    for (const p of items.posts || []) {
-      const geo = new THREE.BoxGeometry(p.size, p.z1, p.size);
-      const mesh = new THREE.Mesh(geo, this._material(THREE, { color: p.color }));
-      mesh.position.copy(at(p.center, p.z1 / 2));
-      mesh.rotation.y = Math.atan2(p.u[1], p.u[0]);
-      mesh.add(this._edges(THREE, geo));
-      this.scene.add(mesh);
+    // Колонны и ограждение по стилю (gf#539): классика, брус с подкосами, крафтсмен, сталь;
+    // балясины, крестовины, рейки или стекло. Старый ответ без `columns` — бруски `posts`.
+    if (items.columns?.length) {
+      for (const m of items.columns) this._member(THREE, m);
+      for (const m of items.rails || []) this._member(THREE, m);
+    } else {
+      for (const p of items.posts || []) {
+        const geo = new THREE.BoxGeometry(p.size, p.z1, p.size);
+        const mesh = new THREE.Mesh(geo, this._material(THREE, { color: p.color }));
+        mesh.position.copy(at(p.center, p.z1 / 2));
+        mesh.rotation.y = Math.atan2(p.u[1], p.u[0]);
+        mesh.add(this._edges(THREE, geo));
+        this.scene.add(mesh);
+      }
     }
   }
 

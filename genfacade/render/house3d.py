@@ -29,12 +29,14 @@ from genfacade.render.svg import (
     facade_svg,
     foot_of,
     pen_for,
+    porch_fill,
     swatch,
 )
 from genfacade.schema import (
     DOOR_KINDS,
     EPS,
     OPENINGS,
+    DeckMaterial,
     Element,
     ElementClass,
     FacadeSheet,
@@ -305,20 +307,27 @@ def _awnings(sheet: FacadeSheet, pen: Pen, roof_part: dict) -> dict:
     стены дома (`awning_gables`), как стена над карнизом; настил — призма по четырём углам плана
     от `z0` до `z1`, цветом цоколя. Кровля того же материала, что кровля дома;
     плита с постоянной толщиной — плоскими гранями `awning_faces` (как скаты дома: тот же рисунок
-    кровли идёт по скату без шва), остальное (плоская кровля) — призмой."""
+    кровли идёт по скату без шва), остальное (плоская кровля) — призмой.
+
+    Стиль террасы (gf#539): `columns` и `rails` — куски колонн и ограждения (квадратное сечение
+    от точки до точки), `decks` несут вид настила `kind` для текстуры доски/камня. `posts` —
+    прежняя запись столбов (IFC и проверки), 3D рисует `columns`, когда они есть."""
     look = pen.cfg.sheet.porch_roof
     found = porch_roofs.find(sheet, pen.cfg)
     wall_fill = pen.colors.get(PaletteRole.MAIN, pen.cfg.library.fill.wall)
-    decks = [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": deck_fill(pen)}
-             for a in found for d in (*a.decks, *a.stairs)]
-    decks += [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": wall_fill}
-              for a in found for d in a.wing_walls]
-    decks += [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": look.post_fill}
-              for a in found for d in a.railings]
+    decks: list[dict] = [
+        {"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": deck_fill(pen), "kind": a.deck,
+         "tint": look.post_fill if a.deck is DeckMaterial.WOOD else deck_fill(pen)}
+        for a in found for d in (*a.decks, *a.stairs)]
+    decks += [{"footprint": d.ring, "z0": d.z0, "z1": d.z1, "color": wall_fill, "kind": None,
+               "tint": None} for a in found for d in a.wing_walls]
     posts = [{"center": q.at, "size": a.post_m, "z1": q.top, "color": look.post_fill, "u": a.u}
              for a in found for q in a.posts]
+    corner = porch_roofs.corner_posts(sheet, pen.cfg)
     posts += [{"center": q.at, "size": look.wing_wall_m, "z1": q.top, "color": wall_fill,
-               "u": (1.0, 0.0)} for q in porch_roofs.corner_posts(sheet, pen.cfg)]
+               "u": (1.0, 0.0)} for q in corner]
+    corner_members = [porch_roofs.Member(porch_roofs.Part.POST, q.at, q.at, 0.0, q.top,
+                                        look.wing_wall_m, look.wing_wall_m) for q in corner]
     return {"awnings": [{"origin": a.origin, "x_axis": a.x_axis, "sweep": a.sweep[0],
                          "length": a.sweep[1], "profile": a.profile,
                          "material": roof_part["material"], "color": roof_part.get("color")}
@@ -326,7 +335,16 @@ def _awnings(sheet: FacadeSheet, pen: Pen, roof_part: dict) -> dict:
             "awning_faces": [f for a in found for f in a.planes],
             "awning_gables": [a.gable for a in found if a.gable],
             "decks": decks,
-            "posts": posts}
+            "posts": posts,
+            "columns": [_member(m, "column", pen)
+                        for m in (*[m for a in found for m in a.columns], *corner_members)],
+            "rails": [_member(m, "rail", pen) for a in found for m in a.rails]}
+
+
+def _member(m: porch_roofs.Member, group: str, pen: Pen) -> dict:
+    """Кусок колонны или ограждения для 3D: точки плана и высоты, стороны сечения, заливка."""
+    return {"group": group, "part": m.part, "a": m.a, "b": m.b, "za": m.za, "zb": m.zb,
+            "ta": m.ta, "tb": m.tb, "color": porch_fill(m.part, pen)}
 
 
 def _look(sheet: FacadeSheet, look: House3d) -> House3d:

@@ -66,6 +66,8 @@ ACCENT_CLS = frozenset({ElementClass.BLIND, ElementClass.DOOR})
 
 # Цвет рамы мансардного окна на кровле: как линия контура листа (sheet.css), не стекло (gf#518).
 INK = "#2b2b2b"  # цвет линий листа — как у `.facade` и контура в sheet.css
+COLUMN_LIGHT = "#f4f1ea"  # белая классическая колонна, если в палитре нет отделки (gf#539)
+METAL_FILL = INK  # металлическая стойка и рама стекла, если в палитре нет отделки (gf#539)
 SKYLIGHT_FRAME_FILL = INK
 # Обводка общего слоя сводного вида: он лежит вне `.facade`, а CSS листа один на все листы —
 # прямоугольный лист сверяется с эталоном байт в байт (gf#518). Тем же цветом и толщиной.
@@ -661,17 +663,34 @@ def _top_layers(g: ElementTree.Element, top: Top, pen: Pen) -> None:
 
 
 def _awnings(g: ElementTree.Element, top: Top, pen: Pen) -> None:
-    """Навесы на столбах (gf#472): кровля — цветом кровли дома, столбы — из `[porch_roof]` листа,
-    настил — цветом цоколя (`deck_fill`), фронтон — стены дома."""
-    post = pen.cfg.sheet.porch_roof.post_fill
+    """Навесы на столбах (gf#472): кровля — цветом кровли дома; колонны, перила и настил — по
+    материалу вида (gf#539): белая классика, брус, камень постамента, металл, стекло."""
     for part, shape in top.awnings:
-        fills = {porch_roofs.Part.POST: post, porch_roofs.Part.COLUMN: post,
-                 porch_roofs.Part.RAIL: post,
-                 porch_roofs.Part.DECK: deck_fill(pen), porch_roofs.Part.STEP: deck_fill(pen),
-                 porch_roofs.Part.WING: _main(pen), porch_roofs.Part.GABLE: _main(pen)}
-        fill = fills.get(part) or _roof_fill(pen)
         ElementTree.SubElement(g, "polygon", {"class": f"porch-{part}", "points": points(shape),
-                                              "fill": fill})
+                                              "fill": porch_fill(part, pen)})
+
+
+def porch_fill(part: porch_roofs.Part, pen: Pen) -> str:
+    """Заливка куска террасы на листе и в 3D: по породе колонны, стеклу или ограждению; кровля —
+    цветом кровли дома, настил — цоколя."""
+    look = pen.cfg.sheet.porch_roof
+    if part in (porch_roofs.Part.POST, porch_roofs.Part.POST_BRACE, porch_roofs.Part.RAIL,
+                porch_roofs.Part.COLUMN):
+        return look.post_fill
+    if part is porch_roofs.Part.POST_LIGHT:
+        return pen.colors.get(PaletteRole.TRIM, COLUMN_LIGHT)
+    if part is porch_roofs.Part.POST_STONE:
+        return deck_fill(pen)
+    if part is porch_roofs.Part.METAL:
+        return pen.colors.get(PaletteRole.TRIM, METAL_FILL)
+    if part is porch_roofs.Part.RAIL_PANE:
+        return pen.cfg.library.fill.glass
+    if part in (porch_roofs.Part.DECK, porch_roofs.Part.STEP):
+        return deck_fill(pen)
+    if part in (porch_roofs.Part.WING, porch_roofs.Part.GABLE):
+        return _main(pen)
+    return _roof_fill(pen)
+
 
 
 def deck_fill(pen: Pen) -> str:
