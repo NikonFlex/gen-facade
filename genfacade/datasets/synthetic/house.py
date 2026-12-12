@@ -7,6 +7,7 @@ from enum import Enum
 from genfacade.config import Config, Sizes, StyleRule, TrimWeights, Windows, param_number
 from genfacade.datasets.synthetic.plan import on_grid
 from genfacade.datasets.synthetic.sizes import grid
+from genfacade.derive import canopy_for_roof
 from genfacade.metrics import color_harmony
 from genfacade.schema import (
     DOOR_KINDS,
@@ -66,12 +67,15 @@ def house(rng: random.Random, cfg: Config, size: Sizes) -> tuple[HouseSpec, Look
     height = rng.choice(grid(size.floor_height_m, size.floor_height_step_m))  # одна на дом
     plinth = on_grid(rng, size.plinth_m, rules.grid_m)
     materials, accent_trim = _palette(rng, styled, style)
+    roof = _roof(rng, styled, cfg)
+    trim = _trim(rng, styled.trim)
+    trim = trim.model_copy(update={"canopy": canopy_for_roof(trim.canopy, roof.kind)})
     spec = HouseSpec(
         building_type=BuildingType.COTTAGE, floors=floors, floor_heights_m=[height] * floors,
         plinth_m=plinth, eaves_m=round(plinth + floors * height, 3),
-        roof=_roof(rng, styled, cfg), style=style,
+        roof=roof, style=style,
         materials=materials, accent_trim=accent_trim,
-        trim=_trim(rng, styled.trim),
+        trim=trim,
     )
     return spec, _look(rng, spec, cfg, styled)
 

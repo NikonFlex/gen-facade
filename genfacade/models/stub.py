@@ -15,6 +15,7 @@ from functools import cache
 from importlib.resources import files
 
 from genfacade.config import SpecStub
+from genfacade.derive import canopy_for_roof
 from genfacade.models import finish, words
 from genfacade.schema import (
     EPS,
@@ -79,6 +80,9 @@ def spec_model(text: str, cfg: SpecStub) -> HouseSpec:
     house = finish.look(text, style, cfg)
     kind = words.first(text, cfg.roof_words, cfg.stem_tail) or house.roof
     roof = cfg.roof_shape.roof(kind, base["roof"]["material"])
+    named_canopy = words.first(text, cfg.kind_words.get("canopy", {}), cfg.stem_tail)
+    canopy = house.trim.canopy if named_canopy else canopy_for_roof(house.trim.canopy, roof.kind)
+    trim = house.trim.model_copy(update={"canopy": canopy})
     chimneys, gutters = _roof_items(text, roof.kind is not RoofKind.FLAT, cfg)
     return HouseSpec.model_validate(base | {"roof": roof.model_dump(),
         "chimneys": chimneys, "gutters": gutters,
@@ -86,26 +90,32 @@ def spec_model(text: str, cfg: SpecStub) -> HouseSpec:
         "floors": floors, "floor_heights_m": [height] * floors,
         "style": style, "skylights": _skylights(text, roof, cfg),
         "dormers": _dormers(text, cfg, kind),
-        "porch_roofs": _terrace(text, base, cfg, height, floors),
+        "porch_roofs": _terrace(text, base, cfg, height, roof.kind),
         "eaves_m": round(base["plinth_m"] + height * floors, 3),
-        "trim": house.trim.model_dump(), "materials": [m.model_dump() for m in house.materials]})
+        "trim": trim.model_dump(), "materials": [m.model_dump() for m in house.materials]})
 
 
 def _terrace(text: str, base: dict, cfg: SpecStub, height: float,
-             floors: int) -> list[PorchRoof]:
-    """Терраса по описанию (gf#539): «терраса» или «веранда» — крытая площадка на стороне входа
-    (0), с настилом, перилами и столбами. «Без террасы» её убирает. План появится на шаге 2,
-    поэтому отрезок заготовки — от левого угла стены; модель шага 1 (#13) заменит его планом."""
+             roof_kind: RoofKind) -> list[PorchRoof]:
+    """Терраса по описанию (gf#539, gf#562): «терраса» или «веранда» — крытая площадка на
+    стороне входа (0), с настилом, перилами и столбами. «Без террасы» её убирает. Кровля
+    одноэтажной террасы опирается на уровень 1-го этажа (не карниза 2-го); при плоской крыше
+    дома (`RoofKind.FLAT`) — плоская плита толщиной 0,25 м, при скатной — односкатная (`SHED`)."""
     found = words.tokens(text)
     asked = any(words.phrase_at(found, i, TERRACE_WORDS, cfg.stem_tail)
                 and not (i and found[i - 1] in cfg.negations) for i in range(len(found)))
     if not asked:
         return []
-    plinth, top = base["plinth_m"], base["plinth_m"] + height * floors
-    bottom = max(top - height * 0.45, plinth + height * 0.5)
+    plinth = base["plinth_m"]
+    first_top = plinth + height
+    bottom = max(first_top - 0.5, plinth + height * 0.5)
+    if roof_kind is RoofKind.FLAT:
+        kind, top = PorchKind.FLAT, bottom + 0.25
+    else:
+        kind, top = PorchKind.SHED, min(first_top, bottom + 0.35)
     return [PorchRoof(side=0, x_m=(0.0, TERRACE_WIDTH_M), depth_m=TERRACE_DEPTH_M,
-                      bottom_m=round(bottom, 3), top_m=round(bottom + height * 0.12, 3),
-                      kind=PorchKind.MAIN, posts=TERRACE_POSTS, railing=True)]
+                      bottom_m=round(bottom, 3), top_m=round(top, 3),
+                      kind=kind, posts=TERRACE_POSTS, railing=True)]
 
 
 def gable_over_entrance(text: str, cfg: SpecStub) -> bool:

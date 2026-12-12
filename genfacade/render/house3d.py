@@ -88,7 +88,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         # Наличники и ставни — 3D-мешами наружу от стены, а не рисунком (gf#534).
         "trims": _trims(f, pen, look),
         # Стилевой декор стены (gf#542): куски балок, руста и пилястр и их выступ из стены.
-        **_decor(f, pen),
+        **_decor(whole[k].facade if k in whole else f, pen),
         # Зоны второй отделки (акцент, пояс) для PBR в «Презентации» (gf#563).
         "zones": _wall_zones(f, whole.get(k), pen, look, sheet.spec.eaves_m),
         "svg": _wall_svg(f, whole.get(k), pen, look),
@@ -359,7 +359,8 @@ def _items(sheet: FacadeSheet, cfg: Config) -> dict:
     return {
         "chimneys": [{"footprint": c.footprint, "z0": c.z0, "z1": c.z1, "color": look.chimney_fill}
                      for c in found.chimneys],
-        "gutters": [{"a": g.a, "b": g.b, "z": g.z, "size": g.size, "color": look.gutter_fill}
+        "gutters": [{"a": g.a, "b": g.b, "z": g.z, "za": g.z_ends()[0], "zb": g.z_ends()[1],
+                     "size": g.size, "color": look.gutter_fill}
                     for g in found.gutters],
         "pipes": [{"center": p.center, "elbow": p.elbow, "z_top": p.z_top,
                    "diameter": p.diameter, "color": look.gutter_fill} for p in found.pipes]}
@@ -456,8 +457,10 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
     material = pen.roof if pen.roof in pen.colors else None
     wall_material = PaletteRole.MAIN if PaletteRole.MAIN in pen.colors else None
     if house is None and parts.stepped(sheet):
-        slabs = [{"shape": shape, "height_m": h} for shape, h in parts.slabs(sheet, corners)]
-        return {"faces": [], "above": [], "color": pen.colors.get(pen.roof or ""),
+        part_slabs = parts.slabs(sheet, corners)
+        slabs = [{"shape": shape, "height_m": h} for shape, h in part_slabs]
+        return {"faces": [], "above": _step_walls(part_slabs),
+                "color": pen.colors.get(pen.roof or ""),
                 "wall": pen.colors.get(PaletteRole.MAIN), "flat": None, "slabs": slabs,
                 "material": material, "wall_material": wall_material}
     if house is None:
@@ -478,6 +481,27 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
             "color": pen.colors.get(pen.roof or ""), "wall": pen.colors.get(PaletteRole.MAIN),
             "material": material, "wall_material": wall_material,
             "windows": windows, "glass": pen.cfg.library.fill.glass}
+
+
+def _step_walls(part_slabs: list[tuple[Polygon, float]]) -> list[list[roof.Point3]]:
+    """Вертикальные закрывающие стены перепада высот на ступенчатом доме с плоской крышей
+    (gf#562): по общим рёбрам частей разной высоты от `z_low` до `z_high`."""
+    polys = [(shapely.Polygon(shape), h) for shape, h in part_slabs]
+    walls: list[list[roof.Point3]] = []
+    for i, (poly_a, h_a) in enumerate(polys):
+        for poly_b, h_b in polys[i + 1:]:
+            if abs(h_a - h_b) <= EPS:
+                continue
+            shared = poly_a.boundary.intersection(poly_b.boundary)
+            z_low, z_high = (h_a, h_b) if h_a < h_b else (h_b, h_a)
+            parts_geom = shared.geoms if hasattr(shared, "geoms") else (shared,)
+            for seg in parts_geom:
+                if not isinstance(seg, shapely.LineString) or seg.length <= EPS:
+                    continue
+                (x0, y0), (x1, y1) = seg.coords[0], seg.coords[-1]
+                walls.append([(x0, y0, z_low), (x1, y1, z_low),
+                              (x1, y1, z_high), (x0, y0, z_high)])
+    return walls
 
 
 def _gable_parts(sheet: FacadeSheet, house: roof.HouseRoof, pen: Pen,

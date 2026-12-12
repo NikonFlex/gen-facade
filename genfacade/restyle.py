@@ -54,11 +54,11 @@ def restyle_sheet(sheet: FacadeSheet, cfg: Config, *, style: str | None = None,
     # Зерно палитры повторяет результат, а не шифрует: криптостойкость здесь не нужна (S311).
     rng = random.Random(0 if palette_seed is None else palette_seed)  # noqa: S311
     materials, accent_trim, harmony = _palette(rng, styled, sheet.spec)
-    trim = _trim(rng, styled.trim, sheet.spec.trim, (door, shutters, casing))
+    roof = _roof(sheet.spec.roof, styled, cfg, roof_kind, pitch_deg, overhang_m)
+    trim = _trim(rng, styled.trim, sheet.spec.trim, (door, shutters, casing), roof.kind)
     bad = cfg.derive.unknown(trim)
     if bad:
         raise ValueError(f"видов нет в derive.toml — {bad}")
-    roof = _roof(sheet.spec.roof, styled, cfg, roof_kind, pitch_deg, overhang_m)
     spec = HouseSpec.model_validate(sheet.spec.model_copy(update={
         "style": name, "materials": materials, "accent_trim": accent_trim,
         "trim": trim, "roof": roof,
@@ -135,11 +135,12 @@ def _best_theme(rng: random.Random, styled: StyleRule, style: str):
 
 
 def _trim(rng: random.Random, weights: TrimWeights, current: HouseTrim,
-          changes: tuple[str | None, str | None, str | None]) -> HouseTrim:
-    """Виды двери, ставен и наличников: явный выбор, иначе — по весам стиля (gf#527)."""
+          changes: tuple[str | None, str | None, str | None], roof_kind: RoofKind) -> HouseTrim:
+    """Виды двери, ставен и наличников: явный выбор, иначе — по весам стиля (gf#527);
+    козырёк согласован с видом крыши (gf#562)."""
     door, shutters, casing = changes
     return HouseTrim(
-        sill=current.sill, canopy=current.canopy,
+        sill=current.sill, canopy=derive.canopy_for_roof(current.canopy, roof_kind),
         door=door if door is not None else _pick(rng, weights.door),
         shutters=shutters if shutters is not None else _pick(rng, weights.shutters),
         casing=casing if casing is not None else _pick(rng, weights.casing),
