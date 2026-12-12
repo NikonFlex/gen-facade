@@ -76,10 +76,23 @@ def base(elements: list[Element]) -> list[Element]:
     return [e for e in elements if e.cls not in TRIM_OF]
 
 
+def _has_casing(w: Element, marks: Flags, wall: Wall) -> bool:
+    """Наличник окна (gf#587): если у дома включён вид наличника (`spec.trim.casing != none`),
+    он ставится единообразно на все обычные/фигурные окна, а на панорамные — только по явному
+    признаку в `marks`."""
+    if not wall.spec.trim.has(Trim.CASING):
+        return False
+    if Trim.CASING in marks.get(w.id, ()):
+        return True
+    return w.variant is None or w.variant.kind is not VariantKind.PANORAMIC
+
+
 def place(elements: list[Element], marks: Flags, wall: Wall) -> list[Element]:
     """Элементы модели с признаками → они же с выведенными, в порядке отрисовки: наличник под
     окном, подоконник, ставни и козырёк поверх. Признак вида, которого у дома нет, не выводится."""
     def marked(trim: Trim) -> list[Element]:
+        if trim is Trim.CASING:
+            return [e for e in elements if e.cls is OWNER[trim] and _has_casing(e, marks, wall)]
         return [e for e in elements if e.cls is OWNER[trim] and trim in marks.get(e.id, ())
                 and wall.spec.trim.has(trim)
                 and (trim is not Trim.SHUTTERS or _shutter_ok(e))]
@@ -137,8 +150,9 @@ def _sill(w: Element, wall: Wall) -> Element:
 
 def _offset(w: Element, marks: Flags, wall: Wall) -> float:
     """Ставни — снаружи наличника, если он у окна есть."""
-    has = Trim.CASING in marks.get(w.id, ()) and wall.spec.trim.has(Trim.CASING)
-    return wall.cfg.look("casing", wall.spec.trim.casing).width_m if has else 0.0
+    if not _has_casing(w, marks, wall):
+        return 0.0
+    return wall.cfg.look("casing", wall.spec.trim.casing).width_m
 
 
 def _shutter_w(w: Element, wall: Wall) -> float:

@@ -911,6 +911,13 @@ export class HouseStage {
 
   _casing(THREE, parent, w, t, material) {
     const z = t.project_m, wd = t.width_m, top = wd + t.rise_m;
+    if (t.outer && t.outer.length >= 3 && t.hole && t.hole.length >= 3) {
+      const shape = this._ccwShape(THREE, t.outer, w);
+      shape.holes.push(this._cwPath(THREE, t.hole, w));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: z, bevelEnabled: false, curveSegments: 1 });
+      parent.add(new THREE.Mesh(geo, material));
+      return;
+    }
     this._box(THREE, parent, wallX(w, t.x0), wallX(w, t.x0 + wd), wallY(w, t.y0),
       wallY(w, t.y1), 0, z, material);
     this._box(THREE, parent, wallX(w, t.x1 - wd), wallX(w, t.x1), wallY(w, t.y0),
