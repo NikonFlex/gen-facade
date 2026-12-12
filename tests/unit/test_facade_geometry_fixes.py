@@ -112,14 +112,14 @@ def test_no_canopy_under_low_mansard_eave_or_porch_roof(house, cfg):
 
 
 def test_roof_items_single_pipe_up_to_12m_and_two_above(cfg):
-    """Карниз ≤ 12 м получает 1 трубу и уклон желоба 0,004·L; длинный > 12 м — 2 трубы."""
+    """Карниз ≤ 12 м получает 1 трубу и уклон желоба 0,008·L; длинный > 12 м — 2 трубы."""
     look = cfg.sheet.roof_items
     for length in (10.0, 12.0):
         found = roof_items.of_house(_gable_house_of(length), [], True, look)
         assert len(found.gutters) == 2 and len(found.pipes) == 2
         for g in found.gutters:
             za, zb = g.z_ends()
-            assert abs(za - zb) == pytest.approx(0.004 * math.dist(g.a, g.b))
+            assert abs(za - zb) == pytest.approx(0.008 * math.dist(g.a, g.b))
 
     long_house = roof_items.of_house(_gable_house_of(14.0), [], True, look)
     assert len(long_house.gutters) == 2 and len(long_house.pipes) == 4
