@@ -4,23 +4,40 @@
 """
 
 import json
+import re
 import shutil
 import subprocess
 
 import pytest
 from fastapi.testclient import TestClient
+from simple_house import SIMPLE
 
 from genfacade import config
 from genfacade.render.house3d import house_3d
+from genfacade.schema import GroundCover, Mode, Surface, TreeKind
 from genfacade.viewer.app import STATIC, create_app
 
 SCRIPTS = ("house3d.js", "house3d_scene.js", "house3d_texture.js", "app.js")
+PLAN_RUN = {"plan": SIMPLE.stem, "text": "A simple one-storey house.", "mode": Mode.BLIND}
+STYLES = ("classic", "modern", "scandinavian", "barnhouse", "chalet", "russian",
+          "russian_timber", "american", "craftsman", "prairie", "mediterranean", "english")
 
 
 @pytest.fixture
 def client(tmp_path):
-    (tmp_path / "viewer.toml").write_text(f'[paths]\nruns_dir = "{tmp_path / "runs"}"\n')
-    return TestClient(create_app(config.load(tmp_path)))
+    cfg = config.load()
+    cfg = cfg.model_copy(update={
+        "viewer": cfg.viewer.model_copy(update={
+            "paths": cfg.viewer.paths.model_copy(update={
+                "runs_dir": tmp_path / "runs",
+                "plans_dirs": [SIMPLE.parent],
+            }),
+        }),
+        "data": cfg.data.model_copy(update={
+            "paths": cfg.data.paths.model_copy(update={"samples_dir": tmp_path / "samples"}),
+        }),
+    })
+    return TestClient(create_app(cfg))
 
 
 def test_prescene_script_is_served(client):
@@ -99,6 +116,51 @@ def test_house_data_names_material_kinds(house, cfg):
     assert data["kinds"] and set(data["kinds"].values()) <= set(cfg.library.kinds)
     assert all("material" in wall for wall in data["walls"])
     assert set(data["swatches"]) <= set(data["kinds"])
+
+
+def test_every_style_has_its_own_biome(cfg):
+    """Окружение 3D-презентации (gf#560): у каждого из 12 стилей своя запись [house3d.environments],
+    подписи русские, деревья и покрытия — из закрытых наборов."""
+    envs = cfg.viewer.house3d.environments
+    assert set(cfg.styles.styles) == set(STYLES)
+    for name, rule in cfg.styles.styles.items():
+        assert rule.environment in envs, name
+    assert len({rule.environment for rule in cfg.styles.styles.values()}) == len(STYLES)
+    assert cfg.viewer.house3d.environment_default in envs
+    for env in envs.values():
+        assert re.search(r"[А-Яа-яЁё]", env.title), env.title
+        assert env.trees and set(env.trees) <= set(TreeKind)
+        assert env.ground_kind in GroundCover
+        assert env.path_kind in Surface and env.apron_kind in Surface
+
+
+def test_house_data_carries_style_and_environment(house, cfg):
+    """Ответ дома объёмом называет стиль и окружение — по ним смотрелка ставит биом."""
+    data = house_3d(house, cfg)
+    assert data["style"] == house.spec.style
+    assert data["environment"] == cfg.styles.styles[house.spec.style].environment
+
+
+def test_viewer_options_list_environment_titles(client, cfg):
+    """Переключатель среды берёт подписи из конфига: таблица окружений, «Авто» и «Среда» — в ответе
+    смотрелки, а не в JS."""
+    house3d = client.get("/api/options").json()["house3d"]
+    assert set(house3d["environments"]) == set(cfg.viewer.house3d.environments)
+    assert all(env["title"] and re.search(r"[А-Яа-яЁё]", env["title"])
+               for env in house3d["environments"].values())
+    assert house3d["environment_label"] == "Среда"
+    assert house3d["environment_auto"] == "Авто (по стилю)"
+
+
+def test_restyle_follows_style_in_auto_environment(client, cfg):
+    """«Переодеть дом» в режиме «Авто»: дом объёмом приходит с окружением нового стиля."""
+    run_id = client.post("/api/runs", json={"plan_run": PLAN_RUN}).json()["id"]
+    res = client.post(f"/api/runs/{run_id}/restyle", json={"style": "chalet", "palette_seed": 4})
+    assert res.status_code == 200
+    house3d = res.json()["house3d"]
+    assert house3d["style"] == "chalet"
+    assert house3d["environment"] == cfg.styles.styles["chalet"].environment
+    assert house3d["environment"] != cfg.styles.styles["modern"].environment
 
 
 @pytest.mark.parametrize("name", SCRIPTS)

@@ -170,6 +170,10 @@
   background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
 }
 .tool-group .icon-btn { width: 32px; height: 32px; }
+/* Среда 3D-презентации (gf#560): компактный выбор рядом с видом и освещением */
+.env-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.env-pick .env-select { min-height: 32px; padding: 0 28px 0 9px; font-size: 12.5px; }
+.env-pick[hidden] { display: none; }
 .zoom-val { min-width: 48px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .layer {
   display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;

@@ -109,7 +109,12 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     return {"corners": corners, "eaves_m": sheet.spec.eaves_m,
             "trim": cfg.sheet.trim.model_dump(), "walls": walls, "roof": roof_part,
             "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches,
-            "kinds": kinds}
+            "kinds": kinds,
+            # Окружение 3D-презентации (gf#560): стиль дома и его биом из viewer.toml. Стиля нет
+            # в таблице 12 — окружение по умолчанию; ручной выбор среды делает смотрелка.
+            "style": sheet.spec.style,
+            "environment": cfg.styles.environment(sheet.spec.style,
+                                                  cfg.viewer.house3d.environment_default)}
 
 
 class Whole(NamedTuple):

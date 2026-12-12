@@ -414,7 +414,8 @@ async function renderHouse() {
   $("stage").replaceChildren(bar, wrap);
   state.stage = new HouseStage(wrap, state.options.house3d);
   // gf#396: вид 3D (технический/презентация), освещение и снимки для доклада — в шапке вкладки.
-  bar.firstChild.append(fit, ...state.stage.controls());
+  // gf#560: среда (биом) — там же; список и подписи — из настроек смотрелки.
+  bar.firstChild.append(fit, ...state.stage.controls(), state.stage.environmentControl());
   fit.addEventListener("click", () => state.stage.fit());
   await loadStage(wrap, `/api/runs/${encodeURIComponent(state.runId)}/house3d`);
   // «Переодетый» дом уже посчитан на вкладке листа — 3D показывает его, а не исходный файл.

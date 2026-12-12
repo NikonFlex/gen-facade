@@ -148,6 +148,25 @@ function buildModes() {
   }));
 }
 
+// Среда 3D-презентации (gf#560): подписи и список — из настроек смотрелки. «Авто» следует за
+// стилем, ручной выбор живёт до смены проекта; в «Техническом» и BIM список скрыт.
+function buildEnvironmentPick() {
+  const house3d = state.options.house3d;
+  $("st-env-label").textContent = house3d.environment_label;
+  $("st-env-pick").setAttribute("aria-label", house3d.environment_label);
+  const options = [["auto", house3d.environment_auto],
+    ...Object.entries(house3d.environments).map(([id, env]) => [id, env.title])];
+  $("st-env").replaceChildren(...options.map(([value, title]) => el("option", { value }, title)));
+  $("st-env").addEventListener("change", (event) => {
+    state.stage?.setEnvironment?.(event.target.value);
+  });
+}
+
+function syncEnvironmentPick() {
+  $("st-env-pick").hidden = state.view3d !== "presentation" || !state.stage;
+  if (state.stage) $("st-env").value = state.stage.envPick ?? "auto";
+}
+
 async function buildPlans() {
   const plans = await api("/api/plans");
   const select = $("st-plans");
@@ -302,6 +321,8 @@ async function render3d() {
     else await renderHouse(scene, side);
   } catch (err) {
     scene.replaceChildren(el("p", { className: "empty-note" }, err.message));
+  } finally {
+    syncEnvironmentPick();
   }
 }
 
@@ -599,6 +620,7 @@ async function init() {
   state.arSvg = studio.ar_svg === true;
   buildExamples();
   buildModes();
+  buildEnvironmentPick();
   await buildPlans();
   bindEvents();
   await route();
