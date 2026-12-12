@@ -126,3 +126,70 @@ def test_format_report_contains_key_fields() -> None:
     assert "mean_nn_dist" in text
     assert "copy_rate" in text
     assert "nn_ratio" in text
+
+
+def test_load_sheets_reads_runs_and_dataset_samples(tmp_path: Path) -> None:
+    import json
+
+    sheet = _base_sheet(tmp_path)
+    payload = sheet.model_dump(mode="json")
+
+    runs_dir = tmp_path / "runs"
+    (runs_dir / "house_a").mkdir(parents=True)
+    (runs_dir / "house_a" / "sheet.json").write_text(json.dumps(payload), encoding="utf-8")
+    (runs_dir / "house_b").mkdir(parents=True)
+    (runs_dir / "house_b" / "06_sheet.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    samples_dir = tmp_path / "samples"
+    samples_dir.mkdir()
+    (samples_dir / "_manifest.json").write_text(json.dumps({"samples": 1}), encoding="utf-8")
+    (samples_dir / "bad.json").write_text(json.dumps({"not": "a sheet"}), encoding="utf-8")
+    (samples_dir / "s1.json").write_text(json.dumps({"sheet": payload}), encoding="utf-8")
+
+    assert len(novelty.load_sheets(runs_dir)) == 2
+    assert len(novelty.load_sheets(runs_dir, limit=1)) == 1
+    assert len(novelty.load_sheets(samples_dir)) == 1
+
+
+def test_cli_metrics_novelty_runs_end_to_end(tmp_path: Path) -> None:
+    import argparse
+    import json
+
+    from genfacade import cli
+
+    sheet = _base_sheet(tmp_path)
+    altered = _altered_sheet(sheet)
+    gen_dir = tmp_path / "gen"
+    train_dir = tmp_path / "train"
+    ref_dir = tmp_path / "ref"
+    for d, s in ((gen_dir, altered), (train_dir, sheet), (ref_dir, altered)):
+        d.mkdir()
+        payload = json.dumps({"sheet": s.model_dump(mode="json")})
+        (d / "h1.json").write_text(payload, encoding="utf-8")
+
+    args = argparse.Namespace(
+        config=[],
+        gen_dir=gen_dir,
+        train_dir=train_dir,
+        ref_dir=ref_dir,
+        threshold=0.15,
+        limit=0,
+        train_limit=0,
+    )
+    out = cli.metrics_novelty(args)
+    assert "mean_nn_dist" in out
+    assert "nn_ratio" in out
+
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    args_empty = argparse.Namespace(
+        config=[],
+        gen_dir=empty_dir,
+        train_dir=train_dir,
+        ref_dir=None,
+        threshold=0.15,
+        limit=0,
+        train_limit=0,
+    )
+    with pytest.raises(ValueError):
+        cli.metrics_novelty(args_empty)
