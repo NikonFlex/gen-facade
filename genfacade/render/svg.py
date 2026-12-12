@@ -24,6 +24,7 @@ from genfacade.config import (
     SheetLayout,
 )
 from genfacade.render import hatch, sheet_format, trim
+from genfacade.render.decor import wall_decor
 from genfacade.render.shapes import add_line, box, points
 from genfacade.render.sheet_format import num
 from genfacade.schema import (
@@ -52,6 +53,7 @@ class Pen(NamedTuple):
     cfg: Config
     colors: dict[str, str]  # id материала палитры → цвет
     kinds: dict[str, str]  # id материала палитры → вид из библиотеки
+    spec: HouseSpec  # параметры дома: декор стены по стилю и его отметки (gf#542)
     trim: HouseTrim = HouseTrim()
     roof: str | None = None  # id материала кровли в палитре
     accent_trim: str | None = None  # цвет ставен и двери (gf#510); нет — заливка по материалу
@@ -77,8 +79,8 @@ SASH_INSET_M = 0.05  # внутренняя обводка створки окн
 
 def pen_for(sheet: FacadeSheet, cfg: Config) -> Pen:
     kinds = {m.id: m.kind for m in sheet.spec.materials}
-    return Pen(cfg, palette_colors(sheet.spec, cfg), kinds, sheet.spec.trim,
-               sheet.spec.roof.material, sheet.spec.accent_trim)
+    return Pen(cfg, palette_colors(sheet.spec, cfg), kinds, sheet.spec,
+               sheet.spec.trim, sheet.spec.roof.material, sheet.spec.accent_trim)
 
 
 class Top(NamedTuple):
@@ -590,6 +592,7 @@ def _facade_geometry(root: ElementTree.Element, facade: SideFacade, origin,
         _zone(g, z, pen)
     if decor:
         _cast_shadow(g, facade, top)
+        _decor_layer(g, facade, pen)
     # Контур — до элементов: карниз у края стены ложится поверх линии, а не под неё.
     outline = {"class": "outline", "points": silhouette}
     if not top.merged:
@@ -632,6 +635,25 @@ def _cast_shadow(g: ElementTree.Element, facade: SideFacade, top: Top) -> None:
     node.set("fill", "#000000")
     node.set("fill-opacity", "0.14")
     node.set("stroke", "none")
+
+
+def decor_fill(pen: Pen) -> str:
+    """Заливка стилевого декора (gf#542): отделка дома, без неё — цвет балок из `[decor]`. Им же
+    красит 3D (render/house3d.py)."""
+    return pen.colors.get(PaletteRole.TRIM, pen.cfg.styles.decor.color)
+
+
+def _decor_layer(g: ElementTree.Element, facade: SideFacade, pen: Pen) -> None:
+    """Стилевой декор поверх стены и до проёмов: полигоны балок, руста и пилястр с `data-decor`,
+    без `data-cls` — разбор листа их не видит (gf#542)."""
+    found = wall_decor(facade, pen.spec, pen.cfg)
+    look = pen.cfg.styles.decor
+    style = f"stroke:{look.seam};stroke-width:{num(look.seam_w_m)}px"
+    for piece in found.pieces:
+        ElementTree.SubElement(g, "polygon", {
+            "class": f"wall-decor-{found.kind}", "data-decor": piece.part,
+            "points": points(piece.shape), "fill": decor_fill(pen), "style": style,
+        })
 
 
 def _above_eaves(g: ElementTree.Element, top: Top, pen: Pen) -> None:

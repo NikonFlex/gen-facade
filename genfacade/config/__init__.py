@@ -60,6 +60,7 @@ from genfacade.schema import (
     Split,
     Trim,
     VariantKind,
+    WallDecorKind,
     WindowGrid,
     ZoneRole,
 )
@@ -1102,6 +1103,38 @@ DEFAULT_PORCH = PorchStyle(ColumnStyle.TIMBER, RailingStyle.BALUSTERS, DeckMater
                            PorchKind.MAIN)
 
 
+class WallDecor(Section):
+    """Геометрия стилевого декора стены (gf#542, config/styles.toml, [decor]): балки, руст и
+    пилястры — одни размеры на 2D и 3D, выступ — только у 3D. Цвет — отделка дома, без неё —
+    `color` (тёмное дерево)."""
+
+    color: str = "#4a3524"     # цвет балок, если в палитре нет отделки
+    seam: str = "#2b2b2b"      # шов между камнями руста и деталями пилястры на листе
+    seam_w_m: float = Field(default=0.01, gt=0)
+    beam_w_m: float = Field(default=0.16, gt=0)      # ширина балки фахверка
+    bay_m: float = Field(default=1.4, gt=0)          # крайний пролёт без проёма — до этой ширины
+    clear_m: float = Field(default=0.02, ge=0)       # зазор балки от проёма
+    quoin_h_m: float = Field(default=0.3, gt=0)      # высота камня руста
+    quoin_long_m: float = Field(default=0.6, gt=0)   # длинный камень
+    quoin_short_m: float = Field(default=0.4, gt=0)  # короткий камень
+    pilaster_w_m: float = Field(default=0.35, gt=0)
+    pilaster_pad_m: float = Field(default=0.05, ge=0)  # база и капитель шире ствола на столько
+    pilaster_base_m: float = Field(default=0.25, gt=0)
+    pilaster_capital_m: float = Field(default=0.25, gt=0)
+    # Выступ из стены в 3D, м (gf#542): балка, руст, пилястра.
+    half_timber_out_m: float = Field(default=0.025, gt=0)
+    quoins_out_m: float = Field(default=0.03, gt=0)
+    pilasters_out_m: float = Field(default=0.04, gt=0)
+
+    def out_m(self, kind: WallDecorKind) -> float:
+        """Выступ декора данного вида из стены в 3D; без декора — 0."""
+        return {
+            WallDecorKind.HALF_TIMBER: self.half_timber_out_m,
+            WallDecorKind.QUOINS: self.quoins_out_m,
+            WallDecorKind.PILASTERS: self.pilasters_out_m,
+        }.get(kind, 0.0)
+
+
 class StyleRule(Section):
     """Параметры одного архитектурного стиля дома (config/styles.toml, gf#399)."""
 
@@ -1129,6 +1162,8 @@ class StyleRule(Section):
     railing_style: RailingStyle = RailingStyle.BALUSTERS
     deck_material: DeckMaterial = DeckMaterial.WOOD
     porch_roof_kind: PorchKind = PorchKind.MAIN
+    # Стилевой декор стены (gf#542): сетка балок, угловой руст или пилястры; none — без декора.
+    wall_decor: WallDecorKind = WallDecorKind.NONE
 
     @model_validator(mode="after")
     def _has_all_roles(self) -> Self:
@@ -1145,6 +1180,9 @@ class StyleTable(Section):
 
     model_styles: dict[str, str] = {}
     styles: dict[str, StyleRule]
+    # Размеры и выступ стилевого декора (config/styles.toml, [decor]); нет таблицы — умолчания:
+    # старые пользовательские styles.toml читаются без правки (gf#542).
+    decor: WallDecor = Field(default_factory=WallDecor)
 
     @model_validator(mode="after")
     def _styles_are_consistent(self) -> Self:
@@ -1166,6 +1204,11 @@ class StyleTable(Section):
             return DEFAULT_PORCH
         return PorchStyle(rule.column_style, rule.railing_style, rule.deck_material,
                           rule.porch_roof_kind)
+
+    def decor_for(self, style: str) -> WallDecorKind:
+        """Стилевой декор стены (gf#542); стиля нет в таблице — без декора."""
+        rule = self.styles.get(style)
+        return WallDecorKind.NONE if rule is None else rule.wall_decor
 
 
 class Synthetic(Section):

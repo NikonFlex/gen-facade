@@ -19,10 +19,12 @@ import shapely
 from genfacade import dormers, parts, porch_roofs, roof, roof_items, skylights, window_shape
 from genfacade.config import Config, House3d
 from genfacade.derive import DERIVED
+from genfacade.render.decor import wall_decor
 from genfacade.render.svg import (
     Pen,
     Top,
     deck_fill,
+    decor_fill,
     door_glass,
     element_fill,
     element_material,
@@ -85,6 +87,8 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         "openings": _openings(f, whole.get(k), pen, look, sheet.spec.eaves_m),
         # Наличники и ставни — 3D-мешами наружу от стены, а не рисунком (gf#534).
         "trims": _trims(f, pen, look),
+        # Стилевой декор стены (gf#542): куски балок, руста и пилястр и их выступ из стены.
+        **_decor(f, pen),
         "svg": _wall_svg(f, whole.get(k), pen, look),
         "relief": _relief(f, pen, look),
         # Остекление окон и остеклённых дверей (gf#529): по этим многоугольникам режим
@@ -284,6 +288,15 @@ def _trims(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
             "face_m": look.shutter_face_m,
         })
     return out
+
+
+def _decor(f: SideFacade, pen: Pen) -> dict:
+    """Стилевой декор стены (gf#542): куски в метрах фасада, выступ и цвет. Форму строит просмотр
+    выдавливанием полигона — той же геометрии, что лист (`render/decor.py`)."""
+    found = wall_decor(f, pen.spec, pen.cfg)
+    return {"decor_kind": found.kind,
+            "decor": [{"part": piece.part, "points": piece.shape, "depth": found.out_m,
+                       "color": decor_fill(pen)} for piece in found.pieces]}
 
 
 def _items(sheet: FacadeSheet, cfg: Config) -> dict:
