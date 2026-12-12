@@ -86,7 +86,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         # Проёмы объёмом (gf#534): вырез в стене, откос глубиной по материалу, 3D-рама, стекло.
         "openings": _openings(f, whole.get(k), pen, look, sheet.spec.eaves_m),
         # Наличники и ставни — 3D-мешами наружу от стены, а не рисунком (gf#534).
-        "trims": _trims(f, pen, look),
+        "trims": _trims(f, whole.get(k), pen, look, sheet.spec.eaves_m),
         # Стилевой декор стены (gf#542): куски балок, руста и пилястр и их выступ из стены.
         **_decor(whole[k].facade if k in whole else f, pen),
         # Зоны второй отделки (акцент, пояс) для PBR в «Презентации» (gf#563).
@@ -288,10 +288,41 @@ def _shutter_side(e: Element, by_id: dict[str, Element]) -> str | None:
     return "left" if e.x_m + e.w_m / 2 < parent.x_m + parent.w_m / 2 else "right"
 
 
-def _trims(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
+def _largest_ring(geom: shapely.Geometry) -> Polygon | None:
+    """Внешнее кольцо наибольшего полигона геометрии или None."""
+    parts = [p for p in getattr(geom, "geoms", [geom])
+             if isinstance(p, shapely.Polygon) and p.area > EPS]
+    best = max(parts, key=lambda p: p.area, default=None)
+    return [(x, y) for x, y in best.exterior.coords[:-1]] if best is not None else None
+
+
+def _casing_ring(parent: Element | None, e: Element, gable: window_shape.Gable | None,
+                 wall_poly: shapely.Polygon) -> dict:
+    """Фигурный контур 3D-наличника (`outer`/`hole`, gf#587): для скошенных, арочных и овальных
+    окон, а также наличников, подрезанных силуэтом фронтона — чтобы не торчали за скат крыши."""
+    if parent is None:
+        return {}
+    raw = shapely.Polygon(window_shape.casing(parent, e, gable)).intersection(wall_poly)
+    box = shapely.box(e.x_m, e.y_m, e.x_m + e.w_m, e.y_m + e.h_m)
+    if raw.is_empty or raw.equals_exact(box, EPS):
+        return {}
+    outer = _largest_ring(raw)
+    win = shapely.Polygon(window_shape.outline(parent, gable)).intersection(wall_poly)
+    hole = _largest_ring(win)
+    return {"outer": outer, "hole": hole} if outer and hole else {}
+
+
+def _trims(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
+           eaves: float) -> list[dict]:
     """Наличники и ставни стены (gf#534): рамка элемента, вид из derive.toml, цвет листа и вынос
-    наружу — форму по ним строит просмотр."""
+    наружу — форму по ним строит просмотр; непрямоугольный или обрезанный фронтоном наличник
+    несёт контур `outer`/`hole` (gf#587)."""
     by_id = {e.id: e for e in f.elements}
+    face = whole.facade if whole is not None else f
+    wall_poly = shapely.Polygon(face.silhouette or [
+        (0.0, 0.0), (f.side.length_m, 0.0), (f.side.length_m, eaves), (0.0, eaves),
+    ])
+    _, gable = _wall_limit(f, whole, eaves, pen.cfg.checks.slope_offset_m)
     out = []
     for e in f.elements:
         if e.cls not in BUILT_TRIMS:
@@ -299,7 +330,7 @@ def _trims(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
         name = "casing" if e.cls is ElementClass.MOLDING else "shutters"
         kind = pen.trim.casing if e.cls is ElementClass.MOLDING else pen.trim.shutters
         form = pen.cfg.derive.find(name, kind)
-        out.append({
+        item = {
             "cls": e.cls, "x0": e.x_m, "y0": e.y_m, "x1": e.x_m + e.w_m, "y1": e.y_m + e.h_m,
             "color": element_fill(e, pen), "material": element_material(e, pen),
             "shape": form.shape if form is not None else None,
@@ -307,7 +338,11 @@ def _trims(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
             "project_m": look.casing_out_m if e.cls is ElementClass.MOLDING else look.shutter_out_m,
             "face_m": look.shutter_face_m,
             "side": _shutter_side(e, by_id),
-        })
+        }
+        if e.cls is ElementClass.MOLDING:
+            parent = by_id.get(e.parent) if e.parent is not None else None
+            item |= _casing_ring(parent, e, gable, wall_poly)
+        out.append(item)
     return out
 
 

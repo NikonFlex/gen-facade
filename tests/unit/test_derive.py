@@ -216,3 +216,27 @@ def test_child_of_narrowed_opening_keeps_positive_width(cfg):
     assert (snapped["w"].x_m, snapped["w"].w_m) == pytest.approx((5.47, 0.37))
     assert snapped["p"].w_m > EPS
     assert 5.47 - EPS <= snapped["p"].x_m <= snapped["p"].x_m + snapped["p"].w_m <= 5.84 + EPS
+
+
+def test_casing_applies_uniformly_to_non_panoramic_windows(cfg):
+    """gf#587: при `spec.trim.casing != none` наличники ставятся на все обычные окна стены,
+    даже если модель выдала признак `Trim.CASING` только части окон; панорамное окно без
+    признака остаётся без наличника, а при `casing == none` наличников нет нигде."""
+    from genfacade.schema import OpeningVariant, VariantKind
+
+    spec_on = build.sample(0, cfg).sheet.spec
+    spec_on = spec_on.model_copy(update={"trim": spec_on.trim.model_copy(
+        update={"casing": "flat", "shutters": "none"})})
+    w1 = Element(id="w1", cls=ElementClass.WINDOW, x_m=1.0, y_m=1.0, w_m=1.0, h_m=1.4, floor=1)
+    w2 = Element(id="w2", cls=ElementClass.WINDOW, x_m=3.5, y_m=1.0, w_m=1.0, h_m=1.4, floor=1)
+    wp = Element(id="wp", cls=ElementClass.WINDOW, x_m=6.0, y_m=0.0, w_m=1.6, h_m=2.1, floor=1,
+                 variant=OpeningVariant(kind=VariantKind.PANORAMIC))
+    got = derive.place([w1, w2, wp], {"w1": {Trim.CASING}}, derive.Wall(spec_on, 9.0, cfg.derive))
+    parents = {e.parent for e in got if e.cls is ElementClass.MOLDING}
+    assert parents == {"w1", "w2"}
+
+    spec_off = spec_on.model_copy(update={"trim": spec_on.trim.model_copy(
+        update={"casing": "none"})})
+    got_off = derive.place([w1, w2, wp], {"w1": {Trim.CASING}},
+                           derive.Wall(spec_off, 9.0, cfg.derive))
+    assert not any(e.cls is ElementClass.MOLDING for e in got_off)

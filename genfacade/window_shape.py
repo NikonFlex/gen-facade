@@ -73,6 +73,10 @@ def casing(w: Element, m: Element, gable: Gable | None = None) -> Polygon:
         return box
     ring = shapely.Polygon(shape).buffer(w.x_m - m.x_m, join_style="mitre")
     cut = ring.intersection(shapely.box(m.x_m, w.y_m, m.x_m + m.w_m, m.y_m + m.h_m))
+    if gable is not None:
+        for s in gable.slopes:
+            nx, ny, c = _line(s)
+            cut = cut.intersection(roof.halfplane((nx, ny), c))
     return _largest(cut) or box
 
 

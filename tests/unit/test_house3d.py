@@ -500,3 +500,33 @@ def test_roof_carries_boards_and_thickness(house, cfg):
     assert (roof["fascia_m"], roof["fascia_depth_m"]) == (look.fascia_m, look.fascia_depth_m)
     assert (roof["ridge_w_m"], roof["ridge_h_m"]) == (look.ridge_w_m, look.ridge_h_m)
     assert roof["board_color"]
+
+
+def test_sloped_window_casing_clipped_to_gable_outline(house, cfg):
+    """gf#587: 3D-наличник скошенного окна во фронтоне отдаёт фигурный контур `outer`/`hole`,
+    обрезанный по силуэту стены с фронтоном — верхний угол не торчит за скат крыши."""
+    import shapely
+
+    gabled = _gabled(house, cfg, "metal_roof")
+    whole = _gable_walls(gabled)
+    k = next(iter(whole))
+    f = gabled.facades[k]
+    eaves = gabled.spec.eaves_m
+    # Окно `slope` на левом скате фронтона — верхний левый угол прямоугольника выше ската.
+    w = Element(id="w_slope", cls=ElementClass.WINDOW,
+                x_m=f.side.length_m * 0.22, y_m=eaves + 0.15, w_m=1.4, h_m=1.6,
+                floor=gabled.spec.floors + 1, variant=OpeningVariant(kind=VariantKind.SLOPE))
+    c = cfg.derive.casing["wide"].width_m
+    m = Element(id="m_slope", cls=ElementClass.MOLDING, parent=w.id,
+                x_m=w.x_m - c, y_m=w.y_m, w_m=w.w_m + 2 * c, h_m=w.h_m + c)
+    spec = gabled.spec.model_copy(update={"trim": gabled.spec.trim.model_copy(
+        update={"casing": "wide"})})
+    facades = list(gabled.facades)
+    facades[k] = f.model_copy(update={"elements": [*f.elements, w, m]})
+    wall = house_3d(gabled.model_copy(update={"spec": spec, "facades": facades}), cfg)["walls"][k]
+    casing_trim = next(t for t in wall["trims"] if t["cls"] is ElementClass.MOLDING)
+    assert "outer" in casing_trim and "hole" in casing_trim
+    assert len(casing_trim["outer"]) >= 3 and len(casing_trim["hole"]) >= 3
+    wall_poly = shapely.Polygon(wall["outline"]).buffer(1e-4)
+    for x, y in casing_trim["outer"]:
+        assert wall_poly.contains(shapely.Point(x, y)), (x, y)
