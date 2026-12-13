@@ -555,6 +555,8 @@ jobs:
             --grad-accum 8 \
             --epochs 2
           [ ! -f "$OUT/gpu.csv" ] || cp "$OUT/gpu.csv" "$OUT/step1/"
+          mkdir -p /home/runner/models/step1-latest
+          cp -r "$OUT/step1/." /home/runner/models/step1-latest/
 
       - name: Артефакт QLoRA шага 1
         if: always() && inputs.job == 'train_step1'

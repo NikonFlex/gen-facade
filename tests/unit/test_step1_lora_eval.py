@@ -811,3 +811,52 @@ def test_generate_batch_and_eval_only_cli(tmp_path: Path, cfg, monkeypatch):
     rc = step1_lora.main(["--eval-only", str(tmp_path / "ad"), "--eval-test", str(test_path),
                           "--out", str(tmp_path / "out")])
     assert rc == 0 and seen["ad"] == tmp_path / "ad"
+
+
+def test_cosine_lr_and_epoch_shuffle(monkeypatch) -> None:
+    import sys
+    from types import SimpleNamespace
+
+    from genfacade.train import step1_lora
+
+    assert step1_lora._cosine_lr_factor(0, 100) < 0.5
+    assert step1_lora._cosine_lr_factor(5, 100) == pytest.approx(1.0)
+    assert step1_lora._cosine_lr_factor(99, 100) == pytest.approx(0.1, abs=0.02)
+
+    seen_ids: list[int] = []
+    clipped: list[float] = []
+
+    class _L:
+        __truediv__ = lambda self, _n: self  # noqa: E731
+        backward = lambda self: None  # noqa: E731
+        detach = lambda self: SimpleNamespace(cpu=lambda: 0.5)  # noqa: E731
+
+    loss_obj = _L()
+
+    class _Model:
+        def parameters(self):
+            return iter([SimpleNamespace(device="cpu", requires_grad=True)])
+
+        def train(self):
+            pass
+
+        def __call__(self, input_ids, attention_mask, labels):
+            seen_ids.append(input_ids[0][0])
+            return SimpleNamespace(loss=loss_obj)
+
+    opt_cls = lambda _p, lr: SimpleNamespace(  # noqa: E731
+        param_groups=[{"lr": lr}], zero_grad=lambda: None, step=lambda: None
+    )
+    fake_torch = SimpleNamespace(
+        long="long",
+        tensor=lambda rows, dtype=None, device=None: rows,
+        optim=SimpleNamespace(AdamW=opt_cls),
+        nn=SimpleNamespace(utils=SimpleNamespace(clip_grad_norm_=lambda _p, m: clipped.append(m))),
+    )
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    samples = [([i], [i]) for i in range(12)]
+    cfg = LoraConfig(epochs=2, batch_size=1, grad_accum=4, log_every=0, seed=42)
+    step1_lora._run_sft_loop(_Model(), samples, cfg, pad_id=0)
+    ep1, ep2 = seen_ids[:12], seen_ids[12:]
+    assert ep1 != list(range(12)) and ep1 != ep2
+    assert clipped and all(m == 1.0 for m in clipped)
