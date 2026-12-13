@@ -546,10 +546,13 @@ jobs:
           write_jsonl(test, data_dir / "test.jsonl")
           print(f"Корпус шага 1 готов: train={stats.train_count}, test={stats.test_count}")
           PY
+          PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
           python -m genfacade.train.step1_lora \
             --train "$OUT/step1/data/train.jsonl" \
             --eval-test "$OUT/step1/data/test.jsonl" \
             --out "$OUT/step1" \
+            --batch-size 1 \
+            --grad-accum 16 \
             --epochs 3
           [ ! -f "$OUT/gpu.csv" ] || cp "$OUT/gpu.csv" "$OUT/step1/"
 

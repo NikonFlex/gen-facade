@@ -6,6 +6,8 @@
 выдать валидный `Step1Response`, откатываясь на `stub_edit` при сбое.
 """
 
+import contextlib
+import gc
 import json
 import os
 import re
@@ -83,7 +85,7 @@ class Step1Predictor:
         adapter_dir: Path | str | None = None,
         base_model: str = DEFAULT_BASE_MODEL,
         max_retries: int = 2,
-        max_new_tokens: int = 512,
+        max_new_tokens: int = 256,
     ) -> None:
         self.adapter_dir: Path | None = Path(adapter_dir) if adapter_dir is not None else None
         self.base_model = base_model
@@ -138,7 +140,7 @@ class Step1Predictor:
         tokenizer = transformers.AutoTokenizer.from_pretrained(self.base_model)
         if tokenizer.pad_token is None:
             tokenizer.pad_token = tokenizer.eos_token
-        kwargs: dict[str, Any] = {"device_map": "auto"}
+        kwargs: dict[str, Any] = {"device_map": {"": 0} if torch.cuda.is_available() else "auto"}
         if torch.cuda.is_available():
             kwargs["quantization_config"] = transformers.BitsAndBytesConfig(
                 load_in_4bit=True,
@@ -155,6 +157,19 @@ class Step1Predictor:
         self._model = model
         self._tokenizer = tokenizer
         return model, tokenizer
+
+    def unload(self) -> None:
+        """Освободить VRAM после серии инференсов, чтобы следующий этап не оффлоадился на CPU."""
+        self._model = None
+        self._tokenizer = None
+        gc.collect()
+        try:
+            import torch  # noqa: PLC0415
+
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except ImportError:
+            pass
 
     def _generate_raw(self, messages: list[dict[str, str]], attempt: int) -> str:
         import torch  # noqa: PLC0415
@@ -175,7 +190,12 @@ class Step1Predictor:
         }
         if attempt > 0:
             gen_kwargs["temperature"] = 0.2
-        with torch.no_grad():
+        amp = (
+            torch.amp.autocast("cuda", dtype=torch.bfloat16)
+            if torch.cuda.is_available()
+            else contextlib.nullcontext()
+        )
+        with torch.no_grad(), amp:
             output_ids = model.generate(**inputs, **gen_kwargs)
         prompt_len = inputs["input_ids"].shape[1]
         generated = output_ids[0][prompt_len:]
