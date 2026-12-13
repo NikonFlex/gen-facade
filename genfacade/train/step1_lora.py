@@ -11,6 +11,8 @@ import argparse
 import contextlib
 import gc
 import json
+import math
+import random
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -49,6 +51,7 @@ class LoraConfig:
     lr: float = 2e-4
     max_seq_len: int = 1024
     log_every: int = 400
+    seed: int = 42
     target_modules: tuple[str, ...] = (
         "q_proj",
         "k_proj",
@@ -208,6 +211,35 @@ def _make_optimizer(model: Any, lr: float, use_cuda: bool) -> Any:
     return torch.optim.AdamW(params, lr=lr)
 
 
+def _cosine_lr_factor(step: int, total_steps: int, warmup_frac: float = 0.05) -> float:
+    """Линейный разогрев (5 %) и косинусное затухание LR до 10 % от базового."""
+    if total_steps <= 1:
+        return 1.0
+    warmup = max(1, int(total_steps * warmup_frac))
+    if step < warmup:
+        return (step + 1) / warmup
+    progress = min(1.0, (step - warmup) / max(1, total_steps - warmup))
+    return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress))
+
+
+def _step_optimizer(
+    optimizer: Any,
+    params: list[Any],
+    lr: float,
+    opt_step: int,
+    total_opt_steps: int,
+    torch_mod: Any,
+) -> None:
+    scale = _cosine_lr_factor(opt_step, total_opt_steps)
+    for group in getattr(optimizer, "param_groups", ()):
+        group["lr"] = lr * scale
+    nn_utils = getattr(getattr(torch_mod, "nn", None), "utils", None)
+    if nn_utils is not None and params:
+        nn_utils.clip_grad_norm_(params, 1.0)
+    optimizer.step()
+    optimizer.zero_grad()
+
+
 def _run_sft_loop(
     model: Any,
     samples: list[tuple[list[int], list[int]]],
@@ -222,16 +254,22 @@ def _run_sft_loop(
     import torch  # noqa: PLC0415
 
     optimizer = _make_optimizer(model, cfg.lr, use_cuda)
+    params = [p for p in model.parameters() if getattr(p, "requires_grad", False)]
     device = next(model.parameters()).device
     model.train()
     history: list[dict[str, object]] = []
     started = time.perf_counter()
+    batches_per_epoch = max(1, math.ceil(len(samples) / cfg.batch_size))
+    total_opt_steps = max(1, cfg.epochs * math.ceil(batches_per_epoch / cfg.grad_accum))
+    opt_step = 0
     for epoch in range(1, cfg.epochs + 1):
+        epoch_samples = list(samples)
+        random.Random(cfg.seed + epoch).shuffle(epoch_samples)  # noqa: S311
         loss_sum = 0.0
         steps = 0
         optimizer.zero_grad()
-        for start in range(0, len(samples), cfg.batch_size):
-            batch = samples[start:start + cfg.batch_size]
+        for start in range(0, len(epoch_samples), cfg.batch_size):
+            batch = epoch_samples[start:start + cfg.batch_size]
             ids_t, mask_t, labels_t = _collate_batch(batch, pad_id, device)
             amp = (
                 torch.amp.autocast("cuda", dtype=torch.bfloat16)
@@ -244,15 +282,16 @@ def _run_sft_loop(
             loss.backward()
             loss_sum += float(out.loss.detach().cpu())
             steps += 1
-            if steps % cfg.grad_accum == 0 or start + cfg.batch_size >= len(samples):
-                optimizer.step()
-                optimizer.zero_grad()
+            if steps % cfg.grad_accum == 0 or start + cfg.batch_size >= len(epoch_samples):
+                _step_optimizer(optimizer, params, cfg.lr, opt_step, total_opt_steps, torch)
+                opt_step += 1
             if cfg.log_every > 0 and steps % cfg.log_every == 0:
                 elapsed = time.perf_counter() - started
                 mb = torch.cuda.memory_allocated() // (1024 * 1024) if use_cuda else 0
                 vram = f" vram={mb}MB" if use_cuda else ""
                 print(
-                    f"[step1] epoch {epoch}/{cfg.epochs} · {start + len(batch)}/{len(samples)}"
+                    f"[step1] epoch {epoch}/{cfg.epochs} · "
+                    f"{start + len(batch)}/{len(epoch_samples)}"
                     f" · loss={loss_sum / steps:.4f} · {elapsed:.0f}s{vram}",
                     flush=True,
                 )
