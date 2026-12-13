@@ -1,5 +1,6 @@
 // GenFacade Lab — внутренний инженерный пульт (gf#536).
-// 4 вкладки: Прогоны (список + инспектор 3D/АР/I-O/валидатор), Датасеты, Каталог, Метрики.
+// 4 вкладки: Прогоны (превью + инспектор 3D/АР/I-O/валидатор), Датасеты (пагинация + 3D),
+// Каталог (все элементы с SVG + 3D), Метрики.
 
 import { toast } from "/static/dom.js";
 import { HouseStage } from "/static/house3d.js";
@@ -20,10 +21,11 @@ function el(tag, attrs = {}, ...children) {
 
 const root = document.getElementById("lab-root");
 const nav = document.getElementById("lab-nav");
+const PAGE_SIZE = 24;
 const state = {
-  tab: "runs", runId: null, subtab: "overview",
-  dsSource: "synthetic", dsMode: "", dsQuery: "",
-  catTab: "styles", stage3d: null,
+  tab: "runs", runId: null,
+  dsSource: "synthetic", dsMode: "", dsQuery: "", dsOffset: 0,
+  catTab: "styles", stage3d: null, modalStage: null,
   runsCache: [],
 };
 
@@ -47,6 +49,60 @@ function dispose3D() {
   }
 }
 
+function closeModal() {
+  if (state.modalStage) {
+    state.modalStage.dispose?.();
+    state.modalStage = null;
+  }
+  document.getElementById("lab-modal-backdrop")?.remove();
+}
+
+async function open3DModal(title, house3dUrl, svgUrl) {
+  closeModal();
+  const body = el("div", { className: "lab-modal-body" });
+  const viewBtn = svgUrl ? el("button", { className: "lab-btn", type: "button" }, "Чертёж SVG") : null;
+  const closeBtn = el("button", { className: "lab-btn", type: "button" }, "Закрыть ✕");
+  closeBtn.addEventListener("click", closeModal);
+
+  const modal = el("div", { className: "lab-modal lab-glass" },
+    el("div", { className: "lab-modal-head" },
+      el("span", { className: "lab-mono", style: "font-weight:600" }, title),
+      el("div", { style: "display:flex;gap:6px" }, viewBtn, closeBtn),
+    ),
+    body,
+  );
+  const backdrop = el("div", { id: "lab-modal-backdrop", className: "lab-modal-backdrop" }, modal);
+  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+  document.body.append(backdrop);
+
+  let mode = "3d";
+  const showMode = async (next) => {
+    mode = next;
+    if (state.modalStage) {
+      state.modalStage.dispose?.();
+      state.modalStage = null;
+    }
+    const vp = el("div", { className: "lab-viewport" });
+    body.replaceChildren(vp);
+    if (mode === "3d") {
+      if (viewBtn) viewBtn.textContent = "Чертёж SVG";
+      state.modalStage = new HouseStage(vp, "presentation");
+      await state.modalStage.load(house3dUrl);
+    } else {
+      if (viewBtn) viewBtn.textContent = "3D-модель";
+      const svgStage = new SvgStage(vp, {});
+      await svgStage.load(svgUrl);
+    }
+  };
+
+  if (viewBtn) viewBtn.addEventListener("click", () => showMode(mode === "3d" ? "svg" : "3d"));
+  try {
+    await showMode("3d");
+  } catch (err) {
+    body.replaceChildren(el("div", { className: "lab-empty" }, `Не удалось загрузить 3D: ${err.message}`));
+  }
+}
+
 function swatches(colors) {
   const wrap = el("div", { className: "lab-swatches" });
   for (const hex of colors || []) {
@@ -55,7 +111,7 @@ function swatches(colors) {
   return wrap;
 }
 
-// ===== 1. ПРОГОНЫ (СПИСОК) =====
+// ===== 1. ПРОГОНЫ (СПИСОК С МИНИ-ПРЕВЬЮ) =====
 
 async function renderRuns() {
   dispose3D();
@@ -75,12 +131,16 @@ async function renderRuns() {
     );
     tbody.replaceChildren();
     if (!list.length) {
-      tbody.append(el("tr", {}, el("td", { colSpan: 7, className: "lab-empty" }, "Прогонов не найдено")));
+      tbody.append(el("tr", {}, el("td", { colSpan: 8, className: "lab-empty" }, "Прогонов не найдено")));
       return;
     }
     for (const r of list) {
       const valCls = r.errors > 0 ? "lab-tag-err" : (r.warnings > 0 ? "lab-tag-warn" : "lab-tag-ok");
+      const thumb = el("div", { className: "lab-run-thumb" },
+        r.thumb_url ? el("img", { src: r.thumb_url, alt: r.id, loading: "lazy" }) : el("span", { className: "lab-mono" }, "—"),
+      );
       const tr = el("tr", { className: "clickable" },
+        el("td", {}, thumb),
         el("td", {},
           el("div", { className: "lab-mono", style: "font-weight:600" }, r.id),
           el("div", { className: "lab-mono", style: "font-size:11px;color:var(--lab-muted)" }, r.date || "—"),
@@ -112,9 +172,9 @@ async function renderRuns() {
 
   const table = el("table", { className: "lab-table" },
     el("thead", {}, el("tr", {},
-      el("th", {}, "Прогон"), el("th", {}, "План / Режим"), el("th", {}, "Промпт и версии"),
-      el("th", {}, "Стиль и палитра"), el("th", {}, "Модели (Ш1 / Ш4)"),
-      el("th", {}, "Валидатор"), el("th", { className: "lab-num" }, "OKLCH"),
+      el("th", {}, "Фасад"), el("th", {}, "Прогон"), el("th", {}, "План / Режим"),
+      el("th", {}, "Промпт и версии"), el("th", {}, "Стиль и палитра"),
+      el("th", {}, "Модели (Ш1 / Ш4)"), el("th", {}, "Валидатор"), el("th", { className: "lab-num" }, "OKLCH"),
     )),
     tbody,
   );
@@ -137,7 +197,6 @@ async function renderRuns() {
 async function openRun(runId) {
   dispose3D();
   state.runId = runId;
-  state.subtab = "overview";
   root.replaceChildren(el("div", { className: "lab-panel lab-glass lab-empty" }, `Загрузка ${runId}…`));
   const detail = await getJson(`/api/lab/runs/${encodeURIComponent(runId)}`);
   const s = detail.summary;
@@ -151,14 +210,9 @@ async function openRun(runId) {
     el("span", { className: `lab-tag lab-mono ${s.errors ? "lab-tag-err" : "lab-tag-ok"}` }, `${s.errors} ош. · ${s.warnings} пред.`),
     el("span", { className: "lab-tag lab-tag-accent" }, `${s.step1_model} + ${s.step4_model}`),
   );
-  if (detail.ifc_url) {
-    crumb.append(el("a", { className: "lab-btn", href: detail.ifc_url, style: "margin-left:auto" }, "IFC4"));
-  }
-  if (detail.dxf_url) {
-    crumb.append(el("a", { className: "lab-btn", href: detail.dxf_url }, "DXF"));
-  }
+  if (detail.ifc_url) crumb.append(el("a", { className: "lab-btn", href: detail.ifc_url, style: "margin-left:auto" }, "IFC4"));
+  if (detail.dxf_url) crumb.append(el("a", { className: "lab-btn", href: detail.dxf_url }, "DXF"));
 
-  // Левая колонка: мета + переписка версий
   const metaPanel = el("div", { className: "lab-panel lab-glass" },
     el("h3", { className: "lab-h" }, "Мета-информация"),
     el("div", { className: "lab-meta" },
@@ -194,7 +248,6 @@ async function openRun(runId) {
     chatPanel.append(el("div", { className: "lab-chat-item lab-chat-u" }, s.prompt));
   }
 
-  // Правая колонка с подвкладками
   const rightPanel = el("div", { className: "lab-panel lab-glass" });
   const subHost = el("div");
   const subBar = el("div", { className: "lab-subtabs" });
@@ -214,9 +267,8 @@ async function openRun(runId) {
       subHost.replaceChildren(el("div", { className: "lab-split" }, box3d, boxAr));
       if (detail.house3d_url) {
         try {
-          const h3d = await getJson(detail.house3d_url);
-          state.stage3d = new HouseStage(box3d, { mode: "presentation" });
-          state.stage3d.load(h3d);
+          state.stage3d = new HouseStage(box3d, "presentation");
+          await state.stage3d.load(detail.house3d_url);
         } catch (err) {
           box3d.append(el("div", { className: "lab-empty" }, `3D недоступен: ${err.message}`));
         }
@@ -224,11 +276,8 @@ async function openRun(runId) {
       const svgUrl = detail.ar_svg_url || detail.sheet_svg_url;
       if (svgUrl) {
         try {
-          const r = await fetch(svgUrl);
-          if (r.ok) {
-            const stage = new SvgStage(boxAr);
-            stage.setSvg(await r.text());
-          }
+          const svgStage = new SvgStage(boxAr, {});
+          await svgStage.load(svgUrl);
         } catch (err) {
           boxAr.append(el("div", { className: "lab-empty" }, `SVG недоступен: ${err.message}`));
         }
@@ -283,26 +332,22 @@ async function openRun(runId) {
   await renderSub("overview");
 }
 
-function makeInfoCard(titleText, rightNode, extraNodes, thumbNode) {
+function makeCard(titleText, rightNode, extraNodes, thumbNode, onClick) {
   const body = el("div", { className: "lab-card-body" },
     el("div", { className: "lab-card-title" }, el("span", { className: "lab-mono" }, titleText), rightNode || ""),
     ...(extraNodes || []),
   );
-  return thumbNode
-    ? el("div", { className: "lab-card" }, thumbNode, body)
-    : el("div", { className: "lab-card" }, body);
+  const cls = onClick ? "lab-card clickable" : "lab-card";
+  const card = thumbNode ? el("div", { className: cls }, thumbNode, body) : el("div", { className: cls }, body);
+  if (onClick) card.addEventListener("click", onClick);
+  return card;
 }
 
-function makeThumbCard(imgUrl, altText, titleText, badgeText, badgeCls, metaText) {
-  const badge = badgeText ? el("span", { className: `lab-tag lab-mono ${badgeCls || ""}` }, badgeText) : null;
-  const extra = metaText ? [el("div", { className: "lab-card-meta lab-mono" }, metaText)] : [];
-  const thumb = el("div", { className: "lab-thumb" }, el("img", { src: imgUrl, alt: altText, loading: "lazy" }));
-  return makeInfoCard(titleText, badge, extra, thumb);
-}
+// ===== 2. ДАТАСЕТЫ (ПАГИНАЦИЯ + 3D + ФОРМАТИРОВАННЫЙ JSON) =====
 
 async function renderDatasets() {
   dispose3D();
-  const url = `/api/lab/datasets?source=${encodeURIComponent(state.dsSource)}&mode=${encodeURIComponent(state.dsMode)}&q=${encodeURIComponent(state.dsQuery)}`;
+  const url = `/api/lab/datasets?source=${encodeURIComponent(state.dsSource)}&mode=${encodeURIComponent(state.dsMode)}&q=${encodeURIComponent(state.dsQuery)}&offset=${state.dsOffset}&limit=${PAGE_SIZE}`;
   const data = await getJson(url);
 
   const panel = el("div", { className: "lab-panel lab-glass" });
@@ -317,14 +362,25 @@ async function renderDatasets() {
     const btn = el("button", {
       className: `lab-pill${state.dsSource === k ? " active" : ""}`, type: "button",
     }, label, el("span", { className: "lab-cnt" }, String(cnt)));
-    btn.addEventListener("click", () => { state.dsSource = k; state.dsMode = ""; renderDatasets(); });
+    btn.addEventListener("click", () => {
+      state.dsSource = k; state.dsMode = ""; state.dsOffset = 0; renderDatasets();
+    });
     pills.append(btn);
   }
 
   const search = el("input", {
     className: "lab-input", type: "search", value: state.dsQuery, placeholder: "Фильтр по ID, стилю, тексту…",
   });
-  search.addEventListener("change", () => { state.dsQuery = search.value; renderDatasets(); });
+  search.addEventListener("change", () => { state.dsQuery = search.value; state.dsOffset = 0; renderDatasets(); });
+
+  const modeBar = el("div", { className: "lab-pills", style: "margin-bottom:12px" });
+  if (state.dsSource === "step1") {
+    for (const [mVal, mLabel] of [["", "Все режимы"], ["create", "create"], ["edit", "edit"], ["unsupported", "unsupported"], ["mixed", "mixed"], ["safety", "safety"]]) {
+      const b = el("button", { className: `lab-pill${state.dsMode === mVal ? " active" : ""}`, type: "button" }, mLabel);
+      b.addEventListener("click", () => { state.dsMode = mVal; state.dsOffset = 0; renderDatasets(); });
+      modeBar.append(b);
+    }
+  }
 
   const body = el("div");
   if (!data.items.length) {
@@ -333,75 +389,107 @@ async function renderDatasets() {
     const tb = el("tbody");
     for (const r of data.items) {
       tb.append(el("tr", {},
-        el("td", { className: "lab-mono" }, r.id),
-        el("td", {}, el("span", { className: "lab-tag lab-tag-accent" }, r.mode)),
-        el("td", { className: "lab-mono" }, r.lang),
-        el("td", {}, r.prompt),
-        el("td", { className: "lab-mono", style: "max-width:440px;word-break:break-word" }, JSON.stringify(r.response.patch || r.response)),
+        el("td", { style: "width:32%;vertical-align:top" },
+          el("div", { style: "display:flex;gap:6px;align-items:center;margin-bottom:6px" },
+            el("span", { className: "lab-mono", style: "font-weight:600" }, r.id),
+            el("span", { className: "lab-tag lab-tag-accent" }, r.mode),
+            el("span", { className: "lab-tag lab-mono" }, r.lang),
+          ),
+          el("div", { style: "line-height:1.45" }, r.prompt),
+        ),
+        el("td", { style: "width:68%;vertical-align:top" },
+          el("pre", { className: "lab-code", style: "max-height:220px" }, JSON.stringify(r.response, null, 2)),
+        ),
       ));
     }
     body.append(el("div", { className: "lab-table-wrap" },
       el("table", { className: "lab-table" },
-        el("thead", {}, el("tr", {}, el("th", {}, "ID"), el("th", {}, "Режим"), el("th", {}, "Язык"), el("th", {}, "Промпт"), el("th", {}, "Эталонный JSON"))),
+        el("thead", {}, el("tr", {}, el("th", {}, "Запрос и режим"), el("th", {}, "Эталонный Step1Response JSON"))),
         tb,
       ),
     ));
   } else if (state.dsSource === "stroim") {
     const grid = el("div", { className: "lab-cards-4" });
     for (const it of data.items) {
-      grid.append(makeThumbCard(it.thumb_url, it.id, `#${it.id}`, `${it.facades}ф · ${it.plans}п`, "lab-tag-ok", ""));
+      const thumb = el("div", { className: "lab-thumb" }, el("img", { src: it.thumb_url, alt: it.id, loading: "lazy" }));
+      grid.append(makeCard(`#${it.id}`, el("span", { className: "lab-tag lab-mono lab-tag-ok" }, `${it.facades}ф · ${it.plans}п`), [], thumb, null));
     }
     body.append(grid);
   } else {
     const grid = el("div", { className: "lab-cards-4" });
     for (const it of data.items) {
       const meta = [it.style, it.roof, `${it.floors} эт.`, `${it.openings} пр.`].filter(Boolean).join(" · ");
-      grid.append(makeThumbCard(it.preview_url, it.id, it.id, it.split, "", meta));
+      const thumb = el("div", { className: "lab-thumb" }, el("img", { className: "svg-fit", src: it.preview_url, alt: it.id, loading: "lazy" }));
+      grid.append(makeCard(
+        it.id,
+        el("span", { className: "lab-tag lab-mono" }, it.split),
+        [el("div", { className: "lab-card-meta lab-mono" }, meta)],
+        thumb,
+        () => open3DModal(`${it.id} · ${meta}`, it.house3d_url, it.preview_url),
+      ));
     }
     body.append(grid);
   }
 
-  panel.append(el("div", { className: "lab-toolbar" }, pills, el("div", { className: "lab-filters" }, search)), body);
+  const totalPages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+  const curPage = Math.floor(state.dsOffset / PAGE_SIZE) + 1;
+  const prevBtn = el("button", { className: "lab-btn", type: "button", disabled: curPage <= 1 }, "← Пред.");
+  const nextBtn = el("button", { className: "lab-btn", type: "button", disabled: curPage >= totalPages }, "След. →");
+  prevBtn.addEventListener("click", () => { state.dsOffset = Math.max(0, state.dsOffset - PAGE_SIZE); renderDatasets(); });
+  nextBtn.addEventListener("click", () => { state.dsOffset += PAGE_SIZE; renderDatasets(); });
+
+  const pager = el("div", { className: "lab-pager" },
+    el("span", { className: "lab-mono" }, `Показано ${data.items.length ? state.dsOffset + 1 : 0}–${state.dsOffset + data.items.length} из ${data.total}`),
+    el("div", { className: "lab-pager-btns" }, prevBtn, el("span", { className: "lab-mono" }, `Стр. ${curPage} / ${totalPages}`), nextBtn),
+  );
+
+  panel.append(
+    el("div", { className: "lab-toolbar" }, pills, el("div", { className: "lab-filters" }, search)),
+    state.dsSource === "step1" ? modeBar : "",
+    body,
+    pager,
+  );
   root.replaceChildren(panel);
 }
 
-// ===== 3. КАТАЛОГ =====
+// ===== 3. КАТАЛОГ (ВСЕ ЭЛЕМЕНТЫ С SVG И 3D) =====
 
 async function renderCatalog() {
   dispose3D();
   const data = await getJson("/api/lab/catalog");
+  const sections = data.sections || [];
+  if (!sections.some((s) => s.id === state.catTab) && sections.length) state.catTab = sections[0].id;
+
   const panel = el("div", { className: "lab-panel lab-glass" });
-  const tabs = [
-    ["styles", "Стили и палитры", data.styles.length],
-    ["environments", "Окружения", data.environments.length],
-    ["doors", "Двери", data.doors.length],
-    ["window_grids", "Раскладки окон", data.window_grids.length],
-    ["roofs", "Крыши", data.roofs.length],
-    ["wall_decor", "Декор стен", data.wall_decor.length],
-    ["materials", "Материалы", data.materials.length],
-  ];
   const pills = el("div", { className: "lab-pills" });
-  for (const [k, label, cnt] of tabs) {
-    const btn = el("button", { className: `lab-pill${state.catTab === k ? " active" : ""}`, type: "button" },
-      label, el("span", { className: "lab-cnt" }, String(cnt)));
-    btn.addEventListener("click", () => { state.catTab = k; renderCatalog(); });
+  for (const sec of sections) {
+    const btn = el("button", {
+      className: `lab-pill${state.catTab === sec.id ? " active" : ""}`, type: "button",
+    }, sec.title, el("span", { className: "lab-cnt" }, String(sec.items.length)));
+    btn.addEventListener("click", () => { state.catTab = sec.id; renderCatalog(); });
     pills.append(btn);
   }
 
+  const active = sections.find((s) => s.id === state.catTab) || { items: [], title: "" };
   const grid = el("div", { className: "lab-cards-4" });
-  if (state.catTab === "styles") {
-    for (const s of data.styles) {
-      const badge = s.harmony != null ? el("span", { className: "lab-tag lab-mono lab-tag-ok" }, s.harmony.toFixed(2)) : "";
-      grid.append(makeInfoCard(s.id, badge, [swatches(s.palette), el("div", { className: "lab-card-meta lab-mono" }, s.roofs.join(" · "))]));
-    }
-  } else if (state.catTab === "materials") {
-    for (const m of data.materials) {
-      grid.append(makeInfoCard(m.id, swatches([m.color]), [el("div", { className: "lab-card-meta lab-mono" }, m.color)]));
-    }
-  } else {
-    for (const val of data[state.catTab] || []) {
-      grid.append(makeInfoCard(String(val), null, []));
-    }
+  for (const it of active.items) {
+    const thumb = it.image_url
+      ? el("div", { className: "lab-thumb" }, el("img", { className: "svg-fit", src: it.image_url, alt: it.name, loading: "lazy" }))
+      : null;
+    const right = it.harmony != null
+      ? el("span", { className: "lab-tag lab-mono lab-tag-ok" }, it.harmony.toFixed(2))
+      : el("span", { className: "lab-tag lab-tag-accent" }, "3D");
+    const extra = [];
+    if (it.palette?.length) extra.push(swatches(it.palette));
+    if (it.meta) extra.push(el("div", { className: "lab-card-meta lab-mono" }, it.meta));
+    else if (it.title && it.title !== it.name) extra.push(el("div", { className: "lab-card-meta" }, it.title));
+    grid.append(makeCard(
+      it.name,
+      right,
+      extra,
+      thumb,
+      it.house3d_url ? () => open3DModal(`${active.title} · ${it.title || it.name}`, it.house3d_url, it.image_url || null) : null,
+    ));
   }
 
   panel.append(el("div", { className: "lab-toolbar" }, pills), grid);
@@ -437,18 +525,13 @@ function buildLossSvg(points) {
   svg.append(poly);
   for (const [x, y, p] of coords) {
     const c = document.createElementNS(ns, "circle");
-    c.setAttribute("cx", x.toFixed(1));
-    c.setAttribute("cy", y.toFixed(1));
-    c.setAttribute("r", "4");
-    c.setAttribute("fill", "#a16207");
+    c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
+    c.setAttribute("r", "4"); c.setAttribute("fill", "#a16207");
     svg.append(c);
     const t = document.createElementNS(ns, "text");
-    t.setAttribute("x", (x - 16).toFixed(1));
-    t.setAttribute("y", "160");
-    t.setAttribute("font-family", "JetBrains Mono");
-    t.setAttribute("font-size", "10");
-    t.setAttribute("fill", "#695f54");
-    t.textContent = `ep ${p.epoch} (${p.loss})`;
+    t.setAttribute("x", (x - 16).toFixed(1)); t.setAttribute("y", "160");
+    t.setAttribute("font-family", "JetBrains Mono"); t.setAttribute("font-size", "10");
+    t.setAttribute("fill", "#695f54"); t.textContent = `ep ${p.epoch} (${p.loss})`;
     svg.append(t);
   }
   return svg;
@@ -521,5 +604,6 @@ document.getElementById("lab-brand").addEventListener("click", (e) => {
   e.preventDefault();
   switchTab("runs");
 });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
 switchTab("runs");

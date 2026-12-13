@@ -214,3 +214,37 @@ pre.lab-code {
 .lab-kpi-val { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
 .lab-kpi-sub { font-size: 11.5px; color: var(--lab-ok); margin-top: 2px; }
 .lab-empty { padding: 32px; text-align: center; color: var(--lab-muted); font-size: 13px; }
+
+/* Run thumbnail, pagination, and 3D modal */
+.lab-run-thumb {
+  width: 96px; height: 58px; border-radius: 8px; border: 1px solid var(--lab-border-in);
+  background: #fffdf9; overflow: hidden; display: grid; place-items: center;
+}
+.lab-run-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.lab-thumb img.svg-fit { object-fit: contain; padding: 6px; background: #fffdf9; }
+.lab-card.clickable { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.lab-card.clickable:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(48,36,20,0.12); }
+
+.lab-pager {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--lab-border-in);
+  font-size: 12.5px; color: var(--lab-muted);
+}
+.lab-pager-btns { display: flex; align-items: center; gap: 6px; }
+.lab-btn:disabled { opacity: .4; cursor: default; }
+
+.lab-modal-backdrop {
+  position: fixed; inset: 0; z-index: 300; background: rgba(24, 19, 14, 0.52);
+  backdrop-filter: blur(8px); display: grid; place-items: center; padding: 24px;
+}
+.lab-modal {
+  width: min(1040px, 95vw); height: min(720px, 88vh); border-radius: 18px;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.lab-modal-head {
+  padding: 12px 16px; border-bottom: 1px solid var(--lab-border-in);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.lab-modal-body { flex: 1; position: relative; background: #ece7de; overflow: hidden; }
+.lab-modal-body .lab-viewport { height: 100%; border: 0; border-radius: 0; }
+

@@ -80,19 +80,24 @@ def test_lab_runs_and_inspector_endpoints(tmp_path: Path) -> None:
 def test_lab_datasets_catalog_and_metrics(tmp_path: Path) -> None:
     client, _ = _make_lab_client(tmp_path)
 
-    ds_step1 = client.get("/api/lab/datasets?source=step1&limit=10")
+    ds_step1 = client.get("/api/lab/datasets?source=step1&offset=5&limit=10")
     assert ds_step1.status_code == 200
     ds_body = ds_step1.json()
     assert ds_body["counts"]["step1"] >= 40
+    assert ds_body["total"] >= 40 and ds_body["offset"] == 5
     assert len(ds_body["items"]) == 10
 
     cat = client.get("/api/lab/catalog")
     assert cat.status_code == 200
-    cat_body = cat.json()
-    assert len(cat_body["styles"]) == 12
-    assert len(cat_body["environments"]) == 12
-    assert len(cat_body["doors"]) == 9
-    assert len(cat_body["roofs"]) == 6
+    sections = {s["id"]: s for s in cat.json()["sections"]}
+    assert len(sections["styles"]["items"]) == 12
+    assert len(sections["environments"]["items"]) == 12
+    assert len(sections["doors"]["items"]) >= 9
+    assert len(sections["roofs"]["items"]) == 6
+    assert "shutters" in sections and "canopies" in sections and "casings" in sections
+
+    cat3d = client.get("/api/lab/catalog-3d?section=doors&name=panel6")
+    assert cat3d.status_code == 200 and "walls" in cat3d.json()
 
     metrics = client.get("/api/lab/metrics")
     assert metrics.status_code == 200
