@@ -25,9 +25,17 @@ const PAGE_SIZE = 24;
 const state = {
   tab: "runs", runId: null,
   dsSource: "synthetic", dsMode: "", dsQuery: "", dsOffset: 0,
-  catTab: "styles", stage3d: null, modalStage: null,
+  catTab: "styles", stage3d: null, modalStage: null, house3dLook: null,
   runsCache: [],
 };
+
+async function getHouse3dLook() {
+  if (!state.house3dLook) {
+    const opts = await getJson("/api/options");
+    state.house3dLook = opts.house3d || {};
+  }
+  return state.house3dLook;
+}
 
 async function getJson(url) {
   const res = await fetch(url);
@@ -86,7 +94,7 @@ async function open3DModal(title, house3dUrl, svgUrl) {
     body.replaceChildren(vp);
     if (mode === "3d") {
       if (viewBtn) viewBtn.textContent = "Чертёж SVG";
-      state.modalStage = new HouseStage(vp, "presentation");
+      state.modalStage = new HouseStage(vp, await getHouse3dLook());
       await state.modalStage.load(house3dUrl);
     } else {
       if (viewBtn) viewBtn.textContent = "3D-модель";
@@ -267,7 +275,7 @@ async function openRun(runId) {
       subHost.replaceChildren(el("div", { className: "lab-split" }, box3d, boxAr));
       if (detail.house3d_url) {
         try {
-          state.stage3d = new HouseStage(box3d, "presentation");
+          state.stage3d = new HouseStage(box3d, await getHouse3dLook());
           await state.stage3d.load(detail.house3d_url);
         } catch (err) {
           box3d.append(el("div", { className: "lab-empty" }, `3D недоступен: ${err.message}`));
