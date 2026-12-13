@@ -8,6 +8,8 @@ CPU-часть (`LoraConfig`, `build_training_text`, `split_prompt_and_target`, 
 """
 
 import argparse
+import contextlib
+import gc
 import json
 import time
 from collections.abc import Sequence
@@ -42,10 +44,11 @@ class LoraConfig:
     lora_alpha: int = 32
     lora_dropout: float = 0.05
     epochs: int = 3
-    batch_size: int = 2
-    grad_accum: int = 8
+    batch_size: int = 1
+    grad_accum: int = 16
     lr: float = 2e-4
     max_seq_len: int = 1024
+    log_every: int = 400
     target_modules: tuple[str, ...] = (
         "q_proj",
         "k_proj",
@@ -117,6 +120,11 @@ def train_lora(
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
+    use_cuda = bool(getattr(torch, "cuda", None) and torch.cuda.is_available())
+    if use_cuda:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+
     bnb_cfg = transformers.BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_use_double_quant=True,
@@ -126,9 +134,11 @@ def train_lora(
     model = transformers.AutoModelForCausalLM.from_pretrained(
         conf.base_model,
         quantization_config=bnb_cfg,
-        device_map="auto",
+        device_map={"": 0} if use_cuda else "auto",
     )
     model = peft.prepare_model_for_kbit_training(model)
+    if getattr(model, "config", None) is not None:
+        model.config.use_cache = False
     peft_cfg = peft.LoraConfig(
         r=conf.r,
         lora_alpha=conf.lora_alpha,
@@ -139,16 +149,34 @@ def train_lora(
     )
     model = peft.get_peft_model(model, peft_cfg)
     encoded = [_encode_sample(ex, tokenizer, conf.max_seq_len) for ex in examples]
-    history = _run_sft_loop(model, encoded, conf, tokenizer.pad_token_id)
-
     adapter_dir = out_dir / "adapter"
+    history = _run_sft_loop(
+        model, encoded, conf, tokenizer.pad_token_id,
+        use_cuda=use_cuda, save_dir=adapter_dir, tokenizer=tokenizer, out_dir=out_dir,
+    )
+    if not history:
+        _save_checkpoint(model, tokenizer, adapter_dir, out_dir, history)
+    del model
+    gc.collect()
+    if use_cuda:
+        torch.cuda.empty_cache()
+    return adapter_dir
+
+
+def _save_checkpoint(
+    model: Any,
+    tokenizer: Any,
+    adapter_dir: Path,
+    out_dir: Path,
+    history: list[dict[str, object]],
+) -> None:
     model.save_pretrained(adapter_dir)
-    tokenizer.save_pretrained(adapter_dir)
+    if tokenizer is not None:
+        tokenizer.save_pretrained(adapter_dir)
     (out_dir / "loss.json").write_text(
         json.dumps(history, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    return adapter_dir
 
 
 def _encode_sample(
@@ -165,21 +193,39 @@ def _encode_sample(
     return input_ids, labels
 
 
+def _make_optimizer(model: Any, lr: float, use_cuda: bool) -> Any:
+    """8-bit PagedAdamW на CUDA (экономит ~1.5 ГБ VRAM на RTX 3060), иначе стандартный AdamW."""
+    import torch  # noqa: PLC0415
+
+    params = [p for p in model.parameters() if p.requires_grad]
+    if use_cuda:
+        try:
+            import bitsandbytes  # noqa: PLC0415
+
+            return bitsandbytes.optim.PagedAdamW8bit(params, lr=lr)
+        except (ImportError, AttributeError):
+            pass
+    return torch.optim.AdamW(params, lr=lr)
+
+
 def _run_sft_loop(
     model: Any,
     samples: list[tuple[list[int], list[int]]],
     cfg: LoraConfig,
     pad_id: int,
+    *,
+    use_cuda: bool = False,
+    save_dir: Path | None = None,
+    tokenizer: Any = None,
+    out_dir: Path | None = None,
 ) -> list[dict[str, object]]:
     import torch  # noqa: PLC0415
 
-    optimizer = torch.optim.AdamW(
-        (p for p in model.parameters() if p.requires_grad),
-        lr=cfg.lr,
-    )
+    optimizer = _make_optimizer(model, cfg.lr, use_cuda)
     device = next(model.parameters()).device
     model.train()
     history: list[dict[str, object]] = []
+    started = time.perf_counter()
     for epoch in range(1, cfg.epochs + 1):
         loss_sum = 0.0
         steps = 0
@@ -187,14 +233,42 @@ def _run_sft_loop(
         for start in range(0, len(samples), cfg.batch_size):
             batch = samples[start:start + cfg.batch_size]
             ids_t, mask_t, labels_t = _collate_batch(batch, pad_id, device)
-            out = model(input_ids=ids_t, attention_mask=mask_t, labels=labels_t)
-            (out.loss / cfg.grad_accum).backward()
+            amp = (
+                torch.amp.autocast("cuda", dtype=torch.bfloat16)
+                if use_cuda
+                else contextlib.nullcontext()
+            )
+            with amp:
+                out = model(input_ids=ids_t, attention_mask=mask_t, labels=labels_t)
+                loss = out.loss / cfg.grad_accum
+            loss.backward()
             loss_sum += float(out.loss.detach().cpu())
             steps += 1
             if steps % cfg.grad_accum == 0 or start + cfg.batch_size >= len(samples):
                 optimizer.step()
                 optimizer.zero_grad()
-        history.append({"epoch": epoch, "loss": round(loss_sum / max(steps, 1), 4)})
+            if cfg.log_every > 0 and steps % cfg.log_every == 0:
+                elapsed = time.perf_counter() - started
+                mb = torch.cuda.memory_allocated() // (1024 * 1024) if use_cuda else 0
+                vram = f" vram={mb}MB" if use_cuda else ""
+                print(
+                    f"[step1] epoch {epoch}/{cfg.epochs} · {start + len(batch)}/{len(samples)}"
+                    f" · loss={loss_sum / steps:.4f} · {elapsed:.0f}s{vram}",
+                    flush=True,
+                )
+        epoch_rec: dict[str, object] = {
+            "epoch": epoch,
+            "loss": round(loss_sum / max(steps, 1), 4),
+        }
+        history.append(epoch_rec)
+        print(
+            f"[step1] epoch {epoch}/{cfg.epochs} done: loss={epoch_rec['loss']}"
+            f" ({time.perf_counter() - started:.0f}s)",
+            flush=True,
+        )
+        if save_dir is not None and out_dir is not None:
+            _save_checkpoint(model, tokenizer, save_dir, out_dir, history)
+    del optimizer
     return history
 
 
@@ -279,19 +353,32 @@ def _eval_predictor_raw(
     chains: Sequence[MultiTurnChain],
     app_cfg: config.Config,
 ) -> EvalRow:
+    started_all = time.perf_counter()
+    done = 0
+
     def _run(rec: CorpusRecord) -> tuple[str, float]:
+        nonlocal done
         started = time.perf_counter()
         raw = predictor.generate_raw(rec.prompt, rec.state)
+        done += 1
+        if done % 50 == 0 or done == len(records):
+            dt = time.perf_counter() - started_all
+            print(f"[step1-eval] {name}: {done}/{len(records)} ({dt:.0f}s)", flush=True)
         return raw, (time.perf_counter() - started) * 1000.0
 
-    row = evaluate_predictor(name, records, _run)
-    mt_score = evaluate_multi_turn(
-        base_sheet,
-        chains,
-        lambda prompt, state: predictor.generate_raw(prompt, state),
-        app_cfg,
-    )
-    return replace(row, multi_turn=mt_score)
+    try:
+        row = evaluate_predictor(name, records, _run)
+        mt_score = evaluate_multi_turn(
+            base_sheet,
+            chains,
+            lambda prompt, state: predictor.generate_raw(prompt, state),
+            app_cfg,
+        )
+        dt = time.perf_counter() - started_all
+        print(f"[step1-eval] {name} done in {dt:.0f}s (mt={mt_score:.3f})", flush=True)
+        return replace(row, multi_turn=mt_score)
+    finally:
+        predictor.unload()
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -301,8 +388,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", type=Path, required=True, help="Папка для адаптера и отчётов")
     parser.add_argument("--base-model", default=DEFAULT_BASE_MODEL)
     parser.add_argument("--epochs", type=int, default=3)
-    parser.add_argument("--batch-size", type=int, default=2)
-    parser.add_argument("--grad-accum", type=int, default=8)
+    parser.add_argument("--batch-size", type=int, default=1)
+    parser.add_argument("--grad-accum", type=int, default=16)
     parser.add_argument("--lr", type=float, default=2e-4)
     parser.add_argument("--r", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
