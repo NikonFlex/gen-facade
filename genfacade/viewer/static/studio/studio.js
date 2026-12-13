@@ -413,13 +413,18 @@ async function mountEditChat(host) {
   const verBar = el("div", { className: "st-ver-row", id: "st-versions" });
   const feed = el("div", { className: "st-chat-feed", id: "st-chat-feed" });
   const form = el("form", { className: "st-chat-form" });
+  const refInput = el("input", { type: "file", accept: "image/*", hidden: true });
+  const refBtn = el("button", {
+    className: "st-icon-btn st-sq", type: "button", title: "Стиль по фото-референсу",
+  });
+  refBtn.innerHTML = '<svg class="st-ico" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
   const input = el("input", {
     className: "st-chat-input", type: "text",
     placeholder: "Что изменить в доме?…", autocomplete: "off",
   });
   const submit = el("button", { className: "st-icon-btn st-sq st-primary", type: "submit", title: "Применить" });
   submit.innerHTML = '<svg class="st-ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>';
-  form.append(input, submit);
+  form.append(refBtn, refInput, input, submit);
   host.replaceChildren(verBar, feed, form);
 
   const restoreVersion = async (ver) => {
@@ -471,6 +476,38 @@ async function mountEditChat(host) {
     feed.scrollTop = feed.scrollHeight;
   };
 
+  const applyChatResult = (label, res) => {
+    input.value = "";
+    appendMessage(label, res.reply, res.unsupported);
+    renderVersions(res.versions, res.version);
+    if (res.changed) applyEditBundle(res);
+  };
+
+  refBtn.addEventListener("click", () => refInput.click());
+  refInput.addEventListener("change", async () => {
+    const file = refInput.files?.[0];
+    if (!file) return;
+    const note = input.value.trim();
+    input.disabled = submit.disabled = refBtn.disabled = true;
+    try {
+      const photoB64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Не удалось прочитать файл"));
+        reader.readAsDataURL(file);
+      });
+      const res = await api(fileUrl("edit-reference"), {
+        photo_b64: photoB64, filename: file.name, prompt: note,
+      });
+      applyChatResult(`📷 ${file.name}${note ? `: ${note}` : ""}`, res);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      refInput.value = "";
+      input.disabled = submit.disabled = refBtn.disabled = false;
+    }
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const prompt = input.value.trim();
@@ -478,10 +515,7 @@ async function mountEditChat(host) {
     input.disabled = submit.disabled = true;
     try {
       const res = await api(fileUrl("edit"), { prompt });
-      input.value = "";
-      appendMessage(prompt, res.reply, res.unsupported);
-      renderVersions(res.versions, res.version);
-      if (res.changed) applyEditBundle(res);
+      applyChatResult(prompt, res);
     } catch (err) {
       toast(err.message, "error");
     } finally {
