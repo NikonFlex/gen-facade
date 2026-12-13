@@ -85,7 +85,7 @@ class Step1Predictor:
         adapter_dir: Path | str | None = None,
         base_model: str = DEFAULT_BASE_MODEL,
         max_retries: int = 2,
-        max_new_tokens: int = 256,
+        max_new_tokens: int = 384,
     ) -> None:
         self.adapter_dir: Path | None = Path(adapter_dir) if adapter_dir is not None else None
         self.base_model = base_model

@@ -538,7 +538,7 @@ jobs:
 
           data_dir = Path(sys.argv[1])
           cfg = config.load()
-          train = build_records(4800, seed=42, prefix="train", cfg=cfg)
+          train = build_records(3200, seed=42, prefix="train", cfg=cfg)
           used = {(r.mode, normalize_prompt(r.prompt)) for r in train}
           test = build_records(200, seed=1042, prefix="test", cfg=cfg, exclude_prompts=used)
           stats = validate_corpus(train, test, cfg)
@@ -551,9 +551,9 @@ jobs:
             --train "$OUT/step1/data/train.jsonl" \
             --eval-test "$OUT/step1/data/test.jsonl" \
             --out "$OUT/step1" \
-            --batch-size 1 \
-            --grad-accum 16 \
-            --epochs 3
+            --batch-size 2 \
+            --grad-accum 8 \
+            --epochs 2
           [ ! -f "$OUT/gpu.csv" ] || cp "$OUT/gpu.csv" "$OUT/step1/"
 
       - name: Артефакт QLoRA шага 1

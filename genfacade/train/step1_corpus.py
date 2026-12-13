@@ -1152,18 +1152,18 @@ def build_records(
 
 
 def _schedule_modes(count: int) -> list[ModeKind]:
-    """Распределение: 38 % create, 32 % edit, 10 % unsupported, 10 % mixed, 10 % safety."""
-    n_create = round(count * 0.38)
-    n_edit = round(count * 0.32)
-    n_unsupported = round(count * 0.10)
-    n_mixed = round(count * 0.10)
-    n_safety = max(0, count - n_create - n_edit - n_unsupported - n_mixed)
+    """Распределение v2: 42 % create, 40 % edit, 6 % unsupported, 7 % mixed, 5 % safety."""
+    n_create = round(count * 0.42)
+    n_edit = round(count * 0.40)
+    n_unsupported = max(1, round(count * 0.06))
+    n_mixed = max(1, round(count * 0.07))
+    n_safety = max(1, count - n_create - n_edit - n_unsupported - n_mixed)
     slots: list[ModeKind] = (
-        ["create"] * n_create
-        + ["edit"] * n_edit
-        + ["unsupported"] * n_unsupported
-        + ["mixed"] * n_mixed
-        + ["safety"] * n_safety
+        [ModeKind.CREATE] * n_create
+        + [ModeKind.EDIT] * n_edit
+        + [ModeKind.UNSUPPORTED] * n_unsupported
+        + [ModeKind.MIXED] * n_mixed
+        + [ModeKind.SAFETY] * n_safety
     )
     return slots[:count]
 
@@ -1384,7 +1384,7 @@ def _create_detailed_parts(req: _CreateReq) -> tuple[str, dict[str, object], str
     patch_data: dict[str, object] = {"style": style, "floors": floors, "roof_kind": roof_kind}
     if env is not None:
         patch_data["environment"] = env
-    if slot_num % 3 != 2:
+    if slot_num % 6 == 0:
         materials, accent_trim = _pick_harmonious_palette(style, ctx.cfg, rng)
         patch_data["materials"] = materials
         if accent_trim is not None:
@@ -1683,8 +1683,10 @@ def _gen_edit(
     roll = ctx.rng.random() if slot_num >= base_slots else 0.0
     if roll >= 0.90:
         raw, reply = _fill_preserve_edit(draft, ctx, salt)
-    elif roll >= 0.75:
+    elif roll >= 0.78:
         raw, reply = _fill_vague_edit(draft, ctx, salt)
+    elif roll >= 0.56:
+        raw, reply = _fill_atomic_edit(draft, ctx, salt)
     else:
         _apply_edit_ops(draft, ctx)
         raw = _compose_edit_prompt(draft.clauses, lang, ctx.rng, salt)
@@ -1692,6 +1694,56 @@ def _gen_edit(
     prompt = _maybe_add_human_noise(raw, lang, ctx.rng)
     resp = _build_edit_response(draft, reply)
     return CorpusRecord(rec_id, "edit", lang, draft.state, prompt, resp)
+
+
+_ATOMIC_EDITS: tuple[tuple[str, str, dict[str, object]], ...] = (
+    ("Сделай двускатную крышу.", "Make a gable roof.", {"roof_kind": RoofKind.GABLE}),
+    ("Сделай вальмовую крышу.", "Switch to a hip roof.", {"roof_kind": RoofKind.HIP}),
+    ("Сделай плоскую крышу.", "Make the roof flat.", {"roof_kind": RoofKind.FLAT}),
+    ("Сделай мансардную крышу.", "Use a mansard roof.", {"roof_kind": RoofKind.MANSARD}),
+    ("Сделай полувальмовую крышу.", "Use a half-hip roof.", {"roof_kind": RoofKind.HALF_HIP}),
+    ("Добавь террасу.", "Add a covered porch.", {"porch_roof": PorchPatch(enabled=True)}),
+    ("Убери террасу.", "Remove the porch.", {"porch_roof": PorchPatch(enabled=False)}),
+    ("Добавь ставни.", "Add window shutters.", {"shutters": True}),
+    ("Убери ставни.", "Remove the shutters.", {"shutters": False}),
+    ("Добавь наличники.", "Add window casings.", {"casing": True}),
+    ("Убери наличники.", "Remove window casings.", {"casing": False}),
+    ("Добавь водосток.", "Add gutters.", {"gutters": True}),
+    ("Убери водосток.", "Remove gutters.", {"gutters": False}),
+    ("Поставь 2 трубы.", "Add 2 chimneys.", {"chimneys": 2}),
+    ("Поставь 1 трубу.", "Add 1 chimney.", {"chimneys": 1}),
+    ("Убери трубы.", "Remove chimneys.", {"chimneys": 0}),
+    ("Добавь 2 мансардных окна.", "Add 2 skylights.", {"skylights": 2}),
+    ("Добавь 2 дормера.", "Add 2 dormers.", {"dormers": 2}),
+    ("Переведи дом в стиль шале.", "Switch style to chalet.", {"style": "chalet"}),
+    ("Сделай классический стиль.", "Switch style to classic.", {"style": "classic"}),
+    ("Сделай скандинавский стиль.", "Switch style to scandinavian.", {"style": "scandinavian"}),
+    ("Сделай стиль модерн.", "Switch style to modern.", {"style": "modern"}),
+    ("Сделай барнхаус.", "Switch style to barnhouse.", {"style": "barnhouse"}),
+    ("Сделай русский стиль.", "Switch style to russian.", {"style": "russian"}),
+    ("Добавь фахверк.", "Add half-timber decor.", {"wall_decor": WallDecorKind.HALF_TIMBER}),
+    ("Добавь руст по углам.", "Add corner quoins.", {"wall_decor": WallDecorKind.QUOINS}),
+    ("Добавь пилястры.", "Add pilasters.", {"wall_decor": WallDecorKind.PILASTERS}),
+    ("Убери фасадный декор.", "Remove wall decor.", {"wall_decor": WallDecorKind.NONE}),
+    ("Сделай дом двухэтажным.", "Make it 2 floors.", {"floors": 2}),
+    ("Сделай дом одноэтажным.", "Make it 1 floor.", {"floors": 1}),
+)
+
+_ATOMIC_TAILS: tuple[tuple[str, ...], tuple[str, ...]] = (
+    ("", " Пожалуйста.", " На этом доме.", " Без лишних правок.", " Остальное не трогай."),
+    ("", " Please.", " On this house.", " Keep everything else.", " Nothing else."),
+)
+
+
+def _fill_atomic_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[str, str]:
+    """Короткие прямые одноходовые команды (2–5 слов) для высокой multi-turn точности."""
+    idx = (draft.slot_num + salt * 7) % len(_ATOMIC_EDITS)
+    ru_txt, en_txt, updates = _ATOMIC_EDITS[idx]
+    draft.patch_data.update(updates)
+    base = ru_txt if draft.lang == "ru" else en_txt
+    tail = _ATOMIC_TAILS[0 if draft.lang == "ru" else 1][(salt + draft.slot_num) % 5]
+    raw = (base + tail).strip()
+    return raw, _edit_reply([base.rstrip(".")], draft.lang, ctx.rng)
 
 
 def _fill_vague_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[str, str]:

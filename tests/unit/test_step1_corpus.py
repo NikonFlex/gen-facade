@@ -228,7 +228,10 @@ def test_safety_vague_and_human_noise_corpus(cfg):
     creates = [r for r in records if r.mode == "create"]
     edits = [r for r in records if r.mode == "edit"]
 
-    assert len(safety) >= 35
+    assert len(safety) >= 18
+    assert len(safety) <= 25
+    assert len(edits) >= 150
+    assert any(len(r.prompt.split()) <= 5 for r in edits)
     assert all(r.response.patch.is_empty() and not r.response.wall_ops for r in safety)
     unsup_tags = {tag for r in safety for tag in r.response.unsupported}
     assert {"prompt_injection", "offtopic", "empty_or_gibberish"} <= unsup_tags
