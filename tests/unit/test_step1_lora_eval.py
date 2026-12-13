@@ -466,6 +466,28 @@ class _FakeOptim:
         return None
 
 
+def _patch_fake_hf(monkeypatch) -> None:
+    import sys
+    from types import SimpleNamespace
+
+    monkeypatch.setitem(
+        sys.modules, "transformers",
+        SimpleNamespace(
+            AutoTokenizer=SimpleNamespace(from_pretrained=lambda _: _FakeTokenizer()),
+            BitsAndBytesConfig=lambda **kw: kw,
+            AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *a, **kw: _FakeModel()),
+        ),
+    )
+    monkeypatch.setitem(
+        sys.modules, "peft",
+        SimpleNamespace(
+            prepare_model_for_kbit_training=lambda m: m,
+            LoraConfig=lambda **kw: kw,
+            get_peft_model=lambda m, c: m,
+        ),
+    )
+
+
 def test_train_lora_end_to_end_with_fake_backends(tmp_path: Path, cfg, monkeypatch):
     import sys
     from types import SimpleNamespace
@@ -482,19 +504,8 @@ def test_train_lora_end_to_end_with_fake_backends(tmp_path: Path, cfg, monkeypat
         optim=SimpleNamespace(AdamW=_FakeOptim),
         tensor=lambda rows, dtype=None, device=None: rows,
     )
-    fake_transformers = SimpleNamespace(
-        AutoTokenizer=SimpleNamespace(from_pretrained=lambda _: _FakeTokenizer()),
-        BitsAndBytesConfig=lambda **kw: kw,
-        AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *a, **kw: _FakeModel()),
-    )
-    fake_peft = SimpleNamespace(
-        prepare_model_for_kbit_training=lambda m: m,
-        LoraConfig=lambda **kw: kw,
-        get_peft_model=lambda m, c: m,
-    )
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
-    monkeypatch.setitem(sys.modules, "transformers", fake_transformers)
-    monkeypatch.setitem(sys.modules, "peft", fake_peft)
+    _patch_fake_hf(monkeypatch)
 
     out_dir = tmp_path / "out_lora"
     adapter = train_lora(
@@ -544,22 +555,7 @@ def test_train_lora_cuda_branch_and_predictor_unload(tmp_path: Path, cfg, monkey
         sys.modules, "bitsandbytes",
         SimpleNamespace(optim=SimpleNamespace(PagedAdamW8bit=_paged)),
     )
-    monkeypatch.setitem(
-        sys.modules, "transformers",
-        SimpleNamespace(
-            AutoTokenizer=SimpleNamespace(from_pretrained=lambda _: _FakeTokenizer()),
-            BitsAndBytesConfig=lambda **kw: kw,
-            AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *a, **kw: _FakeModel()),
-        ),
-    )
-    monkeypatch.setitem(
-        sys.modules, "peft",
-        SimpleNamespace(
-            prepare_model_for_kbit_training=lambda m: m,
-            LoraConfig=lambda **kw: kw,
-            get_peft_model=lambda m, c: m,
-        ),
-    )
+    _patch_fake_hf(monkeypatch)
 
     train_lora(
         train_path,
