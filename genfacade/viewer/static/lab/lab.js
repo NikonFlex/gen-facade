@@ -65,9 +65,11 @@ function closeModal() {
   document.getElementById("lab-modal-backdrop")?.remove();
 }
 
-async function open3DModal(title, house3dUrl, svgUrl) {
+async function open3DModal(title, house3dUrl, svgUrl, envOverride = null) {
   closeModal();
   const body = el("div", { className: "lab-modal-body" });
+  let light = "day";
+  const lightBtn = el("button", { className: "lab-btn", type: "button" }, "Закат");
   const viewBtn = svgUrl ? el("button", { className: "lab-btn", type: "button" }, "Чертёж SVG") : null;
   const closeBtn = el("button", { className: "lab-btn", type: "button" }, "Закрыть ✕");
   closeBtn.addEventListener("click", closeModal);
@@ -75,7 +77,7 @@ async function open3DModal(title, house3dUrl, svgUrl) {
   const modal = el("div", { className: "lab-modal lab-glass" },
     el("div", { className: "lab-modal-head" },
       el("span", { className: "lab-mono", style: "font-weight:600" }, title),
-      el("div", { style: "display:flex;gap:6px" }, viewBtn, closeBtn),
+      el("div", { style: "display:flex;gap:6px" }, lightBtn, viewBtn, closeBtn),
     ),
     body,
   );
@@ -93,16 +95,26 @@ async function open3DModal(title, house3dUrl, svgUrl) {
     const vp = el("div", { className: "lab-viewport" });
     body.replaceChildren(vp);
     if (mode === "3d") {
+      lightBtn.hidden = false;
       if (viewBtn) viewBtn.textContent = "Чертёж SVG";
       state.modalStage = new HouseStage(vp, await getHouse3dLook());
       await state.modalStage.load(house3dUrl);
+      state.modalStage.setMode("presentation");
+      state.modalStage.setAtmosphere(light);
+      if (envOverride) state.modalStage.setEnvironment?.(envOverride);
     } else {
+      lightBtn.hidden = true;
       if (viewBtn) viewBtn.textContent = "3D-модель";
       const svgStage = new SvgStage(vp, {});
       await svgStage.load(svgUrl);
     }
   };
 
+  lightBtn.addEventListener("click", () => {
+    light = light === "day" ? "sunset" : "day";
+    lightBtn.textContent = light === "day" ? "Закат" : "День";
+    state.modalStage?.setAtmosphere(light);
+  });
   if (viewBtn) viewBtn.addEventListener("click", () => showMode(mode === "3d" ? "svg" : "3d"));
   try {
     await showMode("3d");
@@ -277,6 +289,8 @@ async function openRun(runId) {
         try {
           state.stage3d = new HouseStage(box3d, await getHouse3dLook());
           await state.stage3d.load(detail.house3d_url);
+          state.stage3d.setMode("presentation");
+          state.stage3d.setAtmosphere("day");
         } catch (err) {
           box3d.append(el("div", { className: "lab-empty" }, `3D недоступен: ${err.message}`));
         }
@@ -420,7 +434,15 @@ async function renderDatasets() {
     const grid = el("div", { className: "lab-cards-4" });
     for (const it of data.items) {
       const thumb = el("div", { className: "lab-thumb" }, el("img", { src: it.thumb_url, alt: it.id, loading: "lazy" }));
-      grid.append(makeCard(`#${it.id}`, el("span", { className: "lab-tag lab-mono lab-tag-ok" }, `${it.facades}ф · ${it.plans}п`), [], thumb, null));
+      const badge = el("span", { className: `lab-tag lab-mono ${it.marked ? "lab-tag-ok" : "lab-tag-accent"}` },
+        it.marked ? "3D · размечен" : `${it.facades}ф · 3D`);
+      grid.append(makeCard(
+        `#${it.id}`,
+        badge,
+        [el("div", { className: "lab-card-meta lab-mono" }, `${it.facades} фасадов · ${it.plans} планов`)],
+        thumb,
+        () => open3DModal(`строим.дом.рф #${it.id}`, it.house3d_url, it.sheet_svg_url || null),
+      ));
     }
     body.append(grid);
   } else {
@@ -496,7 +518,14 @@ async function renderCatalog() {
       right,
       extra,
       thumb,
-      it.house3d_url ? () => open3DModal(`${active.title} · ${it.title || it.name}`, it.house3d_url, it.image_url || null) : null,
+      it.house3d_url
+        ? () => open3DModal(
+          `${active.title} · ${it.title || it.name}`,
+          it.house3d_url,
+          it.image_url || null,
+          active.id === "environments" ? it.name : null,
+        )
+        : null,
     ));
   }
 

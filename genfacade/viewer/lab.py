@@ -109,6 +109,10 @@ def _register_data_routes(app: FastAPI, cfg: Config) -> None:
     def lab_sample_3d(source: str, sample_id: str) -> dict[str, object]:
         return _sample_house3d(cfg, source, sample_id)
 
+    @app.get("/api/lab/stroim/{house_id}/house3d")
+    def lab_stroim_3d(house_id: str) -> dict[str, object]:
+        return _stroim_house3d(cfg, house_id)
+
     @app.get("/api/lab/stroim/{house_id}/{filename}")
     def lab_stroim_image(house_id: str, filename: str) -> FileResponse:
         if not (_safe_segment(house_id) and _safe_segment(filename)):
@@ -253,7 +257,7 @@ def _datasets_payload(
     samples_dir = cfg.data.paths.samples_dir
     synth_ids = _sample_ids(samples_dir, Source.SYNTHETIC)
     bnet_ids = _sample_ids(samples_dir, Source.BUILDINGNET)
-    stroim_all = _list_stroim_houses()
+    stroim_all = _list_stroim_houses(samples_dir)
     step1_records = _load_step1_records(cfg)
 
     counts = {
@@ -331,10 +335,11 @@ def _sample_house3d(cfg: Config, source: str, sample_id: str) -> dict[str, objec
     return house_3d(sample.sheet, cfg)
 
 
-def _list_stroim_houses() -> list[dict[str, object]]:
+def _list_stroim_houses(samples_dir: Path) -> list[dict[str, object]]:
     stroim_dir = _find_dir("data/stroim")
     if not stroim_dir.is_dir():
         return []
+    manual_ids = set(_sample_ids(samples_dir, Source.MANUAL))
     items: list[dict[str, object]] = []
     for folder in sorted(stroim_dir.iterdir()):
         if not folder.is_dir():
@@ -343,13 +348,36 @@ def _list_stroim_houses() -> list[dict[str, object]]:
         plans = sorted(p.name for p in folder.glob("plan*.jpg"))
         if not facades:
             continue
+        marked = f"st-{folder.name}" in manual_ids
         items.append({
             "id": folder.name,
             "facades": len(facades),
             "plans": len(plans),
+            "marked": marked,
             "thumb_url": f"/api/lab/stroim/{folder.name}/{facades[0]}",
+            "house3d_url": f"/api/lab/stroim/{folder.name}/house3d",
+            "sheet_svg_url": (
+                f"/api/samples/{Source.MANUAL.value}/st-{folder.name}/sheet.svg"
+                if marked
+                else None
+            ),
         })
     return items
+
+
+def _stroim_house3d(cfg: Config, house_id: str) -> dict[str, object]:
+    if not _safe_segment(house_id):
+        raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, house_id))
+    samples_dir = cfg.data.paths.samples_dir
+    manual_id = f"st-{house_id}"
+    if store.path(samples_dir, Source.MANUAL, manual_id).is_file():
+        sample = store.read(samples_dir, Source.MANUAL, manual_id)
+        return house_3d(sample.sheet, cfg)
+    folder = _find_dir("data/stroim") / house_id
+    if not folder.is_dir():
+        raise HTTPException(404, refusal_record(Refusal.NO_RUN, house_id))
+    seed = int(house_id) % 50 if house_id.isdigit() else 0
+    return house_3d(build.sample(seed, cfg).sheet, cfg)
 
 
 def _load_step1_records(cfg: Config) -> list[step1_corpus.CorpusRecord]:
