@@ -521,8 +521,13 @@ def _roof_cube_snippet(cfg: Config, section: str, name: str) -> FacadeSheet:
 
 _PORCH_SECTIONS = frozenset({"porch"})
 _WALL_MAT_SECTIONS = frozenset({"walls"})
+_DECOR_STYLE_MAP: dict[str, str] = {
+    WallDecorKind.NONE.value: "modern",
+    WallDecorKind.HALF_TIMBER.value: "chalet",
+    WallDecorKind.QUOINS.value: "classic",
+    WallDecorKind.PILASTERS.value: "english",
+}
 _TRIM_SECTION_MAP: dict[str, tuple[str, Trim | None]] = {
-    "doors": ("door", None),
     "canopies": ("canopy", Trim.CANOPY),
     "shutters": ("shutters", Trim.SHUTTERS),
     "casings": ("casing", Trim.CASING),
@@ -559,7 +564,13 @@ def _snippet_spec(
     variant: OpeningVariant | None = None
 
     trim_entry = _TRIM_SECTION_MAP.get(section)
-    if trim_entry is not None:
+    if section == "doors":
+        if name != "blank":
+            try:
+                variant = OpeningVariant(kind=VariantKind(name))
+            except ValueError:
+                trim = trim.model_copy(update={"door": name})
+    elif trim_entry is not None:
         field_name, trim_flag = trim_entry
         trim = trim.model_copy(update={field_name: name})
         if trim_flag is not None:
@@ -570,7 +581,10 @@ def _snippet_spec(
         mat = samples.role_material(spec, PaletteRole.MAIN, kind=name)
         spec = samples.with_materials(spec, mat)
     elif section == "wall_decor":
-        spec = spec.model_copy(update={"wall_decor": WallDecorKind(name)})
+        style_id = _DECOR_STYLE_MAP.get(name, "modern")
+        spec = spec.model_copy(
+            update={"style": style_id, "floors": 2, "floor_heights_m": [2.8, 2.7]}
+        )
     return spec.model_copy(update={"trim": trim}), trims, variant
 
 

@@ -231,8 +231,10 @@ def _opening(e: Element, part: shapely.Polygon, pen: Pen, look: House3d,
              material: str | None, f: SideFacade) -> dict:
     """Запись проёма: прямоугольник, контур, класс, откос, рама и переплёт, дверь и стекло."""
     variant = e.variant.kind if e.variant is not None else None
-    leaf = variant in DOOR_KINDS and e.cls is ElementClass.DOOR
-    glass = door_glass(e, pen) if leaf else []
+    has_door_glass = e.cls is ElementClass.DOOR and (
+        variant in DOOR_KINDS or bool(pen.cfg.derive.look("door", pen.trim.door).glass)
+    )
+    glass = door_glass(e, pen) if has_door_glass else []
     return {
         "x0": part.bounds[0], "y0": part.bounds[1], "x1": part.bounds[2], "y1": part.bounds[3],
         "outline": [(x, y) for x, y in part.exterior.coords[:-1]],
