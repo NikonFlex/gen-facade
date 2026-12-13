@@ -192,6 +192,31 @@ def test_apply_edit_incremental_roof_porch_materials_and_harmonize(
     main_mat = next(m for m in res.sheet.spec.materials if m.id == PaletteRole.MAIN)
     assert main_mat.color != "#00ff00"
 
+    # Явный vivid_palette=True сохраняет смелый/неоновый цвет без приглушения
+    vivid_res = edit.apply_edit(
+        house,
+        Step1Response(
+            patch=Step1Patch(
+                vivid_palette=True,
+                materials={
+                    PaletteRole.MAIN: MaterialPatch(color="#39ff14"),
+                    PaletteRole.TRIM: MaterialPatch(color="#1f2328"),
+                },
+            ),
+            reply="Неоновая палитра применена.",
+        ),
+        cfg,
+    )
+    vivid_main = next(m for m in vivid_res.sheet.spec.materials if m.id == PaletteRole.MAIN)
+    assert vivid_main.color == "#39ff14"
+
+    neon_stub = edit.stub_edit(
+        "хочу неоновый дом с чёрными матовыми окнами", extract_step1_state(house), cfg
+    )
+    assert neon_stub.patch.vivid_palette is True
+    assert neon_stub.patch.materials[PaletteRole.MAIN].color == "#39ff14"
+    assert neon_stub.patch.materials[PaletteRole.TRIM].color == "#2f3338"
+
     # Обновление существующей террасы, а затем её удаление и плоская крыша
     upd_porch = edit.apply_edit(
         res.sheet,

@@ -176,6 +176,7 @@ def test_evaluate_predictor_oracle_and_broken(cfg) -> None:
     assert perfect.edit_preservation == 1.0
     assert perfect.unsupported_f1 == 1.0
     assert perfect.color_harmony == 1.0
+    assert perfect.diversity > 0.5
     assert perfect.safety_refusal == 1.0
     assert perfect.false_refusal_rate == 0.0
     assert perfect.hallucination_rate == 0.0
@@ -188,6 +189,7 @@ def test_evaluate_predictor_oracle_and_broken(cfg) -> None:
     assert broken.edit_preservation == 0.0
     assert broken.unsupported_f1 == 0.0
     assert broken.color_harmony == 0.0
+    assert broken.diversity == 0.0
     assert broken.safety_refusal == 0.0
     assert broken.false_refusal_rate == 1.0
     assert broken.hallucination_rate == 0.0

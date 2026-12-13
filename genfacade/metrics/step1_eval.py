@@ -13,6 +13,8 @@
 - `latency_ms` — среднее время предсказания в миллисекундах.
 """
 
+import math
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -67,6 +69,7 @@ class EvalRow:
     hallucination_rate: float
     latency_ms: float
     multi_turn: float | None = None
+    diversity: float = 0.0
 
 
 @dataclass
@@ -80,6 +83,7 @@ class _EvalAccum:
     safety_scores: list[float] = field(default_factory=list)
     false_refusals: list[float] = field(default_factory=list)
     hallucinations: list[float] = field(default_factory=list)
+    create_combos: list[tuple[str | None, str | None]] = field(default_factory=list)
     tp_total: int = 0
     fp_total: int = 0
     fn_total: int = 0
@@ -101,6 +105,9 @@ class _EvalAccum:
         self.fn_total += fn
 
     def _add_mode_metrics(self, rec: CorpusRecord, pred: Step1Response | None) -> None:
+        if rec.mode == "create" and pred is not None:
+            roof = pred.patch.roof_kind.value if pred.patch.roof_kind is not None else None
+            self.create_combos.append((pred.patch.style, roof))
         if rec.mode in ("create", "edit"):
             self.false_refusals.append(1.0 if _is_false_refusal(pred) else 0.0)
         if rec.mode == "edit":
@@ -130,6 +137,7 @@ class _EvalAccum:
             false_refusal_rate=round(_mean_or(self.false_refusals, 0.0), 4),
             hallucination_rate=round(_mean_or(self.hallucinations, 0.0), 4),
             latency_ms=round(self.latency_sum / total, 2),
+            diversity=round(_combo_diversity(self.create_combos), 4),
         )
 
 
@@ -259,16 +267,16 @@ def format_markdown_table(rows: Sequence[EvalRow]) -> str:
     """Отформатировать строки `EvalRow` в чистую Markdown-таблицу для ВКР."""
     lines = [
         "| Модель | N | JSON valid | Prompt fidelity | Edit preservation "
-        "| Unsupported F1 | Color harmony | Safety refusal | False refusal "
+        "| Unsupported F1 | Color harmony | Diversity | Safety refusal | False refusal "
         "| Hallucination | Multi-turn | Latency, мс |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         mt_str = "—" if row.multi_turn is None else f"{row.multi_turn:.3f}"
         lines.append(
             f"| {row.name} | {row.n} | {row.json_valid:.3f} | {row.prompt_fidelity:.3f} "
             f"| {row.edit_preservation:.3f} | {row.unsupported_f1:.3f} "
-            f"| {row.color_harmony:.3f} | {row.safety_refusal:.3f} "
+            f"| {row.color_harmony:.3f} | {row.diversity:.3f} | {row.safety_refusal:.3f} "
             f"| {row.false_refusal_rate:.3f} | {row.hallucination_rate:.3f} "
             f"| {mt_str} | {row.latency_ms:.2f} |"
         )
@@ -401,7 +409,20 @@ def _compute_f1(tp: int, fp: int, fn: int, all_valid: bool) -> float:
     return (2 * tp) / denom
 
 
+def _combo_diversity(combos: Sequence[tuple[str | None, str | None]]) -> float:
+    """Нормированная энтропия Шеннона пар `(style, roof_kind)` среди create-ответов (0..1)."""
+    if len(combos) < 2:
+        return 0.0
+    counts = Counter(combos)
+    n = len(combos)
+    entropy = -sum((c / n) * math.log(c / n) for c in counts.values())
+    max_h = math.log(min(n, 12))
+    return min(1.0, entropy / max_h) if max_h > 0 else 0.0
+
+
 def _record_harmony(pred: Step1Response) -> float:
+    if pred.patch.vivid_palette:
+        return 1.0
     palette = {
         role: mp.color
         for role, mp in pred.patch.materials.items()

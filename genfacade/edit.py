@@ -123,6 +123,18 @@ COLOR_WORDS: tuple[tuple[str, str], ...] = (
     (r"коричнев|шоколад|деревян|\bbrown\b", "#593e30"),
     (r"бежев|песочн|\bbeige\b", "#d8cbb5"),
 )
+VIVID_COLOR_WORDS: tuple[tuple[str, str], ...] = (
+    (r"неонов\w*\s+розов|фукси|маджент|neon\s+pink|\bmagenta\b|\bfuchsia\b", "#ff2a85"),
+    (
+        r"неонов\w*\s+(?:голуб|син)|кибер|бирюзов|neon\s+(?:cyan|blue)|\bcyan\b",
+        "#00e5ff",
+    ),
+    (r"неонов|кислотн|лаймов|салатов|\bneon\b|\bacid\b|\blime\b", "#39ff14"),
+    (r"ярко[\s-]?розов|розов|\bhot\s+pink\b|\bpink\b", "#ff4da6"),
+    (r"фиолетов|пурпурн|сиренев|\bviolet\b|\bpurple\b", "#7c3aed"),
+    (r"ярко[\s-]?оранжев|оранжев|мандарин|\borange\b", "#ff6b1a"),
+    (r"ярко[\s-]?ж[её]лт|лимонн|\bbright\s+yellow\b|\blemon\b", "#ffe600"),
+)
 SIDE_PATTERNS: tuple[tuple[str, str], ...] = (
     (r"север|\bnorth\b", "N"),
     (r"\bюг\w*|южн|\bsouth\b", "S"),
@@ -226,7 +238,7 @@ def apply_edit(
         current = _apply_wall_ops(current, response.wall_ops, cfg, seed)
 
     harmony = sheet_harmony(current)
-    if patch.materials:
+    if patch.materials and not patch.vivid_palette:
         current = _soft_harmonize(current)
         harmony = sheet_harmony(current)
 
@@ -843,6 +855,13 @@ def _parse_toggles(
         notes.append(f"терраса: {'добавлена' if enabled else 'убрана'}")
 
 
+def _first_color(low: str, table: tuple[tuple[str, str], ...]) -> str | None:
+    for pattern, hex_color in table:
+        if re.search(pattern, low):
+            return hex_color
+    return None
+
+
 def _parse_colors(
     low: str,
     state: dict[str, object],
@@ -856,6 +875,20 @@ def _parse_colors(
     hex_match = re.search(r"#[0-9a-f]{6}", low)
     roof_ctx = bool(re.search(r"крыш|кровл|\broof\b", low))
     wall_ctx = bool(re.search(r"стен|фасад|\bwall\b", low))
+    trim_ctx = bool(re.search(r"окн|рам|наличник|\bwindow|\bframe|\btrim\b", low))
+    target_role = PaletteRole.ROOF if roof_ctx and not wall_ctx else PaletteRole.MAIN
+
+    vivid_hex = _first_color(low, VIVID_COLOR_WORDS)
+    if vivid_hex is not None:
+        materials[target_role] = MaterialPatch(color=vivid_hex)
+        patch_data["vivid_palette"] = True
+        notes.append(f"яркий цвет {target_role.value} → {vivid_hex}")
+
+    if trim_ctx and (not (roof_ctx or wall_ctx) or PaletteRole.MAIN in materials):
+        trim_hex = _first_color(low, COLOR_WORDS)
+        if trim_hex is not None:
+            materials[PaletteRole.TRIM] = MaterialPatch(color=trim_hex)
+            notes.append(f"цвет рам → {trim_hex}")
 
     if re.search(r"темнее|\bdarker\b", low):
         role = PaletteRole.ROOF if roof_ctx or not wall_ctx else PaletteRole.MAIN
@@ -863,21 +896,19 @@ def _parse_colors(
         materials[role] = MaterialPatch(color=color_harmony.shift(base_hex, d_lightness=-0.15))
         notes.append(f"цвет {role.value} темнее")
     elif re.search(r"светлее|\blighter\b", low):
-        role = PaletteRole.ROOF if roof_ctx and not wall_ctx else PaletteRole.MAIN
-        base_hex = _current_color(cur_colors, role, "#8c887f")
-        materials[role] = MaterialPatch(color=color_harmony.shift(base_hex, d_lightness=0.15))
-        notes.append(f"цвет {role.value} светлее")
+        base_hex = _current_color(cur_colors, target_role, "#8c887f")
+        materials[target_role] = MaterialPatch(
+            color=color_harmony.shift(base_hex, d_lightness=0.15)
+        )
+        notes.append(f"цвет {target_role.value} светлее")
     elif hex_match is not None:
-        role = PaletteRole.ROOF if roof_ctx and not wall_ctx else PaletteRole.MAIN
-        materials[role] = MaterialPatch(color=hex_match.group(0))
-        notes.append(f"цвет {role.value} → {hex_match.group(0)}")
-    elif roof_ctx or wall_ctx:
-        for pattern, hex_color in COLOR_WORDS:
-            if re.search(pattern, low):
-                role = PaletteRole.ROOF if roof_ctx and not wall_ctx else PaletteRole.MAIN
-                materials[role] = MaterialPatch(color=hex_color)
-                notes.append(f"цвет {role.value} → {hex_color}")
-                break
+        materials[target_role] = MaterialPatch(color=hex_match.group(0))
+        notes.append(f"цвет {target_role.value} → {hex_match.group(0)}")
+    elif (roof_ctx or wall_ctx) and not materials:
+        plain_hex = _first_color(low, COLOR_WORDS)
+        if plain_hex is not None:
+            materials[target_role] = MaterialPatch(color=plain_hex)
+            notes.append(f"цвет {target_role.value} → {plain_hex}")
 
     if materials:
         patch_data["materials"] = materials
