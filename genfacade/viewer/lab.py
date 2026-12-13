@@ -33,16 +33,21 @@ from genfacade.render.house3d import house_3d
 from genfacade.schema import (
     NONE_KIND,
     FacadeSheet,
+    HouseSpec,
+    HouseTrim,
+    OpeningVariant,
     PaletteRole,
     Refusal,
     RoofKind,
     Source,
+    Trim,
+    VariantKind,
     WallDecorKind,
     WindowGrid,
     refusal_record,
 )
 from genfacade.train import step1_corpus
-from genfacade.viewer import catalog
+from genfacade.viewer import catalog, samples
 from genfacade.viewer.edit import HISTORY_FILE, VERSIONS_DIR
 
 LAB_STATIC = files(__package__).joinpath("static").joinpath("lab")
@@ -471,20 +476,112 @@ def _catalog_payload(cfg: Config) -> dict[str, object]:
     return {"sections": sections_out}
 
 
+_SNIPPET_WALL = (4.2, 1.4)
+_SNIPPET_CUBE = (5.0, 5.0)
+_DOOR_SECTIONS = frozenset({"doors", "canopies", "porch"})
+_WINDOW_SECTIONS = frozenset({"windows", "shutters", "casings", "sills", "walls", "wall_decor"})
+_ROOF_SECTIONS = frozenset({"roofs", "roofing"})
+
+
 def _catalog_item_3d(cfg: Config, section: str, name: str) -> dict[str, object]:
-    """Построить живую 3D-модель эталонного дома с выбранным элементом каталога."""
-    base_sheet = build.sample(0, cfg).sheet
-    patch = _catalog_patch(section, name)
-    if patch is not None:
-        resp = Step1Response(patch=patch, reply=f"{section}:{name}")
-        applied = edit.apply_edit(base_sheet, resp, cfg, seed=1)
-        sheet = applied.sheet
+    """Построить 3D-сниппет элемента каталога (стеночка, кубик для крыши или дом для стиля)."""
+    if section in ("styles", "environments"):
+        sheet = _full_house_preview(cfg, section, name)
+    elif section in _ROOF_SECTIONS:
+        sheet = _roof_cube_snippet(cfg, section, name)
     else:
-        sheet = base_sheet
+        sheet = _wall_snippet(cfg, section, name)
     payload = house_3d(sheet, cfg)
     if section == "environments" and name in cfg.viewer.house3d.environments:
         payload["environment"] = name
     return payload
+
+
+def _full_house_preview(cfg: Config, section: str, name: str) -> FacadeSheet:
+    base_sheet = build.sample(0, cfg).sheet
+    patch = _catalog_patch(section, name)
+    if patch is None:
+        return base_sheet
+    return edit.apply_edit(base_sheet, Step1Response(patch=patch, reply=name), cfg, seed=1).sheet
+
+
+def _roof_cube_snippet(cfg: Config, section: str, name: str) -> FacadeSheet:
+    spec = samples.default_spec(cfg)
+    if section == "roofs":
+        roof = cfg.models.spec.roof_shape.roof(RoofKind(name), PaletteRole.ROOF)
+        spec = spec.model_copy(update={"roof": roof})
+    else:
+        mat = samples.role_material(spec, PaletteRole.ROOF, kind=name)
+        roof = cfg.models.spec.roof_shape.roof(RoofKind.GABLE, PaletteRole.ROOF)
+        spec = samples.with_materials(spec, mat).model_copy(update={"roof": roof})
+    view = samples.View(spec, _SNIPPET_CUBE, side=0)
+    opening = samples.window(cfg, view, 0.5)
+    return samples._sheet(cfg, samples.View(spec, _SNIPPET_CUBE, side=0, openings=(opening,)))
+
+
+_PORCH_SECTIONS = frozenset({"porch"})
+_WALL_MAT_SECTIONS = frozenset({"walls"})
+_TRIM_SECTION_MAP: dict[str, tuple[str, Trim | None]] = {
+    "doors": ("door", None),
+    "canopies": ("canopy", Trim.CANOPY),
+    "shutters": ("shutters", Trim.SHUTTERS),
+    "casings": ("casing", Trim.CASING),
+    "sills": ("sill", Trim.SILL),
+}
+
+
+def _wall_snippet(cfg: Config, section: str, name: str) -> FacadeSheet:
+    spec, trims, variant = _snippet_spec(cfg, section, name)
+    is_porch = section in _PORCH_SECTIONS
+    plan = (4.8, 2.2) if is_porch else _SNIPPET_WALL
+    view = samples.View(spec, plan, side=0, trims=trims)
+    if section in _DOOR_SECTIONS:
+        opening = samples.door(cfg, view, 0.5, variant=variant)
+    else:
+        opening = samples.window(cfg, view, 0.5, variant=variant)
+    sheet = samples._sheet(
+        cfg, samples.View(spec, plan, side=0, openings=(opening,), trims=trims)
+    )
+    if is_porch:
+        resp = Step1Response(patch=Step1Patch(porch_roof=PorchPatch(enabled=True)), reply=name)
+        return edit.apply_edit(sheet, resp, cfg, seed=1).sheet
+    return sheet
+
+
+def _snippet_spec(
+    cfg: Config, section: str, name: str
+) -> tuple[HouseSpec, frozenset[Trim], OpeningVariant | None]:
+    flat_roof = cfg.models.spec.roof_shape.roof(RoofKind.FLAT, PaletteRole.ROOF)
+    spec = samples.default_spec(cfg).model_copy(update={"roof": flat_roof, "gutters": False})
+    trim = HouseTrim(door="plain", sill=NONE_KIND, casing=NONE_KIND,
+                     shutters=NONE_KIND, canopy=NONE_KIND)
+    trims: frozenset[Trim] = frozenset()
+    variant: OpeningVariant | None = None
+
+    trim_entry = _TRIM_SECTION_MAP.get(section)
+    if trim_entry is not None:
+        field_name, trim_flag = trim_entry
+        trim = trim.model_copy(update={field_name: name})
+        if trim_flag is not None:
+            trims = frozenset({trim_flag})
+    elif section == "windows":
+        variant = _window_variant(name)
+    elif section in _WALL_MAT_SECTIONS:
+        mat = samples.role_material(spec, PaletteRole.MAIN, kind=name)
+        spec = samples.with_materials(spec, mat)
+    elif section == "wall_decor":
+        spec = spec.model_copy(update={"wall_decor": WallDecorKind(name)})
+    return spec.model_copy(update={"trim": trim}), trims, variant
+
+
+def _window_variant(name: str) -> OpeningVariant | None:
+    try:
+        return OpeningVariant(kind=VariantKind(name))
+    except ValueError:
+        try:
+            return OpeningVariant(muntin=WindowGrid(name))
+        except ValueError:
+            return None
 
 
 def _door_patch(name: str) -> Step1Patch | None:
