@@ -1,9 +1,22 @@
 // GenFacade Lab — внутренний инженерный пульт (gf#536).
 // 4 вкладки: Прогоны (список + инспектор 3D/АР/I-O/валидатор), Датасеты, Каталог, Метрики.
 
-import { el, toast } from "/static/dom.js";
+import { toast } from "/static/dom.js";
 import { HouseStage } from "/static/house3d.js";
 import { SvgStage } from "/static/stage.js";
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("data-")) node.setAttribute(k, v);
+    else node[k] = v;
+  }
+  for (const ch of children.flat()) {
+    if (ch == null || ch === "" || ch === false) continue;
+    node.append(ch instanceof Node ? ch : document.createTextNode(String(ch)));
+  }
+  return node;
+}
 
 const root = document.getElementById("lab-root");
 const nav = document.getElementById("lab-nav");

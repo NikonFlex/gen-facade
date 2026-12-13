@@ -35,8 +35,22 @@ from genfacade.viewer.edit import HISTORY_FILE, VERSIONS_DIR
 
 LAB_STATIC = files(__package__).joinpath("static").joinpath("lab")
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_STROIM_DIR = _REPO_ROOT / "data" / "stroim"
-_STEP1_RESULTS = _REPO_ROOT / "tmp" / "gpu-results-step1"
+
+
+def _find_dir(rel: str) -> Path:
+    for base in (Path.cwd(), _REPO_ROOT):
+        cand = base / rel
+        if cand.is_dir():
+            return cand
+    return _REPO_ROOT / rel
+
+
+def _glob_roots(pattern: str) -> list[Path]:
+    found: dict[str, Path] = {}
+    for base in (Path.cwd(), _REPO_ROOT):
+        for path in sorted(base.glob(pattern)):
+            found.setdefault(path.name, path)
+    return list(found.values())
 
 
 def register(app: FastAPI, cfg: Config) -> None:
@@ -70,7 +84,7 @@ def register(app: FastAPI, cfg: Config) -> None:
     def lab_stroim_image(house_id: str, filename: str) -> FileResponse:
         if "/" in house_id or ".." in house_id or "/" in filename or ".." in filename:
             raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, filename))
-        path = _STROIM_DIR / house_id / filename
+        path = _find_dir("data/stroim") / house_id / filename
         if not path.is_file():
             raise HTTPException(404, refusal_record(Refusal.NO_RUN, f"{house_id}/{filename}"))
         return FileResponse(str(path))
@@ -254,10 +268,11 @@ def _read_samples(
 
 
 def _list_stroim_houses() -> list[dict[str, object]]:
-    if not _STROIM_DIR.is_dir():
+    stroim_dir = _find_dir("data/stroim")
+    if not stroim_dir.is_dir():
         return []
     items: list[dict[str, object]] = []
-    for folder in sorted(_STROIM_DIR.iterdir()):
+    for folder in sorted(stroim_dir.iterdir()):
         if not folder.is_dir():
             continue
         facades = sorted(p.name for p in folder.glob("facade*.jpg"))
@@ -276,7 +291,7 @@ def _list_stroim_houses() -> list[dict[str, object]]:
 def _load_step1_corpus(
     cfg: Config, mode: str, query: str, limit: int
 ) -> tuple[int, list[dict[str, object]]]:
-    jsonl = _STEP1_RESULTS / "data" / "train.jsonl"
+    jsonl = _find_dir("tmp/gpu-results-step1") / "data" / "train.jsonl"
     if jsonl.is_file():
         records = step1_corpus.read_jsonl(jsonl)
     else:
@@ -335,7 +350,7 @@ def _catalog_payload(cfg: Config) -> dict[str, object]:
 def _metrics_payload() -> dict[str, object]:
     step1_tables: list[dict[str, object]] = []
     loss_curves: list[dict[str, object]] = []
-    for candidate in sorted(_REPO_ROOT.glob("tmp/gpu-results-step1*")):
+    for candidate in _glob_roots("tmp/gpu-results-step1*"):
         summary = candidate / "eval" / "summary.md"
         if not summary.is_file():
             summary = candidate / "summary.md"
@@ -349,7 +364,7 @@ def _metrics_payload() -> dict[str, object]:
             loss_curves.append({"name": candidate.name, "points": loss_raw})
 
     ref_tables: list[dict[str, object]] = []
-    for ref_md in sorted(_REPO_ROOT.glob("tmp/ref_*/reference_summary.md")):
+    for ref_md in _glob_roots("tmp/ref_*/reference_summary.md"):
         ref_tables.append({
             "name": ref_md.parent.name,
             "markdown": ref_md.read_text(encoding="utf-8").strip(),
