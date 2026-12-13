@@ -747,3 +747,65 @@ def test_vqascore_scorer_mock_and_missing_backend(tmp_path: Path, monkeypatch) -
     loaded = VQAScorer(model_name="clip-flant5-xxl")
     res = loaded.score_image(img1, "brick house")
     assert res == VQAScoreResult(score=0.84, prompt="brick house", model="clip-flant5-xxl")
+
+
+def test_generate_batch_and_eval_only_cli(tmp_path: Path, cfg, monkeypatch):
+    import contextlib
+    import sys
+    from types import SimpleNamespace
+
+    from genfacade.train import step1_lora
+
+    class _BatchTok:
+        pad_token_id = 0
+        padding_side = "right"
+
+        def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True):
+            return msgs[-1]["content"]
+
+        def __call__(self, texts, return_tensors="pt", padding=True):
+            class _Arr:
+                def __init__(self, n: int):
+                    self.shape = (n, 2)
+
+                def to(self, _dev):
+                    return self
+
+            return {"input_ids": _Arr(len(texts))}
+
+        def decode(self, row, skip_special_tokens=True):
+            return '{"patch":{},"unsupported":[],"reply":"ok"}'
+
+    class _BatchModel:
+        def parameters(self):
+            return iter([SimpleNamespace(device="cpu")])
+
+        def generate(self, **kw):
+            n = kw["input_ids"].shape[0]
+            return [[1, 2, 3] for _ in range(n)]
+
+    fake_torch = SimpleNamespace(
+        bfloat16="bf16",
+        cuda=SimpleNamespace(is_available=lambda: False, empty_cache=lambda: None),
+        no_grad=lambda: contextlib.nullcontext(),
+        amp=SimpleNamespace(autocast=lambda *a, **kw: contextlib.nullcontext()),
+    )
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+
+    pred = Step1Predictor(None)
+    pred._model = _BatchModel()
+    pred._tokenizer = _BatchTok()
+    got = pred.generate_batch([("p1", None), ("p2", {"style": "chalet"})], batch_size=2)
+    assert len(got) == 2 and all('"reply":"ok"' in text for text, _ in got)
+    assert pred._tokenizer.padding_side == "right"
+
+    test_path = tmp_path / "t.jsonl"
+    write_jsonl(build_records(2, seed=77, prefix="ev", cfg=cfg), test_path)
+    seen = {}
+    monkeypatch.setattr(
+        step1_lora, "evaluate_suite",
+        lambda tp, ad, bm, od: (seen.update(tp=tp, ad=ad, od=od) or "| stub |"),
+    )
+    rc = step1_lora.main(["--eval-only", str(tmp_path / "ad"), "--eval-test", str(test_path),
+                          "--out", str(tmp_path / "out")])
+    assert rc == 0 and seen["ad"] == tmp_path / "ad"
