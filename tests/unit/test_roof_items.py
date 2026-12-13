@@ -432,3 +432,75 @@ def test_markup_chimney_depth_past_ridge_end_is_not_clamped():
 
     assert not 0.0 <= built(depth_m=4.0).along <= 1.0  # x = 1 м от торца: за концом конька
     assert 0.0 <= built().along <= 1.0
+
+
+def _pipe_overlaps_facade(sheet) -> list[tuple[int, float, str]]:
+    """Вернуть список конфликтов (side_k, pipe_x, element_id) между трубами и проёмами/обвязкой."""
+    from genfacade.unfold import plan_corners
+
+    items = roof_items.roof_items(sheet, LOOK)
+    corners = plan_corners([f.side for f in sheet.facades])
+    hits: list[tuple[int, float, str]] = []
+    for k, facade in enumerate(sheet.facades):
+        at, toward, _ = roof.view_frame(corners, k)
+        for p in items.pipes:
+            if not roof_items._on_wall(p.wall, p.normal, at, toward):
+                continue
+            px, _ = at(p.center)
+            r = p.diameter / 2
+            for e in facade.elements:
+                if e.cls not in roof_items._BLOCKING_CLASSES:
+                    continue
+                if px + r > e.x_m - 1e-4 and px - r < e.x_m + e.w_m + 1e-4:
+                    hits.append((k, round(px, 3), e.id))
+    return hits
+
+
+def test_downspouts_never_overlap_openings_and_flip_or_shift():
+    """Сточная труба не перекрывает окна, двери и обвязку: перекидка, сдвиг или пропуск."""
+    from genfacade.datasets.synthetic import build
+    from genfacade.schema import Element, ElementClass
+
+    # 1. На 20 реальных синтетических домах — 0 пересечений труб с проёмами и обвязкой
+    for seed in range(20):
+        sheet = build.sample(seed, CFG).sheet
+        assert _pipe_overlaps_facade(sheet) == [], f"seed={seed}"
+
+    # 2. Конфликт на обоих углах карнизной стены → труба уходит в свободный простенок по центру
+    base = build.sample(0, CFG).sheet
+    spec = base.spec.model_copy(update={"gutters": True})
+    base = base.model_copy(update={"spec": spec})
+    items0 = roof_items.roof_items(base, LOOK)
+    assert items0.pipes
+    from genfacade.unfold import plan_corners
+
+    corners = plan_corners([f.side for f in base.facades])
+    target_k = next(
+        k for k in range(len(base.facades))
+        if any(roof_items._on_wall(p.wall, p.normal, *roof.view_frame(corners, k)[:2])
+               for p in items0.pipes)
+    )
+    wall_len = base.facades[target_k].side.length_m
+    corner_wins = [
+        Element(id="w_left", cls=ElementClass.WINDOW, x_m=0.05, y_m=0.9, w_m=1.4, h_m=1.3, floor=1),
+        Element(
+            id="w_right", cls=ElementClass.WINDOW,
+            x_m=max(1.6, wall_len - 1.45), y_m=0.9, w_m=1.4, h_m=1.3, floor=1,
+        ),
+    ]
+    facades_both = list(base.facades)
+    facades_both[target_k] = facades_both[target_k].model_copy(update={"elements": corner_wins})
+    sheet_both = base.model_copy(update={"facades": facades_both})
+    assert _pipe_overlaps_facade(sheet_both) == []
+
+    # 3. Сплошное остекление по всей стене → конфликтная труба не ставится
+    full_glass = [
+        Element(
+            id="w_full", cls=ElementClass.WINDOW,
+            x_m=0.02, y_m=0.4, w_m=wall_len - 0.04, h_m=2.0, floor=1,
+        )
+    ]
+    facades_full = list(base.facades)
+    facades_full[target_k] = facades_full[target_k].model_copy(update={"elements": full_glass})
+    sheet_full = base.model_copy(update={"facades": facades_full})
+    assert _pipe_overlaps_facade(sheet_full) == []
