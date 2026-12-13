@@ -92,6 +92,7 @@ SYSTEM_PROMPT = (
     "columns(classic|timber|craftsman|steel), railings(balusters|cross|vertical|glass), "
     "deck(wood|stone|concrete)}\n"
     "- materials: {main|plinth|accent|trim|roof: {kind, color(#rrggbb)}}; accent_trim: #rrggbb\n"
+    "- vivid_palette: bool (true ONLY when user explicitly asks for neon/bright/unusual colors)\n"
     "- chimneys: 0..3; skylights: 0..6; dormers: 0..4\n"
     "- wall_ops: [{kind: regenerate_side|make_blind|make_panoramic, side: N|S|E|W|all}]\n"
     "Rules: output minimal delta in patch; keep palettes harmonious; never fake unsupported "
@@ -1331,15 +1332,88 @@ def _pick_create_parts(
     if slot_num < max(len(ctx.styles), len(ctx.envs)):
         return _create_detailed_parts(req)
     roll = ctx.rng.random()
-    if roll < 0.55:
+    if roll < 0.50:
         return _create_detailed_parts(req)
-    if roll < 0.75:
+    if roll < 0.70:
         return _create_short_parts(req)
-    if roll < 0.85:
+    if roll < 0.80:
         return _create_ultra_short_parts(req)
-    if roll < 0.95:
+    if roll < 0.89:
         return _create_figurative_parts(req)
+    if roll < 0.95:
+        return _create_vivid_parts(req)
     return _create_negative_parts(req)
+
+
+_VIVID_COMBOS: tuple[tuple[str, str, str, str, str, RoofKind], ...] = (
+    (
+        "неоново-зелёный дом с чёрными окнами",
+        "a neon green house with black window frames",
+        "#39ff14", "#1f2328", "modern", RoofKind.FLAT,
+    ),
+    (
+        "ярко-розовый дом с плоской крышей и белыми рамами",
+        "a hot pink house with a flat roof and white frames",
+        "#ff4da6", "#f4f4f0", "modern", RoofKind.FLAT,
+    ),
+    (
+        "неоновый фуксиевый дом с графитовыми окнами",
+        "a neon magenta house with charcoal frames",
+        "#ff2a85", "#26292e", "barnhouse", RoofKind.GABLE,
+    ),
+    (
+        "кибер-бирюзовый дом с чёрными рамами",
+        "a neon cyan house with black frames",
+        "#00e5ff", "#1c1f24", "modern", RoofKind.FLAT,
+    ),
+    (
+        "фиолетовый барнхаус с чёрными окнами",
+        "a vivid violet barnhouse with black windows",
+        "#7c3aed", "#1f2328", "barnhouse", RoofKind.GABLE,
+    ),
+    (
+        "ярко-оранжевый коттедж с тёмными наличниками",
+        "a bright orange cottage with dark trim",
+        "#ff6b1a", "#26292e", "scandinavian", RoofKind.GABLE,
+    ),
+    (
+        "кислотно-лаймовый дом с чёрной крышей",
+        "an acid lime house with a black roof",
+        "#b7ff00", "#1f2328", "modern", RoofKind.SHED,
+    ),
+    (
+        "ярко-жёлтый лимонный дом с графитовыми рамами",
+        "a bright lemon yellow house with graphite frames",
+        "#ffe600", "#2f3338", "scandinavian", RoofKind.GABLE,
+    ),
+)
+
+
+def _create_vivid_parts(req: _CreateReq) -> tuple[str, dict[str, object], str]:
+    """Смелые/необычные палитры (неон, яркие цвета) с явным `vivid_palette=True`."""
+    ru_txt, en_txt, main_hex, trim_hex, style, roof_kind = _VIVID_COMBOS[
+        (req.slot_num + req.salt * 5) % len(_VIVID_COMBOS)
+    ]
+    floors = req.ctx.rng.choice((1, 2))
+    patch_data: dict[str, object] = {
+        "style": style,
+        "floors": floors,
+        "roof_kind": roof_kind,
+        "vivid_palette": True,
+        "materials": {
+            PaletteRole.MAIN: MaterialPatch(color=main_hex),
+            PaletteRole.TRIM: MaterialPatch(color=trim_hex),
+        },
+    }
+    opener = _pick_template(ULTRA_OPENERS[req.lang_idx], req.salt, req.ctx.rng)
+    body = ru_txt if req.lang == "ru" else en_txt
+    raw = f"{opener} {body}."
+    reply = (
+        f"Применил нестандартную яркую палитру ({main_hex}) со стилем {style}."
+        if req.lang == "ru"
+        else f"Applied the bold vivid palette ({main_hex}) in {style} style."
+    )
+    return raw, patch_data, reply
 
 
 def _sample_create_base(
@@ -1683,9 +1757,11 @@ def _gen_edit(
     roll = ctx.rng.random() if slot_num >= base_slots else 0.0
     if roll >= 0.90:
         raw, reply = _fill_preserve_edit(draft, ctx, salt)
-    elif roll >= 0.78:
+    elif roll >= 0.85:
+        raw, reply = _fill_vivid_edit(draft, ctx, salt)
+    elif roll >= 0.75:
         raw, reply = _fill_vague_edit(draft, ctx, salt)
-    elif roll >= 0.56:
+    elif roll >= 0.54:
         raw, reply = _fill_atomic_edit(draft, ctx, salt)
     else:
         _apply_edit_ops(draft, ctx)
@@ -1744,6 +1820,29 @@ def _fill_atomic_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[s
     tail = _ATOMIC_TAILS[0 if draft.lang == "ru" else 1][(salt + draft.slot_num) % 5]
     raw = (base + tail).strip()
     return raw, _edit_reply([base.rstrip(".")], draft.lang, ctx.rng)
+
+
+def _fill_vivid_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[str, str]:
+    """Яркие/необычные правки палитры с сохранением исходной геометрии."""
+    ru_txt, en_txt, main_hex, trim_hex, _, _ = _VIVID_COMBOS[
+        (draft.slot_num + salt * 3) % len(_VIVID_COMBOS)
+    ]
+    draft.patch_data["vivid_palette"] = True
+    draft.patch_data["materials"] = {
+        PaletteRole.MAIN: MaterialPatch(color=main_hex),
+        PaletteRole.TRIM: MaterialPatch(color=trim_hex),
+    }
+    raw = (
+        f"Перекрась в {ru_txt}."
+        if draft.lang == "ru"
+        else f"Repaint into {en_txt}."
+    )
+    reply = (
+        f"Обновил цвета на яркую палитру ({main_hex} / {trim_hex})."
+        if draft.lang == "ru"
+        else f"Updated colors to vivid palette ({main_hex} / {trim_hex})."
+    )
+    return raw, reply
 
 
 def _fill_vague_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[str, str]:
@@ -2333,6 +2432,8 @@ def _validate_patch_values(rec: CorpusRecord, cfg: Config) -> None:
 def _validate_palette_harmony(rec: CorpusRecord) -> None:
     patch = rec.response.patch
     if not patch.materials:
+        return
+    if patch.vivid_palette:
         return
     palette = {role: mp.color for role, mp in patch.materials.items() if mp.color}
     if PaletteRole.MAIN not in palette or len(palette) < 2:

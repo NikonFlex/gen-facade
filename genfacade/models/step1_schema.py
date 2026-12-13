@@ -91,6 +91,7 @@ class Step1Patch(Model):
     roof_pitch_deg: float | None = Field(default=None, ge=0.0, le=65.0)
     gable_over_entrance: bool | None = None
     materials: dict[PaletteRole, MaterialPatch] = Field(default_factory=dict)
+    vivid_palette: bool | None = None
     accent_trim: str | None = Field(default=None, pattern=HEX_COLOR_PATTERN)
     window_grid: WindowGrid | None = None
     door_kind: DoorKind | None = None

@@ -77,6 +77,7 @@ def test_chat_example_format_and_harmony(cfg):
         or r.response.patch.gutters is False
         for r in records
     )
+    assert any(r.response.patch.vivid_palette is True for r in records)
 
 
 def _assert_valid_chat_and_palette(rec: CorpusRecord) -> None:
@@ -93,7 +94,7 @@ def _assert_valid_chat_and_palette(rec: CorpusRecord) -> None:
     assert Step1Response.model_validate_json(messages[2]["content"]) == rec.response
 
     patch = rec.response.patch
-    if patch.materials:
+    if patch.materials and not patch.vivid_palette:
         palette = {r: mp.color for r, mp in patch.materials.items() if mp.color}
         if PaletteRole.MAIN in palette and len(palette) >= 2:
             assert color_harmony.score(palette, patch.style) >= color_harmony.MIN_SCORE
