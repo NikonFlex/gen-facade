@@ -354,20 +354,43 @@ def _eval_predictor_raw(
     app_cfg: config.Config,
 ) -> EvalRow:
     started_all = time.perf_counter()
-    done = 0
-
-    def _run(rec: CorpusRecord) -> tuple[str, float]:
-        nonlocal done
-        started = time.perf_counter()
-        raw = predictor.generate_raw(rec.prompt, rec.state)
-        done += 1
-        if done % 50 == 0 or done == len(records):
-            dt = time.perf_counter() - started_all
-            print(f"[step1-eval] {name}: {done}/{len(records)} ({dt:.0f}s)", flush=True)
-        return raw, (time.perf_counter() - started) * 1000.0
-
     try:
+        items = [(rec.prompt, rec.state) for rec in records]
+        can_batch = (
+            isinstance(predictor, Step1Predictor)
+            and getattr(type(predictor), "generate_raw", None) is Step1Predictor.generate_raw
+            and getattr(predictor, "_model", None) is None
+        )
+        cached: list[tuple[str, float]] | None = None
+        if can_batch:
+            try:
+                cached = predictor.generate_batch(items, batch_size=8)
+            except ImportError:
+                cached = None
+        if cached is not None:
+            idx = 0
+
+            def _run(rec: CorpusRecord) -> tuple[str, float]:
+                nonlocal idx
+                res = cached[idx]
+                idx += 1
+                return res
+        else:
+            done = 0
+
+            def _run(rec: CorpusRecord) -> tuple[str, float]:
+                nonlocal done
+                started = time.perf_counter()
+                raw = predictor.generate_raw(rec.prompt, rec.state)
+                done += 1
+                if done % 50 == 0 or done == len(records):
+                    dt = time.perf_counter() - started_all
+                    print(f"[step1-eval] {name}: {done}/{len(records)} ({dt:.0f}s)", flush=True)
+                return raw, (time.perf_counter() - started) * 1000.0
+
         row = evaluate_predictor(name, records, _run)
+        dt_eval = time.perf_counter() - started_all
+        print(f"[step1-eval] {name}: {len(records)}/{len(records)} ({dt_eval:.0f}s)", flush=True)
         mt_score = evaluate_multi_turn(
             base_sheet,
             chains,
@@ -384,7 +407,8 @@ def _eval_predictor_raw(
 def build_arg_parser() -> argparse.ArgumentParser:
     """Парсер аргументов CLI обучения и оценки QLoRA шага 1."""
     parser = argparse.ArgumentParser(description="Обучение QLoRA шага 1 (Qwen3-4B-Instruct-2507)")
-    parser.add_argument("--train", type=Path, required=True, help="Путь к train.jsonl")
+    parser.add_argument("--train", type=Path, default=None, help="Путь к train.jsonl")
+    parser.add_argument("--eval-only", type=Path, default=None, help="Готовая папка adapter/")
     parser.add_argument("--out", type=Path, required=True, help="Папка для адаптера и отчётов")
     parser.add_argument("--base-model", default=DEFAULT_BASE_MODEL)
     parser.add_argument("--epochs", type=int, default=3)
@@ -411,7 +435,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         lr=args.lr,
         max_seq_len=args.max_seq_len,
     )
-    adapter_dir = train_lora(args.train, args.out, cfg)
+    if args.eval_only is not None:
+        adapter_dir = args.eval_only
+    else:
+        if args.train is None:
+            raise SystemExit("Нужен --train или --eval-only")
+        adapter_dir = train_lora(args.train, args.out, cfg)
     if args.eval_test is not None:
         table = evaluate_suite(args.eval_test, adapter_dir, cfg.base_model, args.out)
         print(table)

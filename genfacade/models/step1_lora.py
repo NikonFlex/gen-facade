@@ -131,6 +131,52 @@ class Step1Predictor:
         messages = format_step1_messages(prompt, state)
         return self._generate_raw(messages, attempt)
 
+    def generate_batch(
+        self,
+        items: list[tuple[str, dict[str, object] | None]],
+        batch_size: int = 8,
+    ) -> list[tuple[str, float]]:
+        """Батчевая генерация с left-padding для быстрой оценки на GPU (5–6× быстрее)."""
+        import time  # noqa: PLC0415
+
+        import torch  # noqa: PLC0415
+
+        model, tokenizer = self._ensure_loaded()
+        prev_side = getattr(tokenizer, "padding_side", "right")
+        tokenizer.padding_side = "left"
+        device = next(model.parameters()).device
+        amp = _amp_ctx(torch)
+        out: list[tuple[str, float]] = []
+        try:
+            for start in range(0, len(items), batch_size):
+                chunk = items[start:start + batch_size]
+                prompts = [
+                    tokenizer.apply_chat_template(
+                        format_step1_messages(p, s),
+                        tokenize=False,
+                        add_generation_prompt=True,
+                    )
+                    for p, s in chunk
+                ]
+                t0 = time.perf_counter()
+                inputs = tokenizer(prompts, return_tensors="pt", padding=True)
+                inputs = {k: v.to(device) for k, v in inputs.items()}
+                prompt_len = inputs["input_ids"].shape[1]
+                with torch.no_grad(), amp:
+                    gen = model.generate(
+                        **inputs,
+                        max_new_tokens=self.max_new_tokens,
+                        do_sample=False,
+                        pad_token_id=tokenizer.pad_token_id,
+                    )
+                per_ms = (time.perf_counter() - t0) * 1000.0 / max(len(chunk), 1)
+                for row in gen:
+                    text = str(tokenizer.decode(row[prompt_len:], skip_special_tokens=True))
+                    out.append((text, per_ms))
+        finally:
+            tokenizer.padding_side = prev_side
+        return out
+
     def _ensure_loaded(self) -> tuple[Any, Any]:
         if self._model is not None and self._tokenizer is not None:
             return self._model, self._tokenizer
@@ -190,16 +236,19 @@ class Step1Predictor:
         }
         if attempt > 0:
             gen_kwargs["temperature"] = 0.2
-        amp = (
-            torch.amp.autocast("cuda", dtype=torch.bfloat16)
-            if torch.cuda.is_available()
-            else contextlib.nullcontext()
-        )
-        with torch.no_grad(), amp:
+        with torch.no_grad(), _amp_ctx(torch):
             output_ids = model.generate(**inputs, **gen_kwargs)
         prompt_len = inputs["input_ids"].shape[1]
         generated = output_ids[0][prompt_len:]
         return str(tokenizer.decode(generated, skip_special_tokens=True))
+
+
+def _amp_ctx(torch: Any) -> Any:
+    return (
+        torch.amp.autocast("cuda", dtype=torch.bfloat16)
+        if torch.cuda.is_available()
+        else contextlib.nullcontext()
+    )
 
 
 def predictor_from_env() -> Step1Predictor:
