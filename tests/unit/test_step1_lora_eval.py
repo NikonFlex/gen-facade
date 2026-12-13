@@ -508,6 +508,73 @@ def test_train_lora_end_to_end_with_fake_backends(tmp_path: Path, cfg, monkeypat
     assert loss_log == [{"epoch": 1, "loss": 0.5}]
 
 
+def test_train_lora_cuda_branch_and_predictor_unload(tmp_path: Path, cfg, monkeypatch):
+    import contextlib
+    import sys
+    from types import SimpleNamespace
+
+    from genfacade.train.step1_lora import train_lora
+
+    train_path = tmp_path / "mini_cuda.jsonl"
+    write_jsonl(build_records(2, seed=92, prefix="cuda", cfg=cfg), train_path)
+    cleared = {"empty": 0, "paged": 0}
+    fake_torch = SimpleNamespace(
+        bfloat16="bf16",
+        long="long",
+        cuda=SimpleNamespace(
+            is_available=lambda: True,
+            memory_allocated=lambda: 512 * 1024 * 1024,
+            empty_cache=lambda: cleared.__setitem__("empty", cleared["empty"] + 1),
+        ),
+        backends=SimpleNamespace(
+            cuda=SimpleNamespace(matmul=SimpleNamespace(allow_tf32=False)),
+            cudnn=SimpleNamespace(allow_tf32=False),
+        ),
+        amp=SimpleNamespace(autocast=lambda *a, **kw: contextlib.nullcontext()),
+        optim=SimpleNamespace(AdamW=_FakeOptim),
+        tensor=lambda rows, dtype=None, device=None: rows,
+    )
+
+    def _paged(params, lr):
+        cleared["paged"] += 1
+        return _FakeOptim(params, lr)
+
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setitem(
+        sys.modules, "bitsandbytes",
+        SimpleNamespace(optim=SimpleNamespace(PagedAdamW8bit=_paged)),
+    )
+    monkeypatch.setitem(
+        sys.modules, "transformers",
+        SimpleNamespace(
+            AutoTokenizer=SimpleNamespace(from_pretrained=lambda _: _FakeTokenizer()),
+            BitsAndBytesConfig=lambda **kw: kw,
+            AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *a, **kw: _FakeModel()),
+        ),
+    )
+    monkeypatch.setitem(
+        sys.modules, "peft",
+        SimpleNamespace(
+            prepare_model_for_kbit_training=lambda m: m,
+            LoraConfig=lambda **kw: kw,
+            get_peft_model=lambda m, c: m,
+        ),
+    )
+
+    train_lora(
+        train_path,
+        tmp_path / "out_cuda",
+        LoraConfig(epochs=1, batch_size=1, grad_accum=2, log_every=1),
+    )
+    assert cleared["paged"] == 1 and cleared["empty"] >= 1
+    assert fake_torch.backends.cuda.matmul.allow_tf32 is True
+
+    pred = Step1Predictor(None)
+    pred._model = object()
+    pred.unload()
+    assert pred._model is None and cleared["empty"] >= 2
+
+
 def test_false_refusal_and_hallucination_metrics() -> None:
     rec_roof = CorpusRecord(
         id="h-1",

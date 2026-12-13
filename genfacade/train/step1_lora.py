@@ -48,6 +48,7 @@ class LoraConfig:
     grad_accum: int = 16
     lr: float = 2e-4
     max_seq_len: int = 1024
+    log_every: int = 400
     target_modules: tuple[str, ...] = (
         "q_proj",
         "k_proj",
@@ -246,7 +247,7 @@ def _run_sft_loop(
             if steps % cfg.grad_accum == 0 or start + cfg.batch_size >= len(samples):
                 optimizer.step()
                 optimizer.zero_grad()
-            if steps % 400 == 0:
+            if cfg.log_every > 0 and steps % cfg.log_every == 0:
                 elapsed = time.perf_counter() - started
                 mb = torch.cuda.memory_allocated() // (1024 * 1024) if use_cuda else 0
                 vram = f" vram={mb}MB" if use_cuda else ""
