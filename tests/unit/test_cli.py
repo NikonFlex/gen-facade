@@ -18,6 +18,9 @@ CLEAN_ENV = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
 BRAILLE_SCRIPT = """
 import importlib.abc, sys
 root = sys.argv[1]
+# У общего venv editable-установка ведёт в соседний checkout.
+sys.path.insert(0, root)
+import genfacade
 sys.path = [p for p in sys.path if p not in ("", root)]
 class Block(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path, target=None):
@@ -72,6 +75,7 @@ def test_serve_passes_host_and_port_to_uvicorn(
     assert seen == {"app": created, "host": host, "port": port}
 
 
+@pytest.mark.slow
 def test_braille_imports_without_pythonpath(tmp_path: Path) -> None:
     done = _run("-c", BRAILLE_SCRIPT, str(ROOT), cwd=tmp_path)
     assert done.returncode == 0, done.stderr

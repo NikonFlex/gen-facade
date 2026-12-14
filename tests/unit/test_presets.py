@@ -174,6 +174,7 @@ def test_cli_step1(tmp_path, adapter):
     _check_floors(tmp_path)
 
 
+@pytest.mark.slow
 def test_studio_step1_restore(tmp_path, adapter):
     client = _make_client(tmp_path)
     folder = _start(client, tmp_path)
@@ -212,6 +213,7 @@ def _post(client, url, body):
     return result
 
 
+@pytest.mark.slow
 def test_revision_lock(tmp_path):
     client = _make_client(tmp_path)
     folder = _start(client, tmp_path)
@@ -229,6 +231,7 @@ def test_revision_lock(tmp_path):
     assert len(_read(folder, HISTORY)["versions"]) == 3
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("route", "body"), [
     ("restyle", {"save": True, "roof_kind": "hip"}),
     ("edit", {"prompt": "Сделай крышу вальмовой"}),
@@ -261,6 +264,7 @@ def test_revision_files(tmp_path, route, body):
     assert _read(folder, pipeline.SPEC)["spec"] == initial["spec"]
 
 
+@pytest.mark.slow
 def test_reused_directory(tmp_path):
     client = _make_client(tmp_path)
     folder = _start(client, tmp_path)

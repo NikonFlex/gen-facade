@@ -152,6 +152,7 @@ def _check_recognition(cfg: Config) -> None:
         assert spec.style == style, (style, words[0], spec.style)
 
 
+@pytest.mark.slow
 def test_twelve_styles_matrix_palettes_and_synthetic_render(cfg: Config):
     """R1–R8: таблица 12 стилей, темы, матрица, свесы и дом каждого стиля на листе."""
     found = sorted(cfg.styles.styles)

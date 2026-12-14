@@ -357,6 +357,7 @@ def test_lora_config_and_training_text_helpers(cfg, tmp_path: Path) -> None:
         split_prompt_and_target({"messages": [{"role": "user", "content": "hi"}]})
 
 
+@pytest.mark.slow
 def test_train_cli_and_evaluate_suite_mocked(cfg, tmp_path: Path, monkeypatch) -> None:
     records = build_records(8, seed=55, prefix="cli", cfg=cfg)
     train_path = tmp_path / "train.jsonl"

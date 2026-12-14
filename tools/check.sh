@@ -67,7 +67,7 @@ pytest_or_none() {
         python3 -m pytest -q -n auto --dist loadfile --testmon-nocollect --testmon-forceselect -m "not slow"
     elif [ -n "$fast" ]; then
         coverage_report
-        python3 -m pytest -q -n auto -m "not slow" --cov=genfacade \
+        python3 -m pytest -q -n auto -m "not slow" --dist loadfile --cov=genfacade \
             --cov-report=xml:tmp/coverage-pr.xml --cov-report=
     else
         coverage_report
