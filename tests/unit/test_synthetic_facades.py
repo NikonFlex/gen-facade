@@ -466,6 +466,7 @@ def test_gable_shares_stay_within_real_houses(cfg):
     assert roofs[RoofKind.GABLE] / sum(sloped.values()) >= 0.9 * REAL_GABLE_OF_SLOPED
 
 
+@pytest.mark.slow
 def test_gable_window_gets_shutters_inside_the_wall(gable_houses, gable_cfg):
     """Окно во фронтоне дома со ставнями получает ставни, как окно этажа (gf#373: у настоящих
     домов — у 6 из 6 окон выше карниза), и пара не выходит за скат; валидатор не бракует."""

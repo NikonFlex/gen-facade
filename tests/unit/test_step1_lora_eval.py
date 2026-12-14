@@ -870,6 +870,7 @@ def test_cosine_lr_and_epoch_shuffle(monkeypatch) -> None:
     assert clipped and all(m == 1.0 for m in clipped)
 
 
+@pytest.mark.slow
 def test_audit_fixes_no_leak_and_clean_metrics(cfg):
     """gf615_audit_fix_required — evaluation: Калибровка допусков."""
     from collections import Counter
@@ -912,6 +913,7 @@ def test_defects_and_reference_scale(cfg, house, monkeypatch):
     assert table._structure([house], ref._replace(structure={"x": [0., 4.]}), cfg)["x"] == 499
 
 
+@pytest.mark.slow
 def test_common_valid_bootstrap_and_fixed_prompt(cfg, house, tmp_path, monkeypatch):
     from genfacade.metrics import calibrate, realtest, table
     from genfacade.schema import Mode
