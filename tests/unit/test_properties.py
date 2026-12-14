@@ -2,9 +2,10 @@
 
 import pytest
 from hypothesis import given, settings, strategies
+from simple_house import SIMPLE
 
 from genfacade.datasets.synthetic import build
-from genfacade.plan.genplan_svg import PlanError
+from genfacade.plan.genplan_svg import PlanError, parse
 from genfacade.plan.preprocess import preprocess
 from genfacade.schema import Mode
 from genfacade.snap import snap
@@ -40,11 +41,18 @@ size = strategies.integers(1, 30)
 walls = strategies.lists(strategies.tuples(coord, coord, size, size), max_size=12)
 
 
-@given(rects=walls, width=strategies.sampled_from(["120", "?", "1.2.3", ""]))
-def test_irregular_plan(cfg, rects, width):
+@given(width=strategies.sampled_from(["?", "1.2.3", "", "inf", "NaN", "1e999"]))
+def test_bad_svg_number(width):
+    with pytest.raises(PlanError):
+        parse(f'<svg viewBox="0 0 {width} 120"/>')
+
+
+@given(rects=walls, base=strategies.sampled_from([
+    '<svg viewBox="0 0 120 120"></svg>', SIMPLE.read_text()]))
+def test_irregular_plan(cfg, rects, base):
     body = "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}"/>'
                    for x, y, w, h in rects)
-    svg = f'<svg viewBox="0 0 {width} 120">{body}</svg>'
+    svg = base.replace("</svg>", body + "</svg>")
     try:
         plan = preprocess(svg, Mode.BLIND, cfg.plan)
     except PlanError:

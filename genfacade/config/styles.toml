@@ -24,7 +24,7 @@
 #
 # Темы-якоря палитры (`[[styles.<стиль>.theme]]`, gf#510): полные схемы 60-30-10 с HEX — 60 % main,
 # 30 % roof/plinth/accent/trim, 10 % accent_trim (ставни и входная дверь). Синтетика берёт тему и
-# варьирует её в OKLCH, отбирая варианты по `genfacade/metrics/color_harmony.py`.
+# варьирует её в OKLCH, отбирая варианты по `genfacade/color_harmony.py`.
 #
 # Стилевой декор стены (gf#542): `wall_decor` у стиля — `half_timber` (сетка тёмных балок,
 # `chalet`), `quoins` (угловой руст, `classic` и `american`), `pilasters` (пилястры, `english`)

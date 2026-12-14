@@ -1,6 +1,7 @@
 """Правила кода из AGENTS.md. Исходники инструментов не импортируем."""
 
 import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -24,10 +25,14 @@ def _name(node: ast.AST) -> str:
 def _enum_values(tree: ast.Module) -> set[str]:
     values = set()
     for cls in tree.body:
-        if isinstance(cls, ast.ClassDef) and any(_name(base) == "StrEnum" for base in cls.bases):
-            for field in cls.body:
-                if isinstance(field, ast.Assign | ast.AnnAssign) and field.value:
-                    values.update(_strings(field.value))
+        if not isinstance(cls, ast.ClassDef) or not any(_name(b) == "StrEnum" for b in cls.bases):
+            continue
+        for field in cls.body:
+            if isinstance(field, ast.Assign | ast.AnnAssign) and field.value:
+                values.update(_strings(field.value))
+                if isinstance(field.value, ast.Call) and _name(field.value.func) == "auto":
+                    names = field.targets if isinstance(field, ast.Assign) else [field.target]
+                    values.update(_name(n).lower() for n in names)
     return values
 
 
@@ -60,7 +65,7 @@ def _check(path, values):
     relative = path.relative_to(ROOT)
     source = path.read_text()
     tests = relative.parts[0] == "tests"
-    if tests and "as" not in source:
+    if tests and not re.search(r"\bas\b", source):
         return
     core = relative.parts[0] == "genfacade" and relative.parts[1] not in {
         "viewer", "datasets", "train", "metrics", "cli.py"}

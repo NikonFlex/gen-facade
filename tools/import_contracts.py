@@ -36,7 +36,7 @@ class ForbiddenPrefixes(ForbiddenContract):
         modules, sources = self.forbidden_modules, self.source_modules
         roots = tuple(f"{source}." for source in sources)
         outside = self.entry_points | self.forbidden_prefixes
-        self.source_modules = {
+        self.source_modules = sources | {
             ModuleExpression(name) for name in graph.modules
             if name.startswith(roots) and name not in outside
             and not name.startswith(tuple(f"{prefix}." for prefix in outside))
@@ -157,6 +157,7 @@ def selftest() -> int:
     core = "core-no-viewer-train"
     plants = [
         ("tooling", "genfacade/schema.py", "from tools import script_common"),
+        (core, "genfacade/__init__.py", "from genfacade.viewer import app"),
         (core, "genfacade/schema.py", "from genfacade.viewer import app"),
         (core, "genfacade/pipeline.py", "from genfacade.train import tokens"),
         (core, "genfacade/pipeline.py", "from genfacade.metrics import calibrate"),

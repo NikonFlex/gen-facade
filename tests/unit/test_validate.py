@@ -220,8 +220,9 @@ def test_model_window_in_forbidden_zone_is_an_error(lay_out, simple_svg, cfg):
     sheet = lay_out(svg=simple_svg(before_leaf(WALL_INTO_WINDOW)))
     f = sheet.facades[2]
     w = next(e for e in f.elements if e.cls is ElementClass.WINDOW and e.fixed)
-    found = _error_rules(_edit(sheet, 2, w.id, fixed=[]), cfg)
-    assert Rule.FORBIDDEN in found and Rule.PLAN_FORBIDDEN not in found
+    found = validate(_edit(sheet, 2, w.id, fixed=[]), cfg.checks)
+    assert Rule.FORBIDDEN in {v.rule for v in errors(found)}
+    assert Rule.PLAN_FORBIDDEN not in {v.rule for v in found}
 
 
 def test_forbidden_zones_hold_only_on_ground_floor(lay_out, simple_svg, cfg):

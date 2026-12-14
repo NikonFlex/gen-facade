@@ -127,6 +127,7 @@ forbidden_modules = ["tests", "tools"]
 id = "core-no-viewer-train"
 name = "Ядро genfacade не зависит от смотрелки, обучения и веб-сервера"
 type = "forbidden_prefixes"
+as_packages = false
 source_modules = ["genfacade"]
 # CLI связывает подсистемы. Остальные модули ядра выбираются автоматически.
 entry_points = ["genfacade.cli", "genfacade.__main__"]
