@@ -85,6 +85,7 @@ class ClaimKind(StrEnum):
     STYLE = "style"
     TRIM = "trim"
     WINDOW_COUNT = "window_count"
+    TOTAL_WINDOWS = "total_windows"
     WINDOWS_BY_DOOR = "windows_by_door"
     UNVERIFIABLE = "unverifiable"
 
@@ -151,6 +152,8 @@ def _clause_claims(clause: str, cfg: SpecStub) -> list[Claim]:
 
 def _window_count_claim(clause: str, toks: list[str]) -> Claim | None:
     """«два окна на втором этаже» / «two windows on the second floor» → `(count, floor)`."""
+    if match := re.fullmatch(r"всего окон (\d+)", clause.lower()):
+        return Claim(ClaimKind.TOTAL_WINDOWS, clause, int(match[1]))
     if not any(t.startswith(s) for t in toks for s in WINDOW_STEMS):
         return None
     count = next((NUMERALS[t] for t in toks if t in NUMERALS), None)
@@ -209,6 +212,12 @@ def _check(claim: Claim, sides: list[list[Element]], sheet: FacadeSheet) -> bool
         return color in hexes
     if claim.kind is ClaimKind.TRIM:
         return _check_trim(claim.expected[0], claim.expected[1], sides, sheet)
+    return _check_layout(claim, sides, sheet)
+
+
+def _check_layout(claim: Claim, sides: list[list[Element]], sheet: FacadeSheet) -> bool | None:
+    if claim.kind is ClaimKind.TOTAL_WINDOWS:
+        return sum(e.cls is ElementClass.WINDOW for els in sides for e in els) == claim.expected
     if claim.kind is ClaimKind.WINDOW_COUNT:
         return _check_window_count(claim.expected[0], claim.expected[1], sides, sheet)
     if claim.kind is ClaimKind.WINDOWS_BY_DOOR:

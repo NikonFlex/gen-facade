@@ -85,7 +85,7 @@ def test_density_and_coverage_of_shifted_distribution_zero():
     assert realism.density_coverage(FAR, SAME[1], k=5) == (0.0, 0.0)
 
 
-def test_standardized_divides_by_pooled_spread():
+def test_standardized_uses_unit_scale_for_constant_reference():
     a, b = realism.standardized(numpy.array([[0.0, 1.0]]), numpy.array([[2.0, 1.0]]))
     assert a.tolist() == [[0.0, 1.0]] and b.tolist() == [[2.0, 1.0]]
 

@@ -898,7 +898,7 @@ def test_defects_and_reference_scale(cfg, house, monkeypatch):
         error = Violation(rule=rule, severity=Severity.ERROR, message="defect")
         assert table.row([table.Item("x", house, [error])], ref, cfg)["geometry"] == 0
     ours = numpy.array([[1000., 1.]])
-    a, _ = realism.standardized(ours, numpy.array([[0., 0.], [4., 1e-10]]))
+    a, _ = realism.standardized(ours, numpy.array([[0., 0.], [4., 8e-5]]))
     numpy.testing.assert_allclose(a, [[500., 1.]])
     monkeypatch.setattr(table.measures, "structure", lambda _: {"x": [1000.]})
     assert table._structure([house], ref._replace(structure={"x": [0., 4.]}), cfg)["x"] == 499

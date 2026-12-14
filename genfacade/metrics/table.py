@@ -7,7 +7,7 @@
 
 Пять групп ТЗ и две свои:
 - valid       — доля домов, у которых лист разобран и его SVG читается обратно;
-- geometry    — доля домов без ошибок геометрии: выход за стену, пересечение проёмов, SVG;
+- geometry    — доля домов без ошибок геометрии: семь видов брака и разбор SVG;
 - plan        — согласованность с планом: проёмы плана на месте, запретные зоны пусты, углы;
 - structure   — расстояние Вассерштейна величин стены до эталона в долях разброса эталона,
                 среднее по величинам; меньше — ближе к эталону;
@@ -30,7 +30,7 @@
 import json
 import sys
 from pathlib import Path
-from statistics import mean, pstdev
+from statistics import mean
 from typing import NamedTuple
 
 import numpy
@@ -38,13 +38,13 @@ from pydantic import ValidationError
 
 from genfacade import guidelines
 from genfacade.config import Config
-from genfacade.metrics import measures, prompt, realism, visual
+from genfacade.metrics import bootstrap, measures, prompt, realism, visual
 from genfacade.render.svg import sheet_svg
-from genfacade.schema import FacadeSheet, GuidelineUse, HouseScore, Rule, Violation
-from genfacade.validate import errors, validate_svg
+from genfacade.schema import FacadeSheet, HouseScore, Rule, Violation
+from genfacade.validate import DEFECTS, errors, validate_svg
 
 METRICS = "metrics.json"
-GEOMETRY = {Rule.SVG_PARSE, Rule.OUTSIDE, Rule.OVERLAP}
+GEOMETRY = {Rule.SVG_PARSE, *DEFECTS}
 PLAN = {Rule.PLAN_OPENING, Rule.FORBIDDEN, Rule.CORNER}
 # Слой «отличим ли»: ключи строки в порядке (*c2st_subsets, *density_coverage_subsets). Оценки дома
 # — по члену HouseScore: добавили оценку — колонка появилась сама, строка и COLUMNS из одного места.
@@ -73,7 +73,10 @@ class Reference(NamedTuple):
     realism: numpy.ndarray
 
 
-def load(folder: Path, cfg: Config) -> list[Item]:
+def load(folder: Path, cfg: Config, expected_ids: set[str] | None = None) -> list[Item]:
+    if expected_ids is not None:
+        return [_item(path, cfg) if (path := folder / f"{name}.json").is_file()
+                else Item(name, None, []) for name in sorted(expected_ids)]
     return [_item(p, cfg) for p in sorted(folder.glob("*.json")) if p.name != METRICS]
 
 
@@ -87,10 +90,18 @@ def _item(path: Path, cfg: Config) -> Item:
     return Item(path.stem, sheet, errors(validate_svg(svg, sheet, cfg.checks)))
 
 
+def valid(item: Item) -> bool:
+    return item.sheet is not None and Rule.SVG_PARSE not in _rules(item)
+
+
+def _scale(values) -> float:
+    return float(realism.reference_scale(numpy.asarray(values)))
+
+
 def reference(items: list[Item], cfg: Config) -> Reference:
     sheets = _sheets(items)
     walls = [measures.features(f, s.spec) for s in sheets for f in s.facades]
-    scale = [pstdev(col) or 1.0 for col in zip(*walls, strict=True)] if walls else [1.0] * 5
+    scale = [_scale(col) for col in zip(*walls, strict=True)] if walls else [1.0] * 5
     return Reference(measures.structure(sheets), scale, _inception(sheets, cfg),
                      realism.walls(sheets, cfg.metrics.realism))
 
@@ -115,10 +126,10 @@ def row(items: list[Item], ref: Reference, cfg: Config,
     distances = _structure(sheets, ref, cfg)
     rules = _guidelines(sheets, cfg)
     prompt_metrics = _prompt_metrics(items, cfg, prompts)
+    prompt_count = prompt_metrics.pop("prompt_count")
     return {
         "count": n,
-        "valid": _share(sum(i.sheet is not None and Rule.SVG_PARSE not in _rules(i)
-                            for i in items), n),
+        "valid": _share(sum(map(valid, items)), n),
         "geometry": _share(sum(i.sheet is not None and not _rules(i) & GEOMETRY
                                for i in items), n),
         "plan": _share(sum(i.sheet is not None and not _rules(i) & PLAN for i in items), n),
@@ -132,7 +143,10 @@ def row(items: list[Item], ref: Reference, cfg: Config,
         **_realism(sheets, ref, cfg),
         "windows_per_wall": _mean([len(measures.windows(f)) for f, _ in walls]),
         "details": {"structure": distances, "description": checks, "rules": rules,
-                    "errors": _counts(items)},
+                    "errors": _counts(items), "walls": len(walls),
+                    "rasters": len(walls) if ref.inception is not None else 0,
+                    "prompt_count": prompt_count,
+                    "invalid_ids": [i.name for i in items if not valid(i)]},
     }
 
 
@@ -145,22 +159,20 @@ def _prompt_metrics(items: list[Item], cfg: Config,
     for item in items:
         if item.sheet is None:
             continue
-        text = catalog.get(item.name) or prompt.describe_sheet(item.sheet)
+        text = catalog.get(item.name)
+        if not text:
+            continue
         ev = prompt.evaluate(text, item.sheet, cfg)
         covs.append(ev.coverage)
         if ev.score is not None:
             scores.append(ev.score)
-    return {"prompt": _mean(scores), "prompt_coverage": _mean(covs)}
+    return {"prompt": _mean(scores), "prompt_coverage": _mean(covs), "prompt_count": len(scores)}
 
 
 def _guidelines(sheets: list[FacadeSheet], cfg: Config) -> dict[str, float]:
     """Правила свода, включённые в метрику: доля выполненных случаев по всем домам папки."""
-    out = {}
-    for g in cfg.guidelines.guideline:
-        cases = [ok for s in sheets for ok in guidelines.cases(g, s, None)]
-        if GuidelineUse.METRIC in g.use and cases:
-            out[g.id] = round(mean(cases), 4)
-    return out
+    return {key: round(mean(ok for cases in houses for ok in cases), 4)
+            for key, houses in guidelines.metric_cases(sheets, cfg) if any(houses)}
 
 
 def _realism(sheets: list[FacadeSheet], ref: Reference, cfg: Config) -> dict:
@@ -204,16 +216,14 @@ def _rules(item: Item) -> set[Rule]:
 
 
 def _structure(sheets: list[FacadeSheet], ref: Reference, cfg: Config) -> dict:
-    """Каждая величина: расстояние до эталона в долях разброса обеих выборок вместе; нет
-    значений — None. Разброс одного эталона бывает нулевым (у синтетики верх окон выровнен
-    точно), и деление на него раздувает любое отклонение в тысячи раз."""
+    """Масштаб задаёт только эталон. При σ < SCALE_EPS оставляем исходные единицы."""
     ours, out = measures.structure(sheets), {}
     for name, theirs in ref.structure.items():
         if not ours[name] or not theirs:
             out[name] = None
             continue
         d = measures.wasserstein(ours[name], theirs, cfg.metrics.quantile_points)
-        out[name] = round(d / (pstdev(ours[name] + theirs) or 1.0), 4)
+        out[name] = round(d / _scale(theirs), 4)
     return out
 
 
@@ -242,15 +252,54 @@ def _mean(values: list[float]) -> float | None:
     return round(mean(values), 4) if values else None
 
 
+def _intervals(items: list[Item], targets: list[Item], ref: Reference, cfg: Config,
+               prompts: dict[str, str] | None) -> dict:
+    columns = ("valid", "geometry", "plan", "rules", "prompt", *HOUSE_COLUMNS.values(),
+               "structure", "c2st", "density", "coverage", "fid", "kid")
+    ci: dict = dict.fromkeys(columns)
+    if len(items) < 2:
+        return ci
+    w = bootstrap.weights(len(items), cfg)
+    ci["valid"] = bootstrap.average(w, list(map(valid, items)))
+    for key, defects in (("geometry", GEOMETRY), ("plan", PLAN)):
+        ci[key] = bootstrap.average(w, [i.sheet is not None and not _rules(i) & defects
+                                        for i in items])
+    sheets = _sheets(items)
+    if len(sheets) < 2:
+        return ci
+    ci["prompt"] = bootstrap.average(w, [_prompt_metrics([i], cfg, prompts)["prompt"]
+                                         for i in items])
+    subset = w[:, [i.sheet is not None for i in items]]
+    ci["rules"] = bootstrap.rules(subset, sheets, cfg)
+    ci["structure"] = bootstrap.structure(subset, sheets, ref.structure, cfg)
+    scores = [_houses([s], ref, cfg) for s in sheets]
+    for column in HOUSE_COLUMNS.values():
+        ci[column] = bootstrap.average(subset, [score[column] for score in scores])
+    target_sheets = [i.sheet for i in targets]
+    ci.update(bootstrap.wall_intervals(w, [i.sheet for i in items], target_sheets, cfg))
+    return ci
+
+
 def run(folders: list[Path], ref_folder: Path, cfg: Config, out: Path,
-        prompts: dict[str, str] | None = None) -> Path:
+        prompts: dict[str, str] | None = None, *, paired: set[Path] | None = None,
+        expected_ids: set[str] | None = None) -> Path:
     """Строка на папку против эталона из ref_folder → metrics.json в out и таблица в консоль."""
     if not visual.available():
         print("fid и kid не считаются: нет torch-fidelity — pip install -e '.[visual]'",
               file=sys.stderr)
-    ref = reference(load(ref_folder, cfg), cfg)
-    report = {"reference": str(ref_folder),
-              "rows": {str(f): row(load(f, cfg), ref, cfg, prompts) for f in folders}}
+    targets = load(ref_folder, cfg, expected_ids)
+    ref = reference(targets, cfg)
+    ids = {i.name for i in targets}
+    rows = {}
+    for folder in folders:
+        matched = paired is not None and folder in paired
+        items = load(folder, cfg, ids if matched else None)
+        result = row(items, ref, cfg, prompts)
+        if matched:
+            result["details"]["ci"] = _intervals(items, targets, ref, cfg, prompts)
+        rows[str(folder)] = result
+    report = {"reference": str(ref_folder), "rows": rows,
+              "invalid_reference_ids": [i.name for i in targets if not valid(i)]}
     out.mkdir(parents=True, exist_ok=True)
     (out / METRICS).write_text(json.dumps(report, ensure_ascii=False, indent=2))
     print(table(report))
@@ -260,7 +309,7 @@ def run(folders: list[Path], ref_folder: Path, cfg: Config, out: Path,
 def table(report: dict) -> str:
     """Строки таблицы для консоли: папка и колонки COLUMNS."""
     names = list(report["rows"])
-    width = max(len(n) for n in names) + 2
+    width = max((len(n) for n in names), default=0) + 2
     lines = ["папка".ljust(width) + "".join(c.rjust(17) for c in COLUMNS)]
     for name in names:
         r = report["rows"][name]

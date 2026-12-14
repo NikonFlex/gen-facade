@@ -2,7 +2,7 @@
 
 Сравнивает 3 строки шага 1 (`stub`, `zero_shot`, `qlora`) на рендерах сгенерированных фасадов по:
 1. Векторной метрике `prompt.score` (`genfacade/metrics/prompt.py`);
-2. Растровому `CLIP-T` (`openai/clip-vit-base-patch32`);
+2. Растровому `CLIP-T` (`мультиязычный SigLIP 2`);
 3. Растровому `VQAScore` (`P(Yes) / (P(Yes) + P(No))` через `Qwen/Qwen2.5-VL-3B-Instruct`,
    по протоколу Lin et al., ECCV 2024).
 
@@ -21,13 +21,14 @@ from typing import Any
 from genfacade import config, edit
 from genfacade.datasets.synthetic import build
 from genfacade.metrics import prompt
-from genfacade.metrics.reference import DEFAULT_CLIP_MODEL
 from genfacade.models.step1_lora import DEFAULT_BASE_MODEL, Step1Predictor
 from genfacade.models.step1_reference import DEFAULT_VLM_MODEL
 from genfacade.models.step1_schema import extract_step1_state
 from genfacade.render.preview import to_png
 from genfacade.render.svg import sheet_svg
 from genfacade.train import step1_corpus
+
+DEFAULT_PROMPT_CLIP_MODEL = "google/siglip2-base-patch16-224"
 
 
 @dataclass(frozen=True)
@@ -111,7 +112,7 @@ def _free_cuda() -> None:
 
 
 def _score_clip_text_pairs(
-    pairs: Sequence[tuple[Path, str]], model_name: str = DEFAULT_CLIP_MODEL
+    pairs: Sequence[tuple[Path, str]], model_name: str = DEFAULT_PROMPT_CLIP_MODEL
 ) -> list[float]:
     import torch  # noqa: PLC0415
     from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
@@ -124,7 +125,8 @@ def _score_clip_text_pairs(
     for img_path, text in pairs:
         rgb = _open_rgb(img_path)
         inputs = processor(
-            text=[text], images=rgb, return_tensors="pt", padding=True, truncation=True
+            text=[text], images=rgb, return_tensors="pt", padding="max_length",
+            max_length=model.config.text_config.max_position_embeddings, truncation=True
         ).to(device)
         with torch.no_grad():
             out = model(**inputs)
@@ -186,28 +188,32 @@ def _generate_model_renders(
     prompts: Sequence[str],
     out_dir: Path,
     cfg: config.Config,
-) -> tuple[list[Path], list[float]]:
-    base_sheet = build.sample(0, cfg).sheet
-    state = extract_step1_state(base_sheet)
+) -> tuple[list[Path], list[float], list[int]]:
+    invalid = []
     sub = out_dir / model_name
     sub.mkdir(parents=True, exist_ok=True)
     pngs: list[Path] = []
     vec_scores: list[float] = []
     for idx, text in enumerate(prompts):
+        base_sheet = build.sample(idx, cfg).sheet
+        state = extract_step1_state(base_sheet)
         resp = (
             edit.stub_edit(text, state, cfg)
             if predictor is None
             else predictor.predict(text, state, cfg)
         )
+        if predictor is not None and predictor.invalid_json:
+            invalid.append(idx)
         applied = edit.apply_edit(base_sheet, resp, cfg)
         report = prompt.evaluate(text, applied.sheet, cfg)
         vec_scores.append(round(report.score if report.score is not None else 0.0, 4))
         svg_path = sub / f"{idx:03d}.svg"
         png_path = sub / f"{idx:03d}.png"
         svg_path.write_text(sheet_svg(applied.sheet, cfg), encoding="utf-8")
-        to_png(svg_path, png_path, 768)
+        if not to_png(svg_path, png_path, 768):
+            raise RuntimeError(f"Не собран растр {png_path}")
         pngs.append(png_path)
-    return pngs, vec_scores
+    return pngs, vec_scores, invalid
 
 
 def run_eval(
@@ -216,9 +222,8 @@ def run_eval(
     *,
     base_model: str = DEFAULT_BASE_MODEL,
     n_prompts: int = 30,
+    clip_model: str = DEFAULT_PROMPT_CLIP_MODEL,
 ) -> int:
-    import torch  # noqa: PLC0415
-
     cfg = config.load()
     out_dir.mkdir(parents=True, exist_ok=True)
     records = step1_corpus.build_records(n_prompts * 4, seed=101, prefix="vis", cfg=cfg)
@@ -232,15 +237,16 @@ def run_eval(
 
     all_pngs: dict[str, list[Path]] = {}
     all_vec: dict[str, list[float]] = {}
+    invalid_json = {}
     for name, pred in model_specs:
-        pngs, vecs = _generate_model_renders(name, pred, prompts, out_dir, cfg)
+        if pred is not None:
+            pred.allow_base_only = pred.adapter_dir is None
+            pred.fallback_to_stub = False
+        pngs, vecs, invalid_json[name] = _generate_model_renders(name, pred, prompts, out_dir, cfg)
         all_pngs[name] = pngs
         all_vec[name] = vecs
         if pred is not None:
-            del pred
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+            pred.unload()
 
     flat_pairs = [
         (all_pngs[name][i], prompts[i])
@@ -248,7 +254,7 @@ def run_eval(
         for i in range(len(prompts))
     ]
     flat_vec = [all_vec[name][i] for name, _ in model_specs for i in range(len(prompts))]
-    flat_clip = _score_clip_text_pairs(flat_pairs)
+    flat_clip = _score_clip_text_pairs(flat_pairs, model_name=clip_model)
     flat_vqa = _score_vqa_yes_no_pairs(flat_pairs)
 
     rows: list[PromptVisualRow] = []
@@ -275,6 +281,9 @@ def run_eval(
                 "rows": [r.__dict__ for r in rows],
                 "spearman_vqa": rho_vqa,
                 "spearman_clip": rho_clip,
+                "clip_model": clip_model,
+                "prompts": prompts,
+                "invalid_json": invalid_json,
             },
             ensure_ascii=False,
             indent=2,
@@ -291,8 +300,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--base-model", type=str, default=DEFAULT_BASE_MODEL)
     cli.add_argument("--n", type=int, default=30)
+    cli.add_argument("--clip-model", default=DEFAULT_PROMPT_CLIP_MODEL)
     opts = cli.parse_args(argv)
-    return run_eval(opts.out, opts.adapter, base_model=opts.base_model, n_prompts=opts.n)
+    return run_eval(opts.out, opts.adapter, base_model=opts.base_model, n_prompts=opts.n,
+                    clip_model=opts.clip_model)
 
 
 if __name__ == "__main__":
