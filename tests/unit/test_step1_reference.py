@@ -221,3 +221,25 @@ def test_studio_edit_reference_endpoint(tmp_path: Path, monkeypatch) -> None:
     assert body["version"] == 2
     assert body["palette_similarity"] > 0.7
     assert "📷 ref.png" in body["versions"][-1]["prompt"]
+
+
+def test_parse_vlm_reference_json_tolerant() -> None:
+    from genfacade.models.step1_reference import parse_vlm_reference_json
+    from genfacade.schema import PaletteRole, RoofKind
+
+    messy = (
+        '```json\n'
+        '{"style": "chalet", "floors": 2, "roof": "gabled", "extra_noise": 123,\n'
+        ' "materials": {"roof": {"kind": "shingle", "color": "#443322"}, "main": "#eeddcc"},\n'
+        ' "porch_roof": true, "reply": "Шале с двускатной крышей"}\n'
+        '```'
+    )
+    parsed = parse_vlm_reference_json(messy)
+    assert parsed is not None
+    assert parsed.patch.style == "chalet"
+    assert parsed.patch.floors == 2
+    assert parsed.patch.roof_kind == RoofKind.GABLE
+    assert parsed.patch.materials[PaletteRole.ROOF].kind == "tile_roof"
+    assert parsed.patch.materials[PaletteRole.MAIN].color == "#eeddcc"
+    assert parsed.patch.porch_roof is not None and parsed.patch.porch_roof.enabled is True
+

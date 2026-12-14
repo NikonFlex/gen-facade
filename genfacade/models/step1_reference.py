@@ -10,9 +10,13 @@
    уточнения пользователя). Без GPU/весов работает безопасный CPU-fallback.
 """
 
+import json
 import os
+import re
 from pathlib import Path
 from typing import Any
+
+from pydantic import ValidationError
 
 from genfacade import config, edit
 from genfacade.config import Config
@@ -22,13 +26,38 @@ from genfacade.models.reference_palette import (
     load_rgb,
 )
 from genfacade.models.step1_lora import parse_step1_json
-from genfacade.models.step1_schema import MaterialPatch, Step1Patch, Step1Response
+from genfacade.models.step1_schema import MaterialPatch, PorchPatch, Step1Patch, Step1Response
+from genfacade.schema import PaletteRole, RoofKind, WallDecorKind, WindowGrid
 
 DEFAULT_VLM_MODEL = "Qwen/Qwen2.5-VL-3B-Instruct"
 ENV_REF_VLM = "GENFACADE_REF_VLM"
 
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_ROOF_ALIASES = {
+    "gabled": RoofKind.GABLE,
+    "pitched": RoofKind.GABLE,
+    "hipped": RoofKind.HIP,
+    "half-hip": RoofKind.HALF_HIP,
+    "halfhip": RoofKind.HALF_HIP,
+    "mono": RoofKind.SHED,
+    "monopitch": RoofKind.SHED,
+}
+_VALID_MAT_KINDS = frozenset({
+    "plaster", "brick", "siding", "wood", "stone", "concrete",
+    "metal", "metal_roof", "tile_roof", "log", "board_batten",
+})
+_MAT_ALIASES = {
+    "tile": "tile_roof",
+    "tiles": "tile_roof",
+    "shingle": "tile_roof",
+    "shingles": "tile_roof",
+    "standing_seam": "metal_roof",
+    "timber": "wood",
+    "stucco": "plaster",
+}
+
 REFERENCE_PROMPT = (
-    "Analyze this house facade photo and return a strict JSON Step1Response:\n"
+    "Analyze this house facade photo and return ONLY a JSON object (no markdown):\n"
     '{"patch": {...}, "wall_ops": [], "unsupported": [], "reply": "..."}\n'
     "Fill only fields clearly visible in the photo:\n"
     "- style: classic|modern|scandinavian|barnhouse|chalet|russian|russian_timber|"
@@ -38,7 +67,7 @@ REFERENCE_PROMPT = (
     "- shutters, casing, gutters: bool; wall_decor: none|half_timber|quoins|pilasters\n"
     "- porch_roof: {enabled: bool}; chimneys: 0..3; dormers: 0..4; skylights: 0..6\n"
     "- materials: {main|roof|plinth|trim: {kind: plaster|brick|wood|siding|stone|metal|"
-    "shingle|tile, color: #rrggbb}}\n"
+    "metal_roof|tile_roof|log|board_batten, color: #rrggbb}}\n"
     "Reply briefly in Russian describing the extracted style and palette."
 )
 
@@ -61,6 +90,7 @@ class Step1ReferencePredictor:
         self.max_retries = max_retries
         self._model: Any = None
         self._processor: Any = None
+        self.last_raw: str = ""
 
     def is_vlm_ready(self) -> bool:
         """True, если настроена VLM-модель (или уже загружена в память)."""
@@ -74,13 +104,15 @@ class Step1ReferencePredictor:
         cfg: Config | None = None,
     ) -> tuple[Step1Response, ReferencePalette]:
         """Распознать параметры дома по фото и опциональной текстовой правке."""
+        self.last_raw = ""
         ref_palette = extract_reference_palette(image)
         if not self.is_vlm_ready():
             return _fallback_response(ref_palette, prompt, state, cfg), ref_palette
 
         for _ in range(self.max_retries + 1):
             raw = self.generate_raw(image, prompt)
-            parsed = parse_step1_json(raw)
+            self.last_raw = raw
+            parsed = parse_vlm_reference_json(raw)
             if parsed is not None:
                 fused = fuse_reference_response(
                     parsed, ref_palette, user_note=prompt, state=state, cfg=cfg
@@ -148,6 +180,111 @@ class Step1ReferencePredictor:
         self._processor = AutoProcessor.from_pretrained(self.model_name)
         self._model = AutoModelForImageTextToText.from_pretrained(self.model_name, **kwargs)
         self._model.eval()
+
+
+_VALID_STYLES = frozenset({
+    "classic", "modern", "scandinavian", "barnhouse", "chalet", "russian",
+    "russian_timber", "american", "craftsman", "prairie", "mediterranean", "english",
+})
+_ROOF_VALUES = {r.value: r for r in RoofKind}
+_GRID_VALUES = {g.value: g for g in WindowGrid}
+_DECOR_VALUES = {d.value: d for d in WallDecorKind}
+_ROLE_VALUES = {r.value: r for r in PaletteRole}
+
+
+def _extract_json_dict(raw: str) -> dict[str, Any] | None:
+    start = raw.find("{")
+    end = raw.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        parsed = json.loads(raw[start : end + 1])
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _sanitize_materials(raw_mats: object) -> dict[PaletteRole, MaterialPatch]:
+    if not isinstance(raw_mats, dict):
+        return {}
+    out: dict[PaletteRole, MaterialPatch] = {}
+    for k, val in raw_mats.items():
+        role = _ROLE_VALUES.get(str(k).strip().lower())
+        if role is None:
+            continue
+        if isinstance(val, str) and _HEX_RE.match(val.strip()):
+            out[role] = MaterialPatch(color=val.strip().lower())
+            continue
+        if not isinstance(val, dict):
+            continue
+        raw_kind = str(val.get("kind") or "").strip().lower()
+        kind = _MAT_ALIASES.get(raw_kind, raw_kind)
+        norm_kind = kind if kind in _VALID_MAT_KINDS else None
+        raw_col = str(val.get("color") or "").strip().lower()
+        norm_col = raw_col if _HEX_RE.match(raw_col) else None
+        if norm_kind or norm_col:
+            out[role] = MaterialPatch(kind=norm_kind, color=norm_col)
+    return out
+
+
+def _sanitize_counts_and_flags(raw_patch: dict[str, Any], data: dict[str, Any]) -> None:
+    for flag in ("shutters", "casing", "gutters"):
+        if isinstance(raw_patch.get(flag), bool):
+            data[flag] = raw_patch[flag]
+    for count_key, hi in (("chimneys", 3), ("dormers", 4), ("skylights", 6)):
+        v = raw_patch.get(count_key)
+        if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= hi:
+            data[count_key] = v
+    pr = raw_patch.get("porch_roof")
+    if isinstance(pr, bool):
+        data["porch_roof"] = PorchPatch(enabled=pr)
+    elif isinstance(pr, dict) and isinstance(pr.get("enabled"), bool):
+        data["porch_roof"] = PorchPatch(enabled=pr["enabled"])
+
+
+def _sanitize_patch(raw_patch: dict[str, Any]) -> Step1Patch:
+    data: dict[str, Any] = {}
+    style = str(raw_patch.get("style") or "").strip().lower()
+    if style in _VALID_STYLES:
+        data["style"] = style
+    floors = raw_patch.get("floors")
+    if isinstance(floors, int) and not isinstance(floors, bool) and 1 <= floors <= 3:
+        data["floors"] = floors
+    rk_str = str(raw_patch.get("roof_kind") or raw_patch.get("roof") or "").strip().lower()
+    rk = _ROOF_VALUES.get(rk_str) or _ROOF_ALIASES.get(rk_str)
+    if rk is not None:
+        data["roof_kind"] = rk
+    wg = _GRID_VALUES.get(str(raw_patch.get("window_grid") or "").strip().lower())
+    if wg is not None:
+        data["window_grid"] = wg
+    wd = _DECOR_VALUES.get(str(raw_patch.get("wall_decor") or "").strip().lower())
+    if wd is not None:
+        data["wall_decor"] = wd
+    _sanitize_counts_and_flags(raw_patch, data)
+    mats = _sanitize_materials(raw_patch.get("materials"))
+    if mats:
+        data["materials"] = mats
+    return Step1Patch(**data)
+
+
+def parse_vlm_reference_json(raw: str) -> Step1Response | None:
+    """Разобрать сырой JSON от VLM (строго или с мягкой санитизацией полей)."""
+    strict = parse_step1_json(raw)
+    if strict is not None:
+        return strict
+    obj = _extract_json_dict(raw)
+    if obj is None:
+        return None
+    raw_patch_obj = obj.get("patch")
+    patch_raw: dict[str, Any] = raw_patch_obj if isinstance(raw_patch_obj, dict) else obj
+    try:
+        patch = _sanitize_patch(patch_raw)
+    except ValidationError:
+        return None
+    if not patch.model_dump(exclude_none=True, exclude_defaults=True):
+        return None
+    reply = str(obj.get("reply") or "Применил стиль и палитру с фото-референса.").strip()
+    return Step1Response(patch=patch, reply=reply)
 
 
 def fuse_reference_response(

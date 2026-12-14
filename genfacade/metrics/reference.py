@@ -240,6 +240,7 @@ def _run_cli(photos: Sequence[Path], out_dir: Path, vlm_model: str | None) -> in
             "photo": str(photo),
             "palette_similarity": pal_sim,
             "response": resp.model_dump(mode="json", exclude_none=True),
+            "raw_vlm": predictor.last_raw,
         })
 
     table = format_reference_table(rows)
