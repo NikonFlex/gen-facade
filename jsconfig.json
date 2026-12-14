@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "noEmit": true,
+    "module": "esnext", "target": "es2022",
+    "strict": false,
+    "paths": { "/static/*": ["./genfacade/viewer/static/*"] }
+  },
+  "include": [
+    "genfacade/viewer/static/studio/studio.js",
+    "genfacade/viewer/static/lab/lab.js",
+    "genfacade/viewer/static/schedule.js",
+    "genfacade/viewer/static/house3d.js",
+    "genfacade/viewer/static/house3d_scene.js",
+    "genfacade/viewer/static/restyle.js"
+  ]
+}

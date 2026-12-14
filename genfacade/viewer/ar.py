@@ -20,12 +20,12 @@ def register(app: FastAPI, cfg: Config, load_sheet: Callable[[str], FacadeSheet]
     """GET /api/runs/{run_id}/ar.svg и /sheet.pdf; `load_sheet` — лист прогона
     или отказ NO_SHEET."""
 
-    @app.get("/api/runs/{run_id}/ar.svg")
+    @app.get("/api/runs/{run_id}/ar.svg", response_class=Response)
     def ar_svg(run_id: str) -> Response:
         svg = sheet_ar_svg(load_sheet(run_id), cfg, run_id)
         return Response(svg, media_type="image/svg+xml; charset=utf-8")
 
-    @app.get("/api/runs/{run_id}/sheet.pdf")
+    @app.get("/api/runs/{run_id}/sheet.pdf", response_class=Response)
     def sheet_pdf(run_id: str) -> Response:
         svg = sheet_ar_svg(load_sheet(run_id), cfg, run_id)
         try:

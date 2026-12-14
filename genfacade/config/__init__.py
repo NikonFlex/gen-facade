@@ -766,7 +766,7 @@ class Review(Section):
 Size = tuple[float, float]
 
 
-class MarkupColors(Section):
+class EditorColors(Section):
     """Цвета рамок на странице правки (gf#348); те же берёт `tools/markup.py overlay` — картинка
     сверки и страница не расходятся. Имена CSS: их понимают и браузер, и Pillow."""
 
@@ -846,7 +846,7 @@ class MarkupEditor(Section):
     house_step: dict[str, float]   # шаг числовых полей дома на панели правки (gf#470)
     marks: dict[MarkKind, MarkStyle]
     zone: ZoneStyle
-    colors: MarkupColors
+    colors: EditorColors
     labels: MarkupLabels
 
     @model_validator(mode="after")

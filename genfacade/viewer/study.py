@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 
 from genfacade.metrics import human_study
 from genfacade.schema import Refusal, refusal_record
-from genfacade.viewer import review
+from genfacade.viewer import responses, review
 
 STATIC = files(__package__).joinpath("static")
 
@@ -70,14 +70,15 @@ def api(app: FastAPI, root: Path | None) -> None:
 
 
 def _page(app: FastAPI) -> None:
-    @app.get("/study")
+    @app.get("/study", response_class=FileResponse)
     def page() -> FileResponse:
         return FileResponse(str(STATIC.joinpath("study.html")))
 
 
 def _sheet_api(app: FastAPI, root: Path | None) -> None:
-    @app.get("/api/study/next")
-    def pair_for(rater: str = "") -> dict:
+    @app.get("/api/study/next",
+             response_model=responses.StudyResponse, response_model_exclude_unset=True)
+    def pair_for(rater: str = ""):
         study = _root(root)
         safe = _rater(rater)
         try:
@@ -85,7 +86,7 @@ def _sheet_api(app: FastAPI, root: Path | None) -> None:
         except human_study.StudyError as error:
             raise _refuse(409, Refusal.BAD_STUDY, str(error)) from error
 
-    @app.get("/api/study/sheet/{name}")
+    @app.get("/api/study/sheet/{name}", response_class=Response)
     def sheet(name: str) -> Response:
         study = _root(root)
         try:
@@ -96,8 +97,9 @@ def _sheet_api(app: FastAPI, root: Path | None) -> None:
 
 
 def _vote_api(app: FastAPI, root: Path | None) -> None:
-    @app.post("/api/study/vote")
-    def save(record: human_study.Vote) -> dict:
+    @app.post("/api/study/vote",
+              response_model=responses.VoteResponse, response_model_exclude_unset=True)
+    def save(record: human_study.Vote):
         study = _root(root)
         safe = _rater(record.rater)
         pairs = {pair["id"] for pair in human_study.load_manifest(study)["pairs"]}

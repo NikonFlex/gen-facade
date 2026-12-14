@@ -30,7 +30,7 @@ from genfacade.schema import (
     VariantKind,
     refusal_record,
 )
-from genfacade.viewer import catalog_doc, samples
+from genfacade.viewer import catalog_doc, data_responses, samples
 
 BLANK = "blank"  # дверь без остекления — не вид, а его отсутствие; в URL нужно имя
 
@@ -91,11 +91,12 @@ def listing(cfg: Config) -> dict:
 
 
 def api(app: FastAPI, cfg: Config) -> None:
-    @app.get("/api/catalog")
-    def catalog() -> dict:
+    @app.get("/api/catalog",
+             response_model=data_responses.Catalog, response_model_exclude_unset=True)
+    def catalog():
         return listing(cfg)
 
-    @app.get("/api/catalog/{section_id}/{name}/image.svg")
+    @app.get("/api/catalog/{section_id}/{name}/image.svg", response_class=Response)
     def image(section_id: str, name: str) -> Response:
         item = _find(cfg, section_id, name)
         try:

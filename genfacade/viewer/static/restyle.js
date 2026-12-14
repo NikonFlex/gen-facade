@@ -1,3 +1,5 @@
+// @ts-check
+/** @typedef {import("/static/gen/openapi").components["schemas"]} Schemas */
 // Панель «Переодеть дом» (gf#527): стиль, палитра OKLCH, переплёт, дверь, ставни, наличники.
 // Меняем только параметры дома и выведенные элементы — координаты проёмов не трогаются; лист и
 // дом объёмом приходят в ответе того же render/, что и на выходе, и подменяются на месте.
@@ -65,6 +67,7 @@ function original(sheet) {
 }
 
 export async function mountRestyle(host, { api, runId, sheetUrl, labels, onUpdate, onReset, saved }) {
+  /** @type {[Schemas["RestyleOptions"], {spec: Schemas["HouseSpec"]}]} */
   const [options, sheet] = await Promise.all([api("/api/restyle/options"), sheetJson(sheetUrl)]);
   // Панель вернулась с другой вкладки — показывает то же «переодетое» состояние (gf#527).
   const state = { ...original(sheet), ...(saved?.input ?? {}) };
@@ -103,6 +106,7 @@ export async function mountRestyle(host, { api, runId, sheetUrl, labels, onUpdat
       casing: state.casing || null,
     };
     try {
+      /** @type {Schemas["RestyleResponse"]} */
       const result = await api(`/api/runs/${encodeURIComponent(runId)}/restyle`, body);
       if (mine !== sequence) return;
       score.textContent = `гармония ${Number(result.harmony_score).toFixed(2)}`;

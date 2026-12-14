@@ -1,7 +1,10 @@
+// @ts-check
+/** @typedef {import("/static/gen/openapi").components["schemas"]} Schemas */
 // GenFacade Lab — внутренний инженерный пульт (gf#536).
 // 4 вкладки: Прогоны (превью + инспектор 3D/АР/I-O/валидатор), Датасеты (пагинация + 3D),
 // Каталог (все элементы с SVG + 3D), Метрики.
 
+import { api } from "/static/gen/api.js";
 import { toast } from "/static/dom.js";
 import { HouseStage } from "/static/house3d.js";
 import { SvgStage } from "/static/stage.js";
@@ -26,12 +29,13 @@ const state = {
   tab: "runs", runId: null,
   dsSource: "synthetic", dsMode: "", dsQuery: "", dsOffset: 0,
   catTab: "styles", stage3d: null, modalStage: null, house3dLook: null,
+  /** @type {Schemas["Summary"][]} */
   runsCache: [],
 };
 
 async function getHouse3dLook() {
   if (!state.house3dLook) {
-    const opts = await getJson("/api/options");
+    const opts = await api("GET", "/api/options", { signal: tabAbort?.signal });
     state.house3dLook = opts.house3d || {};
   }
   return state.house3dLook;
@@ -44,16 +48,10 @@ function isCurrentTab(seq) {
   return seq == null || seq === tabSeq;
 }
 
-async function getJson(url, signal = tabAbort?.signal) {
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
-
 function setActiveNav(tab) {
   state.tab = tab;
   nav.querySelectorAll(".lab-nav-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === tab);
+    b.classList.toggle("active", b.getAttribute("data-tab") === tab);
   });
 }
 
@@ -145,7 +143,7 @@ async function renderRuns(seq = tabSeq) {
   state.runId = null;
   if (!isCurrentTab(seq)) return;
   root.replaceChildren(el("div", { className: "lab-panel lab-glass lab-empty" }, "Загрузка прогонов…"));
-  const data = await getJson("/api/lab/runs");
+  const data = await api("GET", "/api/lab/runs", { signal: tabAbort?.signal });
   if (!isCurrentTab(seq)) return;
   state.runsCache = data.runs || [];
 
@@ -300,6 +298,7 @@ function mountObjCanvas(box, objInfo) {
   draw();
 }
 
+/** @param {Schemas["Inputs"]} inputs */
 function buildInputsPanel(inputs) {
   if (!inputs) return null;
   const { reference_image: refImg, plan, model_obj: obj } = inputs;
@@ -344,7 +343,7 @@ async function openRun(runId) {
   dispose3D();
   state.runId = runId;
   root.replaceChildren(el("div", { className: "lab-panel lab-glass lab-empty" }, `Загрузка ${runId}…`));
-  const detail = await getJson(`/api/lab/runs/${encodeURIComponent(runId)}`);
+  const detail = await api("GET", "/api/lab/runs/{run_id}", { params: { run_id: runId }, signal: tabAbort?.signal });
   const s = detail.summary;
 
   const backBtn = el("button", { className: "lab-btn", type: "button" }, "← Все прогоны");
@@ -453,7 +452,7 @@ async function openRun(runId) {
       for (const st of detail.steps || []) {
         wrap.append(el("div", { className: "lab-step-row" },
           el("div", { className: "lab-step-num" }, String(st.n ?? "?")),
-          el("strong", {}, st.title || st.name || "Шаг"),
+          el("strong", {}, st.title || "Шаг"),
           el("span", { className: "lab-mono" }, st.json || st.svg || "—"),
           el("span", { className: "lab-tag lab-tag-ok" }, "ok"),
         ));
@@ -496,12 +495,15 @@ function makeCard(titleText, rightNode, extraNodes, thumbNode, onClick) {
 
 async function renderDatasets(seq = tabSeq) {
   dispose3D();
-  const url = `/api/lab/datasets?source=${encodeURIComponent(state.dsSource)}&mode=${encodeURIComponent(state.dsMode)}&q=${encodeURIComponent(state.dsQuery)}&offset=${state.dsOffset}&limit=${PAGE_SIZE}`;
-  const data = await getJson(url);
+  const data = await api("GET", "/api/lab/datasets", {
+    signal: tabAbort?.signal,
+    query: { source: state.dsSource, mode: state.dsMode, q: state.dsQuery, offset: state.dsOffset, limit: PAGE_SIZE },
+  });
   if (!isCurrentTab(seq)) return;
 
   const panel = el("div", { className: "lab-panel lab-glass" });
   const pills = el("div", { className: "lab-pills" });
+  /** @type {[string, string, number][]} */
   const sources = [
     ["synthetic", "Синтетика шага 4", data.counts.synthetic],
     ["step1", "Корпус шага 1", data.counts.step1],
@@ -538,6 +540,7 @@ async function renderDatasets(seq = tabSeq) {
   } else if (state.dsSource === "step1") {
     const tb = el("tbody");
     for (const r of data.items) {
+      if (!("response" in r)) throw new Error("Неожиданный формат примера");
       tb.append(el("tr", {},
         el("td", { style: "width:32%;vertical-align:top" },
           el("div", { style: "display:flex;gap:6px;align-items:center;margin-bottom:6px" },
@@ -561,6 +564,7 @@ async function renderDatasets(seq = tabSeq) {
   } else if (state.dsSource === "stroim") {
     const grid = el("div", { className: "lab-cards-4" });
     for (const it of data.items) {
+      if (!("marked" in it)) throw new Error("Неожиданный формат примера");
       const thumb = el("div", { className: "lab-thumb" }, el("img", { src: it.thumb_url, alt: it.id, loading: "lazy" }));
       const badge = el("span", { className: `lab-tag lab-mono ${it.marked ? "lab-tag-ok" : "lab-tag-accent"}` },
         it.marked ? "3D · размечен" : `${it.facades}ф · 3D`);
@@ -576,6 +580,7 @@ async function renderDatasets(seq = tabSeq) {
   } else {
     const grid = el("div", { className: "lab-cards-4" });
     for (const it of data.items) {
+      if (!("preview_url" in it)) throw new Error("Неожиданный формат примера");
       const meta = [it.style, it.roof, `${it.floors} эт.`, `${it.openings} пр.`].filter(Boolean).join(" · ");
       const thumb = el("div", { className: "lab-thumb" }, el("img", { className: "svg-fit", src: it.preview_url, alt: it.id, loading: "lazy" }));
       grid.append(makeCard(
@@ -614,7 +619,7 @@ async function renderDatasets(seq = tabSeq) {
 
 async function renderCatalog(seq = tabSeq) {
   dispose3D();
-  const data = await getJson("/api/lab/catalog");
+  const data = await api("GET", "/api/lab/catalog", { signal: tabAbort?.signal });
   if (!isCurrentTab(seq)) return;
   const sections = data.sections || [];
   if (!sections.some((s) => s.id === state.catTab) && sections.length) state.catTab = sections[0].id;
@@ -629,7 +634,7 @@ async function renderCatalog(seq = tabSeq) {
     pills.append(btn);
   }
 
-  const active = sections.find((s) => s.id === state.catTab) || { items: [], title: "" };
+  const active = sections.find((s) => s.id === state.catTab) || { id: "", items: [], title: "" };
   const grid = el("div", { className: "lab-cards-4" });
   for (const it of active.items) {
     const thumb = it.image_url
@@ -705,7 +710,7 @@ function buildLossSvg(points) {
 
 async function renderMetrics(seq = tabSeq) {
   dispose3D();
-  const data = await getJson("/api/lab/metrics");
+  const data = await api("GET", "/api/lab/metrics", { signal: tabAbort?.signal });
   if (!isCurrentTab(seq)) return;
   const frag = el("div", { style: "display:flex;flex-direction:column;gap:14px" });
 
@@ -774,7 +779,7 @@ async function switchTab(tab) {
 }
 
 nav.querySelectorAll(".lab-nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
 });
 document.getElementById("lab-brand").addEventListener("click", (e) => {
   e.preventDefault();

@@ -1,3 +1,5 @@
+// @ts-check
+/** @typedef {import("/static/gen/openapi").components["schemas"]} Schemas */
 // Дом объёмом: стены по контуру плана с вырезами проёмов и откосами, фасад стороны — текстурой,
 // крыша — скатами с досками по рёбрам или плоская плита.
 // Данные — /api/runs/<id>/house3d (render/house3d.py): метры плана, y вверх. В сцене three.js
@@ -25,8 +27,10 @@ const MEMBER_KIND = {
 
 export class HouseStage {
   // look — [house3d] из config/viewer.toml (через /api/options).
+  /** @param {Schemas["OptionsResponse"]["house3d"]} look */
   constructor(container, look) {
     this.container = container;
+    this.deckTextures = new Map();
     this.look = look;
     this.mode = MODE.technical;
     this.atmosphere = ATMOSPHERE.day;
@@ -52,6 +56,7 @@ export class HouseStage {
   }
 
   // view — взгляд прежнего дома: после правки дом пересобирается с того же места.
+  /** @param {Schemas["House3dResponse"]} data */
   async show(data, view = null) {
     threeModule ??= await import(this.look.three_url);
     this.data = data;
@@ -385,7 +390,6 @@ export class HouseStage {
   // Текстура настила террасы (gf#539): ячейка 1 × 1 м в метрах плана, поэтому доска или плитка
   // идут тем же шагом на любой площадке. Цвет — настила, швы и зёрна — темнее и светлее его.
   _deckTexture(THREE, kind, color) {
-    this.deckTextures ??= new Map();
     const key = `${kind}|${color}`;
     if (this.deckTextures.has(key)) return this.deckTextures.get(key);
     const side = 256;  // 1 м → 256 px

@@ -1,3 +1,5 @@
+// @ts-check
+/** @typedef {import("/static/gen/openapi").components["schemas"]} Schemas */
 // Предсцена режима «Презентация» дома объёмом (gf#396): газон, отмостка по контуру цоколя,
 // дорожка от входа, несколько низкополигональных деревьев и градиентное небо. Всё лёгкое —
 // плоскости, низкополигональные геометрии и canvas-текстуры 256 px: режим включается
@@ -576,6 +578,7 @@ function flat(THREE, rings, material, h) {
 
 // Вход — стена с дверью из w.openings (приоритет стене с крыльцом/козырьком); точка входа —
 // точный центр двери (x0 + x1) / 2 вдоль стены, а не середина walls[0] (gf#612).
+/** @param {Schemas["House3dResponse"]["walls"]} walls */
 export function entranceOf(walls) {
   const hasRelief = (cls) => (w) => (w.relief ?? []).some((r) => r.cls === cls);
   const findDoor = (w) => (w.openings ?? []).find((o) => o.cls === "door");
@@ -628,6 +631,7 @@ function lawnSpot({ center, half, corners, entrance, clearance_m, random, taken 
   for (let k = 0; k < 36; k++) {
     const angle = random() * Math.PI * 2;
     const reach = half * (0.35 + random() * 0.5);
+    /** @type {[number, number]} */
     const p = [center[0] + Math.cos(angle) * reach, center[1] + Math.sin(angle) * reach];
     const inside = Math.abs(p[0] - center[0]) < half - 1.2
       && Math.abs(p[1] - center[1]) < half - 1.2;
@@ -773,7 +777,12 @@ function horizonHills(THREE, { center, fieldHalf, random, snow, material, snowMa
 
 // Собрать предсцену дома: биом по стилю — земля, отмостка, дорожка, деревья, кусты, валуны,
 // холмы. Возвращает группу и уборку.
-export function buildPrescene(THREE, { look, data, center, radius, environment }) {
+/**
+ * @param {{look: Schemas["House3d"], data: Schemas["House3dResponse"],
+ *   center: {x: number, z: number}, radius: number, environment?: Partial<Schemas["Environment"]>}} scene
+ */
+export function buildPrescene(THREE, scene) {
+  const { look, data, center, radius, environment } = scene;
   const pres = look.presentation;
   const env = environment ?? {};
   const plan = biomePlan(env);

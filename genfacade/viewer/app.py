@@ -31,7 +31,7 @@ from genfacade.render.dxf import sheet_dxf
 from genfacade.render.house3d import house_3d
 from genfacade.render.ifc import IFC_FILE, house_ifc
 from genfacade.render.svg import sheet_svg
-from genfacade.schedule import build_schedule, schedule_csv
+from genfacade.schedule import FacadeSchedule, build_schedule, schedule_csv
 from genfacade.schema import (
     OPENINGS,
     FacadeSheet,
@@ -46,16 +46,19 @@ from genfacade.viewer import (
     ar,
     catalog,
     data_page,
+    data_responses,
     edit,
     houses,
     lab,
     markup,
     newhouse,
     presets,
+    responses,
     restyle,
     review,
     rules,
 )
+from genfacade.viewer.house_response import House3dResponse
 
 STATIC = files(__package__).joinpath("static")
 REFERENCE_SLOT = "ref"  # место настоящего листа на странице проверки
@@ -113,7 +116,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
 
     agent_enabled = braille.install(app)
 
-    @app.get("/")
+    @app.get("/", response_class=Response)
     def index() -> Response:
         page = STATIC.joinpath("index.html")
         if not agent_enabled:
@@ -122,19 +125,19 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
         html = page.read_text(encoding="utf-8")
         return HTMLResponse(html.replace("</head>", f"{script}\n</head>"))
 
-    @app.get("/review")
+    @app.get("/review", response_class=FileResponse)
     def review_page() -> FileResponse:
         return FileResponse(str(STATIC.joinpath("review.html")))
 
-    @app.get("/markup")
+    @app.get("/markup", response_class=FileResponse)
     def markup_page() -> FileResponse:
         return FileResponse(str(STATIC.joinpath("markup.html")))
 
-    @app.get("/rules")
+    @app.get("/rules", response_class=FileResponse)
     def rules_page() -> FileResponse:
         return FileResponse(str(STATIC.joinpath("rules.html")))
 
-    @app.get("/catalog")
+    @app.get("/catalog", response_class=FileResponse)
     def catalog_page() -> FileResponse:
         return FileResponse(str(STATIC.joinpath("catalog.html")))
 
@@ -147,14 +150,16 @@ def _studio_routes(app: FastAPI, runs_dir: Path) -> None:
     def studio_page() -> FileResponse:
         return FileResponse(str(STATIC.joinpath("studio", "index.html")))
 
-    @app.get("/api/studio")
-    def studio_info() -> dict:
+    @app.get("/api/studio",
+             response_model=responses.StudioResponse, response_model_exclude_unset=True)
+    def studio_info():
         ar_svg = any(getattr(route, "path", "") == "/api/runs/{run_id}/ar.svg"
                      for route in app.router.routes)
         return {"ar_svg": ar_svg}
 
-    @app.get("/api/runs/{run_id}/pipeline")
-    def run_pipeline(run_id: str) -> dict:
+    @app.get("/api/runs/{run_id}/pipeline",
+             response_model=responses.PipelineViewResponse, response_model_exclude_unset=True)
+    def run_pipeline(run_id: str):
         folder = _run_dir(runs_dir, run_id)
         with revisions.locked(folder, shared=True):
             meta = json.loads((folder / pipeline.META).read_text())
@@ -215,46 +220,49 @@ async def _invalid_request(request: Request, exc: RequestValidationError) -> JSO
 
 
 def _api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
-    @app.get("/api/runs")
-    def runs() -> list[dict]:
+    @app.get("/api/runs", response_model=list[responses.RunCard], response_model_exclude_unset=True)
+    def runs():
         return _runs(runs_dir, cfg)
 
-    @app.get("/api/runs/{run_id}")
-    def run_meta(run_id: str) -> dict:
+    @app.get("/api/runs/{run_id}",
+             response_model=responses.RunMeta, response_model_exclude_unset=True)
+    def run_meta(run_id: str):
         return json.loads((_run_dir(runs_dir, run_id) / pipeline.META).read_text())
 
-    @app.get("/api/runs/{run_id}/house3d")
-    def run_house(run_id: str) -> dict:
+    @app.get("/api/runs/{run_id}/house3d",
+             response_model=House3dResponse, response_model_exclude_unset=True)
+    def run_house(run_id: str):
         return _house(_run_dir(runs_dir, run_id), cfg)
 
-    @app.get("/api/runs/{run_id}/sheet.svg")
+    @app.get("/api/runs/{run_id}/sheet.svg", response_class=Response)
     def run_sheet(run_id: str) -> Response:
         """Лист прогона по sheet.json — картинка карточки, когда PNG нет (viewer/houses.py)."""
         svg = sheet_svg(_run_sheet(_run_dir(runs_dir, run_id)), cfg)
         return Response(svg, media_type="image/svg+xml")
 
-    @app.get("/api/options")
-    def options() -> dict:
+    @app.get("/api/options",
+             response_model=responses.OptionsResponse, response_model_exclude_unset=True)
+    def options():
         return _options(cfg)
 
-    @app.get("/api/plans")
-    def plans() -> list[dict]:
+    @app.get("/api/plans", response_model=list[responses.Plan], response_model_exclude_unset=True)
+    def plans():
         return [{"name": name} for name in _plans(cfg)]
 
-    @app.get("/api/plans/{name}")
+    @app.get("/api/plans/{name}", response_class=FileResponse)
     def plan_file(name: str) -> FileResponse:
         found = presets.studio_plans(cfg)
         if name not in found:
             raise refuse(404, Refusal.NO_PLAN, name)
         return FileResponse(str(found[name]), media_type="image/svg+xml")
 
-    @app.post("/api/runs")
-    def start(req: RunRequest) -> dict:
+    @app.post("/api/runs", response_model=responses.Identifier, response_model_exclude_unset=True)
+    def start(req: RunRequest):
         return {"id": _start_plan(req.plan_run, req.svg, cfg).name}
 
 
 def _model_exports(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
-    @app.get("/api/runs/{run_id}/house.zip")
+    @app.get("/api/runs/{run_id}/house.zip", response_class=Response)
     def run_obj(run_id: str) -> Response:
         folder = _run_dir(runs_dir, run_id)
         with revisions.locked(folder, shared=True), tempfile.TemporaryDirectory() as tmp:
@@ -274,7 +282,7 @@ def _model_exports(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
         return Response(data.getvalue(), media_type="application/zip", headers={
             "Content-Disposition": 'attachment; filename="house.zip"'})
 
-    @app.get("/api/runs/{run_id}/house.ifc")
+    @app.get("/api/runs/{run_id}/house.ifc", response_class=Response)
     def run_ifc(run_id: str, download: bool = False) -> Response:
         """Дом прогона в BIM (render/ifc.py, gf#392): текст IFC4; download — отдать файлом."""
         folder = _run_dir(runs_dir, run_id)
@@ -287,12 +295,13 @@ def _model_exports(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
 
 
 def _schedule_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
-    @app.get("/api/runs/{run_id}/schedule")
-    def run_schedule(run_id: str) -> dict:
+    @app.get("/api/runs/{run_id}/schedule",
+             response_model=FacadeSchedule, response_model_exclude_unset=True)
+    def run_schedule(run_id: str):
         """Ведомости фасадов прогона (schedule.py, gf#528): проёмы, отделка и WWR."""
         return build_schedule(_run_sheet(_run_dir(runs_dir, run_id)), cfg).model_dump(mode="json")
 
-    @app.get("/api/runs/{run_id}/schedule.csv")
+    @app.get("/api/runs/{run_id}/schedule.csv", response_class=Response)
     def run_schedule_csv(run_id: str) -> Response:
         """Те же ведомости файлом CSV для Excel: скачивается, а не открывается в браузере."""
         text = schedule_csv(build_schedule(_run_sheet(_run_dir(runs_dir, run_id)), cfg))
@@ -301,7 +310,7 @@ def _schedule_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
 
 
 def _dxf_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
-    @app.get("/api/runs/{run_id}/sheet.dxf")
+    @app.get("/api/runs/{run_id}/sheet.dxf", response_class=Response)
     def run_dxf(run_id: str) -> Response:
         """Лист прогона в DXF для CAD (render/dxf.py, gf#402): слои по классам, файл скачивается."""
         text = sheet_dxf(_run_sheet(_run_dir(runs_dir, run_id)), cfg)
@@ -315,27 +324,30 @@ def _samples_api(app: FastAPI, cfg: Config) -> None:
         """Лист примера; mtime в ключе — пересобранный файл рисуется заново."""
         return sheet_svg(_sample(source, sample_id, cfg).sheet, cfg)
 
-    @app.get("/api/data")
-    def data() -> dict:
+    @app.get("/api/data", response_model=data_responses.Overview, response_model_exclude_unset=True)
+    def data():
         return data_page.overview(cfg)
 
-    @app.get("/api/data/{source}/samples")
+    @app.get("/api/data/{source}/samples",
+             response_model=data_responses.Listing, response_model_exclude_unset=True)
     def data_samples(source: Source, page: int = 1, split: Split | None = None,
-                     q: str = "") -> dict:
+                     q: str = ""):
         if not store.ids(cfg.data.paths.samples_dir, source):
             raise refuse(404, Refusal.NO_SAMPLE, source)
         return data_page.listing(cfg, source, page, split, q)
 
-    @app.get("/api/samples")
-    def samples() -> list[dict]:
+    @app.get("/api/samples",
+             response_model=list[data_responses.Manifest], response_model_exclude_unset=True)
+    def samples():
         return _samples(cfg)
 
-    @app.post("/api/samples/{source}/{sample_id}")
-    def open_sample(source: Source, sample_id: str) -> dict:
+    @app.post("/api/samples/{source}/{sample_id}",
+              response_model=responses.Identifier, response_model_exclude_unset=True)
+    def open_sample(source: Source, sample_id: str):
         # Папка просмотра рисуется заново при каждом открытии — тем же render/.
         return {"id": preview.render(_sample(source, sample_id, cfg), cfg).name}
 
-    @app.get("/api/samples/{source}/{sample_id}/sheet.svg")
+    @app.get("/api/samples/{source}/{sample_id}/sheet.svg", response_class=Response)
     def sample_sheet(source: Source, sample_id: str) -> Response:
         _sample(source, sample_id, cfg)  # 404 для чужого имени до кэша
         file = store.path(cfg.data.paths.samples_dir, source, sample_id)
@@ -346,8 +358,9 @@ def _samples_api(app: FastAPI, cfg: Config) -> None:
 def _review_api(app: FastAPI, cfg: Config, root: Path | None) -> None:
     settings = cfg.viewer.review
 
-    @app.get("/api/review")
-    def review_items() -> dict:
+    @app.get("/api/review",
+             response_model=responses.ReviewResponse, response_model_exclude_unset=True)
+    def review_items():
         """Дома × режимы: сколько мест и отметки; чья строка на месте — не отдаётся. reference —
         показывать ли настоящий дом отдельно, modes — сколько режимов у проверки, done — размечен
         ли дом целиком (считает сервер)."""
@@ -361,23 +374,25 @@ def _review_api(app: FastAPI, cfg: Config, root: Path | None) -> None:
         return {"folder": str(root), "items": items, "reference": settings.reference,
                 "modes": len(settings.modes)}
 
-    @app.get("/api/review/{mode}/{house}/{slot}/sheet.svg")
+    @app.get("/api/review/{mode}/{house}/{slot}/sheet.svg", response_class=Response)
     def review_sheet(mode: Mode, house: str, slot: str) -> Response:
         """Лист места (A, B… — номер) или настоящий (`ref`); отказ модели — 422 с её кодом."""
         place = (mode, house, slot)
         return Response(sheet_svg(_sheet(root, place, settings), cfg),
                         media_type="image/svg+xml")
 
-    @app.get("/api/review/{mode}/{house}/{slot}/house3d")
-    def review_house(mode: Mode, house: str, slot: str) -> dict:
+    @app.get("/api/review/{mode}/{house}/{slot}/house3d",
+             response_model=House3dResponse, response_model_exclude_unset=True)
+    def review_house(mode: Mode, house: str, slot: str):
         """Дом места объёмом, как вкладка «Дом в 3D» (хозяин 03.11: проверять по 3D-модели)."""
         try:
             return house_3d(_sheet(root, (mode, house, slot), settings), cfg)
         except PlanError as e:
             raise refuse(404, Refusal.HOUSE_NOT_BUILT, str(e)) from e
 
-    @app.put("/api/review/{mode}/{house}/{slot}")
-    def review_mark(mode: Mode, house: str, slot: int, mark: review.Mark) -> dict:
+    @app.put("/api/review/{mode}/{house}/{slot}",
+             response_model=responses.Saved, response_model_exclude_unset=True)
+    def review_mark(mode: Mode, house: str, slot: int, mark: review.Mark):
         done = _guarded(lambda: review.save(_root(root), mode, house, slot, mark, settings))
         return {"saved": True, "done": done}
 
