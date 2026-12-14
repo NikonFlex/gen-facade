@@ -167,12 +167,9 @@ def test_stepped_response_skips_global_levels(wings, cfg, monkeypatch):
     pipeline._layout_response(checked, response, cfg)
 
 
-def test_invalid_wall_op_refused(house, cfg, monkeypatch):
+def test_invalid_wall_op_refused(house, cfg):
     response = edit.stub_edit("без окон", {}, cfg)
     assert response.wall_ops
     checked = pipeline.Checked(house, house, [], {})
-    invalid = house.model_copy(deep=True)
-    invalid.facades[0].elements.clear()
-    monkeypatch.setattr(pipeline, "validate", lambda *_: validate(invalid, cfg.checks))
     with pytest.raises(pipeline.ModelError):
         pipeline._layout_response(checked, response, cfg)

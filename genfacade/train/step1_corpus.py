@@ -384,8 +384,6 @@ class _Draft:
         for key in ("window_grid", "door_kind", "canopy", "wall_decor"):
             if self.rng.random() < 0.3:
                 parts.append(self.variant(key))
-        if self.rng.random() < 0.4:
-            parts.append(self.atomic(extra=True))
         return ", ".join(parts)
 
     def variant(self, key: str) -> str:
@@ -410,6 +408,8 @@ class _Draft:
         main, trim, style, kind = row[2:]
         if create:
             self.patch.update(style=style, roof_kind=kind)
+        elif "{roof}" in row[0]:
+            self.patch.update(roof_kind=kind)
         self.patch.update(vivid_palette=True, materials={
             PaletteRole.MAIN: dict(color=main), PaletteRole.TRIM: dict(color=trim),
         })
@@ -450,11 +450,11 @@ class _Draft:
                 self.patch["materials"][PaletteRole.MAIN] = main.model_copy(update={"kind": value})
         return floor + " " + (ru, en)[self.i]
 
-    def atomic(self, *, extra: bool = False) -> str:
+    def atomic(self) -> str:
         # Первые проходы перебирают все правки, включая редкие поля схемы.
         rows = DATA["atomic"] + DATA["extra"]
         index = (self.slot // 12) * 3 + self.slot % 12 - 5
-        row = self.rng.choice(DATA["extra"]) if extra else rows[index % len(rows)]
+        row = rows[index % len(rows)]
         self.patch.update(row["patch"])
         return row["text"][self.i].format(gable=roof_forms(RoofKind.GABLE)[0]).rstrip(".")
 

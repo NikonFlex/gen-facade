@@ -22,7 +22,7 @@ from genfacade.datasets.synthetic import build
 from genfacade.models.step1_lora import DEFAULT_BASE_MODEL
 from genfacade.schema import OPENINGS, Element, FacadeSheet, HouseSpec, Mode, SideFacade
 from genfacade.snap import snap
-from genfacade.train.tokens import given_sides
+from genfacade.train.tokens import TokenError, bare, given_sides
 from genfacade.validate import errors, validate
 
 STEP4_SYSTEM = (
@@ -438,20 +438,22 @@ def _eval_gpt_step4(test_sheets: Sequence[FacadeSheet], cfg: config.Config) -> S
         return None
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
-    walls_total, houses_ok = 0, 0
+    walls_total, walls_valid, houses_ok = 0, 0, 0
     mae_sum, lat_sum = 0.0, 0.0
     for idx, sheet in enumerate(test_sheets):
         run_mode = Mode.WITH_OPENINGS if idx % 2 == 0 else Mode.BLIND
-        given = given_sides(sheet, run_mode)
-        bare = given.model_copy(
-            update={"facades": [f.model_copy(update={"elements": []}) for f in given.facades]}
-        )
+        base = bare(given_sides(sheet, run_mode))
         t0 = time.perf_counter()
-        raw_sheet = model.generate(bare, run_mode)
+        prompt = model.prompt(base, run_mode, cfg)
+        try:
+            answer = model.answer(prompt, base, cfg.models.layout.seed, cfg)
+        except TokenError:
+            answer = None
         lat_sum += (time.perf_counter() - t0) * 1000.0
-        snapped = snap(raw_sheet, cfg.checks)
-        if not errors(validate(snapped, cfg.checks)):
-            houses_ok += 1
+        snapped = snap(answer.sheet, cfg.checks) if answer else base
+        if answer:
+            walls_valid += len(sheet.facades)
+            houses_ok += int(not errors(validate(snapped, cfg.checks)))
         for rf, pf in zip(sheet.facades, snapped.facades, strict=True):
             walls_total += 1
             ref_cnt = sum(1 for e in rf.elements if e.cls in OPENINGS)
@@ -462,7 +464,7 @@ def _eval_gpt_step4(test_sheets: Sequence[FacadeSheet], cfg: config.Config) -> S
     )
     disk_mb = round(cfg.models.layout.checkpoint.stat().st_size / 1e6, 1)
     return _make_bench_row(
-        "GPT-10.8M (наш)", len(test_sheets), walls_total, walls_total, houses_ok,
+        "GPT-10.8M (наш)", len(test_sheets), walls_valid, walls_total, houses_ok,
         mae_sum, lat_sum, peak_gb, disk_mb,
     )
 

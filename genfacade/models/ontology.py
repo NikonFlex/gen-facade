@@ -4,7 +4,7 @@ import tomllib
 
 from genfacade.config import DEFAULTS
 from genfacade.models._ontology_gen import Step1Response
-from genfacade.schema import NONE_KIND, RoofKind
+from genfacade.schema import NONE_KIND, RoofKind, WallDecorKind, WindowGrid
 
 _DATA = tomllib.loads(DEFAULTS.joinpath("ontology.toml").read_text())
 _LABELS = _DATA["labels"]
@@ -16,6 +16,11 @@ STYLE_PATTERNS = tuple((pattern, key) for key, pattern in _DATA["patterns"]["sty
 ROOF_PATTERNS = tuple(
     (pattern, RoofKind(key)) for key, pattern in _DATA["patterns"]["roof"].items()
 )
+DETAIL_PATTERNS = {
+    group: tuple((pattern, kind(key), _LABELS[group][key])
+                 for key, pattern in _DATA["patterns"][group].items())
+    for group, kind in (("wall_decor", WallDecorKind), ("window_grid", WindowGrid))
+}
 ROOF_RU = {RoofKind(key): f"{title} крыша" for key, title in _LABELS["roof"].items()}
 FLOOR_RU = {int(key): title for key, title in _DATA["floors"].items()}
 

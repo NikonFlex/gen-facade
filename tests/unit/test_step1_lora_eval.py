@@ -820,15 +820,19 @@ def test_generate_batch_and_eval_only_cli(tmp_path: Path, cfg, monkeypatch):
 
     test_path = tmp_path / "t.jsonl"
     write_jsonl(build_records(2, seed=77, prefix="ev", cfg=cfg), test_path)
-    seen = {}
+    seen = []
     monkeypatch.setattr(
         step1_lora, "evaluate_suite",
-        lambda tp, ad, bm, od: (seen.update(tp=tp, ad=ad, od=od) or "| stub |"),
+        lambda tp, ad, bm, od: (seen.append((tp, ad, od)) or "| stub |"),
     )
-    (tmp_path / "ad").mkdir()
-    rc = step1_lora.main(["--eval-only", str(tmp_path / "ad"), "--eval-test", str(test_path),
-                          "--out", str(tmp_path / "out")])
-    assert rc == 0 and seen["ad"] == tmp_path / "ad"
+    adapter = tmp_path / "ad"
+    adapter.mkdir()
+    out = tmp_path / "out"
+    manual = Path("tests/fixtures/step1_manual.jsonl")
+    rc = step1_lora.main(["--eval-only", str(adapter), "--eval-test", str(test_path),
+                          "--eval-manual", str(manual), "--out", str(out)])
+    assert rc == 0
+    assert seen == [(test_path, adapter, out), (manual, adapter, out / "manual")]
 
 
 def test_cosine_lr_and_epoch_shuffle(monkeypatch) -> None:

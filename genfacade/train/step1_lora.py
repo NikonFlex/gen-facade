@@ -458,6 +458,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--max-seq-len", type=int, default=1024)
     parser.add_argument("--eval-test", "--test", dest="eval_test", type=Path, default=None)
+    parser.add_argument("--eval-manual", type=Path, help="Ручная выборка для отдельной сводки")
     return parser
 
 
@@ -476,6 +477,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     if args.eval_only is not None:
         adapter_dir = args.eval_only
+        if not adapter_dir.is_dir():
+            raise FileNotFoundError(f"Нет адаптера {adapter_dir}")
     else:
         if args.train is None:
             raise SystemExit("Нужен --train или --eval-only")
@@ -483,6 +486,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.eval_test is not None:
         table = evaluate_suite(args.eval_test, adapter_dir, cfg.base_model, args.out)
         print(table)
+    if args.eval_manual is not None:
+        print(evaluate_suite(args.eval_manual, adapter_dir, cfg.base_model, args.out / "manual"))
     return 0
 
 

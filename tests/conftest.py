@@ -16,7 +16,7 @@ from slow_report import Timings
 from genfacade import config, pipeline
 from genfacade.datasets.synthetic import batch
 from genfacade.metrics import calibrate, visual
-from genfacade.models import stub
+from genfacade.models import step1_lora, stub
 from genfacade.pipeline import walls
 from genfacade.plan.preprocess import preprocess
 from genfacade.schema import (
@@ -91,6 +91,7 @@ def stub_layout():
     зависят от файлов на диске. Тест модели подменяет `pipeline.trained_model` сам. На всю
     сессию — как `no_inception`: иначе фикстура модуля успевает поднять модель с диска."""
     with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(step1_lora.ADAPTER_ENV_VAR, "")
         patch.setattr(pipeline, "trained_model", lambda settings: None)
         yield
 

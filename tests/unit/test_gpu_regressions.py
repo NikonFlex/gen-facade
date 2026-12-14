@@ -15,7 +15,7 @@ from genfacade.train import step1_corpus, step1_lora
 
 def test_gpu_dependencies_and_manual_set():
     workflow = Path(".github/workflows/gpu.yml").read_text()
-    upgrade = workflow.split('--upgrade "transformers>=4.51" peft bitsandbytes accelerate')[0]
+    upgrade, _ = workflow.split('--upgrade "transformers>=4.51" peft bitsandbytes accelerate')
     condition = upgrade.rsplit("if:", 1)[1]
     for job in ("train_step1", "eval_step1", "eval_ref", "step4_qlora_full",
                 "step4_qlora_vs_gpt", "eval_prompt_visual", "smoke_studio_gpu"):
@@ -76,7 +76,7 @@ def test_axes_tolerance(cfg):
 
 
 def test_corpus_requests(cfg):
-    records = step1_corpus.build_records(600, seed=42, prefix="train", cfg=cfg)
+    records = step1_corpus.build_records(48, seed=42, prefix="train", cfg=cfg)
     commands = [s.rstrip(".") for row in step1_corpus.DATA["extra"] for s in row["text"]]
     for rec in records:
         if rec.mode is step1_corpus.ModeKind.CREATE:

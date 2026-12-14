@@ -28,7 +28,7 @@ from genfacade import baselines, pipeline, vectorizer
 from genfacade.baselines import Baseline
 from genfacade.config import Config
 from genfacade.datasets import manual
-from genfacade.metrics import calibrate, measures, prompt, table
+from genfacade.metrics import calibrate, prompt, table
 from genfacade.models.stub import ModelError
 from genfacade.schema import (
     CalibrationRow,
@@ -105,13 +105,13 @@ def _prompts(real: dict[str, FacadeSheet], synth: dict[str, FacadeSheet],
     """Шаг 4 получает HouseSpec на входе. Проверяем только утверждения о раскладке."""
     catalog = prompt.load_prompts(cfg)
     texts = {}
-    for name, sheet in (synth | real).items():
+    for name in synth | real:
         text = catalog.get(name, {}).get("text", "")
         clauses = [c.clause for c in prompt.parse_claims(text, cfg.models.spec)
                    if c.kind in (prompt.ClaimKind.WINDOW_COUNT, prompt.ClaimKind.WINDOWS_BY_DOOR)
                    or (c.kind is prompt.ClaimKind.TRIM and c.expected[0] in prompt.TRIM_ELEMENT)]
-        n = sum(len(measures.windows(f)) for f in sheet.facades)
-        texts[name] = ", ".join(clauses) or f"всего окон {n}"
+        if clauses:
+            texts[name] = ", ".join(clauses)
     return texts
 
 
@@ -127,13 +127,12 @@ def _common_valid(report: Path, paired: list[Path], shared: set[str]) -> set[str
 def _vectorized(
     given: dict, mode: Mode, sources: dict[str, Path], out: Path, cfg: Config
 ) -> list[Path]:
-    """Строки внешних baseline: сырая и после общего Шага 5 (`snap` к проёмам плана). Растр —
-    рендер эталона, окна на нём уже есть; в глухом режиме окон нет по условию, и строки были бы
-    подсказкой ответа, а не базовым подходом — их нет."""
-    if mode is not Mode.WITH_OPENINGS:
-        return []
+    """SDXL видит только текст. ControlNet и рендеры эталона видят проёмы плана."""
+    modes = {"sdxl": Mode.BLIND, "cnet": Mode.WITH_OPENINGS}
     rows: list[Path] = []
     for name, source in sources.items():
+        if modes.get(name, Mode.WITH_OPENINGS) is not mode:
+            continue
         raw = vectorizer.write_row(given, source, out / f"{VECTORIZER}-{name}")
         rows.append(raw)
         rows.append(_snapped_row(given, raw, out / f"{VECTORIZER}-{name}-{SNAP}", cfg))
@@ -159,7 +158,7 @@ def _snap_baseline(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
             cls = PLAN_CLASS[o.kind]
             best, best_d = None, None
             for i, e in enumerate(elements):
-                if i in used or e.cls is not cls or FixedField.X in e.fixed:
+                if i in used or e.floor != 1 or e.cls is not cls or FixedField.X in e.fixed:
                     continue
                 dist = abs(e.x_m - o.x_m)
                 if dist <= cfg.checks.window_jump_m and (best_d is None or dist < best_d):

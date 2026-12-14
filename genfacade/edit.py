@@ -702,7 +702,8 @@ def stub_edit(prompt: str, state: dict[str, object], cfg: Config) -> Step1Respon
     notes: list[str] = []
 
     _parse_floors(low, patch_data, notes)
-    _parse_style_and_roof(low, patch_data, notes)
+    style_text = _parse_details(low, patch_data, notes)
+    _parse_style_and_roof(style_text, patch_data, notes)
     _parse_toggles(low, patch_data, notes)
     _parse_colors(low, state, patch_data, notes)
     _parse_vague_edits(low, state, cfg, patch_data, notes)
@@ -771,6 +772,21 @@ def _split_unsupported(low: str) -> tuple[list[str], str]:
 def _is_negated(low: str, start: int) -> bool:
     window = low[max(0, start - 24):start]
     return bool(NEGATION_RE.search(window))
+
+
+def _parse_details(low: str, patch_data: dict[str, object], notes: list[str]) -> str:
+    """Слова про переплёт и отделку не должны заодно менять стиль всего дома."""
+    for field, options in ontology.DETAIL_PATTERNS.items():
+        for pattern, value, label in options:
+            match = re.search(pattern, low)
+            if match is None:
+                continue
+            disabled = _is_negated(low, match.start())
+            patch_data[field] = type(value)(NONE_KIND) if disabled else value
+            notes.append(f"убрано: {label}" if disabled else label)
+            low = low[:match.start()] + " " + low[match.end():]
+            break
+    return low
 
 
 def _parse_style_and_roof(

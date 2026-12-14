@@ -2,7 +2,7 @@
 
 import shapely
 
-from genfacade import parts, restyle
+from genfacade import entrance_gable, parts, restyle, roof
 from genfacade.config import Config
 from genfacade.schema import (
     EPS,
@@ -28,7 +28,9 @@ def rebuild(sheet: FacadeSheet, old: HouseSpec, cfg: Config) -> FacadeSheet:
     runs = parts.runs(sheet.spec, plan, cfg.plan.parts)
     walls = [_resize(f, spans, old, sheet.spec)
              for f, spans in zip(sheet.facades, runs, strict=True)]
-    return restyle.refresh_roofs(unfold(sheet.model_copy(update={"facades": walls})), cfg)
+    resized = unfold(sheet.model_copy(update={"facades": walls, "wall_gables": []}))
+    rebuilt = restyle.refresh_roofs(resized, cfg)
+    return roof.with_covered(entrance_gable.chosen(rebuilt, cfg.plan.parts))
 
 
 def _spans(wall: SideFacade, spec: HouseSpec) -> list[WallRun]:
@@ -44,9 +46,12 @@ def _resize(wall: SideFacade, runs: list[WallRun], old: HouseSpec, spec: HouseSp
     updated = wall.model_copy(update={"runs": runs})
     spans = _spans(updated, spec)
     previous = _spans(wall, old)
+    # Фронтон прежней крыши не становится жилым этажом при надстройке.
+    attic = {e.id for e in wall.elements if e.cls is ElementClass.WINDOW
+             and (e.floor is None or roof.under_roof(e, old.floors))}
     result = []
     for e in wall.elements:
-        if e.cls is ElementClass.CORNICE:
+        if e.cls is ElementClass.CORNICE or e.id in attic or e.parent in attic:
             continue
         limits = [r for r in spans if _overlaps(e, r)]
         if not limits or any(e.y_m + e.h_m > r.eaves_m + EPS or (e.floor or 1) > r.floors
