@@ -6,8 +6,11 @@
 (docs/decisions.md, 29.09 «трасса каждого шага и веб-смотрелка»).
 """
 
+import io
 import json
 import sys
+import tempfile
+import zipfile
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
@@ -90,7 +93,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     app.exception_handler(RequestValidationError)(_invalid_request)
     app.exception_handler(StaleParts)(_stale_parts)
     _api(app, cfg, runs_dir)
-    _ifc_api(app, cfg, runs_dir)
+    _model_exports(app, cfg, runs_dir)
     _dxf_api(app, cfg, runs_dir)
     _schedule_api(app, cfg, runs_dir)
     ar.register(app, cfg, lambda run_id: _run_sheet(_run_dir(runs_dir, run_id)))
@@ -250,7 +253,27 @@ def _api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
         return {"id": _start_plan(req.plan_run, req.svg, cfg).name}
 
 
-def _ifc_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
+def _model_exports(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
+    @app.get("/api/runs/{run_id}/house.zip")
+    def run_obj(run_id: str) -> Response:
+        folder = _run_dir(runs_dir, run_id)
+        with revisions.locked(folder, shared=True), tempfile.TemporaryDirectory() as tmp:
+            sheet = pipeline.read_sheet_locked(folder)
+            if sheet is None:
+                raise refuse(404, Refusal.NO_SHEET)
+            meta = json.loads((folder / pipeline.META).read_text())
+            source = folder / pipeline.INPUT_OBJ if meta.get("input_obj") else None
+            try:
+                exported = pipeline.export_obj(sheet, cfg, Path(tmp), source)
+            except (PlanError, ValueError) as exc:
+                raise refuse(400, Refusal.HOUSE_NOT_BUILT, str(exc)) from exc
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                for path in [exported.obj, exported.mtl, *exported.textures]:
+                    archive.write(path, path.name)
+        return Response(data.getvalue(), media_type="application/zip", headers={
+            "Content-Disposition": 'attachment; filename="house.zip"'})
+
     @app.get("/api/runs/{run_id}/house.ifc")
     def run_ifc(run_id: str, download: bool = False) -> Response:
         """Дом прогона в BIM (render/ifc.py, gf#392): текст IFC4; download — отдать файлом."""

@@ -9,9 +9,8 @@ import random
 import re
 from dataclasses import dataclass
 
-from genfacade import derive, restyle
+from genfacade import derive, edit_floors, restyle
 from genfacade.config import Config
-from genfacade.derive import Wall
 from genfacade.metrics import color_harmony
 from genfacade.models.step1_schema import (
     MaterialPatch,
@@ -45,7 +44,6 @@ from genfacade.schema import (
     Trim,
     VariantKind,
     WallDecorKind,
-    WindowGrid,
     WorldSide,
 )
 
@@ -232,6 +230,11 @@ def apply_edit(
         current = _apply_incremental_patch(current, patch, cfg)
 
     current = _apply_spec_extras(current, patch, cfg)
+    if current.facades and (current.spec.floors, current.spec.wing_floors) != (
+            sheet.spec.floors, sheet.spec.wing_floors):
+        current = edit_floors.rebuild(current, sheet.spec, cfg)
+    elif patch.style is None and current.spec.roof != sheet.spec.roof:
+        current = restyle.refresh_roofs(current, cfg)
     current = _rebuild_derived(current, patch, cfg)
 
     if response.wall_ops:
@@ -293,7 +296,7 @@ def _apply_incremental_patch(
     if patch.window_grid is not None:
         facades = [
             f.model_copy(
-                update={"elements": [_with_grid(e, patch.window_grid) for e in f.elements]}
+                update={"elements": [restyle.with_grid(e, patch.window_grid) for e in f.elements]}
             )
             for f in facades
         ]
@@ -350,8 +353,8 @@ def _floor_updates(spec: HouseSpec, patch: Step1Patch) -> dict[str, object]:
     if patch.wing_floors is not None:
         updates["wing_floors"] = patch.wing_floors
     if patch.floors is not None and patch.floors != spec.floors:
-        floor_h = spec.floor_heights_m[0]
-        heights = [floor_h] * patch.floors
+        heights = spec.floor_heights_m[:patch.floors]
+        heights.extend([heights[-1]] * (patch.floors - len(heights)))
         updates["floors"] = patch.floors
         updates["floor_heights_m"] = heights
         updates["eaves_m"] = round(spec.plinth_m + sum(heights), 3)
@@ -364,6 +367,7 @@ def _apply_spec_extras(sheet: FacadeSheet, patch: Step1Patch, cfg: Config) -> Fa
     updates: dict[str, object] = _floor_updates(spec, patch)
     simple = (
         ("gable_over_entrance", patch.gable_over_entrance),
+        ("wall_decor", patch.wall_decor),
         ("gutters", patch.gutters),
         ("skylights", patch.skylights),
     )
@@ -508,18 +512,7 @@ def _place_facade(
                 marks.setdefault(elem.id, set()).add(Trim.CASING)
         elif elem.cls is ElementClass.DOOR and patch.canopy not in (None, NONE_KIND):
             marks.setdefault(elem.id, set()).add(Trim.CANOPY)
-    placed = derive.place(
-        base_elems,
-        marks,
-        Wall(spec, facade.side.length_m, cfg.derive, side=facade.side.index),
-    )
-    return facade.model_copy(update={"elements": placed})
-
-
-def _with_grid(elem: Element, grid: WindowGrid) -> Element:
-    if elem.cls is not ElementClass.WINDOW or elem.variant is None:
-        return elem
-    return elem.model_copy(update={"variant": elem.variant.model_copy(update={"muntin": grid})})
+    return restyle.place(facade, base_elems, marks, (spec, cfg))
 
 
 def _apply_wall_ops(
@@ -572,10 +565,7 @@ def _make_panoramic(facade: SideFacade, spec: HouseSpec, cfg: Config) -> SideFac
         )
         updated.append(elem.model_copy(update={"y_m": round(y_floor, 3), "h_m": h_pan,
                                                "variant": variant}))
-    placed = derive.place(
-        updated, marks, Wall(spec, facade.side.length_m, cfg.derive, side=facade.side.index)
-    )
-    return facade.model_copy(update={"elements": placed})
+    return restyle.place(facade, updated, marks, (spec, cfg))
 
 
 def _regenerate_side(
@@ -626,12 +616,7 @@ def _regenerate_side(
                 new_windows.append(cand)
                 marks[cand.id] = {Trim.SILL}
 
-    placed = derive.place(
-        others + new_windows,
-        marks,
-        Wall(spec, length, cfg.derive, side=facade.side.index),
-    )
-    return facade.model_copy(update={"elements": placed})
+    return restyle.place(facade, others + new_windows, marks, (spec, cfg))
 
 
 def _can_place_window(

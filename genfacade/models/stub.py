@@ -218,3 +218,29 @@ def layout_all(sheet: FacadeSheet, ctx: LayoutContext) -> FacadeSheet:
 @cache
 def _facades() -> dict[int, dict]:
     return {f["side"]: f for f in json.loads(DATA.joinpath("facades.json").read_text())}
+
+
+def mesh_layout(sheet: FacadeSheet) -> FacadeSheet:
+    """У меша нет проёмов плана. Масштабируем заготовку по ширине стены и высоте этажа."""
+    template = json.loads(DATA.joinpath("house.json").read_text())
+    scale = sheet.spec.floor_heights_m[0] / template["floor_heights_m"][0]
+    walls = [_mesh_wall(w, sheet.spec, scale) for w in sheet.facades]
+    return sheet.model_copy(update={"facades": walls})
+
+
+def _mesh_wall(wall: SideFacade, spec: HouseSpec, scale: float) -> SideFacade:
+    ready = _facades()[0 if wall.side.has_entrance else 1]
+    width = wall.side.length_m / ready["length_m"]
+
+    def height(y: float) -> float:
+        return spec.plinth_m + (y - spec.plinth_m) * scale if y > spec.plinth_m else y
+
+    elements = [Element.model_validate({**item, "fixed": [],
+        "x_m": item["x_m"] * width, "w_m": item["w_m"] * width,
+        "y_m": height(item["y_m"]), "h_m": item["h_m"] * scale})
+        for item in ready["elements"]]
+    zones = [MaterialZone.model_validate({**z, "shape": [(x * width, height(y))
+                                                         for x, y in z["shape"]]})
+             for z in ready["zones"]]
+    elements, zones = _upper_floors(elements, zones, spec)
+    return wall.model_copy(update={"elements": elements, "zones": zones})

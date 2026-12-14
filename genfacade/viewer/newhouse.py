@@ -6,14 +6,14 @@
 контура на выбор: seed ищется среди тех, для которых `contour.pick` даёт этот вид.
 """
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
 from genfacade.config import Config
 from genfacade.datasets import genplan_writer
 from genfacade.datasets.synthetic import build, contour
 from genfacade.models import spec_form, stub
-from genfacade.schema import ContourKind
+from genfacade.schema import ContourKind, Refusal, refusal_record
 
 MAX_VARIANT = 10_000  # дальше номера варианта искать seed незачем: страница столько не просит
 
@@ -26,7 +26,10 @@ def random_plan(kind: ContourKind, variant: int, cfg: Config) -> tuple[int, str]
     """Вариант номер `variant` (с нуля) плана данного вида: seed и текст SVG в формате GenPlan."""
     syn = build.with_norms(cfg).synthetic
     seeds = (s for s in range(MAX_VARIANT * 20) if contour.pick(s, syn) is kind)
-    seed = next(s for i, s in enumerate(seeds) if i == variant)
+    seed = next((s for i, s in enumerate(seeds) if i == variant), None)
+    if seed is None:
+        detail = f"Нет варианта {variant} для контура {kind}"
+        raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, detail))
     return seed, genplan_writer.svg(contour.draft(seed, syn), syn.canvas)
 
 
