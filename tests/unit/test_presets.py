@@ -4,6 +4,7 @@ import base64
 import fcntl
 import io
 import json
+import zipfile
 from concurrent.futures import Future
 from pathlib import Path
 from threading import Thread
@@ -137,6 +138,16 @@ def test_upload_obj(tmp_path, cfg):
     for name in ("house.obj", "house.mtl", "wall_00.png"):
         assert client.get(f"/files/{run}/obj_export/{name}").content == (
             folder / "obj_export" / name).read_bytes()
+
+
+def test_studio_obj_archive(tmp_path):
+    client = _make_client(tmp_path)
+    folder = _start(client, tmp_path)
+    res = client.get(f"/api/runs/{folder.name}/house.zip")
+    assert res.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(res.content)) as archive:
+        assert set(archive.namelist()) == {
+            "house.obj", "house.mtl", *(f"wall_{i:02}.png" for i in range(4))}
 
 
 def test_cli_obj(tmp_path, cfg):

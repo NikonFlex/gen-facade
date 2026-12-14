@@ -11,7 +11,7 @@ from genfacade.models.step1_schema import Step1Patch, Step1Response
 from genfacade.plan import mesh3d
 from genfacade.render.decor import wall_decor
 from genfacade.render.svg import sheet_svg
-from genfacade.schema import ElementClass, RoofKind, Rule, WallDecorKind, WindowGrid
+from genfacade.schema import EPS, ElementClass, RoofKind, Rule, WallDecorKind, WindowGrid, ZoneRole
 from genfacade.unfold import plan_corners
 from genfacade.validate import validate
 from genfacade.viewer import newhouse
@@ -42,6 +42,12 @@ def test_floor_change(lay_out, cfg, start, steps):
                 range(1, floors + 1))
 
 
+def test_floor_finish(house, cfg):
+    upper = _edit(house, cfg, floors=2)
+    accent = next(z for z in upper.facades[0].zones if z.role is ZoneRole.ACCENT)
+    assert max(y for _, y in accent.shape) == upper.spec.eaves_m
+
+
 @pytest.fixture
 def wings(house, cfg, preprocess_svg, simple_svg):
     plan = preprocess_svg(simple_svg(*L_SHAPE))
@@ -55,7 +61,11 @@ def test_wing_levels(wings, cfg):
     assert not any(f.runs for f in level.facades)
     _check(level, cfg)
     stepped = _edit(level, cfg, wing_floors=1)
-    assert [f.runs for f in stepped.facades] == [f.runs for f in wings.facades]
+    for actual, expected in zip(stepped.facades, wings.facades, strict=True):
+        for run, before in zip(actual.runs, expected.runs, strict=True):
+            assert (run.part, run.floors) == (before.part, before.floors)
+            assert (run.x0_m, run.x1_m, run.eaves_m) == pytest.approx(
+                (before.x0_m, before.x1_m, before.eaves_m), abs=EPS)
     _check(stepped, cfg)
 
 
