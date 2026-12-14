@@ -41,6 +41,7 @@ MODULES: tuple[tuple[str, str], ...] = (
     ("context_check.py --selftest", "tools.context_check"),
     ("fpsr.py --selftest", "tools.fpsr"),
     ("import_contracts.py --selftest", "tools.import_contracts"),
+    ("materials.py --selftest", "tools.materials"),
     ("nightly_audit.py --selftest", "tools.nightly_audit"),
     ("paths_check.py --selftest", "tools.paths_check"),
     ("post_merge.py --selftest", "tools.post_merge"),

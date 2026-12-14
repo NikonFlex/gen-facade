@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from genfacade import config
+from genfacade import config, dormers, porch_roofs, roof_items
 from genfacade.render import shapes, sheet_format, svg
 from genfacade.render.house3d import house_3d
-from genfacade.schema import CanopyShape, ElementClass
+from genfacade.schema import CanopyShape, ElementClass, Severity, WallDecorKind
 
 CONFIG = Path(config.__file__).parent
 
@@ -31,18 +31,33 @@ def test_surface_override_reaches_viewer(tmp_path, house):
     assert data["pbr"]["surface"]["brick"]["roughness"] == 0.75
 
 
+def _expand(token):
+    variants = {
+        "dormer-{part}": dormers.Part,
+        "porch-{part}": porch_roofs.Part,
+        "wall-decor-{found.kind}": WallDecorKind,
+        "{kind}": roof_items.ItemKind,
+        "{v.severity}": Severity,
+    }
+    if token not in variants:
+        return {token}
+    return {re.sub(r"\{[^}]+\}", str(value), token) for value in variants[token]}
+
+
 def test_svg_classes_registered():
     source = Path(svg.__file__).read_text()
     css = re.sub(r"/\*.*?\*/", "", (CONFIG / "sheet.css").read_text(), flags=re.S)
     classes = set(re.findall(r"\.([a-zA-Z_-][\w-]*)", css))
     for pattern in (
-        r"""\bclass\s*=\s*["']([^"']+)["']""",
-        r"""["']class["']\s*(?:\]\s*=|:)\s*["']([^"']+)["']""",
-        r"""\b(?:box|add_line|add_text)\([^,]+,\s*["']([^"']+)["']""",
+        r"""\bclass\s*=\s*f?["']([^"']+)["']""",
+        r"""["']class["']\s*(?:\]\s*=|:)\s*f?["']([^"']+)["']""",
+        r"""\b(?:box|add_line|add_text)\([^,]+,\s*f?["']([^"']+)["']""",
     ):
         for value in re.findall(pattern, source):
-            classes.update(value.split())
-    classes.update((svg.COMMON_CLASS, svg.VIEW_CLASS))
+            for token in value.split():
+                classes.update(_expand(token))
+    classes.update((svg.COMMON_CLASS, svg.VIEW_CLASS, sheet_format.FACADE_CLASS))
+    classes.update(re.findall(r'\(\w+, "([\w-]+)", \w+_FILL\)', source))
     assert not classes - sheet_format.CLASS_LAYERS.keys()
 
 

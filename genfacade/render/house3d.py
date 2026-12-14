@@ -19,7 +19,7 @@ import shapely
 from genfacade import dormers, parts, porch_roofs, roof, roof_items, skylights, window_shape
 from genfacade.config import Config, House3d
 from genfacade.derive import DERIVED
-from genfacade.render import trim
+from genfacade.render import shapes, trim
 from genfacade.render.decor import wall_decor
 from genfacade.render.svg import (
     Pen,
@@ -114,7 +114,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     return {"corners": corners, "eaves_m": sheet.spec.eaves_m,
             "trim": cfg.sheet.trim.model_dump(), "walls": walls, "roof": roof_part,
             "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches,
-            "kinds": kinds,
+            "kinds": kinds, "pbr": cfg.library.pbr(),
             # Окружение 3D-презентации (gf#560): стиль дома и его биом из drawing.toml. Стиля нет
             # в таблице 12 — окружение по умолчанию; ручной выбор среды делает смотрелка.
             "style": sheet.spec.style,
@@ -612,9 +612,11 @@ def _element_relief(e: Element, pen: Pen, look: House3d, foot: float) -> dict:
     shape = [(e.x_m, e.y_m), (e.x_m + e.w_m, e.y_m + e.h_m)]
     trim = TRIM_OF.get(e.cls)
     form = pen.cfg.derive.find(trim, pen.trim.kind(trim)) if trim is not None else None
-    return _frame(shape, look.relief_cls[e.cls], element_fill(e, pen), element_material(e, pen)) | {
+    record = _frame(shape, look.relief_cls[e.cls], element_fill(e, pen),
+                    element_material(e, pen)) | {
         "role": None, "cls": e.cls, "id": e.id, "shape": form.shape if form else None,
         "steps": _steps(e, look), "foot": foot}
+    return record | {"profile": shapes.profile(record, look)}
 
 
 def porch_steps(height_m: float, look: House3d) -> int:

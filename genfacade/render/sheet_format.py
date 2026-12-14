@@ -4,7 +4,8 @@
 с другим, поэтому в конфиг не вынесено.
 """
 
-from genfacade.schema import OpeningVariant
+from genfacade import dormers, porch_roofs, roof_items
+from genfacade.schema import OpeningVariant, Severity, WallDecorKind
 
 SVG_NS = "http://www.w3.org/2000/svg"
 
@@ -21,6 +22,44 @@ ZONE_MATERIAL = "data-zone-material"
 VARIANT = "data-variant"
 FIXED = "data-fixed"
 ROLE = "data-role"       # зона отделки — polygon с ролью
+
+
+# Протокол экспорта. HIDDEN исключает служебную геометрию из DXF.
+WALLS, WINDOWS, DOORS, FINISH, ANNOTATIONS, HIDDEN = (
+    "WALLS", "WINDOWS", "DOORS", "FINISH", "ANNOTATIONS", "HIDDEN")
+CLASS_LAYERS = {
+    **dict.fromkeys((
+        FACADE_CLASS, "facade-top", "view", "wall", "step-wall", "outline", "joint",
+        "above-eaves", "roof", "roof-outline", "roof-item", "skylight", "skylight-glass",
+        "porch-riser", *(kind.value for kind in roof_items.ItemKind),
+        *(f"dormer-{part}" for part in dormers.Part),
+        *(f"porch-{part}" for part in porch_roofs.Part),
+    ), WALLS),
+    **dict.fromkeys((
+        "mullion", "door-glass", "trim-line", "window-pane", "window-sash",
+        "forbidden-zone", "violation", *(level.value for level in Severity),
+        *(f"wall-decor-{kind}" for kind in WallDecorKind),
+    ), FINISH),
+    **dict.fromkeys(("cast-shadow", "background", "trim-frame"), HIDDEN),
+    **dict.fromkeys((
+        "annotations", "ground", "title", "dim-line", "dim-text", "level-shelf", "level-marker",
+        "level-text", "axis-line", "axis-bubble", "axis-text", "spec-swatch", "spec-label",
+        "plan-wall", "plan-outline", "plan-window", "plan-door", "plan-entrance", "plan-sealed",
+        "plan-forbidden", "plan-label", "plan-legend",
+    ), ANNOTATIONS),
+    "window-shape": WINDOWS,
+}
+
+
+def _classes(layer: str) -> frozenset[str]:
+    return frozenset(name for name, target in CLASS_LAYERS.items() if target == layer)
+
+
+WALL_PARTS = _classes(WALLS)
+FINISH_PARTS = _classes(FINISH)
+HIDDEN_PARTS = _classes(HIDDEN)
+WINDOW_PARTS = _classes(WINDOWS)
+ANNOTATION_PARTS = _classes(ANNOTATIONS)
 
 
 def num(v: float) -> str:

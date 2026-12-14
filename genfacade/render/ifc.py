@@ -47,7 +47,6 @@ SCHEMA = "IFC4"
 IFC_FILE = "house.ifc"  # имя файла выгрузки: в папке прогона и в шапке IFC
 AUTHOR = "genfacade"
 UP, DOWN = (0.0, 0.0, 1.0), (0.0, 0.0, -1.0)
-ARCH_STEPS = 16  # звеньев свода арочного козырька (как в 3D, house3d_relief.js)
 RGB_MAX = 255
 HEX_LEN = 7  # "#rrggbb"
 DOOR_TYPE = {ElementClass.DOOR: "DOOR", ElementClass.GARAGE_DOOR: "GATE"}
@@ -481,21 +480,13 @@ class IfcHouse:
         """Козырёк формой, как в 3D (house3d_relief.js): двускатный — треугольник, арка — свод,
         плита с уклоном — клин; на кронштейнах и столбах — плита сверху (кронштейны и столбы
         в IFC не идут)."""
-        look, d = self.cfg.drawing.house3d, r["depth"]
+        d = r["depth"]
         x0, x1, y0, y1 = r["x0"], r["x1"], r["y0"], r["y1"]
         side = self.sheet.facades[k].side.index
-        if r["shape"] == CanopyShape.GABLE:
-            parts_ = self._front(place, [(x0, y0), (x1, y0), ((x0 + x1) / 2, y1)], d, r["color"])
-        elif r["shape"] == CanopyShape.ARCHED:
-            mid, half, rise = (x0 + x1) / 2, (x1 - x0) / 2, y1 - y0
-            dome = [(mid + half * math.cos(math.pi * (1 - i / ARCH_STEPS)),
-                     y0 + rise * math.sin(math.pi * (1 - i / ARCH_STEPS)))
-                    for i in range(ARCH_STEPS + 1)]
-            parts_ = self._front(place, [(x0, y0), (x1, y0), *reversed(dome)], d, r["color"])
-        elif r["shape"] == CanopyShape.SLAB:
-            h = y1 - y0
-            ring = [(0.0, y0), (d, y0), (d, y0 + h * look.slope_edge), (0.0, y1)]
-            parts_ = self._side(place, ring, x0, x1, r["color"])
+        if r["shape"] in (CanopyShape.GABLE, CanopyShape.ARCHED):
+            parts_ = self._front(place, r["profile"], d, r["color"])
+        elif r["shape"] is CanopyShape.SLAB:
+            parts_ = self._side(place, r["profile"], x0, x1, r["color"])
         else:
             top = y1 - min(self.cfg.sheet.trim.slab_m, y1 - y0)
             parts_ = self._front(place, [(x0, top), (x1, top), (x1, y1), (x0, y1)], d, r["color"])
@@ -506,18 +497,7 @@ class IfcHouse:
     def _porch(self, k: int, place: Ref, r: dict) -> None:
         """Крыльцо: площадка глубиной depth и ступени перед ней — профиль лестницы вдоль стены,
         как в 3D; одна плита (IfcSlab BASESLAB)."""
-        look, n, d = self.cfg.drawing.house3d, r["steps"], r["depth"]
-        rise = (r["y1"] - r["y0"]) / n
-
-        def out(i: int) -> float:
-            return d + (n - i) * look.tread_m
-
-        ring: list[Point] = [(0.0, r["y0"]), (out(1), r["y0"])]
-        for i in range(1, n + 1):
-            ring.append((out(i), r["y0"] + i * rise))
-            if i < n:
-                ring.append((out(i + 1), r["y0"] + i * rise))
-        ring.append((0.0, r["y1"]))
+        ring = r["profile"]
         side = self.sheet.facades[k].side.index
         e = r["id"]
         self._extra("IfcSlab", f"porch/{side}-{e}", self.ifc.names.porch.format(id=e), side, e,

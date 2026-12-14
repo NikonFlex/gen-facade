@@ -17,25 +17,28 @@ import ezdxf
 
 from genfacade.config import Config
 from genfacade.render import sheet_format
+from genfacade.render.sheet_format import (
+    ANNOTATION_PARTS,
+    ANNOTATIONS,
+    DOORS,
+    FINISH,
+    FINISH_PARTS,
+    HIDDEN_PARTS,
+    WALL_PARTS,
+    WALLS,
+    WINDOW_PARTS,
+    WINDOWS,
+)
 from genfacade.render.svg import sheet_svg, shutter_contour
 from genfacade.schema import ElementClass, FacadeSheet
 
 DXF_FILE = "sheet.dxf"
 VERSION = "R2010"  # AC1024: true color (420) и UTF-8 — без кодовой страницы
 METRES = 6  # $INSUNITS: метры
-WALLS, WINDOWS, DOORS, FINISH, ANNOTATIONS = (
-    "WALLS", "WINDOWS", "DOORS", "FINISH", "ANNOTATIONS")
 LAYERS = (WALLS, WINDOWS, DOORS, FINISH, ANNOTATIONS)
 # Класс элемента → слой. Прочие элементы (наличники, цоколь, козырьки, ставни) — отделка.
 ELEMENT_LAYERS = {ElementClass.WINDOW: WINDOWS, ElementClass.DOOR: DOORS,
                   ElementClass.GARAGE_DOOR: DOORS}
-# Части стены и крыши: класс рисунка → WALLS. Рисунок отделки (створки, стекло двери, филёнки,
-# наличники без класса) — FINISH; рамка разбора (`trim-frame`) и фон листа не переносятся.
-WALL_PARTS = frozenset({"wall", "step-wall", "outline", "above-eaves", "roof", "roof-item",
-                        "chimney", "gutter", "pipe", "skylight", "skylight-glass"})
-WALL_PREFIXES = ("dormer-", "porch-")
-FINISH_PARTS = frozenset({"mullion", "door-glass", "trim-line"})
-HIDDEN_PARTS = frozenset({"cast-shadow", "background", "trim-frame"})
 SKIPPED_TAGS = frozenset({"style", "defs", "title", "desc", "metadata"})
 NO_COLOR = frozenset({"none", "transparent", "inherit"})
 
@@ -271,11 +274,13 @@ def _layer(node: ElementTree.Element, annotations: bool) -> str | None:
         return ELEMENT_LAYERS.get(cls, FINISH)
     if attrs.get(sheet_format.ROLE):  # зона отделки
         return FINISH
-    if "window-shape" in tokens:  # видимый контур окна не прямоугольником
+    if ANNOTATION_PARTS.intersection(tokens):
+        return ANNOTATIONS
+    if WINDOW_PARTS.intersection(tokens):  # видимый контур окна не прямоугольником
         return WINDOWS
     if FINISH_PARTS.intersection(tokens) or not tokens:
         return FINISH
-    if WALL_PARTS.intersection(tokens) or any(t.startswith(WALL_PREFIXES) for t in tokens):
+    if WALL_PARTS.intersection(tokens):
         return WALLS
     return FINISH  # рисунок вида без класса (наличник, козырёк) — отделка
 
