@@ -27,7 +27,16 @@ import shapely
 from genfacade import roof
 from genfacade.config import RoofItemsLook
 from genfacade.roof import HouseRoof, Roofline
-from genfacade.schema import EPS, ChimneySpot, FacadeSheet, Point, Polygon, RoofKind
+from genfacade.schema import (
+    EPS,
+    OPENINGS,
+    ChimneySpot,
+    ElementClass,
+    FacadeSheet,
+    Point,
+    Polygon,
+    RoofKind,
+)
 from genfacade.unfold import plan_corners
 
 Point3 = tuple[float, float, float]
@@ -35,6 +44,14 @@ KEEP_MIN_M = 10 * EPS  # желоба короче этого — крошка �
 POINT_RIDGE_M = 0.05  # конёк короче этого — вершина шатра: доли конька не определены (gf#471)
 SINGLE_PIPE_MAX_M = 12.0  # карниз до этой длины — одна труба с одного конца, длиннее — две (gf#562)
 GUTTER_SLOPE = 0.008  # уклон желоба к одиночной трубе (8 мм/м, читается на листе и в 3D)
+PIPE_CLEARANCE_M = 0.10  # минимальный зазор от края трубы до проёма/обвязки на стене
+_BLOCKING_CLASSES = frozenset(OPENINGS) | {
+    ElementClass.MOLDING,
+    ElementClass.BLIND,
+    ElementClass.CANOPY,
+    ElementClass.SILL,
+    ElementClass.PORCH,
+}
 PIPE_SCALE = 0.72  # тонкий диаметр трубы в 2D/3D: 0,09 * 0,72 ≈ 0,065 м (как в house3d.js, gf#567)
 PIPE_BASE_M = 0.18  # низ вертикального ствола трубы (ниже — сливной носик)
 PIPE_SPOUT_M = 0.08  # низ сливного носика у отмостки
@@ -106,15 +123,27 @@ def roof_items(sheet: FacadeSheet, cfg: RoofItemsLook) -> Items:
     house = roof.roofs(sheet)
     if house is None:
         return Items(_chimneys(_flat_site(sheet), sheet.spec.chimneys, cfg), [], [])
-    return of_house(house, sheet.spec.chimneys, sheet.spec.gutters, cfg)
+    return of_house(
+        house,
+        sheet.spec.chimneys,
+        sheet.spec.gutters,
+        cfg,
+        blockers=_wall_blockers(sheet),
+    )
 
 
-def of_house(house: HouseRoof, chimneys: list[ChimneySpot], gutters: bool, cfg: RoofItemsLook
-             ) -> Items:
+def of_house(
+    house: HouseRoof,
+    chimneys: list[ChimneySpot],
+    gutters: bool,
+    cfg: RoofItemsLook,
+    *,
+    blockers: list["_WallBlocker"] | None = None,
+) -> Items:
     """Трубы в местах `chimneys` на кровле главной части (пусто — нет) и водосток (gutters)."""
     order = roof.own_parts(house)
     found = _chimneys(_roof_site(house.parts[order[0]]), chimneys, cfg)
-    made, pipes = _gutters(house, order, cfg) if gutters else ([], [])
+    made, pipes = _gutters(house, order, cfg, blockers or []) if gutters else ([], [])
     return Items(found, made, pipes)
 
 
@@ -235,27 +264,112 @@ def _top(found: Site, d: float, cfg: RoofItemsLook) -> float:
 
 # ——— водосток ———
 
-def _gutters(house: HouseRoof, order: list[int], cfg: RoofItemsLook
-             ) -> tuple[list[Gutter], list[Pipe]]:
+class _WallBlocker(NamedTuple):
+    """Запретные горизонтальные интервалы проёмов и обвязки на стене для расстановки труб."""
+
+    at: Callable[[Point], Point]
+    toward: Point
+    spans: tuple[tuple[float, float], ...]
+
+
+def _wall_blockers(sheet: FacadeSheet) -> list[_WallBlocker]:
+    corners = plan_corners([f.side for f in sheet.facades])
+    if not corners or len(corners) != len(sheet.facades):
+        return []
+    out: list[_WallBlocker] = []
+    for k, facade in enumerate(sheet.facades):
+        spans = tuple(
+            (e.x_m - PIPE_CLEARANCE_M, e.x_m + e.w_m + PIPE_CLEARANCE_M)
+            for e in facade.elements
+            if e.cls in _BLOCKING_CLASSES
+        )
+        if spans:
+            at, toward, _ = roof.view_frame(corners, k)
+            out.append(_WallBlocker(at, toward, spans))
+    return out
+
+
+def _blocked_on_wall(
+    wall: tuple[Point, Point],
+    normal: Point,
+    blockers: list[_WallBlocker],
+) -> list[tuple[float, float]]:
+    """Перевести запретные интервалы подходящих фасадов в координату `s` вдоль отрезка `wall`."""
+    a, b = wall
+    length = math.dist(a, b)
+    if length <= EPS or not blockers:
+        return []
+    out: list[tuple[float, float]] = []
+    for blk in blockers:
+        if not _on_wall(wall, normal, blk.at, blk.toward):
+            continue
+        xa, xb = blk.at(a)[0], blk.at(b)[0]
+        span = xb - xa
+        if abs(span) <= EPS:
+            continue
+        for x0, x1 in blk.spans:
+            s0 = (x0 - xa) / span * length
+            s1 = (x1 - xa) / span * length
+            out.append((min(s0, s1), max(s0, s1)))
+    return out
+
+
+def _is_clear(s: float, radius: float, blocked: list[tuple[float, float]]) -> bool:
+    return all(s + radius <= x0 + EPS or s - radius >= x1 - EPS for x0, x1 in blocked)
+
+
+def _nearest_clear_s(
+    s0: float,
+    lo: float,
+    hi: float,
+    radius: float,
+    blocked: list[tuple[float, float]],
+) -> float | None:
+    """Ближайшая к `s0` точка в `[lo, hi]`, свободная от всех запретных интервалов с запасом `r`."""
+    if lo > hi + EPS:
+        return None
+    clamped = max(lo, min(hi, s0))
+    if _is_clear(clamped, radius, blocked):
+        return clamped
+    candidates: list[float] = [lo, hi]
+    for x0, x1 in blocked:
+        for edge in (x0 - radius - EPS, x1 + radius + EPS):
+            if lo - EPS <= edge <= hi + EPS:
+                candidates.append(max(lo, min(hi, edge)))
+    valid = [c for c in candidates if _is_clear(c, radius, blocked)]
+    return min(valid, key=lambda c: abs(c - s0)) if valid else None
+
+
+def _gutters(
+    house: HouseRoof,
+    order: list[int],
+    cfg: RoofItemsLook,
+    blockers: list[_WallBlocker],
+) -> tuple[list[Gutter], list[Pipe]]:
     gutters: list[Gutter] = []
     pipes: list[Pipe] = []
     for number in order:
         line = house.parts[number]
-        cut = Cut(_others(house, order, number), gutters, cfg)
+        cut = Cut(_others(house, order, number), gutters, cfg, blockers)
         for k in _eave_sides(line):
             for g, ends in _pieces(line, k, cut):
                 gutters.append(g)
-                pipes += [_pipe(g, end, cfg) for end in ends]
+                wall_blk = _blocked_on_wall(g.wall, g.normal, blockers)
+                for end in ends:
+                    pipe = _pipe(g, end, cfg, wall_blk)
+                    if pipe is not None:
+                        pipes.append(pipe)
     return gutters, pipes
 
 
 class Cut(NamedTuple):
     """Где желоб части не идёт (`_others`), что уже построено (желоба, у которых нет трубы на
-    стыке) и настройки."""
+    стыке), настройки и запретные интервалы проёмов стен."""
 
     others: shapely.Geometry
     done: list[Gutter]
     cfg: RoofItemsLook
+    blockers: list[_WallBlocker] = []
 
 
 def _eave_sides(line: Roofline) -> list[int]:
@@ -333,12 +447,49 @@ def _pieces(line: Roofline, k: int, cut: Cut) -> list[tuple[Gutter, list[tuple[P
             walled = [e for e in (p, q) if any(math.dist(e, f) <= 10 * EPS for f in _ends(free))]
             za, zb = z, z
             if len(walled) == 2 and min(piece.length, math.dist(*wall)) <= SINGLE_PIPE_MAX_M + EPS:
-                walled = [walled[0]]
-                za = z - GUTTER_SLOPE * piece.length
+                wall_blk = _blocked_on_wall(wall, out, cut.blockers)
+                pick_right = _prefer_right_end(wall, p, q, cfg, wall_blk)
+                walled = [walled[1 if pick_right else 0]]
+                if pick_right:
+                    zb = z - GUTTER_SLOPE * piece.length
+                else:
+                    za = z - GUTTER_SLOPE * piece.length
             centre = [(x + out[0] * half, y + out[1] * half) for x, y in (p, q)]
             result.append((Gutter(centre[0], centre[1], z, cfg.gutter_m, wall, out, za, zb),
                            [(e, e is p) for e in walled]))
     return result
+
+
+def _prefer_right_end(
+    wall: tuple[Point, Point],
+    p: Point,
+    q: Point,
+    cfg: RoofItemsLook,
+    blocked: list[tuple[float, float]],
+) -> bool:
+    """True, если левый край занят проёмом, а правый свободен или ближе к простенку."""
+    if not blocked:
+        return False
+    a, b = wall
+    length = math.dist(a, b)
+    t = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+    r = cfg.pipe_m / 2
+    sp = (p[0] - a[0]) * t[0] + (p[1] - a[1]) * t[1]
+    sq = (q[0] - a[0]) * t[0] + (q[1] - a[1]) * t[1]
+    s_left = max(sp, 0.0) + cfg.pipe_inset_m
+    s_right = min(sq, length) - cfg.pipe_inset_m
+    if _is_clear(s_left, r, blocked):
+        return False
+    if _is_clear(s_right, r, blocked):
+        return True
+    lo, hi = max(sp, 0.0) + r, min(sq, length) - r
+    cand_l = _nearest_clear_s(s_left, lo, hi, r, blocked)
+    cand_r = _nearest_clear_s(s_right, lo, hi, r, blocked)
+    if cand_l is None:
+        return cand_r is not None
+    if cand_r is None:
+        return False
+    return abs(cand_r - s_right) < abs(cand_l - s_left)
 
 
 def _edge_of(g: Gutter, half: float) -> tuple[Point, Point]:
@@ -347,20 +498,37 @@ def _edge_of(g: Gutter, half: float) -> tuple[Point, Point]:
             (g.b[0] - g.normal[0] * half, g.b[1] - g.normal[1] * half))
 
 
-def _pipe(g: Gutter, end: tuple[Point, bool], cfg: RoofItemsLook) -> Pipe:
-    """Труба у конца желоба: на стене в `pipe_inset_m` от угла (от конца желоба, если он упёрся в
-    соседнюю часть), ось — на полдиаметра от стены наружу."""
+def _pipe(
+    g: Gutter,
+    end: tuple[Point, bool],
+    cfg: RoofItemsLook,
+    blocked: list[tuple[float, float]] | None = None,
+) -> Pipe | None:
+    """Труба у конца желоба: не перекрывает проёмы и обвязку (сдвиг в простенок или пропуск)."""
     (x, y), first = end
     a, b = g.wall
     length = math.dist(a, b)
     t, out = ((b[0] - a[0]) / length, (b[1] - a[1]) / length), g.normal
-    s = (x - a[0]) * t[0] + (y - a[1]) * t[1]
-    s = max(s, 0.0) + cfg.pipe_inset_m if first else min(s, length) - cfg.pipe_inset_m
+    s_end = (x - a[0]) * t[0] + (y - a[1]) * t[1]
+    s0 = max(s_end, 0.0) + cfg.pipe_inset_m if first else min(s_end, length) - cfg.pipe_inset_m
     r = cfg.pipe_m / 2
+    sa = (g.a[0] - a[0]) * t[0] + (g.a[1] - a[1]) * t[1]
+    sb = (g.b[0] - a[0]) * t[0] + (g.b[1] - a[1]) * t[1]
+    lo = max(0.0, min(sa, sb)) + r
+    hi = min(length, max(sa, sb)) - r
+    s = _nearest_clear_s(s0, lo, hi, r, blocked) if blocked else s0
+    if s is None:
+        return None
     centre = (a[0] + t[0] * s + out[0] * r, a[1] + t[1] * s + out[1] * r)
-    elbow = (x + out[0] * cfg.gutter_m / 2, y + out[1] * cfg.gutter_m / 2)
-    za, zb = g.z_ends()
-    z_end = za if first else zb
+    if abs(s - s0) <= EPS:
+        elbow = (x + out[0] * cfg.gutter_m / 2, y + out[1] * cfg.gutter_m / 2)
+        za, zb = g.z_ends()
+        z_end = za if first else zb
+    else:
+        frac = max(0.0, min(1.0, (s - sa) / (sb - sa))) if abs(sb - sa) > EPS else 0.0
+        elbow = (g.a[0] + (g.b[0] - g.a[0]) * frac, g.a[1] + (g.b[1] - g.a[1]) * frac)
+        za, zb = g.z_ends()
+        z_end = za + (zb - za) * frac
     return Pipe(centre, elbow, z_end - cfg.gutter_m / 2, cfg.pipe_m, g.wall, g.normal)
 
 
