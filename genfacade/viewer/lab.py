@@ -820,18 +820,26 @@ def _catalog_patch(section: str, name: str) -> Step1Patch | None:
 def _extract_md_tables(doc: Path) -> list[dict[str, object]]:
     tables: list[dict[str, object]] = []
     heading = doc.stem
+    subheading: str | None = None
     buf: list[str] = []
     for line in doc.read_text(encoding="utf-8").splitlines():
-        if line.strip().startswith("|"):
+        stripped = line.strip()
+        if stripped.startswith("|"):
             buf.append(line)
             continue
         if len(buf) >= 3:
-            tables.append({"name": heading, "markdown": "\n".join(buf)})
+            tables.append({"name": subheading or heading, "markdown": "\n".join(buf)})
+            subheading = None
         buf = []
         if line.startswith("#"):
             heading = line.lstrip("# ").strip()
+            subheading = None
+        elif stripped.startswith("**") and stripped.endswith("**") and len(stripped) > 4:
+            inner = stripped[2:-2].strip()
+            if "**" not in inner:
+                subheading = inner.rstrip(":").strip()
     if len(buf) >= 3:
-        tables.append({"name": heading, "markdown": "\n".join(buf)})
+        tables.append({"name": subheading or heading, "markdown": "\n".join(buf)})
     return tables
 
 

@@ -495,6 +495,9 @@ function makeCard(titleText, rightNode, extraNodes, thumbNode, onClick) {
 
 async function renderDatasets(seq = tabSeq) {
   dispose3D();
+  if (isCurrentTab(seq)) {
+    root.replaceChildren(el("div", { className: "lab-panel lab-glass lab-empty" }, "Загрузка датасетов…"));
+  }
   const data = await api("GET", "/api/lab/datasets", {
     signal: tabAbort?.signal,
     query: { source: state.dsSource, mode: state.dsMode, q: state.dsQuery, offset: state.dsOffset, limit: PAGE_SIZE },
@@ -708,6 +711,26 @@ function buildLossSvg(points) {
   return svg;
 }
 
+/**
+ * Разбирает inline-разметку **bold** и `code` в DOM-узлы без innerHTML.
+ * @param {string} text
+ * @returns {(Node|string)[]}
+ */
+function renderMdCell(text) {
+  const out = [];
+  const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith("**")) out.push(el("strong", {}, ...renderMdCell(tok.slice(2, -2))));
+    else out.push(el("code", {}, tok.slice(1, -1)));
+    last = m.index + tok.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 async function renderMetrics(seq = tabSeq) {
   dispose3D();
   const data = await api("GET", "/api/lab/metrics", { signal: tabAbort?.signal });
@@ -730,16 +753,16 @@ async function renderMetrics(seq = tabSeq) {
     const tb = el("tbody");
     for (const row of parsed.rows) {
       tb.append(el("tr", {}, ...row.map((cell, idx) =>
-        el("td", { className: idx > 0 ? "lab-num" : "lab-mono" }, cell))));
+        el("td", { className: idx > 0 ? "lab-num" : "lab-mono" }, ...renderMdCell(cell)))));
     }
     const tbl = el("table", { className: "lab-table" },
       el("thead", {}, el("tr", {}, ...parsed.headers.map((h, idx) =>
-        el("th", { className: idx > 0 ? "lab-num" : "" }, h)))),
+        el("th", { className: idx > 0 ? "lab-num" : "" }, ...renderMdCell(h))))),
       tb,
     );
     frag.append(el("div", { className: "lab-panel lab-glass" },
       el("div", { className: "lab-toolbar", style: "margin-bottom:10px" },
-        el("h3", { className: "lab-h", style: "margin:0" }, item.name),
+        el("h3", { className: "lab-h", style: "margin:0" }, ...renderMdCell(item.name)),
         copyBtn,
       ),
       el("div", { className: "lab-table-wrap" }, tbl),
