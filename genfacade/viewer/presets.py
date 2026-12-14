@@ -56,14 +56,16 @@ class UploadPlanRequest(BaseModel):
 
 def studio_plans(cfg: Config) -> dict[str, Path]:
     """Все планы для Studio: базовые `plans_dirs` + набор готовых пресетов `presets/`."""
-    found: dict[str, Path] = {}
+    dirs: list[Path] = []
     for folder in cfg.viewer.paths.plans_dirs:
-        for path in sorted(folder.glob("*.svg")):
-            found.setdefault(path.stem, path)
+        dirs.append(folder)
         presets_dir = folder / "presets"
         if presets_dir.is_dir():
-            for path in sorted(presets_dir.glob("*.svg")):
-                found.setdefault(path.stem, path)
+            dirs.append(presets_dir)
+    found: dict[str, Path] = {}
+    for directory in dirs:
+        for svg_path in sorted(directory.glob("*.svg")):
+            found.setdefault(svg_path.stem, svg_path)
     return found
 
 
