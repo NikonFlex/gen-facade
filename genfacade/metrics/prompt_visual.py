@@ -141,25 +141,10 @@ def _score_vqa_yes_no_pairs(
     pairs: Sequence[tuple[Path, str]], model_name: str = DEFAULT_VLM_MODEL
 ) -> list[float]:
     import torch  # noqa: PLC0415
-    from transformers import (  # noqa: PLC0415
-        AutoModelForImageTextToText,
-        AutoProcessor,
-        BitsAndBytesConfig,
-    )
 
-    use_cuda = torch.cuda.is_available()
-    kwargs: dict[str, Any] = {}
-    if use_cuda:
-        kwargs["quantization_config"] = BitsAndBytesConfig(
-            load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=torch.bfloat16,
-            bnb_4bit_use_double_quant=True,
-        )
-        kwargs["device_map"] = {"": 0}
-    processor = AutoProcessor.from_pretrained(model_name)
-    model: Any = AutoModelForImageTextToText.from_pretrained(model_name, **kwargs)
-    model.eval()
+    from genfacade.models.step1_reference import load_vlm_4bit  # noqa: PLC0415
+
+    processor, model = load_vlm_4bit(model_name)
     device = next(model.parameters()).device
 
     yes_id = processor.tokenizer.encode("Yes", add_special_tokens=False)[0]

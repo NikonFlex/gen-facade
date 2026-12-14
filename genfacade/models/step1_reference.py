@@ -160,26 +160,31 @@ class Step1ReferencePredictor:
             return
         if not self.model_name:
             raise RuntimeError("VLM не задана: укажите model_name или GENFACADE_REF_VLM")
-        import torch  # noqa: PLC0415
-        from transformers import (  # noqa: PLC0415
-            AutoModelForImageTextToText,
-            AutoProcessor,
-            BitsAndBytesConfig,
-        )
+        self._processor, self._model = load_vlm_4bit(self.model_name)
 
-        use_cuda = torch.cuda.is_available()
-        kwargs: dict[str, Any] = {}
-        if use_cuda:
-            kwargs["quantization_config"] = BitsAndBytesConfig(
-                load_in_4bit=True,
-                bnb_4bit_quant_type="nf4",
-                bnb_4bit_compute_dtype=torch.bfloat16,
-                bnb_4bit_use_double_quant=True,
-            )
-            kwargs["device_map"] = {"": 0}
-        self._processor = AutoProcessor.from_pretrained(self.model_name)
-        self._model = AutoModelForImageTextToText.from_pretrained(self.model_name, **kwargs)
-        self._model.eval()
+
+def load_vlm_4bit(model_name: str) -> tuple[Any, Any]:
+    """Загрузить Qwen2.5-VL в 4-bit NF4 (на CUDA) или FP32 (на CPU)."""
+    import torch  # noqa: PLC0415
+    from transformers import (  # noqa: PLC0415
+        AutoModelForImageTextToText,
+        AutoProcessor,
+        BitsAndBytesConfig,
+    )
+
+    kwargs: dict[str, Any] = {}
+    if torch.cuda.is_available():
+        kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=True,
+        )
+        kwargs["device_map"] = {"": 0}
+    processor = AutoProcessor.from_pretrained(model_name)
+    model: Any = AutoModelForImageTextToText.from_pretrained(model_name, **kwargs)
+    model.eval()
+    return processor, model
 
 
 _VALID_STYLES = frozenset({
