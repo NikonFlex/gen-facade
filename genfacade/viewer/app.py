@@ -29,7 +29,16 @@ from genfacade.render.house3d import house_3d
 from genfacade.render.ifc import IFC_FILE, house_ifc
 from genfacade.render.svg import sheet_svg
 from genfacade.schedule import build_schedule, schedule_csv
-from genfacade.schema import FacadeSheet, Mode, Refusal, Sample, Source, Split, refusal_record
+from genfacade.schema import (
+    OPENINGS,
+    FacadeSheet,
+    Mode,
+    Refusal,
+    Sample,
+    Source,
+    Split,
+    refusal_record,
+)
 from genfacade.viewer import (
     ar,
     catalog,
@@ -113,7 +122,35 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     def catalog_page() -> FileResponse:
         return FileResponse(str(STATIC.joinpath("catalog.html")))
 
+    _studio_routes(app, runs_dir)
     return app
+
+
+def _studio_routes(app: FastAPI, runs_dir: Path) -> None:
+    @app.get("/studio", include_in_schema=False)
+    def studio_page() -> FileResponse:
+        return FileResponse(str(STATIC.joinpath("studio", "index.html")))
+
+    @app.get("/api/studio")
+    def studio_info() -> dict:
+        ar_svg = any(getattr(route, "path", "") == "/api/runs/{run_id}/ar.svg"
+                     for route in app.router.routes)
+        return {"ar_svg": ar_svg}
+
+    @app.get("/api/runs/{run_id}/pipeline")
+    def run_pipeline(run_id: str) -> dict:
+        folder = _run_dir(runs_dir, run_id)
+        meta = json.loads((folder / pipeline.META).read_text())
+        return pipeline_view(folder, meta, run_id)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+            '<path d="M4 15L16 5l12 10v12H4z" fill="#c05832"/>'
+            '<rect x="13" y="18" width="6" height="9" fill="#faf7f1"/></svg>'
+        )
+        return Response(svg, media_type="image/svg+xml")
 
 
 def _mount_study(app: FastAPI, root: Path | None) -> None:
@@ -368,8 +405,10 @@ def _options(cfg: Config) -> dict:
     """Режимы и подписи к классам, ролям и типам окон: страница своих списков не держит."""
     labels = cfg.viewer.labels
     modes = [{"value": m, **labels.mode[m].model_dump()} for m in Mode]
+    palette_role = {k.value: v for k, v in cfg.viewer.markup.labels.role.items()}
     return {"modes": modes, "default_mode": pipeline.PlanRun.model_fields["mode"].default,
             "house3d": cfg.viewer.house3d.model_dump(),
+            "palette_role": palette_role,
             **labels.model_dump(mode="json", exclude={"mode"})}
 
 
@@ -430,3 +469,45 @@ def _run_dir(runs_dir: Path, run_id: str) -> Path:
     if not pipeline.RUN_ID.match(run_id) or not (path / pipeline.META).exists():
         raise refuse(404, Refusal.NO_RUN, run_id)
     return path
+
+
+def pipeline_view(folder: Path, meta: dict, run_id: str) -> dict:
+    """Вкладка «Пайплайн» Studio: вход, шаг 1, шаг 4 и шаг 5 одной сводкой."""
+    request = meta.get("request") or {}
+    return {
+        "run": {"id": run_id, "date": meta.get("date"), "text": request.get("text"),
+                "plan": request.get("plan"), "mode": request.get("mode")},
+        "plan_svg": meta.get("plan_input"),
+        "spec": _spec_part(folder),
+        "model": _model_part(folder, meta),
+        "check": _check_part(folder, meta),
+    }
+
+
+def _spec_part(folder: Path) -> dict | None:
+    file = folder / pipeline.SPEC
+    return json.loads(file.read_text()) if file.is_file() else None
+
+
+def _model_part(folder: Path, meta: dict) -> dict | None:
+    step = next((s for s in meta.get("steps", []) if s.get("n") == 4 and s.get("json")), None)
+    layout = meta.get("layout")
+    if step is None or layout is None:
+        return None
+    sheet = FacadeSheet.model_validate_json((folder / step["json"]).read_text())
+    elements = [e for facade in sheet.facades for e in facade.elements]
+    return {"file": step["json"], "name": layout.get("model"),
+            "attempts": len(layout.get("attempts", [])), "facades": len(sheet.facades),
+            "elements": len(elements), "zones": sum(len(f.zones) for f in sheet.facades)}
+
+
+def _check_part(folder: Path, meta: dict) -> dict | None:
+    step = next((s for s in meta.get("steps", []) if s.get("n") == 5 and s.get("json")), None)
+    if step is None or "errors" not in meta:
+        return None
+    sheet = FacadeSheet.model_validate_json((folder / step["json"]).read_text())
+    openings = sum(1 for facade in sheet.facades for e in facade.elements if e.cls in OPENINGS)
+    v_file = meta.get("violations")
+    violations = json.loads((folder / v_file).read_text()) if v_file else []
+    return {"file": step["json"], "errors": meta["errors"], "warnings": meta["warnings"],
+            "openings": openings, "violations": violations}

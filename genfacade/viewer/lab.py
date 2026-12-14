@@ -793,6 +793,32 @@ def _catalog_patch(section: str, name: str) -> Step1Patch | None:
     return builder(name) if builder is not None else None
 
 
+def _extract_md_tables(doc: Path) -> list[dict[str, object]]:
+    tables: list[dict[str, object]] = []
+    heading = doc.stem
+    buf: list[str] = []
+    for line in doc.read_text(encoding="utf-8").splitlines():
+        if line.strip().startswith("|"):
+            buf.append(line)
+            continue
+        if len(buf) >= 3:
+            tables.append({"name": heading, "markdown": "\n".join(buf)})
+        buf = []
+        if line.startswith("#"):
+            heading = line.lstrip("# ").strip()
+    if len(buf) >= 3:
+        tables.append({"name": heading, "markdown": "\n".join(buf)})
+    return tables
+
+
+def _doc_tables() -> list[dict[str, object]]:
+    """Таблицы из закоммиченного docs/metrics-results.md, чтобы /lab работал без tmp/."""
+    tables: list[dict[str, object]] = []
+    for doc in _glob_roots("docs/metrics-results.md"):
+        tables.extend(_extract_md_tables(doc))
+    return tables
+
+
 def _metrics_payload() -> dict[str, object]:
     step1_tables: list[dict[str, object]] = []
     loss_curves: list[dict[str, object]] = []
@@ -819,4 +845,5 @@ def _metrics_payload() -> dict[str, object]:
         "step1_tables": step1_tables,
         "loss_curves": loss_curves,
         "reference_tables": ref_tables,
+        "doc_tables": _doc_tables(),
     }

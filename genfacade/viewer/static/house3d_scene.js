@@ -574,13 +574,26 @@ function flat(THREE, rings, material, h) {
   return mesh;
 }
 
-// Вход — стена с крыльцом (оно ставится только у стороны с входом), иначе с козырьком, иначе
-// с дверью, иначе первая. От неё — дорожка к краю участка.
-function entranceOf(walls) {
-  const has = (cls) => (w) => w.relief.some((r) => r.cls === cls);
-  const wall = walls.find(has("porch")) ?? walls.find(has("canopy")) ?? walls.find(has("door"))
+// Вход — стена с дверью из w.openings (приоритет стене с крыльцом/козырьком); точка входа —
+// точный центр двери (x0 + x1) / 2 вдоль стены, а не середина walls[0] (gf#612).
+export function entranceOf(walls) {
+  const hasRelief = (cls) => (w) => (w.relief ?? []).some((r) => r.cls === cls);
+  const findDoor = (w) => (w.openings ?? []).find((o) => o.cls === "door");
+  const wall = walls.find((w) => findDoor(w) && hasRelief("porch")(w))
+    ?? walls.find((w) => findDoor(w) && hasRelief("canopy")(w))
+    ?? walls.find(findDoor)
+    ?? walls.find(hasRelief("porch"))
+    ?? walls.find(hasRelief("canopy"))
     ?? walls[0];
-  const mid = [(wall.left[0] + wall.right[0]) / 2, (wall.left[1] + wall.right[1]) / 2];
+  const door = findDoor(wall);
+  let mid = [(wall.left[0] + wall.right[0]) / 2, (wall.left[1] + wall.right[1]) / 2];
+  if (door && wall.length_m > 0) {
+    const t = ((door.x0 + door.x1) / 2) / wall.length_m;
+    mid = [
+      wall.left[0] + (wall.right[0] - wall.left[0]) * t,
+      wall.left[1] + (wall.right[1] - wall.left[1]) * t,
+    ];
+  }
   return { wall, mid, dir: unit(wall.normal) };
 }
 

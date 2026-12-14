@@ -198,7 +198,7 @@ svg.st-ico {
   height: 148px; background: #ffffff; display: flex; align-items: center; justify-content: center;
   overflow: hidden; border-bottom: 1px solid var(--st-border-in);
 }
-.st-pcard-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-pcard-thumb img { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 4px; display: block; }
 .st-pcard-body { padding: 11px 13px; }
 .st-pcard-body h3 { margin: 0 0 3px; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-pcard-meta { font-family: var(--st-mono); font-size: 10.5px; color: var(--st-muted); }
@@ -311,14 +311,16 @@ svg.st-ico {
 }
 .st-panel-head h3 { font-size: 13.5px; font-weight: 600; margin: 0; }
 .st-sched-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; font-size: 12px; }
+.st-sched-scroll .schedule-panel { overflow-x: auto; }
 .st-sched-scroll table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
 .st-sched-scroll th {
-  text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
-  color: var(--st-muted); padding: 6px 4px; border-bottom: 1px solid var(--st-border-in);
+  text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--st-muted); padding: 6px 8px; border-bottom: 1px solid var(--st-border-in);
+  white-space: nowrap; word-break: normal;
 }
 .st-sched-scroll td {
-  padding: 6px 4px; border-bottom: 1px solid var(--st-border-in);
-  font-family: var(--st-mono); font-size: 11px;
+  padding: 6px 8px; border-bottom: 1px solid var(--st-border-in);
+  font-family: var(--st-mono); font-size: 11px; white-space: nowrap;
 }
 .st-sched-scroll h3, .st-sched-scroll h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--st-muted); margin: 12px 0 6px; }
 .st-sched-scroll a { color: var(--st-accent); text-decoration: none; font-size: 11.5px; }

@@ -37,8 +37,15 @@ async function getHouse3dLook() {
   return state.house3dLook;
 }
 
-async function getJson(url) {
-  const res = await fetch(url);
+let tabSeq = 0;
+let tabAbort = null;
+
+function isCurrentTab(seq) {
+  return seq == null || seq === tabSeq;
+}
+
+async function getJson(url, signal = tabAbort?.signal) {
+  const res = await fetch(url, signal ? { signal } : undefined);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -133,11 +140,13 @@ function swatches(colors) {
 
 // ===== 1. ПРОГОНЫ (СПИСОК С МИНИ-ПРЕВЬЮ) =====
 
-async function renderRuns() {
+async function renderRuns(seq = tabSeq) {
   dispose3D();
   state.runId = null;
+  if (!isCurrentTab(seq)) return;
   root.replaceChildren(el("div", { className: "lab-panel lab-glass lab-empty" }, "Загрузка прогонов…"));
   const data = await getJson("/api/lab/runs");
+  if (!isCurrentTab(seq)) return;
   state.runsCache = data.runs || [];
 
   const panel = el("div", { className: "lab-panel lab-glass" });
@@ -485,10 +494,11 @@ function makeCard(titleText, rightNode, extraNodes, thumbNode, onClick) {
 
 // ===== 2. ДАТАСЕТЫ (ПАГИНАЦИЯ + 3D + ФОРМАТИРОВАННЫЙ JSON) =====
 
-async function renderDatasets() {
+async function renderDatasets(seq = tabSeq) {
   dispose3D();
   const url = `/api/lab/datasets?source=${encodeURIComponent(state.dsSource)}&mode=${encodeURIComponent(state.dsMode)}&q=${encodeURIComponent(state.dsQuery)}&offset=${state.dsOffset}&limit=${PAGE_SIZE}`;
   const data = await getJson(url);
+  if (!isCurrentTab(seq)) return;
 
   const panel = el("div", { className: "lab-panel lab-glass" });
   const pills = el("div", { className: "lab-pills" });
@@ -602,9 +612,10 @@ async function renderDatasets() {
 
 // ===== 3. КАТАЛОГ (ВСЕ ЭЛЕМЕНТЫ С SVG И 3D) =====
 
-async function renderCatalog() {
+async function renderCatalog(seq = tabSeq) {
   dispose3D();
   const data = await getJson("/api/lab/catalog");
+  if (!isCurrentTab(seq)) return;
   const sections = data.sections || [];
   if (!sections.some((s) => s.id === state.catTab) && sections.length) state.catTab = sections[0].id;
 
@@ -692,12 +703,18 @@ function buildLossSvg(points) {
   return svg;
 }
 
-async function renderMetrics() {
+async function renderMetrics(seq = tabSeq) {
   dispose3D();
   const data = await getJson("/api/lab/metrics");
+  if (!isCurrentTab(seq)) return;
   const frag = el("div", { style: "display:flex;flex-direction:column;gap:14px" });
 
-  for (const item of [...data.step1_tables, ...data.reference_tables]) {
+  const allTables = [
+    ...(data.step1_tables || []),
+    ...(data.reference_tables || []),
+    ...(data.doc_tables || []),
+  ];
+  for (const item of allTables) {
     const parsed = parseMdTable(item.markdown);
     if (!parsed) continue;
     const copyBtn = el("button", { className: "lab-btn", type: "button" }, "Копировать Markdown");
@@ -741,13 +758,17 @@ async function renderMetrics() {
 // ===== НАВИГАЦИЯ =====
 
 async function switchTab(tab) {
+  const seq = ++tabSeq;
+  if (tabAbort) tabAbort.abort();
+  tabAbort = new AbortController();
   setActiveNav(tab);
   try {
-    if (tab === "runs") await renderRuns();
-    else if (tab === "datasets") await renderDatasets();
-    else if (tab === "catalog") await renderCatalog();
-    else if (tab === "metrics") await renderMetrics();
+    if (tab === "runs") await renderRuns(seq);
+    else if (tab === "datasets") await renderDatasets(seq);
+    else if (tab === "catalog") await renderCatalog(seq);
+    else if (tab === "metrics") await renderMetrics(seq);
   } catch (err) {
+    if (err?.name === "AbortError" || !isCurrentTab(seq)) return;
     root.replaceChildren(el("div", { className: "lab-panel lab-glass lab-empty" }, `Ошибка: ${err.message}`));
   }
 }
