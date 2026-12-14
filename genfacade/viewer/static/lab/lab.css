@@ -248,3 +248,30 @@ pre.lab-code {
 .lab-modal-body { flex: 1; position: relative; background: #ece7de; overflow: hidden; }
 .lab-modal-body .lab-viewport { height: 100%; border: 0; border-radius: 0; }
 
+.lab-inputs-list { display: flex; flex-direction: column; gap: 12px; }
+.lab-input-card {
+  border: 1px solid var(--lab-border-in); border-radius: 12px;
+  background: rgba(255, 253, 249, 0.72); padding: 10px;
+}
+.lab-input-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px; font-size: 12px;
+}
+.lab-input-head a { color: var(--lab-accent); text-decoration: none; }
+.lab-input-head a:hover { text-decoration: underline; }
+.lab-input-img {
+  width: 100%; max-height: 220px; object-fit: cover;
+  border-radius: 8px; border: 1px solid var(--lab-border-in); display: block;
+}
+.lab-input-plan {
+  width: 100%; max-height: 200px; object-fit: contain; padding: 6px;
+  background: #ffffff; border-radius: 8px; border: 1px solid var(--lab-border-in); display: block;
+}
+.lab-obj-wrap {
+  border-radius: 8px; overflow: hidden; border: 1px solid var(--lab-border-in);
+  background: #f5f1ea;
+}
+.lab-obj-canvas { width: 100%; height: 210px; display: block; cursor: grab; }
+.lab-obj-canvas:active { cursor: grabbing; }
+
+

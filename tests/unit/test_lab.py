@@ -103,3 +103,32 @@ def test_lab_datasets_catalog_and_metrics(tmp_path: Path) -> None:
     assert metrics.status_code == 200
     m_body = metrics.json()
     assert {"step1_tables", "loss_curves", "reference_tables"} <= set(m_body)
+
+
+def test_lab_run_inputs_photo_plan_and_obj(tmp_path: Path) -> None:
+    client, run_id = _make_lab_client(tmp_path)
+    run_dir = tmp_path / "runs" / run_id
+    (run_dir / "reference.jpg").write_bytes(b"\xff\xd8\xff\xe0test-jpeg")
+    (run_dir / "input_plan.svg").write_text(
+        "<svg xmlns='http://www.w3.org/2000/svg'/>", encoding="utf-8"
+    )
+    (run_dir / "input_model.obj").write_text(
+        "v 0 0 0\nv 4 0 0\nv 4 3 0\nv 0 3 2\nf 1 2 3 4\n",
+        encoding="utf-8",
+    )
+
+    detail = client.get(f"/api/lab/runs/{run_id}").json()
+    inputs = detail["inputs"]
+    assert inputs["reference_image"]["name"] == "reference.jpg"
+    assert inputs["plan"]["name"] == "input_plan.svg"
+    assert inputs["plan"]["is_raster"] is False
+    assert inputs["model_obj"]["vertices"] == 4
+    assert inputs["model_obj"]["faces"] == 1
+    assert len(inputs["model_obj"]["triangles"]) == 2
+    assert inputs["model_obj"]["bbox_m"] == [4.0, 3.0, 2.0]
+
+    assert client.get(inputs["reference_image"]["url"]).status_code == 200
+    assert client.get(inputs["plan"]["url"]).status_code == 200
+    assert client.get(inputs["model_obj"]["url"]).status_code == 200
+    assert client.get(f"/api/lab/runs/{run_id}/file/../secret").status_code in (400, 404)
+

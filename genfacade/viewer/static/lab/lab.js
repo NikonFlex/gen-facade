@@ -167,7 +167,9 @@ async function renderRuns() {
         ),
         el("td", {},
           el("div", {}, r.plan || "—"),
-          r.mode ? el("span", { className: "lab-tag" }, r.mode) : "",
+          r.mode ? el("span", { className: "lab-tag" }, r.mode) : "", " ",
+          r.input_kind ? el("span", { className: `lab-tag ${r.input_kind === "photo" ? "lab-tag-accent" : ""}` },
+            ({ photo: "фото", obj3d: "3D OBJ", raster: "PNG", svg: "SVG" })[r.input_kind] || r.input_kind) : "",
         ),
         el("td", {},
           el("div", {}, r.prompt || "—"),
@@ -213,6 +215,130 @@ async function renderRuns() {
 }
 
 // ===== 1B. ИНСПЕКТОР ПРОГОНА =====
+
+function mountObjCanvas(box, objInfo) {
+  const pos = objInfo.positions || [];
+  const tris = objInfo.triangles || [];
+  if (!pos.length) {
+    box.append(el("div", { className: "lab-empty" }, "Нет геометрии в OBJ"));
+    return;
+  }
+  const canvas = el("canvas", { className: "lab-obj-canvas", width: 320, height: 210 });
+  box.append(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [x, y, z] of pos) {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+  const span = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 0.1);
+  let yaw = 0.62, pitch = 0.38;
+
+  const draw = () => {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#f5f1ea";
+    ctx.fillRect(0, 0, w, h);
+    const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const scale = Math.min(w, h) * 0.72 / span;
+    const proj = pos.map(([x, y, z]) => {
+      const dx = x - cx, dy = y - cy, dz = z - cz;
+      const rx = dx * cyaw - dz * syaw;
+      const rz = dx * syaw + dz * cyaw;
+      const ry = dy * cp - rz * sp;
+      const rz2 = dy * sp + rz * cp;
+      return [w / 2 + rx * scale, h / 2 - ry * scale, rz2];
+    });
+    const sorted = tris.map(([a, b, c]) => {
+      const pa = proj[a], pb = proj[b], pc = proj[c];
+      const depth = (pa[2] + pb[2] + pc[2]) / 3;
+      const ux = pb[0] - pa[0], uy = pb[1] - pa[1];
+      const vx = pc[0] - pa[0], vy = pc[1] - pa[1];
+      const nz = ux * vy - uy * vx;
+      return { pa, pb, pc, depth, shade: Math.min(1, Math.max(0.35, 0.58 + (nz > 0 ? 0.18 : -0.14))) };
+    }).sort((a, b) => a.depth - b.depth);
+
+    ctx.lineJoin = "round";
+    for (const f of sorted) {
+      const l = Math.round(f.shade * 225);
+      ctx.fillStyle = `rgb(${Math.min(255, l + 16)},${Math.min(255, l + 6)},${Math.max(0, l - 12)})`;
+      ctx.strokeStyle = "rgba(68, 56, 40, 0.42)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(f.pa[0], f.pa[1]);
+      ctx.lineTo(f.pb[0], f.pb[1]);
+      ctx.lineTo(f.pc[0], f.pc[1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  };
+
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    yaw += (e.clientX - lastX) * 0.012;
+    pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - lastY) * 0.012));
+    lastX = e.clientX; lastY = e.clientY;
+    draw();
+  });
+  canvas.addEventListener("pointerup", () => { dragging = false; });
+  draw();
+}
+
+function buildInputsPanel(inputs) {
+  if (!inputs) return null;
+  const { reference_image: refImg, plan, model_obj: obj } = inputs;
+  if (!refImg && !plan && !obj) return null;
+  const wrap = el("div", { className: "lab-panel lab-glass" },
+    el("h3", { className: "lab-h" }, "Входные данные"),
+  );
+  const items = el("div", { className: "lab-inputs-list" });
+  if (refImg) {
+    items.append(el("div", { className: "lab-input-card" },
+      el("div", { className: "lab-input-head" },
+        el("span", { className: "lab-tag lab-tag-accent" }, "Фото-референс"),
+        el("a", { className: "lab-mono", href: refImg.url, target: "_blank", rel: "noopener" }, refImg.name),
+      ),
+      el("a", { href: refImg.url, target: "_blank", rel: "noopener" },
+        el("img", { className: "lab-input-img", src: refImg.url, alt: refImg.name }),
+      ),
+    ));
+  }
+  if (obj) {
+    const objBox = el("div", { className: "lab-obj-wrap" });
+    mountObjCanvas(objBox, obj);
+    const metaText = obj.bbox_m
+      ? `${obj.bbox_m[0]}×${obj.bbox_m[1]}×${obj.bbox_m[2]} м · ${obj.vertices} v · ${obj.faces} f`
+      : "3D OBJ";
+    items.append(el("div", { className: "lab-input-card" },
+      el("div", { className: "lab-input-head" },
+        el("span", { className: "lab-tag lab-tag-accent" }, "Вход 3D OBJ"),
+        el("a", { className: "lab-mono", href: obj.url, download: obj.name }, obj.name),
+      ),
+      objBox,
+      el("div", { className: "lab-mono", style: "font-size:11px;color:var(--lab-muted);margin-top:4px" }, `${metaText} (крутите мышкой)`),
+    ));
+  }
+  if (plan) {
+    items.append(el("div", { className: "lab-input-card" },
+      el("div", { className: "lab-input-head" },
+        el("span", { className: "lab-tag" }, plan.is_raster ? "Растровый план" : "Входной чертёж / план"),
+        el("a", { className: "lab-mono", href: plan.url, target: "_blank", rel: "noopener" }, plan.name),
+      ),
+      el("a", { href: plan.url, target: "_blank", rel: "noopener" },
+        el("img", { className: "lab-input-plan", src: plan.url, alt: plan.name }),
+      ),
+    ));
+  }
+  wrap.append(items);
+  return wrap;
+}
 
 async function openRun(runId) {
   dispose3D();
@@ -344,10 +470,11 @@ async function openRun(runId) {
   }
   rightPanel.append(subBar, subHost);
 
+  const inputsPanel = buildInputsPanel(detail.inputs);
   root.replaceChildren(
     crumb,
     el("div", { className: "lab-inspector" },
-      el("div", { style: "display:flex;flex-direction:column;gap:14px" }, metaPanel, chatPanel),
+      el("div", { style: "display:flex;flex-direction:column;gap:14px" }, metaPanel, inputsPanel, chatPanel),
       rightPanel,
     ),
   );

@@ -96,6 +96,16 @@ def _register_run_routes(app: FastAPI, runs_dir: Path) -> None:
     def lab_run_detail(run_id: str) -> dict[str, object]:
         return _run_detail(runs_dir, run_id)
 
+    @app.get("/api/lab/runs/{run_id}/file/{filename:path}")
+    def lab_run_file(run_id: str, filename: str) -> FileResponse:
+        if not _safe_segment(run_id) or not filename or ".." in filename or "\\" in filename:
+            raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, filename))
+        folder = (runs_dir / run_id).resolve()
+        target = (folder / filename).resolve()
+        if not target.is_file() or not target.is_relative_to(folder):
+            raise HTTPException(404, refusal_record(Refusal.NO_RUN, f"{run_id}/{filename}"))
+        return FileResponse(str(target))
+
 
 def _register_data_routes(app: FastAPI, cfg: Config) -> None:
     @app.get("/api/lab/datasets")
@@ -178,6 +188,8 @@ def _summarize_run(folder: Path, meta: dict[str, object]) -> dict[str, object]:
     step4_model = layout.get("model") if isinstance(layout, dict) else None
     raw_err = meta.get("errors")
     raw_warn = meta.get("warnings")
+    inputs = _collect_run_inputs(folder, meta, folder.name, include_mesh=False)
+    input_kind = _detect_input_kind(inputs, meta)
 
     return {
         "id": folder.name,
@@ -197,6 +209,160 @@ def _summarize_run(folder: Path, meta: dict[str, object]) -> dict[str, object]:
         "step4_model": str(step4_model or "stub"),
         "has_sheet": sheet is not None,
         "thumb_url": f"/api/runs/{folder.name}/sheet.svg" if sheet is not None else None,
+        "input_kind": input_kind,
+        "has_reference": inputs.get("reference_image") is not None,
+    }
+
+
+_IMAGE_EXTS = frozenset({".png", ".jpg", ".jpeg", ".webp"})
+_MAX_OBJ_TRIS = 4000
+
+
+def _detect_input_kind(inputs: dict[str, object], meta: dict[str, object]) -> str:
+    if inputs.get("reference_image") is not None:
+        return "photo"
+    if inputs.get("model_obj") is not None or meta.get("source_obj"):
+        return "obj3d"
+    plan_info = inputs.get("plan")
+    if isinstance(plan_info, dict) and plan_info.get("is_raster"):
+        return "raster"
+    return "svg"
+
+
+def _find_first_file(folder: Path, candidates: list[str]) -> str | None:
+    for rel in candidates:
+        if not rel or ".." in rel:
+            continue
+        p = folder / rel
+        if p.is_file():
+            return rel
+    return None
+
+
+def _parse_obj_vertex(line: str) -> tuple[float, float, float] | None:
+    parts = line.split()
+    if len(parts) < 4:
+        return None
+    try:
+        return (float(parts[1]), float(parts[2]), float(parts[3]))
+    except ValueError:
+        return None
+
+
+def _parse_obj_face(line: str, n_verts: int) -> list[int]:
+    idxs: list[int] = []
+    for tok in line.split()[1:]:
+        head = tok.split("/")[0]
+        if not head:
+            continue
+        try:
+            vi = int(head)
+        except ValueError:
+            continue
+        vi = vi - 1 if vi > 0 else n_verts + vi
+        if 0 <= vi < n_verts:
+            idxs.append(vi)
+    return idxs
+
+
+def _parse_obj_mesh(path: Path) -> dict[str, object] | None:
+    try:
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return None
+    verts: list[tuple[float, float, float]] = []
+    tris: list[tuple[int, int, int]] = []
+    face_count = 0
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith("v "):
+            v = _parse_obj_vertex(line)
+            if v is not None:
+                verts.append(v)
+        elif line.startswith("f "):
+            face_count += 1
+            idxs = _parse_obj_face(line, len(verts))
+            for k in range(1, len(idxs) - 1):
+                if len(tris) < _MAX_OBJ_TRIS:
+                    tris.append((idxs[0], idxs[k], idxs[k + 1]))
+    if not verts:
+        return None
+    xs = [v[0] for v in verts]
+    ys = [v[1] for v in verts]
+    zs = [v[2] for v in verts]
+    bbox = [round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2), round(max(zs) - min(zs), 2)]
+    return {
+        "vertices": len(verts),
+        "faces": face_count,
+        "bbox_m": bbox,
+        "positions": [[round(v[0], 3), round(v[1], 3), round(v[2], 3)] for v in verts],
+        "triangles": [list(t) for t in tris],
+    }
+
+
+def _collect_run_inputs(
+    folder: Path, meta: dict[str, object], run_id: str, *, include_mesh: bool = True
+) -> dict[str, object]:
+    base_url = f"/api/lab/runs/{run_id}/file"
+    ref_candidates: list[str] = []
+    if isinstance(meta.get("reference_image"), str):
+        ref_candidates.append(str(meta["reference_image"]))
+    ref_candidates.extend(
+        ["reference.jpg", "reference.jpeg", "reference.png", "reference.webp"]
+    )
+    ref_rel = _find_first_file(folder, ref_candidates)
+    ref_info = (
+        {"name": Path(ref_rel).name, "url": f"{base_url}/{ref_rel}"}
+        if ref_rel is not None
+        else None
+    )
+
+    plan_candidates: list[str] = []
+    if isinstance(meta.get("plan_input"), str):
+        plan_candidates.append(str(meta["plan_input"]))
+    plan_candidates.extend(
+        [
+            "input_plan.png",
+            "input_plan.jpg",
+            "input_plan.jpeg",
+            "input_plan.svg",
+            "02_plan.svg",
+        ]
+    )
+    plan_rel = _find_first_file(folder, plan_candidates)
+    plan_info: dict[str, object] | None = None
+    if plan_rel is not None:
+        ext = Path(plan_rel).suffix.lower()
+        plan_info = {
+            "name": Path(plan_rel).name,
+            "is_raster": ext in _IMAGE_EXTS,
+            "url": f"{base_url}/{plan_rel}",
+        }
+
+    obj_candidates: list[str] = []
+    if isinstance(meta.get("input_obj"), str):
+        obj_candidates.append(str(meta["input_obj"]))
+    obj_candidates.extend(["input_model.obj", "input.obj"])
+    for p in sorted(folder.glob("*.obj")):
+        obj_candidates.append(p.name)
+    if meta.get("source_obj") or (folder / "obj_export" / "house.obj").is_file():
+        obj_candidates.append("obj_export/house.obj")
+    obj_rel = _find_first_file(folder, obj_candidates)
+    obj_info: dict[str, object] | None = None
+    if obj_rel is not None:
+        obj_info = {
+            "name": str(meta.get("source_obj") or Path(obj_rel).name),
+            "url": f"{base_url}/{obj_rel}",
+        }
+        if include_mesh:
+            mesh = _parse_obj_mesh(folder / obj_rel)
+            if mesh is not None:
+                obj_info.update(mesh)
+
+    return {
+        "reference_image": ref_info,
+        "plan": plan_info,
+        "model_obj": obj_info,
     }
 
 
@@ -248,6 +414,7 @@ def _run_detail(runs_dir: Path, run_id: str) -> dict[str, object]:
         "layout": meta.get("layout"),
         "violations": violations if isinstance(violations, list) else [],
         "facades": facades_summary,
+        "inputs": _collect_run_inputs(folder, meta, run_id),
         "sheet_svg_url": f"/api/runs/{run_id}/sheet.svg" if sheet is not None else None,
         "ar_svg_url": f"/api/runs/{run_id}/ar.svg" if sheet is not None else None,
         "house3d_url": f"/api/runs/{run_id}/house3d" if sheet is not None else None,
