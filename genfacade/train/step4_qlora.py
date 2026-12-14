@@ -190,14 +190,74 @@ def _make_bench_row(
     )
 
 
-def _format_prompt(tokenizer: Any, user_text: str) -> str:
+def _format_prompt(tokenizer: Any, user_text: str, system: str = STEP4_SYSTEM) -> str:
     return str(
         tokenizer.apply_chat_template(
-            [{"role": "system", "content": STEP4_SYSTEM}, {"role": "user", "content": user_text}],
+            [{"role": "system", "content": system}, {"role": "user", "content": user_text}],
             tokenize=False,
             add_generation_prompt=True,
         )
     )
+
+
+def _encode_sft(
+    pairs: Sequence[tuple[str, str]], tokenizer: Any, system: str, max_len: int
+) -> list[tuple[list[int], int]]:
+    encoded: list[tuple[list[int], int]] = []
+    for u_txt, a_txt in pairs:
+        prompt_str = _format_prompt(tokenizer, u_txt, system)
+        full_str = tokenizer.apply_chat_template(
+            [
+                {"role": "system", "content": system},
+                {"role": "user", "content": u_txt},
+                {"role": "assistant", "content": a_txt},
+            ],
+            tokenize=False,
+            add_generation_prompt=False,
+        )
+        prompt_ids = tokenizer.encode(prompt_str, add_special_tokens=False)
+        full_ids = tokenizer.encode(full_str, add_special_tokens=False)
+        if len(full_ids) <= max_len:
+            encoded.append((full_ids, len(prompt_ids)))
+    return encoded
+
+
+def _forward_loss(model: Any, ids: list[int], p_len: int, device: Any) -> Any:
+    import torch  # noqa: PLC0415
+
+    inp = torch.tensor([ids], dtype=torch.long, device=device)
+    labels = inp.clone()
+    labels[0, :p_len] = -100
+    return model(input_ids=inp, labels=labels).loss
+
+
+def _load_eval_lm(base_model: str, adapter_dir: Path | None) -> tuple[Any, Any, Any]:
+    import peft  # noqa: PLC0415
+    import torch  # noqa: PLC0415
+
+    model, tokenizer = _load_4bit_lm(base_model)
+    if adapter_dir is not None:
+        model = peft.PeftModel.from_pretrained(model, str(adapter_dir))
+    model.eval()
+    device = next(model.parameters()).device
+    torch.cuda.reset_peak_memory_stats()
+    return model, tokenizer, device
+
+
+def _eval_sft_loss(
+    model: Any, encoded_val: Sequence[tuple[list[int], int]], device: Any
+) -> float:
+    import torch  # noqa: PLC0415
+
+    if not encoded_val:
+        return 0.0
+    model.eval()
+    total = 0.0
+    with torch.no_grad():
+        for ids, p_len in encoded_val:
+            total += float(_forward_loss(model, ids, p_len, device).item())
+    model.train()
+    return round(total / len(encoded_val), 4)
 
 
 def _train_qlora_step4(
@@ -208,12 +268,22 @@ def _train_qlora_step4(
     epochs: int,
     lr: float,
     seed: int,
+    system_prompt: str = STEP4_SYSTEM,
+    val_pairs: Sequence[tuple[str, str]] = (),
+    max_len: int = 512,
+    grad_accum: int = 8,
+    grad_checkpointing: bool = False,
 ) -> tuple[list[dict[str, float]], float]:
     import peft  # noqa: PLC0415
     import torch  # noqa: PLC0415
 
     torch.manual_seed(seed)
     model, tokenizer = _load_4bit_lm(base_model)
+    if grad_checkpointing:
+        if hasattr(model, "config"):
+            model.config.use_cache = False
+        if hasattr(model, "gradient_checkpointing_enable"):
+            model.gradient_checkpointing_enable()
     model = peft.prepare_model_for_kbit_training(model)
     lora_cfg = peft.LoraConfig(
         r=16,
@@ -228,25 +298,9 @@ def _train_qlora_step4(
     model = peft.get_peft_model(model, lora_cfg)
     model.train()
 
-    encoded: list[tuple[list[int], int]] = []
-    for u_txt, a_txt in pairs:
-        prompt_str = _format_prompt(tokenizer, u_txt)
-        full_str = tokenizer.apply_chat_template(
-            [
-                {"role": "system", "content": STEP4_SYSTEM},
-                {"role": "user", "content": u_txt},
-                {"role": "assistant", "content": a_txt},
-            ],
-            tokenize=False,
-            add_generation_prompt=False,
-        )
-        prompt_ids = tokenizer.encode(prompt_str, add_special_tokens=False)
-        full_ids = tokenizer.encode(full_str, add_special_tokens=False)
-        if len(full_ids) <= 512:
-            encoded.append((full_ids, len(prompt_ids)))
-
-    grad_accum = 8
-    total_steps = max(1, (len(encoded) * epochs) // grad_accum)
+    encoded = _encode_sft(pairs, tokenizer, system_prompt, max_len)
+    encoded_val = _encode_sft(val_pairs, tokenizer, system_prompt, max_len)
+    total_steps = max(1, (len(encoded) * epochs) // max(1, grad_accum))
     warmup = max(1, int(total_steps * 0.05))
     params = [p for p in model.parameters() if p.requires_grad]
     optim = torch.optim.AdamW(params, lr=lr)
@@ -263,12 +317,9 @@ def _train_qlora_step4(
         optim.zero_grad()
         for pos, idx in enumerate(order, 1):
             ids, p_len = encoded[idx]
-            inp = torch.tensor([ids], dtype=torch.long, device=device)
-            labels = inp.clone()
-            labels[0, :p_len] = -100
-            out = model(input_ids=inp, labels=labels)
-            (out.loss / grad_accum).backward()
-            total_loss += float(out.loss.item())
+            loss = _forward_loss(model, ids, p_len, device)
+            (loss / grad_accum).backward()
+            total_loss += float(loss.item())
             if pos % grad_accum == 0 or pos == len(order):
                 step_idx += 1
                 prog = (step_idx - warmup) / max(1, total_steps - warmup)
@@ -281,8 +332,11 @@ def _train_qlora_step4(
                 optim.step()
                 optim.zero_grad()
         avg_loss = round(total_loss / max(1, len(order)), 4)
-        loss_log.append({"epoch": float(epoch), "loss": avg_loss})
-        print(f"[step4-qlora] epoch {epoch}/{epochs} loss={avg_loss}", flush=True)
+        entry: dict[str, float] = {"epoch": float(epoch), "loss": avg_loss}
+        if encoded_val:
+            entry["val_loss"] = _eval_sft_loss(model, encoded_val, device)
+        loss_log.append(entry)
+        print(f"[step4-qlora] epoch {epoch}/{epochs} {entry}", flush=True)
 
     peak_vram = round(torch.cuda.max_memory_allocated() / 1e9, 2)
     adapter_out.mkdir(parents=True, exist_ok=True)
@@ -302,15 +356,9 @@ def _eval_llm_step4(
     base_model: str,
     adapter_dir: Path | None,
 ) -> Step4BenchRow:
-    import peft  # noqa: PLC0415
     import torch  # noqa: PLC0415
 
-    model, tokenizer = _load_4bit_lm(base_model)
-    if adapter_dir is not None:
-        model = peft.PeftModel.from_pretrained(model, str(adapter_dir))
-    model.eval()
-    device = next(model.parameters()).device
-    torch.cuda.reset_peak_memory_stats()
+    model, tokenizer, device = _load_eval_lm(base_model, adapter_dir)
 
     walls_total, walls_valid, houses_ok = 0, 0, 0
     mae_sum, lat_sum = 0.0, 0.0
