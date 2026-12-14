@@ -27,6 +27,7 @@ import numpy
 
 from genfacade.config import Config, SpecStub
 from genfacade.models import finish, words
+from genfacade.models.ontology import FLOOR_RU, ROOF_RU
 from genfacade.render.parse import parse_sheet_svg
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import (
@@ -34,7 +35,6 @@ from genfacade.schema import (
     ElementClass,
     FacadeSheet,
     PaletteRole,
-    RoofKind,
     Trim,
 )
 
@@ -64,15 +64,6 @@ TRIM_ELEMENT = {
     Trim.SHUTTERS: ElementClass.BLIND,
     Trim.CANOPY: ElementClass.CANOPY,
 }
-ROOF_RU = {
-    RoofKind.FLAT: "плоская крыша",
-    RoofKind.GABLE: "двускатная крыша",
-    RoofKind.HIP: "вальмовая крыша",
-    RoofKind.SHED: "односкатная крыша",
-    RoofKind.MANSARD: "мансардная крыша",
-    RoofKind.HALF_HIP: "полувальмовая крыша",
-}
-FLOOR_RU = {1: "одноэтажный", 2: "двухэтажный", 3: "трёхэтажный"}
 
 
 class ClaimKind(StrEnum):

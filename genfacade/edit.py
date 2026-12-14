@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from genfacade import color_harmony, derive, edit_floors, restyle
 from genfacade.config import Config
+from genfacade.models import ontology
 from genfacade.models.step1_schema import (
     MaterialPatch,
     PorchPatch,
@@ -60,81 +61,9 @@ ROOF_TO_PORCH: dict[RoofKind, PorchKind] = {
     RoofKind.MANSARD: PorchKind.SHED,
     RoofKind.HALF_HIP: PorchKind.HIP,
 }
-UNSUPPORTED_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r"\bлоджи\w*|\bloggia\b", "лоджия"),
-    (r"\bэркер\w*(?: на \w+ этаж\w*)?|\b(?:\w+-stor(?:ey|y) bay|bay windows?)\b", "эркер"),
-    (r"\bбассейн\w*|\bswimming\s+pool\b|\bpool\b", "бассейн"),
-    (r"подземн\w*\s+(?:гараж|паркинг)\w*|(?:underground|subterranean) garage|basement parking",
-     "подземный гараж"),
-    (r"вертол[её]тн\w* (?:площадк|зон)\w*|для вертол[её]та|helipad|helicopter landing",
-     "вертолётная площадка"),
-    (r"\bлифт\w*|\b(?:elevator|lift)\b", "лифт"),
-    (r"\bбаш(?:н|ен)\w*|\b(?:turret|tower)\b", "башня"),
-    (r"\bсаун\w*|\bsauna\b", "сауна"),
-    (r"\bбеседк\w*|\b(?:gazebo|pavilion|summerhouse)\b", "беседка"),
-    (r"\bтеплиц\w*|\b(?:greenhouse|glasshouse)\b", "теплица"),
-    (r"солнечн\w* (?:панел|батаре)|фотопанел|solar (?:panels?|array)|photovoltaic",
-     "солнечные панели"),
-    (r"(?:кован\w*|чугунн\w*) оград|(?:iron|iron perimeter) (?:fence|gate|railing)",
-     "кованая ограда"),
-    (r"\bфонтан\w*|\bfountain\b", "фонтан"),
-    (r"\bпруд\w*(?: у террас\w*)?|\bpond\b", "пруд"),
-    (r"мансардн\w* балкон\w*(?:-террас\w*)?|балкон в (?:скате|крыше)"
-     r"|(?:mansard|roof-cutout) balcony|roof terrace",
-     "мансардный балкон"),
-    (r"\bбалкон\w*|\bbalcon(?:y|ies)\b", "балкон"),
-    (r"\bзабор\w*|\bfence\b", "забор"),
-    (r"цокольн\w* этаж|жилой цоколь|basement (?:floor|level)|cellar storey", "цокольный этаж"),
-    (r"барбекю|мангальн\w* зон|\b(?:bbq|grill station|barbecue)\b", "зона барбекю"),
-    (r"(?:наружн|уличн)\w* лестниц|лестницу снаружи|(?:exterior"
-     r"|outdoor) (?:spiral )?stair|fire escape",
-     "наружная лестница"),
-    (r"\bротонд\w*|\brotunda\b", "ротонда"),
-    (r"зимн\w*\s+сад\w*|winter\s+garden|\bconservatory\b", "зимний сад"),
-    (
-        r"расширение дома|перенос входа|комнату в плане|expanding the house|moving the entrance"
-        r"|adding an extra room|расширь\s+дом|г-образн\w*|перенеси\s+вход"
-        r"|добавь\s+комнат\w*|измен\w*\s+планировк\w*"
-        r"|expand\s+the\s+house|l-shaped|move\s+the\s+entrance|add\s+a\s+room",
-        "изменение плана",
-    ),
-    (r"\bинтерьер\w*|\binterior\b", "интерьер"),
-    (r"\bмебел\w*|\bfurnitur\w*|\bfurnishings\b", "мебель"),
-    (r"в\s+рублях|\bстоимост\w*|\bсмет\w*|\bcost\b|\bprice\b|\bbudget\b", "смета"),
-    (r"\bмашин\w*|\bавтомобил\w*|\bcars?\b|\bvehicles\b", "машины"),
-    (r"\bподсветк\w*|\blighting\b|\bspotlights\b", "подсветка"),
-    (
-        r"(?<!офисный )\bнебоскр[её]б\w*|\b(?:[4-9]|[1-9]\d)\s*[-]?\s*этаж\w*|\bпанельк\w*"
-        r"|\bskyscraper\b|\b(?:[4-9]|[1-9]\d)[ -](?:stor(?:ey|y)|floor)s?\b"
-        r"|\b(?:четыр[её]х?|пят[ьи]|шест[ьи]|сем[ьи]|вос[еь]м[ьи]|девят[ьи]) ?этаж",
-        "более 3 этажей",
-    ),
-    (r"\bзамок\w*|\bторгов\w*\s+центр\w*|\bcastle\b|\bshopping\s+mall\b|office center"
-     r"|офисный небоскр",
-     "нежилое здание"),
-)
-STYLE_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r"русск\w*\s+(?:сруб|бревн|брус|дерев)|russian\s+timber", "russian_timber"),
-    (r"барнхаус|\bbarnhouse\b|\bbarn\b", "barnhouse"),
-    (r"скандинав|\bscandinav", "scandinavian"),
-    (r"шале|\bchalet\b|фахверк", "chalet"),
-    (r"средиземномор|\bmediterranean\b|прованс", "mediterranean"),
-    (r"крафтсмен|\bcraftsman\b", "craftsman"),
-    (r"прери|\bprairie\b", "prairie"),
-    (r"английск|\benglish\b|георгиан", "english"),
-    (r"американск|\bamerican\b|колониальн", "american"),
-    (r"русск|\brussian\b|дач", "russian"),
-    (r"модерн|минимализ|хайтек|современн|\bmodern\b", "modern"),
-    (r"классич|классик|\bclassic\b", "classic"),
-)
-ROOF_PATTERNS: tuple[tuple[str, RoofKind], ...] = (
-    (r"полувальм|half[\s_-]?hip", RoofKind.HALF_HIP),
-    (r"мансардн(?!\w*\s+окн)|\bmansard\b", RoofKind.MANSARD),
-    (r"двускат|\bgable\b", RoofKind.GABLE),
-    (r"вальмов|\bhip\b", RoofKind.HIP),
-    (r"односкат|\bshed\b", RoofKind.SHED),
-    (r"плоск|\bflat\b", RoofKind.FLAT),
-)
+UNSUPPORTED_PATTERNS = tuple((item["pattern"], item["label"]) for item in ontology.FEATURES)
+STYLE_PATTERNS = ontology.STYLE_PATTERNS
+ROOF_PATTERNS = ontology.ROOF_PATTERNS
 COLOR_WORDS: tuple[tuple[str, str], ...] = (
     (r"т[её]мн|антрацит|графит|ч[её]рн|\bdark\b|\bblack\b|\bcharcoal\b", "#2f3338"),
     (r"светл|бел|кремов|слонов|\blight\b|\bwhite\b|\bcream\b", "#ece7dc"),

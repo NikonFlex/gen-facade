@@ -29,12 +29,10 @@ gutters_default = true
 # Этажность из текста (`generation: Стаб шага 1`, gf#155): число этажей — по слову, которое
 # встретилось в тексте раньше других; регистр и дефис не важны («two-storey» = «two storeys»).
 # Слова нет — этажей, как у заготовки.
-[spec.floors_words]
-1 = ["one-storey", "one-story", "single-storey", "single-story", "bungalow", "одноэтажн",
-     "в один этаж"]
+[spec.floors_words]  # tools/gen_ontology.py --write
+1 = ["one-storey", "one-story", "single-storey", "single-story", "bungalow", "одноэтажн", "в один этаж"]
 2 = ["two-storey", "two-story", "2-storey", "2-story", "двухэтажн", "в два этажа", "2 этажа"]
-3 = ["three-storey", "three-story", "3-storey", "3-story", "трёхэтажн", "трехэтажн",
-     "в три этажа", "3 этажа"]
+3 = ["three-storey", "three-story", "3-storey", "3-story", "трёхэтажн", "трехэтажн", "в три этажа", "3 этажа"]
 
 # Нижние части дома (gf#322): сочетание «одноэтажное крыло» ставит нижним частям столько этажей
 # (`HouseSpec.wing_floors`); этажность дома ищется в тексте без этих слов. Слов нет — нижнее
@@ -47,17 +45,13 @@ gutters_default = true
 
 # Стиль из текста (gf#212): по слову, которое встретилось раньше других; слова нет — стиль заготовки.
 # Стили — те, что знает модель шага 4 (config/synthetic.toml, [spec] styles).
-[spec.style_words]
+[spec.style_words]  # tools/gen_ontology.py --write
 modern = ["modern", "contemporary", "minimalist", "современн", "минимализм", "хай-тек"]
 scandinavian = ["scandinavian", "nordic", "скандинав"]
 chalet = ["chalet", "alpine", "шале", "альпийск"]
-classic = ["classic", "neoclassic", "colonial", "traditional", "классическ", "классик",
-           "неоклассич", "колониальн"]
+classic = ["classic", "neoclassic", "colonial", "traditional", "классическ", "классик", "неоклассич", "колониальн"]
 barnhouse = ["barnhouse", "barn house", "барнхаус", "барн"]
 russian = ["russian", "русск", "изб", "сруб", "бревенчат"]
-# gf#514: слова шести новых стилей. «colonial»/«колониальн» остаются у classic: так их читал стаб
-# до gf#514; american берёт своё имя и farmhouse. У russian_timber слова без «сруб»/«бревенчат»:
-# их держит russian (test_step1_recognizes_new_styles_and_roof_materials).
 russian_timber = ["timber", "усадебн", "деревянн усадьб"]
 american = ["american", "farmhouse", "американск", "фармхаус"]
 craftsman = ["craftsman", "bungalow", "крафтсман", "бунгало"]
@@ -73,8 +67,7 @@ english = ["english", "georgian", "английск", "георгианск"]
 
 # Вид материала стен → слова текста. Слово, которое встретилось раньше других, выбирает отделки с
 # этим видом стен; слова нет — отделки всех видов.
-[spec.material_words]
-# Слова частных видов (gf#317); слов роли «камень» нет: «камень на цоколе» не делает стены каменными.
+[spec.material_words]  # tools/gen_ontology.py --write
 plaster = ["plaster", "stucco", "штукатур"]
 brick = ["brick", "кирпич"]
 brick_1_5 = ["полуторн", "5нф"]
@@ -101,7 +94,7 @@ siding_dutch = "siding"
 
 # Элемент → слова текста: слово в тексте ставит элементу вид отделки, если у неё его нет
 # (`trim_default`), «без …» — убирает; цвет перед словом красит роль trim.
-[spec.trim_words]
+[spec.trim_words]  # tools/gen_ontology.py --write
 sill = ["sill", "подоконник"]
 casing = ["casing", "architrave", "наличник"]
 shutters = ["shutter", "ставн", "ставен"]
@@ -127,19 +120,16 @@ roof = ["roof", "крыш", "кровл", "металлочерепиц", "че�
 
 # Вид крыши → слова текста (gf#320): по слову, которое встретилось раньше других; слова нет — вид
 # крыши отделки (`roof` у [spec.finish.*]). Скаты строит код развёртки над прямоугольным домом.
-[spec.roof_words]
+[spec.roof_words]  # tools/gen_ontology.py --write
 flat = ["flat roof", "flat-roofed", "плоская крыша", "плоской крышей", "плоская кровля", "плоской кровлей"]
 gable = ["gable roof", "gabled", "pitched roof", "двускатн", "щипцов"]
 hip = ["hip roof", "hipped", "вальмов", "четырёхскатн", "четырехскатн"]
 shed = ["shed roof", "lean-to", "mono-pitch", "односкатн"]
-# Мансардная (gf#543): слова — точные формы прилагательного, чтобы «мансардные окна» её не ставили
-# (окна в скате — `[spec.skylights]`), и «ломаная» только рядом с крышей/кровлей.
-mansard = ["mansard", "gambrel", "мансардная", "мансардной", "мансардную",
-           "ломаная крыша", "ломаной крышей", "ломаная кровля", "ломаной кровлей"]
+mansard = ["mansard", "gambrel", "мансардная", "мансардной", "мансардную", "ломаная крыша", "ломаной крышей", "ломаная кровля", "ломаной кровлей"]
 half_hip = ["half hip", "halfhip", "полувальмовая", "полувальмовой", "полувальмовую"]
 
 # Вид материала кровли → слова текста (gf#452, gf#399): назван в тексте — ставится на роль roof.
-[spec.roof_material_words]
+[spec.roof_material_words]  # tools/gen_ontology.py --write
 metal_tile = ["металлочерепиц", "metal tile"]
 metal_roof = ["фальц", "кликфальц", "standing seam", "металлическ кровл"]
 shingle_roof = ["мягк кровл", "гибк черепиц", "битумн черепиц", "shingle"]
