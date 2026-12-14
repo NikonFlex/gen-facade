@@ -518,7 +518,7 @@ async function renderDatasets(seq = tabSeq) {
       className: `lab-pill${state.dsSource === k ? " active" : ""}`, type: "button",
     }, label, el("span", { className: "lab-cnt" }, String(cnt)));
     btn.addEventListener("click", () => {
-      state.dsSource = k; state.dsMode = ""; state.dsOffset = 0; renderDatasets();
+      state.dsSource = k; state.dsMode = ""; state.dsOffset = 0; switchTab("datasets");
     });
     pills.append(btn);
   }
@@ -526,13 +526,13 @@ async function renderDatasets(seq = tabSeq) {
   const search = el("input", {
     className: "lab-input", type: "search", value: state.dsQuery, placeholder: "Фильтр по ID, стилю, тексту…",
   });
-  search.addEventListener("change", () => { state.dsQuery = search.value; state.dsOffset = 0; renderDatasets(); });
+  search.addEventListener("change", () => { state.dsQuery = search.value; state.dsOffset = 0; switchTab("datasets"); });
 
   const modeBar = el("div", { className: "lab-pills", style: "margin-bottom:12px" });
   if (state.dsSource === "step1") {
     for (const [mVal, mLabel] of [["", "Все режимы"], ["create", "create"], ["edit", "edit"], ["unsupported", "unsupported"], ["mixed", "mixed"], ["safety", "safety"]]) {
       const b = el("button", { className: `lab-pill${state.dsMode === mVal ? " active" : ""}`, type: "button" }, mLabel);
-      b.addEventListener("click", () => { state.dsMode = mVal; state.dsOffset = 0; renderDatasets(); });
+      b.addEventListener("click", () => { state.dsMode = mVal; state.dsOffset = 0; switchTab("datasets"); });
       modeBar.append(b);
     }
   }
@@ -601,8 +601,8 @@ async function renderDatasets(seq = tabSeq) {
   const curPage = Math.floor(state.dsOffset / PAGE_SIZE) + 1;
   const prevBtn = el("button", { className: "lab-btn", type: "button", disabled: curPage <= 1 }, "← Пред.");
   const nextBtn = el("button", { className: "lab-btn", type: "button", disabled: curPage >= totalPages }, "След. →");
-  prevBtn.addEventListener("click", () => { state.dsOffset = Math.max(0, state.dsOffset - PAGE_SIZE); renderDatasets(); });
-  nextBtn.addEventListener("click", () => { state.dsOffset += PAGE_SIZE; renderDatasets(); });
+  prevBtn.addEventListener("click", () => { state.dsOffset = Math.max(0, state.dsOffset - PAGE_SIZE); switchTab("datasets"); });
+  nextBtn.addEventListener("click", () => { state.dsOffset += PAGE_SIZE; switchTab("datasets"); });
 
   const pager = el("div", { className: "lab-pager" },
     el("span", { className: "lab-mono" }, `Показано ${data.items.length ? state.dsOffset + 1 : 0}–${state.dsOffset + data.items.length} из ${data.total}`),
