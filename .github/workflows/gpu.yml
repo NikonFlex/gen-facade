@@ -621,6 +621,7 @@ jobs:
       - name: Smoke-тест Studio с обеими моделями в VRAM (RTX 3060)
         if: inputs.job == 'smoke_studio_gpu'
         run: |
+          pip install -q --no-build-isolation -e ".[viewer]" httpx
           mkdir -p data /home/runner/data/stroim
           ln -sfn /home/runner/data/stroim data/stroim
           ADAPTER="/home/runner/models/step1-latest/adapter"

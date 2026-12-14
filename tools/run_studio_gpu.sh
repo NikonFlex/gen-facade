@@ -42,6 +42,11 @@ export GENFACADE_STEP1_ADAPTER="$ADAPTER"
 export GENFACADE_REF_VLM="$VLM"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
+if ! "$PYTHON" -c "import fastapi, uvicorn" >/dev/null 2>&1; then
+  echo "Installing [viewer] dependencies into venv..."
+  "$(dirname "$PYTHON")/pip" install -q --no-build-isolation -e ".[viewer]"
+fi
+
 echo "Reference VLM:        $GENFACADE_REF_VLM"
 echo "Starting GenFacade Studio + Lab on http://${HOST}:${PORT}/ (Lab: /lab)"
 exec "$PYTHON" -m genfacade.cli serve --studio --host "$HOST" --port "$PORT"
