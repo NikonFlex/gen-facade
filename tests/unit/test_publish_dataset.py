@@ -203,3 +203,11 @@ def test_publish_dataset_end_to_end(tmp_path):
         assert not _verify_ok(publish_dataset, bad), relative
         rejected = _cli("--verify-only", bad)
         assert rejected.returncode != 0, f"{relative}: CLI принял запрещённый файл"
+
+
+def test_synthetic_license_is_consistent():
+    from tools import publish_dataset
+
+    for document in (publish_dataset.README, publish_dataset.LICENSE):
+        assert "CC0-1.0" in document
+        assert "MIT" in document

@@ -110,9 +110,11 @@ const labels = {{
 const a = formatVariant("regular colonial 2×2", labels);
 const b = formatVariant("regular craftsman", labels);
 const c = formatVariant("plain", labels);
-const hasFilter = {json.dumps(api_src)}.includes("!== undefined")
-  || {json.dumps(api_src)}.includes("!= null");
-console.log(JSON.stringify({{ a, b, c, hasFilter }}));
+{api_src[api_src.index("export async function readJson"):]}
+globalThis.fetch = async url => ({{ok: true, json: () => url}});
+const query = {{x: undefined, y: null, n: 0, flag: false, q: ""}};
+const url = await api("GET", "/test", {{query}});
+console.log(JSON.stringify({{ a, b, c, url }}));
 """
     out = subprocess.check_output(  # noqa: S603
         [node, "--input-type=module", "-e", script], text=True
@@ -121,7 +123,7 @@ console.log(JSON.stringify({{ a, b, c, hasFilter }}));
     assert got["a"] == "обычное колониальная 2×2"
     assert got["b"] == "обычное крафтсман"
     assert got["c"] == "гладкая"
-    assert got["hasFilter"] is True
+    assert got["url"] == "/test?n=0&flag=false&q="
 
 
 def test_lab_extract_md_tables_uses_nearest_subheading(tmp_path: Path) -> None:
@@ -140,3 +142,26 @@ def test_lab_extract_md_tables_uses_nearest_subheading(tmp_path: Path) -> None:
     assert [t["name"] for t in tables] == ["Первая таблица", "Вторая таблица"]
 
 
+def test_lab_js_datasets_loader_and_md_cell() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node не установлен")
+    root = Path(__file__).resolve().parents[2]
+    lab_src = (root / "genfacade/viewer/static/lab/lab.js").read_text(encoding="utf-8")
+    ds_start = lab_src.index("async function renderDatasets")
+    ds_await = lab_src.index("await api(", ds_start)
+    assert "Загрузка датасетов" in lab_src[ds_start:ds_await]
+    fn_start = lab_src.index("function renderMdCell")
+    fn_end = lab_src.index("\n\nasync function renderMetrics", fn_start)
+    fn_code = lab_src[fn_start:fn_end]
+    script = f"""
+function el(tag, attrs, ...children) {{ return `<${{tag}}>${{children.join("")}}</${{tag}}>`; }}
+{fn_code}
+console.log(JSON.stringify(renderMdCell("a **`bold`** and `code` tail")));
+"""
+    out = subprocess.check_output(  # noqa: S603
+        [node, "--input-type=module", "-e", script], text=True
+    )
+    assert json.loads(out) == [
+        "a ", "<strong><code>bold</code></strong>", " and ", "<code>code</code>", " tail"
+    ]
