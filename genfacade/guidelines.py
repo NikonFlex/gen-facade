@@ -516,22 +516,22 @@ def calibrate_quantiles(samples: list[Sample],
                         rules: list[Guideline] | None = None) -> dict[str, dict[str, float]]:
     """Эмпирические границы свода на тех же этажных окнах, что в cases (gf#615)."""
     data: dict[str, list[float]] = defaultdict(list)
-    params = {g.id: g.params for g in rules or []}
+    params = {g.check: g.params for g in rules or []}
     for sample in samples:
         if sample.split not in store.CALIBRATION_SPLITS:
             raise ValueError(f"{sample.id}: калибровка только на train и val")
         sheet = storeys(sample.sheet)
-        if "window_types" in params:
+        if GuidelineCheck.WINDOW_TYPES in params:
             windows = [w for f in sheet.facades for w in _of(f, ElementClass.WINDOW)]
-            tol = param_number(params["window_types"], "tol_m")
+            tol = param_number(params[GuidelineCheck.WINDOW_TYPES], "tol_m")
             data["types_per_house"].append(_type_count(windows, tol))
         data["plinth_height"].append(sheet.spec.plinth_m)
         data["floor_height"].extend(sheet.spec.floor_heights_m)
         for f in sheet.facades:
             _wall_observations(f, sheet, data)
             _row_observations(f, sheet, data)
-    if "sill_height_ru_izhs" in params:
-        skip = param_number(params["sill_height_ru_izhs"], "skip_below_m")
+    if GuidelineCheck.SILL_HEIGHT in params:
+        skip = param_number(params[GuidelineCheck.SILL_HEIGHT], "skip_below_m")
         data["sill_height"] = [h for h in data["sill_height"] if h + EPS >= skip]
     gaps = data["pier_min"]
     if gaps and numpy.percentile(gaps, 5) <= 0:
