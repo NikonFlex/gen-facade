@@ -418,7 +418,7 @@ function renderPassport(host, sheet, sched) {
     const item = el("div", { className: "st-sw-item" });
     const sw = el("div", { className: "st-sw" });
     sw.style.background = m.color || "#d9d4cb";
-    item.append(sw, el("span", {}, state.options.role?.[m.id] ?? m.id));
+    item.append(sw, el("span", {}, state.options.palette_role?.[m.id] ?? state.options.role?.[m.id] ?? m.id));
     swGrid.append(item);
   }
   palWrap.append(swGrid);

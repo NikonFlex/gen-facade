@@ -62,12 +62,19 @@ function row(cells) {
   return tr;
 }
 
+export function formatVariant(variant, labels) {
+  if (!variant) return "—";
+  const [head, ...rest] = String(variant).split(" ");
+  const translated = labels?.variant?.[head] ?? labels?.door?.[head] ?? head;
+  return rest.length ? `${translated} ${rest.join(" ")}` : translated;
+}
+
 function openingsPanel(rows, labels) {
   const headers = [["Марка", false], ["Класс", false], ["Ширина × высота, мм", true],
     ["Вид и переплёт", false], ["1 шт., м²", true], ["Кол-во", true], ["Площадь, м²", true]];
   const data = rows.map((r) => [
     [r.mark, false], [labels.cls[r.cls] ?? r.cls, false], [`${r.width_mm} × ${r.height_mm}`, true],
-    [r.variant, false], [NUMBER.format(r.area_m2), true], [String(r.count), true],
+    [formatVariant(r.variant, labels), false], [NUMBER.format(r.area_m2), true], [String(r.count), true],
     [NUMBER.format(r.total_area_m2), true],
   ]);
   const box = panel("Ведомость проёмов", `типоразмеров: ${rows.length}`);

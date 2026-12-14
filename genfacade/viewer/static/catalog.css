@@ -1,10 +1,10 @@
 /* Вкладка «Каталог» (gf#354): карточки видов сеткой, раздел за разделом. Цвета — токены theme.css. */
 body.catalog-page { display: block; height: auto; min-height: 100vh; }
 .cat-tools {
-  position: sticky; top: var(--topbar-h); z-index: 5; display: flex; gap: 8px 12px; align-items: center;
+  position: sticky; top: var(--topbar-h); z-index: 5; display: flex; gap: 8px 12px; align-items: flex-start;
   padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
 }
-.cat-nav { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.cat-nav { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
 .cat-nav::-webkit-scrollbar { display: none; }
 .cat-nav a {
   flex: none; padding: 5px 11px; border-radius: 999px; background: var(--panel-2);
