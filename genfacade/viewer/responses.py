@@ -13,6 +13,7 @@ from genfacade.schema import (
     RoofKind,
     RunOutcome,
     Violation,
+    WallDecorKind,
     WindowGrid,
 )
 from genfacade.viewer.house_response import House3dResponse
@@ -38,6 +39,9 @@ class OptionsResponse(BaseModel):
     kind: dict[str, str]
     color: dict[str, str]
     window_grid: dict[WindowGrid, str]
+    sill: dict[str, str]
+    canopy: dict[str, str]
+    wall_decor: dict[WallDecorKind, str]
     door: dict[str, str]
     shutters: dict[str, str]
     casing: dict[str, str]

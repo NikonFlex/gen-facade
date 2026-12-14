@@ -16,6 +16,7 @@ genfacade = "genfacade.cli:main"
 [project.optional-dependencies]
 # pyyaml — для tools/spec_check.py, он проверяет входящие и в пакет не входит
 dev = [
+    "datamodel-code-generator>=0.112",
     "pytest",
     "hypothesis>=6",
     "vulture>=2.14",
@@ -102,6 +103,7 @@ ignore_notebooks = true
 DEP001 = ["anthropic", "bitsandbytes", "openai", "peft", "t2v_metrics", "transformers"]
 # dev-инструменты и опциональные extras: код ядра их не импортирует напрямую
 DEP002 = [
+    "datamodel-code-generator",
     "hypothesis", "vulture", "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
     "pdfplumber", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
     "ruff", "torch", "torch-fidelity", "ty", "uvicorn",

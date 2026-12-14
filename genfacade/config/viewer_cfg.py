@@ -27,6 +27,7 @@ from genfacade.schema import (
     Source,
     Trim,
     VariantKind,
+    WallDecorKind,
     WindowGrid,
     ZoneRole,
 )
@@ -79,6 +80,9 @@ class Labels(Section):
     color: dict[str, str]           # цвет, который можно назвать в тексте: слово → русское
     # Выбор в панели «Переодеть дом» (gf#527): схемы переплёта и виды элементов дома.
     window_grid: dict[WindowGrid, str] = {}
+    sill: dict[str, str] = {}
+    canopy: dict[str, str] = {}
+    wall_decor: dict[WallDecorKind, str] = {}
     door: dict[str, str] = {}
     shutters: dict[str, str] = {}
     casing: dict[str, str] = {}

@@ -5,128 +5,28 @@
 человекочитаемый ответ (`reply`). Эта же схема служит целевым форматом для обучения LoRA шага 1.
 """
 
-from enum import StrEnum
-
-from pydantic import Field
-
-from genfacade.schema import (
-    NONE_KIND,
-    ColumnStyle,
-    DeckMaterial,
-    ElementClass,
-    FacadeSheet,
-    LayoutHints,
-    Model,
-    PaletteRole,
-    PorchKind,
-    RailingStyle,
-    RoofKind,
-    WallDecorKind,
-    WorldSide,
+from genfacade.models._ontology_gen import (
+    DoorKind,
+    MaterialPatch,
+    PorchPatch,
+    Step1Patch,
+    Step1Response,
+    WallOp,
+    WallOpKind,
 )
+from genfacade.schema import NONE_KIND, ElementClass, FacadeSheet, WorldSide
 
-HEX_COLOR_PATTERN = r"^#[0-9a-fA-F]{6}$"
+__all__ = [
+    "DoorKind", "MaterialPatch", "PorchPatch", "Step1Patch", "Step1Response",
+    "WallOp", "WallOpKind", "extract_step1_state",
+]
+
 SIDE_CODE: dict[WorldSide, str] = {
     WorldSide.NORTH: "N",
     WorldSide.SOUTH: "S",
     WorldSide.EAST: "E",
     WorldSide.WEST: "W",
 }
-
-
-class DoorKind(StrEnum):
-    """Девять видов полотна двери из `config/derive.toml` (gf#318, gf#511)."""
-
-    PLAIN = "plain"
-    PANEL6 = "panel6"
-    DOUBLE = "double"
-    SIDELIGHTS = "sidelights"
-    CRAFTSMAN_GLASS = "craftsman_glass"
-    MODERN_STRIP = "modern_strip"
-    SCANDI_TOP_GLASS = "scandi_top_glass"
-    ARCHED_PLANK = "arched_plank"
-    COLONIAL_TRANSOM = "colonial_transom"
-
-
-class WallOpKind(StrEnum):
-    """Точечная операция над проёмами выбранной стороны дома."""
-
-    REGENERATE_SIDE = "regenerate_side"
-    MAKE_BLIND = "make_blind"
-    MAKE_PANORAMIC = "make_panoramic"
-
-
-class WallOp(Model):
-    """Операция над одной стороной (`N`/`S`/`E`/`W`) или всеми сторонами (`all`)."""
-
-    kind: WallOpKind
-    side: str = Field(default="all", pattern=r"^(N|S|E|W|all)$")
-
-
-class PorchPatch(Model):
-    """Дельта настроек крытой террасы/крыльца."""
-
-    enabled: bool | None = None
-    roof_kind: PorchKind | RoofKind | None = None
-    columns: ColumnStyle | None = None
-    railings: RailingStyle | None = None
-    deck: DeckMaterial | None = None
-
-
-class MaterialPatch(Model):
-    """Дельта одного материала палитры: вид и/или цвет `#rrggbb`."""
-
-    kind: str | None = None
-    color: str | None = Field(default=None, pattern=HEX_COLOR_PATTERN)
-
-
-class Step1Patch(LayoutHints):
-    """Минимальная дельта всех поддерживаемых параметров дома на шаге 1."""
-
-    style: str | None = None
-    environment: str | None = None
-    floors: int | None = Field(default=None, ge=1, le=3)
-    wing_floors: int | None = Field(default=None, ge=1, le=3)
-    roof_kind: RoofKind | None = None
-    roof_pitch_deg: float | None = Field(default=None, ge=0.0, le=65.0)
-    gable_over_entrance: bool | None = None
-    materials: dict[PaletteRole, MaterialPatch] = Field(default_factory=dict)
-    vivid_palette: bool | None = None
-    accent_trim: str | None = Field(default=None, pattern=HEX_COLOR_PATTERN)
-    door_kind: DoorKind | None = None
-    shutters: bool | None = None
-    casing: bool | None = None
-    canopy: str | None = None
-    wall_decor: WallDecorKind | None = None
-    porch_roof: PorchPatch | None = None
-    gutters: bool | None = None
-    chimneys: int | None = Field(default=None, ge=0, le=3)
-    skylights: int | None = Field(default=None, ge=0, le=6)
-    dormers: int | None = Field(default=None, ge=0, le=4)
-
-    def is_empty(self) -> bool:
-        """True, если ни одно поле патча не задано."""
-        if self.materials:
-            return False
-        for name in type(self).model_fields:
-            if name != "materials" and getattr(self, name) is not None:
-                return False
-        return True
-
-
-class Step1Response(Model):
-    """Полный ответ шага 1: патч параметров, операции со стенами, отказы и реплика в чат."""
-
-    patch: Step1Patch = Field(default_factory=Step1Patch)
-    wall_ops: list[WallOp] = Field(default_factory=list)
-    unsupported: list[str] = Field(default_factory=list)
-    reply: str = ""
-    # Служебный признак конкретного вызова, вне JSON-контракта обучающих ответов.
-    _fallback: bool = False
-
-    @property
-    def fallback(self) -> bool:
-        return self._fallback
 
 
 def extract_step1_state(sheet: FacadeSheet) -> dict[str, object]:

@@ -68,7 +68,9 @@ def test_matchers_cover_domain():
     )
     assert {v for _, v in edit.ROOF_PATTERNS} == set(RoofKind) == words["roof_words"].keys()
     features = {label for label, *_ in UNSUPPORTED_FEATURES}
-    assert len(features) == 30
+    assert len(features) == len(UNSUPPORTED_FEATURES) == len(edit.UNSUPPORTED_PATTERNS) == 30
+    listed = SYSTEM_PROMPT.split("- unsupported features: ", 1)[1].splitlines()[0]
+    assert set(listed.split("|")) == features
     assert {v for _, v in edit.UNSUPPORTED_PATTERNS} == features
     for label, ru, en in UNSUPPORTED_FEATURES:
         for phrase in (*ru, *en):

@@ -21,6 +21,7 @@ from pydantic import ValidationError
 
 from genfacade import config, edit
 from genfacade.config import Config
+from genfacade.models import ontology
 from genfacade.models.reference_palette import (
     ReferencePalette,
     extract_reference_palette,
@@ -43,10 +44,7 @@ _ROOF_ALIASES = {
     "mono": RoofKind.SHED,
     "monopitch": RoofKind.SHED,
 }
-_VALID_MAT_KINDS = frozenset({
-    "plaster", "brick", "siding", "wood", "stone", "concrete",
-    "metal", "metal_roof", "tile_roof", "log", "board_batten",
-})
+_VALID_MAT_KINDS = frozenset(ontology.MATERIALS)
 _MAT_ALIASES = {
     "tile": "tile_roof",
     "tiles": "tile_roof",
@@ -61,14 +59,8 @@ REFERENCE_PROMPT = (
     "Analyze this house facade photo and return ONLY a JSON object (no markdown):\n"
     '{"patch": {...}, "wall_ops": [], "unsupported": [], "reply": "..."}\n'
     "Fill only fields clearly visible in the photo:\n"
-    "- style: classic|modern|scandinavian|barnhouse|chalet|russian|russian_timber|"
-    "american|craftsman|prairie|mediterranean|english\n"
-    "- floors: 1..3; roof_kind: flat|gable|hip|shed|mansard|half_hip\n"
-    "- window_grid: none|casement|colonial|craftsman|prairie|arch_fan|transom\n"
-    "- shutters, casing, gutters: bool; wall_decor: none|half_timber|quoins|pilasters\n"
-    "- porch_roof: {enabled: bool}; chimneys: 0..3; dormers: 0..4; skylights: 0..6\n"
-    "- materials: {main|roof|plinth|trim: {kind: plaster|brick|wood|siding|stone|metal|"
-    "metal_roof|tile_roof|log|board_batten, color: #rrggbb}}\n"
+    f"{ontology.VISIBLE_FIELDS}"
+    "- porch_roof: {enabled: bool}\n"
     "Reply briefly in Russian describing the extracted style and palette."
 )
 
@@ -195,10 +187,7 @@ def load_vlm_4bit(model_name: str) -> tuple[Any, Any]:
     return processor, model
 
 
-_VALID_STYLES = frozenset({
-    "classic", "modern", "scandinavian", "barnhouse", "chalet", "russian",
-    "russian_timber", "american", "craftsman", "prairie", "mediterranean", "english",
-})
+_VALID_STYLES = frozenset(ontology.STYLES)
 _ROOF_VALUES = {r.value: r for r in RoofKind}
 _GRID_VALUES = {g.value: g for g in WindowGrid}
 _DECOR_VALUES = {d.value: d for d in WallDecorKind}
@@ -273,6 +262,10 @@ def _sanitize_patch(raw_patch: dict[str, Any]) -> Step1Patch:
     wd = _DECOR_VALUES.get(str(raw_patch.get("wall_decor") or "").strip().lower())
     if wd is not None:
         data["wall_decor"] = wd
+    for key in ("door_kind", "canopy"):
+        value = raw_patch.get(key)
+        if isinstance(value, str) and value in ontology.VISIBLE_OPTIONS[key]:
+            data[key] = value
     _sanitize_counts_and_flags(raw_patch, data)
     mats = _sanitize_materials(raw_patch.get("materials"))
     if mats:

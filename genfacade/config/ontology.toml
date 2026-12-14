@@ -1,0 +1,426 @@
+# gf#629. После изменений выполнить python3 tools/gen_ontology.py --write.
+
+[labels.style]
+modern = "современный"
+scandinavian = "скандинавский"
+chalet = "шале"
+classic = "классический"
+barnhouse = "барнхаус"
+russian = "русский"
+russian_timber = "русский деревянный"
+american = "американский"
+craftsman = "крафтсман"
+prairie = "стиль прерий"
+mediterranean = "средиземноморский"
+english = "английский"
+
+[labels.roof]
+flat = "плоская"
+gable = "двускатная"
+hip = "вальмовая"
+shed = "односкатная"
+mansard = "мансардная"
+half_hip = "полувальмовая"
+
+[labels.kind]
+plaster = "штукатурка"
+brick = "кирпич"
+brick_1_5 = "кирпич полуторный"
+brick_long = "кирпич нормандский"
+clinker = "клинкер"
+siding = "сайдинг"
+siding_dutch = "сайдинг голландский"
+siding_narrow = "сайдинг узкий"
+siding_wide = "сайдинг широкий"
+board_batten = "доска с планкой"
+board_batten_narrow = "доска с рейкой"
+wood = "дерево"
+log = "бревно"
+imitation_timber = "имитация бруса"
+blockhouse = "блок-хаус"
+stone = "камень"
+ashlar = "тёсаный камень"
+concrete = "бетон"
+metal = "металл"
+metal_roof = "металлическая кровля"
+metal_tile = "металлочерепица"
+tile_roof = "черепица"
+shingle_roof = "битумная черепица"
+profiled_sheet = "профнастил"
+ondulin = "ондулин"
+
+[labels.trim]
+sill = "подоконники"
+casing = "наличники"
+shutters = "ставни"
+canopy = "козырёк над дверью"
+
+[labels.sill]
+flat = "прямой"
+sloped = "наклонный"
+drip = "отлив"
+stone = "каменный"
+
+[labels.casing]
+flat = "узкий"
+wide = "широкий"
+pediment = "с треугольным сандриком"
+segment = "с дуговым сандриком"
+
+[labels.shutters]
+panel = "филёнки"
+louvered = "жалюзи"
+board = "доски"
+board_batten_z = "доски с диагональю"
+
+[labels.canopy]
+flat = "плоский"
+gable = "двускатный"
+bracket = "на кронштейнах"
+arched = "арочный"
+posts = "на стойках"
+
+[labels.door]
+plain = "гладкая"
+panel6 = "шесть филёнок"
+double = "двупольная"
+sidelights = "с боковыми стёклами"
+craftsman_glass = "крафтсман со стеклом"
+modern_strip = "узкая секция"
+scandi_top_glass = "верхнее стекло"
+arched_plank = "арочная из досок"
+colonial_transom = "колониальная с фрамугой"
+
+[labels.window_grid]
+none = "без линий"
+casement = "створки"
+colonial = "колониальная сетка"
+craftsman = "крафтсман"
+prairie = "прерии"
+arch_fan = "арочный веер"
+transom = "с фрамугой"
+
+[labels.wall_decor]
+none = "без декора"
+half_timber = "фахверк"
+quoins = "угловой руст"
+pilasters = "пилястры"
+
+[floors]
+1 = "одноэтажный"
+2 = "двухэтажный"
+3 = "трёхэтажный"
+
+# Порядок задаёт приоритет от частного к общему.
+
+[patterns.style]
+russian_timber = 'русск\w*\s+(?:сруб|бревн|брус|дерев)|russian\s+timber'
+barnhouse = 'барнхаус|\bbarnhouse\b|\bbarn\b'
+scandinavian = 'скандинав|\bscandinav'
+chalet = 'шале|\bchalet\b|фахверк'
+mediterranean = 'средиземномор|\bmediterranean\b|прованс'
+craftsman = 'крафтсмен|\bcraftsman\b'
+prairie = 'прери|\bprairie\b'
+english = 'английск|\benglish\b|георгиан'
+american = 'американск|\bamerican\b|колониальн'
+russian = 'русск|\brussian\b|дач'
+modern = 'модерн|минимализ|хайтек|современн|\bmodern\b'
+classic = 'классич|классик|\bclassic\b'
+
+[patterns.roof]
+half_hip = 'полувальм|half[\s_-]?hip'
+mansard = 'мансардн(?!\w*\s+окн)|\bmansard\b'
+gable = 'двускат|\bgable\b'
+hip = 'вальмов|\bhip\b'
+shed = 'односкат|\bshed\b'
+flat = 'плоск|\bflat\b'
+
+[[unsupported]]
+label = "лоджия"
+pattern = '\bлоджи\w*|\bloggia\b'
+ru = ["застеклённую лоджию", "уютную лоджию", "встроенную лоджию"]
+en = ["a recessed loggia", "a glazed loggia", "a corner loggia"]
+
+[[unsupported]]
+label = "эркер"
+pattern = '\bэркер\w*(?: на \w+ этаж\w*)?|\b(?:\w+-stor(?:ey|y) bay|bay windows?)\b'
+ru = ["полукруглый эркер", "выступающий эркер", "эркер на два этажа"]
+en = ["a protruding bay window", "a rounded bay window", "a two-storey bay"]
+
+[[unsupported]]
+label = "бассейн"
+pattern = '\bбассейн\w*|\bswimming\s+pool\b|\bpool\b'
+ru = ["открытый бассейн у дома", "бассейн на участке", "бассейн с подогревом"]
+en = ["a swimming pool", "an outdoor pool", "a backyard lap pool"]
+
+[[unsupported]]
+label = "подземный гараж"
+pattern = 'подземн\w*\s+(?:гараж|паркинг)\w*|(?:underground|subterranean) garage|basement parking'
+ru = ["подземный гараж с пандусом", "въезд в подземный гараж", "подземный паркинг"]
+en = ["an underground garage", "a subterranean garage", "a basement parking ramp"]
+
+[[unsupported]]
+label = "вертолётная площадка"
+pattern = 'вертол[её]тн\w* (?:площадк|зон)\w*|для вертол[её]та|helipad|helicopter landing'
+ru = ["вертолётную площадку на крыше", "площадку для вертолёта", "вертолётную зону"]
+en = ["a rooftop helipad", "a private helipad", "a helicopter landing pad"]
+
+[[unsupported]]
+label = "лифт"
+pattern = '\bлифт\w*|\b(?:elevator|lift)\b'
+ru = ["панорамный лифт на фасаде", "наружный лифт", "шахту лифта снаружи"]
+en = ["an exterior elevator", "a glass lift shaft", "an outdoor passenger lift"]
+
+[[unsupported]]
+label = "башня"
+pattern = '\bбаш(?:н|ен)\w*|\b(?:turret|tower)\b'
+ru = ["угловую смотровую башню", "башенку со шпилем", "каменную башню"]
+en = ["a corner turret tower", "a lookout tower", "a stone spire turret"]
+
+[[unsupported]]
+label = "сауна"
+pattern = '\bсаун\w*|\bsauna\b'
+ru = ["отдельную баню-сауну рядом", "пристроенную сауну", "финскую сауну на участке"]
+en = ["an outdoor sauna", "an attached sauna", "a backyard Finnish sauna"]
+
+[[unsupported]]
+label = "беседка"
+pattern = '\bбеседк\w*|\b(?:gazebo|pavilion|summerhouse)\b'
+ru = ["садовую беседку во дворе", "беседку с мангалом", "летнюю беседку"]
+en = ["a garden gazebo", "a backyard pavilion", "a timber summerhouse"]
+
+[[unsupported]]
+label = "теплица"
+pattern = '\bтеплиц\w*|\b(?:greenhouse|glasshouse)\b'
+ru = ["теплицу вдоль южной стены", "стеклянную теплицу", "пристроенную теплицу"]
+en = ["an attached greenhouse", "a glasshouse", "a garden greenhouse"]
+
+[[unsupported]]
+label = "солнечные панели"
+pattern = 'солнечн\w* (?:панел|батаре)|фотопанел|solar (?:panels?|array)|photovoltaic'
+ru = ["солнечные панели на скатах", "солнечные батареи на крыше", "фотопанели"]
+en = ["rooftop solar panels", "photovoltaic panels", "a solar array on the roof"]
+
+[[unsupported]]
+label = "кованая ограда"
+pattern = '(?:кован\w*|чугунн\w*) оград|(?:iron|iron perimeter) (?:fence|gate|railing)'
+ru = ["кованую ограду перед домом", "чугунную ограду", "ажурную кованую ограду"]
+en = ["a wrought-iron fence", "an ornate iron gate", "a cast-iron perimeter railing"]
+
+[[unsupported]]
+label = "фонтан"
+pattern = '\bфонтан\w*|\bfountain\b'
+ru = ["фонтан перед входом", "каменный фонтан во дворе", "каскадный фонтан"]
+en = ["a courtyard fountain", "a front-yard fountain", "a tiered stone fountain"]
+
+[[unsupported]]
+label = "пруд"
+pattern = '\bпруд\w*(?: у террас\w*)?|\bpond\b'
+ru = ["декоративный пруд у террасы", "пруд с мостиком", "садовый водоём-пруд"]
+en = ["a decorative pond", "a garden koi pond", "a backyard pond with bridge"]
+
+[[unsupported]]
+label = "мансардный балкон"
+pattern = 'мансардн\w* балкон\w*(?:-террас\w*)?|балкон в (?:скате|крыше)|(?:mansard|roof-cutout) balcony|roof terrace'
+ru = ["мансардный балкон-террасу в крыше", "балкон в скате кровли", "вырез-балкон в крыше"]
+en = ["a roof-cutout balcony", "a mansard balcony", "a recessed roof terrace"]
+
+[[unsupported]]
+label = "балкон"
+pattern = '\bбалкон\w*|\bbalcon(?:y|ies)\b'
+ru = ["балкон на втором этаже", "выносной балкон", "открытый балкон"]
+en = ["a second-floor balcony", "a cantilevered balcony", "an open balcony"]
+
+[[unsupported]]
+label = "забор"
+pattern = '\bзабор\w*|\bfence\b'
+ru = ["высокий забор по периметру", "деревянный забор", "глухой забор вокруг участка"]
+en = ["a perimeter fence", "a wooden privacy fence", "a tall boundary fence"]
+
+[[unsupported]]
+label = "цокольный этаж"
+pattern = 'цокольн\w* этаж|жилой цоколь|basement (?:floor|level)|cellar storey'
+ru = ["полноценный цокольный этаж с окнами", "подземный цокольный этаж", "жилой цоколь"]
+en = ["a walk-out basement floor", "a full basement level", "a daylight cellar storey"]
+
+[[unsupported]]
+label = "зона барбекю"
+pattern = 'барбекю|мангальн\w* зон|\b(?:bbq|grill station|barbecue)\b'
+ru = ["уличную зону барбекю с печью", "открытую кухню-барбекю", "мангальную зону"]
+en = ["an outdoor BBQ kitchen", "a patio grill station", "a backyard barbecue area"]
+
+[[unsupported]]
+label = "наружная лестница"
+pattern = '(?:наружн|уличн)\w* лестниц|лестницу снаружи|(?:exterior|outdoor) (?:spiral )?stair|fire escape'
+ru = ["винтовую наружную лестницу", "пожарную лестницу снаружи", "уличную лестницу вверх"]
+en = ["an exterior spiral staircase", "an outdoor staircase", "an external fire escape"]
+
+[[unsupported]]
+label = "ротонда"
+pattern = '\bротонд\w*|\brotunda\b'
+ru = ["ротонду с куполом", "угловую ротонду", "колоннадную ротонду"]
+en = ["a domed rotunda", "a corner rotunda", "a pillared rotunda"]
+
+[[unsupported]]
+label = "зимний сад"
+pattern = 'зимн\w*\s+сад\w*|winter\s+garden|\bconservatory\b'
+ru = ["пристроенный зимний сад", "стеклянный зимний сад", "отапливаемый зимний сад"]
+en = ["a glass winter garden", "an attached conservatory", "a sunlit winter garden"]
+
+[[unsupported]]
+label = "изменение плана"
+pattern = 'расширение дома|перенос входа|комнату в плане|expanding the house|moving the entrance|adding an extra room|расширь\s+дом|г-образн\w*|перенеси\s+вход|добавь\s+комнат\w*|измен\w*\s+планировк\w*|expand\s+the\s+house|l-shaped|move\s+the\s+entrance|add\s+a\s+room'
+ru = ["расширение дома на 3 метра", "Г-образную планировку дома", "перенос входа на другую стену", "ещё одну комнату в плане"]
+en = ["expanding the house footprint by 3 meters", "an L-shaped floor plan", "moving the entrance to another wall", "adding an extra room to the plan"]
+
+[[unsupported]]
+label = "интерьер"
+pattern = '\bинтерьер\w*|\binterior\b'
+ru = ["дизайн интерьера гостиной", "внутреннюю планировку и интерьер", "интерьер кухни"]
+en = ["living room interior design", "interior layout and decor", "kitchen interior"]
+
+[[unsupported]]
+label = "мебель"
+pattern = '\bмебел\w*|\bfurnitur\w*|\bfurnishings\b'
+ru = ["расстановку мебели внутри", "садовую мебель перед домом", "мебель в комнатах"]
+en = ["indoor furniture placement", "patio furniture set", "room furnishings"]
+
+[[unsupported]]
+label = "смета"
+pattern = 'в\s+рублях|\bстоимост\w*|\bсмет\w*|\bcost\b|\bprice\b|\bbudget\b'
+ru = ["расчёт сметы в рублях", "стоимость строительства дома", "подробную смету"]
+en = ["a construction cost estimate", "total building price", "a detailed budget"]
+
+[[unsupported]]
+label = "машины"
+pattern = '\bмашин\w*|\bавтомобил\w*|\bcars?\b|\bvehicles\b'
+ru = ["машину на парковке у дома", "два автомобиля перед фасадом", "парковку с машинами"]
+en = ["a car parked in front", "two cars on the driveway", "vehicles beside the house"]
+
+[[unsupported]]
+label = "подсветка"
+pattern = '\bподсветк\w*|\blighting\b|\bspotlights\b'
+ru = ["ночную архитектурную подсветку", "подсветку фасада фонарями", "уличную подсветку"]
+en = ["nighttime facade lighting", "architectural exterior lighting", "outdoor spotlights"]
+
+[[unsupported]]
+label = "более 3 этажей"
+pattern = '(?<!офисный )\bнебоскр[её]б\w*|\b(?:[4-9]|[1-9]\d)\s*[-]?\s*этаж\w*|\bпанельк\w*|\bskyscraper\b|\b(?:[4-9]|[1-9]\d)[ -](?:stor(?:ey|y)|floor)s?\b|\b(?:четыр[её]х?|пят[ьи]|шест[ьи]|сем[ьи]|вос[еь]м[ьи]|девят[ьи]) ?этаж'
+ru = ["9-этажный жилой дом", "небоскрёб в 20 этажей", "типовую 5-этажную панельку"]
+en = ["a 9-storey apartment block", "a 20-floor skyscraper", "a 5-storey panel building"]
+
+[[unsupported]]
+label = "нежилое здание"
+pattern = '\bзамок\w*|\bторгов\w*\s+центр\w*|\bcastle\b|\bshopping\s+mall\b|office center|офисный небоскр'
+ru = ["средневековый каменный замок", "торговый центр с витринами", "офисный небоскрёб"]
+en = ["a medieval stone castle", "a shopping mall", "a commercial office center"]
+
+[words.style_words]
+modern = ["modern", "contemporary", "minimalist", "современн", "минимализм", "хай-тек"]
+scandinavian = ["scandinavian", "nordic", "скандинав"]
+chalet = ["chalet", "alpine", "шале", "альпийск"]
+classic = ["classic", "neoclassic", "colonial", "traditional", "классическ", "классик",
+           "неоклассич", "колониальн"]
+barnhouse = ["barnhouse", "barn house", "барнхаус", "барн"]
+russian = ["russian", "русск", "изб", "сруб", "бревенчат"]
+# gf#514: слова шести новых стилей. «colonial»/«колониальн» остаются у classic: так их читал стаб
+# до gf#514; american берёт своё имя и farmhouse. У russian_timber слова без «сруб»/«бревенчат»:
+# их держит russian (test_step1_recognizes_new_styles_and_roof_materials).
+russian_timber = ["timber", "усадебн", "деревянн усадьб"]
+american = ["american", "farmhouse", "американск", "фармхаус"]
+craftsman = ["craftsman", "bungalow", "крафтсман", "бунгало"]
+prairie = ["prairie", "прери", "райт"]
+mediterranean = ["mediterranean", "прованс", "средиземномор"]
+english = ["english", "georgian", "английск", "георгианск"]
+
+[words.roof_words]
+flat = ["flat roof", "flat-roofed", "плоская крыша", "плоской крышей", "плоская кровля", "плоской кровлей"]
+gable = ["gable roof", "gabled", "pitched roof", "двускатн", "щипцов"]
+hip = ["hip roof", "hipped", "вальмов", "четырёхскатн", "четырехскатн"]
+shed = ["shed roof", "lean-to", "mono-pitch", "односкатн"]
+# Мансардная (gf#543): слова — точные формы прилагательного, чтобы «мансардные окна» её не ставили
+# (окна в скате — `[words.skylights]`), и «ломаная» только рядом с крышей/кровлей.
+mansard = ["mansard", "gambrel", "мансардная", "мансардной", "мансардную",
+           "ломаная крыша", "ломаной крышей", "ломаная кровля", "ломаной кровлей"]
+half_hip = ["half hip", "halfhip", "полувальмовая", "полувальмовой", "полувальмовую"]
+
+[words.floors_words]
+1 = ["one-storey", "one-story", "single-storey", "single-story", "bungalow", "одноэтажн",
+     "в один этаж"]
+2 = ["two-storey", "two-story", "2-storey", "2-story", "двухэтажн", "в два этажа", "2 этажа"]
+3 = ["three-storey", "three-story", "3-storey", "3-story", "трёхэтажн", "трехэтажн",
+     "в три этажа", "3 этажа"]
+
+[words.material_words]
+# Слова частных видов (gf#317); слов роли «камень» нет: «камень на цоколе» не делает стены каменными.
+plaster = ["plaster", "stucco", "штукатур"]
+brick = ["brick", "кирпич"]
+brick_1_5 = ["полуторн", "5нф"]
+brick_long = ["norman", "нормандск"]
+clinker = ["clinker", "клинкер", "плитк"]
+siding = ["siding", "clapboard", "weatherboard", "обшивк", "сайдинг", "вагонк"]
+siding_dutch = ["dutch", "голландск"]
+board_batten_narrow = ["batten", "реечн"]
+wood = ["wood", "timber", "дерев", "брус"]
+log = ["log", "бревн", "бревенчат", "сруб"]
+imitation_timber = ["имитаци", "imitation"]
+blockhouse = ["blockhouse", "blockhaus", "хаус"]
+ashlar = ["ashlar", "тёсан", "тесан"]
+profiled_sheet = ["профлист", "профнастил", "corrugated"]
+
+[words.roof_material_words]
+metal_tile = ["металлочерепиц", "metal tile"]
+metal_roof = ["фальц", "кликфальц", "standing seam", "металлическ кровл"]
+shingle_roof = ["мягк кровл", "гибк черепиц", "битумн черепиц", "shingle"]
+tile_roof = ["керамическ черепиц", "натуральн черепиц", "черепиц", "clay tile", "terracotta roof"]
+profiled_sheet = ["профнастил кровл", "кровл из профнастил", "кровл из профлист"]
+ondulin = ["ондулин", "ondulin"]
+
+[words.trim_words]
+sill = ["sill", "подоконник"]
+casing = ["casing", "architrave", "наличник"]
+shutters = ["shutter", "ставн", "ставен"]
+canopy = ["canopy", "canopies", "козыр"]
+
+[phrases.wall_decor]
+half_timber = ["с фахверковыми балками", "with half-timber beams"]
+quoins = ["с угловым рустом", "with corner quoins"]
+pilasters = ["с классическими пилястрами", "with facade pilasters"]
+none = ["без фасадного декора стен", "without wall decor"]
+
+[phrases.window_grid]
+none = ["окна без раскладки", "clean frameless glass panes"]
+casement = ["створчатые окна", "casement window mullions"]
+colonial = ["колониальная раскладка окон", "colonial window grids"]
+craftsman = ["переплёт крафтсмен в верхней трети", "Craftsman window grids"]
+prairie = ["переплёт в стиле прерий", "Prairie-style window grids"]
+arch_fan = ["арочные окна с веерным переплётом", "arched fanlight windows"]
+transom = ["окна с верхней фрамугой", "transom window grids"]
+
+[phrases.door]
+plain = ["гладкая входная дверь", "plain flush entry door"]
+panel6 = ["филёнчатая дверь", "six-panel entry door"]
+double = ["двупольная входная дверь", "double entry door"]
+sidelights = ["дверь с боковыми стёклами", "door with sidelights"]
+craftsman_glass = ["дверь крафтсмен со стеклом", "Craftsman glazed door"]
+modern_strip = ["современная дверь с узким стеклом", "modern vertical-glass door"]
+scandi_top_glass = ["скандинавская дверь с верхним окном", "Scandi top-glass door"]
+arched_plank = ["арочная деревянная дверь", "arched plank door"]
+colonial_transom = ["колониальная дверь с фрамугой", "colonial transom door"]
+
+[phrases.canopy]
+none = ["без козырька над входом", "without an entrance canopy"]
+flat = ["плоский козырёк над входом", "flat entry canopy"]
+gable = ["двускатный козырёк над дверью", "gabled entry canopy"]
+bracket = ["козырёк на кронштейнах", "bracketed door canopy"]
+arched = ["арочный козырёк над дверью", "arched entry canopy"]
+posts = ["навес на столбах у входа", "ported canopy on posts"]
+
+[descriptions]
+DoorKind = "Девять видов полотна двери из `config/derive.toml` (gf#318, gf#511)."
+WallOpKind = "Точечная операция над проёмами выбранной стороны дома."
+WallOp = "Операция над одной стороной (`N`/`S`/`E`/`W`) или всеми сторонами (`all`)."
+PorchPatch = "Дельта настроек крытой террасы/крыльца."
+MaterialPatch = "Дельта одного материала палитры: вид и/или цвет `#rrggbb`."
+Step1Patch = "Минимальная дельта всех поддерживаемых параметров дома на шаге 1."
+Step1Response = "Полный ответ шага 1: патч параметров, операции со стенами, отказы и реплика в чат."

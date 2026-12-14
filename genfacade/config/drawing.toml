@@ -449,7 +449,26 @@ porch = 1.0            # площадка перед дверью (gf#276): бе
 [labels]
 none = "нет"   # выбор «элемента нет» у ставен и наличников в панели «Переодеть дом» (gf#527)
 
-[labels.window_grid]   # схема переплёта окна (gf#511)
+[labels.sill]  # tools/gen_ontology.py --write
+flat = "прямой"
+sloped = "наклонный"
+drip = "отлив"
+stone = "каменный"
+
+[labels.canopy]  # tools/gen_ontology.py --write
+flat = "плоский"
+gable = "двускатный"
+bracket = "на кронштейнах"
+arched = "арочный"
+posts = "на стойках"
+
+[labels.wall_decor]  # tools/gen_ontology.py --write
+none = "без декора"
+half_timber = "фахверк"
+quoins = "угловой руст"
+pilasters = "пилястры"
+
+[labels.window_grid]  # tools/gen_ontology.py --write
 none = "без линий"
 casement = "створки"
 colonial = "колониальная сетка"
@@ -458,7 +477,7 @@ prairie = "прерии"
 arch_fan = "арочный веер"
 transom = "с фрамугой"
 
-[labels.door]   # рисунок полотна двери (config/derive.toml, gf#511)
+[labels.door]  # tools/gen_ontology.py --write
 plain = "гладкая"
 panel6 = "шесть филёнок"
 double = "двупольная"
@@ -469,13 +488,13 @@ scandi_top_glass = "верхнее стекло"
 arched_plank = "арочная из досок"
 colonial_transom = "колониальная с фрамугой"
 
-[labels.shutters]   # рисунок створки ставни (config/derive.toml)
+[labels.shutters]  # tools/gen_ontology.py --write
 panel = "филёнки"
 louvered = "жалюзи"
 board = "доски"
 board_batten_z = "доски с диагональю"
 
-[labels.casing]   # рисунок наличника (config/derive.toml)
+[labels.casing]  # tools/gen_ontology.py --write
 flat = "узкий"
 wide = "широкий"
 pediment = "с треугольным сандриком"
@@ -523,7 +542,7 @@ slope = "по скату"          # окно во фронтоне с верх�
 arch = "арочное"
 oval = "круглое"
 
-[labels.roof]
+[labels.roof]  # tools/gen_ontology.py --write
 flat = "плоская"
 gable = "двускатная"
 hip = "вальмовая"
@@ -537,7 +556,7 @@ defect = { title = "с браком", tone = "bad" }
 refused = { title = "отказ", tone = "bad" }
 unchecked = { title = "не проверен", tone = "muted" }
 
-[labels.style]   # стили стаба шага 1 (models.toml, style_words) — страница «Новый дом»
+[labels.style]  # tools/gen_ontology.py --write
 modern = "современный"
 scandinavian = "скандинавский"
 chalet = "шале"
@@ -551,7 +570,7 @@ prairie = "стиль прерий"
 mediterranean = "средиземноморский"
 english = "английский"
 
-[labels.trim]    # выводимые элементы — страница «Новый дом»
+[labels.trim]  # tools/gen_ontology.py --write
 sill = "подоконники"
 casing = "наличники"
 shutters = "ставни"
@@ -565,7 +584,7 @@ u = "П-образный"
 annex = "с пристройкой"
 bay = "с эркером"
 
-[labels.kind]    # подписи видов материалов (library.toml): стена, цоколь, кровля — в форме и ведомости
+[labels.kind]  # tools/gen_ontology.py --write
 plaster = "штукатурка"
 brick = "кирпич"
 brick_1_5 = "кирпич полуторный"
@@ -589,8 +608,8 @@ metal_roof = "металлическая кровля"
 metal_tile = "металлочерепица"
 tile_roof = "черепица"
 shingle_roof = "битумная черепица"
-ondinul = "ондулин"
 profiled_sheet = "профнастил"
+ondulin = "ондулин"
 
 [labels.color]   # слово цвета (первое латиницей из words, models.toml [spec.colors]) → подпись на страницах
 white = "белый"

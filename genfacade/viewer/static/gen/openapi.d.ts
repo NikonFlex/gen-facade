@@ -2838,6 +2838,10 @@ export interface components {
         };
         /** OptionsResponse */
         OptionsResponse: {
+            /** Canopy */
+            canopy: {
+                [key: string]: string;
+            };
             /** Casing */
             casing: {
                 [key: string]: string;
@@ -2888,6 +2892,10 @@ export interface components {
             shutters: {
                 [key: string]: string;
             };
+            /** Sill */
+            sill: {
+                [key: string]: string;
+            };
             /** Style */
             style: {
                 [key: string]: string;
@@ -2898,6 +2906,10 @@ export interface components {
             };
             /** Variant */
             variant: {
+                [key: string]: string;
+            };
+            /** Wall Decor */
+            wall_decor: {
                 [key: string]: string;
             };
             /** Window Grid */
@@ -4013,7 +4025,10 @@ export interface components {
             glazing_density?: number | null;
             /** Gutters */
             gutters?: boolean | null;
-            /** Materials */
+            /**
+             * Materials
+             * @default {}
+             */
             materials?: {
                 [key: string]: components["schemas"]["MaterialPatch"];
             };
@@ -4039,15 +4054,22 @@ export interface components {
          * @description Полный ответ шага 1: патч параметров, операции со стенами, отказы и реплика в чат.
          */
         Step1Response: {
+            /** @default {} */
             patch?: components["schemas"]["Step1Patch"];
             /**
              * Reply
              * @default
              */
             reply?: string;
-            /** Unsupported */
+            /**
+             * Unsupported
+             * @default []
+             */
             unsupported?: string[];
-            /** Wall Ops */
+            /**
+             * Wall Ops
+             * @default []
+             */
             wall_ops?: components["schemas"]["WallOp"][];
         };
         /** StoredRequest */
