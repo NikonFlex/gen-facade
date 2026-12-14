@@ -596,8 +596,14 @@ jobs:
       - name: Оценка растровых референсов фасадов (gf#394)
         if: inputs.job == 'eval_ref'
         run: |
-          mkdir -p "$OUT/ref-eval"
-          PHOTOS=$(find data/stroim -name 'facade0.jpg' | sort | head -n 10)
+          mkdir -p "$OUT/ref-eval" data /home/runner/data/stroim
+          ln -sfn /home/runner/data/stroim data/stroim
+          PHOTOS=$(find -L data/stroim -name 'facade0.jpg' | sort | head -n 10)
+          if [ -z "$PHOTOS" ]; then
+            ids=$(python -c "import json, pathlib; p = pathlib.Path('data/manual/houses.json'); print(' '.join(str(h['id']) for h in json.loads(p.read_text())[:10]))" 2>/dev/null || echo "")
+            [ -n "$ids" ] && python tools/fetch_stroim.py get $ids
+            PHOTOS=$(find -L data/stroim -name 'facade0.jpg' | sort | head -n 10)
+          fi
           PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
           python -m genfacade.metrics.reference \
             --photos $PHOTOS \
