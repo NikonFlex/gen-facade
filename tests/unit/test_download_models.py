@@ -67,3 +67,23 @@ def test_download_models_rejects_bad_sha256_and_http(tmp_path: Path) -> None:
         pytest.raises(RuntimeError, match="SHA-256"),
     ):
         download_models.download_models(tmp_path / "repo")
+
+
+def test_release_model_dependencies():
+    import tomllib
+
+    from packaging.requirements import Requirement
+
+    project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
+    extras = project["optional-dependencies"]
+
+    def packages(group):
+        return {req.name: req.extras for req in map(Requirement, extras[group])}
+
+    cpu = packages("models")
+    assert {"peft", "transformers", "accelerate"} <= cpu.keys()
+    assert "train" in cpu["genfacade"]
+    assert {"torch", "lm-format-enforcer"} <= packages("train").keys()
+    assert "bitsandbytes" not in cpu
+    cuda = packages("models-cuda")
+    assert "models" in cuda["genfacade"] and "bitsandbytes" in cuda

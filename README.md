@@ -45,7 +45,10 @@ checkout скрипт можно вызвать вручную командой 
 доверие к этому worktree и подтвердите проектные хуки через `/hooks`, если клиент их
 пометил как новые. Для OpenCode выбирайте режим `accept-edits`.
 
-В обычном клоне окружение можно подготовить вручную.
+### Установка и первый запуск
+
+Для разработки и запуска без весов достаточно `.[dev]`. Для релизных моделей
+добавьте зависимости из раздела [Запуск с весами](#запуск-с-весами).
 
 ```
 python3 -m venv .venv
@@ -65,6 +68,37 @@ sh tools/check.sh       # все проверки: ruff, pytest, спеки Open
 .venv/bin/genfacade serve --studio                                   # GenFacade Studio
 .venv/bin/genfacade dxf outputs/runs/<id>                            # лист → DXF для CAD
 .venv/bin/genfacade ifc outputs/runs/<id>                            # дом → IFC4 для BIM
+```
+
+### Запуск с весами
+
+В активном окружении проекта выберите одну команду для своей машины.
+
+```bash
+.venv/bin/python -m pip install -e ".[models]"       # CPU
+.venv/bin/python -m pip install -e ".[models-cuda]"  # NVIDIA с CUDA и 4-битным NF4
+```
+
+Запускайте из корня репозитория.
+
+```bash
+.venv/bin/python tools/download_models.py
+.venv/bin/genfacade run tests/fixtures/simple_house.svg -t "Двухэтажный дом"
+```
+
+[Релиз models-v1.0](https://github.com/NikonFlex/gen-facade/releases/tag/models-v1.0)
+содержит адаптер шага 1 и GPT шага 4. При первом запросе с текстом Transformers
+скачает [базовую Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)
+в кеш Hugging Face. Нужны интернет и место для весов базы (около 8 ГБ по
+[индексу тензоров](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/main/model.safetensors.index.json)).
+На CPU база загружается без 4-битного квантования. Проверьте в `meta.json` прогона
+значения `step1_model` (`qlora-v3`) и `layout.model` (`data/models/layout/model.pt`).
+
+Чтобы запустить только обученный шаг 4 с правилами на шаге 1, достаточно `.[dev,train]`
+и скачанного релиза. Пустая переменная отключает автопоиск адаптера для этой команды.
+
+```bash
+GENFACADE_STEP1_ADAPTER="" .venv/bin/genfacade run tests/fixtures/simple_house.svg -t "Двухэтажный дом"
 ```
 
 PDF листа АР, IFC и DXF отдаёт также смотрелка: кнопки выгрузки у прогона. PDF печатает
@@ -117,8 +151,7 @@ PDF листа АР, IFC и DXF отдаёт также смотрелка: кн
 - **модели:** шаг 1 — обученная 4-bit QLoRA на базе `Qwen3-4B-Instruct-2507` (текст → `HouseSpec` /
   `Step1Response`, при отсутствии адаптера — стаб); шаг 4 — обученный `GPT-10.8M` на дискретных
   токенах со стражем (`data/models/layout/model.pt`), иначе стаб. Веса выложены в релизе
-  [`models-v1.0`](https://github.com/NikonFlex/gen-facade/releases/tag/models-v1.0), скачать одной
-  командой: `python3 tools/download_models.py`.
+  [`models-v1.0`](https://github.com/NikonFlex/gen-facade/releases/tag/models-v1.0), [установка и запуск](#запуск-с-весами).
 - **данные и оценка:** 146 размеченных реальных домов (калибровка на `train`/`val` 82 домах,
   замороженный тест — 64 дома), 4 088 карточек строим.дом.рф, синтетика, BuildingNet v1;
   метрики одной командой, базовые подходы, цветовая гармония OKLCH и слепой опыт 2AFC (`/study`)
