@@ -11,8 +11,12 @@ on:
       job:
         description: "probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 800 + 200, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
-        options: [studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
+        options: [studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
         default: probe
+      edit_run:
+        description: "Номер studio_train_edit на home-3060 (0 — релиз)"
+        type: number
+        default: 0
       houses:
         description: "train, retrain: сколько синтетических домов в корпусе (собранные раньше не пересобираются)"
         type: number
@@ -140,6 +144,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - if: inputs.job == 'studio_compare'
+        env:
+          EDIT_RUN: ${{ inputs.edit_run }}
+          HF_HUB_OFFLINE: '1'
+        run: |
+          state="$HOME/.local/share/genfacade-demo"
+          PYTHONPATH="$PWD" "$state/venv/bin/python" -u tools/compare_studio.py \
+            "$state/data/models/step1-lora-v3" "$state/edit-$EDIT_RUN/adapter"
       - if: inputs.job == 'studio_train_edit'
         run: |
           state="$HOME/.local/share/genfacade-demo"
