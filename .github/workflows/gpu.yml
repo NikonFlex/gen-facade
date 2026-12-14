@@ -153,6 +153,8 @@ jobs:
           PYTHONPATH="$PWD" "$state/venv/bin/python" -u tools/compare_studio.py \
             "$state/data/models/step1-lora-v3" "$state/edit-$EDIT_RUN/adapter"
       - if: inputs.job == 'studio_train_edit'
+        env:
+          HF_HUB_OFFLINE: "1"
         run: |
           state="$HOME/.local/share/genfacade-demo"
           "$state/venv/bin/python" -u -m genfacade.train.edit_training \

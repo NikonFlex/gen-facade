@@ -504,7 +504,7 @@ def _patch_fake_hf(monkeypatch) -> None:
     monkeypatch.setitem(
         sys.modules, "peft",
         SimpleNamespace(
-            prepare_model_for_kbit_training=lambda m: m,
+            prepare_model_for_kbit_training=lambda m, **kwargs: m,
             LoraConfig=lambda **kw: kw,
             get_peft_model=lambda m, c: m,
         ),

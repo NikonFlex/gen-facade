@@ -140,7 +140,9 @@ def train_lora(
         quantization_config=bnb_cfg,
         device_map={"": 0} if use_cuda else "auto",
     )
-    model = peft.prepare_model_for_kbit_training(model)
+    model = peft.prepare_model_for_kbit_training(
+        model, gradient_checkpointing_kwargs={"use_reentrant": False},
+    )
     if getattr(model, "config", None) is not None:
         model.config.use_cache = False
     peft_cfg = peft.LoraConfig(
@@ -155,6 +157,8 @@ def train_lora(
         model = peft.get_peft_model(model, peft_cfg)
     else:
         model = peft.PeftModel.from_pretrained(model, str(conf.initial_adapter), is_trainable=True)
+        model.enable_input_require_grads()
+        model.print_trainable_parameters()
     encoded = [_encode_sample(ex, tokenizer, conf.max_seq_len) for ex in examples]
     adapter_dir = out_dir / "adapter"
     history = _run_sft_loop(
