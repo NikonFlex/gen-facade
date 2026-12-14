@@ -3,6 +3,7 @@
 from pydantic import BaseModel
 
 from genfacade.config import TrimLook
+from genfacade.config.library_cfg import PbrSurface
 from genfacade.schema import ElementClass, Point, Polygon, ZoneRole
 
 Face = list[tuple[float, float, float]]
@@ -71,6 +72,7 @@ class TrimPiece(Finish):
 
 
 class Relief(Finish):
+    profile: Polygon = []
     id: str | None = None
     depth: float
     role: ZoneRole | None
@@ -215,6 +217,11 @@ class Items(BaseModel):
     rails: list[Member]
 
 
+class Pbr(BaseModel):
+    grain: dict[str, str]
+    surface: dict[str, PbrSurface]
+
+
 class House3dResponse(BaseModel):
     corners: Polygon
     eaves_m: float
@@ -224,5 +231,6 @@ class House3dResponse(BaseModel):
     items: Items
     swatches: dict[str, Swatch]
     kinds: dict[str, str]
+    pbr: Pbr
     style: str
     environment: str

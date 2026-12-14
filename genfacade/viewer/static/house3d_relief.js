@@ -10,11 +10,10 @@ const EDGE = 0.01;  // м: рамка у края стены считается 
 // ([house3d.relief_cls]); форма подоконника и козырька (`shape` записи вида в derive.toml, SillShape и
 // CanopyShape в schema) → метод. Новый вид с готовой формой — запись конфига, форма новая — метод здесь.
 // Выступа или формы нет в таблице — ошибка: новый выступ в конфиге без формы не встаёт коробкой молча.
-const FORMS = { plinth: "plinth", cornice: "cornice", sill: "sill", canopy: "canopy", porch: "porch" };
-const SILLS = { shelf: "plain", wedge: "_wedge" };
-const CANOPIES = { slab: "_wedge", gable: "_gable", bracket: "_bracketed", arched: "_arched",
+const FORMS = { plinth: "plinth", cornice: "cornice", sill: "sill", canopy: "canopy", porch: "_side" };
+const SILLS = { shelf: "plain", wedge: "_side" };
+const CANOPIES = { slab: "_side", gable: "_front", bracket: "_bracketed", arched: "_front",
   posts: "_posted" };
-const ARCH_STEPS = 16;  // звеньев дуги свода: глазу достаточно
 
 function pick(table, key, what) {
   if (!(key in table)) throw new Error(`3D: нет формы для ${what} «${key}»`);
@@ -76,44 +75,14 @@ export class Relief {
     return this[pick(CANOPIES, r.shape, "козырька")](r, w);
   }
 
-  // Крыльцо: площадка у двери глубиной depth и ступени перед ней. Профиль — лестница: ступеней
-  // `steps` (считает render/house3d.py), высота каждой — доля высоты крыльца. Рамка — по стене, как
-  // размечена: у края стены крыльцо не заходит за угол (в отличие от цоколя и карниза, которые
-  // обегают дом и на углу продолжаются, `_start`) — gf#414.
-  porch(r, w) {
-    const n = r.steps, d = r.depth, rise = (r.y1 - r.y0) / n;
-    const out = (k) => d + (n - k) * this.look.tread_m;  // на сколько выходит верх k-й ступени
-    const profile = [[0, r.y0], [out(1), r.y0]];
-    for (let k = 1; k <= n; k++) {
-      profile.push([out(k), r.y0 + k * rise]);
-      if (k < n) profile.push([out(k + 1), r.y0 + k * rise]);
-    }
-    profile.push([0, r.y1]);
-    return [this._extrudeX(profile, r.x0, r.x1)];
+  // Крыльцо и клин не заходят за угол. Профили общие с IFC (render/shapes.py).
+  _side(r) {
+    return [this._extrudeX(r.profile, r.x0, r.x1)];
   }
 
-  _wedge(r) {
-    const d = r.depth, h = r.y1 - r.y0;
-    return [this._extrudeX([[0, r.y0], [d, r.y0], [d, r.y0 + h * this.look.slope_edge], [0, r.y1]],
-      r.x0, r.x1)];
-  }
-
-  _gable(r) {
+  _front(r) {
     const THREE = this.THREE;
-    const shape = new THREE.Shape([new THREE.Vector2(r.x0, r.y0), new THREE.Vector2(r.x1, r.y0),
-      new THREE.Vector2((r.x0 + r.x1) / 2, r.y1)]);
-    return [new THREE.ExtrudeGeometry(shape, { depth: r.depth, bevelEnabled: false })];
-  }
-
-  // Свод: полуэллипс в плоскости стены, вытянутый наружу на глубину козырька.
-  _arched(r) {
-    const THREE = this.THREE, mid = (r.x0 + r.x1) / 2, half = (r.x1 - r.x0) / 2, rise = r.y1 - r.y0;
-    const dome = Array.from({ length: ARCH_STEPS + 1 }, (_, k) => {
-      const a = Math.PI * (1 - k / ARCH_STEPS);
-      return new THREE.Vector2(mid + half * Math.cos(a), r.y0 + rise * Math.sin(a));
-    });
-    const shape = new THREE.Shape([new THREE.Vector2(r.x0, r.y0), new THREE.Vector2(r.x1, r.y0),
-      ...dome.reverse()]);
+    const shape = new THREE.Shape(r.profile.map(([x, y]) => new THREE.Vector2(x, y)));
     return [new THREE.ExtrudeGeometry(shape, { depth: r.depth, bevelEnabled: false })];
   }
 

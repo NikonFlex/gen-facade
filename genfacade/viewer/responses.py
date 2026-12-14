@@ -199,9 +199,9 @@ class PipelineViewResponse(BaseModel):
 
 class Version(BaseModel):
     version: int
-    prompt: str
-    reply: str
-    unsupported: list[str]
+    prompt: str = ""
+    reply: str = ""
+    unsupported: list[str] = []
     timestamp: str | None = None
     step1_fallback: bool | None = None
 

@@ -5,6 +5,7 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 from genfacade import config
+from genfacade.config import viewer_cfg
 from genfacade.datasets import manual, markup_edit
 from genfacade.schema import CheckState, PaletteRole, Polygon, RejectReason
 from genfacade.viewer.house_response import House3dResponse
@@ -160,7 +161,7 @@ class EditorLabels(config.MarkupLabels):
 
 
 class EditorOptions(BaseModel):
-    colors: config.EditorColors
+    colors: viewer_cfg.MarkupColors
     labels: EditorLabels
     add_classes: list[str]
     default_size_m: dict[str, list[float]]

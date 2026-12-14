@@ -136,6 +136,7 @@ export class HouseStage {
     this.trim = data.trim;  // размеры наличника, ставни, филёнки двери (config/sheet.toml)
     this.materials = new Map();  // цвет или id материала → материал: выступов десятки, видов — единицы
     this.tiles = new Map();  // id материала → { texture, size_m } ячейки рисунка
+    this.pbr = data.pbr;
     this.kinds = new Map(Object.entries(data.kinds ?? {}));  // id материала → вид библиотеки
     this.skies = new Map();  // атмосфера + среда → текстура неба
     this.prescene = buildPrescene(THREE, { look: this.look, data, center: this.center,
@@ -204,7 +205,7 @@ export class HouseStage {
         transparent: true, opacity: this.look.presentation.glass_opacity, ...shared,
       });
     } else {
-      const surface = surfaceOf(kind);
+      const surface = surfaceOf(kind, this.pbr);
       if (spec.map || surface.smooth) {
         material = new THREE.MeshStandardMaterial({
           ...(spec.map ? { map: spec.map } : {}),

@@ -1711,27 +1711,6 @@ export interface components {
             /** Prompt */
             prompt: string;
         };
-        /**
-         * EditorColors
-         * @description Цвета рамок на странице правки (gf#348); те же берёт `tools/markup.py overlay` — картинка
-         *     сверки и страница не расходятся. Имена CSS: их понимают и браузер, и Pillow.
-         */
-        EditorColors: {
-            /** Cls */
-            cls: {
-                [key: string]: string;
-            };
-            /** Levels */
-            levels: string;
-            /** Outline */
-            outline: string;
-            /** Roof */
-            roof: string;
-            /** Selected */
-            selected: string;
-            /** Zone */
-            zone: string;
-        };
         /** EditorLabels */
         EditorLabels: {
             /** Build House */
@@ -1831,7 +1810,7 @@ export interface components {
             choices: {
                 [key: string]: string[];
             };
-            colors: components["schemas"]["EditorColors"];
+            colors: components["schemas"]["MarkupColors"];
             /** Default Size M */
             default_size_m: {
                 [key: string]: number[];
@@ -2206,6 +2185,7 @@ export interface components {
             kinds: {
                 [key: string]: string;
             };
+            pbr: components["schemas"]["Pbr"];
             roof: components["schemas"]["Roof3d"];
             /** Style */
             style: string;
@@ -2611,6 +2591,27 @@ export interface components {
          */
         MarkShape: "point" | "span" | "box";
         /**
+         * MarkupColors
+         * @description Цвета рамок на странице правки (gf#348); те же берёт `tools/markup.py overlay` — картинка
+         *     сверки и страница не расходятся. Имена CSS: их понимают и браузер, и Pillow.
+         */
+        MarkupColors: {
+            /** Cls */
+            cls: {
+                [key: string]: string;
+            };
+            /** Levels */
+            levels: string;
+            /** Outline */
+            outline: string;
+            /** Roof */
+            roof: string;
+            /** Selected */
+            selected: string;
+            /** Zone */
+            zone: string;
+        };
+        /**
          * Material
          * @description Материал палитры дома: зоны и элементы ссылаются на него по `id`.
          */
@@ -2966,6 +2967,38 @@ export interface components {
             style?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** Pbr */
+        Pbr: {
+            /** Grain */
+            grain: {
+                [key: string]: string;
+            };
+            /** Surface */
+            surface: {
+                [key: string]: components["schemas"]["PbrSurface"];
+            };
+        };
+        /** PbrSurface */
+        PbrSurface: {
+            /** Bump */
+            bump: number;
+            /** Metalness */
+            metalness: number;
+            /** Normal */
+            normal: number;
+            /** Rough */
+            rough: number;
+            /** Roughness */
+            roughness: number;
+            /** Smooth */
+            smooth: boolean;
+            /** Tile H M */
+            tile_h_m: number;
+            /** Tile M */
+            tile_m: number;
+            /** Tile W M */
+            tile_w_m: number;
         };
         /** Pipe */
         Pipe: {
@@ -3388,6 +3421,14 @@ export interface components {
             id?: string | null;
             /** Material */
             material: string | null;
+            /**
+             * Profile
+             * @default []
+             */
+            profile?: [
+                number,
+                number
+            ][];
             role: components["schemas"]["ZoneRole"] | null;
             /** Shape */
             shape: string | null;
@@ -4298,16 +4339,25 @@ export interface components {
         VariantKind: "regular" | "panoramic" | "corner" | "strip" | "glazed" | "transom" | "slope" | "arch" | "oval";
         /** Version */
         Version: {
-            /** Prompt */
-            prompt: string;
-            /** Reply */
-            reply: string;
+            /**
+             * Prompt
+             * @default
+             */
+            prompt?: string;
+            /**
+             * Reply
+             * @default
+             */
+            reply?: string;
             /** Step1 Fallback */
             step1_fallback?: boolean | null;
             /** Timestamp */
             timestamp?: string | null;
-            /** Unsupported */
-            unsupported: string[];
+            /**
+             * Unsupported
+             * @default []
+             */
+            unsupported?: string[];
             /** Version */
             version: number;
         };

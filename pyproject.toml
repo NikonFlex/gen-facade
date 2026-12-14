@@ -46,7 +46,7 @@ include = ["genfacade*", "braille"]
 [tool.setuptools.package-data]
 # настройки по умолчанию — внутри пакета, чтобы работали и при обычной установке
 "genfacade.config" = ["*.toml", "*.css"]
-"genfacade.viewer" = ["static/*", "static/studio/*", "static/lab/*", "static/gen/*"]
+"genfacade.viewer" = ["static/*", "static/gen/*", "static/studio/*", "static/lab/*"]
 "braille" = ["agent.js", "NOTICE", "upstream/LICENSE"]
 "genfacade.models" = ["stub_data/*.json"]
 

@@ -1,3 +1,5 @@
+import { materials } from "./gen/materials.js";
+
 // Размеры и развёртка текстур дома объёмом (gf#353): чистые функции без three.js и DOM — тесты
 // tests/js/house3d_texture.test.mjs. Рисунок материала — тот же, что на листе: размеры швов в
 // метрах лежат в [patterns] конфига библиотеки, сюда они приходят уже в SVG-ячейке.
@@ -19,36 +21,10 @@ export function pixels(sizeM, pxPerM) {
   return Math.max(1, Math.round(sizeM * pxPerM));
 }
 
-// Вид материала (config/library.toml) → рельеф поверхности для режима «Презентация» (gf#396, gf#563):
-// шероховатость, металличность, сила PBR-карт и единый шаг плитки в метрах (tile_w_m × tile_h_m).
-// Гладкие материалы (штукатурка, бетон, гладкий металл) идут с smooth: true — без карт рельефа.
-const GRAIN = {
-  brick: "brick", brick_1_5: "brick", brick_long: "brick", clinker: "brick",
-  stone: "stone", ashlar: "stone",
-  plaster: "plaster", concrete: "plaster",
-  wood: "wood", log: "wood", blockhouse: "wood", imitation_timber: "wood",
-  siding: "wood", siding_narrow: "wood", siding_wide: "wood", siding_dutch: "wood",
-  board_batten: "wood_v", board_batten_narrow: "wood_v",
-  metal: "metal", profiled_sheet: "metal_seam", metal_roof: "metal_seam", metal_tile: "metal_seam",
-  tile_roof: "tile", shingle_roof: "tile", ondulin: "tile",
-};
-// gf#529, gf#563: строительные материалы матовые (roughness 0.85–0.93, metalness 0), отблеск —
-// только у металла; гладкие штукатурка и бетон без normalMap/bumpMap/roughnessMap.
-const SURFACE = {
-  brick: { roughness: 0.92, metalness: 0, bump: 0, normal: 0.85, rough: 0.3, tile_m: 0.8, tile_w_m: 1.04, tile_h_m: 0.6, smooth: false },
-  stone: { roughness: 0.93, metalness: 0, bump: 0, normal: 0.9, rough: 0.3, tile_m: 1.0, tile_w_m: 1.2, tile_h_m: 0.8, smooth: false },
-  wood: { roughness: 0.86, metalness: 0, bump: 0, normal: 0.65, rough: 0.22, tile_m: 1.0, tile_w_m: 1.2, tile_h_m: 0.96, smooth: false },
-  wood_v: { roughness: 0.86, metalness: 0, bump: 0, normal: 0.7, rough: 0.22, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.2, smooth: false },
-  metal: { roughness: 0.45, metalness: 0.5, bump: 0, normal: 0, rough: 0, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.0, smooth: true },
-  metal_seam: { roughness: 0.45, metalness: 0.5, bump: 0, normal: 0.55, rough: 0.15, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.0, smooth: false },
-  tile: { roughness: 0.85, metalness: 0, bump: 0, normal: 0.85, rough: 0.25, tile_m: 0.9, tile_w_m: 0.9, tile_h_m: 0.9, smooth: false },
-  plaster: { roughness: 0.93, metalness: 0, bump: 0, normal: 0, rough: 0, tile_m: 1.0, tile_w_m: 1.0, tile_h_m: 1.0, smooth: true },
-};
-
 // surfaceOf: рельеф по виду материала; вид не библиотечный (или None) — штукатурка.
-export function surfaceOf(kind) {
-  const grain = GRAIN[kind] ?? "plaster";
-  return { ...SURFACE[grain], grain };
+export function surfaceOf(kind, pbr = materials) {
+  const grain = Object.hasOwn(pbr.grain, kind) ? pbr.grain[kind] : "plaster";
+  return { ...pbr.surface[grain], grain };
 }
 
 // UV по метрам для граней выступов: каждый треугольник кладётся в плоскость, к которой он ближе
