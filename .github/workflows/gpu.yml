@@ -11,7 +11,7 @@ on:
       job:
         description: "probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 800 + 200, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
-        options: [probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, step4_qlora_vs_gpt]
+        options: [probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt]
         default: probe
       houses:
         description: "train, retrain: сколько синтетических домов в корпусе (собранные раньше не пересобираются)"
@@ -608,6 +608,7 @@ jobs:
           python -m genfacade.metrics.reference \
             --photos $PHOTOS \
             --vlm Qwen/Qwen2.5-VL-3B-Instruct \
+            --visual \
             --out "$OUT/ref-eval"
 
       - name: Артефакт оценки референсов
@@ -687,6 +688,25 @@ jobs:
               print(f"REF VLM (Qwen2.5-VL + CV): changed={b4['changed']} pal_sim={b4['palette_similarity']:.3f} reply={b4['reply']!r} in {time.perf_counter()-t3:.2f}s", flush=True)
               print(f"BOTH MODELS IN VRAM OK: current={cur_gb:.2f} GB, peak={peak_gb:.2f} GB / 12.0 GB", flush=True)
           PY
+
+      - name: Визуальная оценка соответствия фасада промпту (gf#400, gf#575)
+        if: inputs.job == 'eval_prompt_visual'
+        run: |
+          mkdir -p "$OUT/prompt-visual"
+          ADAPTER="/home/runner/models/step1-latest/adapter"
+          PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+          python -m genfacade.metrics.prompt_visual \
+            --adapter "$ADAPTER" \
+            --n 30 \
+            --out "$OUT/prompt-visual"
+
+      - name: Артефакт визуальной оценки промпта
+        if: always() && inputs.job == 'eval_prompt_visual'
+        uses: actions/upload-artifact@v7
+        with:
+          name: prompt-visual-${{ github.run_id }}
+          path: ${{ env.OUT }}/prompt-visual
+          if-no-files-found: ignore
 
       - name: Сравнение архитектур шага 4 GPT-10.8M vs QLoRA-LLM (gf#585, gf#10)
         if: inputs.job == 'step4_qlora_vs_gpt'
