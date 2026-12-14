@@ -207,7 +207,7 @@ class MuntinLook(Section):
     upper: float = 2 / 3       # craftsman: низ вертикалей в верхней части окна
     border: float = 0.25       # prairie: отступ периметральной рамки от края
     transom_at: float = 0.72   # transom: высота верхней фрамуги от низа окна
-    rays: int = Field(default=5, ge=2)  # arch_fan: число веерных лучей
+    rays: int = Field(default=5, ge=1)  # arch_fan: число веерных лучей
 
 
 class TrimLook(Section):
@@ -695,6 +695,8 @@ class IfcNames(Section):
     gutter: str   # {n} — номер
     pipe: str     # {n} — номер
     porch_roof: str  # {n} — номер
+    porch_wing: str
+    porch_rail: str
     porch_post: str  # {n} — номер
     porch_deck: str  # {n} — номер
     porch_step: str  # {n} — номер

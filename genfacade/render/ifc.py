@@ -19,10 +19,10 @@ import shapely
 import shapely.affinity
 
 from genfacade import dormers, parts, porch_roofs, roof, roof_items, skylights, unfold
-from genfacade.config import Config, PorchRoofLook
+from genfacade.config import Config
 from genfacade.render.house3d import house_3d
 from genfacade.render.ifc_step import STAR, Enum, Ref, Step, Typed, guid
-from genfacade.render.svg import Pen, deck_fill, element_fill, pen_for
+from genfacade.render.svg import Pen, deck_fill, element_fill, pen_for, porch_fill
 from genfacade.schema import (
     EPS,
     OPENINGS,
@@ -161,14 +161,17 @@ class Writer:
         line = self.s.add("IfcPolyline", [*pts, pts[0]])
         return self.s.add("IfcArbitraryClosedProfileDef", Enum("AREA"), None, line)
 
+    def _centre(self, x: float = 0., y: float = 0.) -> Ref:
+        return self.s.add("IfcAxis2Placement2D", self.s.add("IfcCartesianPoint", [x, y]), None)
+
     def circle(self, radius: float) -> Ref:
-        centre = self.s.add("IfcAxis2Placement2D",
-                            self.s.add("IfcCartesianPoint", [0.0, 0.0]), None)
-        return self.s.add("IfcCircleProfileDef", Enum("AREA"), None, centre, radius)
+        return self.s.add("IfcCircleProfileDef", Enum("AREA"), None, self._centre(), radius)
+
+    def square(self, size: float) -> Ref:
+        return self.s.add("IfcRectangleProfileDef", Enum("AREA"), None, self._centre(), size, size)
 
     def rect(self, w: float, h: float) -> Ref:
-        centre = self.s.add("IfcAxis2Placement2D", self.s.add(
-            "IfcCartesianPoint", [w / 2, h / 2]), None)
+        centre = self._centre(w / 2, h / 2)
         return self.s.add("IfcRectangleProfileDef", Enum("AREA"), None, centre, w, h)
 
     def solid(self, profile: Ref, depth: float, color: str | None = None,
@@ -195,8 +198,15 @@ class Writer:
             self.styles[key] = self.s.add("IfcSurfaceStyle", color, Enum("BOTH"), [render])
         return self.styles[key]
 
-    def shape(self, items: list[Ref]) -> Ref:
-        rep = self.s.add("IfcShapeRepresentation", self.body, "Body", "SweptSolid", items)
+    def tapered(self, profiles: tuple[Ref, Ref], length: float, color: str) -> Ref:
+        """Сужение между соосными сечениями от начала к концу местной оси z."""
+        solid = self.s.add("IfcExtrudedAreaSolidTapered", profiles[0], self.axis((0., 0., 0.)),
+                           self.direction(UP), length, profiles[1])
+        self.s.add("IfcStyledItem", solid, [self.style(color, 0.0)], None)
+        return solid
+
+    def shape(self, items: list[Ref], kind: str = "SweptSolid") -> Ref:
+        rep = self.s.add("IfcShapeRepresentation", self.body, "Body", kind, items)
         return self.s.add("IfcProductDefinitionShape", None, None, [rep])
 
     def product(self, kind: str, key: str, name: str, place: Ref | None, shape: Ref | None,
@@ -215,15 +225,20 @@ class Writer:
         self.relate("IfcRelDefinesByProperties", f"{key}/{name}", [owner], pset)
 
 
-class Bar(NamedTuple):
-    """Горизонтальная труба или желоб в IFC: вид, концы оси в плане, высота оси, сечение (сторона
-    квадрата или диаметр круга) и круглое ли оно."""
+class Axis(NamedTuple):
+    """Ось бруса в пространстве и его поперечная ось в плане."""
 
-    kind: str
-    ends: tuple[Point, Point]
-    z: float
-    size: float
-    round: bool
+    start: Vec
+    end: Vec
+
+    def basis(self) -> tuple[Vec, Vec]:
+        z = _unit(_sub(self.end, self.start))
+        x = _cross(UP, z)
+        return z, _unit(x) if _length(x) > EPS else (1.0, 0.0, 0.0)
+
+    @property
+    def length(self) -> float:
+        return math.dist(self.start, self.end)
 
 
 def label(text: str) -> Typed:
@@ -679,36 +694,55 @@ class IfcHouse:
                             None, Enum("NOTDEFINED"))
             self.contained[top].append(ref)
         for n, g in enumerate(found.gutters, 1):
-            self._segment(f"gutter{n}", self.ifc.names.gutter.format(n=n),
-                          Bar("GUTTER", (g.a, g.b), g.z - g.size / 2, g.size, False))
+            za, zb = g.z_ends()
+            axis = Axis((*g.a, za - g.size / 2), (*g.b, zb - g.size / 2))
+            ref = self._segment(f"gutter{n}", self.ifc.names.gutter.format(n=n), axis,
+                                (w.square(g.size), "GUTTER"))
+            self.contained[self._storey_at(axis.end[2])].append(ref)
         for n, p in enumerate(found.pipes, 1):
-            name = self.ifc.names.pipe.format(n=n)
-            item = w.solid(w.circle(p.diameter / 2), p.z_top, look.gutter_fill)
-            ref = w.product("IfcPipeSegment", f"pipe{n}", name, w.place(
-                self.building_place, (*p.center, p.z_top)), w.shape([item]), None,
-                Enum("RIGIDSEGMENT"))
-            self.contained[0].append(ref)
-            if math.dist(p.elbow, p.center) > EPS:
-                self._segment(f"elbow{n}", name, Bar("RIGIDSEGMENT", (p.center, p.elbow), p.z_top,
-                                                    p.diameter, True))
+            self._pipe(n, p)
+
+    def _pipe(self, n: int, p: roof_items.Pipe) -> None:
+        w, name = self.w, self.ifc.names.pipe.format(n=n)
+        top, knee, base, tip = p.path()
+        for key, axis in (("elbow", Axis(top, knee)), ("pipe", Axis(knee, base)),
+                          ("spout", Axis(base, tip))):
+            if axis.length > EPS:
+                ref = self._segment(f"{key}{n}", name, axis, (w.circle(p.radius), "RIGIDSEGMENT"))
+                self.contained[0].append(ref)
+        low, high, r0, r1 = p.funnel()
+        item = w.tapered((w.circle(r0), w.circle(r1)), high - low,
+                         self.cfg.sheet.roof_items.gutter_fill)
+        ref = w.product("IfcPipeFitting", f"funnel{n}", name,
+                        w.place(self.building_place, (*p.elbow, low)),
+                        w.shape([item], "AdvancedSweptSolid"), None, Enum("TRANSITION"))
+        self.contained[0].append(ref)
 
     # ——— навес на столбах (gf#472) ———
 
     def _porch_roofs(self) -> None:
         """Навес — IfcRoof (SHED_ROOF, GABLE_ROOF, HIP_ROOF, FLAT_ROOF): профиль кровли,
-        выдавленный от `origin` по `sweep`; столбы — IfcColumn, призмы от земли до низа кровли."""
+        выдавленный от `origin` по `sweep`; опоры и перила — из тех же частей, что в 3D."""
         look = self.cfg.sheet.porch_roof
         for n, a in enumerate(porch_roofs.find(self.sheet, self.cfg), 1):
             if a.profile:
                 self._porch_roof(n, a)
-            for m, q in enumerate(a.posts, 1):
-                self._post(f"{n}/{m}", a, q, look)
+            for m, wall in enumerate(a.wing_walls, 1):
+                self._wing(f"{n}/{m}", wall)
+            for m, member in enumerate(a.columns, 1):
+                self._member(f"{n}/{m}", member, False)
+            for m, rail in enumerate(a.rails, 1):
+                self._member(f"{n}/{m}", rail, True)
             for m, d in enumerate(a.decks, 1):
                 self._deck(f"{n}/{m}", d, self.ifc.names.porch_deck)
             for m, d in enumerate(a.stairs, 1):
                 self._deck(f"{n}/s{m}", d, self.ifc.names.porch_step)
             if a.gable:
                 self._porch_gable(n, a)
+        for n, q in enumerate(porch_roofs.corner_posts(self.sheet, self.cfg), 1):
+            size = look.wing_wall_m
+            member = porch_roofs.Member(porch_roofs.Part.COLUMN, q.at, q.at, 0., q.top, size, size)
+            self._member(f"corner{n}", member, False)
 
     def _porch_roof(self, n: int, a: porch_roofs.Awning) -> None:
         """Кровля навеса. Для вальмовой (`faces`) — плиты по скатам, объединённые под `IfcRoof`;
@@ -756,17 +790,47 @@ class IfcHouse:
         origin = (a.origin[0] + e[0] * shift, a.origin[1] + e[1] * shift, 0.0)
         return self.w.place(self.building_place, origin, (-e[0], -e[1], 0.0), (*a.x_axis, 0.0))
 
-    def _post(self, key: str, a: porch_roofs.Awning, post: porch_roofs.Post,
-              look: PorchRoofLook) -> None:
-        """Столб: квадрат сечения в плане, оси — наружу и вдоль стены, от земли до низа кровли."""
-        w, half, center = self.w, a.post_m / 2, post.at
-        corner = (center[0] - (a.n[0] + a.u[0]) * half, center[1] - (a.n[1] + a.u[1]) * half,
-                  post.top)
-        item = w.solid(w.rect(a.post_m, a.post_m), post.top, look.post_fill)
-        ref = w.product("IfcColumn", f"porchpost{key}", self.ifc.names.porch_post.format(n=key),
-                        w.place(self.building_place, corner, UP, (*a.n, 0.0)), w.shape([item]),
-                        None, Enum("COLUMN"))
+    def _wing(self, key: str, wall: porch_roofs.Deck) -> None:
+        w = self.w
+        color = self.pen.colors.get(PaletteRole.MAIN, self.cfg.library.fill.wall)
+        item = w.solid(w.polygon(wall.ring), wall.z1 - wall.z0, color)
+        place = w.place(self.building_place, (0., 0., wall.z1))
+        ref = self._solid("IfcWall", f"wing{key}", self.ifc.names.porch_wing.format(n=key),
+                          (place, item, "STANDARD"))
+        self.walls.append(ref)
         self.contained[0].append(ref)
+
+    def _member(self, key: str, m: porch_roofs.Member, rail: bool) -> None:
+        names = self.ifc.names
+        if rail:
+            kind, tag, name = "IfcRailing", "GUARDRAIL", names.porch_rail
+        elif m.part is porch_roofs.Part.POST_BRACE:
+            kind, tag, name = "IfcMember", "BRACE", names.porch_post
+        else:
+            kind, tag, name = "IfcColumn", "COLUMN", names.porch_post
+        axis = Axis((*m.a, m.za), (*m.b, m.zb))
+        if axis.length <= EPS:
+            return
+        place, shape = self._member_shape(m, axis)
+        ref = self.w.product(kind, f"{kind}{key}", name.format(n=key), place, shape,
+                             None, Enum(tag))
+        self.contained[0].append(ref)
+
+    def _member_shape(self, m: porch_roofs.Member, axis: Axis) -> tuple[Ref, Ref]:
+        w, color = self.w, porch_fill(m.part, self.pen)
+        z, x = axis.basis()
+        if m.part is porch_roofs.Part.RAIL_PANE:
+            ring = porch_roofs.member_ring(m)
+            item = w.solid(w.polygon(ring), m.zb - m.za, self.cfg.library.fill.glass,
+                           self.ifc.glass_transparency)
+            return w.place(self.building_place, (0., 0., m.zb)), w.shape([item])
+        start = w.square(m.ta)
+        if abs(m.ta - m.tb) > EPS:
+            item = w.tapered((start, w.square(m.tb)), axis.length, color)
+            place = w.place(self.building_place, axis.start, z, x)
+            return place, w.shape([item], "AdvancedSweptSolid")
+        place = w.place(self.building_place, axis.end, z, x)
+        return place, w.shape([w.solid(start, axis.length, color)])
 
     def _porch_gable(self, n: int, a: porch_roofs.Awning) -> None:
         """Фронтон двускатного навеса: IfcWall — треугольник под скатами, как на листе, толщиной
@@ -789,19 +853,13 @@ class IfcHouse:
                           (place, item, "FLOOR"))
         self.contained[0].append(ref)
 
-    def _segment(self, key: str, name: str, bar: Bar) -> None:
-        """Труба или желоб по горизонтальной оси bar.ends на высоте оси bar.z."""
-        w, (a, b), size = self.w, bar.ends, bar.size
-        d = _unit((b[0] - a[0], b[1] - a[1], 0.0))
-        x = (-d[1], d[0], 0.0)
-        # размещение: ось z — вдоль a→b, выдавливание идёт назад по ней, от b к a
-        at = (b[0], b[1], bar.z) if bar.round else (b[0] - x[0] * size / 2, b[1] - x[1] * size / 2,
-                                                    bar.z - size / 2)
-        profile = w.circle(size / 2) if bar.round else w.rect(size, size)
-        item = w.solid(profile, math.dist(a, b), self.cfg.sheet.roof_items.gutter_fill)
-        ref = w.product("IfcPipeSegment", key, name, w.place(self.building_place, at, d, x),
-                        w.shape([item]), None, Enum(bar.kind))
-        self.contained[0 if bar.round else self._storey_at(bar.z)].append(ref)
+    def _segment(self, key: str, name: str, axis: Axis, section: tuple[Ref, str]) -> Ref:
+        """Профиль трубы или желоба перпендикулярен оси между отметками концов."""
+        z, x = axis.basis()
+        place = self.w.place(self.building_place, axis.end, z, x)
+        profile, kind = section
+        item = self.w.solid(profile, axis.length, self.cfg.sheet.roof_items.gutter_fill)
+        return self._solid("IfcPipeSegment", key, name, (place, item, kind))
 
     # ——— материалы и этажи ———
 

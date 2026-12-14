@@ -352,23 +352,16 @@ export class HouseStage {
       }
     }
     for (const p of items.pipes) {
-      const r = p.diameter * 0.36;
-      const top = at(p.elbow, p.z_top);
-      // Воронка-приёмник под жёлобом на входе в верхнее колено трубы.
-      add(new THREE.CylinderGeometry(r * 1.55, r * 1.05, 0.08, 14), p.color,
-        top.clone().add(new THREE.Vector3(0, 0.02, 0)), { edges: false, kind: "metal" });
-      const dx = p.elbow[0] - p.center[0], dy = p.elbow[1] - p.center[1];
-      const drop = Math.min(Math.hypot(dx, dy) * 0.9, p.z_top * 0.25);
-      const knee = at(p.center, Math.max(0.25, p.z_top - drop));
-      const base = at(p.center, 0.18);
+      const r = p.radius;
+      const [top, knee, base, tip] = p.path.map(([x, y, z]) => at([x, y], z));
+      const [low, high, r0, r1] = p.funnel;
+      add(new THREE.CylinderGeometry(r1, r0, high - low, 14), p.color,
+        at(p.elbow, (low + high) / 2), { edges: false, kind: "metal" });
       tube(base, knee, r, p.color);
       tube(knee, top, r, p.color);
-      const out = Math.hypot(dx, dy) > 1e-4 ? [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)] : [0, 0];
-      if (out[0] || out[1]) {  // сливной носик внизу трубы наружу от цоколя
-        tube(base, at([p.center[0] + out[0] * 0.16, p.center[1] + out[1] * 0.16], 0.08), r, p.color);
-      }
+      tube(base, tip, r, p.color);
       for (const frac of [0.35, 0.72]) {  // тонкие хомуты крепления
-        const y = 0.18 + (knee.y - 0.18) * frac;
+        const y = base.y + (knee.y - base.y) * frac;
         add(new THREE.CylinderGeometry(r * 1.28, r * 1.28, 0.03, 14), p.color,
           at(p.center, y), { edges: false, kind: "metal" });
       }
@@ -520,7 +513,6 @@ export class HouseStage {
     // балясины, крестовины, рейки или стекло. Старый ответ без `columns` — бруски `posts`.
     if (items.columns?.length) {
       for (const m of items.columns) this._member(THREE, m);
-      for (const m of items.rails || []) this._member(THREE, m);
     } else {
       for (const p of items.posts || []) {
         const geo = new THREE.BoxGeometry(p.size, p.z1, p.size);
@@ -531,6 +523,7 @@ export class HouseStage {
         this.scene.add(mesh);
       }
     }
+    for (const m of items.rails || []) this._member(THREE, m);
   }
 
   _slab(THREE, outline, height, roof) {
@@ -784,7 +777,8 @@ export class HouseStage {
     const shape = this._ccwShape(THREE, inner, w);
     parent.add(this._backingMesh(THREE, shape, glassZ - 0.03));
     parent.add(this._glassMesh(THREE, shape, glassZ));
-    this._muntins(THREE, parent, w, o, inner, glassZ, frame);
+    this._bars(THREE, parent, w, muntinLines(o.muntin), glassZ,
+      this.look.muntin_w_m, this.look.muntin_lift_m, frame);
     if (!o.has_sill) this._outlet(THREE, parent, w, o);
   }
 
@@ -811,17 +805,11 @@ export class HouseStage {
     return mesh;
   }
 
-  // Переплёты и импосты: линии схемы (derive.toml через house3d.py) в долях стекла, брусок
-  // выступает над стеклом на muntin_lift_m — тень читает рисунок створок и вблизи, и издали.
-  _muntins(THREE, parent, w, o, inner, z, material) {
-    const xs = inner.map(([x]) => x), ys = inner.map(([, y]) => y);
-    const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-    const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
-    const spec = o.muntin ?? { cols: o.cols, rows: o.rows };
-    const lift = this.look.muntin_lift_m;
-    for (const [ax, ay, bx, by] of muntinLines(spec)) {
-      const at = (fx, fy) => [wallX(w, x0 + fx * (x1 - x0)), wallY(w, y0 + fy * (y1 - y0)), z + lift / 2];
-      this._beam(THREE, parent, at(ax, ay), at(bx, by), this.look.muntin_w_m, lift, material);
+  // Координаты в метрах стены, включая отсечение по дуге, приходят из расчёта листа.
+  _bars(THREE, parent, w, segments, z, width, lift, material) {
+    const at = (x, y) => [wallX(w, x), wallY(w, y), z + lift / 2];
+    for (const [ax, ay, bx, by] of segments) {
+      this._beam(THREE, parent, at(ax, ay), at(bx, by), width, lift, material);
     }
   }
 
@@ -837,15 +825,23 @@ export class HouseStage {
   _door(THREE, parent, w, o) {
     const leaf = this.look.door_leaf_m;
     const { depth, inner } = this._recessedFrame(THREE, parent, w, o);
-    const box = bounds(inner);
+    const opening = bounds(inner);
+    const box = opening.slice();
+    if (o.door?.box) {
+      const [x, , width] = o.door.box;
+      box[0] = Math.max(box[0], x);
+      box[2] = Math.min(box[2], x + width);
+    }
     const z1 = -o.reveal_m - depth * 0.5;
     const door = this._material(THREE, { color: o.door_color || o.frame_color });
     this._box(THREE, parent, wallX(w, box[0]), wallX(w, box[2]),
       wallY(w, box[1]), wallY(w, box[3]), z1 - leaf, z1, door);
     this._doorRelief(THREE, parent, w, o, box, z1, door);
     this._doorGlass(THREE, parent, w, o, z1);
+    this._bars(THREE, parent, w, muntinLines(o.muntin), z1,
+      this.look.muntin_w_m, this.look.muntin_lift_m, door);
     this._hardware(THREE, parent, w, box, z1);
-    this._threshold(THREE, parent, w, box, o);
+    this._threshold(THREE, parent, w, opening, o);
   }
 
   // Рельеф полотна двери: филёнки или вертикальные рейки по виду дома, полосы секционных ворот.
@@ -858,40 +854,8 @@ export class HouseStage {
       }
       return;
     }
-    const leaf = o.door || { shape: "plain", cols: 1, rows: 1, inset: 0 };
-    if (leaf.shape === "panels" || leaf.shape === "double" || leaf.shape === "craftsman_glass"
-        || leaf.shape === "colonial_transom" || leaf.shape === "scandi_top_glass") {
-      this._panels(THREE, parent, w, box, leaf, z, material);
-    } else if (leaf.shape === "arched_plank") {
-      this._planks(THREE, parent, w, box, z, material);
-    } else if (leaf.shape === "modern_strip") {
-      const mid = (box[0] + box[2]) / 2, bar = this.look.door_molding_m;
-      this._frameBars(THREE, parent, w, [mid - bar, box[1], mid + bar, box[3]],
-        z, z + this.look.door_face_m, bar, material);
-    }
-  }
-
-  // Филёнки: сетка cols × rows с отступом inset, рамка вокруг каждой — полотно читается рельефом.
-  _panels(THREE, parent, w, box, leaf, z, material) {
-    const [x0, y0, x1, y1] = box;
-    const bar = this.look.door_molding_m;
-    const mx = (x1 - x0) * leaf.inset, my = (y1 - y0) * leaf.inset;
-    const pw = (x1 - x0 - 2 * mx) / leaf.cols, ph = (y1 - y0 - 2 * my) / leaf.rows;
-    for (let c = 0; c < leaf.cols; c++) {
-      for (let r = 0; r < leaf.rows; r++) {
-        const a = x0 + mx + c * pw + bar, b = y0 + my + r * ph + bar;
-        this._frameBars(THREE, parent, w, [a, b, a + pw - 2 * bar, b + ph - 2 * bar],
-          z, z + this.look.door_face_m, bar, material);
-      }
-    }
-  }
-
-  _planks(THREE, parent, w, box, z, material) {
-    const step = this.trim.board_step_m, bar = this.look.door_molding_m;
-    for (let x = box[0] + step; x < box[2] - bar; x += step) {
-      this._box(THREE, parent, wallX(w, x - bar / 2), wallX(w, x + bar / 2),
-        wallY(w, box[1] + bar), wallY(w, box[3] - bar), z, z + this.look.door_face_m, material);
-    }
+    this._bars(THREE, parent, w, o.door?.segments ?? [], z,
+      this.look.door_molding_m, this.look.door_face_m, material);
   }
 
   _doorGlass(THREE, parent, w, o, z) {

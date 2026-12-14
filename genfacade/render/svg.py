@@ -435,11 +435,11 @@ def _view_step_walls(sheet: FacadeSheet, corners: list[Point], view: View) -> li
 
 def _view_items(sheet: FacadeSheet, corners: list[Point], view: View,
                 cfg: Config) -> list[tuple[roof_items.ItemKind, Polygon]]:
-    """Труба, желоба и водосточные трубы вида: срез одной стороны направления сдвинут на место."""
+    """Единая проекция всех глубин вида: дымоходы и торцы попадают на неё один раз."""
     found = roof_items.roof_items(sheet, cfg.sheet.roof_items)
     k = view.sides[0]
     return [(kind, _shift(shape, view.offset[k]))
-            for kind, shape in roof_items.view(found, corners, k)]
+            for kind, shape in roof_items.view(found, corners, k, view.sides)]
 
 
 def _view_awnings(sheet: FacadeSheet, corners: list[Point], view: View,
@@ -984,23 +984,24 @@ def _arch_contour(e: Element, window: Element) -> tuple[str, Polygon]:
     пяты арки, у свободного края — верх); d — путь, contour — тот же контур точками для обрезки."""
     r = min(window.h_m, window.w_m / 2)
     spring, top = window.y_m + window.h_m - r, window.y_m + window.h_m
+    left = e.x_m + e.w_m <= window.x_m + EPS
+    y0, y1 = (top, spring) if left else (spring, top)
+    x0, x1 = e.x_m, e.x_m + e.w_m
+    d = (f"M {num(x0)} {num(e.y_m)} L {num(x0)} {num(y0)} "
+         f"A {num(e.w_m)} {num(r)} 0 0 0 {num(x1)} {num(y1)} L {num(x1)} {num(e.y_m)} Z")
+    return d, shutter_contour((x0, y0), (x1, y1), e.y_m)
+
+
+def shutter_contour(a: Point, b: Point, bottom: float) -> Polygon:
+    """Четверть эллипса от a до b для обрезки рисунка и полилинии CAD."""
+    x0, y0 = a
+    x1, y1 = b
+    cx, cy = (x0, y1) if y0 > y1 else (x1, y0)
+    start = math.pi / 2 if y0 > y1 else math.pi
     step = max(2, window_shape.ARC_POINTS // 4)
-    if e.x_m + e.w_m <= window.x_m + EPS:  # левая створка — левая дуга
-        cx, cy, start = e.x_m, spring, math.pi / 2
-        d = (f"M {num(e.x_m)} {num(e.y_m)} L {num(e.x_m)} {num(top)} "
-             f"A {num(e.w_m)} {num(r)} 0 0 0 {num(e.x_m + e.w_m)} {num(spring)} "
-             f"L {num(e.x_m + e.w_m)} {num(e.y_m)} Z")
-        first = [(e.x_m, e.y_m), (e.x_m, top)]
-    else:  # правая створка — правая дуга
-        cx, cy, start = e.x_m + e.w_m, spring, math.pi
-        d = (f"M {num(e.x_m)} {num(e.y_m)} L {num(e.x_m)} {num(spring)} "
-             f"A {num(e.w_m)} {num(r)} 0 0 0 {num(e.x_m + e.w_m)} {num(top)} "
-             f"L {num(e.x_m + e.w_m)} {num(e.y_m)} Z")
-        first = [(e.x_m, e.y_m), (e.x_m, spring)]
-    arc = [(cx + e.w_m * math.cos(start - math.pi / 2 * k / step),
-            cy + r * math.sin(start - math.pi / 2 * k / step)) for k in range(1, step + 1)]
-    contour = [*first, *arc, (e.x_m + e.w_m, e.y_m)]
-    return d, contour
+    angles = (start - math.pi / 2 * k / step for k in range(1, step))
+    arc = [(cx + (x1 - x0) * math.cos(t), cy + abs(y1 - y0) * math.sin(t)) for t in angles]
+    return [(x0, bottom), a, *arc, b, (x1, bottom)]
 
 
 def foot_of(e: Element, elements: list[Element]) -> float:
@@ -1021,17 +1022,25 @@ def _porch_risers(g: ElementTree.Element, e: Element, pen: Pen) -> None:
 def _door(g: ElementTree.Element, e: Element, pen: Pen) -> None:
     """Дверь: рисунок полотна — по виду дома, стекло поверх него — по варианту элемента."""
     leaf = pen.cfg.derive.look("door", pen.trim.door)
-    trim.door(g, e, leaf, GLASS_GRAD_FILL)
-    if e.variant is not None:
-        for glass in door_glass(e, pen):
-            box(g, "door-glass", glass).set("fill", GLASS_GRAD_FILL)
+    trim.door(g, e, leaf)
+    for glass, divided in door_panes(e, pen):
+        box(g, "door-glass", glass).set("fill", GLASS_GRAD_FILL)
+        if divided:
             _mullions(g, e, pen.cfg, glass)
 
 
+def door_panes(e: Element, pen: Pen):
+    """Боковые стёкла всегда цельные, переплёт относится только к варианту полотна."""
+    leaf = pen.cfg.derive.look("door", pen.trim.door)
+    for pane in trim.sidelights(e, leaf):
+        yield pane, False
+    if e.variant is not None:
+        for pane in _door_glass(e, pen, leaf):
+            yield pane, True
+
+
 def door_glass(e: Element, pen: Pen) -> list[tuple[float, float, float, float]]:
-    """Где у двери стекло — прямоугольники (x, y, ширина, высота): по ним лист рисует стекло, а
-    дом объёмом строит 3D-стёкла окон (gf#529)."""
-    return _door_glass(e, pen, pen.cfg.derive.look("door", pen.trim.door))
+    return [pane for pane, _ in door_panes(e, pen)]
 
 
 def _door_glass(e: Element, pen: Pen, leaf: DoorLeaf) -> list[tuple[float, float, float, float]]:
@@ -1087,13 +1096,20 @@ def _mullions(g: ElementTree.Element, e: Element, cfg: Config, glass: tuple[floa
     """Деление стекла на створки — линии поверх него, в разбор не входят; схема переплёта
     (`variant.muntin`) рисует свой рисунок, без схемы — прежняя сетка `cols × rows`; у окна не
     прямоугольником — в пределах контура (inside)."""
+    for a, b in mullion_segments(e, cfg, glass, inside):
+        add_line(g, "mullion", a, b)
+
+
+def mullion_segments(e: Element, cfg: Config, glass: tuple[float, ...],
+                     inside: shapely.Polygon | None = None):
+    """Переплёт в координатах стены, обрезанный тем же контуром в SVG и объёме."""
     for a, b in _mullion_lines(e.variant, glass, cfg):
         if inside is not None:
             cut = inside.intersection(shapely.LineString([a, b]))
             if cut.is_empty or cut.geom_type != "LineString":
                 continue
             a, b = cut.coords[0], cut.coords[-1]
-        add_line(g, "mullion", a, b)
+        yield a, b
 
 
 def _mullion_lines(v: OpeningVariant | None, box: tuple[float, ...],

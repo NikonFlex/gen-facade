@@ -17,7 +17,7 @@ import ezdxf
 
 from genfacade.config import Config
 from genfacade.render import sheet_format
-from genfacade.render.svg import sheet_svg
+from genfacade.render.svg import sheet_svg, shutter_contour
 from genfacade.schema import ElementClass, FacadeSheet
 
 DXF_FILE = "sheet.dxf"
@@ -31,11 +31,11 @@ ELEMENT_LAYERS = {ElementClass.WINDOW: WINDOWS, ElementClass.DOOR: DOORS,
                   ElementClass.GARAGE_DOOR: DOORS}
 # Части стены и крыши: класс рисунка → WALLS. Рисунок отделки (створки, стекло двери, филёнки,
 # наличники без класса) — FINISH; рамка разбора (`trim-frame`) и фон листа не переносятся.
-WALL_PARTS = frozenset({"wall", "outline", "above-eaves", "roof", "roof-item", "chimney",
-                        "gutter", "pipe", "skylight", "skylight-glass"})
+WALL_PARTS = frozenset({"wall", "step-wall", "outline", "above-eaves", "roof", "roof-item",
+                        "chimney", "gutter", "pipe", "skylight", "skylight-glass"})
 WALL_PREFIXES = ("dormer-", "porch-")
 FINISH_PARTS = frozenset({"mullion", "door-glass", "trim-line"})
-HIDDEN_PARTS = frozenset({"background", "trim-frame"})  # фон листа и скрытая рамка разбора
+HIDDEN_PARTS = frozenset({"cast-shadow", "background", "trim-frame"})
 SKIPPED_TAGS = frozenset({"style", "defs", "title", "desc", "metadata"})
 NO_COLOR = frozenset({"none", "transparent", "inherit"})
 
@@ -234,16 +234,27 @@ def _draw(node: ElementTree.Element, tag: str, msp, matrix: Matrix, sheet: Looks
         return
     if tag == "rect":
         _rect(node, msp, matrix, sheet, style, layer)
-    elif tag == "polygon":
-        _points_entity(node, msp, matrix, sheet, style, layer, closed=True)
-    elif tag == "polyline":
-        _points_entity(node, msp, matrix, sheet, style, layer, closed=False)
+    elif tag in ("path", "polygon", "polyline"):
+        points = (_shutter_path(node.get("d", "")) if tag == "path"
+                  else _parse_points(node.get("points", "")))
+        if points:
+            msp.add_lwpolyline([_apply(matrix, *p) for p in points], close=tag != "polyline",
+                               dxfattribs=_dxf(layer, _color(style, sheet)))
     elif tag == "line":
         _line(node, msp, matrix, sheet, style, layer)
     elif tag == "circle":
         _circle(node, msp, matrix, sheet, style, layer)
     elif tag == "text":
         _text(node, msp, matrix, sheet, style, layer)
+
+
+def _shutter_path(path: str) -> list[tuple[float, float]]:
+    """Единственный путь в геометрии листа — арочная створка M L A L Z из svg._arch_contour."""
+    match NUMBER.split(path.strip()):
+        case ["M", _, bottom, "L", x0, y0, "A", _, _, "0", "0", "0", x1, y1, "L", _, _, "Z"]:
+            return shutter_contour((float(x0), float(y0)), (float(x1), float(y1)), float(bottom))
+        case _:
+            return []
 
 
 def _layer(node: ElementTree.Element, annotations: bool) -> str | None:
@@ -303,15 +314,6 @@ def _rect(node: ElementTree.Element, msp, matrix: Matrix, sheet: Looks,
     w, h = float(node.get("width") or 0), float(node.get("height") or 0)
     corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
     msp.add_lwpolyline([_apply(matrix, *p) for p in corners], close=True,
-                       dxfattribs=_dxf(layer, _color(style, sheet)))
-
-
-def _points_entity(node: ElementTree.Element, msp, matrix: Matrix, sheet: Looks,
-                   style: dict[str, str], layer: str, closed: bool) -> None:
-    points = _parse_points(node.get("points", ""))
-    if not points:
-        return
-    msp.add_lwpolyline([_apply(matrix, *p) for p in points], close=closed,
                        dxfattribs=_dxf(layer, _color(style, sheet)))
 
 

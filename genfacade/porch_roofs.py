@@ -145,7 +145,7 @@ class Awning:
     def railings(self) -> list[Deck]:
         """Ригели ограждения полосами — прежний вид ограждения: по горизонтальным кускам `rails`.
         Им пользуются проверки и старые вызовы; лист и 3D рисуют куски `rails` по стилю."""
-        return [Deck(_member_ring(m), min(m.za, m.zb), max(m.za, m.zb))
+        return [Deck(member_ring(m), min(m.za, m.zb), max(m.za, m.zb))
                 for m in self.rails if m.part is Part.RAIL and abs(m.za - m.zb) <= EPS]
 
     @property
@@ -838,20 +838,24 @@ def view(awnings: list[Awning], corners: list[Point], k: int,
          corner: list[Post] | None = None, column_m: float = 0.0
          ) -> list[tuple[Part, Polygon]]:
     """Навесы на виде стены k (x вдоль стены слева направо, y — высота): у стены вида — кровля
-    и столбы спереди; у перпендикулярной — профиль; навес в задней половине дома и у
-    противоположной стены закрыт домом. Угловые колонны `corner` (под единой крышей) — в
+    и столбы спереди, в том числе в открытом дворе. У перпендикулярной — профиль в передней
+    половине дома, у противоположной навес скрыт. Угловые колонны `corner` (под единой крышей) — в
     передней половине вида, шириной `column_m`. Порядок — как рисовать."""
     at, toward, front = roof.view_frame(corners, k)
     u = roof.axis(corners, k)[1]
     out: list[tuple[Part, Polygon]] = []
+    plan = [at(p) for p in corners]
     for a in awnings:
-        if max(at(p)[1] for p in a.footprint) < front - EPS:
-            continue
+        depth = max(at(p)[1] for p in a.footprint)
         along = a.n[0] * toward[0] + a.n[1] * toward[1]
         if along > 1 - EPS:
-            out += _front(a, at)
-        elif abs(along) <= EPS:
-            out += _side(a, at, a.n[0] * u[0] + a.n[1] * u[1])
+            pieces = _front(a, at)
+        elif abs(along) <= EPS and depth >= front - EPS:
+            pieces = _side(a, at, a.n[0] * u[0] + a.n[1] * u[1])
+        else:
+            continue
+        out.extend((part, visible) for part, shape in pieces
+                   for visible in roof.visible_strips(shape, depth, plan))
     for p in corner or ():
         x, depth = at(p.at)
         if depth >= front - EPS:  # колонна за домом не видна
@@ -859,7 +863,7 @@ def view(awnings: list[Awning], corners: list[Point], k: int,
     return out
 
 
-def _member_ring(m: Member) -> list[Point]:
+def member_ring(m: Member) -> list[Point]:
     """Четыре угла в плане вокруг отрезка `a`–`b` шириной `ta`: полоса ригеля/столба."""
     half = m.ta / 2
     dx, dy = m.b[0] - m.a[0], m.b[1] - m.a[1]
