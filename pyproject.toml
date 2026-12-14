@@ -40,6 +40,9 @@ dev = [
 viewer = ["pymorphy3>=2.0", "fastapi>=0.142", "uvicorn>=0.54", "pdfplumber>=0.11"]
 # обучение — отдельно, чтобы CI и смотрелка не тянули torch; matplotlib — кривая потерь
 train = ["pymorphy3>=2.0", "torch", "matplotlib", "lm-format-enforcer>=0.11.3,<0.12"]
+# Релиз models-v1.0. На CPU адаптер подключается к обычной базе, на CUDA — к NF4.
+models = ["genfacade[train]", "transformers>=4.57,<5", "peft>=0.22,<0.23", "accelerate>=1"]
+models-cuda = ["genfacade[models]", "bitsandbytes"]
 # FID и KID в таблице метрик (gf#143): Inception torch-fidelity; без них колонки — None
 visual = ["pymorphy3>=2.0", "torch", "torch-fidelity>=0.4"]
 
@@ -107,10 +110,10 @@ ignore_notebooks = true
 
 [tool.deptry.per_rule_ignores]
 # опциональные SDK в genfacade/llm.py, QLoRA в step1_lora.py и VQAScore (ленивый импорт)
-DEP001 = ["anthropic", "bitsandbytes", "openai", "peft", "t2v_metrics", "transformers"]
+DEP001 = ["anthropic", "openai", "t2v_metrics"]
 # dev-инструменты и опциональные extras: код ядра их не импортирует напрямую
 DEP002 = [
-    "datamodel-code-generator",
+    "accelerate", "datamodel-code-generator",
     "hypothesis", "vulture", "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
     "pdfplumber", "polyfactory", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
     "ruff", "torch", "torch-fidelity", "ty", "uvicorn",
