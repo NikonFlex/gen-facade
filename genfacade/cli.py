@@ -24,7 +24,7 @@ from genfacade.schema import (
     Source,
     Split,
 )
-from genfacade.train import corpus
+from genfacade.train import corpus, rest_em_cli
 from genfacade.vectorizer import Backend
 
 
@@ -99,6 +99,10 @@ def markup(args: argparse.Namespace) -> Path:
 def tokens(args: argparse.Namespace) -> Path:
     """Собранные дома источника → номера токенов одним файлом и опись."""
     return corpus.build(args.source, config.load(*args.config))
+
+
+def rest_em(args: argparse.Namespace) -> str:
+    return rest_em_cli.select(args, config.load(*args.config))
 
 
 def train(args: argparse.Namespace) -> Path:
@@ -304,6 +308,7 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("manual", help="ручная разметка реальных коттеджей → примеры теста и опись")
     t = sub.add_parser("tokens", help="дома источника → корпус для обучения: номера токенов")
     _source(t)
+    rest_em_cli.arguments(sub.add_parser("rest-em", help="отбор ответов шага 4 на TRAIN"))
     f = sub.add_parser("train", help="корпус токенов → модель шага 4, кривая потерь, ответы")
     _source(f)
     f.add_argument("-o", "--out", type=Path,
@@ -391,6 +396,7 @@ COMMANDS: dict[str, tuple[Callable[[argparse.Namespace], Path | str],
     "buildingnet": (buildingnet, {}),
     "manual": (markup, {}),
     "tokens": (tokens, {corpus.CorpusError: "корпус не собран"}),
+    "rest-em": (rest_em, {ValueError: "отбор не начат"}),
     "train": (train, {corpus.CorpusError: "обучение не начато"}),
     "eval": (eval_model, {corpus.CorpusError: "оценка не начата"}),
     "metrics": (metrics_table, {}),

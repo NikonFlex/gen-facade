@@ -76,3 +76,10 @@ def test_irregular_plan(cfg, rect):
     except PlanError:
         return
     assert plan.sides and plan.scale_m_per_px > 0
+
+
+@given(n=strategies.integers(0, 600))
+@example(n=600)
+def test_full_numeric_grid(cfg, n):
+    assert tokens.units(tokens.metres(n, cfg.tokens), cfg.tokens) == n
+    assert str(n) in tokens.vocabulary(cfg)

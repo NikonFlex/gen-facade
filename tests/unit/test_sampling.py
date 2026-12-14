@@ -307,3 +307,20 @@ def test_kv_cache_and_left_padding_match_single_prompts(model):
     logits_new2 = model.step_cached(torch.tensor([[7]]), cache)
     assert torch.allclose(logits_old, logits_new, atol=1e-5)
     assert torch.allclose(logits_old2, logits_new2, atol=1e-5)
+
+
+def test_legacy_checkpoint_prompt_and_warm_start(tmp_path, cfg, lay_out):
+    from genfacade.train import fit
+
+    old = cfg.model_copy(update={"tokens": cfg.tokens.model_copy(update={"max_m": 20.0})})
+    path = tiny_model.save(tmp_path / "legacy.pt", old)
+    init = torch.load(path, weights_only=True)
+    words = tokens.vocabulary(cfg)
+    assert words[:-200] == init["vocabulary"]
+    model = layout.load(_settings(cfg, path))
+    bare = tokens.bare(lay_out())
+    prompt = model.prompt(bare, Mode.BLIND, cfg)
+    assert len(prompt.ids) == len(tokens.condition(bare, Mode.BLIND, cfg)) - 4 + 1
+    target = sampling.build_model(tiny_model.SIZE, len(words))
+    fit._start_from(target, init, words)
+    torch.testing.assert_close(target.lm_head.weight[:-200], init["model"]["lm_head.weight"])

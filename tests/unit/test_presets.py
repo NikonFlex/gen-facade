@@ -307,7 +307,7 @@ def test_reused_directory(tmp_path):
 
 
 def test_step1_oom(tmp_path, adapter, caplog):
-    adapter.side_effect = RuntimeError("CUDA out of memory")
+    adapter.side_effect = MemoryError("CUDA out of memory")
     folder = _start(_make_client(tmp_path), tmp_path)
     assert "CUDA out of memory" in caplog.text
     meta = _read(folder, pipeline.META)

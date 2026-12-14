@@ -110,18 +110,19 @@ def test_predictor_retry_and_error_fallback(cfg, tmp_path: Path, monkeypatch) ->
     got = predictor.predict("Сделай модерн без водостока", {"style": "classic"}, cfg)
     assert got == good
     assert attempts == [0, 1]
-    assert predictor.generate_raw("Тест", {"style": "classic"}) == "битый вывод без json"
+    assert predictor.generate_raw("Тест", {"style": "classic"}) == ""
 
     monkeypatch.setattr(predictor, "_generate_raw", lambda _m, _a: "всегда мусор")
-    fb = predictor.predict("Добавь ставни", {"style": "classic"}, cfg)
-    assert fb.patch.shutters is True
+    with pytest.raises(ValueError, match="Step1Response"):
+        predictor.predict("Добавь ставни", {"style": "classic"}, cfg)
+    assert predictor.invalid_json
 
     def raise_runtime(_m: list[dict[str, str]], _a: int) -> str:
-        raise RuntimeError("CUDA OOM")
+        raise MemoryError("OOM")
 
     monkeypatch.setattr(predictor, "_generate_raw", raise_runtime)
     fb_err = predictor.predict("Сделай крышу плоской", {"style": "classic"}, cfg)
-    assert fb_err.patch.roof_kind is RoofKind.FLAT
+    assert fb_err.fallback and fb_err.patch.roof_kind is RoofKind.FLAT
 
 
 def test_predictor_guards_injection_before_llm(cfg, tmp_path: Path, monkeypatch) -> None:
@@ -791,6 +792,7 @@ def test_generate_batch_and_eval_only_cli(tmp_path: Path, cfg, monkeypatch):
             return iter([SimpleNamespace(device="cpu")])
 
         def generate(self, **kw):
+            assert kw["prefix_allowed_tokens_fn"] is grammar
             n = kw["input_ids"].shape[0]
             return [[1, 2, 3] for _ in range(n)]
 
@@ -803,6 +805,8 @@ def test_generate_batch_and_eval_only_cli(tmp_path: Path, cfg, monkeypatch):
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
 
     pred = Step1Predictor(None)
+    grammar = object()
+    monkeypatch.setattr(pred, "_grammar", lambda _: grammar)
     pred._model = _BatchModel()
     pred._tokenizer = _BatchTok()
     got = pred.generate_batch([("p1", None), ("p2", {"style": "chalet"})], batch_size=2)
@@ -1004,3 +1008,58 @@ def test_independent_photo_labels(tmp_path):
     assert reference.main([*args, "--ground-truth", str(labels)]) == 0
     item = json.loads(details.read_text())["items"][0]
     assert item["palette_similarity"] < 1 and item["field_accuracy"] == 0
+
+
+def test_schema_decoding_and_manual_holdout(tmp_path, cfg, monkeypatch):
+    from genfacade.train.step1_corpus import read_jsonl
+
+    records = read_jsonl(Path("tests/fixtures/step1_manual.jsonl"))
+    assert 100 <= len({r.prompt for r in records}) <= len(records) <= 120
+    assert {r.lang for r in records} == set(LangKind)
+    assert {ModeKind.CREATE, ModeKind.EDIT, ModeKind.UNSUPPORTED} <= {r.mode for r in records}
+    pred = Step1Predictor(tmp_path)
+    monkeypatch.setattr(edit, "stub_edit", lambda *_: pytest.fail("stub"))
+    # Ограничение длины отрезало последнюю скобку у каждого из разных типов ответа.
+    outputs = iter(r.response.model_dump_json(exclude_none=True)[:-1] for r in records)
+    monkeypatch.setattr(pred, "_generate_raw", lambda *_: next(outputs))
+    row = evaluate_predictor("mock", records, lambda r: (pred.generate_raw(r.prompt, r.state), 0))
+    assert row.json_valid == 1.000 and row.prompt_fidelity == 1
+    monkeypatch.setattr(pred, "_generate_raw", lambda *_: '{"patch":{"floors":2},"reply":"OK"')
+    assert pred.predict("В два этажа", None, cfg).patch.floors == 2
+
+    def broken(*_):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(pred, "_generate_raw", broken)
+    with pytest.raises(RuntimeError, match="bug"):
+        pred.predict("В два этажа", None, cfg)
+
+
+def test_schema_masks_illegal_tokens():
+    pytest.importorskip("lmformatenforcer.integrations.transformers")
+    torch = pytest.importorskip("torch")
+
+    class Characters:
+        eos_token_id = 0
+        all_special_ids = [0]
+
+        def __len__(self):
+            return 128
+
+        def encode(self, text):
+            return list(map(ord, text))
+
+        def decode(self, ids):
+            return "".join(map(chr, ids))
+
+    tok = Characters()
+    grammar = Step1Predictor()._grammar(tok)
+    ids = tok.encode("prompt")
+    assert ord("[") not in grammar(0, torch.tensor(ids))
+    for char in '{"patch":{"floors":2}}':
+        allowed = grammar(0, torch.tensor(ids))
+        assert ord(char) in allowed and tok.eos_token_id not in allowed
+        if char == "2":
+            assert ord("9") not in allowed
+        ids.append(ord(char))
+    assert tok.eos_token_id in grammar(0, torch.tensor(ids))

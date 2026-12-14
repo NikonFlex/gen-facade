@@ -225,6 +225,9 @@ WINDOW_BOX = [Need.NUMBER, Need.NUMBER, Need.SIZE]  # окно — x y и тип
 ZONE_RECT = (("*", 0), ("*", 0), (">", 0), ("=", 1), ("=", 2), (">", 1), ("=", 0), ("=", 5))
 
 
+MAX_ACCENTS = 5  # бюджет зон в грамматике одной стены (gf#617)
+
+
 class Grammar:
     """Грамматика ответа: какие токены годны следующими, чтобы `tokens.decode` его разобрал.
     Без неё модель, сбитая непривычным местом, пишет токен условия (`<house>`, `kind:`), поле
@@ -236,6 +239,7 @@ class Grammar:
         self.need: list[Need] = []
         self.cls: ElementClass | None = None
         self.field: int | None = None     # последнее поле элемента; None — не в элементе
+        self.accents = 0
         self.zones = False                # зоны стены начались — элементов больше нет
         self.done = False
         self.header = False               # `<types>` написан
@@ -280,8 +284,10 @@ class Grammar:
             self.cls, self.field = v.cls[token], -1
             self.need = list(WINDOW_BOX if self.cls is ElementClass.WINDOW else BOX)
         elif token in v.zone:
+            self.accents += int(v.role[token] is ZoneRole.ACCENT)
             self.field, self.zones, self.need = None, True, [Need.MATERIAL, Need.POINTS]
         elif token == v.wall:
+            self.accents = 0
             self.at, self.field, self.zones = self.at + 1, None, False
         elif token == v.types:
             self.header, self.need = True, [Need.TYPES]
@@ -331,7 +337,9 @@ class Grammar:
         # есть типоразмеры
         own = {i for i, c in v.cls.items() if c not in TRIM_OF
                and (c is not ElementClass.WINDOW or self.sizes)}
-        return ({v.end} if last else {v.wall}) | set(v.zone) | (set() if self.zones else own)
+        zones = {i for i in v.zone
+                 if self.accents < MAX_ACCENTS or v.role[i] is not ZoneRole.ACCENT}
+        return ({v.end} if last else {v.wall}) | zones | (set() if self.zones else own)
 
 
 class House(NamedTuple):

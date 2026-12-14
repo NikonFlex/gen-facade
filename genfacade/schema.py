@@ -881,7 +881,15 @@ class HouseTrim(Model):
         return self.kind(trim) != NONE_KIND
 
 
-class HouseSpec(Model):
+class LayoutHints(Model):
+    """Пожелания к раскладке. None оставляет выбор профилю стиля."""
+
+    glazing_density: float | None = Field(default=None, ge=0, le=1)
+    front_symmetry: bool | None = None
+    window_grid: WindowGrid | None = None
+
+
+class HouseSpec(LayoutHints):
     """Параметры, общие для всех сторон дома (`facade: Общие параметры дома`)."""
 
     building_type: BuildingType

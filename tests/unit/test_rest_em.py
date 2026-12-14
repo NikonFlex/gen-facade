@@ -282,3 +282,38 @@ def test_rest_em_end_to_end(at, sample, tmp_path):
     _check_out_refusals(rest_em, cfg, at, tmp_path)
     _check_default_reference(rest_em, sample, at)
     _check_cli(tool, cfg, at, tmp_path)
+
+
+def test_train_only_snap_and_density(at, sample, monkeypatch):
+    from genfacade import snap
+    from genfacade.metrics import blind_density
+
+    rest_em = _module()
+    cfg = at("train")
+    _write(sample, cfg, Source.SYNTHETIC, [("a", Split.TRAIN), ("b", Split.TRAIN),
+                                         ("c", Split.VAL), ("d", Split.TEST)])
+    with pytest.raises(ValueError):
+        rest_em.houses(Source.SYNTHETIC, Split.VAL, cfg)
+    calls = []
+
+    def snapped(sheet, checks):
+        calls.append("snap")
+        return snap.snap(sheet, checks)
+
+    def bonus(sheet, target):
+        calls.append("bonus")
+        return 1.0
+
+    monkeypatch.setattr(rest_em, "snap", snapped)
+    monkeypatch.setattr(blind_density, "house_density_score", bonus)
+    rest_em.run(Source.SYNTHETIC, cfg, at("out").data.paths.samples_dir,
+                sampler=Recorder(), keep_share=1, samples_per_house=1, ref_source=Source.SYNTHETIC)
+    assert Counter(calls) == {"snap": 4, "bonus": 2}
+
+
+def test_rest_em_command(tmp_path):
+    from genfacade import cli
+
+    with pytest.raises(SystemExit, match="чекпойнт"):
+        cli.main(["rest-em", "--source", Source.MANUAL, "--out", str(tmp_path),
+                  "--checkpoint", str(tmp_path / "absent")])

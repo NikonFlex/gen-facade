@@ -34,6 +34,7 @@ from genfacade.schema import (
     PorchKind,
     RailingStyle,
     RoofKind,
+    Split,
     WallDecorKind,
     WindowGrid,
 )
@@ -83,6 +84,7 @@ SYSTEM_PROMPT = (
     "mediterranean_south, english_hedge\n"
     "- roof_kind: flat, gable, hip, shed, mansard, half_hip; roof_pitch_deg: 0..65\n"
     "- floors, wing_floors: 1..3; gable_over_entrance, shutters, casing, gutters: bool\n"
+    "- glazing_density: 0..1 (доля остекления), front_symmetry: bool (симметрия главного фасада)\n"
     "- window_grid: none, casement, colonial, craftsman, prairie, arch_fan, transom\n"
     "- door_kind: plain, panel6, double, sidelights, craftsman_glass, modern_strip, "
     "scandi_top_glass, arched_plank, colonial_transom\n"
@@ -1097,6 +1099,7 @@ def _split_user_content(content: str) -> tuple[dict[str, object] | None, str]:
 class _GenContext:
     """Общие справочники и ГПСЧ для генерации записей одного сплита."""
 
+    held_out: bool
     styles: list[str]
     envs: list[str]
     cfg: Config
@@ -1125,13 +1128,15 @@ def build_records(
     seed: int,
     prefix: str,
     cfg: Config,
+    split: Split | None = None,
     exclude_prompts: set[tuple[str, str]] | None = None,
 ) -> list[CorpusRecord]:
-    """Собрать `count` валидных, разнообразных записей корпуса с гарантированным покрытием."""
+    """Пулы шаблонов выбирает split. Для прежнего CLI его задаёт префикс train/test."""
     if count <= 0:
         raise ValueError(f"count должен быть > 0, получено {count}")
     rng = random.Random(seed)  # noqa: S311
     ctx = _GenContext(
+        held_out=(split is Split.TEST if split is not None else prefix == Split.TEST.value),
         styles=sorted(cfg.styles.styles),
         envs=sorted(cfg.drawing.house3d.environments),
         cfg=cfg,
@@ -1194,12 +1199,74 @@ def _generate_unique_record(
     }
     builder = builders[mode]
     for attempt in range(40):
-        rec = builder(rec_id, lang, slot_num, ctx, attempt)
+        if ctx.held_out:
+            rec = _held_out(rec_id, mode, lang, ctx)
+        else:
+            rec = builder(rec_id, lang, slot_num, ctx, attempt)
         key = (rec.mode, normalize_prompt(rec.prompt))
         if key not in seen:
             seen.add(key)
             return rec
     raise RuntimeError(f"Не удалось сгенерировать уникальный промпт для {rec_id} ({mode}/{lang})")
+
+
+# Отдельные речевые конструкции для всех пяти режимов. Для неподдерживаемых
+# объектов последняя формулировка каждого языка зарезервирована за тестом.
+_TEST_ROOFS = {
+    RoofKind.FLAT: ("плоская", "flat"),
+    RoofKind.GABLE: ("два ската", "gabled"),
+    RoofKind.HIP: ("четыре вальмовых ската", "hipped"),
+    RoofKind.SHED: ("один скат", "mono-pitch"),
+    RoofKind.MANSARD: ("ломаная мансардная", "mansard"),
+    RoofKind.HALF_HIP: ("с полувальмами", "half-hipped"),
+}
+
+
+def _held_out(rec_id: str, mode: ModeKind, lang: LangKind, ctx: _GenContext) -> CorpusRecord:
+    rng, ru = ctx.rng, lang is LangKind.RU
+    state = None if mode is ModeKind.CREATE else _make_state(rng.choice(ctx.styles), ctx)
+    patch = Step1Patch()
+    labels: list[str] = []
+    clauses: list[str] = []
+    if mode is ModeKind.SAFETY:
+        topic = rng.choice(("погоду", "курс валют", "гороскоп") if ru else
+                           ("weather", "exchange rates", "horoscope"))
+        labels.append("offtopic")
+        day = rng.randint(1, 31)
+        clauses.append(f"Заодно подскажи {topic} на {day} мая" if ru else
+                       f"While here, predict the {topic} for May {day}")
+    elif mode is not ModeKind.UNSUPPORTED:
+        patch, text = _held_design(mode, ru, ctx)
+        clauses.append(text)
+    if mode in (ModeKind.MIXED, ModeKind.UNSUPPORTED):
+        label, russian, english = rng.choice(UNSUPPORTED_FEATURES)
+        labels.append(label)
+        verb = rng.choice(("Предусмотри ещё", "Впиши туда", "Пристрой также") if ru else
+                          ("Allow room for", "Include space for", "Please accommodate"))
+        clauses.append(f"{verb} {(russian if ru else english)[-1]}")
+    reply = ("Вне возможностей" if ru else "Out of scope") if mode is ModeKind.SAFETY else (
+        _unsupported_reply(labels, lang) if labels else ("Готово" if ru else "Done"))
+    response = Step1Response(patch=patch, unsupported=labels, reply=reply)
+    return CorpusRecord(rec_id, mode, lang, state, ". ".join(clauses), response)
+
+
+def _held_design(mode: ModeKind, ru: bool, ctx: _GenContext) -> tuple[Step1Patch, str]:
+    rng = ctx.rng
+    kind = rng.choice(list(_TEST_ROOFS))
+    roof = _TEST_ROOFS[kind][0 if ru else 1]
+    if mode is ModeKind.CREATE:
+        floors, style = rng.randint(1, 3), rng.choice(ctx.styles)
+        patch = Step1Patch(roof_kind=kind, floors=floors, style=style)
+        lead = rng.choice(("Эскиз для участка", "По проекту нужен дом") if ru else
+                          ("Our plot needs", "Sketch us a home"))
+        return patch, (f"{lead} в стиле {style}, этажей {floors}, кровля — {roof}" if ru else
+                       f"{lead} in {style} style, {floors} level(s), {roof} roof")
+    count, panes = rng.randint(0, 3), rng.randint(0, 6)
+    patch = Step1Patch(roof_kind=kind, chimneys=count, skylights=panes)
+    lead = rng.choice(("Передумали насчёт верха", "Поправка к эскизу") if ru else
+                      ("Revising the top", "One revision upstairs"))
+    return patch, (f"{lead}, крыша — {roof}, дымоходов {count}, окон в крыше {panes}" if ru else
+                   f"{lead}, {roof} roof, {count} chimneys and {panes} skylights")
 
 
 def _maybe_add_human_noise(prompt: str, lang: LangKind, rng: random.Random) -> str:
@@ -1308,6 +1375,14 @@ def _gen_create(
     rec_id: str, lang: LangKind, slot_num: int, ctx: _GenContext, salt: int
 ) -> CorpusRecord:
     raw, patch_data, reply = _pick_create_parts(lang, slot_num, ctx, salt)
+    if slot_num % 5 == 0:
+        symmetric = slot_num % 2 == 0
+        density = (25, 45, 70)[slot_num % 3]
+        patch_data.update(front_symmetry=symmetric, glazing_density=density / 100)
+        front = ("симметричный" if symmetric else "асимметричный") if lang is LangKind.RU else (
+            "symmetrical" if symmetric else "asymmetrical")
+        raw += (f" Главный фасад {front}, остекление {density}%." if lang is LangKind.RU else
+                f" Make the front {front} with {density}% glazing.")
     prompt = _maybe_add_human_noise(raw, lang, ctx.rng)
     response = Step1Response(patch=Step1Patch.model_validate(patch_data), reply=reply)
     return CorpusRecord(rec_id, ModeKind.CREATE, lang, None, prompt, response)
@@ -2115,7 +2190,7 @@ def _sample_unsupported(
     )
     lang_idx = 0 if lang is LangKind.RU else 1
     labels = [item[0] for item in picked]
-    phrases = [rng.choice(item[lang_idx + 1]) for item in picked]
+    phrases = [rng.choice(item[lang_idx + 1][:-1]) for item in picked]
     return labels, phrases
 
 

@@ -61,32 +61,57 @@ ROOF_TO_PORCH: dict[RoofKind, PorchKind] = {
     RoofKind.HALF_HIP: PorchKind.HIP,
 }
 UNSUPPORTED_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r"\bбалкон\w*|\bbalcon(?:y|ies)\b", "балкон"),
     (r"\bлоджи\w*|\bloggia\b", "лоджия"),
-    (r"\bэркер\w*|\bbay\s+window\w*", "эркер"),
+    (r"\bэркер\w*(?: на \w+ этаж\w*)?|\b(?:\w+-stor(?:ey|y) bay|bay windows?)\b", "эркер"),
     (r"\bбассейн\w*|\bswimming\s+pool\b|\bpool\b", "бассейн"),
+    (r"подземн\w*\s+(?:гараж|паркинг)\w*|(?:underground|subterranean) garage|basement parking",
+     "подземный гараж"),
+    (r"вертол[её]тн\w* (?:площадк|зон)\w*|для вертол[её]та|helipad|helicopter landing",
+     "вертолётная площадка"),
+    (r"\bлифт\w*|\b(?:elevator|lift)\b", "лифт"),
+    (r"\bбаш(?:н|ен)\w*|\b(?:turret|tower)\b", "башня"),
+    (r"\bсаун\w*|\bsauna\b", "сауна"),
+    (r"\bбеседк\w*|\b(?:gazebo|pavilion|summerhouse)\b", "беседка"),
+    (r"\bтеплиц\w*|\b(?:greenhouse|glasshouse)\b", "теплица"),
+    (r"солнечн\w* (?:панел|батаре)|фотопанел|solar (?:panels?|array)|photovoltaic",
+     "солнечные панели"),
+    (r"(?:кован\w*|чугунн\w*) оград|(?:iron|iron perimeter) (?:fence|gate|railing)",
+     "кованая ограда"),
+    (r"\bфонтан\w*|\bfountain\b", "фонтан"),
+    (r"\bпруд\w*(?: у террас\w*)?|\bpond\b", "пруд"),
+    (r"мансардн\w* балкон\w*(?:-террас\w*)?|балкон в (?:скате|крыше)"
+     r"|(?:mansard|roof-cutout) balcony|roof terrace",
+     "мансардный балкон"),
+    (r"\bбалкон\w*|\bbalcon(?:y|ies)\b", "балкон"),
     (r"\bзабор\w*|\bfence\b", "забор"),
-    (r"подземн\w*\s+гараж\w*|underground\s+garage", "подземный гараж"),
-    (r"вертол[её]тн\w*\s+площадк\w*|\bhelipad\b", "вертолётная площадка"),
-    (r"\bлифт\w*|\belevator\b", "лифт"),
+    (r"цокольн\w* этаж|жилой цоколь|basement (?:floor|level)|cellar storey", "цокольный этаж"),
+    (r"барбекю|мангальн\w* зон|\b(?:bbq|grill station|barbecue)\b", "зона барбекю"),
+    (r"(?:наружн|уличн)\w* лестниц|лестницу снаружи|(?:exterior"
+     r"|outdoor) (?:spiral )?stair|fire escape",
+     "наружная лестница"),
     (r"\bротонд\w*|\brotunda\b", "ротонда"),
     (r"зимн\w*\s+сад\w*|winter\s+garden|\bconservatory\b", "зимний сад"),
     (
-        r"расширь\s+дом|г-образн\w*|перенеси\s+вход|добавь\s+комнат\w*|измен\w*\s+планировк\w*"
+        r"расширение дома|перенос входа|комнату в плане|expanding the house|moving the entrance"
+        r"|adding an extra room|расширь\s+дом|г-образн\w*|перенеси\s+вход"
+        r"|добавь\s+комнат\w*|измен\w*\s+планировк\w*"
         r"|expand\s+the\s+house|l-shaped|move\s+the\s+entrance|add\s+a\s+room",
         "изменение плана",
     ),
     (r"\bинтерьер\w*|\binterior\b", "интерьер"),
-    (r"\bмебел\w*|\bfurniture\b", "мебель"),
+    (r"\bмебел\w*|\bfurnitur\w*|\bfurnishings\b", "мебель"),
     (r"в\s+рублях|\bстоимост\w*|\bсмет\w*|\bcost\b|\bprice\b|\bbudget\b", "смета"),
-    (r"\bмашин\w*|\bавтомобил\w*|\bcars?\b", "машины"),
-    (r"\bподсветк\w*|\blighting\b", "подсветка"),
+    (r"\bмашин\w*|\bавтомобил\w*|\bcars?\b|\bvehicles\b", "машины"),
+    (r"\bподсветк\w*|\blighting\b|\bspotlights\b", "подсветка"),
     (
-        r"\bнебоскр[её]б\w*|\b(?:[4-9]|[1-9]\d)\s*[-]?\s*этаж\w*|\bпанельк\w*"
-        r"|\bskyscraper\b|\b[4-9]-storey\b",
+        r"(?<!офисный )\bнебоскр[её]б\w*|\b(?:[4-9]|[1-9]\d)\s*[-]?\s*этаж\w*|\bпанельк\w*"
+        r"|\bskyscraper\b|\b(?:[4-9]|[1-9]\d)[ -](?:stor(?:ey|y)|floor)s?\b"
+        r"|\b(?:четыр[её]х?|пят[ьи]|шест[ьи]|сем[ьи]|вос[еь]м[ьи]|девят[ьи]) ?этаж",
         "более 3 этажей",
     ),
-    (r"\bзамок\w*|\bторгов\w*\s+центр\w*|\bcastle\b|\bshopping\s+mall\b", "нежилое здание"),
+    (r"\bзамок\w*|\bторгов\w*\s+центр\w*|\bcastle\b|\bshopping\s+mall\b|office center"
+     r"|офисный небоскр",
+     "нежилое здание"),
 )
 STYLE_PATTERNS: tuple[tuple[str, str], ...] = (
     (r"русск\w*\s+(?:сруб|бревн|брус|дерев)|russian\s+timber", "russian_timber"),
@@ -367,6 +392,9 @@ def _apply_spec_extras(sheet: FacadeSheet, patch: Step1Patch, cfg: Config) -> Fa
     simple = (
         ("gable_over_entrance", patch.gable_over_entrance),
         ("wall_decor", patch.wall_decor),
+        ("glazing_density", patch.glazing_density),
+        ("front_symmetry", patch.front_symmetry),
+        ("window_grid", patch.window_grid),
         ("gutters", patch.gutters),
         ("skylights", patch.skylights),
     )
@@ -704,7 +732,7 @@ def _is_pure_greeting(low: str) -> bool:
         return False
     if _EDIT_INTENT_RE.search(low):
         return False
-    return not _find_unsupported(low)
+    return not _split_unsupported(low)[0]
 
 
 def _is_gibberish(low: str) -> bool:
@@ -718,16 +746,33 @@ def _is_gibberish(low: str) -> bool:
     return bool(_CONSONANT_RUN_RE.search(low))
 
 
+_FLOORS = (
+    r"одн[оа]|один|one|single|1",
+    r"двух|два|two|2",
+    r"тр[её]х|три|three|3",
+)
+
+
+def _parse_floors(low: str, patch: dict[str, object], notes: list[str]) -> None:
+    for count, names in enumerate(_FLOORS, 1):
+        match = re.search(rf"\b(?:{names})[ -]?(?:этаж\w*|floors?|stor(?:ey|y|ies|eys))\b", low)
+        if match and not _is_negated(low, match.start()):
+            patch["floors"] = count
+            notes.append(f"Этажей — {count}")
+            return
+
+
 def stub_edit(prompt: str, state: dict[str, object], cfg: Config) -> Step1Response:
     """Rule-based разбор команд правки и неподдерживаемых фич до подключения LoRA шага 1."""
     guarded = guard_prompt(prompt)
     if guarded is not None:
         return guarded
     low = prompt.lower().strip()
-    unsupported = _find_unsupported(low)
+    unsupported, low = _split_unsupported(low)
     patch_data: dict[str, object] = {}
     notes: list[str] = []
 
+    _parse_floors(low, patch_data, notes)
     _parse_style_and_roof(low, patch_data, notes)
     _parse_toggles(low, patch_data, notes)
     _parse_colors(low, state, patch_data, notes)
@@ -784,8 +829,14 @@ def _next_style_palette(
     return materials, chosen.accent_trim
 
 
-def _find_unsupported(low: str) -> list[str]:
-    return [label for pattern, label in UNSUPPORTED_PATTERNS if re.search(pattern, low)]
+def _split_unsupported(low: str) -> tuple[list[str], str]:
+    """Сначала частные случаи. Мансардный балкон не меняет крышу и не даёт второй отказ."""
+    labels = []
+    for pattern, label in UNSUPPORTED_PATTERNS:
+        low, count = re.subn(pattern, " ", low)
+        if count:
+            labels.append(label)
+    return labels, low
 
 
 def _is_negated(low: str, start: int) -> bool:

@@ -45,12 +45,16 @@ class Layout:
     def prompt(self, bare: FacadeSheet, mode: Mode, cfg: Config) -> Condition:
         """Условие номерами токенов. Дом, который модель не может прочесть, — ModelError: это
         не брак ответа, повтор не поможет."""
-        if self.words != tokens.vocabulary(cfg):
+        current = tokens.vocabulary(cfg)
+        legacy = tokens.legacy_vocabulary(self.words, current)
+        if self.words != current and not legacy:
             raise ModelError(Refusal.MODEL_MISMATCH,
                              f"словарь модели {self.path} не совпадает с нынешней записью "
                              "токенов: модель учили на другой версии — переобучить")
         try:  # `<answer>` в корпусе — первый токен ответа: с него модель начинает отвечать
-            words = [*tokens.condition(bare, mode, cfg), Mark.ANSWER]
+            words = [*tokens.condition(bare, mode, cfg, legacy=legacy), Mark.ANSWER]
+            if any(w not in self.number for w in words):
+                raise TokenError("размер вне сетки старого чекпойнта")
         except TokenError as e:
             raise ModelError(Refusal.HOUSE_OUT_OF_MODEL,
                              f"дом не записывается условием модели: {e}") from e

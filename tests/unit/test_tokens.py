@@ -311,3 +311,20 @@ def test_wall_edges_off_grid_are_real_edges(sheets, cfg):
         inner = [(a, b) for a, b in zip(was.elements, now.elements, strict=True)
                  if a.cls is ElementClass.WINDOW and a.x_m + a.w_m < length - cfg.tokens.grid_m]
         assert all(b.x_m + b.w_m == pytest.approx(a.x_m + a.w_m) for a, b in inner)
+
+
+def test_house_hints_before_layout(cfg, lay_out):
+    from genfacade import edit
+    from genfacade.models.step1_schema import Step1Patch, Step1Response
+
+    bare = tokens.bare(lay_out())
+
+    def header(**fields):
+        patch = Step1Patch.model_validate(fields)
+        sheet = edit.apply_edit(bare, Step1Response(patch=patch), cfg).sheet
+        words = tokens.condition(sheet, Mode.BLIND, cfg)
+        return tuple(words[:words.index(Mark.SIDE)])
+
+    assert len({header(), header(glazing_density=0.83), header(front_symmetry=False),
+                header(window_grid="prairie"), header(door_kind="double")}) == 5
+    assert tokens.units(30, cfg.tokens) == 600

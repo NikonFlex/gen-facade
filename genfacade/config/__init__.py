@@ -1256,6 +1256,7 @@ class StyleRule(Section):
     overhang_m: float | None = Field(default=None, ge=0.0)
     gable_overhang_m: float | None = Field(default=None, ge=0.0)
     wide_floor_p: float = Field(ge=0.0, le=1.0)
+    front_symmetry: bool | None = None
     finish_weights: dict[str, float]
     palette: dict[PaletteRole, dict[str, float]]
     trim: TrimWeights

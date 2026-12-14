@@ -3,7 +3,7 @@
 Модуль разбирает сырой JSON-ответ LLM (`parse_step1_json`) и предоставляет `Step1Predictor`:
 по умолчанию без пути к адаптеру работает `edit.stub_edit` (0 мс); при наличии папки адаптера
 модель `Qwen/Qwen3-4B-Instruct-2507` + LoRA грузится лениво и делает до `max_retries` попыток
-выдать валидный `Step1Response`, откатываясь на `stub_edit` при сбое.
+выдать валидный `Step1Response`, откатываясь на `stub_edit` только при аппаратном сбое.
 """
 
 import contextlib
@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,8 @@ from pydantic import ValidationError
 from genfacade import edit
 from genfacade.config import Config
 from genfacade.models.step1_schema import Step1Response
+from genfacade.models.stub import ModelError
+from genfacade.schema import PaletteRole, Refusal
 from genfacade.train.step1_corpus import REQUEST_SPLIT, STATE_HEADER, SYSTEM_PROMPT
 
 DEFAULT_BASE_MODEL = "Qwen/Qwen3-4B-Instruct-2507"
@@ -80,6 +83,51 @@ def _decode_at(decoder: json.JSONDecoder, text: str, pos: int) -> Step1Response 
         return None
 
 
+def _hardware_failure(exc: Exception) -> bool:
+    if isinstance(exc, MemoryError):
+        return True
+    # При аппаратном сбое torch уже загружен. Сбой импорта или произвольный
+    # RuntimeError не являются причиной незаметно менять предиктор.
+    torch = sys.modules.get("torch")
+    return any(isinstance(exc, getattr(module, name, ())) for module, name in (
+        (torch, "OutOfMemoryError"), (torch, "AcceleratorError"),
+        (getattr(torch, "cuda", None), "CudaError")))
+
+
+def _decoding_schema() -> dict[str, Any]:
+    """LMFE проверяет enum и properties, но не границы чисел и propertyNames."""
+    schema = Step1Response.model_json_schema()
+    patch = schema["$defs"]["Step1Patch"]["properties"]
+    for field in patch.values():
+        for variant in field.get("anyOf", []):
+            if variant.get("type") == "integer" and "minimum" in variant and "maximum" in variant:
+                variant["enum"] = list(range(variant["minimum"], variant["maximum"] + 1))
+    materials = patch["materials"]
+    item = materials["additionalProperties"]
+    materials.update(properties={role.value: item for role in PaletteRole},
+                     additionalProperties=False)
+    return schema
+
+
+def _validated(raw: str) -> Step1Response | None:
+    """Закрываем оборванные скобки, но не удаляем поля и не принимаем вложенный патч за ответ."""
+    text = _strip_code_fences(raw).strip()
+    if not text.startswith("{") or text == "{":
+        return None
+    for suffix in ("", "}", "}}", "]}", "}]}", "}}}", "}}}}"):
+        try:
+            return Step1Response.model_validate_json(text + suffix)
+        except ValidationError:
+            continue
+    return None
+
+
+def _constrained(raw: str) -> str:
+    parsed = _validated(raw)
+    # Оценка должна видеть срыв, а не засчитывать пустой ответ.
+    return parsed.model_dump_json(exclude_none=True) if parsed is not None else ""
+
+
 class Step1Predictor:
     """Предиктор шага 1: QLoRA Qwen3-4B-Instruct-2507 с retry и fallback на `stub_edit`."""
 
@@ -100,6 +148,7 @@ class Step1Predictor:
         self._inference_lock = threading.Lock()
         self._model: Any = None
         self._tokenizer: Any = None
+        self._token_data: Any = None
 
     def has_adapter(self) -> bool:
         """True, если путь к обученному LoRA-адаптеру задан и существует на диске."""
@@ -125,22 +174,30 @@ class Step1Predictor:
             try:
                 with self._inference_lock:
                     raw = self._generate_raw(messages, attempt)
-            except (ImportError, OSError, RuntimeError):
-                if not self.fallback_to_stub:
+            except (MemoryError, RuntimeError) as exc:
+                if not self.fallback_to_stub or not _hardware_failure(exc):
                     raise
                 logging.getLogger(__name__).exception("Шаг 1: переход на stub_edit")
-                break
-            parsed = parse_step1_json(raw)
-            if parsed is not None:
+                fallback = edit.stub_edit(prompt, state or {}, cfg)
+                fallback._fallback = True
+                return fallback
+            if (parsed := _validated(raw)) is not None:
                 return parsed
-        else:
-            if not self.fallback_to_stub:
-                self.invalid_json = True
-                return Step1Response()
-            logging.getLogger(__name__).warning("Шаг 1: невалидный ответ, переход на stub_edit")
-        fallback = edit.stub_edit(prompt, state or {}, cfg)
-        fallback._fallback = True
-        return fallback
+        self.invalid_json = True
+        if self.fallback_to_stub:
+            raise ModelError(Refusal.MODEL_NO_ANSWER, "Шаг 1: модель не выдала Step1Response")
+        return Step1Response()
+
+    def _grammar(self, tokenizer: Any) -> Any:
+        """Общий индекс словаря, отдельное состояние грамматики на каждый generate."""
+        from lmformatenforcer import JsonSchemaParser  # noqa: PLC0415
+        from lmformatenforcer.integrations import transformers  # noqa: PLC0415
+
+        if self._token_data is None:
+            self._token_data = transformers.build_token_enforcer_tokenizer_data(tokenizer)
+        return transformers.build_transformers_prefix_allowed_tokens_fn(
+            self._token_data, JsonSchemaParser(_decoding_schema())
+        )
 
     def generate_raw(
         self,
@@ -150,7 +207,7 @@ class Step1Predictor:
     ) -> str:
         """Сырой текстовый ответ модели (используется в zero-shot / QLoRA оценке)."""
         messages = format_step1_messages(prompt, state)
-        return self._generate_raw(messages, attempt)
+        return _constrained(self._generate_raw(messages, attempt))
 
     def generate_batch(
         self,
@@ -188,12 +245,13 @@ class Step1Predictor:
                         **inputs,
                         max_new_tokens=self.max_new_tokens,
                         do_sample=False,
+                        prefix_allowed_tokens_fn=self._grammar(tokenizer),
                         pad_token_id=tokenizer.pad_token_id,
                     )
                 per_ms = (time.perf_counter() - t0) * 1000.0 / max(len(chunk), 1)
                 for row in gen:
                     text = str(tokenizer.decode(row[prompt_len:], skip_special_tokens=True))
-                    out.append((text, per_ms))
+                    out.append((_constrained(text), per_ms))
         finally:
             tokenizer.padding_side = prev_side
         return out
@@ -229,6 +287,7 @@ class Step1Predictor:
         """Освободить VRAM после серии инференсов, чтобы следующий этап не оффлоадился на CPU."""
         self._model = None
         self._tokenizer = None
+        self._token_data = None
         gc.collect()
         try:
             import torch  # noqa: PLC0415
@@ -253,6 +312,7 @@ class Step1Predictor:
         gen_kwargs: dict[str, Any] = {
             "max_new_tokens": self.max_new_tokens,
             "do_sample": attempt > 0,
+            "prefix_allowed_tokens_fn": self._grammar(tokenizer),
             "pad_token_id": tokenizer.pad_token_id,
         }
         if attempt > 0:

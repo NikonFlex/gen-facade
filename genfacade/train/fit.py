@@ -217,7 +217,15 @@ def checkpoint(fit: Fit) -> dict | None:
 
 def _start_from(model: torch.nn.Module, init: dict, words: list[str]) -> None:
     """Дообучение: веса чекпойнта; другой словарь — другая запись токенов, веса не подходят."""
-    if list(init["vocabulary"]) != words:
+    old = list(init["vocabulary"])
+    if tokens.legacy_vocabulary(old, words):
+        # Связанные веса входа и выхода. Только новые строки остаются с инициализацией GPT.
+        weight = model.state_dict()["lm_head.weight"].clone()
+        weight[:len(old)] = init["model"]["lm_head.weight"]
+        model.load_state_dict(init["model"] | {"transformer.wte.weight": weight,
+                                               "lm_head.weight": weight})
+        return
+    if old != words:
         raise corpus.CorpusError("словарь чекпойнта [fit] init не совпадает с корпусом: "
                                  "дообучать нельзя")
     model.load_state_dict(init["model"])

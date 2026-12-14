@@ -662,3 +662,14 @@ def test_window_frame_may_cross_the_slope_only_as_a_slope_window(cfg, vocab, siz
     assert slope in set(range(vocab.size)) - set(plain.banned())
     assert {i for i, k in vocab.variant.items() if k is not schema.VariantKind.SLOPE} - set(
         plain.banned())
+
+
+def test_five_accents_per_wall(cfg, vocab, keep):
+    g = constraints.WallGeometry([WALL, WALL], vocab, NORMS)
+    _read(g, cfg, *TYPES, Mark.WALL)
+    for _ in range(5):
+        assert ACCENT in keep(g)
+        _read(g, cfg, ACCENT, "mat:accent", 4, 0, 0, 8, 0, 8, 10, 0, 10)
+    assert ACCENT not in keep(g) and MAIN in keep(g)
+    _read(g, cfg, MAIN, "mat:main", 4, 0, 0, 160, 0, 160, 60, 0, 60, Mark.WALL)
+    assert ACCENT in keep(g)
