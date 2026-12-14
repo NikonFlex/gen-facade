@@ -126,3 +126,50 @@ def test_flat_courtyard(house):
     assert not poly.contains(poly.centroid)
     site = roof_items.site(sheet)
     assert site and shapely.LineString([site.a, site.b]).covers(poly.representative_point())
+
+
+@pytest.mark.parametrize(("text", "decor", "grid"), [
+    ("Добавь фахверк и колониальную сетку", WallDecorKind.HALF_TIMBER, WindowGrid.COLONIAL),
+    ("Угловой руст и окна крафтсман", WallDecorKind.QUOINS, WindowGrid.CRAFTSMAN),
+    ("Пилястры и фрамуга", WallDecorKind.PILASTERS, WindowGrid.TRANSOM),
+    ("Без руста и без раскладки", WallDecorKind.NONE, WindowGrid.NONE),
+])
+def test_stub_details(text, decor, grid, cfg):
+    patch = edit.stub_edit(text, {}, cfg).patch
+    assert patch.wall_decor is decor and patch.window_grid is grid
+    assert patch.style is None
+
+
+def test_rebuild_gable_window(house, cfg, monkeypatch):
+    calls = []
+    for module, name in [(pipeline.entrance_gable, "chosen"), (pipeline.roof, "with_covered")]:
+        original = getattr(module, name)
+
+        def record(*args, original=original, name=name):
+            calls.append(name)
+            return original(*args)
+
+        monkeypatch.setattr(module, name, record)
+    wall = house.facades[0]
+    window = next(e for e in wall.elements if e.cls is ElementClass.WINDOW)
+    wall.elements.append(window.model_copy(update={
+        "id": "attic", "fixed": [], "floor": None, "y_m": house.spec.eaves_m + 0.5}))
+    upper = _edit(house, cfg, floors=2)
+    assert not any(e.id == "attic" for e in upper.facades[0].elements)
+    assert calls == ["chosen", "with_covered"]
+
+
+def test_stepped_response_skips_global_levels(wings, cfg, monkeypatch):
+    checked = pipeline.Checked(wings, wings, [], {})
+    monkeypatch.setattr(pipeline, "snap", lambda *_: pytest.fail("глобальная привязка"))
+    monkeypatch.setattr(pipeline, "validate", lambda *_: [])
+    response = Step1Response(patch=Step1Patch(window_grid=WindowGrid.COLONIAL))
+    pipeline._layout_response(checked, response, cfg)
+
+
+def test_invalid_wall_op_refused(house, cfg):
+    response = edit.stub_edit("без окон", {}, cfg)
+    assert response.wall_ops
+    checked = pipeline.Checked(house, house, [], {})
+    with pytest.raises(pipeline.ModelError):
+        pipeline._layout_response(checked, response, cfg)

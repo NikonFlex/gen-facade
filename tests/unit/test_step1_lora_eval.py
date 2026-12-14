@@ -151,10 +151,15 @@ def test_predictor_guards_injection_before_llm(cfg, tmp_path: Path, monkeypatch)
 
 def test_predictor_from_env_caching(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.delenv(ADAPTER_ENV_VAR, raising=False)
+    monkeypatch.chdir(tmp_path)
     p1 = predictor_from_env()
     p2 = predictor_from_env()
     assert p1 is p2
     assert not p1.has_adapter()
+
+    local = Path("data/models/step1-lora-v3")
+    local.mkdir(parents=True)
+    assert predictor_from_env().has_adapter()
 
     adapter_dir = tmp_path / "lora_env"
     adapter_dir.mkdir()
@@ -815,14 +820,19 @@ def test_generate_batch_and_eval_only_cli(tmp_path: Path, cfg, monkeypatch):
 
     test_path = tmp_path / "t.jsonl"
     write_jsonl(build_records(2, seed=77, prefix="ev", cfg=cfg), test_path)
-    seen = {}
+    seen = []
     monkeypatch.setattr(
         step1_lora, "evaluate_suite",
-        lambda tp, ad, bm, od: (seen.update(tp=tp, ad=ad, od=od) or "| stub |"),
+        lambda tp, ad, bm, od: (seen.append((tp, ad, od)) or "| stub |"),
     )
-    rc = step1_lora.main(["--eval-only", str(tmp_path / "ad"), "--eval-test", str(test_path),
-                          "--out", str(tmp_path / "out")])
-    assert rc == 0 and seen["ad"] == tmp_path / "ad"
+    adapter = tmp_path / "ad"
+    adapter.mkdir()
+    out = tmp_path / "out"
+    manual = Path("tests/fixtures/step1_manual.jsonl")
+    rc = step1_lora.main(["--eval-only", str(adapter), "--eval-test", str(test_path),
+                          "--eval-manual", str(manual), "--out", str(out)])
+    assert rc == 0
+    assert seen == [(test_path, adapter, out), (manual, adapter, out / "manual")]
 
 
 def test_cosine_lr_and_epoch_shuffle(monkeypatch) -> None:
@@ -918,13 +928,15 @@ def test_defects_and_reference_scale(cfg, house, monkeypatch):
 
 
 @pytest.mark.slow
-def test_common_valid_bootstrap_and_fixed_prompt(cfg, house, tmp_path, monkeypatch):
+def test_common_valid_bootstrap_and_real_prompt(cfg, house, tmp_path, monkeypatch):
     from genfacade.metrics import calibrate, realtest, table
     from genfacade.schema import Mode
 
     monkeypatch.setattr(table.visual, "available", lambda: False)
     monkeypatch.setattr(calibrate, "houses", lambda *_: dict.fromkeys("abcd", house))
     monkeypatch.setattr(realtest, "_layouts", lambda *_: {})
+    # gf#640 п. 6 — только дом x получает явный запрос, у a–d текста нет.
+    monkeypatch.setattr(realtest.prompt, "load_prompts", lambda _: {"x": {"text": "два окна"}})
     sources = {}
     for key, ids in (("one", "abc"), ("two", "bcd")):
         sources[key] = tmp_path / key
@@ -938,7 +950,9 @@ def test_common_valid_bootstrap_and_fixed_prompt(cfg, house, tmp_path, monkeypat
             for row in rows.values():
                 assert (row["count"], row["valid"]) == (count, valid)
                 info = row["details"]
-                assert info["walls"] == info["prompt_count"] * len(house.facades)
+                assert info["walls"] == int(count * valid) * len(house.facades)
+                assert info["prompt_count"] == 0
+                assert row["prompt"] is None
                 assert info["ci"]["valid"][0] <= valid <= info["ci"]["valid"][1]
                 assert info["ci"]["fid"] is info["ci"]["kid"] is None
                 assert info["ci"]["structure"] is not None

@@ -184,8 +184,13 @@ def test_step4_benchmark_main_with_fakes(
     _install_fake_hf(monkeypatch, '[{"c":"window","x":1.0,"y":0.9,"w":1.2,"h":1.4}]')
 
     class _FakeGpt:
-        def generate(self, bare: Any, _mode: Any) -> Any:
-            return bare
+        def prompt(self, bare, mode, cfg):
+            assert all(not f.elements and not f.zones for f in bare.facades)
+            return mode
+
+        def answer(self, prompt, bare, seed, cfg):
+            assert prompt is Mode.WITH_OPENINGS
+            return SimpleNamespace(sheet=bare)
 
     fake_ckpt = tmp_path / "model.pt"
     fake_ckpt.write_bytes(b"0" * 1024)

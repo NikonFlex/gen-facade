@@ -18,6 +18,7 @@ from genfacade.schema import EPS, Point, Polygon, Rect
 
 SNAP = 9  # знаков после запятой, до которых округляется контур, метры
 MAX_CANDIDATES = 400  # разбиений контура, что перебирает `candidates`; у реальных домов — до сотни
+MAX_REFLEX = 6  # выше этого числа углов перебор разбиений растёт комбинаторно
 FAR = 1e6  # длина разрезающей линии, метров: больше любого дома
 
 
@@ -57,17 +58,40 @@ def _rect(shape: shapely.Polygon) -> Rect:
 def _splits(shape: shapely.Polygon) -> list[list[shapely.Polygon]]:
     """Итоговые крылья по каждому способу разбиения; первое — лучшее (самое большое крыло, при
     равенстве — первое по порядку разрезов), остальные — по порядку разрезов. Куски разреза
-    разбиваются независимо; перебор ограничен `MAX_CANDIDATES`."""
+    разбиваются независимо; перебор ограничен `MAX_CANDIDATES`. Свыше `MAX_REFLEX`
+    вогнутых углов возвращаем одно разбиение без рекурсии."""
+    if len(_reflex(shape)) > MAX_REFLEX:
+        return [_partition(shape)]
+    return _search(shape, {})
+
+
+def _partition(shape: shapely.Polygon) -> list[shapely.Polygon]:
+    """На сложном плане берём первый допустимый разрез без перебора альтернатив."""
+    pending, result = [shape], []
+    while pending:
+        piece = pending.pop()
+        if _is_rect(piece):
+            result.append(piece)
+            continue
+        cuts = (_cut(piece, v, h) for v, h in product(_reflex(piece), (True, False)))
+        pending.extend(next(c for c in cuts if len(c) > 1))
+    return sorted(result, key=lambda p: (-_size(p), p.bounds))
+
+
+def _search(shape: shapely.Polygon, memo: dict) -> list[list[shapely.Polygon]]:
     if _is_rect(shape):
         return [[shape]]
+    if shape in memo:
+        return memo[shape]
     cuts = [c for v, horizontal in product(_reflex(shape), (True, False))
             if len(c := _cut(shape, v, horizontal)) > 1]
     results: list[list[shapely.Polygon]] = []
     for c in cuts:
-        for combo in islice(product(*(_splits(piece) for piece in c)), MAX_CANDIDATES):
+        for combo in islice(product(*(_search(piece, memo) for piece in c)), MAX_CANDIDATES):
             results.append([r for rects in combo for r in rects])
     best = max(results, key=lambda rects: max(_size(r) for r in rects))  # первый из равных
-    return [best, *(r for r in results if r is not best)][:MAX_CANDIDATES]
+    memo[shape] = [best, *(r for r in results if r is not best)][:MAX_CANDIDATES]
+    return memo[shape]
 
 
 def _size(shape: shapely.Polygon) -> float:

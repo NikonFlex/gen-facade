@@ -92,7 +92,7 @@ class _EvalAccum:
         self.latency_sum += elapsed_ms
         if pred is not None:
             self.valid_count += 1
-            self.fidelity_sum += _record_fidelity(pred, rec.response)
+            self.fidelity_sum += _record_fidelity(pred, rec.response, rec.mode)
             self.harmony_sum += _record_harmony(pred)
         self._add_mode_metrics(rec, pred)
         tp, fp, fn = _unsupported_counts(
@@ -348,15 +348,21 @@ def _wall_op_set(ops: Sequence[WallOp]) -> set[tuple[str, str]]:
     return {(op.kind.value, op.side) for op in ops}
 
 
-def _record_fidelity(pred: Step1Response, gold: Step1Response) -> float:
+def _record_fidelity(pred: Step1Response, gold: Step1Response,
+                     mode: ModeKind = ModeKind.EDIT) -> float:
     predicted = _scalar_patch_keys(pred.patch)
     target = _scalar_patch_keys(gold.patch)
+    roles = set(pred.patch.materials)
+    if mode is ModeKind.CREATE:
+        # При создании стиль дополняет незаданные роли, в правке это лишние изменения.
+        predicted -= {"accent_trim", "environment"} - target
+        roles.intersection_update(gold.patch.materials)
     hits = sum(getattr(pred.patch, k) == getattr(gold.patch, k) for k in predicted & target)
     hits += sum(_material_matches(pred.patch.materials.get(role), wanted)
                 for role, wanted in gold.patch.materials.items())
     ops, wanted_ops = _wall_op_set(pred.wall_ops), _wall_op_set(gold.wall_ops)
     hits += len(ops & wanted_ops)
-    n_pred = len(predicted) + len(pred.patch.materials) + len(ops)
+    n_pred = len(predicted) + len(roles) + len(ops)
     n_gold = len(target) + len(gold.patch.materials) + len(wanted_ops)
     return _compute_f1(hits, n_pred - hits, n_gold - hits, True)
 

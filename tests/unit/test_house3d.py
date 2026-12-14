@@ -157,7 +157,7 @@ def test_arch_window_glazing_follows_its_contour(house, cfg):
     assert all(e.y_m - EPS <= y <= e.y_m + e.h_m + EPS for _, y in poly)
 
 
-
+def test_relief_is_not_drawn_twice(cfg):
     """gf#277: подоконник, карниз, козырёк и цоколь стоят выступом, а на текстуре стены их нет —
     иначе под углом видны оба со сдвигом. На листе фасадов они остаются."""
     look = cfg.drawing.house3d

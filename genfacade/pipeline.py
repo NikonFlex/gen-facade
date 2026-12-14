@@ -468,7 +468,11 @@ def _prepare(req: PlanRun, svg: str | Path, out: Path, cfg: Config,
         _write_spec(out, spec, cfg)
     _write(out, 2, plan, plan_svg(plan, cfg))
     done.append(2)
-    bare = dormers.on_eaves(walls(spec, plan, cfg.plan.parts))
+    rule = cfg.plan.parts
+    if isinstance(svg, Path):
+        # У меша один измеренный карниз для всех крыльев.
+        rule = rule.model_copy(update={"drop_floors": 0})
+    bare = dormers.on_eaves(walls(spec, plan, rule))
     _write(out, 3, bare, sheet_svg(bare, cfg, annotations=False))
     done.append(3)
     return bare, response
@@ -493,8 +497,14 @@ def _layout_response(checked: Checked, response: Step1Response | None, cfg: Conf
     if openings.is_empty() and not response.wall_ops:
         return checked
     operations = Step1Response(patch=openings, wall_ops=response.wall_ops)
-    raw = edit.apply_edit(checked.raw, operations, cfg).sheet
-    return _check(raw, cfg, checked.layout)
+    # Участки уже привязаны к собственным отметкам до сборки в _layout_parts.
+    stepped = parts.stepped(checked.sheet)
+    raw = edit.apply_edit(checked.sheet if stepped else checked.raw, operations, cfg).sheet
+    result = (Checked(raw, raw, validate(raw, cfg.checks), checked.layout)
+              if stepped else _check(raw, cfg, checked.layout))
+    if bad := errors(result.violations):
+        raise ModelError(Refusal.MODEL_NO_ANSWER, _rejected(bad))
+    return result
 
 
 def _write_spec(out: Path, spec: HouseSpec, cfg: Config) -> None:

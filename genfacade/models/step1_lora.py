@@ -152,7 +152,7 @@ class Step1Predictor:
 
     def has_adapter(self) -> bool:
         """True, если путь к обученному LoRA-адаптеру задан и существует на диске."""
-        return self.adapter_dir is not None and self.adapter_dir.exists()
+        return self.adapter_dir is not None and self.adapter_dir.is_dir()
 
     def predict(
         self,
@@ -259,6 +259,8 @@ class Step1Predictor:
     def _ensure_loaded(self) -> tuple[Any, Any]:
         if self._model is not None and self._tokenizer is not None:
             return self._model, self._tokenizer
+        if self.adapter_dir is not None and not self.has_adapter():
+            raise FileNotFoundError(f"Нет адаптера {self.adapter_dir}")
         import torch  # noqa: PLC0415
         import transformers  # noqa: PLC0415
 
@@ -274,7 +276,7 @@ class Step1Predictor:
                 bnb_4bit_compute_dtype=torch.bfloat16,
             )
         model: Any = transformers.AutoModelForCausalLM.from_pretrained(self.base_model, **kwargs)
-        if self.has_adapter() and self.adapter_dir is not None:
+        if self.adapter_dir is not None:
             import peft  # noqa: PLC0415
 
             model = peft.PeftModel.from_pretrained(model, str(self.adapter_dir))
@@ -336,7 +338,8 @@ def predictor_from_env() -> Step1Predictor:
     """Вернуть кешированный `Step1Predictor` по `GENFACADE_STEP1_ADAPTER` (или fallback)."""
     global _CACHED_PREDICTOR  # noqa: PLW0603
     with _CACHE_LOCK:
-        raw = os.environ.get(ADAPTER_ENV_VAR, "").strip()
+        local = Path("data/models/step1-lora-v3")
+        raw = os.environ.get(ADAPTER_ENV_VAR, str(local) if local.is_dir() else "").strip()
         if _CACHED_PREDICTOR is not None and _CACHED_PREDICTOR[0] == raw:
             return _CACHED_PREDICTOR[1]
         predictor = Step1Predictor(adapter_dir=Path(raw) if raw else None)

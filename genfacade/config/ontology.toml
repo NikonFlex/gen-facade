@@ -127,6 +127,21 @@ russian = 'русск|\brussian\b|дач'
 modern = 'модерн|минимализ|хайтек|современн|\bmodern\b'
 classic = 'классич|классик|\bclassic\b'
 
+[patterns.wall_decor]
+none = 'без (?:фасадного )?декора|without wall decor'
+half_timber = 'фахверк\w*|half[- ]timber\w*'
+quoins = '(?:углов\w*\s+)?\bруст\w*|\bquoins?\b'
+pilasters = '(?:классическ\w*\s+)?пилястр\w*|\bpilasters?\b'
+
+[patterns.window_grid]
+none = 'без (?:раскладки|перепл[её]та|линий)|frameless glass panes|without window grids?'
+casement = 'створк\w*|створчат\w*|\bcasement\b'
+colonial = 'колониальн\w*(?!\w|\s+(?:дом|стил|двер))|\bcolonial window grids?'
+craftsman = 'крафтсм[ае]н\w*(?!\w|\s+дом)|\bcraftsman window grids?'
+prairie = '(?:перепл[её]т в стиле )?прери\w*|\bprairie[- ]style window grids?'
+arch_fan = 'арочн\w* веер\w*|веерн\w* перепл[её]т\w*|\bfanlight\b'
+transom = '(?:верхн\w*\s+)?фрамуг\w*|\btransom window grids?'
+
 [patterns.roof]
 half_hip = 'полувальм|half[\s_-]?hip'
 mansard = 'мансардн(?!\w*\s+окн)|\bmansard\b'

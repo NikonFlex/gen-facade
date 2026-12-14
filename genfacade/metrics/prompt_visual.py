@@ -133,7 +133,7 @@ def _score_clip_text_pairs(
             img_f = out.image_embeds / out.image_embeds.norm(dim=-1, keepdim=True)
             txt_f = out.text_embeds / out.text_embeds.norm(dim=-1, keepdim=True)
             sim = float((img_f * txt_f).sum().item())
-        scores.append(round(max(0.0, min(1.0, sim)), 4))
+        scores.append(sim)  # Знак и ранги нужны для среднего и корреляции Спирмена.
     del model, processor
     _free_cuda()
     return scores

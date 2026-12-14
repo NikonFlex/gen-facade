@@ -515,8 +515,11 @@ jobs:
             ${{ env.OUT }}/rows/*/metrics.json
           if-no-files-found: ignore
 
-      - name: Зависимости QLoRA шага 1
-        if: inputs.job == 'train_step1' || inputs.job == 'eval_step1' || inputs.job == 'eval_ref'
+      - name: Зависимости Qwen3 и SigLIP 2
+        if: >-
+          inputs.job == 'train_step1' || inputs.job == 'eval_step1' || inputs.job == 'eval_ref' ||
+          inputs.job == 'step4_qlora_full' || inputs.job == 'step4_qlora_vs_gpt' ||
+          inputs.job == 'eval_prompt_visual' || inputs.job == 'smoke_studio_gpu'
         run: '"$VENV/bin/pip" install -q --upgrade "transformers>=4.51" peft bitsandbytes accelerate'
 
       - name: Корпус, обучение QLoRA и оценка шага 1
@@ -550,6 +553,7 @@ jobs:
           python -m genfacade.train.step1_lora \
             --train "$OUT/step1/data/train.jsonl" \
             --eval-test "$OUT/step1/data/test.jsonl" \
+            --eval-manual tests/fixtures/step1_manual.jsonl \
             --out "$OUT/step1" \
             --batch-size 2 \
             --grad-accum 8 \
@@ -583,6 +587,7 @@ jobs:
           python -m genfacade.train.step1_lora \
             --eval-only "$OUT/step1-in/adapter" \
             --eval-test "$OUT/step1-in/data/test.jsonl" \
+            --eval-manual tests/fixtures/step1_manual.jsonl \
             --out "$OUT/step1-eval"
 
       - name: Артефакт оценки шага 1
