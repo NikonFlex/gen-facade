@@ -481,7 +481,7 @@ class IfcHouse:
         """Козырёк формой, как в 3D (house3d_relief.js): двускатный — треугольник, арка — свод,
         плита с уклоном — клин; на кронштейнах и столбах — плита сверху (кронштейны и столбы
         в IFC не идут)."""
-        look, d = self.cfg.viewer.house3d, r["depth"]
+        look, d = self.cfg.drawing.house3d, r["depth"]
         x0, x1, y0, y1 = r["x0"], r["x1"], r["y0"], r["y1"]
         side = self.sheet.facades[k].side.index
         if r["shape"] == CanopyShape.GABLE:
@@ -506,7 +506,7 @@ class IfcHouse:
     def _porch(self, k: int, place: Ref, r: dict) -> None:
         """Крыльцо: площадка глубиной depth и ступени перед ней — профиль лестницы вдоль стены,
         как в 3D; одна плита (IfcSlab BASESLAB)."""
-        look, n, d = self.cfg.viewer.house3d, r["steps"], r["depth"]
+        look, n, d = self.cfg.drawing.house3d, r["steps"], r["depth"]
         rise = (r["y1"] - r["y0"]) / n
 
         def out(i: int) -> float:
@@ -662,7 +662,7 @@ class IfcHouse:
             self.contained[top].append(window)
 
     def _roof_color(self) -> str:
-        return self.pen.colors.get(self.pen.roof or "", self.cfg.viewer.house3d.roof)
+        return self.pen.colors.get(self.pen.roof or "", self.cfg.drawing.house3d.roof)
 
     def _roof_faces(self) -> list[tuple[list[Vec], Vec]]:
         """Верхние многоугольники плит кровли и их нормали вверх: грань ската (низ плиты),

@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import argparse
-import datetime as dt
+import datetime
 import json
 import subprocess
 import sys
@@ -94,7 +94,7 @@ def run_audit(root: Path, base: str | None, out: Path) -> int:
         _run_stage("pytest", [sys.executable, "-m", "pytest", "-q"], root),
     ]
     payload = {
-        "generatedAt": dt.datetime.now(dt.UTC).isoformat(),
+        "generatedAt": datetime.datetime.now(datetime.UTC).isoformat(),
         "base": ref,
         "changedPaths": paths,
         "appPaths": [p for p in paths if is_app_path(p)],

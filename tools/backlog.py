@@ -780,7 +780,7 @@ def selftest_parsing() -> list[str]:
             "user": {"login": "u"}, "created_at": "2020-01-02T03:04:05Z"}
     issue = from_rest(item, [{"user": {"login": "v"}, "created_at": "2020", "body": "к"}])
     if not dropped(issue) or issue["state"] != "CLOSED" \
-            or who(issue["author"]) != "u" or issue["comments"][0]["body"] != "к":
+            or who(issue["author"]) != item["user"]["login"] or issue["comments"][0]["body"] != "к":
         bad.append("задача из REST разобрана неверно")
     if not scan_secrets("x", "ghp_" + "a" * 36) or scan_secrets("x", "передать token в заголовке"):
         bad.append("сито секретов ошибается")

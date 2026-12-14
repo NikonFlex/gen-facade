@@ -79,6 +79,7 @@ def _round_trip(sheet, mode, cfg):
     return tokens.decode(tokens.answer(sheet, mode, cfg), tokens.bare(sheet), cfg)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mode", list(Mode))
 def test_answer_decodes_to_the_same_house(sheets, cfg, mode):
     """Запись → разбор возвращает тот же дом с точностью до сетки и имён элементов."""

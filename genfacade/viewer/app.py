@@ -288,7 +288,7 @@ def _dxf_api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
 
 def _samples_api(app: FastAPI, cfg: Config) -> None:
     @lru_cache(maxsize=cfg.viewer.data_view.sheet_cache)
-    def thumbnail(source: Source, sample_id: str, mtime_ns: int) -> str:
+    def thumbnail(source: Source, sample_id: str, _mtime_ns: int) -> str:
         """Лист примера; mtime в ключе — пересобранный файл рисуется заново."""
         return sheet_svg(_sample(source, sample_id, cfg).sheet, cfg)
 
@@ -417,11 +417,11 @@ def _sample(source: Source, sample_id: str, cfg: Config) -> Sample:
 
 def _options(cfg: Config) -> dict:
     """Режимы и подписи к классам, ролям и типам окон: страница своих списков не держит."""
-    labels = cfg.viewer.labels
+    labels = cfg.drawing.labels
     modes = [{"value": m, **labels.mode[m].model_dump()} for m in Mode]
     palette_role = {k.value: v for k, v in cfg.viewer.markup.labels.role.items()}
     return {"modes": modes, "default_mode": pipeline.PlanRun.model_fields["mode"].default,
-            "house3d": cfg.viewer.house3d.model_dump(),
+            "house3d": cfg.drawing.house3d.model_dump(),
             "palette_role": palette_role,
             **labels.model_dump(mode="json", exclude={"mode"})}
 

@@ -68,6 +68,7 @@ def test_api_plans_lists_all_16_presets_with_titles(tmp_path: Path) -> None:
     assert client.get("/api/plans/05_L_classic_12x10").status_code == 200
 
 
+@pytest.mark.slow
 def test_upload_svg_png_and_obj_runs(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     svg_bytes = Path("tests/fixtures/simple_house.svg").read_bytes()

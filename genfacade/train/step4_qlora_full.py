@@ -63,14 +63,14 @@ def decode_house_answer(
     if not cleaned:
         return None
     parts = cleaned.split()
-    if "<answer>" in parts:
-        parts = parts[parts.index("<answer>") :]
+    if tokens.Mark.ANSWER in parts:
+        parts = parts[parts.index(tokens.Mark.ANSWER) :]
     else:
-        parts = ["<answer>", *parts]
-    if "<end>" in parts:
-        parts = parts[: parts.index("<end>") + 1]
-    elif parts[-1] != "<end>":
-        parts.append("<end>")
+        parts = [tokens.Mark.ANSWER, *parts]
+    if tokens.Mark.END in parts:
+        parts = parts[: parts.index(tokens.Mark.END) + 1]
+    else:
+        parts.append(tokens.Mark.END)
     try:
         return tokens.decode(parts, bare_sheet, cfg)
     except Exception:  # noqa: BLE001

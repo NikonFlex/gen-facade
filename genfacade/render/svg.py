@@ -1013,7 +1013,7 @@ def foot_of(e: Element, elements: list[Element]) -> float:
 def _porch_risers(g: ElementTree.Element, e: Element, pen: Pen) -> None:
     """Ступени крыльца: горизонтали подступёнков на прямоугольнике `porch` — как ступени в 3D
     (`porch_steps`), без `data-*`: разбор листа их не видит (gf#518)."""
-    steps = max(1, math.ceil(e.h_m / pen.cfg.viewer.house3d.riser_m - EPS))
+    steps = max(1, math.ceil(e.h_m / pen.cfg.drawing.house3d.riser_m - EPS))
     for i in range(1, steps):
         y = e.y_m + e.h_m * i / steps
         add_line(g, "porch-riser", (e.x_m, y), (e.x_m + e.w_m, y))

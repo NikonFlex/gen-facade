@@ -32,6 +32,7 @@ from pathlib import Path
 from genfacade.schema import ElementClass, FacadeSheet, RoofKind, Trim, VariantKind
 
 ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = "reference"
 BOOT = 2000          # перевыборок бутстрепа
 BOUNDS = (0.025, 0.975)
 SEED = 373
@@ -100,7 +101,7 @@ def read_sheet(path: Path) -> FacadeSheet | None:
     """Лист из файла образца (поле sheet) или листа модели; отказ модели — None."""
     data = json.loads(path.read_text())
     data = data.get("sheet", data)
-    return FacadeSheet.model_validate(data) if "spec" in data else None
+    return FacadeSheet.model_validate(data) if data.get("spec") is not None else None
 
 
 def load(folder: Path) -> list[House]:
@@ -174,9 +175,9 @@ def sources(args: argparse.Namespace) -> Iterable[tuple[str, list[House], bool]]
         yield "настоящие (manual)", load(args.manual), True
     if args.realtest:
         for mode in sorted(p for p in args.realtest.iterdir() if p.is_dir()):
-            for line in ("reference", "model-train", "model-finetune"):
+            for line in (REFERENCE, "model-train", "model-finetune"):
                 if (mode / line).is_dir():
-                    yield f"{mode.name}: {line}", load(mode / line), line == "reference"
+                    yield f"{mode.name}: {line}", load(mode / line), line == REFERENCE
 
 
 def main() -> int:

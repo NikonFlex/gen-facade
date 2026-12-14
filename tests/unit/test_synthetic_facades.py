@@ -411,6 +411,7 @@ def test_slope_windows_cross_the_slope_and_zero_share_keeps_the_houses(gable_hou
                        for f in plain.sheet.facades for w in _roofed(f, plain.sheet.spec))
 
 
+@pytest.mark.slow
 def test_casing_of_a_slope_window_follows_the_window_outline(gable_houses, gable_cfg):
     """Наличник окна по скату (gf#319): на листе — контур вокруг контура окна, прямоугольник
     остаётся невидимой рамкой для разбора; проверка стены — по контуру, не по прямоугольнику."""

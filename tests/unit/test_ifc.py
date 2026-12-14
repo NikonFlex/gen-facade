@@ -43,6 +43,7 @@ def sheets(cfg) -> list[FacadeSheet]:
     return [build.sample(k, cfg).sheet for k in range(14)]
 
 
+@pytest.mark.slow
 def test_windows_and_doors_match_the_sheet(sheets, cfg):
     """Готово, когда (gf#392): число окон и дверей в IFC — как на листе; у каждого — свой вырез
     в стене и заполнение выреза; этажей и стен — столько же, сколько в листе."""
@@ -63,6 +64,7 @@ def of_class(ifc: str, cls: ElementClass) -> int:
     return ifc.count(f"IFCPROPERTYSINGLEVALUE('Class',$,IFCLABEL('{cls}'),$)")
 
 
+@pytest.mark.slow
 def test_shutters_canopies_and_porches_match_the_sheet(sheets, cfg):
     """Ставни (IfcShadingDevice SHUTTER), козырьки (IfcSlab ROOF) и крыльца (IfcSlab BASESLAB) —
     столько же, сколько элементов этих классов на листе; есть дома, где есть каждый из видов."""
@@ -92,6 +94,7 @@ def test_shutters_stand_on_the_wall_at_config_thickness(sheets, cfg):
     assert "IFCRELCONTAINEDINSPATIALSTRUCTURE" in text
 
 
+@pytest.mark.slow
 def test_every_reference_resolves(sheets, cfg):
     """Ссылка `#n` указывает на сущность, записанную выше: файл не рвётся на чтении."""
     for sheet in sheets[:4]:
@@ -119,6 +122,7 @@ def test_openings_sit_in_their_walls_at_sheet_sizes(house, cfg):
         assert wall[0] == "IFCWALL"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("sides", [4, 8])
 def test_walls_fill_the_ring_without_gaps_or_overlaps(sides, cfg):
     """Стены идут внутрь от контура и не перекрываются в углах: на выпуклом углу стена короче на

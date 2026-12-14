@@ -1,5 +1,6 @@
 """Свойства формата токенов, шага 5 и разбора дефектных планов (gf#614)."""
 
+import pytest
 from hypothesis import given, settings, strategies
 
 from genfacade.datasets.synthetic import build
@@ -22,6 +23,7 @@ def test_tokens_round_trip(rect_cfg, seed, mode):
     assert tokens.answer(decoded, mode, rect_cfg) == words
 
 
+@pytest.mark.slow
 @settings(max_examples=20, deadline=None)
 @given(seed=seeds)
 def test_snap_safe_and_idempotent(rect_cfg, seed):

@@ -122,6 +122,7 @@ def test_slice_rows_hold_only_the_houses_of_the_slice(house, cfg, tmp_path, monk
     assert "| genplan@russian" in names
 
 
+@pytest.mark.slow
 def test_fast_mode_skips_control_rows_and_synthetic(house, cfg, tmp_path, monkeypatch):
     """gf#508: `--fast` не читает синтетику и не считает контрольные строки (genplan, generator,
     подмены, real-half) — только строки моделей против эталона."""

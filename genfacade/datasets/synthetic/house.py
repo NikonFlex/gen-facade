@@ -4,11 +4,11 @@ import random
 from dataclasses import dataclass
 from enum import Enum
 
+from genfacade import color_harmony
 from genfacade.config import Config, Sizes, StyleRule, TrimWeights, Windows, param_number
 from genfacade.datasets.synthetic.plan import on_grid
 from genfacade.datasets.synthetic.sizes import grid
 from genfacade.derive import canopy_for_roof
-from genfacade.metrics import color_harmony
 from genfacade.schema import (
     DOOR_KINDS,
     EPS,

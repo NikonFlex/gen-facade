@@ -18,6 +18,8 @@ from tools.bb.rundo.artifacts import RedNode, evidence_tests, truncate
 from tools.bb.rundo.config import (
     CHECK_COMMAND,
     MAX_EVIDENCE,
+    Purpose,
+    Stage,
     normalize_path,
 )
 from tools.script_common import git_env
@@ -187,9 +189,9 @@ class Evidence:
             line = raw.strip()
             if line.startswith("exit code:"):
                 lines.append(line)
-            elif label == "red" and (line.startswith("FAILED ") or "AssertionError" in line):
+            elif label == Stage.RED and (line.startswith("FAILED ") or "AssertionError" in line):
                 lines.append(line)
-            elif label == "green" and "PASSED" in line:
+            elif label == Stage.GREEN and "PASSED" in line:
                 lines.append(line)
             elif label == "quick" and (line.startswith("ok ") or line.startswith("FAIL ")):
                 lines.append(line)
@@ -357,8 +359,8 @@ def _diff_groups(plan: dict[str, Any]) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = {"implementation": [], "test": [], "other": []}
     for item in plan["paths"]:
         purpose = item["purpose"]
-        key = "implementation" if purpose == "implementation" else (
-            "test" if purpose == "test" else "other"
+        key = "implementation" if purpose == Purpose.IMPLEMENTATION else (
+            "test" if purpose == Purpose.TEST else "other"
         )
         path = normalize_path(item["path"])
         if path not in groups[key]:

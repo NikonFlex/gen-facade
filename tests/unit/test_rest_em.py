@@ -234,6 +234,7 @@ def _check_cli(tool, cfg, at, tmp_path):
                    "--checkpoint", str(tmp_path / "missing.pt")], cfg=cfg)
 
 
+@pytest.mark.slow
 def test_rest_em_end_to_end(at, sample, tmp_path):
     """Круг ReST-EM: брак отсеян, лучшие отобраны, TEST не просочился, запись безопасна."""
     rest_em = _module()

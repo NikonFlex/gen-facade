@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from genfacade.metrics import color_harmony
+from genfacade import color_harmony
 from genfacade.models.step1_schema import PorchPatch, Step1Patch
 from genfacade.schema import FacadeSheet, PaletteRole
 

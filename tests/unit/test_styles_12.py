@@ -12,9 +12,9 @@ import re
 import pytest
 from pydantic import ValidationError
 
+from genfacade import color_harmony
 from genfacade.config import Config, PaletteTheme, StyleRule, load
 from genfacade.datasets.synthetic import build, house
-from genfacade.metrics import color_harmony
 from genfacade.models import stub
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import ElementClass, Mode, PaletteRole, RoofKind, WindowGrid

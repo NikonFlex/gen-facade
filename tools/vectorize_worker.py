@@ -25,6 +25,7 @@ from xml.etree import ElementTree
 
 import svgpathtools
 
+EVOVEC = "evovec"
 SVG_NS = "{http://www.w3.org/2000/svg}"
 RGB = re.compile(r"rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
 HEX = re.compile(r"#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})")
@@ -110,9 +111,9 @@ class EvoVec:
     возвращается, а не остаётся в tmp/. Копия папки у каждого процесса: код пишет в свои tmp."""
 
     def __init__(self, settings: dict, work: Path) -> None:
-        folder = work / "evovec"
+        folder = work / EVOVEC
         shutil.rmtree(folder, ignore_errors=True)
-        shutil.copytree(settings["evovec"]["code"], folder)
+        shutil.copytree(settings[EVOVEC]["code"], folder)
         os.chdir(folder)
         sys.path.insert(0, str(folder))
         os.makedirs("tmp", exist_ok=True)
@@ -129,8 +130,8 @@ class EvoVec:
         # высоте. Наши растры не больше 512 — сжимать нечего, путь отдаётся как есть.
         main.create_resized_image = lambda path, max_w, max_h: path
         config.DEBUG = False
-        config.STEP_EVOL = settings["evovec"]["generations"]
-        config.INDIVIDUAL_COUNT = settings["evovec"]["individuals"]
+        config.STEP_EVOL = settings[EVOVEC]["generations"]
+        config.INDIVIDUAL_COUNT = settings[EVOVEC]["individuals"]
         self.config, self.main = config, main
 
     def __call__(self, png: Path, settings: dict, work: Path) -> str:
@@ -158,7 +159,7 @@ def main() -> None:
     work = Path(settings["work"]).resolve() / f"shard-{k}-{n}"
     work.mkdir(parents=True, exist_ok=True)
     files = [p.resolve() for p in sorted(Path(images).glob("*.npy"))][int(k)::int(n)]
-    vectorize = EvoVec(settings, work) if settings["backend"] == "evovec" else run_vtracer
+    vectorize = EvoVec(settings, work) if settings["backend"] == EVOVEC else run_vtracer
     for raster in files:
         target = out_dir / f"{raster.stem}.json"
         if target.exists():

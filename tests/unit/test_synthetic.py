@@ -108,6 +108,7 @@ def test_house_sizes_cover_genplan_sides(cfg):
     assert short in reachable(house.depth_m) and long_ in reachable(house.width_m)
 
 
+@pytest.mark.slow
 def test_openings_keep_clear_of_corners_partitions_and_each_other(houses, cfg):
     """Отступ от угла и простенок — профиля размеров дома (у «как реальные» теснее, gf#186)."""
     for seed, (_, house) in zip(SEEDS, houses, strict=True):
@@ -150,6 +151,7 @@ def mixed(cfg):
     return mix, [(draft(s, build.with_norms(mix).synthetic), build.sample(s, mix)) for s in SEEDS]
 
 
+@pytest.mark.slow
 def test_partitions_grow_with_house_length(mixed):
     """Длинный дом делится на больше комнат: перегородок — до длины / room_m (gf#186: у 24 м —
     до 5, у 10 м — до 2, как раньше): иначе окон на его стене меньше, чем у реальных домов."""

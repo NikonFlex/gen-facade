@@ -52,7 +52,7 @@ from typing import NamedTuple
 import shapely
 
 from genfacade import roof, window_shape
-from genfacade.config import Config, Tokens
+from genfacade.config import Config, Tokens, param_number
 from genfacade.derive import OWNER, TRIM_OF
 from genfacade.schema import (
     DOOR_CLASSES,
@@ -422,7 +422,8 @@ class WallGeometry:
             floor = self.walls[self.at].floor(self.box[Y])
             self.placed.append(((self.box[X], self.box[X] + self.box[W]), floor))
         if len(self.box) == H + 1 and self.cls is not None:
-            self.boxes.append((self.cls, *self.box))
+            x, y, w, h = self.box
+            self.boxes.append((self.cls, x, y, w, h))
 
     def _size(self, k: int) -> None:
         """Типоразмер окна: отрезок окна на этаже занят; у окна плана ширина — плана."""
@@ -450,9 +451,10 @@ class WallGeometry:
         условию, окно в глухом режиме не встаёт на стену; годных нет — только грамматика, брак
         поймает валидатор. После рамки проёма плана — его поля `fix:`; стена не кончается, пока
         её проёмы плана не поставлены."""
-        keep = self.grammar.allowed()
-        if keep is None:
+        allowed = self.grammar.allowed()
+        if allowed is None:
             return []
+        keep = allowed.copy()
         if self._in_box() and self.grammar.need[:1] == [Need.SIZE]:
             keep &= self._sizes() or keep  # годного типоразмера нет — грамматика, брак — валидатору
         elif self._in_box():
@@ -473,7 +475,7 @@ class WallGeometry:
         else:
             # материал не из палитры дома лист не примет (у реального дома палитра — main, gf#197)
             keep = (self._tail(keep) - self.foreign) or keep  # годного нет — грамматика
-        keep = keep or self.grammar.allowed()  # всё запрещено — сэмплеру не из чего выбрать
+        keep = keep or allowed  # всё запрещено — сэмплеру не из чего выбрать
         return [i for i in range(self.vocab.size) if i not in keep]
 
     def _sizes(self) -> set[int]:
@@ -893,14 +895,14 @@ def norms(cfg: Config) -> Norms:
     used = [mix.genplan] + ([mix.real] if mix.real_share > 0 else [])
     units = partial(tokens.units, cfg=cfg.tokens)
     on = {g.check: g.params for g in cfg.guidelines.guideline if GuidelineUse.GUARD in g.use}
-    corner = on.get(GuidelineCheck.CORNER_DISTANCE, {}).get("min", 0.0)
-    pier = on.get(GuidelineCheck.PIER_MIN, {}).get("min", 0.0)
+    corner = param_number(on.get(GuidelineCheck.CORNER_DISTANCE, {}), "min", 0.0)
+    pier = param_number(on.get(GuidelineCheck.PIER_MIN, {}), "min", 0.0)
     head = on.get(GuidelineCheck.HEAD_LINE)
-    door = on.get(GuidelineCheck.DOOR_HEIGHT, {}).get("min", 0.0)
-    share = on.get(GuidelineCheck.DOOR_HEIGHT, {}).get("floor_share", 0.0)
+    door = param_number(on.get(GuidelineCheck.DOOR_HEIGHT, {}), "min", 0.0)
+    share = param_number(on.get(GuidelineCheck.DOOR_HEIGHT, {}), "floor_share", 0.0)
     windows = cfg.synthetic.facade.windows  # высоты окон корпуса (`synthetic.openings`)
     return Norms(units(min(p.window_width_m[0] for p in used)), units(corner), units(pier),
-                 None if head is None else units(head["tol_m"]), units(door),
+                 None if head is None else units(param_number(head, "tol_m")), units(door),
                  units(min(windows.heights_m + windows.narrow_heights_m)), share,
                  units(cfg.checks.pane_min_w_m), units(cfg.checks.pane_min_h_m))
 

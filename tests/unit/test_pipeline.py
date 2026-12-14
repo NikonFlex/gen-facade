@@ -50,6 +50,7 @@ def test_simple_house_traces_all_six_steps(cfg, tmp_path, mode):
     assert (out / pipeline.INPUT_PLAN).read_text() == SIMPLE.read_text()
 
 
+@pytest.mark.slow
 def test_house_from_spec_stub(cfg, tmp_path):
     """Шаг 1 — стаб модели: его спека без изменений."""
     out = _generate(cfg, tmp_path / "run")
@@ -58,6 +59,7 @@ def test_house_from_spec_stub(cfg, tmp_path):
     assert spec == stub.spec_model(TEXT, cfg.models.spec) and len(sides) == 4
 
 
+@pytest.mark.slow
 def test_marks_only_on_sheet(cfg, tmp_path):
     """Шаги 3–5 — стены без оформления; отметки, оси и подписи — только на листе."""
     out = _generate(cfg, tmp_path / "run")
@@ -89,6 +91,7 @@ def test_unfold_step_has_walls_but_no_elements(cfg, tmp_path):
     assert all(parsed == ([], []) for parsed in parse_sheet_svg(unfold_svg).values())
 
 
+@pytest.mark.slow
 def test_violations_marked_on_step_5_only(cfg, tmp_path, simple_svg):
     out = _generate(cfg, tmp_path / "run", svg=simple_svg(before_leaf(WALL_INTO_WINDOW)))
     violations = json.loads((out / pipeline.VIOLATIONS).read_text())
@@ -108,6 +111,7 @@ def test_run_dirs_do_not_collide(tmp_path):
     assert second != first and pipeline.RUN_ID.match(second.name)
 
 
+@pytest.mark.slow
 def test_cli_runs_simple_house(tmp_path, capsys):
     cli.main(["run", str(SIMPLE), "-t", TEXT, "-o", str(tmp_path / "run")])
     assert capsys.readouterr().out.strip() == str(tmp_path / "run")
@@ -136,6 +140,7 @@ def test_cli_rejects_defective_plan(tmp_path):
         cli.main(["run", str(bad), "-t", "house", "-o", str(tmp_path / "run")])
 
 
+@pytest.mark.slow
 def test_step_json_is_what_step_svg_shows(cfg, tmp_path):
     """JSON шагов 3–5 — тот же лист, что в их SVG: силуэты без элементов, ответ модели, он же
     после привязки."""

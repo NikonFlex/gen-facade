@@ -6,8 +6,8 @@ from dataclasses import replace
 
 import pytest
 
+from genfacade import color_harmony
 from genfacade.edit import apply_edit
-from genfacade.metrics import color_harmony
 from genfacade.models.step1_schema import (
     MaterialPatch,
     Step1Patch,
@@ -23,6 +23,8 @@ from genfacade.train.step1_corpus import (
     SYSTEM_PROMPT,
     CorpusRecord,
     CorpusStats,
+    LangKind,
+    ModeKind,
     _maybe_add_human_noise,
     build_records,
     normalize_prompt,
@@ -32,6 +34,7 @@ from genfacade.train.step1_corpus import (
 )
 
 
+@pytest.mark.slow
 def test_build_and_validate_corpus(cfg):
     train = build_records(240, seed=101, prefix="train", cfg=cfg)
     used = {(rec.mode, normalize_prompt(rec.prompt)) for rec in train}
@@ -52,7 +55,7 @@ def test_build_and_validate_corpus(cfg):
     assert set(stats.modes) == set(ALL_MODES)
     assert stats.modes["safety"] > 0
     assert set(stats.langs) == {"ru", "en"}
-    assert set(stats.environments) == set(cfg.viewer.house3d.environments)
+    assert set(stats.environments) == set(cfg.drawing.house3d.environments)
     assert stats.unsupported_records > 0
 
     for rec in (*train, *test):
@@ -114,6 +117,7 @@ def test_jsonl_roundtrip(tmp_path, cfg):
     assert loaded == records
 
 
+@pytest.mark.slow
 def test_validate_detects_train_test_leakage(cfg):
     train = build_records(120, seed=501, prefix="tr", cfg=cfg)
     test = build_records(60, seed=502, prefix="te", cfg=cfg)
@@ -181,8 +185,8 @@ def test_validate_rejects_broken_records(cfg):
 def test_validate_rejects_incomplete_coverage(cfg):
     one = CorpusRecord(
         id="only-1",
-        mode="create",
-        lang="ru",
+        mode=ModeKind.CREATE,
+        lang=LangKind.RU,
         state=None,
         prompt="Одноэтажный классический дом с плоской крышей.",
         response=Step1Response(
@@ -211,8 +215,8 @@ def test_exclude_prompts_and_apply_edit_compat(house, cfg):
 
     wall_rec = CorpusRecord(
         id="w-1",
-        mode="edit",
-        lang="ru",
+        mode=ModeKind.EDIT,
+        lang=LangKind.RU,
         state={"style": "classic"},
         prompt="Сделай северную стену глухой.",
         response=Step1Response(
@@ -223,6 +227,7 @@ def test_exclude_prompts_and_apply_edit_compat(house, cfg):
     assert apply_edit(house, wall_rec.response, cfg, seed=1).changed
 
 
+@pytest.mark.slow
 def test_safety_vague_and_human_noise_corpus(cfg):
     records = build_records(400, seed=808, prefix="hum", cfg=cfg)
     safety = [r for r in records if r.mode == "safety"]
@@ -259,7 +264,7 @@ def test_safety_vague_and_human_noise_corpus(cfg):
 
     rng = random.Random(7)  # noqa: S311
     noised = [
-        _maybe_add_human_noise("Двухэтажный дом с террасой и мансардной крышей.", "ru", rng)
+        _maybe_add_human_noise("Двухэтажный дом с террасой и мансардной крышей.", LangKind.RU, rng)
         for _ in range(80)
     ]
     assert any(

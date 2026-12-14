@@ -12,6 +12,6 @@
 Без torch: метрики считаются и на папках, которые выгрузил `genfacade eval` на другой машине.
 """
 
-from genfacade.metrics.color_harmony import score
+from genfacade.color_harmony import score
 
 __all__ = ["score"]

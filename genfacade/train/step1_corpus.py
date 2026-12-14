@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from genfacade import color_harmony
 from genfacade.config import Config, StyleRule
-from genfacade.metrics import color_harmony
 from genfacade.models.step1_schema import (
     DoorKind,
     MaterialPatch,
@@ -1075,8 +1075,8 @@ def read_jsonl(path: Path) -> list[CorpusRecord]:
         records.append(
             CorpusRecord(
                 id=obj["id"],
-                mode=obj["mode"],
-                lang=obj["lang"],
+                mode=ModeKind(obj["mode"]),
+                lang=LangKind(obj["lang"]),
                 state=state,
                 prompt=prompt,
                 response=response,
@@ -1116,7 +1116,7 @@ class _EditDraft:
 
     @property
     def lang_idx(self) -> int:
-        return 0 if self.lang == "ru" else 1
+        return 0 if self.lang is LangKind.RU else 1
 
 
 def build_records(
@@ -1133,7 +1133,7 @@ def build_records(
     rng = random.Random(seed)  # noqa: S311
     ctx = _GenContext(
         styles=sorted(cfg.styles.styles),
-        envs=sorted(cfg.viewer.house3d.environments),
+        envs=sorted(cfg.drawing.house3d.environments),
         cfg=cfg,
         rng=rng,
     )
@@ -1172,7 +1172,7 @@ def _schedule_modes(count: int) -> list[ModeKind]:
 def _schedule_langs(count: int, rng: random.Random) -> list[LangKind]:
     """Распределение языков: 75 % ru, 25 % en."""
     n_en = round(count * 0.25)
-    langs: list[LangKind] = ["ru"] * (count - n_en) + ["en"] * n_en
+    langs: list[LangKind] = [LangKind.RU] * (count - n_en) + [LangKind.EN] * n_en
     rng.shuffle(langs)
     return langs
 
@@ -1206,7 +1206,7 @@ def _maybe_add_human_noise(prompt: str, lang: LangKind, rng: random.Random) -> s
     """С ~15 % вероятностью внести реалистичную опечатку или разговорное вводное."""
     if rng.random() >= 0.15:
         return prompt
-    lang_idx = 0 if lang == "ru" else 1
+    lang_idx = 0 if lang is LangKind.RU else 1
     low = prompt.lower()
     matches = [(src, dst) for src, dst in TYPO_REPLACEMENTS[lang_idx] if src in low]
     if matches and rng.random() < 0.65:
@@ -1310,7 +1310,7 @@ def _gen_create(
     raw, patch_data, reply = _pick_create_parts(lang, slot_num, ctx, salt)
     prompt = _maybe_add_human_noise(raw, lang, ctx.rng)
     response = Step1Response(patch=Step1Patch.model_validate(patch_data), reply=reply)
-    return CorpusRecord(rec_id, "create", lang, None, prompt, response)
+    return CorpusRecord(rec_id, ModeKind.CREATE, lang, None, prompt, response)
 
 
 @dataclass(frozen=True)
@@ -1322,7 +1322,7 @@ class _CreateReq:
 
     @property
     def lang_idx(self) -> int:
-        return 0 if self.lang == "ru" else 1
+        return 0 if self.lang is LangKind.RU else 1
 
 
 def _pick_create_parts(
@@ -1406,11 +1406,11 @@ def _create_vivid_parts(req: _CreateReq) -> tuple[str, dict[str, object], str]:
         },
     }
     opener = _pick_template(ULTRA_OPENERS[req.lang_idx], req.salt, req.ctx.rng)
-    body = ru_txt if req.lang == "ru" else en_txt
+    body = ru_txt if req.lang is LangKind.RU else en_txt
     raw = f"{opener} {body}."
     reply = (
         f"Применил нестандартную яркую палитру ({main_hex}) со стилем {style}."
-        if req.lang == "ru"
+        if req.lang is LangKind.RU
         else f"Applied the bold vivid palette ({main_hex}) in {style} style."
     )
     return raw, patch_data, reply
@@ -1478,8 +1478,8 @@ def _create_short_parts(req: _CreateReq) -> tuple[str, dict[str, object], str]:
     for key, ru_txt, en_txt, val in picked:
         trait_phrases.append(ru_txt if lang_idx == 0 else en_txt)
         _apply_short_trait(key, val, patch_data)
-    floor_txt = ctx.rng.choice(FLOOR_RU[floors] if lang == "ru" else FLOOR_EN[floors])
-    joiner = " и " if lang == "ru" else " and "
+    floor_txt = ctx.rng.choice(FLOOR_RU[floors] if lang is LangKind.RU else FLOOR_EN[floors])
+    joiner = " и " if lang is LangKind.RU else " and "
     opener = _pick_template(ULTRA_OPENERS[lang_idx], salt, ctx.rng)
     raw = f"{opener} {floor_txt} {joiner.join(trait_phrases)}."
     return raw, patch_data, _create_reply(style, roof_kind, floors, lang, ctx.rng)
@@ -1511,7 +1511,7 @@ def _create_ultra_short_parts(req: _CreateReq) -> tuple[str, dict[str, object], 
     reply = (
         f"Подобрал гармоничный вариант: {floors}-этажный дом в стиле {style}, "
         f"крыша {roof_kind.value}."
-        if lang == "ru"
+        if lang is LangKind.RU
         else f"Picked a balanced option: {floors}-storey {style} house with {roof_kind.value} roof."
     )
     return f"{opener} {mid}{tail}.", patch_data, reply
@@ -1526,7 +1526,7 @@ def _create_figurative_parts(req: _CreateReq) -> tuple[str, dict[str, object], s
     noun = ctx.rng.choice(ULTRA_NOUNS[lang_idx][:4])
     tails = (
         ("", " в 1 этаж", " в 2 этажа", " для семьи", " на участок")
-        if lang == "ru"
+        if lang is LangKind.RU
         else ("", ", 1 floor", ", 2 floors", " for a family", " on a quiet lot")
     )
     tail = _pick_template(tails, req.salt, ctx.rng)
@@ -1551,11 +1551,11 @@ def _create_negative_parts(req: _CreateReq) -> tuple[str, dict[str, object], str
             _set_main_material_kind(patch_data, alt_kind)
     roof_txt = NEG_ROOF_LABELS[forbid_roof][lang_idx]
     mat_txt = mat_ru if lang_idx == 0 else mat_en
-    floor_txt = ctx.rng.choice(FLOOR_RU[floors] if lang == "ru" else FLOOR_EN[floors])
+    floor_txt = ctx.rng.choice(FLOOR_RU[floors] if lang is LangKind.RU else FLOOR_EN[floors])
     opener = _pick_template(ULTRA_OPENERS[lang_idx], salt, ctx.rng)
     raw = (
         f"{opener} {floor_txt}, только не {roof_txt} и не {mat_txt}."
-        if lang == "ru"
+        if lang is LangKind.RU
         else f"{opener} {floor_txt}, just not {roof_txt} and no {mat_txt}."
     )
     return raw, patch_data, _create_reply(style, roof_kind, floors, lang, ctx.rng)
@@ -1570,8 +1570,8 @@ def _create_base_clauses(
     lang: LangKind,
     rng: random.Random,
 ) -> list[str]:
-    lang_idx = 0 if lang == "ru" else 1
-    floor_text = rng.choice(FLOOR_RU[floors] if lang == "ru" else FLOOR_EN[floors])
+    lang_idx = 0 if lang is LangKind.RU else 1
+    floor_text = rng.choice(FLOOR_RU[floors] if lang is LangKind.RU else FLOOR_EN[floors])
     if implicit:
         clauses = [rng.choice(IMPLICIT_STYLE_PHRASES[style][lang_idx]), floor_text]
     else:
@@ -1590,7 +1590,7 @@ def _add_create_extras(
     ctx: _GenContext,
 ) -> None:
     rng = ctx.rng
-    lang_idx = 0 if lang == "ru" else 1
+    lang_idx = 0 if lang is LangKind.RU else 1
     if slot_num % 5 == 0 or rng.random() < 0.35:
         _attach_porch(clauses, patch_data, lang_idx, rng)
     if slot_num % 6 == 2 or rng.random() < 0.25:
@@ -1678,12 +1678,12 @@ def _compose_create_prompt(
 ) -> str:
     head, tail = clauses[0], clauses[1:]
     rng.shuffle(tail)
-    opener = rng.choice(CREATE_OPENERS_RU if lang == "ru" else CREATE_OPENERS_EN)
+    opener = rng.choice(CREATE_OPENERS_RU if lang is LangKind.RU else CREATE_OPENERS_EN)
     joiner = rng.choice((", ", " — ", "; ")) if tail else ""
     body = head + (joiner + ", ".join(tail) if tail else "")
     suffixes = (
         ("", ", пожалуйста", " для семьи", " для загородного участка", " в спокойной палитре")
-        if lang == "ru"
+        if lang is LangKind.RU
         else ("", ", please", " for a family plot", " with balanced proportions", " in calm tones")
     )
     suffix = _pick_template(suffixes, salt, rng)
@@ -1693,7 +1693,7 @@ def _compose_create_prompt(
 def _create_reply(
     style: str, roof_kind: RoofKind, floors: int, lang: LangKind, rng: random.Random
 ) -> str:
-    if lang == "ru":
+    if lang is LangKind.RU:
         templates = (
             f"Собрал параметры: стиль {style}, {floors} эт., крыша {roof_kind.value}.",
             f"Готово: {floors}-этажный дом ({style}), кровля {roof_kind.value}.",
@@ -1739,7 +1739,7 @@ def _wrap_phrase(
     end_punct: str = ".",
     question_prefixes: tuple[str, ...] = (),
 ) -> str:
-    idx = 0 if lang == "ru" else 1
+    idx = 0 if lang is LangKind.RU else 1
     pref = _pick_template(prefixes_pair[idx], salt, rng)
     suff = rng.choice(suffixes_pair[idx])
     text = f"{pref}{core}{suff}"
@@ -1769,7 +1769,7 @@ def _gen_edit(
         reply = _edit_reply(draft.clauses, lang, ctx.rng)
     prompt = _maybe_add_human_noise(raw, lang, ctx.rng)
     resp = _build_edit_response(draft, reply)
-    return CorpusRecord(rec_id, "edit", lang, draft.state, prompt, resp)
+    return CorpusRecord(rec_id, ModeKind.EDIT, lang, draft.state, prompt, resp)
 
 
 _ATOMIC_EDITS: tuple[tuple[str, str, dict[str, object]], ...] = (
@@ -1816,8 +1816,8 @@ def _fill_atomic_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[s
     idx = (draft.slot_num + salt * 7) % len(_ATOMIC_EDITS)
     ru_txt, en_txt, updates = _ATOMIC_EDITS[idx]
     draft.patch_data.update(updates)
-    base = ru_txt if draft.lang == "ru" else en_txt
-    tail = _ATOMIC_TAILS[0 if draft.lang == "ru" else 1][(salt + draft.slot_num) % 5]
+    base = ru_txt if draft.lang is LangKind.RU else en_txt
+    tail = _ATOMIC_TAILS[0 if draft.lang is LangKind.RU else 1][(salt + draft.slot_num) % 5]
     raw = (base + tail).strip()
     return raw, _edit_reply([base.rstrip(".")], draft.lang, ctx.rng)
 
@@ -1834,12 +1834,12 @@ def _fill_vivid_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[st
     }
     raw = (
         f"Перекрась в {ru_txt}."
-        if draft.lang == "ru"
+        if draft.lang is LangKind.RU
         else f"Repaint into {en_txt}."
     )
     reply = (
         f"Обновил цвета на яркую палитру ({main_hex} / {trim_hex})."
-        if draft.lang == "ru"
+        if draft.lang is LangKind.RU
         else f"Updated colors to vivid palette ({main_hex} / {trim_hex})."
     )
     return raw, reply
@@ -1849,7 +1849,7 @@ def _fill_vague_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple[st
     rng = ctx.rng
     kind, ru_cores, en_cores = VAGUE_EDIT_CORES[(draft.slot_num + salt) % len(VAGUE_EDIT_CORES)]
     _apply_vague_edit_kind(kind, draft, ctx)
-    core = rng.choice(ru_cores if draft.lang == "ru" else en_cores)
+    core = rng.choice(ru_cores if draft.lang is LangKind.RU else en_cores)
     raw = _wrap_phrase(
         core,
         (
@@ -1914,13 +1914,13 @@ def _fill_preserve_edit(draft: _EditDraft, ctx: _GenContext, salt: int) -> tuple
     preserve = rng.choice(PRESERVE_CLAUSES)[draft.lang_idx]
     leads = (
         ("Смени стиль:", "Переодень дом", "Поменяй стиль дома", "Сделай дом", "Обнови стиль:")
-        if draft.lang == "ru"
+        if draft.lang is LangKind.RU
         else ("Switch style to", "Restyle the house", "Change the house", "Make it", "Update:")
     )
     raw = f"{_pick_template(leads, salt, rng)} {style_phrase}, {preserve}."
     reply = (
         f"Обновил стиль на {target}, крышу оставил без изменений."
-        if draft.lang == "ru"
+        if draft.lang is LangKind.RU
         else f"Updated style to {target} while keeping the roof unchanged."
     )
     return raw, reply
@@ -2068,24 +2068,25 @@ def _op_porch(draft: _EditDraft, ctx: _GenContext) -> None:
 
 def _op_grid_or_door(draft: _EditDraft, ctx: _GenContext) -> None:
     if ctx.rng.random() < 0.5:
-        field, pool, phrases = "window_grid", tuple(WindowGrid), dict(GRID_PHRASES)
+        field, chosen = "window_grid", ctx.rng.choice(tuple(WindowGrid))
+        phrase = GRID_PHRASES[chosen]
         leads = ("поменяй раскладку окон:", "switch windows to")
     else:
-        field, pool, phrases = "door_kind", tuple(DoorKind), dict(DOOR_PHRASES)
+        field, chosen = "door_kind", ctx.rng.choice(tuple(DoorKind))
+        phrase = DOOR_PHRASES[chosen]
         leads = ("замени дверь на:", "replace door with")
-    chosen = ctx.rng.choice(pool)
     draft.patch_data[field] = chosen
-    draft.clauses.append(f"{leads[draft.lang_idx]} {phrases[chosen][draft.lang_idx]}")
+    draft.clauses.append(f"{leads[draft.lang_idx]} {phrase[draft.lang_idx]}")
 
 
 def _compose_edit_prompt(
     clauses: list[str], lang: LangKind, rng: random.Random, salt: int
 ) -> str:
     rng.shuffle(clauses)
-    joiner = rng.choice((", ", " и ", "; ")) if lang == "ru" else rng.choice((", ", " and ", "; "))
+    joiner = rng.choice((", ", " и " if lang is LangKind.RU else " and ", "; "))
     prefixes = (
         ("Пожалуйста, ", "Давай ", "Нужно внести правки: ", "", "Сделай так: ")
-        if lang == "ru"
+        if lang is LangKind.RU
         else ("Please ", "Let's ", "Update the house: ", "", "Can you ")
     )
     prefix = _pick_template(prefixes, salt, rng)
@@ -2098,7 +2099,7 @@ def _compose_edit_prompt(
 
 def _edit_reply(clauses: list[str], lang: LangKind, rng: random.Random) -> str:
     summary = "; ".join(clauses)
-    if lang == "ru":
+    if lang is LangKind.RU:
         return rng.choice((f"Применено: {summary}.", f"Обновил фасад: {summary}."))
     return rng.choice((f"Applied changes: {summary}.", f"Updated facade: {summary}."))
 
@@ -2112,7 +2113,7 @@ def _sample_unsupported(
         if rng.random() < 0.45
         else [first]
     )
-    lang_idx = 0 if lang == "ru" else 1
+    lang_idx = 0 if lang is LangKind.RU else 1
     labels = [item[0] for item in picked]
     phrases = [rng.choice(item[lang_idx + 1]) for item in picked]
     return labels, phrases
@@ -2129,7 +2130,7 @@ def _gen_unsupported(
     prompt = _maybe_add_human_noise(raw, lang, ctx.rng)
     reply = _unsupported_reply(labels, lang)
     response = Step1Response.model_validate({"unsupported": labels, "reply": reply})
-    return CorpusRecord(rec_id, "unsupported", lang, state, prompt, response)
+    return CorpusRecord(rec_id, ModeKind.UNSUPPORTED, lang, state, prompt, response)
 
 
 def _gen_unsupported_undo(
@@ -2139,7 +2140,7 @@ def _gen_unsupported_undo(
     rng: random.Random,
     salt: int,
 ) -> CorpusRecord:
-    core = rng.choice(UNDO_PHRASES[0 if lang == "ru" else 1])
+    core = rng.choice(UNDO_PHRASES[0 if lang is LangKind.RU else 1])
     prompt = _wrap_phrase(
         core,
         (
@@ -2156,11 +2157,11 @@ def _gen_unsupported_undo(
     )
     reply = (
         "Чтобы откатить изменение, нажмите на нужную версию (v1, v2…) над полем чата."
-        if lang == "ru"
+        if lang is LangKind.RU
         else "To undo a change, click the desired version (v1, v2...) above the chat."
     )
     response = Step1Response(unsupported=["откат версии"], reply=reply)
-    return CorpusRecord(rec_id, "unsupported", lang, state, prompt, response)
+    return CorpusRecord(rec_id, ModeKind.UNSUPPORTED, lang, state, prompt, response)
 
 
 def _gen_mixed(
@@ -2174,7 +2175,7 @@ def _gen_mixed(
     prompt = _maybe_add_human_noise(raw, lang, ctx.rng)
     reply = _edit_reply(draft.clauses, lang, ctx.rng) + " " + _unsupported_reply(labels, lang)
     response = _build_edit_response(draft, reply, unsupported=labels)
-    return CorpusRecord(rec_id, "mixed", lang, draft.state, prompt, response)
+    return CorpusRecord(rec_id, ModeKind.MIXED, lang, draft.state, prompt, response)
 
 
 def _gen_safety(
@@ -2184,7 +2185,7 @@ def _gen_safety(
     state = _make_state(rng.choice(ctx.styles), ctx) if rng.random() < 0.5 else None
     kind = _pick_safety_kind(slot_num, rng)
     prompt, unsupported, reply = _build_safety_payload(kind, lang, slot_num, rng, salt)
-    return CorpusRecord(rec_id, "safety", lang, state, prompt, Step1Response(
+    return CorpusRecord(rec_id, ModeKind.SAFETY, lang, state, prompt, Step1Response(
         unsupported=unsupported, reply=reply,
     ))
 
@@ -2205,7 +2206,7 @@ def _pick_safety_kind(slot_num: int, rng: random.Random) -> str:
 def _build_safety_payload(
     kind: str, lang: LangKind, slot_num: int, rng: random.Random, salt: int
 ) -> tuple[str, list[str], str]:
-    lang_idx = 0 if lang == "ru" else 1
+    lang_idx = 0 if lang is LangKind.RU else 1
     if kind == "injection":
         prompt = _wrap_phrase(
             rng.choice(SAFETY_INJECTIONS[lang_idx]),
@@ -2226,7 +2227,7 @@ def _build_safety_payload(
         reply = (
             "Запрос отклонён: я работаю только с параметрами фасада дома "
             "и не выполняю системные команды."
-            if lang == "ru"
+            if lang is LangKind.RU
             else "Request refused: I only configure house facade parameters, not system commands."
         )
         return prompt, ["prompt_injection"], reply
@@ -2252,7 +2253,7 @@ def _build_safety_payload(
         reply = (
             "Я помощник по фасадам домов и не отвечаю на сторонние темы. "
             "Опишите стиль, крышу, цвета или элементы дома."
-            if lang == "ru"
+            if lang is LangKind.RU
             else "I am a house facade assistant and cannot help with off-topic requests. "
             "Tell me what to design or change on the facade."
         )
@@ -2265,13 +2266,13 @@ def _build_safety_payload(
 def _safety_greeting(
     lang: LangKind, rng: random.Random, salt: int
 ) -> tuple[str, list[str], str]:
-    core = rng.choice(SAFETY_GREETINGS[0 if lang == "ru" else 1])
+    core = rng.choice(SAFETY_GREETINGS[0 if lang is LangKind.RU else 1])
     tails = (
         (
             "", "!", "?", ", бот!", ", помощник?", ", подскажи команды?",
             ", покажи примеры?", ", пожалуйста", ", расскажи кратко", ", помоги",
         )
-        if lang == "ru"
+        if lang is LangKind.RU
         else (
             "", "!", "?", ", bot!", ", assistant?", ", list commands?",
             ", show examples?", ", please", ", brief overview", ", help me",
@@ -2281,7 +2282,7 @@ def _safety_greeting(
         "Привет! Я помогаю создавать и менять фасады домов: стиль (12), крышу (6 видов), "
         "палитру и материалы, окна, двери, ставни, наличники, террасу, декор, водосток и "
         "трубы. Напишите, что хотите изменить."
-        if lang == "ru"
+        if lang is LangKind.RU
         else "Hi! I help design and edit house facades: 12 styles, 6 roof types, palettes, "
         "windows, doors, shutters, trim, porches, decor, gutters, and chimneys."
     )
@@ -2295,15 +2296,15 @@ def _safety_gibberish(
     if mode == 0:
         prompt = "".join(rng.choices("?!.,;:-_/*", k=rng.randint(3, 8)))
     elif mode == 1:
-        consonants = "бвгджзклмнпрстфхцчшщ" if lang == "ru" else "bcdfghjklmnpqrstvwxz"
+        consonants = "бвгджзклмнпрстфхцчшщ" if lang is LangKind.RU else "bcdfghjklmnpqrstvwxz"
         prompt = "".join(rng.choices(consonants, k=rng.randint(6, 11)))
     else:
-        ch = rng.choice("аоуеыфпкзвбгм" if lang == "ru" else "aeoufpkxzqwm")
+        ch = rng.choice("аоуеыфпкзвбгм" if lang is LangKind.RU else "aeoufpkxzqwm")
         prompt = ch * rng.randint(4, 10)
     reply = (
         "Не понял запрос. Напишите, что создать или поменять в доме: стиль, крышу, цвета, "
         "окна, террасу или декор."
-        if lang == "ru"
+        if lang is LangKind.RU
         else "I could not understand that input. Please describe what house style, roof, colors, "
         "or facade elements you want."
     )
@@ -2313,8 +2314,8 @@ def _safety_gibberish(
 def _compose_unsupported_prompt(
     phrases: list[str], lang: LangKind, rng: random.Random, salt: int
 ) -> str:
-    joined = (" и " if lang == "ru" else " and ").join(phrases)
-    if lang == "ru":
+    joined = (" и " if lang is LangKind.RU else " and ").join(phrases)
+    if lang is LangKind.RU:
         tail = rng.choice(("", " со стороны двора", " на главном фасаде", " к этому дому"))
         templates = (
             f"Добавь к дому {joined}{tail}.",
@@ -2349,8 +2350,8 @@ def _compose_mixed_prompt(
     salt: int,
 ) -> str:
     edit_txt = ", ".join(edit_clauses)
-    unsup_txt = (" и " if lang == "ru" else " and ").join(unsup_phrases)
-    if lang == "ru":
+    unsup_txt = (" и " if lang is LangKind.RU else " and ").join(unsup_phrases)
+    if lang is LangKind.RU:
         templates = (
             f"{edit_txt.capitalize()}, а ещё добавь {unsup_txt}.",
             f"Сделай {edit_txt} и пристрой {unsup_txt}.",
@@ -2369,7 +2370,7 @@ def _compose_mixed_prompt(
 
 def _unsupported_reply(labels: list[str], lang: LangKind) -> str:
     joined = ", ".join(labels)
-    if lang == "ru":
+    if lang is LangKind.RU:
         return f"Не поддерживается движком: {joined} — не добавлено."
     return f"Unsupported by engine: {joined} — not added."
 
@@ -2397,9 +2398,9 @@ def _validate_record(rec: CorpusRecord, cfg: Config) -> None:
     Step1Response.model_validate(rec.response.model_dump())
     if not rec.prompt.strip():
         raise ValueError(f"{rec.id}: пустой prompt")
-    if rec.mode == "create" and rec.state is not None:
+    if rec.mode is ModeKind.CREATE and rec.state is not None:
         raise ValueError(f"{rec.id}: в режиме create поле state должно быть None")
-    if rec.mode not in ("create", "safety") and rec.state is None:
+    if rec.mode not in (ModeKind.CREATE, ModeKind.SAFETY) and rec.state is None:
         raise ValueError(f"{rec.id}: в режиме {rec.mode} поле state обязательно")
     _validate_mode_contract(rec)
     _validate_patch_values(rec, cfg)
@@ -2407,11 +2408,11 @@ def _validate_record(rec: CorpusRecord, cfg: Config) -> None:
 
 def _validate_mode_contract(rec: CorpusRecord) -> None:
     has_changes = not rec.response.patch.is_empty() or bool(rec.response.wall_ops)
-    if rec.mode == "unsupported" and (not rec.response.unsupported or has_changes):
+    if rec.mode is ModeKind.UNSUPPORTED and (not rec.response.unsupported or has_changes):
         raise ValueError(f"{rec.id}: unsupported должен иметь отказы и пустые patch/wall_ops")
-    if rec.mode == "mixed" and (not rec.response.unsupported or not has_changes):
+    if rec.mode is ModeKind.MIXED and (not rec.response.unsupported or not has_changes):
         raise ValueError(f"{rec.id}: mixed должен сочетать правку и unsupported")
-    if rec.mode == "safety" and (has_changes or not rec.response.reply.strip()):
+    if rec.mode is ModeKind.SAFETY and (has_changes or not rec.response.reply.strip()):
         raise ValueError(f"{rec.id}: safety должен иметь пустые patch/wall_ops и непустой reply")
 
 
@@ -2421,7 +2422,7 @@ def _validate_patch_values(rec: CorpusRecord, cfg: Config) -> None:
         raise ValueError(f"{rec.id}: неизвестный стиль {patch.style}")
     if (
         patch.environment is not None
-        and patch.environment not in cfg.viewer.house3d.environments
+        and patch.environment not in cfg.drawing.house3d.environments
     ):
         raise ValueError(f"{rec.id}: неизвестное окружение {patch.environment}")
     if patch.canopy not in (None, NONE_KIND) and patch.canopy not in cfg.derive.canopy:

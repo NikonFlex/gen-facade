@@ -99,6 +99,7 @@ def _altered_sheet(sheet: FacadeSheet) -> FacadeSheet:
     return sheet.model_copy(update={"facades": facades})
 
 
+@pytest.mark.slow
 def test_sheet_novelty_extracts_wall_features(tmp_path: Path) -> None:
     cfg = config.load()
     sheet = _base_sheet(tmp_path)
@@ -151,6 +152,7 @@ def test_load_sheets_reads_runs_and_dataset_samples(tmp_path: Path) -> None:
     assert len(novelty.load_sheets(samples_dir)) == 1
 
 
+@pytest.mark.slow
 def test_cli_metrics_novelty_runs_end_to_end(tmp_path: Path) -> None:
     import argparse
     import json

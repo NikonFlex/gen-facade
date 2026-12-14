@@ -93,6 +93,14 @@ run "ruff" ruff check .
 run "ty" python3 tools/ty_gate.py
 run "import-linter" env "PYTHONPATH=$PWD" lint-imports --cache-dir tmp/import-linter --no-logo
 run "deptry" deptry genfacade
+if command -v vulture >/dev/null 2>&1; then
+    run "vulture" vulture genfacade tools --min-confidence 100
+fi
+run "viewer JS" find genfacade/viewer/static -name '*.js' -exec sh -c '
+    for file do
+        node --input-type=module --check < "$file" || { echo "$file"; exit 1; }
+    done
+' sh {} +
 if [ -z "$project_only" ]; then
     # pytest — фоном, пока идут остальные проверки; его строка — в конце.
     tests_out=$(mktemp)

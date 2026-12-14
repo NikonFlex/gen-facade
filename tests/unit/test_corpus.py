@@ -90,6 +90,7 @@ def test_tokens_command_writes_the_corpus(tmp_path, capsys):
         cli.main(["-c", str(tmp_path), "tokens"])
 
 
+@pytest.mark.slow
 def test_stepped_houses_are_encoded_by_parts_and_pass_guard(at):
     """Ступенчатые дома синтетики (gf#466) кодируются по частям (`parts.records`), не
     отбрасываются и проходят страж модели в обоих режимах с 0 отказов; `evaluate.cases` и

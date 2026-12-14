@@ -165,6 +165,7 @@ def test_preview_to_png_rsvg_and_cairosvg_fallback(
     assert preview.to_png(svg, tmp_path / "b.png", 320) is False
 
 
+@pytest.mark.slow
 def test_score_clip_and_vqa_pairs_with_fake_models(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -192,6 +193,7 @@ def test_score_clip_and_vqa_pairs_with_fake_models(
     assert proc is not None and mdl is not None
 
 
+@pytest.mark.slow
 def test_prompt_visual_main_and_run_eval(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -238,6 +240,7 @@ def test_prompt_visual_main_and_run_eval(
     assert (out_dir / "prompt_visual_details.json").exists()
 
 
+@pytest.mark.slow
 def test_reference_visual_cli_pipeline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
