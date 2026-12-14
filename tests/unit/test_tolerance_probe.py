@@ -80,7 +80,7 @@ def test_calibrated_tolerances_have_percentile_sources():
     формата «процентиль N по M домам» в конфигах."""
     import re
     cfg_dir = Path(__file__).resolve().parents[2] / "genfacade" / "config"
-    pattern = re.compile(r"процентиль \d+ по \d+ домам")
+    pattern = re.compile(r"процентиль \d+ по 82 домам")
     targets = [
         ("checks.toml", ("align_m", "snap_m", "window_jump_m")),
         ("metrics.toml", ("axis_tol_m",)),

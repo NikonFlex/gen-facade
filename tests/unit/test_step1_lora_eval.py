@@ -240,9 +240,9 @@ def test_evaluate_predictor_edge_cases() -> None:
 
     row = evaluate_predictor("sloppy", [edit_rec, unsup_rec], sloppy)
     assert row.json_valid == 1.0
-    assert row.prompt_fidelity == 0.5
+    assert row.prompt_fidelity == 0.2  # gf#615: среднее F1 (2/5 и 0)
     assert row.edit_preservation < 1.0
-    assert row.unsupported_f1 == 1.0
+    assert row.unsupported_f1 == 0.0
     assert row.color_harmony == 0.5
 
     create_only = CorpusRecord(
@@ -860,3 +860,136 @@ def test_cosine_lr_and_epoch_shuffle(monkeypatch) -> None:
     ep1, ep2 = seen_ids[:12], seen_ids[12:]
     assert ep1 != list(range(12)) and ep1 != ep2
     assert clipped and all(m == 1.0 for m in clipped)
+
+
+def test_audit_fixes_no_leak_and_clean_metrics(cfg):
+    """gf615_audit_fix_required — evaluation: Калибровка допусков."""
+    from collections import Counter
+
+    from genfacade import guidelines
+    from genfacade.datasets import manual
+    from genfacade.schema import Sample, Source, Split
+    from tools import tolerance_probe
+
+    paths = sorted(Path("markup").glob("*/*.toml"))
+    splits = manual.split_map(paths, cfg.data.manual)
+    assert Counter(splits.values()) == {Split.TRAIN: 67, Split.VAL: 15, Split.TEST: 64}
+    sheets = tolerance_probe.markup_houses(Path("markup"), cfg)
+    assert len(sheets) == 82
+    assert sheets == [manual.house(manual.read(p), cfg.data.manual)[0].sheet
+                      for p in paths if splits[p.stem] is not Split.TEST]
+    samples = [Sample(id=str(i), source=Source.MANUAL, split=Split.TRAIN, sheet=s)
+               for i, s in enumerate(sheets)]
+    assert guidelines.calibrate_quantiles(samples)["pier_min"]["p5"] > 0
+    with pytest.raises(ValueError):
+        guidelines.calibrate_quantiles([samples[0].model_copy(update={"split": Split.TEST})])
+
+
+def test_defects_and_reference_scale(cfg, house, monkeypatch):
+    import numpy
+
+    from genfacade.metrics import realism, table
+    from genfacade.schema import Severity, Violation
+    from genfacade.validate import DEFECTS
+
+    monkeypatch.setattr(table.visual, "available", lambda: False)
+    ref = table.reference([table.Item("x", house, [])], cfg)
+    for rule in DEFECTS:
+        error = Violation(rule=rule, severity=Severity.ERROR, message="defect")
+        assert table.row([table.Item("x", house, [error])], ref, cfg)["geometry"] == 0
+    ours = numpy.array([[1000., 1.]])
+    a, _ = realism.standardized(ours, numpy.array([[0., 0.], [4., 1e-10]]))
+    numpy.testing.assert_allclose(a, [[500., 1.]])
+    monkeypatch.setattr(table.measures, "structure", lambda _: {"x": [1000.]})
+    assert table._structure([house], ref._replace(structure={"x": [0., 4.]}), cfg)["x"] == 499
+
+
+def test_common_valid_bootstrap_and_fixed_prompt(cfg, house, tmp_path, monkeypatch):
+    from genfacade.metrics import calibrate, realtest, table
+    from genfacade.schema import Mode
+
+    monkeypatch.setattr(table.visual, "available", lambda: False)
+    monkeypatch.setattr(calibrate, "houses", lambda *_: dict.fromkeys("abcd", house))
+    monkeypatch.setattr(realtest, "_layouts", lambda *_: {})
+    sources = {}
+    for key, ids in (("one", "abc"), ("two", "bcd")):
+        sources[key] = tmp_path / key
+        for mode in Mode:
+            calibrate.write(sources[key] / mode / "model", list(ids), [house] * 3)
+    out = realtest.run(cfg, tmp_path / "out", 0, realtest.Rows({}, sources), fast=True)
+    for mode in Mode:
+        for folder, count, valid in (("rows", 4, .75), ("slices/common-valid", 2, 1.)):
+            rows = json.loads((out / mode / folder / table.METRICS).read_text())["rows"]
+            assert len(rows) == 2
+            for row in rows.values():
+                assert (row["count"], row["valid"]) == (count, valid)
+                info = row["details"]
+                assert info["walls"] == info["prompt_count"] * len(house.facades)
+                assert info["ci"]["valid"][0] <= valid <= info["ci"]["valid"][1]
+                assert info["ci"]["fid"] is info["ci"]["kid"] is None
+                assert info["ci"]["structure"] is not None
+    item = table.Item("x", house, [])
+    assert table._prompt_metrics([item], cfg, {})["prompt"] is None
+    prompts = realtest._prompts({"x": house}, {}, cfg)
+    empty = house.model_copy(deep=True)
+    for facade in empty.facades:
+        facade.elements.clear()
+    assert table._prompt_metrics([item._replace(sheet=empty)], cfg, prompts)["prompt"] == 0
+
+
+def test_base_prediction_without_stub(cfg, monkeypatch):
+    from genfacade.metrics import prompt_visual
+
+    pred = Step1Predictor(None)
+    pred.allow_base_only = True
+    pred.fallback_to_stub = False
+    monkeypatch.setattr(edit, "stub_edit", lambda *_: pytest.fail("stub"))
+    monkeypatch.setattr(pred, "_generate_raw", lambda *_: '{"patch":{"shutters":true}}')
+    assert pred.predict("дом", {}, cfg).patch.shutters
+    monkeypatch.setattr(pred, "_generate_raw", lambda *_: "bad")
+    assert pred.predict("дом", {}, cfg).patch.is_empty()
+    assert pred.invalid_json
+
+    def broken(*_):
+        raise RuntimeError("model")
+
+    monkeypatch.setattr(pred, "_generate_raw", broken)
+    with pytest.raises(RuntimeError, match="model"):
+        pred.predict("дом", {}, cfg)
+    assert "siglip2" in prompt_visual.DEFAULT_PROMPT_CLIP_MODEL
+
+
+def test_palette_roles_perceptual_preservation():
+    from genfacade.metrics import step1_eval
+
+    def response(roles):
+        mats = {role: MaterialPatch(color=color) for role, color in roles.items()}
+        return Step1Response(patch=Step1Patch(materials=mats))
+
+    gold = response({PaletteRole.MAIN: "#eeeeee"})
+    pred = response({PaletteRole.MAIN: "#efefef", PaletteRole.ROOF: "#000000"})
+    rec = CorpusRecord(id="a", mode="edit", lang="ru", prompt="цвет", response=gold,
+                       state={"materials": {r.value: {"color": "#ffffff"} for r in PaletteRole}})
+    assert step1_eval._record_edit_preservation(pred, rec) == .75
+    assert step1_eval._record_fidelity(pred, gold) == pytest.approx(2/3)
+    assert step1_eval._state_matches(rec.state, "material_color:main", "#fefefe")
+
+
+def test_independent_photo_labels(tmp_path):
+    from PIL import Image
+
+    from genfacade.metrics import reference
+
+    photo = tmp_path / "facade.jpg"
+    Image.new("RGB", (32, 32), (100, 120, 160)).save(photo)
+    args = ["--photos", str(photo), "--out", str(tmp_path)]
+    details = tmp_path / "reference_details.json"
+    assert reference.main(args) == 0
+    item = json.loads(details.read_text())["items"][0]
+    assert item["palette_similarity"] is item["field_accuracy"] is None
+    labels = tmp_path / "truth.json"
+    labels.write_text(json.dumps({f"{tmp_path.name}/{photo.name}": {
+        "colors": {"main": "#ff0000"}, "fields": {"floors": 3}}}))
+    assert reference.main([*args, "--ground-truth", str(labels)]) == 0
+    item = json.loads(details.read_text())["items"][0]
+    assert item["palette_similarity"] < 1 and item["field_accuracy"] == 0

@@ -155,7 +155,7 @@ def test_cli_realtest_runs_full_mode_with_folders_and_half(house, cfg, tmp_path,
     monkeypatch.setattr(calibrate, "houses", lambda source, split, count, c: {"h1": house})
     monkeypatch.setattr(realtest, "_layouts", lambda c, m: {})
     monkeypatch.setattr(realtest, "_folders", lambda g, s, m, c, o: ([o / "g"], [o / "sub"]))
-    monkeypatch.setattr(table, "run", lambda rows, ref, c, out, p=None: table_outs.append(out.name))
+    monkeypatch.setattr(table, "run", lambda rs, ref, c, out, *a, **kw: table_outs.append(out.name))
     monkeypatch.setattr(realtest, "_slices", lambda *a, **kw: None)
     monkeypatch.setattr(realtest, "_same_houses", lambda *a, **kw: None)
     monkeypatch.setattr(realtest, "summary", lambda out, c: "| ok |")

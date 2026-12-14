@@ -170,10 +170,10 @@ def test_use_without_reader_is_refused(cfg, unread):
         Guideline.model_validate({**rule, "use": [unread]})
 
 
-# ——— свод откалиброван на 146 реальных домах (gf#404) ———
+# ——— калибровка на 82 train+val, контроль на 146 (gf#615) ———
 
 MANUAL_HOUSES = 146
-CALIBRATION_MARKER = "guidelines not calibrated for 146 real houses"
+CALIBRATION_MARKER = "guidelines calibration must exclude test"
 ROOT = Path(__file__).resolve().parents[2]
 RULES_DOC = ROOT / "docs" / "facade-rules.md"
 PROTOCOL_DOC = ROOT / "docs" / "guidelines-calibration.md"
@@ -227,8 +227,8 @@ def _row_problems(g: Guideline, row: list[str]) -> list[str]:
     elif not measured:
         if (houses, share) != ("—", "—") or not note:
             out.append(f"{g.id}: нет доли выполнения ({houses} / {share})")
-    elif str(MANUAL_HOUSES) not in note:
-        out.append(f"{g.id}: порог без источника ({MANUAL_HOUSES} домов)")
+    elif "82" not in note or "train" not in note or "val" not in note:
+        out.append(f"{g.id}: порог без источника (82 дома train+val)")
     if GuidelineUse.GUARD in g.use:
         out += _guard_problems(g, houses, share, measured)
     return out
@@ -237,7 +237,9 @@ def _row_problems(g: Guideline, row: list[str]) -> list[str]:
 def _protocol_problems() -> list[str]:
     if not PROTOCOL_DOC.exists():
         return ["нет протокола docs/guidelines-calibration.md"]
-    return [] if str(MANUAL_HOUSES) in PROTOCOL_DOC.read_text(encoding="utf-8") else [
+    text = PROTOCOL_DOC.read_text(encoding="utf-8")
+    required = ("82", "64", "146", "--splits train val", "--splits test")
+    return [] if all(s in text for s in required) else [
         f"протокол не описывает замер на {MANUAL_HOUSES} домах"]
 
 
@@ -258,7 +260,7 @@ def _norm_problems(by_id: dict[str, Guideline]) -> list[str]:
     return out
 
 
-def test_all_guidelines_calibrated_and_measured_on_146_houses(cfg):
+def test_guidelines_calibrated_on_train_val_and_measured_on_146_houses(cfg):
     """Все 96 правил свода: доля выполнения на 146 реальных домах, решение с причиной, страж
     на реальных домах без нарушений (gf#404). Чистое дерево: только файлы репозитория, без tmp/
     и разметки; откалиброванный реестр и собранная из него docs/facade-rules.md не расходятся."""
@@ -279,3 +281,11 @@ def test_all_guidelines_calibrated_and_measured_on_146_houses(cfg):
     problems += _protocol_problems()
     problems += _norm_problems({g.id: g for g in rules})
     assert not problems, f"{CALIBRATION_MARKER}: " + "; ".join(problems)
+
+
+def test_clean_thresholds(cfg):
+    rules = {g.id: g for g in cfg.guidelines.guideline}
+    assert rules["pier_min"].params["min"] > 0
+    assert "ffh-halfstory" not in rules["door_min_height"].note
+    assert all(g.params["tol_m"] >= .025 for g in rules.values()
+               if g.check is GuidelineCheck.MODULE)
