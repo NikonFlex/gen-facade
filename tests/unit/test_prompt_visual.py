@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
-import torch
 from PIL import Image
 
 from genfacade import edit
@@ -20,6 +21,96 @@ from genfacade.metrics.prompt_visual import (
 )
 from genfacade.models import step1_reference
 from genfacade.render import preview
+
+
+class _FakeVec:
+    def __init__(self, values: list[float]) -> None:
+        self._v = values
+
+    def norm(self, dim: int = -1, keepdim: bool = True) -> _FakeVec:
+        n = math.sqrt(sum(x * x for x in self._v)) or 1.0
+        return _FakeVec([n] * len(self._v))
+
+    def __truediv__(self, other: _FakeVec) -> _FakeVec:
+        return _FakeVec([a / b for a, b in zip(self._v, other._v, strict=True)])
+
+    def __mul__(self, other: _FakeVec) -> _FakeVec:
+        return _FakeVec([a * b for a, b in zip(self._v, other._v, strict=True)])
+
+    def sum(self) -> _FakeVec:
+        return _FakeVec([sum(self._v)])
+
+    def float(self) -> _FakeVec:
+        return self
+
+    def to(self, _device: Any) -> _FakeVec:
+        return self
+
+    def item(self) -> float:
+        return self._v[0]
+
+    def __getitem__(self, idx: Any) -> _FakeVec:
+        return _FakeVec([self._v[idx]])
+
+
+class _FakeInputs(dict[str, Any]):
+    def to(self, _device: Any) -> _FakeInputs:
+        return self
+
+
+class _FakeClipModel:
+    def to(self, _device: Any) -> _FakeClipModel:
+        return self
+
+    def eval(self) -> None:
+        pass
+
+    def __call__(self, **_kw: Any) -> Any:
+        return SimpleNamespace(image_embeds=_FakeVec([1.0, 0.0]), text_embeds=_FakeVec([1.0, 0.0]))
+
+
+class _FakeLogits:
+    def __getitem__(self, _idx: Any) -> _FakeVec:
+        return _FakeVec([0.0, 2.0, 0.0, 0.0])
+
+
+class _FakeVlmModel:
+    def eval(self) -> None:
+        pass
+
+    def parameters(self) -> Any:
+        yield SimpleNamespace(device="cpu")
+
+    def __call__(self, **_kw: Any) -> Any:
+        return SimpleNamespace(logits=_FakeLogits())
+
+
+class _FakeVlmProc:
+    tokenizer = SimpleNamespace(
+        encode=lambda text, add_special_tokens=False: [1 if text == "Yes" else 2]
+    )
+
+    def apply_chat_template(self, _msgs: Any, **_kw: Any) -> str:
+        return "prompt"
+
+    def __call__(self, **_kw: Any) -> _FakeInputs:
+        return _FakeInputs(input_ids=_FakeVec([1.0, 2.0]))
+
+
+def _fake_torch_module() -> ModuleType:
+    mod = ModuleType("torch")
+    mod.bfloat16 = "bf16"  # type: ignore[attr-defined]
+    mod.cuda = SimpleNamespace(is_available=lambda: False, empty_cache=lambda: None)  # type: ignore[attr-defined]
+    mod.no_grad = nullcontext  # type: ignore[attr-defined]
+    mod.stack = lambda items: _FakeVec([x.item() for x in items])  # type: ignore[attr-defined]
+
+    def _softmax(vec: _FakeVec, dim: int = 0) -> _FakeVec:
+        exps = [math.exp(x) for x in vec._v]
+        tot = sum(exps)
+        return _FakeVec([e / tot for e in exps])
+
+    mod.softmax = _softmax  # type: ignore[attr-defined]
+    return mod
 
 
 def test_spearman_corr_monotonic_and_ties() -> None:
@@ -51,9 +142,7 @@ def test_preview_to_png_rsvg_and_cairosvg_fallback(
 
     ran: list[list[str]] = []
     monkeypatch.setattr(preview.shutil, "which", lambda _cmd: "/usr/bin/rsvg-convert")
-    monkeypatch.setattr(
-        preview.subprocess, "run", lambda cmd, check=True: ran.append(cmd)
-    )
+    monkeypatch.setattr(preview.subprocess, "run", lambda cmd, check=True: ran.append(cmd))
     assert preview.to_png(svg, png, 320) is True
     assert ran and ran[0][0] == "/usr/bin/rsvg-convert"
 
@@ -74,56 +163,6 @@ def test_preview_to_png_rsvg_and_cairosvg_fallback(
     assert preview.to_png(svg, tmp_path / "b.png", 320) is False
 
 
-class _FakeInputs(dict[str, Any]):
-    def to(self, _device: Any) -> _FakeInputs:
-        return self
-
-
-class _FakeClipModel:
-    def to(self, _device: Any) -> _FakeClipModel:
-        return self
-
-    def eval(self) -> None:
-        pass
-
-    def __call__(self, **_kw: Any) -> Any:
-        return SimpleNamespace(
-            image_embeds=torch.tensor([[1.0, 0.0]]),
-            text_embeds=torch.tensor([[1.0, 0.0]]),
-        )
-
-
-class _FakeClipProc:
-    def __call__(self, **_kw: Any) -> _FakeInputs:
-        return _FakeInputs(pixel_values=torch.zeros((1, 3, 2, 2)))
-
-
-class _FakeVlmModel:
-    def eval(self) -> None:
-        pass
-
-    def parameters(self) -> Any:
-        yield torch.zeros(1)
-
-    def __call__(self, **_kw: Any) -> Any:
-        logits = torch.zeros((1, 2, 4))
-        logits[0, -1, 1] = 2.0
-        logits[0, -1, 2] = 0.0
-        return SimpleNamespace(logits=logits)
-
-
-class _FakeVlmProc:
-    tokenizer = SimpleNamespace(
-        encode=lambda text, add_special_tokens=False: [1 if text == "Yes" else 2]
-    )
-
-    def apply_chat_template(self, _msgs: Any, **_kw: Any) -> str:
-        return "prompt"
-
-    def __call__(self, **_kw: Any) -> _FakeInputs:
-        return _FakeInputs(input_ids=torch.tensor([[1, 2]]))
-
-
 def test_score_clip_and_vqa_pairs_with_fake_models(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -137,8 +176,8 @@ def test_score_clip_and_vqa_pairs_with_fake_models(
         from_pretrained=lambda _m, **_kw: _FakeVlmModel()
     )
     fake_tf.BitsAndBytesConfig = lambda **_kw: SimpleNamespace(**_kw)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "torch", _fake_torch_module())
     monkeypatch.setitem(sys.modules, "transformers", fake_tf)
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
 
     clip_scores = prompt_visual._score_clip_text_pairs([(img, "дом с двускатной крышей")])
     assert clip_scores == [1.0]
@@ -166,6 +205,7 @@ def test_prompt_visual_main_and_run_eval(
         Image.new("RGB", (8, 8), (120, 130, 140)).save(png)
         return True
 
+    monkeypatch.setitem(sys.modules, "torch", _fake_torch_module())
     monkeypatch.setattr(prompt_visual, "Step1Predictor", _FakePredictor)
     monkeypatch.setattr(prompt_visual, "to_png", _fake_to_png)
     monkeypatch.setattr(
