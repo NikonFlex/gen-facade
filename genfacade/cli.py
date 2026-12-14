@@ -418,5 +418,5 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(f"{refusals[type(e)]}: {e}")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__":  # pragma: no cover
+    main()  # pragma: no cover

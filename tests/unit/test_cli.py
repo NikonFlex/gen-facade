@@ -1,5 +1,6 @@
 """Точки входа CLI и импорт braille без ручного PYTHONPATH (gf#609)."""
 
+import builtins
 import os
 import subprocess
 import sys
@@ -75,3 +76,20 @@ def test_braille_imports_without_pythonpath(tmp_path: Path) -> None:
     done = _run("-c", BRAILLE_SCRIPT, str(ROOT), cwd=tmp_path)
     assert done.returncode == 0, done.stderr
     assert str(ROOT / "braille") in done.stdout
+
+
+def test_load_braille_falls_back_after_module_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_import = builtins.__import__
+    failed: list[str] = []
+
+    def fake_import(name: str, *args, **kwargs):
+        if name == "braille" and not failed:
+            failed.append(name)
+            raise ModuleNotFoundError("No module named 'braille'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    assert app._load_braille().__name__ == "braille"
+    assert failed == ["braille"]
+    assert sys.path[0] == str(ROOT)
