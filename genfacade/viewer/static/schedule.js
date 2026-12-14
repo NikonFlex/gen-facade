@@ -93,30 +93,20 @@ function finishRow(finish, labels) {
 }
 
 function wwrPanel(schedule) {
-  const bars = el("ul", { className: "bars" });
-  for (const side of schedule.wwr_by_side) bars.append(wwrRow(side));
-  const body = el("div", { className: "panel-body" });
-  body.append(bars, wwrTotals(schedule));
+  const headers = [["Сторона", false], ["Стены, м²", true], ["Стекло, м²", true], ["WWR", true]];
+  const rows = schedule.wwr_by_side.map((side) => [
+    [side.direction, false],
+    [NUMBER.format(side.wall_area_m2), true],
+    [NUMBER.format(side.glass_area_m2), true],
+    [PERCENT.format(side.wwr), true],
+  ]);
+  rows.push([
+    [el("strong", {}, "Итого по дому"), false],
+    [el("strong", {}, NUMBER.format(schedule.total_wall_area_m2)), true],
+    [el("strong", {}, NUMBER.format(schedule.total_glass_area_m2)), true],
+    [el("strong", {}, PERCENT.format(schedule.total_wwr)), true],
+  ]);
   const box = panel("Коэффициент остекления (WWR)", "окна / стены");
-  box.append(body);
+  box.append(table(headers, rows));
   return box;
-}
-
-function wwrRow(side) {
-  const bar = el("span", { className: "bar" });
-  bar.style.setProperty("--share", `${(side.wwr * 100).toFixed(1)}%`);
-  const item = el("li");
-  item.title = `стены ${NUMBER.format(side.wall_area_m2)} м² · стекло ${NUMBER.format(side.glass_area_m2)} м²`;
-  item.append(el("span", { className: "bar-label" }, side.direction), bar,
-    el("span", { className: "bar-n" }, PERCENT.format(side.wwr)));
-  return item;
-}
-
-function wwrTotals(schedule) {
-  const list = el("dl", { className: "facts schedule-totals" });
-  const facts = [["Стены", `${NUMBER.format(schedule.total_wall_area_m2)} м²`],
-    ["Остекление", `${NUMBER.format(schedule.total_glass_area_m2)} м²`],
-    ["WWR по дому", PERCENT.format(schedule.total_wwr)]];
-  for (const [key, value] of facts) list.append(el("dt", {}, key), el("dd", {}, value));
-  return list;
 }
