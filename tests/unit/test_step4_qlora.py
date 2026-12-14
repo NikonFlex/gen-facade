@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+import json
 import sys
 from contextlib import nullcontext
 from pathlib import Path
@@ -10,10 +12,10 @@ from typing import Any
 
 import pytest
 
-from genfacade import config, pipeline
+from genfacade import config, parts, pipeline
 from genfacade.datasets.synthetic import build
 from genfacade.metrics import calibrate
-from genfacade.schema import OPENINGS, Mode
+from genfacade.schema import DOOR_OPENING_KINDS, OPENINGS, FacadeSheet, Mode, OpeningKind
 from genfacade.train import step4_qlora, step4_qlora_full
 from genfacade.train.step4_qlora import (
     Step4BenchRow,
@@ -87,6 +89,9 @@ class _FakeLM:
     def save_pretrained(self, out_dir: str) -> None:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         (Path(out_dir) / "adapter.bin").write_bytes(b"ok")
+
+    def get_memory_footprint(self) -> int:
+        return 2_400_000_000
 
 
 class _FakeInputs(dict[str, Any]):
@@ -213,7 +218,10 @@ def test_step4_benchmark_main_with_fakes(
     assert rc == 0
     md = (out_dir / "step4_arch_comparison.md").read_text(encoding="utf-8")
     assert "| GPT-10.8M (наш) | 1 |" in md
-    assert "| Qwen2.5-3B (QLoRA) | 1 |" in md
+    assert "| Qwen3-4B-Instruct-2507 (zero-shot) | 1 |" in md
+    assert "| Qwen3-4B-Instruct-2507 (QLoRA) | 1 |" in md
+    assert "| 2400.0 |" in md
+    assert "1850.0" not in md and "Qwen2.5-3B" not in md
     assert (out_dir / "loss.json").exists()
 
 
@@ -268,3 +276,163 @@ def test_fullhouse_main_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert (out_dir / "loss.json").exists()
     assert (out_dir / "step4_fullhouse_summary.md").exists()
     assert (out_dir / "qlora-sheets" / "with_openings" / "model" / "house_0.json").exists()
+
+
+def test_step4_qlora_blind_uses_given_sides(house, cfg, monkeypatch: pytest.MonkeyPatch) -> None:
+    """В глухом режиме окна плана не остаются в сторонах — иначе валидатор требует их."""
+    _install_fake_hf(monkeypatch, "[]")
+    captured: list[FacadeSheet] = []
+    monkeypatch.setattr(step4_qlora, "snap", lambda sheet, _cfg: captured.append(sheet) or sheet)
+    monkeypatch.setattr(step4_qlora, "validate", lambda _sheet, _cfg: [])
+    monkeypatch.setattr(step4_qlora, "errors", lambda violations: violations)
+    step4_qlora._eval_llm_step4(
+        "m", [house, house], cfg, base_model="m", adapter_dir=None
+    )
+    blind = captured[1]
+    assert all(o.kind in DOOR_OPENING_KINDS
+               for f in blind.facades for o in f.side.openings)
+
+
+def test_fullhouse_blind_input_has_only_given_openings(
+    house, cfg, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Генерация в глухом режиме получает стороны без окон плана (tokens.given_sides)."""
+    assert not parts.stepped(house)
+    assert any(o.kind is OpeningKind.WINDOW for f in house.facades for o in f.side.openings)
+    _install_fake_hf(monkeypatch, "[]")
+    monkeypatch.setattr(calibrate, "houses", lambda *_a: {"h": house})
+    monkeypatch.setattr(step4_qlora_full, "_load_eval_lm", lambda *_a: (object(), object(), "cpu"))
+    seen: list[tuple[Mode, FacadeSheet]] = []
+
+    def fake_gen(model, tokenizer, bare, mode, cfg_, device, **_kw):
+        seen.append((mode, bare))
+        return house, True, 1
+
+    monkeypatch.setattr(step4_qlora_full, "_generate_one_house", fake_gen)
+    step4_qlora_full.export_realtest_sheets(tmp_path / "adapter", tmp_path / "out", cfg)
+    blind = next(bare for mode, bare in seen if mode is Mode.BLIND)
+    assert all(o.kind in DOOR_OPENING_KINDS
+               for f in blind.facades for o in f.side.openings)
+
+
+def test_fullhouse_writes_refusal_for_undecoded_and_invalid(
+    house, cfg, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """На диске — лист только у прошедшего валидатор; у брака и неразобранного — refusal."""
+    assert not parts.stepped(house)
+    _install_fake_hf(monkeypatch, "[]")
+    names = ["ok", "invalid", "undecoded"]
+    monkeypatch.setattr(calibrate, "houses", lambda *_a: {n: house for n in names})
+    monkeypatch.setattr(step4_qlora_full, "_load_eval_lm", lambda *_a: (object(), object(), "cpu"))
+    calls = {"n": 0}
+
+    def fake_gen(model, tokenizer, bare, mode, cfg_, device, **_kw):
+        case = calls["n"] % len(names)
+        calls["n"] += 1
+        if case == 0:
+            return house, True, 1
+        if case == 1:
+            return house, False, 2
+        return None, False, 3
+
+    monkeypatch.setattr(step4_qlora_full, "_generate_one_house", fake_gen)
+    out = tmp_path / "out"
+    step4_qlora_full.export_realtest_sheets(tmp_path / "adapter", out, cfg)
+    for mode in Mode:
+        folder = out / mode / "model"
+        FacadeSheet.model_validate_json((folder / "ok.json").read_text())
+        for name in ("invalid", "undecoded"):
+            data = json.loads((folder / f"{name}.json").read_text())
+            assert "refusal" in data, (mode, name)
+
+
+def test_fullhouse_handles_stepped_house_by_parts(
+    cfg, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ступенчатый дом раскладывается по частям и собирается обратно, а не теряет стены."""
+    sheet = build.sample(2, cfg).sheet
+    assert parts.stepped(sheet) and len(parts.sub_sheets(sheet)) > 1
+    _install_fake_hf(monkeypatch, "[]")
+    monkeypatch.setattr(calibrate, "houses", lambda *_a: {"h": sheet})
+    monkeypatch.setattr(step4_qlora_full, "_load_eval_lm", lambda *_a: (object(), object(), "cpu"))
+    split = parts.split(sheet)
+    calls: list[int] = []
+
+    def fake_gen(model, tokenizer, bare, mode, cfg_, device, **_kw):
+        floors = bare.spec.floors
+        calls.append(floors)
+        return split[floors], True, 1
+
+    monkeypatch.setattr(step4_qlora_full, "_generate_one_house", fake_gen)
+    out = tmp_path / "out"
+    step4_qlora_full.export_realtest_sheets(tmp_path / "adapter", out, cfg)
+    groups = len(parts.sub_sheets(sheet))
+    assert len(calls) == groups * len(Mode)
+    for mode in Mode:
+        made = FacadeSheet.model_validate_json(
+            (out / mode / "model" / "h.json").read_text()
+        )
+        assert len(made.facades) == len(sheet.facades)
+
+
+def test_fullhouse_skips_overlong_wall_and_writes_refusal(
+    house, cfg, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Стена длиннее tokens.max_m не роняет прогон: дом получает отказ на диске."""
+    too_long = house.model_copy(update={"facades": [
+        f.model_copy(update={"side": f.side.model_copy(
+            update={"length_m": cfg.tokens.max_m + 1.0})})
+        if i == 0 else f
+        for i, f in enumerate(house.facades)
+    ]})
+    _install_fake_hf(monkeypatch, "[]")
+    monkeypatch.setattr(calibrate, "houses", lambda *_a: {"long": too_long})
+    monkeypatch.setattr(step4_qlora_full, "_load_eval_lm", lambda *_a: (object(), object(), "cpu"))
+    out = tmp_path / "out"
+    step4_qlora_full.export_realtest_sheets(tmp_path / "adapter", out, cfg)
+    for mode in Mode:
+        data = json.loads((out / mode / "model" / "long.json").read_text())
+        assert "refusal" in data
+
+
+def test_fullhouse_train_pairs_split_stepped_and_skip_overlong(
+    cfg, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Обучение пишет и части ступенчатого дома, а длинную стену пропускает без падения."""
+    n = 6
+    samples = [build.sample(i, cfg).sheet for i in range(n)]
+    expected = sum(len(parts.split(s)) if parts.stepped(s) else 1 for s in samples)
+    pairs = build_house_sft_pairs(n, cfg, include_real=False, start_seed=0)
+    assert len(pairs) == expected and expected > n
+    long_sheet = samples[0].model_copy(update={"facades": [
+        f.model_copy(update={"side": f.side.model_copy(
+            update={"length_m": cfg.tokens.max_m + 1.0})})
+        if i == 0 else f
+        for i, f in enumerate(samples[0].facades)
+    ]})
+    monkeypatch.setattr(step4_qlora_full.build, "sample",
+                        lambda _seed, _cfg: SimpleNamespace(sheet=long_sheet))
+    assert build_house_sft_pairs(1, cfg, include_real=False) == []
+
+
+def test_fullhouse_cli_config_and_token_budget(tmp_path: Path) -> None:
+    """CLI принимает -c, а бюджеты не обрезают ответы manual (BPE-лимиты подняты)."""
+    cli = step4_qlora_full._make_cli().parse_args(
+        ["--out", str(tmp_path / "out"), "-c", str(tmp_path / "cfg")]
+    )
+    assert cli.config == [tmp_path / "cfg"]
+    assert cli.max_len >= 4096
+    assert cli.max_new_tokens >= 3072
+    default = inspect.signature(step4_qlora_full.export_realtest_sheets).parameters[
+        "max_new_tokens"].default
+    assert default >= 3072
+
+
+def test_fullhouse_gpu_job_builds_manual_and_fits_budget() -> None:
+    """Джоба GPU собирает manual, передаёт -c и не берёт 10000×10 эпох из общих входов."""
+    workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/gpu.yml").read_text()
+    step = workflow.split("name: Полнодомный QLoRA-рематч шага 4")[1].split("- name:")[0]
+    assert "genfacade -c \"$cfg\" manual" in step
+    assert "-c \"$cfg\"" in step
+    assert "inputs.houses" not in step and "inputs.epochs" not in step
+    assert "--max-len 4096" in step and "--max-new-tokens 3072" in step

@@ -11,7 +11,8 @@ from PIL import Image
 
 from genfacade import raster_panels, raster_read, vectorizer
 from genfacade.metrics import damage, realtest, visual
-from genfacade.schema import Element, ElementClass, FacadeSheet, Mode
+from genfacade.schema import Element, ElementClass, FacadeSheet, Mode, OpeningKind
+from genfacade.train import tokens
 from genfacade.vectorizer import Backend, Extracted, Shape, Traced
 
 NEIGHBOUR_M = 2.0  # второе окно в тесте склейки стоит через столько метров
@@ -118,7 +119,7 @@ def test_damage_outcome_of_a_window(found, expected, cfg):
 
 @pytest.mark.slow
 def test_vectorizer_row_is_counted_on_the_houses_it_finished(real, cfg, traced_by_stub, tmp_path):
-    """Не все дома готовы: в строке — готовые, остальные строки — и против тех же домов."""
+    """Не все дома готовы: в полном знаменателе (#615) они брак, а срез — на готовых."""
     done = tmp_path / "evo"
     vectorizer.run(Backend.VTRACER, cfg, done, 0)
     for gone in ("h2.json", "h3.json"):
@@ -127,14 +128,53 @@ def test_vectorizer_row_is_counted_on_the_houses_it_finished(real, cfg, traced_b
     realtest.run(cfg, out, 0, realtest.Rows({}, {}, {"evo": done}))
     rows = {k.rsplit("/", 1)[-1]: r for k, r in json.loads(
         (out / Mode.WITH_OPENINGS / "rows" / "metrics.json").read_text())["rows"].items()}
-    assert rows["vectorizer-evo"]["count"] == 2
+    for name in ("vectorizer-evo", "vectorizer-evo-snap"):
+        assert rows[name]["count"] == 4 and rows[name]["valid"] == 0.5
     same = json.loads((out / Mode.WITH_OPENINGS / "slices" / "vectorizer-evo-houses"
                        / "metrics.json").read_text())["rows"]
     assert {r["count"] for r in same.values()} == {2}
-    assert {k.rsplit("/", 1)[-1] for k in same} == {"vectorizer-evo", "genplan"}
+    assert {k.rsplit("/", 1)[-1] for k in same} == {
+        "vectorizer-evo", "vectorizer-evo-snap", "genplan"}
     half = json.loads((out / Mode.WITH_OPENINGS / "half" / "metrics.json").read_text())["rows"]
-    assert "vectorizer-evo@half-a" in {k.rsplit("/", 1)[-1] for k in half}
+    assert {"vectorizer-evo@half-a", "vectorizer-evo-snap@half-a"} <= {
+        k.rsplit("/", 1)[-1] for k in half}
     assert not (out / Mode.BLIND / "vectorizer-evo").exists()  # глухой: окна растра — подсказка
+
+
+def _window_x(sheet: FacadeSheet, side: int = 0) -> tuple[float, float]:
+    f = sheet.facades[side]
+    o = next(o for o in f.side.openings if o.kind is OpeningKind.WINDOW)
+    e = min((e for e in f.elements if e.cls is ElementClass.WINDOW),
+            key=lambda e: abs(e.x_m - o.x_m))
+    return e.x_m, o.x_m
+
+
+def test_vectorized_rows_are_raw_and_snapped_to_plan(real, cfg, tmp_path):
+    """Внешний baseline идёт двумя строками: сырая и после общего Шага 5 (snap к плану)."""
+    sheet = real["h0"]
+    walls = []
+    for f in sheet.facades:
+        els = [e.model_copy() for e in f.elements]
+        opening = next((o for o in f.side.openings if o.kind is OpeningKind.WINDOW), None)
+        if opening is not None:
+            target = next((e for e in els if e.cls is ElementClass.WINDOW
+                           and abs(e.x_m - opening.x_m) < 0.01), None)
+            if target is not None:
+                els = [e.model_copy(update={"x_m": target.x_m + 0.1})
+                       if e.id == target.id else e for e in els]
+        walls.append(els)
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "h0.json").write_text(Extracted(seconds=1.0, walls=walls).model_dump_json())
+    given = {n: tokens.given_sides(s, Mode.WITH_OPENINGS) for n, s in real.items()}
+    rows = realtest._vectorized(given, Mode.WITH_OPENINGS, {"v": source}, tmp_path / "tables", cfg)
+    assert [p.name for p in rows] == ["vectorizer-v", "vectorizer-v-snap"]
+    raw = FacadeSheet.model_validate_json((rows[0] / "h0.json").read_text())
+    snapped = FacadeSheet.model_validate_json((rows[1] / "h0.json").read_text())
+    raw_x, plan_x = _window_x(raw)
+    snap_x, _ = _window_x(snapped)
+    assert raw_x == pytest.approx(plan_x + 0.1)
+    assert snap_x == pytest.approx(plan_x)
 
 
 def test_texture_dims_wall_lines_and_leaves_elements(real, cfg):
