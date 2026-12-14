@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Ручной показ на home-3060. Приватный ключ остаётся в WSL.
+set -euo pipefail
+umask 077
+state="$HOME/.local/share/genfacade-demo"
+mkdir -p "$state"
+case "${1:-}" in
+  prepare)
+    if [[ ! -f "$state/id" ]]; then
+      ssh-keygen -q -t ed25519 -N '' -C studio -f "$state/id"
+    fi
+    cat "$state/id.pub"
+    df -h "$HOME"
+    if [[ -S "/run/user/$(id -u)/bus" ]]; then echo "user bus available"; fi
+    python3 -m venv "$state/venv"
+    "$state/venv/bin/pip" install -q "$TORCH" "$TORCHVISION" --index-url "$TORCH_INDEX"
+    "$state/venv/bin/pip" install -q '.[viewer,models-cuda]'
+    "$state/venv/bin/python" tools/download_models.py --root "$state"
+    ;;
+  serve)
+    : "${STUDIO_HOST:?}" "${STUDIO_HOST_KEY:?}"
+    printf '%s %s\n' "$STUDIO_HOST" "$STUDIO_HOST_KEY" > "$state/known_hosts"
+    mkdir -p data "$state/runs"
+    ln -sT "$state/data/models" data/models
+    mkdir -p outputs
+    ln -sT "$state/runs" outputs/runs
+    export PYTHON="$state/venv/bin/python" HOST=127.0.0.1 PORT=8014
+    export GENFACADE_STEP1_ADAPTER="$PWD/data/models/step1-lora-v3"
+    export PYTHONPATH="$PWD"
+    out=$(mktemp -d)
+    "$PYTHON" -m genfacade.cli run tests/fixtures/simple_house.svg -t "Двухэтажный дом" -o "$out/check"
+    "$PYTHON" - "$out/check/meta.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+meta = json.loads(Path(sys.argv[1]).read_text())
+print(meta["step1_model"], meta["step1_fallback"], meta["layout"]["model"])
+assert meta["step1_model"] == "qlora-v3" and meta["step1_fallback"] is False
+assert meta["layout"]["model"].endswith("data/models/layout/model.pt")
+PY
+    bash tools/run_studio_gpu.sh > "$state/studio.log" 2>&1 &
+    app=$!
+    trap 'kill "$app" 2>/dev/null || true' EXIT
+    curl -fsS --retry 30 --retry-connrefused --retry-delay 2 "http://$HOST:$PORT/" >/dev/null
+    curl -fsS "http://$HOST:$PORT/lab" >/dev/null
+    while kill -0 "$app" 2>/dev/null; do
+      ssh -NT -i "$state/id" -o IdentitiesOnly=yes -o BatchMode=yes \
+        -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$state/known_hosts" \
+        -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+        -R "127.0.0.1:18014:$HOST:$PORT" "facade@$STUDIO_HOST" || sleep 10
+    done
+    exit 1
+    ;;
+  *) exit 2 ;;
+esac
