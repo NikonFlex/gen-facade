@@ -182,11 +182,12 @@ class VisualSimilarityScorer:
             inputs = processor(images=rgb, return_tensors="pt").to(device)
             with torch.no_grad():
                 if hasattr(model, "get_image_features"):
-                    feats = model.get_image_features(**inputs)
+                    raw_f = model.get_image_features(**inputs)
+                    feats = raw_f.pooler_output if hasattr(raw_f, "pooler_output") else raw_f
                 else:
                     out = model(**inputs)
                     feats = out.last_hidden_state[:, 0]
-            return feats[0].detach().cpu().tolist()
+            return feats.reshape(-1).detach().cpu().tolist()
 
         self._embed_fn = _embed
         return _embed
