@@ -18,6 +18,7 @@ from genfacade.schema import (
     RailingStyle,
     RoofKind,
     Split,
+    Trim,
     WallDecorKind,
     WindowGrid,
     WorldSide,
@@ -389,7 +390,7 @@ class _Draft:
 
     def variant(self, key: str) -> str:
         options = _VARIANTS[key]
-        keys = self.ctx.cfg.derive.canopy if key == "canopy" else options
+        keys = self.ctx.cfg.derive.canopy if key == Trim.CANOPY else options
         value = self.rng.choice(tuple(keys))
         self.patch[key] = value
         return options[value][self.i]

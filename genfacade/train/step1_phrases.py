@@ -55,7 +55,7 @@ def roof_forms(kind: RoofKind) -> tuple[str, str, str]:
 
 def side_name(code: str, index: int) -> str:
     name = DATA["side_names"][code][index]
-    if index or code == "all":
+    if index or code not in SIDE_CODE.values():
         return name
     return agree(name, DATA["wall_noun"], "nomn")
 
@@ -74,7 +74,7 @@ def bank(name: str):
         return {k: (roof_phrases(k), tuple(DATA["roof_en"][k])) for k in RoofKind}
     if name == "SIDE_NAMES":
         return {code: (agree(DATA["side_names"][code][0], DATA["wall_noun"], "accs")
-                       if code != "all" else side_name(code, 0), side_name(code, 1))
+                       if code in SIDE_CODE.values() else side_name(code, 0), side_name(code, 1))
                 for code in ALL_SIDES}
     if name.isupper() and name.lower() in DATA:
         return _freeze(DATA[name.lower()])
