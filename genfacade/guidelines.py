@@ -276,7 +276,7 @@ def opening_share(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool
     """Площадь проёмов к площади стены от цоколя до карниза."""
     height = sheet.spec.eaves_m - sheet.spec.plinth_m
     return [_within(sum(e.w_m * e.h_m for e in _openings(f)) / (f.side.length_m * height), p)
-            for f in sheet.facades]
+            for f in sheet.facades if f.side.length_m * height > EPS]
 
 
 def floor_opening_width(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
@@ -294,6 +294,8 @@ def light_ratio(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     if plan is None:
         return []
     floor_area = abs(signed_area(plan.outline)) * sheet.spec.floors
+    if floor_area <= EPS:
+        return []
     glass = sum(w.w_m * w.h_m for f in sheet.facades for w in _of(f, ElementClass.WINDOW))
     return [_within(glass / floor_area, p)]
 

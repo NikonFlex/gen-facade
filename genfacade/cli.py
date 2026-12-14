@@ -1,4 +1,4 @@
-"""Командная строка: genfacade run <план.svg|png|jpg> --text …, serve, synth, buildingnet,
+"""Командная строка: genfacade run <план.svg|png|jpg|obj> --text …, serve, synth, buildingnet,
 manual, tokens, ifc, dxf, train, eval, metrics, calibrate, baseline, guidelines, realtest,
 stability, review."""
 
@@ -27,15 +27,17 @@ from genfacade.schema import (
 from genfacade.train import corpus
 from genfacade.vectorizer import Backend
 
-RASTER_SUFFIXES = frozenset({".png", ".jpg", ".jpeg"})  # растровый план — через gf#395
-
 
 def run(args: argparse.Namespace) -> Path:
-    """План GenPlan (SVG или растр) + текст → трасса шагов 1–6
+    """Модель OBJ или план GenPlan (SVG или растр) + текст → трасса шагов 1–6
     (`generation: Конвейер из семи шагов`)."""
     cfg = config.load(*args.config)
     req = pipeline.PlanRun(plan=str(args.plan), text=args.text, mode=args.mode)
     out = args.out or pipeline.new_run_dir(cfg.viewer.paths.runs_dir, args.plan.stem)
+    if args.plan.suffix.lower() == ".obj":
+        return pipeline.generate(req, args.plan, out, cfg)
+    if not args.text:
+        raise PlanError("для плана укажите описание дома (-t)")
     return pipeline.generate(req, _plan_text(args.plan), out, cfg)
 
 
@@ -44,7 +46,7 @@ def _plan_text(plan: Path) -> str:
 
     Pillow — в группе [viewer]; без неё векторизатор не импортируется, а SVG работает.
     """
-    if plan.suffix.lower() in RASTER_SUFFIXES:
+    if plan.suffix.lower() in pipeline.RASTER_SUFFIXES:
         from genfacade.plan.raster import raster_to_svg
 
         return raster_to_svg(plan)
@@ -262,8 +264,8 @@ def _parser() -> argparse.ArgumentParser:
                              "несколько -c — следующая перекрывает предыдущую")
     sub = parser.add_subparsers(dest="command", required=True)
     g = sub.add_parser("run", help="план GenPlan + описание → фасады, трасса шагов 1–6")
-    g.add_argument("plan", type=Path, help="SVG-план GenPlan или растр (PNG/JPG) — векторизуется")
-    g.add_argument("-t", "--text", required=True,
+    g.add_argument("plan", type=Path, help="SVG-план GenPlan, PNG/JPG или модель OBJ")
+    g.add_argument("-t", "--text", default="",
                    help="описание дома на русском или английском (RU/EN)")
     g.add_argument("-m", "--mode", type=Mode, choices=list(Mode), default=Mode.WITH_OPENINGS,
                    help=f"{Mode.WITH_OPENINGS} — окна из плана (режим 2), "

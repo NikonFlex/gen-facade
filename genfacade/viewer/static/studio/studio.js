@@ -299,6 +299,7 @@ function renderHead() {
   const links = {
     pdf: fileUrl("sheet.pdf"),
     ifc: `${fileUrl("house.ifc")}?download=true`,
+    obj: fileUrl("house.zip"),
     dxf: fileUrl("sheet.dxf"),
     svg,
     csv: fileUrl("schedule.csv"),

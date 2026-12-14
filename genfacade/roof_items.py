@@ -236,17 +236,19 @@ def _long_side(corners: list[Point]) -> Point:
 
 
 def _flat_site(sheet: FacadeSheet) -> Site | None:
-    """Плоская крыша: ось контура вдоль его длинной стороны через центр тяжести, высота кровли —
+    """Плоская крыша: ось контура вдоль его длинной стороны через внутреннюю точку, высота кровли —
     карниз дома."""
     if sheet.spec.roof.kind is not RoofKind.FLAT:
         return None
     corners = plan_corners([f.side for f in sheet.facades])
     poly = shapely.Polygon(corners)
     u = _long_side(corners)
-    c, reach = poly.centroid, 2 * poly.length
+    c, reach = poly.representative_point(), 2 * poly.length
     axis = shapely.LineString([(c.x - u[0] * reach, c.y - u[1] * reach),
                                (c.x + u[0] * reach, c.y + u[1] * reach)])
-    cut = max(_lines(poly.intersection(axis)), key=lambda g: g.length)
+    cut = next((line for line in _lines(poly.intersection(axis)) if line.covers(c)), None)
+    if cut is None:
+        return None
     a, b = _first_near(*_ends(cut), corners[0])
     eaves = sheet.spec.eaves_m
     return Site(a, b, eaves, lambda _: eaves, (0.0, 0.0), math.dist(a, b))

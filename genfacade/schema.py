@@ -891,6 +891,7 @@ class HouseSpec(Model):
     eaves_m: float = Field(gt=0)
     roof: Roof
     style: str = ""
+    wall_decor: WallDecorKind | None = None  # None — по стилю, NONE — явно без декора
     trim: HouseTrim = HouseTrim()
     materials: list[Material]
     # Акцент обрамления (gf#510, `facade: Акцент обрамления`): цвет ставен и входной двери —

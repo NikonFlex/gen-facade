@@ -10,7 +10,7 @@
 
 import random
 
-from genfacade import color_harmony, derive
+from genfacade import color_harmony, derive, part_roofs
 from genfacade.config import Config, StyleRule, TrimWeights
 from genfacade.derive import Wall
 from genfacade.schema import (
@@ -20,9 +20,11 @@ from genfacade.schema import (
     HouseSpec,
     HouseTrim,
     Material,
+    OpeningVariant,
     PaletteRole,
     Roof,
     RoofKind,
+    SideFacade,
     VariantKind,
     WindowGrid,
 )
@@ -65,7 +67,13 @@ def restyle_sheet(sheet: FacadeSheet, cfg: Config, *, style: str | None = None,
     grid = _grid(rng, styled, window_grid)
     facades = [_facade(f, spec, grid, cfg) for f in sheet.facades]
     restyled = sheet.model_copy(update={"spec": spec, "facades": facades})
+    restyled = refresh_roofs(restyled, cfg)
     return FacadeSheet.model_validate(restyled.model_dump()), harmony
+
+
+def refresh_roofs(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
+    """Старые крыши частей теряют силу при смене крыши дома или высот крыльев."""
+    return part_roofs.chosen(sheet.model_copy(update={"roofs": []}), cfg.plan.parts)
 
 
 def _style(cfg: Config, name: str) -> StyleRule:
@@ -193,25 +201,33 @@ def _grid(rng: random.Random, styled: StyleRule,
 
 def _facade(facade, spec: HouseSpec, grid: WindowGrid | None, cfg: Config):
     """Сторона с новым переплётом и пересчитанными выводимыми элементами; проёмы — как были."""
-    base = [_window(e, grid) for e in derive.base(facade.elements)]
-    placed = derive.place(base, derive.flags(facade.elements),
-                          Wall(spec, facade.side.length_m, cfg.derive))
+    base = [with_grid(e, grid) for e in derive.base(facade.elements)]
+    return place(facade, base, derive.flags(facade.elements), (spec, cfg))
+
+
+def place(facade: SideFacade, base: list[Element], marks: derive.Flags,
+          context: tuple[HouseSpec, Config]) -> SideFacade:
+    """Общая привязка декора после правок. Навес относится только к своей стороне."""
+    spec, cfg = context
+    wall = Wall(spec, facade.side.length_m, cfg.derive, side=facade.side.index)
+    placed = derive.place(base, marks, wall)
     return facade.model_copy(update={"elements": placed})
 
 
-def _window(element: Element, grid: WindowGrid | None) -> Element:
+def with_grid(element: Element, grid: WindowGrid | None) -> Element:
     """Окно с новым переплётом: ARCH_FAN делает окно арочным, остальные схемы — прямоугольным.
 
     Окна, чья форма задана планом (панорамное, угловое, ленточное, по скату, круглое), её
     сохраняют: рестайлинг меняет только переплёт, а не проём (gf#527).
     """
-    if element.cls is not ElementClass.WINDOW or element.variant is None:
+    if element.cls is not ElementClass.WINDOW or grid is None:
         return element
-    if element.variant.kind in FIXED_WINDOW_KINDS:
-        kind = element.variant.kind
+    variant = element.variant or OpeningVariant()
+    if variant.kind in FIXED_WINDOW_KINDS:
+        kind = variant.kind
     else:
         kind = VariantKind.ARCH if grid is WindowGrid.ARCH_FAN else VariantKind.REGULAR
-    return element.model_copy(update={"variant": element.variant.model_copy(
+    return element.model_copy(update={"variant": variant.model_copy(
         update={"kind": kind, "muntin": grid})})
 
 

@@ -9,6 +9,7 @@
 import json
 import math
 import re
+import shutil
 from collections import Counter
 from collections.abc import Iterator
 from datetime import datetime
@@ -26,6 +27,7 @@ from genfacade.metrics import blind_density, realism
 from genfacade.models import step1_lora, stub
 from genfacade.models.step1_schema import Step1Patch, Step1Response
 from genfacade.models.stub import ModelError
+from genfacade.plan import mesh3d
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.plan.preprocess import preprocess
 from genfacade.render.plan_svg import plan_svg
@@ -57,6 +59,10 @@ SPEC_SVG, PLAN_JSON, UNFOLD_JSON, LAYOUT_JSON, SNAPPED_JSON, SHEET_JSON = (
     "sheet.json")
 REQUEST, INPUT_PLAN, VIOLATIONS, PREVIEW, META = (
     "request.json", "input_plan.svg", "violations.json", "preview.png", "meta.json")
+
+RASTER_SUFFIXES = frozenset({".png", ".jpg", ".jpeg"})
+INPUT_OBJ = "input_model.obj"
+OBJ_DIR = "obj_export"
 
 
 class Step(NamedTuple):
@@ -107,9 +113,9 @@ def new_run_dir(runs_dir: Path, name: str) -> Path:
     return out
 
 
-def generate(req: PlanRun, svg: str, out: Path, cfg: Config, *,
+def generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, *,
              extra_meta: dict | None = None) -> Path:
-    """Новая генерация заменяет трассу и историю даже при повторном CLI -o."""
+    """Вход — текст SVG или путь к OBJ. Новая генерация заменяет трассу и историю."""
     out.mkdir(parents=True, exist_ok=True)
     with revisions.locked(out):
         with revisions.staging(out, _trace_files(out)) as stage:
@@ -125,8 +131,13 @@ def generate(req: PlanRun, svg: str, out: Path, cfg: Config, *,
     return out
 
 
-def _generate(req: PlanRun, svg: str, out: Path, cfg: Config, extra: dict) -> None:
-    (out / INPUT_PLAN).write_text(svg)
+def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict) -> None:
+    if isinstance(svg, Path):
+        req = req.model_copy(update={"mode": Mode.BLIND})
+        shutil.copyfile(svg, out / INPUT_OBJ)
+        extra = {**extra, "source_obj": svg.name, "input_obj": INPUT_OBJ}
+    else:
+        (out / INPUT_PLAN).write_text(svg)
     (out / REQUEST).write_text(req.model_dump_json(indent=2))
     base = {"source": req.plan, "input": REQUEST, "plan_input": INPUT_PLAN,
             "request": req.model_dump(), **extra}
@@ -136,7 +147,8 @@ def _generate(req: PlanRun, svg: str, out: Path, cfg: Config, extra: dict) -> No
         fallback = response is not None and response.fallback
         base["step1_model"] = "qlora-v3" if response and not fallback else "stub"
         base["step1_fallback"] = fallback
-        checked = _layout_response(layout(bare, req, cfg), response, cfg)
+        result = layout(bare, req, cfg, mesh=isinstance(svg, Path))
+        checked = _layout_response(result, response, cfg)
     except REFUSALS as e:
         write_meta(out, cfg, {**base, "steps": _steps(done), "refusal": e.record()})
         raise
@@ -148,8 +160,16 @@ def _generate(req: PlanRun, svg: str, out: Path, cfg: Config, extra: dict) -> No
     history = revisions.initial(message)
     base.update(steps=_steps([*done, 4, 5, 6]), layout=trace,
                 **_validation(out, violations), **_identity(history))
+    if isinstance(svg, Path):
+        export_obj(sheet, cfg, out / OBJ_DIR, out / INPUT_OBJ)
     finish(sheet, out, cfg, base)
     revisions.record(out, history, out / SHEET_JSON)
+
+
+def export_obj(sheet: FacadeSheet, cfg: Config, target: Path, source: Path | None):
+    from genfacade.render.obj_export import MeshSource, apply_facades_to_obj
+
+    return apply_facades_to_obj(sheet, cfg, target, MeshSource(source) if source else None)
 
 
 def _identity(history: dict) -> dict:
@@ -163,12 +183,15 @@ def _validation(out: Path, violations: list[Violation]) -> dict:
 
 
 def _trace_files(out: Path) -> set[Path]:
-    """Все файлы, которые пишет прогон, кроме входа."""
+    """Файлы прогона для замены при повторном CLI -o, включая выгрузки меша."""
     steps = {getattr(s, k) for s in STEPS for k in FILE_FIELDS}
     files = {Path(name) for name in steps | {VIOLATIONS, PREVIEW, META}}
     snapshots = {p.relative_to(out) for p in (out / revisions.VERSIONS).glob("v*.json")
                  if p.stem[1:].isdigit()}
-    return files | snapshots | {revisions.HISTORY}
+    exports = {p.relative_to(out) for pattern in ("wall_*.png", "wall_*.svg", "house.obj",
+                                                  "house.mtl")
+               for p in (out / OBJ_DIR).glob(pattern) if p.is_file()}
+    return files | snapshots | exports | {revisions.HISTORY, Path(INPUT_OBJ), Path(INPUT_PLAN)}
 
 
 def _write(out: Path, n: int, model: BaseModel, svg: str) -> None:
@@ -189,7 +212,8 @@ class Checked(NamedTuple):
     layout: dict
 
 
-def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None) -> Checked:
+def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None, *,
+           mesh: bool = False) -> Checked:
     """Шаги 4–5. Обученная модель (config/models.toml), если чекпойнт есть, иначе стаб.
     Брак модели — ответ не разобран или ошибка валидатора — генерация заново с новым seed
     (`generation: Брак — заново`), с `wall_retry` — только бракованной стены; из best_of годных
@@ -198,12 +222,13 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None) -> Checked:
     отвечает LLM базового подхода (`genfacade/llm.py`), и ответ ей проверяют те же привязка и
     валидатор."""
     if parts.stepped(bare):
-        return _layout_parts(bare, req, cfg, model)
+        return _layout_parts(bare, req, cfg, model, mesh)
     settings = cfg.models.layout
     label = str(settings.checkpoint) if model is None else str(model.path)
     model = trained_model(settings) if model is None else model
     if model is None:
-        raw = stub.layout_all(bare, stub.LayoutContext(bare.spec, req.mode, req.text))
+        context = stub.LayoutContext(bare.spec, req.mode, req.text)
+        raw = stub.mesh_layout(bare) if mesh else stub.layout_all(bare, context)
         return _check(raw, cfg, {"model": "stub", "attempts": []})
     trace = {"model": label, "attempts": []}
     good = list(islice(_good(model, model.prompt(bare, req.mode, cfg), bare, cfg, trace),
@@ -215,12 +240,13 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None) -> Checked:
     return good[0] if len(good) == 1 else _likeliest(good, Path(req.plan).stem, cfg, req.mode)
 
 
-def _layout_parts(bare: FacadeSheet, req: PlanRun, cfg: Config, model) -> Checked:
+def _layout_parts(bare: FacadeSheet, req: PlanRun, cfg: Config, model,
+                  mesh: bool) -> Checked:
     """Шаги 4–5 для дома из частей разной высоты (gf#322): участки части одной этажности — «дом»
     для модели (она видит стены с параметрами своей части, как прямоугольный дом), ответы
     собираются на стены дома, привязка и валидатор — по сборке."""
     subs = parts.sub_sheets(bare)
-    done = {floors: layout(sub, req, cfg, model) for floors, (sub, _) in subs.items()}
+    done = {floors: layout(sub, req, cfg, model, mesh=mesh) for floors, (sub, _) in subs.items()}
     items = {floors: pcs for floors, (_, pcs) in subs.items()}
     raw = parts.merge(bare, {n: c.raw for n, c in done.items()}, items)
     sheet = parts.merge(bare, {n: c.sheet for n, c in done.items()}, items)
@@ -406,7 +432,19 @@ def walls(spec: HouseSpec, plan: Plan, rule: Parts | None = None) -> FacadeSheet
     return roof.with_covered(sheet)  # у дома из частей — зоны под кровлей нижней части (gf#412)
 
 
-def _prepare(req: PlanRun, svg: str, out: Path, cfg: Config,
+def _mesh_input(out: Path, spec: HouseSpec, cfg: Config) -> tuple[Plan, HouseSpec]:
+    """SVG нужен смотрелке. Длины и порядок стен для UV берём прямо с меша."""
+    plan, eaves = mesh3d.mesh_to_plan(out / INPUT_OBJ)
+    if eaves <= spec.plinth_m:
+        raise PlanError("карниз меша не выше цоколя")
+    floors = mesh3d.floor_count(eaves - spec.plinth_m, spec.floor_heights_m[0])
+    heights = [(eaves - spec.plinth_m) / floors] * floors
+    (out / INPUT_PLAN).write_text(plan_svg(plan, cfg))
+    return plan, spec.model_copy(update={"floors": floors, "eaves_m": eaves,
+                                        "floor_heights_m": heights})
+
+
+def _prepare(req: PlanRun, svg: str | Path, out: Path, cfg: Config,
              done: list[int]) -> tuple[FacadeSheet, Step1Response | None]:
     """Модель отвечает в режиме создания, до развёртки и раскладки."""
     predictor = step1_lora.predictor_from_env()
@@ -417,9 +455,13 @@ def _prepare(req: PlanRun, svg: str, out: Path, cfg: Config,
         # Направление дормеров и сторона террасы требуют плана. Остальное известно сразу.
         patch = response.patch.model_copy(update={"dormers": None, "porch_roof": None})
         spec = _patched_spec(spec, patch, [], cfg)
+    plan = None
+    if isinstance(svg, Path):
+        plan, spec = _mesh_input(out, spec, cfg)
     _write_spec(out, spec, cfg)
     done.append(1)
-    plan = preprocess(svg, req.mode, cfg.plan)
+    if plan is None:
+        plan = preprocess(svg, req.mode, cfg.plan)
     if response and (response.patch.dormers is not None or response.patch.porch_roof):
         extras = Step1Patch(dormers=response.patch.dormers, porch_roof=response.patch.porch_roof)
         spec = _patched_spec(spec, extras, [SideFacade(side=s) for s in plan.sides], cfg)
@@ -482,6 +524,8 @@ def save_revision(folder: Path, sheet: FacadeSheet, cfg: Config,
         history = revisions.advance(folder, stage, folder / SHEET_JSON, change)
         _write_spec(stage, sheet.spec, cfg)
         meta.update(_write_sheet(sheet, stage, cfg, svg))
+        if meta.get("input_obj") == INPUT_OBJ:
+            export_obj(sheet, cfg, stage / OBJ_DIR, folder / INPUT_OBJ)
         meta.update(_validation(stage, validate(sheet, cfg.checks)))
         meta.update(_identity(history))
         revisions.write_json(stage / META, meta)

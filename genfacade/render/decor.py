@@ -57,7 +57,7 @@ class _Wall(NamedTuple):
 
 def wall_decor(facade: SideFacade, spec: HouseSpec, cfg: Config) -> Decor:
     """Декор стены по стилю дома; стиль без декора — пустой список кусков."""
-    kind = cfg.styles.decor_for(spec.style)
+    kind = spec.wall_decor if spec.wall_decor is not None else cfg.styles.decor_for(spec.style)
     if kind is WallDecorKind.NONE:
         return Decor(kind, 0.0, [])
     look = cfg.styles.decor

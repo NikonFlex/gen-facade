@@ -39,12 +39,13 @@ from genfacade.schema import (
 from genfacade.viewer.studio import create_studio_app
 
 
-def _opening_boxes(sheet: FacadeSheet) -> list[tuple[int, str, float, float, float, float]]:
+def _opening_boxes(sheet: FacadeSheet, floor: int | None = None
+                   ) -> list[tuple[int, str, float, float, float, float]]:
     return [
         (f.side.index, e.id, e.x_m, e.y_m, e.w_m, e.h_m)
         for f in sheet.facades
         for e in f.elements
-        if e.cls in OPENINGS
+        if e.cls in OPENINGS and (floor is None or e.floor == floor)
     ]
 
 
@@ -182,7 +183,9 @@ def test_apply_edit_incremental_roof_porch_materials_and_harmonize(
     )
     res = edit.apply_edit(house, resp, cfg)
     assert res.changed is True
-    assert _opening_boxes(res.sheet) == before
+    # gf#611: прежние проёмы сохраняются, у добавленного этажа свой ряд окон.
+    assert _opening_boxes(res.sheet, floor=1) == before
+    assert _opening_boxes(res.sheet, floor=2)
     assert res.sheet.spec.roof.kind is RoofKind.MANSARD
     assert res.sheet.spec.trim.shutters == NONE_KIND
     assert res.sheet.spec.trim.casing == NONE_KIND

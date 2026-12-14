@@ -11,10 +11,9 @@ from pydantic import BaseModel
 
 from genfacade import pipeline
 from genfacade.config import Config
-from genfacade.plan import mesh3d
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.plan.raster import raster_to_svg
-from genfacade.schema import Mode, Plan, Refusal, refusal_record
+from genfacade.schema import Mode, Refusal, refusal_record
 
 PLAN_TITLES: dict[str, str] = {
     "simple_house": "Прямоугольный 10×8 м (базовый)",
@@ -34,10 +33,6 @@ PLAN_TITLES: dict[str, str] = {
     "14_porch_recess_12x9": "С утопленным крыльцом 12×9 м",
     "15_cross_villa_13x13": "Крестообразная вилла 13×13 м",
 }
-
-_RASTER_EXTS = frozenset({".png", ".jpg", ".jpeg"})
-_WALL_PX = 15
-_PAD_PX = 100
 
 
 class UploadPlanRequest(BaseModel):
@@ -83,39 +78,6 @@ def decode_upload_b64(raw: str) -> bytes:
         ) from exc
 
 
-def plan_to_svg(plan: Plan) -> str:
-    """Перевести ортогональный контур `Plan` (из 3D OBJ) в валидный SVG-план."""
-    pts = [(round(x * 100), round(y * 100)) for x, y in plan.outline]
-    min_x = min(x for x, _ in pts)
-    min_y = min(y for _, y in pts)
-    shifted = [(x - min_x + _PAD_PX, y - min_y + _PAD_PX) for x, y in pts]
-    max_x = max(x for x, _ in shifted) + _PAD_PX + _WALL_PX
-    max_y = max(y for _, y in shifted) + _PAD_PX + _WALL_PX
-    rects: list[str] = []
-    n = len(shifted)
-    for i in range(n):
-        x0, y0 = shifted[i]
-        x1, y1 = shifted[(i + 1) % n]
-        if y0 == y1:
-            xa, xb = min(x0, x1), max(x0, x1)
-            rects.append(
-                f'<rect x="{xa}" y="{y0}" width="{xb - xa + _WALL_PX}" '
-                f'height="{_WALL_PX}" fill="#000000" />'
-            )
-        else:
-            ya, yb = min(y0, y1), max(y0, y1)
-            rects.append(
-                f'<rect x="{x0}" y="{ya}" width="{_WALL_PX}" '
-                f'height="{yb - ya + _WALL_PX}" fill="#000000" />'
-            )
-    body = "\n".join(rects)
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{max_x}" height="{max_y}" '
-        f'viewBox="0 0 {max_x} {max_y}">\n{body}\n</svg>\n'
-    )
-
-
 def _convert_via_temp[T](safe_name: str, raw: bytes, fn: Callable[[Path], T]) -> T:
     with tempfile.TemporaryDirectory() as td:
         tmp_path = Path(td) / safe_name
@@ -139,7 +101,7 @@ def start_uploaded_run(req: UploadPlanRequest, cfg: Config) -> Path:
         svg_text = raw.decode("utf-8", errors="replace")
         return _run_upload(safe_name, svg_text, text, req.mode, cfg, {})
 
-    if ext in _RASTER_EXTS:
+    if ext in pipeline.RASTER_SUFFIXES:
         svg_text = _convert_via_temp(safe_name, raw, raster_to_svg)
         saved_name = f"input_plan{ext}"
         out = _run_upload(safe_name, svg_text, text, req.mode, cfg, {"plan_input": saved_name})
@@ -147,18 +109,8 @@ def start_uploaded_run(req: UploadPlanRequest, cfg: Config) -> Path:
         return out
 
     if ext == ".obj":
-        plan, _eaves = _convert_via_temp(safe_name, raw, mesh3d.mesh_to_plan)
-        svg_text = plan_to_svg(plan)
-        out = _run_upload(
-            safe_name,
-            svg_text,
-            text,
-            Mode.BLIND,
-            cfg,
-            {"source_obj": safe_name, "input_obj": "input_model.obj"},
-        )
-        (out / "input_model.obj").write_bytes(raw)
-        return out
+        return _convert_via_temp(safe_name, raw, lambda path: _run_upload(
+            safe_name, path, text, Mode.BLIND, cfg, {}))
 
     msg = f"Неподдерживаемый формат: {ext or 'без расширения'}"
     raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, msg))
@@ -178,7 +130,7 @@ def register(app: FastAPI, cfg: Config) -> None:
 
 def _run_upload(
     plan_name: str,
-    svg_text: str,
+    svg_text: str | Path,
     text: str,
     mode: Mode,
     cfg: Config,
