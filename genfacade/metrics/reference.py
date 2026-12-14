@@ -14,7 +14,7 @@ import argparse
 import json
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -210,23 +210,80 @@ def format_reference_table(rows: Sequence[ReferenceEvalRow]) -> str:
     return "\n".join(lines)
 
 
-def _run_cli(photos: Sequence[Path], out_dir: Path, vlm_model: str | None) -> int:
+def _render_sheet_png(sheet: FacadeSheet, out_png: Path, cfg: Any) -> Path | None:
+    from genfacade.render.preview import to_png  # noqa: PLC0415
+    from genfacade.render.svg import sheet_svg  # noqa: PLC0415
+
+    svg_path = out_png.with_suffix(".svg")
+    svg_path.write_text(sheet_svg(sheet, cfg), encoding="utf-8")
+    return out_png if to_png(svg_path, out_png, 1024) else None
+
+
+def _score_visual_columns(
+    photos: Sequence[Path],
+    base_png: Path,
+    render_pngs: Sequence[Path],
+) -> tuple[list[float], list[float], dict[str, float]]:
+    clip_scorer = VisualSimilarityScorer(DEFAULT_CLIP_MODEL)
+    clip_base = [clip_scorer.score_pair(p, base_png) for p in photos]
+    clip_mat = clip_scorer.similarity_matrix(photos, render_pngs)
+    clip_after = [clip_mat[i][i] for i in range(len(photos))]
+    del clip_scorer
+
+    dino_scorer = VisualSimilarityScorer(DEFAULT_DINO_MODEL)
+    dino_base = [dino_scorer.score_pair(p, base_png) for p in photos]
+    dino_mat = dino_scorer.similarity_matrix(photos, render_pngs)
+    dino_after = [dino_mat[i][i] for i in range(len(photos))]
+    del dino_scorer
+
+    summary = {
+        "clip_before": round(sum(clip_base) / len(clip_base), 4),
+        "clip_after": round(sum(clip_after) / len(clip_after), 4),
+        "dino_before": round(sum(dino_base) / len(dino_base), 4),
+        "dino_after": round(sum(dino_after) / len(dino_after), 4),
+        "clip_top1": retrieval_top_k(clip_mat, k=1),
+        "clip_top3": retrieval_top_k(clip_mat, k=min(3, len(photos))),
+        "dino_top1": retrieval_top_k(dino_mat, k=1),
+        "dino_top3": retrieval_top_k(dino_mat, k=min(3, len(photos))),
+    }
+    return clip_after, dino_after, summary
+
+
+def _run_cli(
+    photos: Sequence[Path],
+    out_dir: Path,
+    vlm_model: str | None,
+    *,
+    visual: bool = False,
+) -> int:
+    import gc  # noqa: PLC0415
+
     from genfacade import config, edit  # noqa: PLC0415
     from genfacade.datasets.synthetic import build  # noqa: PLC0415
     from genfacade.models.step1_reference import Step1ReferencePredictor  # noqa: PLC0415
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    renders_dir = out_dir / "renders"
+    renders_dir.mkdir(exist_ok=True)
     cfg = config.load()
     base_sheet = build.sample(0, cfg).sheet
     predictor = Step1ReferencePredictor(vlm_model or None)
     rows: list[ReferenceEvalRow] = []
     details: list[dict[str, object]] = []
+    render_pngs: list[Path] = []
+    base_png = _render_sheet_png(base_sheet, renders_dir / "base.png", cfg) if visual else None
 
     for photo in photos:
         resp, ref_pal = predictor.predict(photo, cfg=cfg)
         applied = edit.apply_edit(base_sheet, resp, cfg)
         pal_sim = palette_similarity(ref_pal.colors, applied.sheet)
         roof_val = resp.patch.roof_kind.value if resp.patch.roof_kind else None
+        if visual:
+            png = _render_sheet_png(
+                applied.sheet, renders_dir / f"{photo.parent.name}.png", cfg
+            )
+            if png is not None:
+                render_pngs.append(png)
         rows.append(
             ReferenceEvalRow(
                 photo=photo.parent.name + "/" + photo.name,
@@ -243,10 +300,32 @@ def _run_cli(photos: Sequence[Path], out_dir: Path, vlm_model: str | None) -> in
             "raw_vlm": predictor.last_raw,
         })
 
+    del predictor
+    gc.collect()
+    visual_summary: dict[str, float] = {}
+    if visual and base_png is not None and len(render_pngs) == len(photos):
+        clip_vals, dino_vals, visual_summary = _score_visual_columns(
+            photos, base_png, render_pngs
+        )
+        for i, row in enumerate(rows):
+            rows[i] = replace(row, clip_similarity=clip_vals[i], dino_similarity=dino_vals[i])
+            details[i]["clip_similarity"] = clip_vals[i]
+            details[i]["dino_similarity"] = dino_vals[i]
+
     table = format_reference_table(rows)
+    if visual_summary:
+        vs = visual_summary
+        table += (
+            f"\n\n**Итог (N={len(photos)}):** "
+            f"CLIP-I до={vs['clip_before']:.3f} → после={vs['clip_after']:.3f} "
+            f"(Top-1={vs['clip_top1']:.2f}, Top-3={vs['clip_top3']:.2f}); "
+            f"DINOv2 до={vs['dino_before']:.3f} → после={vs['dino_after']:.3f} "
+            f"(Top-1={vs['dino_top1']:.2f}, Top-3={vs['dino_top3']:.2f})."
+        )
     (out_dir / "reference_summary.md").write_text(table + "\n", encoding="utf-8")
     (out_dir / "reference_details.json").write_text(
-        json.dumps(details, ensure_ascii=False, indent=2), encoding="utf-8"
+        json.dumps({"summary": visual_summary, "items": details}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
     print(table, flush=True)
     return 0
@@ -257,8 +336,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--photos", nargs="+", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--vlm", type=str, default=None)
+    parser.add_argument("--visual", action="store_true", help="Считать CLIP-I и DINOv2 по рендерам")
     args = parser.parse_args(argv)
-    return _run_cli(args.photos, args.out, args.vlm)
+    return _run_cli(args.photos, args.out, args.vlm, visual=args.visual)
 
 
 if __name__ == "__main__":

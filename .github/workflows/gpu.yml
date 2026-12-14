@@ -608,6 +608,7 @@ jobs:
           python -m genfacade.metrics.reference \
             --photos $PHOTOS \
             --vlm Qwen/Qwen2.5-VL-3B-Instruct \
+            --visual \
             --out "$OUT/ref-eval"
 
       - name: Артефакт оценки референсов
