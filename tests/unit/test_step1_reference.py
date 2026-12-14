@@ -204,11 +204,10 @@ def test_studio_edit_reference_endpoint(tmp_path: Path, monkeypatch) -> None:
         encoding="utf-8",
     )
     (run_dir / pipeline.SHEET_JSON).write_text(sheet.model_dump_json(), encoding="utf-8")
-
-    paths_cfg = cfg.viewer.paths.model_copy(update={"runs_dir": runs_dir})
-    viewer_cfg = cfg.viewer.model_copy(update={"paths": paths_cfg})
-    cfg_local = cfg.model_copy(update={"viewer": viewer_cfg})
-    client = TestClient(create_studio_app(cfg_local))
+    viewer_cfg = cfg.viewer.model_copy(
+        update={"paths": cfg.viewer.paths.model_copy(update={"runs_dir": runs_dir})}
+    )
+    client = TestClient(create_studio_app(cfg.model_copy(update={"viewer": viewer_cfg})))
     photo_b64 = base64.b64encode(_make_house_photo()).decode("ascii")
     res = client.post(
         f"/api/runs/{run_id}/edit-reference",

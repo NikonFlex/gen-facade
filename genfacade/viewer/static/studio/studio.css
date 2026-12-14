@@ -132,7 +132,7 @@ svg.st-ico {
   display: flex; flex-direction: column; gap: 44px;
 }
 .st-hero-center {
-  max-width: 720px; margin: 0 auto; width: 100%;
+  max-width: 860px; margin: 0 auto; width: 100%;
   display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center;
 }
 .st-hero-center h1 { font-size: 34px; line-height: 1.12; margin: 0; font-weight: 700; letter-spacing: -0.03em; }
