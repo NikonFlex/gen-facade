@@ -101,6 +101,7 @@ class Step1Patch(PatchBase):
     materials: dict[PaletteRole, MaterialPatch] = Field({}, validate_default=True)
     vivid_palette: bool | None = None
     accent_trim: str | None = Field(None, pattern="^#[0-9a-fA-F]{6}$")
+    door_color: str | None = Field(None, pattern="^#[0-9a-fA-F]{6}$")
     door_kind: DoorKind | None = None
     shutters: bool | None = None
     casing: bool | None = None

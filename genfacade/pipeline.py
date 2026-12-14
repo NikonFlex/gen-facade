@@ -8,6 +8,7 @@
 
 import json
 import math
+import os
 import re
 import shutil
 from collections import Counter
@@ -21,7 +22,16 @@ from typing import NamedTuple
 import numpy
 from pydantic import BaseModel
 
-from genfacade import dormers, edit, entrance_gable, part_roofs, parts, revisions, roof
+from genfacade import (
+    dormers,
+    edit,
+    edit_summary,
+    entrance_gable,
+    part_roofs,
+    parts,
+    revisions,
+    roof,
+)
 from genfacade.config import Config, LayoutModel, Parts
 from genfacade.metrics import blind_density, realism
 from genfacade.models import step1_lora, stub
@@ -145,7 +155,8 @@ def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict
     try:
         bare, response = _prepare(req, svg, out, cfg, done)
         fallback = response is not None and response.fallback
-        base["step1_model"] = "qlora-v3" if response and not fallback else "stub"
+        label = os.environ.get("GENFACADE_STEP1_LABEL", "qlora-v3")
+        base["step1_model"] = label if response and not fallback else "stub"
         base["step1_fallback"] = fallback
         result = layout(bare, req, cfg, mesh=isinstance(svg, Path))
         checked = _layout_response(result, response, cfg)
@@ -155,7 +166,8 @@ def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict
     raw, sheet, violations, trace = checked
     _write(out, 4, raw, sheet_svg(raw, cfg, violations=[], annotations=False))
     _write(out, 5, sheet, sheet_svg(sheet, cfg, violations=violations, annotations=False))
-    message = revisions.entry(req.text, response.reply if response else "Исходная версия дома.",
+    reply = edit_summary.created(sheet, cfg) if response else "Исходная версия дома."
+    message = revisions.entry(req.text, reply,
                               response.unsupported if response else [])
     history = revisions.initial(message)
     base.update(steps=_steps([*done, 4, 5, 6]), layout=trace,

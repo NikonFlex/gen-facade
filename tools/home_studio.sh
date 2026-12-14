@@ -27,18 +27,29 @@ case "${1:-}" in
     ln -sT "$state/runs" outputs/runs
     export PYTHON="$state/venv/bin/python" HOST=127.0.0.1 PORT=8014
     export GENFACADE_STEP1_ADAPTER="$PWD/data/models/step1-lora-v3"
+    export GENFACADE_STEP1_LABEL=qlora-v3
+    if [[ "${EDIT_RUN:-0}" != 0 ]]; then
+      [[ "$EDIT_RUN" =~ ^[0-9]+$ ]] || exit 2
+      export GENFACADE_STEP1_ADAPTER="$state/edit-$EDIT_RUN/adapter"
+      export GENFACADE_STEP1_LABEL="qlora-edit-$EDIT_RUN"
+      test -s "$GENFACADE_STEP1_ADAPTER/adapter_model.safetensors"
+    fi
     export PYTHONPATH="$PWD"
     export PATH="$state/pdf/bin:$PATH"
+    OPENBLAS_NUM_THREADS=2 "$PYTHON" tools/train_editor.py "$state/editor"
+    export GENFACADE_EDIT_MODEL="$state/editor/editor.npz"
     out=$(mktemp -d)
     "$PYTHON" -m genfacade.cli run tests/fixtures/simple_house.svg -t "Двухэтажный дом" -o "$out/check"
     "$PYTHON" - "$out/check/meta.json" <<'PY'
 import json
+import os
 import sys
 from pathlib import Path
 
 meta = json.loads(Path(sys.argv[1]).read_text())
 print(meta["step1_model"], meta["step1_fallback"], meta["layout"]["model"])
-assert meta["step1_model"] == "qlora-v3" and meta["step1_fallback"] is False
+assert meta["step1_model"] == os.environ["GENFACADE_STEP1_LABEL"]
+assert meta["step1_fallback"] is False
 assert meta["layout"]["model"].endswith("data/models/layout/model.pt")
 PY
     bash tools/run_studio_gpu.sh > "$state/studio.log" 2>&1 &

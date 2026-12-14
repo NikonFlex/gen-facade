@@ -2295,6 +2295,8 @@ export interface components {
              * @default []
              */
             chimneys?: components["schemas"]["ChimneySpot"][];
+            /** Door Color */
+            door_color?: string | null;
             /**
              * Dormers
              * @default []
@@ -4010,6 +4012,8 @@ export interface components {
             casing?: boolean | null;
             /** Chimneys */
             chimneys?: number | null;
+            /** Door Color */
+            door_color?: string | null;
             door_kind?: components["schemas"]["DoorKind"] | null;
             /** Dormers */
             dormers?: number | null;

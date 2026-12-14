@@ -169,6 +169,7 @@ jobs:
         run: bash tools/home_studio.sh prepare
       - if: inputs.job == 'studio_serve'
         env:
+          EDIT_RUN: ${{ inputs.edit_run }}
           STUDIO_HOST: ${{ secrets.STUDIO_HOST }}
           STUDIO_HOST_KEY: ${{ secrets.STUDIO_HOST_KEY }}
         run: bash tools/home_studio.sh serve

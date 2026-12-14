@@ -211,7 +211,8 @@ def test_studio_step1_restore(tmp_path, adapter):
     url = f"/api/runs/{folder.name}"
     assert client.post(f"{url}/versions/1/restore").status_code == 200
     assert _read(folder, "versions/v001.json") == _read(folder, pipeline.SHEET_JSON)
-    assert _read(folder, HISTORY)["versions"][0]["reply"] == "Два этажа."
+    reply = _read(folder, HISTORY)["versions"][0]["reply"]
+    assert "Этажей — 2" in reply and "плоская" in reply
     detail = client.get(f"/api/lab/runs/{folder.name}").json()
     assert detail["summary"]["step1_model"] == "qlora-v3"
     assert detail["summary"]["roof"] == "flat"

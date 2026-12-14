@@ -188,20 +188,22 @@ def apply_edit(
         current = edit_floors.rebuild(current, sheet.spec, cfg)
     elif patch.style is None and current.spec.roof != sheet.spec.roof:
         current = restyle.refresh_roofs(current, cfg)
-    current = _rebuild_derived(current, patch, cfg)
+    appearance = set(patch.model_dump(exclude_none=True, exclude_defaults=True))
+    if appearance - {"materials", "door_color", "vivid_palette", "accent_trim"}:
+        current = _rebuild_derived(current, patch, cfg)
 
     if response.wall_ops:
         current = _apply_wall_ops(current, response.wall_ops, cfg, seed)
 
     harmony = sheet_harmony(current)
-    if patch.materials and not patch.vivid_palette:
+    if PaletteRole.MAIN in patch.materials and not patch.vivid_palette:
         current = _soft_harmonize(current)
         harmony = sheet_harmony(current)
 
     validated = FacadeSheet.model_validate(current.model_dump())
     return EditResult(
         sheet=validated,
-        changed=True,
+        changed=validated != sheet or patch.environment is not None,
         harmony_score=harmony,
         reply=response.reply,
         unsupported=list(response.unsupported),
@@ -320,6 +322,7 @@ def _apply_spec_extras(sheet: FacadeSheet, patch: Step1Patch, cfg: Config) -> Fa
     updates: dict[str, object] = _floor_updates(spec, patch)
     simple = (
         ("gable_over_entrance", patch.gable_over_entrance),
+        ("door_color", patch.door_color.lower() if patch.door_color else None),
         ("wall_decor", patch.wall_decor),
         ("glazing_density", patch.glazing_density),
         ("front_symmetry", patch.front_symmetry),

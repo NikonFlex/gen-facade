@@ -253,8 +253,8 @@ svg.st-ico {
   font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--st-muted); display: flex; justify-content: space-between; align-items: center;
 }
-.st-swatch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
-.st-sw-item { display: flex; flex-direction: column; gap: 4px; }
+.st-swatch-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.st-sw-item { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .st-sw { height: 22px; border-radius: 7px; border: 1px solid rgba(0,0,0,0.12); }
 .st-sw-item span { font-size: 10px; color: var(--st-muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

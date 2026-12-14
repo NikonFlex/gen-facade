@@ -61,6 +61,8 @@ class Pen(NamedTuple):
 
     def accent(self, e: Element) -> str | None:
         """Цвет акцента обрамления для элемента: только ставни и входная дверь (gf#510)."""
+        if e.cls is ElementClass.DOOR and self.spec.door_color:
+            return self.spec.door_color
         return self.accent_trim if e.cls in ACCENT_CLS else None
 
 

@@ -484,6 +484,10 @@ class _Draft:
         return self.text("edit_lead") + core + "." + self.rng.choice(DATA["atomic_tails"][self.i])
 
     def changes(self) -> str:
+        if self.slot % 36 == 33 and not self.ctx.held_out:
+            color = self.ctx.cfg.models.spec.colors["blue"].hex
+            self.patch["door_color"] = color
+            return ("Перекрась только дверь в ", "Repaint only the door in ")[self.i] + color
         if self.slot % 12 < 8:
             return self.atomic()
         if self.slot % 12 == 8:

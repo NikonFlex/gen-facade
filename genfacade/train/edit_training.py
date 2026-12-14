@@ -3,6 +3,7 @@
 import random
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 from genfacade import config
 from genfacade.models.step1_schema import Step1Response
@@ -26,7 +27,8 @@ COVERINGS = {
 def commands() -> list[CorpusRecord]:
     """Один целевой атрибут на запрос, без подстановки исходной палитры в ответ."""
     base = build_records(120, seed=175, prefix="train", cfg=config.load())
-    states = [r.state for r in base if r.state and r.mode == ModeKind.EDIT]
+    states = [cast(dict[str, Any], r.state) for r in base
+              if r.state and r.mode == ModeKind.EDIT]
     rng = random.Random(647)  # noqa: S311
     records = []
     for role, noun in (("roof", "крышу"), ("main", "стены"), ("plinth", "цоколь")):

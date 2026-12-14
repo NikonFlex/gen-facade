@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from genfacade import edit, pipeline, revisions
+from genfacade import edit, edit_summary, local_edit, pipeline, revisions
 from genfacade.config import Config
 from genfacade.metrics.reference import palette_similarity
 from genfacade.models.step1_lora import predictor_from_env
@@ -119,6 +119,7 @@ def _handle_edit(folder: Path, cfg: Config, prompt: str) -> dict[str, object]:
     sheet = _read_sheet_or_404(folder)
     state = extract_step1_state(sheet)
     response = predictor_from_env().predict(prompt, state, cfg)
+    response = local_edit.constrain(prompt, sheet, response, cfg)
     return _apply_and_persist(folder, cfg, sheet, prompt, response)
 
 
@@ -161,8 +162,11 @@ def _apply_and_persist(
         raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, str(exc))) from exc
 
     house = _house(result.sheet, cfg)
+    reply = result.reply
+    if not response.patch.is_empty() or response.wall_ops:
+        reply = edit_summary.describe(sheet, result.sheet, cfg, response.patch.shutters)
     if result.changed:
-        message = revisions.entry(prompt_label, result.reply, result.unsupported)
+        message = revisions.entry(prompt_label, reply, result.unsupported)
         message["step1_fallback"] = response.fallback
         svg, history = pipeline.save_revision(folder, result.sheet, cfg, message)
     else:
@@ -170,7 +174,7 @@ def _apply_and_persist(
     return {
         "svg": svg,
         "house3d": house,
-        "reply": result.reply,
+        "reply": reply,
         "unsupported": result.unsupported,
         "step1_fallback": response.fallback,
         "changed": result.changed,

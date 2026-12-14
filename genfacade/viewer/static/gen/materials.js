@@ -14,11 +14,11 @@ export const materials = {
     "log": "wood",
     "metal": "metal",
     "metal_roof": "metal_seam",
-    "metal_tile": "metal_seam",
-    "ondulin": "tile",
+    "metal_tile": "metal_tile",
+    "ondulin": "ondulin",
     "plaster": "plaster",
-    "profiled_sheet": "metal_seam",
-    "shingle_roof": "tile",
+    "profiled_sheet": "corrugated",
+    "shingle_roof": "shingles",
     "siding": "wood",
     "siding_dutch": "wood",
     "siding_narrow": "wood",
@@ -38,6 +38,17 @@ export const materials = {
       "tile_h_m": 0.6,
       "tile_m": 0.8,
       "tile_w_m": 1.04
+    },
+    "corrugated": {
+      "bump": 0.0,
+      "metalness": 0.42,
+      "normal": 1.0,
+      "rough": 0.18,
+      "roughness": 0.43,
+      "smooth": false,
+      "tile_h_m": 1.0,
+      "tile_m": 1.0,
+      "tile_w_m": 1.05
     },
     "metal": {
       "bump": 0.0,
@@ -61,6 +72,28 @@ export const materials = {
       "tile_m": 1.0,
       "tile_w_m": 1.0
     },
+    "metal_tile": {
+      "bump": 0.0,
+      "metalness": 0.32,
+      "normal": 1.0,
+      "rough": 0.18,
+      "roughness": 0.4,
+      "smooth": false,
+      "tile_h_m": 1.4,
+      "tile_m": 1.0,
+      "tile_w_m": 1.1
+    },
+    "ondulin": {
+      "bump": 0.0,
+      "metalness": 0.0,
+      "normal": 1.0,
+      "rough": 0.18,
+      "roughness": 0.89,
+      "smooth": false,
+      "tile_h_m": 1.0,
+      "tile_m": 1.0,
+      "tile_w_m": 0.95
+    },
     "plaster": {
       "bump": 0.0,
       "metalness": 0.0,
@@ -71,6 +104,17 @@ export const materials = {
       "tile_h_m": 1.0,
       "tile_m": 1.0,
       "tile_w_m": 1.0
+    },
+    "shingles": {
+      "bump": 0.0,
+      "metalness": 0.0,
+      "normal": 1.0,
+      "rough": 0.18,
+      "roughness": 0.95,
+      "smooth": false,
+      "tile_h_m": 1.144,
+      "tile_m": 1.0,
+      "tile_w_m": 1.25
     },
     "stone": {
       "bump": 0.0,
