@@ -478,3 +478,38 @@ def test_viewer_edit_versions_and_restore(studio_client: tuple[TestClient, Path,
     bad_ver = client.post(f"/api/runs/{run_id}/versions/99/restore")
     assert bad_ver.status_code == 404
     assert bad_ver.json()["detail"]["code"] == Refusal.NO_SHEET
+
+
+def test_local_commands_preserve_unrequested_fields(studio_client, house):
+    client, folder, run_id = studio_client
+
+    def change(prompt):
+        result = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt})
+        assert result.status_code == 200
+        saved = (folder / pipeline.SHEET_JSON).read_text()
+        return result.json(), FacadeSheet.model_validate_json(saved)
+
+    body, colored = change("Покрась крышу в красный цвет. Остальное не меняй.")
+    assert body["changed"] and "красн" in body["reply"].lower()
+    assert colored.facades == house.facades
+    assert [m for m in colored.spec.materials if m.id != "roof"] == [
+        m for m in house.spec.materials if m.id != "roof"]
+    body, _ = change("Покрась крышу в красный цвет. Остальное не меняй.")
+    assert not body["changed"]
+    assert body["version"] == 2
+    body, door = change("цвет двери поменяй")
+    assert door.spec.door_color and door.spec.trim.door == house.spec.trim.door
+    assert door.spec.accent_trim == house.spec.accent_trim
+    assert "двер" in body["reply"].lower()
+    body, roof = change("Замени материал кровли на профнастил")
+    assert next(m for m in roof.spec.materials if m.id == "roof").kind == "profiled_sheet"
+    assert "профнастил" in body["reply"].lower()
+    body, shuttered = change("сделай ставни на окнах")
+    assert "став" in body["reply"].lower()
+    assert _opening_boxes(shuttered) == _opening_boxes(house)
+
+
+def test_roof_materials_have_distinct_grains(cfg):
+    grain = cfg.library.pbr()["grain"]
+    kinds = ("metal_tile", "profiled_sheet", "metal_roof", "tile_roof", "shingle_roof", "ondulin")
+    assert len({grain[k] for k in kinds}) == len(kinds)
