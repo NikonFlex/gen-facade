@@ -186,6 +186,10 @@ def _handle_reference_edit(
         )
     except OSError as exc:
         raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, str(exc))) from exc
+    ext = Path(filename).suffix.lower()
+    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+        ext = ".jpg"
+    (folder / f"reference{ext}").write_bytes(photo_bytes)
     label = f"📷 {filename}" + (f": {prompt.strip()}" if prompt.strip() else "")
     payload = _apply_and_persist(folder, cfg, sheet, label, response)
     updated_sheet = _read_sheet_or_404(folder)
