@@ -345,6 +345,7 @@ async function render3d() {
   const scene = $("st-scene");
   scene.replaceChildren();
   $("st-snap-slot").replaceChildren();
+  const hudReady = Promise.all([mountEditChat($("st-chat-host")), loadPassport()]);
   try {
     const stage = new HouseStage(scene, state.options.house3d);
     state.stage = stage;
@@ -358,9 +359,11 @@ async function render3d() {
     stage.setSelectHandler(renderBimCard);
     if (state.latestEdit?.house3d) await stage.show(state.latestEdit.house3d, stage.view);
     syncEnvActive(stage.envPick ?? "auto");
-    await Promise.all([mountEditChat($("st-chat-host")), loadPassport()]);
+    await hudReady;
+    await loadPassport();
   } catch (err) {
     scene.replaceChildren(el("p", { className: "st-empty" }, err.message));
+    await hudReady;
   }
 }
 
@@ -591,8 +594,18 @@ async function mountEditChat(host) {
 
   try {
     const info = await api(fileUrl("versions"));
-    renderVersions(info.versions, info.current);
-    for (const item of (info.versions ?? []).slice(-6)) {
+    const list = info.versions ?? [];
+    renderVersions(list, info.current);
+    if (!list[0]?.prompt) {
+      const initPrompt = state.meta?.request?.text || state.meta?.text
+        || `План: ${state.meta?.plan || runName(state.runId)}`;
+      const rawReply = list[0]?.reply;
+      const initReply = rawReply && rawReply !== "Исходная версия дома."
+        ? rawReply
+        : "Готово! Дом построен по вашему описанию и плану. Напишите, что изменить — обновлю 3D и чертёж.";
+      appendMessage(initPrompt, initReply, list[0]?.unsupported);
+    }
+    for (const item of list.slice(-6)) {
       if (item.prompt) appendMessage(item.prompt, item.reply, item.unsupported);
     }
   } catch (err) {
