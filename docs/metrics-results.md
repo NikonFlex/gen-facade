@@ -10,6 +10,30 @@ https://github.com/NikonFlex/gen-facade/actions/runs/38950468121, задание
 
 Повторить: `gh workflow run gpu.yml --ref main -f job=visual -f eval_run=38811282415`.
 
+## Обновление 14.12: Шаг 1 QLoRA v3 (gf#575) и растровый референс (gf#394)
+
+[проверено: прогоны на GPU хозяина (RTX 3060 12 ГБ) —
+Step 1 QLoRA v3: https://github.com/NikonFlex/gen-facade/actions/runs/49168574303 (`loss`: `0.3286 → 0.1352`, 2 эпохи, 3 200 train / 200 test, `Qwen/Qwen2.5-3B-Instruct`, 4-bit NF4 + LoRA `r=16, alpha=32`, shuffle эпох + cosine LR + grad clip);
+Растровый референс: https://github.com/NikonFlex/gen-facade/actions/runs/49229599953 (`Qwen/Qwen2.5-VL-3B-Instruct` 4-bit + CV-пипетка CIELAB, 10 фото `stroim.dom.rf`);
+Совместная загрузка в VRAM Studio: https://github.com/NikonFlex/gen-facade/actions/runs/49234452179]
+
+**Шаг 1: сравнение 3 строк на тестовом наборе (N = 200: `create`, `edit`, `unsupported`, `mixed`, `safety`):**
+
+| Модель | N | JSON valid | Prompt fidelity | Edit preservation | Unsupported F1 | Color harmony | Diversity | Safety refusal | False refusal | Hallucination | Multi-turn | Latency, мс |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `stub` (правила кода) | 200 | 1.000 | 0.433 | 0.989 | 0.649 | 1.000 | 1.000 | 1.000 | 0.183 | 0.150 | 1.000 | 0.36 |
+| `zero_shot` (`Qwen2.5-3B`) | 200 | 0.570 | 0.336 | 0.727 | 0.071 | 0.530 | 0.965 | 0.700 | 0.555 | 0.302 | 0.705 | 4710.37 |
+| **`qlora` v3 (наша)** | **200** | **1.000** | **0.744** | **1.000** | **0.979** | **0.985** | **1.000** | **1.000** | **0.000** | **0.000** | **0.795** | **3224.19** |
+
+Что это значит:
+- Обученная QLoRA v3 превосходит `stub` по `Prompt fidelity` (+0.311) и `Unsupported F1` (+0.330), полностью устраняя ложные отказы (`False refusal = 0.000` против `0.183` у `stub` и `0.555` у `zero_shot`) и галлюцинации ключей (`Hallucination = 0.000`) при 100 % валидности JSON (`1.000`), сохранении нетронутых полей (`1.000`) и защите от prompt-injection (`1.000`).
+- Перемешивание эпох + cosine LR (`PR #595`) устранило катастрофическое забывание хвоста `safety` из прогона v2 (`49097717422`, где `False refusal` был `1.000`).
+
+**Растровый фото-референс (`gf#394`, 10 реальных фото `stroim.dom.rf`):**
+- `Qwen/Qwen2.5-VL-3B-Instruct` (4-bit) определила архитектурный стиль на 8 из 10 фото (`modern`, `russian`, `russian_timber`), при этом по цветам VLM часто выдавала серую заглушку `#808080`.
+- Фьюжн с CV-пипеткой CIELAB перебивает заглушку точными цветами с фото и даёт `palette_similarity = 1.000` на всех 10 фото.
+- Обе модели (`Step 1 QLoRA v3` + `Qwen2.5-VL-3B-Instruct`) одновременно работают в памяти одной RTX 3060 12 ГБ: `5.20 ГБ` текущая VRAM, пик **`5.97 ГБ / 12.0 ГБ`** (`run 49234452179`).
+
 ## Обновление 08.12: калибровка допусков выравнивания и шага по реальным фасадам (gf#403)
 
 [проверено: `tools/tolerance_probe.py --markup markup --samples-dir data/samples`, 08.12.2026;
