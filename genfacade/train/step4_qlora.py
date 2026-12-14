@@ -216,20 +216,22 @@ def _train_qlora_step4(
 
     encoded: list[tuple[list[int], int]] = []
     for u_txt, a_txt in pairs:
-        prompt_ids = tokenizer.apply_chat_template(
+        prompt_str = tokenizer.apply_chat_template(
             [{"role": "system", "content": STEP4_SYSTEM}, {"role": "user", "content": u_txt}],
-            tokenize=True,
+            tokenize=False,
             add_generation_prompt=True,
         )
-        full_ids = tokenizer.apply_chat_template(
+        full_str = tokenizer.apply_chat_template(
             [
                 {"role": "system", "content": STEP4_SYSTEM},
                 {"role": "user", "content": u_txt},
                 {"role": "assistant", "content": a_txt},
             ],
-            tokenize=True,
+            tokenize=False,
             add_generation_prompt=False,
         )
+        prompt_ids = tokenizer.encode(prompt_str, add_special_tokens=False)
+        full_ids = tokenizer.encode(full_str, add_special_tokens=False)
         if len(full_ids) <= 512:
             encoded.append((full_ids, len(prompt_ids)))
 
