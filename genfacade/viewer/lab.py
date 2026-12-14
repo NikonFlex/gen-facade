@@ -46,7 +46,8 @@ from genfacade.schema import (
     refusal_record,
 )
 from genfacade.train import step1_corpus
-from genfacade.viewer import catalog, samples
+from genfacade.viewer import catalog, lab_responses, samples
+from genfacade.viewer.house_response import House3dResponse
 
 LAB_STATIC = files(__package__).joinpath("static").joinpath("lab")
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -80,21 +81,22 @@ def register(app: FastAPI, cfg: Config) -> None:
 
 
 def _register_run_routes(app: FastAPI, runs_dir: Path) -> None:
-    @app.get("/lab")
+    @app.get("/lab", response_class=FileResponse)
     def lab_page() -> FileResponse:
         return FileResponse(str(LAB_STATIC.joinpath("index.html")), media_type="text/html")
 
-    @app.get("/api/lab/runs")
-    def lab_runs() -> dict[str, object]:
+    @app.get("/api/lab/runs", response_model=lab_responses.Runs, response_model_exclude_unset=True)
+    def lab_runs():
         items = _collect_runs(runs_dir)
         ok_count = sum(1 for r in items if r["errors"] == 0)
         return {"total": len(items), "ok": ok_count, "runs": items}
 
-    @app.get("/api/lab/runs/{run_id}")
-    def lab_run_detail(run_id: str) -> dict[str, object]:
+    @app.get("/api/lab/runs/{run_id}",
+             response_model=lab_responses.Detail, response_model_exclude_unset=True)
+    def lab_run_detail(run_id: str):
         return _run_detail(runs_dir, run_id)
 
-    @app.get("/api/lab/runs/{run_id}/file/{filename:path}")
+    @app.get("/api/lab/runs/{run_id}/file/{filename:path}", response_class=FileResponse)
     def lab_run_file(run_id: str, filename: str) -> FileResponse:
         if not _safe_segment(run_id) or not filename or ".." in filename or "\\" in filename:
             raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, filename))
@@ -106,27 +108,30 @@ def _register_run_routes(app: FastAPI, runs_dir: Path) -> None:
 
 
 def _register_data_routes(app: FastAPI, cfg: Config) -> None:
-    @app.get("/api/lab/datasets")
+    @app.get("/api/lab/datasets",
+             response_model=lab_responses.Datasets, response_model_exclude_unset=True)
     def lab_datasets(
         source: str = "synthetic",
         mode: str = "",
         q: str = "",
         offset: int = 0,
         limit: int = 24,
-    ) -> dict[str, object]:
+    ):
         return _datasets_payload(
             cfg, source, mode, q.strip().lower(), max(0, offset), max(1, min(limit, 60))
         )
 
-    @app.get("/api/lab/samples/{source}/{sample_id}/house3d")
-    def lab_sample_3d(source: str, sample_id: str) -> dict[str, object]:
+    @app.get("/api/lab/samples/{source}/{sample_id}/house3d",
+             response_model=House3dResponse, response_model_exclude_unset=True)
+    def lab_sample_3d(source: str, sample_id: str):
         return _sample_house3d(cfg, source, sample_id)
 
-    @app.get("/api/lab/stroim/{house_id}/house3d")
-    def lab_stroim_3d(house_id: str) -> dict[str, object]:
+    @app.get("/api/lab/stroim/{house_id}/house3d",
+             response_model=House3dResponse, response_model_exclude_unset=True)
+    def lab_stroim_3d(house_id: str):
         return _stroim_house3d(cfg, house_id)
 
-    @app.get("/api/lab/stroim/{house_id}/{filename}")
+    @app.get("/api/lab/stroim/{house_id}/{filename}", response_class=FileResponse)
     def lab_stroim_image(house_id: str, filename: str) -> FileResponse:
         if not (_safe_segment(house_id) and _safe_segment(filename)):
             raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, filename))
@@ -135,16 +140,19 @@ def _register_data_routes(app: FastAPI, cfg: Config) -> None:
             raise HTTPException(404, refusal_record(Refusal.NO_RUN, f"{house_id}/{filename}"))
         return FileResponse(str(path))
 
-    @app.get("/api/lab/catalog")
-    def lab_catalog() -> dict[str, object]:
+    @app.get("/api/lab/catalog",
+             response_model=lab_responses.Catalog, response_model_exclude_unset=True)
+    def lab_catalog():
         return _catalog_payload(cfg)
 
-    @app.get("/api/lab/catalog-3d")
-    def lab_catalog_3d(section: str, name: str) -> dict[str, object]:
+    @app.get("/api/lab/catalog-3d",
+             response_model=House3dResponse, response_model_exclude_unset=True)
+    def lab_catalog_3d(section: str, name: str):
         return _catalog_item_3d(cfg, section, name)
 
-    @app.get("/api/lab/metrics")
-    def lab_metrics() -> dict[str, object]:
+    @app.get("/api/lab/metrics",
+             response_model=lab_responses.Metrics, response_model_exclude_unset=True)
+    def lab_metrics():
         return _metrics_payload()
 
 

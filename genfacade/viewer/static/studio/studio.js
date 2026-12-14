@@ -1,3 +1,5 @@
+// @ts-check
+/** @typedef {import("/static/gen/openapi").components["schemas"]} Schemas */
 // GenFacade Studio — Spatial Glass · Sand & Brass (gf#589).
 // Стартовый экран, 2 вкладки проекта (3D-модель с BIM-кликом и Чертёж АР), единое меню скачивания,
 // чат итеративных правок с версиями и паспорт дома. Своей геометрии нет: 3D — house3d.js,
@@ -5,7 +7,7 @@
 
 import { el, toast } from "/static/dom.js";
 import { HouseStage } from "/static/house3d.js";
-import { refusedFrom } from "/static/refusal.js";
+import { api, readJson } from "/static/gen/api.js";
 import { scheduleView } from "/static/schedule.js";
 import { SvgStage } from "/static/stage.js";
 
@@ -16,22 +18,21 @@ const BIM_LABELS = {
 };
 const $ = (id) => document.getElementById(id);
 const state = {
-  options: null, runs: [], meta: null, runId: null, tab: "3d", light: "day",
+  /** @type {Schemas["OptionsResponse"]} */
+  options: null,
+  /** @type {Schemas["RunCard"][]} */
+  runs: [],
+  /** @type {Schemas["RunMeta"]} */
+  meta: null, runId: null, tab: "3d", light: "day",
   stage: null, latestEdit: null, progress: null, arSvg: false, snapBtn: null,
-  uploadedSvg: null, uploadedName: null, versions: [], currentVer: 1,
+  uploadedSvg: null, uploadedName: null,
+  /** @type {Schemas["Version"][]} */
+  versions: [], currentVer: 1,
 };
 
 // ——— запросы ———
 
-async function api(path, body) {
-  const init = body === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  };
-  const res = await fetch(path, init);
-  if (!res.ok) throw await refusedFrom(res);
-  return res.json();
-}
-
+const runParams = () => ({ run_id: state.runId });
 const fileUrl = (name) => `/api/runs/${encodeURIComponent(state.runId)}/${name}`;
 const staticFile = (name) => `/files/${encodeURIComponent(state.runId)}/${name}`;
 const runName = (id) => id.replace(/^\d{8}-\d{6}-/, "").replace(/-\d+$/, "");
@@ -72,13 +73,14 @@ async function showLanding() {
 }
 
 async function loadRuns() {
-  state.runs = await api("/api/runs");
+  state.runs = await api("GET", "/api/runs");
   $("st-runs-count").textContent = String(state.runs.length);
   const cards = state.runs.map(runCard);
   $("st-runs").replaceChildren(...(cards.length ? cards
     : [el("li", { className: "st-empty" }, "Пока пусто — опишите первый дом выше.")]));
 }
 
+/** @param {Schemas["RunCard"]} run */
 function runCard(run) {
   const link = el("a", {
     className: "st-pcard st-glass-strong",
@@ -121,21 +123,21 @@ function buildModes() {
 }
 
 function selectPlan(plan) {
-  $("st-plans").value = plan.name;
+  /** @type {HTMLInputElement} */ ($("st-plans")).value = plan.name;
   $("st-plan-label").textContent = plan.title || plan.name;
   state.uploadedSvg = state.uploadedName = state.uploadedFile = null;
   $("st-upload-name").textContent = "SVG · PNG · OBJ";
   for (const btn of $("st-plan-menu").querySelectorAll(".st-pop-item")) {
-    btn.classList.toggle("active", btn.dataset.plan === plan.name);
+    btn.classList.toggle("active", btn.getAttribute("data-plan") === plan.name);
   }
 }
 
 async function buildPlans() {
-  const plans = await api("/api/studio/plans");
+  const plans = await api("GET", "/api/studio/plans");
   const menu = $("st-plan-menu");
   if (!plans.length) {
     $("st-plan-label").textContent = "Нет планов";
-    $("st-go").disabled = true;
+    /** @type {HTMLButtonElement} */ ($("st-go")).disabled = true;
     menu.replaceChildren();
     return;
   }
@@ -178,7 +180,7 @@ function buildEnvMenu() {
 
 function syncEnvActive(value) {
   for (const btn of $("st-env-menu").querySelectorAll(".st-pop-item")) {
-    btn.classList.toggle("active", btn.dataset.env === value);
+    btn.classList.toggle("active", btn.getAttribute("data-env") === value);
   }
 }
 
@@ -208,42 +210,43 @@ function readFileAsDataUrl(file) {
 }
 
 async function generate() {
-  const rawText = $("st-text").value.trim();
+  const rawText = /** @type {HTMLTextAreaElement} */ ($("st-text")).value.trim();
   const hasRef = Boolean(state.startRefPhoto);
   if (!rawText && !hasRef) {
     toast("Опишите дом или прикрепите фото-референс", "error");
-    $("st-text").focus();
+    /** @type {HTMLTextAreaElement} */ ($("st-text")).focus();
     return;
   }
   const text = rawText || "двухэтажный загородный дом";
-  const mode = document.querySelector('input[name="st-mode"]:checked')?.value;
-  const plan = $("st-plans").value;
-  const button = $("st-go");
+  const selected = /** @type {HTMLInputElement} */ (document.querySelector('input[name="st-mode"]:checked'));
+  const mode = state.options.modes.find((m) => m.value === selected?.value)?.value;
+  const plan = /** @type {HTMLInputElement} */ ($("st-plans")).value;
+  const button = /** @type {HTMLButtonElement} */ ($("st-go"));
   button.disabled = true;
   startProgress();
   try {
     let runId;
     if (state.uploadedFile) {
-      const { id } = await api("/api/runs/upload", {
+      const { id } = await api("POST", "/api/runs/upload", { body: {
         filename: state.uploadedFile.filename,
         content_b64: state.uploadedFile.content_b64,
         text,
         mode,
-      });
+      } });
       runId = id;
     } else {
       const payload = { plan_run: { plan, text, mode } };
       if (state.uploadedSvg) payload.svg = state.uploadedSvg;
-      const { id } = await api("/api/runs", payload);
+      const { id } = await api("POST", "/api/runs", { body: payload });
       runId = id;
     }
     if (state.startRefPhoto) {
       $("st-progress-text").textContent = "Снимаем стиль и палитру с фото-референса…";
-      await api(`/api/runs/${encodeURIComponent(runId)}/edit-reference`, {
+      await api("POST", "/api/runs/{run_id}/edit-reference", { params: { run_id: runId }, body: {
         photo_b64: state.startRefPhoto.photo_b64,
         filename: state.startRefPhoto.filename,
         prompt: rawText,
-      });
+      } });
     }
     state.uploadedSvg = state.uploadedName = state.uploadedFile = state.startRefPhoto = null;
     $("st-upload-name").textContent = "SVG · PNG · OBJ";
@@ -262,7 +265,7 @@ async function generate() {
 // ——— проект и 2 вкладки ———
 
 async function openProject(id, tab = "3d", { push = true } = {}) {
-  const meta = await api(`/api/runs/${encodeURIComponent(id)}`);
+  const meta = await api("GET", "/api/runs/{run_id}", { params: { run_id: id } });
   Object.assign(state, { meta, runId: id, latestEdit: null, snapBtn: null });
   $("studio-screen").dataset.screen = "project";
   $("landing").hidden = true;
@@ -278,7 +281,7 @@ async function openProject(id, tab = "3d", { push = true } = {}) {
 async function showTab(name, push = true) {
   state.tab = name;
   for (const button of document.querySelectorAll(".st-tab")) {
-    button.setAttribute("aria-selected", String(button.dataset.tab === name));
+    button.setAttribute("aria-selected", String(button.getAttribute("data-tab") === name));
   }
   $("st-panel-3d").hidden = name !== "3d";
   $("st-panel-ar").hidden = name !== "ar";
@@ -305,7 +308,7 @@ function renderHead() {
     csv: fileUrl("schedule.csv"),
   };
   for (const [key, href] of Object.entries(links)) {
-    const node = $(`st-export-${key}`);
+    const node = /** @type {HTMLAnchorElement} */ ($(`st-export-${key}`));
     node.href = href ?? "#";
     node.hidden = !href;
   }
@@ -381,7 +384,7 @@ function renderBimCard(bim) {
   if (bim.thickness_m != null) rows.push(["Толщина", `${bim.thickness_m} м`]);
   if (bim.eaves_m != null) rows.push(["Карниз", `+${bim.eaves_m} м`]);
   if (bim.kind) rows.push(["Материал", kindLabel(bim.kind)]);
-  if (bim.door_style) rows.push(["Полотно", state.options.door?.[bim.door_style] ?? bim.door_style]);
+  if (bim.door_style) rows.push(["Полотно", state.options.door[bim.door_style] ?? bim.door_style]);
   if (bim.color || bim.frame_color) rows.push(["Цвет", bim.color || bim.frame_color]);
   $("st-bim-props").replaceChildren(...rows.map(([k, v]) => {
     const row = el("div", { className: "st-prop-row" });
@@ -397,8 +400,8 @@ async function loadPassport() {
   host.hidden = false;
   try {
     const [sheet, sched] = await Promise.all([
-      api(staticFile(state.meta.sheet_json)),
-      api(fileUrl("schedule")).catch(() => null),
+      readJson(staticFile(state.meta.sheet_json)),
+      api("GET", "/api/runs/{run_id}/schedule", { params: runParams() }).catch(() => null),
     ]);
     renderPassport(host, sheet, sched);
   } catch {
@@ -406,8 +409,12 @@ async function loadPassport() {
   }
 }
 
+/**
+ * @param {{spec: Schemas["HouseSpec"], facades: {side: {length_m: number, orientation: number[]}, elements: {variant?: Schemas["OpeningVariant"]}[]}[]}} sheet
+ * @param {Schemas["FacadeSchedule"]} sched
+ */
 function renderPassport(host, sheet, sched) {
-  const spec = sheet.spec ?? {};
+  const spec = sheet.spec;
   const styleName = state.options.style?.[spec.style] ?? (spec.style || "Индивидуальный дом");
   const title = el("h3", { className: "st-hud-title" }, styleName);
 
@@ -457,8 +464,10 @@ function renderPassport(host, sheet, sched) {
   // Подробная таблица (включая Этажность и Кровлю, без Валидации)
   const roofTitle = state.options.roof?.[spec.roof?.kind] ?? spec.roof?.kind ?? "—";
   const pitch = spec.roof?.pitch_deg ? ` · ${Math.round(spec.roof.pitch_deg)}°` : "";
-  const casing = state.options.casing?.[spec.trim?.casing] ?? spec.trim?.casing ?? "—";
-  const grid = state.options.window_grid?.[spec.trim?.window_grid] ?? spec.trim?.window_grid ?? "—";
+  const casing = state.options.casing[spec.trim?.casing] ?? spec.trim?.casing ?? "—";
+  const grids = new Set(facades.flatMap((f) => f.elements.map((e) => e.variant?.muntin)).filter(Boolean));
+  if (!grids.size && spec.window_grid) grids.add(spec.window_grid);
+  const grid = [...grids].map((key) => state.options.window_grid[key] ?? key).join(", ") || "—";
   const envId = state.stage?.data?.environment;
   const envTitle = state.options.house3d?.environments?.[envId]?.title ?? "По стилю";
 
@@ -502,7 +511,9 @@ async function mountEditChat(host) {
   host.replaceChildren(verBar, feed, form);
 
   const restoreVersion = async (ver) => {
-    const res = await api(fileUrl(`versions/${ver}/restore`), {});
+    const res = await api("POST", "/api/runs/{run_id}/versions/{version}/restore", {
+      params: { ...runParams(), version: ver },
+    });
     renderVersions(res.versions, res.version);
     applyEditBundle(res);
     toast(`Версия v${res.version}`);
@@ -550,6 +561,7 @@ async function mountEditChat(host) {
     feed.scrollTop = feed.scrollHeight;
   };
 
+  /** @param {Schemas["EditBundleResponse"]} res */
   const applyChatResult = (label, res) => {
     input.value = "";
     appendMessage(label, res.reply, res.unsupported);
@@ -565,9 +577,9 @@ async function mountEditChat(host) {
     input.disabled = submit.disabled = refBtn.disabled = true;
     try {
       const photoB64 = await readFileAsDataUrl(file);
-      const res = await api(fileUrl("edit-reference"), {
+      const res = await api("POST", "/api/runs/{run_id}/edit-reference", { params: runParams(), body: {
         photo_b64: photoB64, filename: file.name, prompt: note,
-      });
+      } });
       applyChatResult(`📷 ${file.name}${note ? `: ${note}` : ""}`, res);
     } catch (err) {
       toast(err.message, "error");
@@ -583,7 +595,7 @@ async function mountEditChat(host) {
     if (!prompt) return;
     input.disabled = submit.disabled = true;
     try {
-      const res = await api(fileUrl("edit"), { prompt });
+      const res = await api("POST", "/api/runs/{run_id}/edit", { params: runParams(), body: { prompt } });
       applyChatResult(prompt, res);
     } catch (err) {
       toast(err.message, "error");
@@ -594,7 +606,7 @@ async function mountEditChat(host) {
   });
 
   try {
-    const info = await api(fileUrl("versions"));
+    const info = await api("GET", "/api/runs/{run_id}/versions", { params: runParams() });
     const list = info.versions ?? [];
     renderVersions(list, info.current);
     if (!list[0]?.prompt) {
@@ -614,13 +626,14 @@ async function mountEditChat(host) {
   }
 }
 
+/** @param {Schemas["Restored"] | Schemas["EditBundleResponse"]} res */
 function applyEditBundle(res) {
   state.latestEdit = { svg: res.svg, house3d: res.house3d };
   if (state.stage && res.house3d) {
     state.stage.show(res.house3d, state.stage.view)
       .then(() => {
         state.stage.setSelectHandler(renderBimCard);
-        if (res.environment) {
+        if ("environment" in res && res.environment) {
           state.stage.setEnvironment?.(res.environment);
           syncEnvActive(res.environment);
         }
@@ -658,7 +671,7 @@ async function renderAr() {
   $("st-ar-in").onclick = () => stage.zoomBy?.(1.2);
   $("st-ar-out").onclick = () => stage.zoomBy?.(1 / 1.2);
   try {
-    const schedule = await api(fileUrl("schedule"));
+    const schedule = await api("GET", "/api/runs/{run_id}/schedule", { params: runParams() });
     scheduleHost.append(scheduleView(schedule, { csvUrl: fileUrl("schedule.csv"), labels: state.options }));
   } catch (err) {
     scheduleHost.append(el("p", { className: "st-empty" }, `Ведомости: ${err.message}`));
@@ -676,7 +689,7 @@ async function preferAr(stage) {
 function bindEvents() {
   $("st-form").addEventListener("submit", (e) => { e.preventDefault(); generate(); });
   const onPick = (id, fn) => $(id)?.addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
+    const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
     if (file) await fn(file);
   });
   onPick("st-file", async (file) => {
@@ -718,14 +731,14 @@ function bindEvents() {
   }
 
   for (const button of document.querySelectorAll(".st-tab")) {
-    button.addEventListener("click", () => showTab(button.dataset.tab)
+    button.addEventListener("click", () => showTab(button.getAttribute("data-tab"))
       .catch((err) => toast(err.message, "error")));
   }
   for (const btn of document.querySelectorAll("[data-light]")) {
     btn.addEventListener("click", () => {
-      state.light = btn.dataset.light;
+      state.light = btn.getAttribute("data-light");
       for (const b of document.querySelectorAll("[data-light]")) {
-        b.classList.toggle("active", b.dataset.light === state.light);
+        b.classList.toggle("active", b.getAttribute("data-light") === state.light);
       }
       state.stage?.setAtmosphere?.(state.light);
     });
@@ -752,8 +765,8 @@ async function route() {
 }
 
 async function init() {
-  state.options = await api("/api/options");
-  const studio = await api("/api/studio");
+  state.options = await api("GET", "/api/options");
+  const studio = await api("GET", "/api/studio");
   state.arSvg = studio.ar_svg === true;
   buildModes();
   buildEnvMenu();

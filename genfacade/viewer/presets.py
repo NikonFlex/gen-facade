@@ -14,6 +14,7 @@ from genfacade.config import Config
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.plan.raster import raster_to_svg
 from genfacade.schema import Mode, Refusal, refusal_record
+from genfacade.viewer import responses
 
 PLAN_TITLES: dict[str, str] = {
     "simple_house": "Прямоугольный 10×8 м (базовый)",
@@ -119,12 +120,14 @@ def start_uploaded_run(req: UploadPlanRequest, cfg: Config) -> Path:
 def register(app: FastAPI, cfg: Config) -> None:
     """Подключить маршруты пресетов планов и загрузки SVG/PNG/OBJ."""
 
-    @app.get("/api/studio/plans")
-    def studio_plans_api() -> list[dict[str, str]]:
+    @app.get("/api/studio/plans",
+             response_model=list[responses.StudioPlan], response_model_exclude_unset=True)
+    def studio_plans_api():
         return plan_entries(studio_plans(cfg))
 
-    @app.post("/api/runs/upload")
-    def start_upload(req: UploadPlanRequest) -> dict[str, str]:
+    @app.post("/api/runs/upload",
+              response_model=responses.Identifier, response_model_exclude_unset=True)
+    def start_upload(req: UploadPlanRequest):
         return {"id": start_uploaded_run(req, cfg).name}
 
 

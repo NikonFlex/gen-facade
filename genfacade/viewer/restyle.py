@@ -25,6 +25,7 @@ from genfacade.schema import (
     WindowGrid,
     refusal_record,
 )
+from genfacade.viewer import responses
 
 
 class RestyleRequest(BaseModel):
@@ -46,12 +47,14 @@ def api(app: FastAPI, cfg: Config, run_dir: Callable[[str], Path]) -> None:
     """GET /api/restyle/options и POST /api/runs/{run_id}/restyle; `run_dir` — резолвер прогона
     смотрелки (404 неизвестного прогона), чтобы не повторять его правила в модуле."""
 
-    @app.get("/api/restyle/options")
-    def options() -> dict:
+    @app.get("/api/restyle/options",
+             response_model=responses.RestyleOptions, response_model_exclude_unset=True)
+    def options():
         return _options(cfg)
 
-    @app.post("/api/runs/{run_id}/restyle")
-    def apply(run_id: str, body: RestyleRequest) -> dict:
+    @app.post("/api/runs/{run_id}/restyle",
+              response_model=responses.RestyleResponse, response_model_exclude_unset=True)
+    def apply(run_id: str, body: RestyleRequest):
         folder = run_dir(run_id)
         with revisions.locked(folder, shared=not body.save):
             return _apply(folder, cfg, body)

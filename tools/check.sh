@@ -97,6 +97,8 @@ run "materials.js" python3 tools/materials.py
 if command -v vulture >/dev/null 2>&1; then
     run "vulture" vulture genfacade tools --min-confidence 100
 fi
+run "OpenAPI" python3 tools/gen_openapi_ts.py
+run "tsc" npx -y typescript@7.0.2 --project jsconfig.json --noEmit
 run "viewer JS" find genfacade/viewer/static -name '*.js' -exec sh -c '
     for file do
         node --input-type=module --check < "$file" || { echo "$file"; exit 1; }

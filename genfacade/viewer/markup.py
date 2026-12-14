@@ -8,7 +8,6 @@ TOML того же формата (`datasets/markup_toml.py`), состояни�
 
 import shutil
 import tomllib
-from enum import StrEnum
 from pathlib import Path
 from typing import get_args
 
@@ -34,21 +33,14 @@ from genfacade.schema import (
     RejectReason,
     RoofKind,
 )
-from genfacade.viewer import markup_queue, markup_sheet, review
+from genfacade.viewer import data_responses, markup_queue, markup_sheet, review
+from genfacade.viewer.data_responses import Control
 
 EDIT_LOCK = "markup.lock"  # правка файла разметки и решение о доме — одним замком, по одной
 ROOF_ITEMS = (MarkKind.CHIMNEY,)  # отметки, что прячет `roof_items = false` (вместе с водостоком)
 STATUS = {Refusal.NO_MARKUP_HOUSE: 404, Refusal.NO_MARKUP_SHEET: 404, Refusal.BAD_MARKUP_EDIT: 422,
           Refusal.BAD_CHECK_STEP: 409, Refusal.BAD_CHECK_STATE: 500,
           Refusal.HOUSE_NOT_BUILT: 422}
-
-
-class Control(StrEnum):
-    """Поле панели дома: список видов, число или флажок (в ответе страницы — `type`)."""
-
-    SELECT = "select"
-    NUMBER = "number"
-    FLAG = "flag"
 
 
 TRIM_PREFIX = "trim."   # поле обрамления на панели: trim.<элемент>, как в `TrimMark`
@@ -75,26 +67,29 @@ class Decision(Model):
 def api(app: FastAPI, cfg: Config, folder: Path) -> None:
     _build_routes(app, cfg, folder)
 
-    @app.get("/api/markup")
-    def queue() -> dict:
+    @app.get("/api/markup", response_model=data_responses.Queue, response_model_exclude_unset=True)
+    def queue():
         return _guard(lambda: _queue(cfg, folder))
 
-    @app.post("/api/markup/{house}/open")
-    def open_house(house: str) -> dict:
+    @app.post("/api/markup/{house}/open",
+              response_model=data_responses.OpenHouse, response_model_exclude_unset=True)
+    def open_house(house: str):
         return _guard(lambda: _open(cfg, folder, house))
 
-    @app.post("/api/markup/{house}/preview")
-    def preview(house: str, edit: markup_edit.Edit) -> dict:
+    @app.post("/api/markup/{house}/preview",
+              response_model=data_responses.Preview, response_model_exclude_unset=True)
+    def preview(house: str, edit: markup_edit.Edit):
         """Линии сторон после правки, без записи: потянули линию — стороны пересчитаны."""
         m = _applied(cfg, folder, house, edit)
         return {"geometry": [markup_edit.geometry(m, k) for k in range(len(m.sides))],
                 "roles": _guard(lambda: _roles(m))}
 
-    @app.post("/api/markup/{house}/decision")
-    def decision(house: str, decision: Decision) -> dict:
+    @app.post("/api/markup/{house}/decision",
+              response_model=data_responses.DecisionResponse, response_model_exclude_unset=True)
+    def decision(house: str, decision: Decision):
         return _guard(lambda: _decide(cfg, folder, house, decision))
 
-    @app.get("/api/markup/{house}/page/{number}.jpg")
+    @app.get("/api/markup/{house}/page/{number}.jpg", response_class=FileResponse)
     def sheet(house: str, number: int) -> FileResponse:
         m = manual.read(_guard(lambda: _file(folder, house)))
         return FileResponse(str(_guard(lambda: markup_sheet.page_image(cfg, m, number))))
@@ -102,13 +97,14 @@ def api(app: FastAPI, cfg: Config, folder: Path) -> None:
 
 def _build_routes(app: FastAPI, cfg: Config, folder: Path) -> None:
     """Сборка дома и страница плана — маршруты, которым нужна разметка с правкой или без."""
-    @app.post("/api/markup/{house}/build")
-    def build(house: str, edit: markup_edit.Edit) -> dict:
+    @app.post("/api/markup/{house}/build",
+              response_model=data_responses.Build, response_model_exclude_unset=True)
+    def build(house: str, edit: markup_edit.Edit):
         """Лист, 3D и входной план дома, как их соберёт модуль из разметки с правкой, без записи."""
         m = _applied(cfg, folder, house, edit)
         return _guard(lambda: _built(cfg, m))
 
-    @app.get("/api/markup/{house}/plan.jpg")
+    @app.get("/api/markup/{house}/plan.jpg", response_class=FileResponse)
     def source_plan(house: str) -> FileResponse:
         """Страница плана с листа строим.дом.рф — для сверки контура со сборкой."""
         m = manual.read(_guard(lambda: _file(folder, house)))

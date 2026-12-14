@@ -25,6 +25,7 @@ from genfacade.plan.genplan_svg import PlanError
 from genfacade.render.house3d import house_3d
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import FacadeSheet, Refusal, refusal_record
+from genfacade.viewer import responses
 
 
 class EditRequest(BaseModel):
@@ -49,20 +50,23 @@ def register(
     """Подключить маршруты чата правок и версий к FastAPI-приложению."""
     resolve = run_dir if run_dir is not None else lambda run_id: _resolve_run(cfg, run_id)
 
-    @app.get("/api/runs/{run_id}/versions")
-    def list_versions(run_id: str) -> dict[str, object]:
+    @app.get("/api/runs/{run_id}/versions",
+             response_model=responses.VersionsResponse, response_model_exclude_unset=True)
+    def list_versions(run_id: str):
         folder = resolve(run_id)
         with revisions.locked(folder, shared=True):
             return _versions_payload(folder)
 
-    @app.post("/api/runs/{run_id}/edit")
-    def edit_run(run_id: str, body: EditRequest) -> dict[str, object]:
+    @app.post("/api/runs/{run_id}/edit",
+              response_model=responses.EditBundleResponse, response_model_exclude_unset=True)
+    def edit_run(run_id: str, body: EditRequest):
         folder = resolve(run_id)
         with revisions.locked(folder):
             return _handle_edit(folder, cfg, body.prompt)
 
-    @app.post("/api/runs/{run_id}/edit-reference")
-    def edit_reference(run_id: str, body: ReferenceEditRequest) -> dict[str, object]:
+    @app.post("/api/runs/{run_id}/edit-reference",
+              response_model=responses.ReferenceBundle, response_model_exclude_unset=True)
+    def edit_reference(run_id: str, body: ReferenceEditRequest):
         encoded = body.photo_b64.split(",", 1)[-1]
         try:
             raw = base64.b64decode(encoded, validate=True)
@@ -76,8 +80,9 @@ def register(
         with revisions.locked(folder):
             return _handle_reference_edit(folder, cfg, raw, body.prompt, body.filename)
 
-    @app.post("/api/runs/{run_id}/versions/{version}/restore")
-    def restore_version(run_id: str, version: int) -> dict[str, object]:
+    @app.post("/api/runs/{run_id}/versions/{version}/restore",
+              response_model=responses.Restored, response_model_exclude_unset=True)
+    def restore_version(run_id: str, version: int):
         folder = resolve(run_id)
         with revisions.locked(folder):
             return _handle_restore(folder, cfg, version)

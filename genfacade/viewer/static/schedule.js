@@ -1,3 +1,5 @@
+// @ts-check
+/** @typedef {import("/static/gen/openapi").components["schemas"]} Schemas */
 // Вкладка «Ведомость» прогона (gf#528): ведомость проёмов (ОК/Д/В), ведомость отделки
 // по материалам и WWR по сторонам света. Числа, марки и подписи ролей считает сервер
 // (GET /api/runs/<id>/schedule): страница своих списков классов, видов и ролей не держит.
@@ -7,6 +9,7 @@ import { el } from "/static/dom.js";
 const NUMBER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const PERCENT = new Intl.NumberFormat("ru-RU", { style: "percent", maximumFractionDigits: 1 });
 
+/** @param {Schemas["FacadeSchedule"]} schedule */
 export function scheduleView(schedule, { csvUrl, labels }) {
   const grid = el("div", { className: "schedule-grid" });
   grid.append(finishesPanel(schedule.finishes, labels), wwrPanel(schedule));
@@ -69,6 +72,7 @@ export function formatVariant(variant, labels) {
   return rest.length ? `${translated} ${rest.join(" ")}` : translated;
 }
 
+/** @param {Schemas["OpeningRow"][]} rows */
 function openingsPanel(rows, labels) {
   const headers = [["Марка", false], ["Класс", false], ["Ширина × высота, мм", true],
     ["Вид и переплёт", false], ["1 шт., м²", true], ["Кол-во", true], ["Площадь, м²", true]];
@@ -82,6 +86,7 @@ function openingsPanel(rows, labels) {
   return box;
 }
 
+/** @param {Schemas["FinishRow"][]} rows */
 function finishesPanel(rows, labels) {
   const headers = [["Отделка", false], ["Вид материала", false], ["Площадь, м²", true]];
   const data = rows.map((r) => finishRow(r, labels));
@@ -90,6 +95,7 @@ function finishesPanel(rows, labels) {
   return box;
 }
 
+/** @param {Schemas["FinishRow"]} finish */
 function finishRow(finish, labels) {
   const swatch = el("span", { className: "swatch" });
   swatch.style.background = finish.color;
@@ -99,6 +105,7 @@ function finishRow(finish, labels) {
     [NUMBER.format(finish.area_m2), true]];
 }
 
+/** @param {Schemas["FacadeSchedule"]} schedule */
 function wwrPanel(schedule) {
   const headers = [["Сторона", false], ["Стены, м²", true], ["Стекло, м²", true], ["WWR", true]];
   const rows = schedule.wwr_by_side.map((side) => [

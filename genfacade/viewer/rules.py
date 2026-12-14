@@ -21,7 +21,7 @@ from genfacade.schema import (
     RuleVariant,
     refusal_record,
 )
-from genfacade.viewer import samples
+from genfacade.viewer import data_responses, samples
 
 TOP = 2  # этаж, на котором стоят верхние окна картинок с двумя этажами
 
@@ -62,11 +62,12 @@ def image(item: RuleItem, variant: RuleVariant, cfg: Config) -> str:
 
 
 def api(app: FastAPI, cfg: Config) -> None:
-    @app.get("/api/rules")
-    def rules() -> list[dict]:
+    @app.get("/api/rules",
+             response_model=list[data_responses.Rule], response_model_exclude_unset=True)
+    def rules():
         return listing(cfg)
 
-    @app.get("/api/rules/{rule_id}/{variant}.svg")
+    @app.get("/api/rules/{rule_id}/{variant}.svg", response_class=Response)
     def picture(rule_id: str, variant: RuleVariant) -> Response:
         found = next((i for i in cfg.viewer.rules.item if i.id == rule_id), None)
         if found is None:

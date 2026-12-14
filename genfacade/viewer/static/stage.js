@@ -10,7 +10,7 @@ export const metres = (v) =>
 
 export class SvgStage {
   // labels — подписи к классам, ролям и типам окон с сервера (/api/options).
-  constructor(container, { tooltip, onZoom, labels }) {
+  constructor(container, { tooltip = null, onZoom = null, labels = null }) {
     this.labels = labels;
     this.host = document.createElement("div");
     this.host.className = "canvas";
@@ -103,6 +103,7 @@ export class SvgStage {
   }
 
   _hover(e) {
+    if (!this.tooltip || !this.labels) return;
     const target = e && !this.host.classList.contains("dragging")
       ? e.target.closest?.("[data-cls],[data-role]") : null;
     if (target !== this.current) {
