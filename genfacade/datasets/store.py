@@ -13,10 +13,13 @@ from datetime import datetime
 from pathlib import Path
 
 from genfacade.pipeline import git_sha
-from genfacade.schema import Sample, Source
+from genfacade.schema import Sample, Source, Split
 from genfacade.validate import OPENINGS
 
 MANIFEST = "_manifest.json"
+
+
+CALIBRATION_SPLITS = (Split.TRAIN, Split.VAL)
 
 
 def path(root: Path, source: Source, sample_id: str) -> Path:

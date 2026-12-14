@@ -28,7 +28,7 @@ from genfacade import baselines, pipeline, vectorizer
 from genfacade.baselines import Baseline
 from genfacade.config import Config
 from genfacade.datasets import manual
-from genfacade.metrics import calibrate, prompt, table
+from genfacade.metrics import calibrate, measures, prompt, table
 from genfacade.models.stub import ModelError
 from genfacade.schema import CalibrationRow, FacadeSheet, Mode, Refusal, Source, Split
 from genfacade.train import tokens
@@ -75,24 +75,43 @@ def run(cfg: Config, out: Path, synthetic: int, rows: Rows, *, fast: bool = Fals
         else:
             folders, substitutes = _folders(given, synth, mode, cfg, out / mode)
         traced = _vectorized(given, mode, rows.vectorized, out / mode)
-        table.run(models + folders + traced, out / mode / calibrate.REFERENCE, cfg,
-                  out / mode / "rows", prompts)
+        paired = models + folders[:1] + traced
+        report = table.run(models + folders + traced, out / mode / calibrate.REFERENCE, cfg,
+                           out / mode / "rows", prompts, paired=set(paired), expected_ids=set(real))
+        if len(paired) >= 2:
+            common = _common_valid(report, paired, set(real))
+            _slice(paired, out / mode, "common-valid", common, cfg, prompts)
         if not fast:
             table.run([*substitutes, *_in_half(traced), out / mode / HALVES[0]],
                       out / mode / HALVES[1], cfg, out / mode / "half", prompts)
         _slices(models + folders[:1], out / mode, cfg, prompts)
-        _same_houses(models + folders[:1] + traced, traced, out / mode, cfg, prompts)
+        _same_houses(paired, traced, out / mode, cfg, prompts)
     (out / SUMMARY).write_text(summary(out, cfg))
     return out
 
 
 def _prompts(real: dict[str, FacadeSheet], synth: dict[str, FacadeSheet],
              cfg: Config) -> dict[str, str]:
-    """Единый текст на каждый дом реального теста и синтетики (gf#400): ручной из `prompts.toml`
-    или шаблонный по исходному дому."""
-    manual_texts = {k: v["text"] for k, v in prompt.load_prompts(cfg).items()}
-    return {name: manual_texts.get(name) or prompt.describe_sheet(sheet)
-            for name, sheet in (real | synth).items()}
+    """Шаг 4 получает HouseSpec на входе. Проверяем только утверждения о раскладке."""
+    catalog = prompt.load_prompts(cfg)
+    texts = {}
+    for name, sheet in (synth | real).items():
+        text = catalog.get(name, {}).get("text", "")
+        clauses = [c.clause for c in prompt.parse_claims(text, cfg.models.spec)
+                   if c.kind in (prompt.ClaimKind.WINDOW_COUNT, prompt.ClaimKind.WINDOWS_BY_DOOR)
+                   or (c.kind is prompt.ClaimKind.TRIM and c.expected[0] in prompt.TRIM_ELEMENT)]
+        n = sum(len(measures.windows(f)) for f in sheet.facades)
+        texts[name] = ", ".join(clauses) or f"всего окон {n}"
+    return texts
+
+
+def _common_valid(report: Path, paired: list[Path], shared: set[str]) -> set[str]:
+    data = json.loads(report.read_text())
+    rows = data["rows"]
+    shared.difference_update(data["invalid_reference_ids"])
+    for folder in paired:
+        shared.difference_update(rows[str(folder)]["details"]["invalid_ids"])
+    return shared
 
 
 def _vectorized(given: dict, mode: Mode, sources: dict[str, Path], out: Path) -> list[Path]:
@@ -204,9 +223,11 @@ def _slice(rows: list[Path], out: Path, name: str, houses: set[str], cfg: Config
         for sheet in (s for s in row.glob("*.json") if s.stem in houses):
             (folder / row.name).mkdir(parents=True, exist_ok=True)
             shutil.copy(sheet, folder / row.name / sheet.name)
-    if (folder / calibrate.REFERENCE).is_dir():
-        table.run([folder / r.name for r in rows if (folder / r.name).is_dir()],
-                  folder / calibrate.REFERENCE, cfg, folder, prompts)
+    if (folder / calibrate.REFERENCE).is_dir() or name == "common-valid":
+        paths = [folder / r.name for r in rows]
+        ids = houses & {p.stem for p in (out / calibrate.REFERENCE).glob("*.json")}
+        table.run(paths, folder / calibrate.REFERENCE, cfg, folder, prompts,
+                  paired=set(paths), expected_ids=ids)
 
 
 def named_rows(out: Path, mode: Mode) -> list[tuple[str, dict]]:

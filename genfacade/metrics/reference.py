@@ -13,6 +13,7 @@
 import argparse
 import json
 import math
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -39,7 +40,7 @@ class ReferenceEvalRow:
     """Сводка оценки соответствия одному фото-референсу."""
 
     photo: str
-    palette_similarity: float
+    palette_similarity: float | None
     field_accuracy: float | None = None
     clip_similarity: float | None = None
     dino_similarity: float | None = None
@@ -200,13 +201,14 @@ def format_reference_table(rows: Sequence[ReferenceEvalRow]) -> str:
         "|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for r in rows:
+        ps = "—" if r.palette_similarity is None else f"{r.palette_similarity:.3f}"
         fa = "—" if r.field_accuracy is None else f"{r.field_accuracy:.3f}"
         cs = "—" if r.clip_similarity is None else f"{r.clip_similarity:.3f}"
         ds = "—" if r.dino_similarity is None else f"{r.dino_similarity:.3f}"
         fl = "—" if r.predicted_floors is None else str(r.predicted_floors)
         lines.append(
             f"| {r.photo} | {r.predicted_style or '—'} | {r.predicted_roof or '—'} "
-            f"| {fl} | {r.palette_similarity:.3f} | {fa} | {cs} | {ds} |"
+            f"| {fl} | {ps} | {fa} | {cs} | {ds} |"
         )
     return "\n".join(lines)
 
@@ -256,6 +258,7 @@ def _run_cli(
     vlm_model: str | None,
     *,
     visual: bool = False,
+    ground_truth: Path | None = None,
 ) -> int:
     import gc  # noqa: PLC0415
 
@@ -274,20 +277,31 @@ def _run_cli(
     render_pngs: list[Path] = []
     base_png = _render_sheet_png(base_sheet, renders_dir / "base.png", cfg) if visual else None
 
-    for photo in photos:
-        resp, ref_pal = predictor.predict(photo, cfg=cfg)
+    labels = json.loads(ground_truth.read_text(encoding="utf-8")) if ground_truth else {}
+    photos = [p.absolute() for p in photos]
+    parents = Counter(p.parent.name for p in photos)
+    keys = Counter("/".join(p.parts[-2:]) for p in photos)
+    for idx, photo in enumerate(photos):
+        key = "/".join(photo.parts[-2:])
+        truth = labels.get(key, {}) if keys[key] == 1 else {}
+        if key not in labels and parents[photo.parent.name] == 1:
+            truth = labels.get(photo.parent.name, {})
+        resp, _ = predictor.predict(photo, cfg=cfg)
         applied = edit.apply_edit(base_sheet, resp, cfg)
-        pal_sim = palette_similarity(ref_pal.colors, applied.sheet)
+        colors = {PaletteRole(k): v for k, v in truth.get("colors", {}).items()}
+        pal_sim = palette_similarity(colors, applied.sheet) if colors else None
+        accuracy = field_accuracy(resp.patch, truth["fields"]) if truth.get("fields") else None
         roof_val = resp.patch.roof_kind.value if resp.patch.roof_kind else None
         if visual:
             png = _render_sheet_png(
-                applied.sheet, renders_dir / f"{photo.parent.name}.png", cfg
+                applied.sheet, renders_dir / f"{idx:03d}.png", cfg
             )
             if png is not None:
                 render_pngs.append(png)
         rows.append(
             ReferenceEvalRow(
-                photo=photo.parent.name + "/" + photo.name,
+                photo=key,
+                field_accuracy=accuracy,
                 palette_similarity=pal_sim,
                 predicted_style=resp.patch.style,
                 predicted_roof=roof_val,
@@ -297,6 +311,7 @@ def _run_cli(
         details.append({
             "photo": str(photo),
             "palette_similarity": pal_sim,
+            "field_accuracy": accuracy,
             "response": resp.model_dump(mode="json", exclude_none=True),
             "raw_vlm": predictor.last_raw,
         })
@@ -338,8 +353,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--vlm", type=str, default=None)
     parser.add_argument("--visual", action="store_true", help="Считать CLIP-I и DINOv2 по рендерам")
+    parser.add_argument("--ground-truth", type=Path,
+                        help="JSON по папка/файл или уникальной папке (colors, fields)")
     args = parser.parse_args(argv)
-    return _run_cli(args.photos, args.out, args.vlm, visual=args.visual)
+    return _run_cli(args.photos, args.out, args.vlm, visual=args.visual,
+                    ground_truth=args.ground_truth)
 
 
 if __name__ == "__main__":
