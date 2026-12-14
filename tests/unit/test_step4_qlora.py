@@ -304,7 +304,7 @@ def test_fullhouse_blind_input_has_only_given_openings(
     monkeypatch.setattr(step4_qlora_full, "_load_eval_lm", lambda *_a: (object(), object(), "cpu"))
     seen: list[tuple[Mode, FacadeSheet]] = []
 
-    def fake_gen(model, tokenizer, bare, mode, cfg_, device, **_kw):
+    def fake_gen(runner, bare, mode, *args, **kwargs):
         seen.append((mode, bare))
         return house, True, 1
 
@@ -326,7 +326,7 @@ def test_fullhouse_writes_refusal_for_undecoded_and_invalid(
     monkeypatch.setattr(step4_qlora_full, "_load_eval_lm", lambda *_a: (object(), object(), "cpu"))
     calls = {"n": 0}
 
-    def fake_gen(model, tokenizer, bare, mode, cfg_, device, **_kw):
+    def fake_gen(runner, bare, mode, *args, **kwargs):
         case = calls["n"] % len(names)
         calls["n"] += 1
         if case == 0:
@@ -358,7 +358,7 @@ def test_fullhouse_handles_stepped_house_by_parts(
     split = parts.split(sheet)
     calls: list[int] = []
 
-    def fake_gen(model, tokenizer, bare, mode, cfg_, device, **_kw):
+    def fake_gen(runner, bare, mode, *args, **kwargs):
         floors = bare.spec.floors
         calls.append(floors)
         return split[floors], True, 1
@@ -375,16 +375,21 @@ def test_fullhouse_handles_stepped_house_by_parts(
         assert len(made.facades) == len(sheet.facades)
 
 
+def _overlong_first_wall(sheet: FacadeSheet, cfg: config.Config) -> FacadeSheet:
+    """Копия дома, у первой стены длина больше tokens.max_m."""
+    return sheet.model_copy(update={"facades": [
+        f.model_copy(update={"side": f.side.model_copy(
+            update={"length_m": cfg.tokens.max_m + 1.0})})
+        if i == 0 else f
+        for i, f in enumerate(sheet.facades)
+    ]})
+
+
 def test_fullhouse_skips_overlong_wall_and_writes_refusal(
     house, cfg, tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Стена длиннее tokens.max_m не роняет прогон: дом получает отказ на диске."""
-    too_long = house.model_copy(update={"facades": [
-        f.model_copy(update={"side": f.side.model_copy(
-            update={"length_m": cfg.tokens.max_m + 1.0})})
-        if i == 0 else f
-        for i, f in enumerate(house.facades)
-    ]})
+    too_long = _overlong_first_wall(house, cfg)
     _install_fake_hf(monkeypatch, "[]")
     monkeypatch.setattr(calibrate, "houses", lambda *_a: {"long": too_long})
     monkeypatch.setattr(step4_qlora_full, "_load_eval_lm", lambda *_a: (object(), object(), "cpu"))
@@ -404,12 +409,7 @@ def test_fullhouse_train_pairs_split_stepped_and_skip_overlong(
     expected = sum(len(parts.split(s)) if parts.stepped(s) else 1 for s in samples)
     pairs = build_house_sft_pairs(n, cfg, include_real=False, start_seed=0)
     assert len(pairs) == expected and expected > n
-    long_sheet = samples[0].model_copy(update={"facades": [
-        f.model_copy(update={"side": f.side.model_copy(
-            update={"length_m": cfg.tokens.max_m + 1.0})})
-        if i == 0 else f
-        for i, f in enumerate(samples[0].facades)
-    ]})
+    long_sheet = _overlong_first_wall(samples[0], cfg)
     monkeypatch.setattr(step4_qlora_full.build, "sample",
                         lambda _seed, _cfg: SimpleNamespace(sheet=long_sheet))
     assert build_house_sft_pairs(1, cfg, include_real=False) == []

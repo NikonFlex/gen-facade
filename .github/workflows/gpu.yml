@@ -730,14 +730,23 @@ jobs:
       - name: Полнодомный QLoRA-рематч шага 4 + realtest 64 дома (gf#585)
         if: inputs.job == 'step4_qlora_full'
         run: |
-          mkdir -p "$OUT/step4-qlora-full"
+          cfg="$RUNNER_TEMP/step4-qlora-config"
+          mkdir -p "$cfg" "$OUT/step4-qlora-full"
+          printf '[paths]\nsamples_dir = "%s"\n' "$SAMPLES" > "$cfg/data.toml"
+          genfacade -c "$cfg" manual
+          # Бюджет под 10-часовой таймаут: 600 синтетических домов + manual/train × 2 эпохи,
+          # окно 4096 и ответ до 3072 BPE-токенов (0 % обрезанных домов manual/test).
           PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
           python -m genfacade.train.step4_qlora_full \
-            --train-houses "${{ inputs.houses }}" \
-            --epochs "${{ inputs.epochs }}" \
+            -c "$cfg" \
+            --train-houses 600 \
+            --epochs 2 \
+            --grad-accum 8 \
+            --max-len 4096 \
+            --max-new-tokens 3072 \
             --retries 3 \
             --out "$OUT/step4-qlora-full"
-          genfacade -c "$DATA_CONFIG" realtest --fast \
+          genfacade -c "$cfg" realtest --fast \
             --sheets "qlora=$OUT/step4-qlora-full/qlora-sheets" \
             -o "$OUT/step4-qlora-full/realtest"
 

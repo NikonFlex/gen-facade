@@ -25,6 +25,7 @@ from genfacade.schema import (
     PaletteRole,
     SideFacade,
 )
+from genfacade.snap import PLAN_CLASS
 
 OPENINGS = (ElementClass.WINDOW, ElementClass.DOOR)
 
@@ -34,7 +35,8 @@ Detect = Callable[[Image.Image], list[Found]]
 
 def size(f: SideFacade, spec: HouseSpec, long_side: int, cfg: Config) -> tuple[int, int]:
     """Ширина и высота картинки по пропорции стены (до карниза): длинная сторона — `long_side`,
-    короткая не меньше `min_side_px`, обе кратны `step_px`."""
+    шкала одна по обеим осям (иначе одноэтажные стены растягиваются и сплющивают двери), обе
+    стороны кратны `step_px`."""
     run = cfg.baselines.generator.size
     width_m, height_m = f.side.length_m, spec.eaves_m
     scale = long_side / max(width_m, height_m)
@@ -42,8 +44,7 @@ def size(f: SideFacade, spec: HouseSpec, long_side: int, cfg: Config) -> tuple[i
     def snap(value: float) -> int:
         return max(run.step_px, round(value / run.step_px) * run.step_px)
 
-    return (snap(max(width_m * scale, run.min_side_px)),
-            snap(max(height_m * scale, run.min_side_px)))
+    return snap(width_m * scale), snap(height_m * scale)
 
 
 def color_name(hex_: str, cfg: Config) -> str:
@@ -69,17 +70,37 @@ def prompt(spec: HouseSpec, cfg: Config) -> str:
     return f"{house}, {run.drawing}"
 
 
+def _plan_elements(f: SideFacade, spec: HouseSpec, cfg: Config) -> list[Element]:
+    """Проёмы плана эталонной стены как элементы маски: только x и ширина плана, высоты —
+    из свода (окна — доли этажа GenPlan, дверь — высота двери синтетики), первый этаж."""
+    low, high = cfg.baselines.genplan.window
+    floor_h = spec.floor_heights_m[0]
+    window_y = spec.plinth_m + low * floor_h
+    window_h = (high - low) * floor_h
+    out = []
+    for k, o in enumerate(f.side.openings):
+        cls = PLAN_CLASS[o.kind]
+        if cls is ElementClass.DOOR:
+            y, h = spec.plinth_m, cfg.synthetic.facade.door.height_m
+        else:
+            y, h = window_y, window_h
+        out.append(Element(id=f"p{k + 1}", cls=cls, x_m=o.x_m, y_m=y, w_m=o.width_m,
+                           h_m=h, floor=1))
+    return out
+
+
 def control(f: SideFacade, spec: HouseSpec, width_px: int, height_px: int,
             cfg: Config) -> numpy.ndarray:
-    """Маска ControlNet H×W×3: стена цветом facade, окна и двери плана — своими цветами. Стена
-    сжата или растянута в картинку целиком: масштаб по осям разный, как у картинки."""
+    """Маска ControlNet H×W×3: стена цветом facade, окна и двери плана — своими цветами.
+    Элементы эталона в маску не идут: только проёмы `f.side.openings` (без окон верхних этажей
+    и разноцветных классов теста). Стена сжата или растянута в картинку целиком."""
     run = cfg.baselines.generator.cnet
     colors = {ElementClass.FACADE: run.facade, ElementClass.WINDOW: run.window,
               ElementClass.DOOR: run.door}
     settings = cfg.metrics.visual.model_copy(update={
         "px_per_m": width_px / f.side.length_m, "canvas_m": (f.side.length_m, spec.eaves_m),
         "background": run.background, "colors": colors})
-    walls = f.model_copy(update={"elements": [e for e in f.elements if e.cls in OPENINGS]})
+    walls = f.model_copy(update={"elements": _plan_elements(f, spec, cfg)})
     image = visual.mask(walls, spec, settings)
     if image.shape[:2] == (height_px, width_px):
         return image
