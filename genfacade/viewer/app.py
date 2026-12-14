@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from genfacade import pipeline
+from genfacade import pipeline, revisions
 from genfacade.config import Config, Review
 from genfacade.datasets import preview, store
 from genfacade.metrics import calibrate
@@ -153,8 +153,9 @@ def _studio_routes(app: FastAPI, runs_dir: Path) -> None:
     @app.get("/api/runs/{run_id}/pipeline")
     def run_pipeline(run_id: str) -> dict:
         folder = _run_dir(runs_dir, run_id)
-        meta = json.loads((folder / pipeline.META).read_text())
-        return pipeline_view(folder, meta, run_id)
+        with revisions.locked(folder, shared=True):
+            meta = json.loads((folder / pipeline.META).read_text())
+            return pipeline_view(folder, meta, run_id)
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> Response:
@@ -462,7 +463,6 @@ def _start_plan(run: pipeline.PlanRun, svg: str | None, cfg: Config) -> Path:
         folder = pipeline.generate(run, text, out, cfg)
     except pipeline.REFUSALS as e:
         raise HTTPException(400, e.record()) from e
-    presets.apply_step1_if_loaded(folder, run.text, cfg)
     return folder
 
 
@@ -471,9 +471,10 @@ def _runs(runs_dir: Path, cfg: Config) -> list[dict]:
     meta.json со списком шагов и просмотры примеров датасета — пропуск."""
     result = []
     for meta_path in sorted(runs_dir.glob(f"*/{pipeline.META}"), reverse=True):
-        meta = json.loads(meta_path.read_text())
-        if "steps" in meta and not preview.is_preview(meta):
-            result.append(houses.card(meta_path.parent, meta, cfg))
+        with revisions.locked(meta_path.parent, shared=True):
+            meta = json.loads(meta_path.read_text())
+            if "steps" in meta and not preview.is_preview(meta):
+                result.append(houses.card(meta_path.parent, meta, cfg))
     return result
 
 

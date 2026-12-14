@@ -22,6 +22,7 @@ from genfacade.schema import (
     ChimneySpot,
     Dormer,
     Element,
+    ElementClass,
     FacadeSheet,
     HouseSpec,
     MaterialZone,
@@ -172,10 +173,29 @@ def layout_model(wall: SideFacade, ctx: LayoutContext) -> SideFacade:
                          f"стаб знает только простой дом 10 × 5 м (simple_house.svg): сторона "
                          f"{side.index} длиной {side.length_m:.2f} м ему не знакома")
     elements = [_planned(Element.model_validate(e), side) for e in ready["elements"]]
-    return wall.model_copy(update={
-        "elements": elements,
-        "zones": [MaterialZone.model_validate(z) for z in ready["zones"]],
-    })
+    zones = [MaterialZone.model_validate(z) for z in ready["zones"]]
+    if ctx.spec.floors > 1:
+        elements, zones = _upper_floors(elements, zones, ctx.spec)
+    return wall.model_copy(update={"elements": elements, "zones": zones})
+
+
+def _upper_floors(elements: list[Element], zones: list[MaterialZone],
+                  spec: HouseSpec) -> tuple[list[Element], list[MaterialZone]]:
+    """Повторяем оконный ряд заготовки, привязки плана остаются на первом этаже."""
+    levels = spec.floor_levels()
+    windows = {e.id for e in elements if e.cls is ElementClass.WINDOW}
+    row = [e for e in elements if e.id in windows or e.parent in windows]
+    result = [e.model_copy(update={"y_m": spec.eaves_m - e.h_m})
+              if e.cls is ElementClass.CORNICE else e for e in elements]
+    for floor, level in enumerate(levels[1:-1], start=2):
+        for e in row:
+            result.append(e.model_copy(update={
+                "id": f"{e.id}_{floor}", "floor": floor, "fixed": [],
+                "parent": f"{e.parent}_{floor}" if e.parent else None,
+                "y_m": e.y_m + level - levels[0]}))
+    top = max(y for zone in zones for _, y in zone.shape)
+    return result, [z.model_copy(update={"shape": [
+        (x, spec.eaves_m if y == top else y) for x, y in z.shape]}) for z in zones]
 
 
 def _planned(e: Element, side: Side) -> Element:

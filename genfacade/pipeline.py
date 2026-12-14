@@ -21,10 +21,11 @@ from typing import NamedTuple
 import numpy
 from pydantic import BaseModel
 
-from genfacade import dormers, entrance_gable, part_roofs, parts, roof
+from genfacade import dormers, edit, entrance_gable, part_roofs, parts, revisions, roof
 from genfacade.config import Config, LayoutModel, Parts
 from genfacade.metrics import blind_density, realism
-from genfacade.models import stub
+from genfacade.models import step1_lora, stub
+from genfacade.models.step1_schema import Step1Patch, Step1Response
 from genfacade.models.stub import ModelError
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.plan.preprocess import preprocess
@@ -106,40 +107,68 @@ def new_run_dir(runs_dir: Path, name: str) -> Path:
     return out
 
 
-def generate(req: PlanRun, svg: str, out: Path, cfg: Config) -> Path:
-    """План GenPlan + текст → трасса шагов 1–6.
-
-    Дефектный план — PlanError, вход, на который не ответит модель (стаб), — ModelError; трасса
-    до отказа и meta.json с причиной («refusal») остаются в папке прогона.
-    """
+def generate(req: PlanRun, svg: str, out: Path, cfg: Config, *,
+             extra_meta: dict | None = None) -> Path:
+    """Новая генерация заменяет трассу и историю даже при повторном CLI -o."""
     out.mkdir(parents=True, exist_ok=True)
-    for name in _trace_files():  # папка задана руками (-o): шаги прошлого прогона — не наши
-        (out / name).unlink(missing_ok=True)
+    with revisions.locked(out):
+        with revisions.staging(out, _trace_files(out)) as stage:
+            try:
+                _generate(req, svg, stage, cfg, extra_meta or {})
+            except REFUSALS as exc:
+                # Отказ тоже публикует свою трассу, без листа предыдущего поколения.
+                refusal = exc
+            else:
+                refusal = None
+        if refusal is not None:
+            raise refusal
+    return out
+
+
+def _generate(req: PlanRun, svg: str, out: Path, cfg: Config, extra: dict) -> None:
     (out / INPUT_PLAN).write_text(svg)
     (out / REQUEST).write_text(req.model_dump_json(indent=2))
     base = {"source": req.plan, "input": REQUEST, "plan_input": INPUT_PLAN,
-            "request": req.model_dump()}
-    done: list[int] = []  # шаги, которые прогон записал: их и только их называет meta.json
+            "request": req.model_dump(), **extra}
+    done: list[int] = []
     try:
-        raw, sheet, violations, trace = layout(_prepare(req, svg, out, cfg, done), req, cfg)
+        bare, response = _prepare(req, svg, out, cfg, done)
+        fallback = response is not None and response.fallback
+        base["step1_model"] = "qlora-v3" if response and not fallback else "stub"
+        base["step1_fallback"] = fallback
+        checked = _layout_response(layout(bare, req, cfg), response, cfg)
     except REFUSALS as e:
         write_meta(out, cfg, {**base, "steps": _steps(done), "refusal": e.record()})
         raise
+    raw, sheet, violations, trace = checked
     _write(out, 4, raw, sheet_svg(raw, cfg, violations=[], annotations=False))
     _write(out, 5, sheet, sheet_svg(sheet, cfg, violations=violations, annotations=False))
-    (out / VIOLATIONS).write_text(json.dumps(
-        [v.model_dump() for v in violations], ensure_ascii=False, indent=2))
-    extra = {  # шаги 4–5 записаны выше, шаг 6 пишет finish
-        **base, "steps": _steps([*done, 4, 5, 6]), "violations": VIOLATIONS, "layout": trace,
-        "errors": len(errors(violations)), "warnings": len(violations) - len(errors(violations)),
-    }
-    return finish(sheet, out, cfg, extra)
+    message = revisions.entry(req.text, response.reply if response else "Исходная версия дома.",
+                              response.unsupported if response else [])
+    history = revisions.initial(message)
+    base.update(steps=_steps([*done, 4, 5, 6]), layout=trace,
+                **_validation(out, violations), **_identity(history))
+    finish(sheet, out, cfg, base)
+    revisions.record(out, history, out / SHEET_JSON)
 
 
-def _trace_files() -> set[str]:
+def _identity(history: dict) -> dict:
+    return {"generation_id": history["generation_id"], "revision": history["current"]}
+
+
+def _validation(out: Path, violations: list[Violation]) -> dict:
+    revisions.write_json(out / VIOLATIONS, [v.model_dump() for v in violations])
+    count = len(errors(violations))
+    return {"violations": VIOLATIONS, "errors": count, "warnings": len(violations) - count}
+
+
+def _trace_files(out: Path) -> set[Path]:
     """Все файлы, которые пишет прогон, кроме входа."""
     steps = {getattr(s, k) for s in STEPS for k in FILE_FIELDS}
-    return steps | {VIOLATIONS, PREVIEW, META}
+    files = {Path(name) for name in steps | {VIOLATIONS, PREVIEW, META}}
+    snapshots = {p.relative_to(out) for p in (out / revisions.VERSIONS).glob("v*.json")
+                 if p.stem[1:].isdigit()}
+    return files | snapshots | {revisions.HISTORY}
 
 
 def _write(out: Path, n: int, model: BaseModel, svg: str) -> None:
@@ -377,40 +406,97 @@ def walls(spec: HouseSpec, plan: Plan, rule: Parts | None = None) -> FacadeSheet
     return roof.with_covered(sheet)  # у дома из частей — зоны под кровлей нижней части (gf#412)
 
 
-def _prepare(req: PlanRun, svg: str, out: Path, cfg: Config, done: list[int]) -> FacadeSheet:
-    """Шаги 1–3: параметры дома, план, развёртка — с трассой; записанный шаг — в done.
-
-    Шаг 1 — модель (пока стаб): текст → HouseSpec.
-    """
+def _prepare(req: PlanRun, svg: str, out: Path, cfg: Config,
+             done: list[int]) -> tuple[FacadeSheet, Step1Response | None]:
+    """Модель отвечает в режиме создания, до развёртки и раскладки."""
+    predictor = step1_lora.predictor_from_env()
+    active = predictor.has_adapter() and req.text.strip()
+    response = predictor.predict(req.text, None, cfg) if active else None
     spec = stub.spec_model(req.text, cfg.models.spec)
-    # цвета — для смотрелки: у палитры без цвета берётся цвет вида из библиотеки
-    colors = {m.id: m.color or cfg.library.kinds.get(m.kind) for m in spec.materials}
-    (out / SPEC).write_text(json.dumps({"spec": spec.model_dump(), "colors": colors},
-                                       ensure_ascii=False, indent=2))
-    (out / SPEC_SVG).write_text(spec_svg(spec, cfg))
+    if response:
+        # Направление дормеров и сторона террасы требуют плана. Остальное известно сразу.
+        patch = response.patch.model_copy(update={"dormers": None, "porch_roof": None})
+        spec = _patched_spec(spec, patch, [], cfg)
+    _write_spec(out, spec, cfg)
     done.append(1)
     plan = preprocess(svg, req.mode, cfg.plan)
+    if response and (response.patch.dormers is not None or response.patch.porch_roof):
+        extras = Step1Patch(dormers=response.patch.dormers, porch_roof=response.patch.porch_roof)
+        spec = _patched_spec(spec, extras, [SideFacade(side=s) for s in plan.sides], cfg)
+        _write_spec(out, spec, cfg)
     _write(out, 2, plan, plan_svg(plan, cfg))
     done.append(2)
-    bare = walls(spec, plan, cfg.plan.parts)
-    bare = dormers.on_eaves(bare)  # дормеры стаба шага 1 — по скатам плана (gf#457)
+    bare = dormers.on_eaves(walls(spec, plan, cfg.plan.parts))
     _write(out, 3, bare, sheet_svg(bare, cfg, annotations=False))
     done.append(3)
-    return bare
+    return bare, response
+
+
+def _patched_spec(spec: HouseSpec, patch: Step1Patch, sides: list[SideFacade],
+                  cfg: Config) -> HouseSpec:
+    empty = FacadeSheet(spec=spec, facades=sides)
+    try:
+        return edit.apply_edit(empty, Step1Response(patch=patch), cfg).sheet.spec
+    except ValueError as exc:
+        raise ModelError(Refusal.MODEL_NO_ANSWER, str(exc)) from exc
+
+
+def _layout_response(checked: Checked, response: Step1Response | None, cfg: Config) -> Checked:
+    """Операции с проёмами требуют элементов шага 4 и проходят обычный шаг 5."""
+    if response is None:
+        return checked
+    patch = response.patch
+    openings = Step1Patch(window_grid=patch.window_grid, shutters=patch.shutters,
+                          casing=patch.casing, canopy=patch.canopy)
+    if openings.is_empty() and not response.wall_ops:
+        return checked
+    operations = Step1Response(patch=openings, wall_ops=response.wall_ops)
+    raw = edit.apply_edit(checked.raw, operations, cfg).sheet
+    return _check(raw, cfg, checked.layout)
+
+
+def _write_spec(out: Path, spec: HouseSpec, cfg: Config) -> None:
+    colors = {m.id: m.color or cfg.library.kinds.get(m.kind) for m in spec.materials}
+    revisions.write_json(out / SPEC, {"spec": spec.model_dump(), "colors": colors})
+    (out / SPEC_SVG).write_text(spec_svg(spec, cfg))
+
+
+def _write_sheet(sheet: FacadeSheet, out: Path, cfg: Config, svg: str) -> dict:
+    (out / SHEET).write_text(svg)
+    (out / SHEET_JSON).write_text(sheet.model_dump_json(indent=2))
+    has_png = to_png(out / SHEET, out / PREVIEW, cfg.sheet.preview.width_px)
+    return {"sheet_json": SHEET_JSON, "preview": PREVIEW if has_png else None}
 
 
 def finish(sheet: FacadeSheet, out: Path, cfg: Config, extra: dict) -> Path:
-    """Шаг 6 и meta.json: лист, JSON, PNG; extra — поля прогона, они же заменяют общие
-    (у просмотра примера датасета шагов меньше — datasets/preview.py)."""
-    (out / SHEET).write_text(sheet_svg(sheet, cfg))
-    (out / SHEET_JSON).write_text(sheet.model_dump_json(indent=2))
-    has_png = to_png(out / SHEET, out / PREVIEW, cfg.sheet.preview.width_px)
-    return write_meta(out, cfg, {"sheet_json": SHEET_JSON,
-                                 "preview": PREVIEW if has_png else None, **extra})
+    """Шаг 6 и meta.json, в том числе для просмотра примера датасета."""
+    return write_meta(out, cfg, {**_write_sheet(sheet, out, cfg, sheet_svg(sheet, cfg)), **extra})
+
+
+def save_revision(folder: Path, sheet: FacadeSheet, cfg: Config,
+                  change: dict | int) -> tuple[str, dict]:
+    """Под внешней блокировкой добавить правку или восстановить номер из истории."""
+    meta = json.loads((folder / META).read_text())
+    svg = sheet_svg(sheet, cfg)
+    with revisions.staging(folder, {Path(PREVIEW), revisions.LEGACY_FIRST}) as stage:
+        history = revisions.advance(folder, stage, folder / SHEET_JSON, change)
+        _write_spec(stage, sheet.spec, cfg)
+        meta.update(_write_sheet(sheet, stage, cfg, svg))
+        meta.update(_validation(stage, validate(sheet, cfg.checks)))
+        meta.update(_identity(history))
+        revisions.write_json(stage / META, meta)
+        revisions.record(stage, history, stage / SHEET_JSON)
+    return svg, history
 
 
 def read_sheet(folder: Path) -> FacadeSheet | None:
-    """Лист прогона по sheet.json из meta.json; прогон до листа не дошёл — None."""
+    """Самостоятельное чтение пары meta.json и sheet.json."""
+    with revisions.locked(folder, shared=True):
+        return read_sheet_locked(folder)
+
+
+def read_sheet_locked(folder: Path) -> FacadeSheet | None:
+    """Владелец блокировки уже есть. Отказ до шага 6 не имеет листа."""
     meta = json.loads((folder / META).read_text())
     if not meta.get("sheet_json"):
         return None
@@ -428,7 +514,7 @@ def write_meta(out: Path, cfg: Config, extra: dict) -> Path:
         # Итоговые настройки целиком: прогон повторяется без исходной папки конфига.
         "config": cfg.model_dump(mode="json"),
     }
-    (out / META).write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+    revisions.write_json(out / META, meta)
     return out
 
 

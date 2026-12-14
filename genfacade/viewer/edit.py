@@ -1,22 +1,21 @@
 """API итеративного редактирования дома и истории версий в Studio (gf#573).
 
-Три маршрута поверх папки прогона:
+Маршруты поверх папки прогона:
 - `GET /api/runs/{run_id}/versions` — текущая версия и история правок;
-- `POST /api/runs/{run_id}/edit` — применить текстовую правку через `stub_edit` + `apply_edit`;
+- `POST /api/runs/{run_id}/edit` — применить текстовую правку через модель шага 1;
+- `POST /api/runs/{run_id}/edit-reference` — изменить дом по фото;
 - `POST /api/runs/{run_id}/versions/{version}/restore` — откатить лист на выбранную версию.
 """
 
 import base64
 import binascii
-import json
 from collections.abc import Callable
-from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from genfacade import edit, pipeline
+from genfacade import edit, pipeline, revisions
 from genfacade.config import Config
 from genfacade.metrics.reference import palette_similarity
 from genfacade.models.step1_lora import predictor_from_env
@@ -26,9 +25,6 @@ from genfacade.plan.genplan_svg import PlanError
 from genfacade.render.house3d import house_3d
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import FacadeSheet, Refusal, refusal_record
-
-VERSIONS_DIR = "versions"
-HISTORY_FILE = "history.json"
 
 
 class EditRequest(BaseModel):
@@ -55,11 +51,15 @@ def register(
 
     @app.get("/api/runs/{run_id}/versions")
     def list_versions(run_id: str) -> dict[str, object]:
-        return _versions_payload(resolve(run_id))
+        folder = resolve(run_id)
+        with revisions.locked(folder, shared=True):
+            return _versions_payload(folder)
 
     @app.post("/api/runs/{run_id}/edit")
     def edit_run(run_id: str, body: EditRequest) -> dict[str, object]:
-        return _handle_edit(resolve(run_id), cfg, body.prompt)
+        folder = resolve(run_id)
+        with revisions.locked(folder):
+            return _handle_edit(folder, cfg, body.prompt)
 
     @app.post("/api/runs/{run_id}/edit-reference")
     def edit_reference(run_id: str, body: ReferenceEditRequest) -> dict[str, object]:
@@ -72,11 +72,15 @@ def register(
             ) from exc
         if not raw:
             raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, "empty photo"))
-        return _handle_reference_edit(resolve(run_id), cfg, raw, body.prompt, body.filename)
+        folder = resolve(run_id)
+        with revisions.locked(folder):
+            return _handle_reference_edit(folder, cfg, raw, body.prompt, body.filename)
 
     @app.post("/api/runs/{run_id}/versions/{version}/restore")
     def restore_version(run_id: str, version: int) -> dict[str, object]:
-        return _handle_restore(resolve(run_id), cfg, version)
+        folder = resolve(run_id)
+        with revisions.locked(folder):
+            return _handle_restore(folder, cfg, version)
 
 
 def _resolve_run(cfg: Config, run_id: str) -> Path:
@@ -87,79 +91,21 @@ def _resolve_run(cfg: Config, run_id: str) -> Path:
 
 
 def _read_sheet_or_404(folder: Path) -> FacadeSheet:
-    loaded = pipeline.read_sheet(folder)
+    loaded = pipeline.read_sheet_locked(folder)
     if loaded is None:
         raise HTTPException(404, refusal_record(Refusal.NO_SHEET, folder.name))
     return loaded
 
 
-def _version_path(folder: Path, version: int) -> Path:
-    return folder / VERSIONS_DIR / f"v{version:03d}.json"
+def _versions_payload(folder: Path) -> dict:
+    if pipeline.read_sheet_locked(folder) is None:
+        return {"current": 0, "versions": []}
+    return revisions.history(folder)
 
 
-def _history_path(folder: Path) -> Path:
-    return folder / VERSIONS_DIR / HISTORY_FILE
-
-
-def _now_iso() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
-def _load_history(folder: Path) -> dict[str, object]:
-    hpath = _history_path(folder)
-    if hpath.is_file():
-        return json.loads(hpath.read_text(encoding="utf-8"))
-    return {"current": 0, "versions": []}
-
-
-def _save_history(folder: Path, data: dict[str, object]) -> None:
-    vdir = folder / VERSIONS_DIR
-    vdir.mkdir(parents=True, exist_ok=True)
-    _history_path(folder).write_text(
-        json.dumps(data, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-
-def _ensure_initial_version(folder: Path, sheet: FacadeSheet) -> dict[str, object]:
-    history = _load_history(folder)
-    versions = history.get("versions")
-    if isinstance(versions, list) and versions:
-        return history
-    vdir = folder / VERSIONS_DIR
-    vdir.mkdir(parents=True, exist_ok=True)
-    _version_path(folder, 1).write_text(sheet.model_dump_json(indent=2), encoding="utf-8")
-    initial: dict[str, object] = {
-        "current": 1,
-        "versions": [
-            {
-                "version": 1,
-                "prompt": "",
-                "reply": "Исходная версия дома.",
-                "unsupported": [],
-                "timestamp": _now_iso(),
-            }
-        ],
-    }
-    _save_history(folder, initial)
-    return initial
-
-
-def _versions_payload(folder: Path) -> dict[str, object]:
-    sheet = pipeline.read_sheet(folder)
-    if sheet is None:
-        return _load_history(folder)
-    return _ensure_initial_version(folder, sheet)
-
-
-def _persist_sheet(folder: Path, sheet: FacadeSheet, svg: str) -> None:
-    (folder / pipeline.SHEET_JSON).write_text(sheet.model_dump_json(indent=2), encoding="utf-8")
-    (folder / pipeline.SHEET).write_text(svg, encoding="utf-8")
-
-
-def _render_bundle(sheet: FacadeSheet, cfg: Config) -> tuple[str, dict[str, object]]:
+def _house(sheet: FacadeSheet, cfg: Config) -> dict[str, object]:
     try:
-        return sheet_svg(sheet, cfg), house_3d(sheet, cfg)
+        return house_3d(sheet, cfg)
     except PlanError as exc:
         raise HTTPException(404, refusal_record(Refusal.HOUSE_NOT_BUILT, str(exc))) from exc
 
@@ -204,63 +150,44 @@ def _apply_and_persist(
     prompt_label: str,
     response: Step1Response,
 ) -> dict[str, object]:
-    history = _ensure_initial_version(folder, sheet)
-    raw_versions = history.get("versions")
-    versions: list[dict[str, object]] = raw_versions if isinstance(raw_versions, list) else []
-
     try:
         result = edit.apply_edit(sheet, response, cfg)
     except ValueError as exc:
         raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, str(exc))) from exc
 
-    svg, house = _render_bundle(result.sheet, cfg)
-    raw_current = history.get("current")
-    current = raw_current if isinstance(raw_current, int) else 1
-
+    house = _house(result.sheet, cfg)
     if result.changed:
-        next_version = len(versions) + 1
-        _version_path(folder, next_version).write_text(
-            result.sheet.model_dump_json(indent=2),
-            encoding="utf-8",
-        )
-        _persist_sheet(folder, result.sheet, svg)
-        versions.append({
-            "version": next_version,
-            "prompt": prompt_label,
-            "reply": result.reply,
-            "unsupported": result.unsupported,
-            "timestamp": _now_iso(),
-        })
-        current = next_version
-        history["current"] = current
-        history["versions"] = versions
-        _save_history(folder, history)
-
+        message = revisions.entry(prompt_label, result.reply, result.unsupported)
+        message["step1_fallback"] = response.fallback
+        svg, history = pipeline.save_revision(folder, result.sheet, cfg, message)
+    else:
+        svg, history = sheet_svg(sheet, cfg), revisions.history(folder)
     return {
         "svg": svg,
         "house3d": house,
         "reply": result.reply,
         "unsupported": result.unsupported,
+        "step1_fallback": response.fallback,
         "changed": result.changed,
-        "version": current,
-        "versions": versions,
+        "version": history["current"],
+        "versions": history["versions"],
         "harmony_score": result.harmony_score,
         "environment": result.environment,
     }
 
 
 def _handle_restore(folder: Path, cfg: Config, version: int) -> dict[str, object]:
-    snapshot = _version_path(folder, version)
-    if not snapshot.is_file():
+    history = _versions_payload(folder)
+    snapshot = folder / revisions.snapshot(version)
+    if version == 1 and not snapshot.exists():
+        snapshot = folder / revisions.LEGACY_FIRST
+        if not (folder / revisions.HISTORY).exists():
+            snapshot = folder / pipeline.SHEET_JSON
+    if not snapshot.is_file() or not any(v["version"] == version for v in history["versions"]):
         raise HTTPException(404, refusal_record(Refusal.NO_SHEET, f"v{version}"))
-    sheet = FacadeSheet.model_validate_json(snapshot.read_text(encoding="utf-8"))
-    svg, house = _render_bundle(sheet, cfg)
-    _persist_sheet(folder, sheet, svg)
-
-    history = _ensure_initial_version(folder, sheet)
-    history["current"] = version
-    _save_history(folder, history)
-
+    sheet = FacadeSheet.model_validate_json(snapshot.read_bytes())
+    house = _house(sheet, cfg)
+    svg, history = pipeline.save_revision(folder, sheet, cfg, version)
     return {
         "svg": svg,
         "house3d": house,

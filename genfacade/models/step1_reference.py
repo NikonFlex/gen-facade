@@ -13,6 +13,7 @@
 import json
 import os
 import re
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +73,7 @@ REFERENCE_PROMPT = (
 )
 
 _CACHED_KEY: str | None = None
+_CACHE_LOCK = threading.Lock()
 _CACHED_PREDICTOR: "Step1ReferencePredictor | None" = None
 
 
@@ -88,6 +90,7 @@ class Step1ReferencePredictor:
         self.model_name = model_name
         self.max_new_tokens = max_new_tokens
         self.max_retries = max_retries
+        self._inference_lock = threading.Lock()
         self._model: Any = None
         self._processor: Any = None
         self.last_raw: str = ""
@@ -104,6 +107,11 @@ class Step1ReferencePredictor:
         cfg: Config | None = None,
     ) -> tuple[Step1Response, ReferencePalette]:
         """Распознать параметры дома по фото и опциональной текстовой правке."""
+        with self._inference_lock:
+            return self._predict(image, prompt, state, cfg)
+
+    def _predict(self, image: Path | bytes, prompt: str, state: dict[str, object] | None,
+                 cfg: Config | None) -> tuple[Step1Response, ReferencePalette]:
         self.last_raw = ""
         ref_palette = extract_reference_palette(image)
         if not self.is_vlm_ready():
@@ -386,8 +394,9 @@ def _fallback_response(
 def reference_predictor_from_env() -> Step1ReferencePredictor:
     """Кешированный предиктор референс-фото по переменной окружения `GENFACADE_REF_VLM`."""
     global _CACHED_KEY, _CACHED_PREDICTOR  # noqa: PLW0603
-    raw = os.environ.get(ENV_REF_VLM, "").strip()
-    if _CACHED_PREDICTOR is None or _CACHED_KEY != raw:
-        _CACHED_KEY = raw
-        _CACHED_PREDICTOR = Step1ReferencePredictor(raw or None)
-    return _CACHED_PREDICTOR
+    with _CACHE_LOCK:
+        raw = os.environ.get(ENV_REF_VLM, "").strip()
+        if _CACHED_PREDICTOR is None or _CACHED_KEY != raw:
+            _CACHED_PREDICTOR = Step1ReferencePredictor(raw or None)
+            _CACHED_KEY = raw
+        return _CACHED_PREDICTOR

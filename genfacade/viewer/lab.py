@@ -17,9 +17,9 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from genfacade import edit, pipeline
+from genfacade import edit, pipeline, revisions
 from genfacade.config import Config
-from genfacade.datasets import store
+from genfacade.datasets import preview, store
 from genfacade.datasets.synthetic import build
 from genfacade.metrics import color_harmony
 from genfacade.models.step1_schema import (
@@ -48,7 +48,6 @@ from genfacade.schema import (
 )
 from genfacade.train import step1_corpus
 from genfacade.viewer import catalog, samples
-from genfacade.viewer.edit import HISTORY_FILE, VERSIONS_DIR
 
 LAB_STATIC = files(__package__).joinpath("static").joinpath("lab")
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -164,22 +163,33 @@ def _collect_runs(runs_dir: Path) -> list[dict[str, object]]:
         return []
     rows: list[dict[str, object]] = []
     for folder in sorted(runs_dir.iterdir(), reverse=True):
-        meta = _read_json(folder / pipeline.META)
-        if not folder.is_dir() or not isinstance(meta, dict):
+        if not (folder / pipeline.META).is_file():
             continue
-        rows.append(_summarize_run(folder, meta))
+        with revisions.locked(folder, shared=True):
+            meta = _read_json(folder / pipeline.META)
+            if isinstance(meta, dict) and not preview.is_preview(meta):
+                rows.append(_summarize_run(folder, meta))
     return rows
 
 
+def _spec(folder: Path) -> dict:
+    raw = _read_json(folder / pipeline.SPEC)
+    if not isinstance(raw, dict):
+        return {}
+    spec = raw.get("spec", raw)
+    return spec if isinstance(spec, dict) else {}
+
+
 def _summarize_run(folder: Path, meta: dict[str, object]) -> dict[str, object]:
-    spec_raw = _read_json(folder / pipeline.SPEC)
-    spec = spec_raw if isinstance(spec_raw, dict) else {}
-    hist_raw = _read_json(folder / VERSIONS_DIR / HISTORY_FILE)
+    spec = _spec(folder)
+    request = meta.get("request")
+    request = request if isinstance(request, dict) else meta
+    hist_raw = _read_json(folder / revisions.HISTORY)
     hist = hist_raw if isinstance(hist_raw, dict) else {}
     raw_versions = hist.get("versions")
     versions: list[object] = raw_versions if isinstance(raw_versions, list) else []
 
-    sheet = pipeline.read_sheet(folder)
+    sheet = pipeline.read_sheet_locked(folder)
     palette = _extract_palette(sheet, spec)
     harmony = round(edit.sheet_harmony(sheet), 2) if sheet is not None else None
     roof = spec.get("roof")
@@ -194,9 +204,9 @@ def _summarize_run(folder: Path, meta: dict[str, object]) -> dict[str, object]:
     return {
         "id": folder.name,
         "date": str(meta.get("date") or ""),
-        "plan": str(meta.get("plan") or ""),
-        "mode": str(meta.get("mode") or ""),
-        "prompt": str(meta.get("text") or ""),
+        "plan": str(request.get("plan") or ""),
+        "mode": str(request.get("mode") or ""),
+        "prompt": str(request.get("text") or ""),
         "versions": len(versions) or 1,
         "style": str(spec.get("style") or (sheet.spec.style if sheet else "")),
         "roof": str(roof_kind or (sheet.spec.roof.kind.value if sheet else "")),
@@ -379,16 +389,23 @@ def _run_detail(runs_dir: Path, run_id: str) -> dict[str, object]:
     if not _safe_segment(run_id):
         raise HTTPException(404, refusal_record(Refusal.NO_RUN, run_id))
     folder = runs_dir / run_id
+    if not folder.is_dir():
+        raise HTTPException(404, refusal_record(Refusal.NO_RUN, run_id))
+    with revisions.locked(folder, shared=True):
+        return _detail_locked(folder, run_id)
+
+
+def _detail_locked(folder: Path, run_id: str) -> dict[str, object]:
     meta = _read_json(folder / pipeline.META)
-    if not folder.is_dir() or not isinstance(meta, dict):
+    if not isinstance(meta, dict):
         raise HTTPException(404, refusal_record(Refusal.NO_RUN, run_id))
 
     summary = _summarize_run(folder, meta)
-    sheet = pipeline.read_sheet(folder)
-    spec = _read_json(folder / pipeline.SPEC)
-    if spec is None and sheet is not None:
+    sheet = pipeline.read_sheet_locked(folder)
+    spec = _spec(folder)
+    if not spec and sheet is not None:
         spec = sheet.spec.model_dump(mode="json")
-    hist_raw = _read_json(folder / VERSIONS_DIR / HISTORY_FILE)
+    hist_raw = _read_json(folder / revisions.HISTORY)
     hist = hist_raw if isinstance(hist_raw, dict) else {"current": 1, "versions": []}
     viol_name = meta.get("violations")
     violations = (

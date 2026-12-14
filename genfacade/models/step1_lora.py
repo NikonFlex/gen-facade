@@ -9,8 +9,10 @@
 import contextlib
 import gc
 import json
+import logging
 import os
 import re
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +27,7 @@ DEFAULT_BASE_MODEL = "Qwen/Qwen3-4B-Instruct-2507"
 ADAPTER_ENV_VAR = "GENFACADE_STEP1_ADAPTER"
 
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
+_CACHE_LOCK = threading.Lock()
 _CACHED_PREDICTOR: tuple[str, "Step1Predictor"] | None = None
 
 
@@ -91,6 +94,7 @@ class Step1Predictor:
         self.base_model = base_model
         self.max_retries = max(1, max_retries)
         self.max_new_tokens = max_new_tokens
+        self._inference_lock = threading.Lock()
         self._model: Any = None
         self._tokenizer: Any = None
 
@@ -113,13 +117,19 @@ class Step1Predictor:
         messages = format_step1_messages(prompt, state)
         for attempt in range(self.max_retries):
             try:
-                raw = self._generate_raw(messages, attempt)
+                with self._inference_lock:
+                    raw = self._generate_raw(messages, attempt)
             except (ImportError, OSError, RuntimeError):
+                logging.getLogger(__name__).exception("Шаг 1: переход на stub_edit")
                 break
             parsed = parse_step1_json(raw)
             if parsed is not None:
                 return parsed
-        return edit.stub_edit(prompt, state or {}, cfg)
+        else:
+            logging.getLogger(__name__).warning("Шаг 1: невалидный ответ, переход на stub_edit")
+        fallback = edit.stub_edit(prompt, state or {}, cfg)
+        fallback._fallback = True
+        return fallback
 
     def generate_raw(
         self,
@@ -254,9 +264,10 @@ def _amp_ctx(torch: Any) -> Any:
 def predictor_from_env() -> Step1Predictor:
     """Вернуть кешированный `Step1Predictor` по `GENFACADE_STEP1_ADAPTER` (или fallback)."""
     global _CACHED_PREDICTOR  # noqa: PLW0603
-    raw = os.environ.get(ADAPTER_ENV_VAR, "").strip()
-    if _CACHED_PREDICTOR is not None and _CACHED_PREDICTOR[0] == raw:
-        return _CACHED_PREDICTOR[1]
-    predictor = Step1Predictor(adapter_dir=Path(raw) if raw else None)
-    _CACHED_PREDICTOR = (raw, predictor)
-    return predictor
+    with _CACHE_LOCK:
+        raw = os.environ.get(ADAPTER_ENV_VAR, "").strip()
+        if _CACHED_PREDICTOR is not None and _CACHED_PREDICTOR[0] == raw:
+            return _CACHED_PREDICTOR[1]
+        predictor = Step1Predictor(adapter_dir=Path(raw) if raw else None)
+        _CACHED_PREDICTOR = (raw, predictor)
+        return predictor

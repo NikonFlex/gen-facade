@@ -2,7 +2,7 @@
 
 Страница ничего не пересобирает сама: палитру, отделку и крышу меняет `genfacade.restyle`, лист и
 дом объёмом рисует тот же `render/`, что и на выходе. Предпросмотр по умолчанию в прогон не
-пишется; `save=true` сохраняет `sheet.json` и `sheet.svg` папки прогона.
+пишется; `save=true` сохраняет новую ревизию листа.
 """
 
 from collections.abc import Callable
@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from genfacade import pipeline, restyle
+from genfacade import pipeline, restyle, revisions
 from genfacade.config import Config
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.render.house3d import house_3d
@@ -52,7 +52,9 @@ def api(app: FastAPI, cfg: Config, run_dir: Callable[[str], Path]) -> None:
 
     @app.post("/api/runs/{run_id}/restyle")
     def apply(run_id: str, body: RestyleRequest) -> dict:
-        return _apply(run_dir(run_id), cfg, body)
+        folder = run_dir(run_id)
+        with revisions.locked(folder, shared=not body.save):
+            return _apply(folder, cfg, body)
 
 
 def _options(cfg: Config) -> dict:
@@ -86,29 +88,27 @@ def _apply(folder: Path, cfg: Config, body: RestyleRequest) -> dict:
             window_grid=body.window_grid, door=body.door, shutters=body.shutters,
             casing=body.casing, pitch_deg=body.pitch_deg, overhang_m=body.overhang_m,
             roof_kind=body.roof_kind)
-        svg, house = sheet_svg(new, cfg), house_3d(new, cfg)
+        house = house_3d(new, cfg)
     except ValueError as e:
         raise _refuse(422, Refusal.INVALID_REQUEST, str(e)) from e
     except PlanError as e:
         raise _refuse(404, Refusal.HOUSE_NOT_BUILT, str(e)) from e
     if body.save:
-        _save(folder, new, svg, cfg)
+        message = revisions.entry(body.model_dump_json(exclude_none=True, exclude={"save"}),
+                                  "Облик дома обновлён.", [])
+        svg, _ = pipeline.save_revision(folder, new, cfg, message)
+    else:
+        svg = sheet_svg(new, cfg)
     return {"svg": svg, "house3d": house, "harmony_score": harmony,
             "palette": _palette(new), "accent_trim": new.spec.accent_trim,
             "spec_summary": _summary(new.spec)}
 
 
 def _sheet(folder: Path) -> FacadeSheet:
-    sheet = pipeline.read_sheet(folder)
+    sheet = pipeline.read_sheet_locked(folder)
     if sheet is None:
         raise _refuse(404, Refusal.NO_SHEET, folder.name)
     return sheet
-
-
-def _save(folder: Path, sheet: FacadeSheet, svg: str, cfg: Config) -> None:
-    """Сохранить лист в прогон: JSON и SVG — те же файлы, что пишет шаг 6 (pipeline.finish)."""
-    (folder / pipeline.SHEET_JSON).write_text(sheet.model_dump_json(indent=2))
-    (folder / pipeline.SHEET).write_text(svg)
 
 
 def _palette(sheet: FacadeSheet) -> list[dict]:
