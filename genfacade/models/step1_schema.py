@@ -15,13 +15,13 @@ from genfacade.schema import (
     DeckMaterial,
     ElementClass,
     FacadeSheet,
+    LayoutHints,
     Model,
     PaletteRole,
     PorchKind,
     RailingStyle,
     RoofKind,
     WallDecorKind,
-    WindowGrid,
     WorldSide,
 )
 
@@ -80,7 +80,7 @@ class MaterialPatch(Model):
     color: str | None = Field(default=None, pattern=HEX_COLOR_PATTERN)
 
 
-class Step1Patch(Model):
+class Step1Patch(LayoutHints):
     """Минимальная дельта всех поддерживаемых параметров дома на шаге 1."""
 
     style: str | None = None
@@ -93,7 +93,6 @@ class Step1Patch(Model):
     materials: dict[PaletteRole, MaterialPatch] = Field(default_factory=dict)
     vivid_palette: bool | None = None
     accent_trim: str | None = Field(default=None, pattern=HEX_COLOR_PATTERN)
-    window_grid: WindowGrid | None = None
     door_kind: DoorKind | None = None
     shutters: bool | None = None
     casing: bool | None = None
@@ -156,6 +155,9 @@ def extract_step1_state(sheet: FacadeSheet) -> dict[str, object]:
         "gable_over_entrance": spec.gable_over_entrance,
         "materials": {m.id: {"kind": m.kind, "color": m.color} for m in spec.materials},
         "accent_trim": spec.accent_trim,
+        "glazing_density": spec.glazing_density,
+        "front_symmetry": spec.front_symmetry,
+        "window_grid": spec.window_grid,
         "door_kind": spec.trim.door,
         "shutters": spec.trim.shutters != NONE_KIND,
         "casing": spec.trim.casing != NONE_KIND,

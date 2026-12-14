@@ -1,7 +1,7 @@
 """ReST-EM (gf#269, Singh et al. 2023, arXiv:2312.06585): отбор лучших ответов модели шага 4.
 
 Круг: модель отвечает на дома `Split.TRAIN` в обоих режимах (`blind`, `with_openings`), брак
-отсеивает валидатор (`validate`), из годных остаются самые правдоподобные — по оценке дома
+после привязки отсеивает валидатор, из годных остаются самые правдоподобные — по оценке дома
 `realism.house_scores` против эталона `Split.TRAIN`; верхняя доля ответов каждого дома —
 `keep_share` от `samples_per_house`. Отобранные ответы сохраняются папкой источника, откуда их
 читает `train/corpus.py`.
@@ -25,7 +25,7 @@
 
 import json
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -34,8 +34,9 @@ import numpy
 from genfacade import validate
 from genfacade.config import Config
 from genfacade.datasets import store
-from genfacade.metrics import realism
+from genfacade.metrics import blind_density, realism
 from genfacade.schema import FacadeSheet, HouseScore, Mode, Sample, Source, Split
+from genfacade.snap import snap
 from genfacade.train import tokens
 from genfacade.train.tokens import Answer, TokenError
 
@@ -66,8 +67,8 @@ class Candidate(NamedTuple):
 def houses(source: Source, split: Split, cfg: Config) -> dict[str, Sample]:
     """Дома источника заданной части: смешанное хранилище фильтруется, TEST и пустой TRAIN —
     отказ."""
-    if split is Split.TEST:
-        raise ValueError("Split.TEST не участвует ни в отборе, ни в эталоне: отбор по домам "
+    if split is not Split.TRAIN:
+        raise ValueError(f"{split} не участвует ни в отборе, ни в эталоне: отбор по домам "
                          "мерки завышает метрику (gf#213)")
     root = cfg.data.paths.samples_dir
     found = {name: store.read(root, source, name) for name in store.ids(root, source)}
@@ -101,15 +102,23 @@ def run(source: Source, cfg: Config, out: Path, *, sampler: Sampler, keep_share:
             answers = list(sampler(tokens.given_sides(home.sheet, mode), mode,
                                    samples_per_house))
             total += len(answers)
-            good = [(mode, answer.sheet) for answer in answers
-                    if not isinstance(answer, TokenError)
-                    and not validate.errors(validate.validate(answer.sheet, cfg.checks))]
-            valid += len(good)
-            candidates += [Candidate(home, mode, sheet, score) for mode, sheet in good
-                           if (score := _score(sheet, ref, cfg)) is not None]
+            for sheet in _accepted(answers, cfg):
+                valid += 1
+                if (score := _score(sheet, ref, cfg, mode)) is not None:
+                    candidates.append(Candidate(home, mode, sheet, score))
     picked = _top(candidates, samples_per_house, keep_share)
     _save(out, source, picked)
     return Round(total, valid, len(picked), valid / total if total else 0.0)
+
+
+def _accepted(answers: Sequence[Answer | TokenError], cfg: Config) -> Iterator[FacadeSheet]:
+    """Ранжировать и сохранять тот же лист, который прошёл проверку после шага 5."""
+    for answer in answers:
+        if isinstance(answer, TokenError):
+            continue
+        sheet = snap(answer.sheet, cfg.checks)
+        if not validate.errors(validate.validate(sheet, cfg.checks)):
+            yield sheet
 
 
 def _checked_arguments(keep_share: float, samples_per_house: int) -> None:
@@ -132,18 +141,23 @@ def _aside(walls: dict[str, numpy.ndarray], without: str | None) -> numpy.ndarra
     return numpy.vstack(rest)
 
 
-def _score(sheet: FacadeSheet, ref: numpy.ndarray, cfg: Config) -> float | None:
+def _score(sheet: FacadeSheet, ref: numpy.ndarray, cfg: Config, mode: Mode) -> float | None:
     """Оценка дома по `metrics.realism.house_score`; оценка не посчиталась — кандидат без ранга."""
     metrics = cfg.metrics.realism
     found: dict[HouseScore, float | None] = realism.house_scores(
         realism.walls([sheet], metrics), ref, metrics)
-    return found[metrics.house_score]
+    base = found[metrics.house_score]
+    layout = cfg.models.layout
+    if mode is Mode.BLIND and layout.blind_density_weight:
+        bonus = blind_density.house_density_score(sheet, layout.blind_target_windows_per_wall)
+        return (base or 0.0) + layout.blind_density_weight * bonus
+    return base
 
 
 def _top(candidates: list[Candidate], samples_per_house: int,
          keep_share: float) -> list[Candidate]:
     """Верхние ответы каждого дома: доля `keep_share` от `samples_per_house`, хотя бы один.
-    Дом — план, на который модель отвечает в обоих режимах; берутся лучшие его ответы из обоих.
+    Общая квота на дом. Сначала победители обоих режимов, затем вторые места и так далее.
     Ничьи разрешаются порядком сэмплера — он у круга один, поэтому повторный прогон даёт тот же
     набор (gf#269)."""
     keep = max(1, math.ceil(samples_per_house * keep_share))
@@ -152,7 +166,15 @@ def _top(candidates: list[Candidate], samples_per_house: int,
         groups.setdefault(candidate.home.id, []).append(candidate)
     picked: list[Candidate] = []
     for name in sorted(groups):
-        picked += sorted(groups[name], key=lambda c: -c.score)[:keep]
+        # Бонус плотности неположителен и есть лишь у BLIND. Сравнение сырых оценок
+        # двух режимов вытеснило бы именно те примеры, на которых нужно дообучаться.
+        ranked = sorted(groups[name], key=lambda c: -c.score)
+        ranks: dict[Mode, int] = dict.fromkeys(Mode, 0)
+        order = []
+        for item in ranked:
+            order.append((ranks[item.mode], item))
+            ranks[item.mode] += 1
+        picked += [item for _, item in sorted(order, key=lambda pair: pair[0])[:keep]]
     return picked
 
 

@@ -150,7 +150,8 @@ def _layouts(cfg: Config, models: dict[str, Path]) -> dict[str, Config]:
         model = pipeline.trained_model(settings)
         if model is None:
             raise ModelError(Refusal.MODEL_MISSING, f"нет чекпойнта {path}")
-        if model.words != tokens.vocabulary(cfg):
+        current = tokens.vocabulary(cfg)
+        if model.words != current and not tokens.legacy_vocabulary(model.words, current):
             raise ModelError(Refusal.MODEL_MISMATCH,
                              f"словарь {path} не совпадает с нынешней записью токенов: листы "
                              "этой модели — её кодом, сюда — папкой прошлого прогона")

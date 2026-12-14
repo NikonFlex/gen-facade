@@ -957,3 +957,10 @@ def test_stroim_splits_deterministically_and_keeps_us_houses_in_test(tmp_path):
     manual.run(cfg)
     assert st_splits == {f"st-{i}": store.read(root, Source.MANUAL, f"st-{i}").split
                          for i in range(10)}
+
+
+def test_long_stroim_house_on_numeric_grid():
+    sheet = _sheet_of("markup/stroim/st-39522.toml")
+    assert max(f.side.length_m for f in sheet.facades) > 20
+    for mode in Mode:
+        assert set(tokens.encode(sheet, mode, CFG)) <= set(tokens.vocabulary(CFG))

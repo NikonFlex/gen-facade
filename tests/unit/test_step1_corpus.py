@@ -285,7 +285,9 @@ def test_stub_covers_unsupported_and_floors(cfg):
                 assert edit.stub_edit(phrase, {}, cfg).patch.floors == count
     for label, ru, en in UNSUPPORTED_FEATURES:
         for phrase in (*ru, *en):
-            assert label in edit.stub_edit(phrase, {}, cfg).unsupported, phrase
+            response = edit.stub_edit(phrase, {}, cfg)
+            assert response.unsupported == [label], phrase
+            assert response.patch.is_empty(), phrase
 
 
 def test_disjoint_prompt_templates(cfg):

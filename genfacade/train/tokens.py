@@ -3,7 +3,7 @@
 
 Последовательность — условие и ответ:
 
-    <house> режим, параметры дома, палитра, виды выводимых элементов
+    <house> режим, параметры дома, признаки отделки, остекление, симметрия, переплёт, дверь, палитра
     <side> длина [<entrance>] {<forbidden> x0 x1} {проём плана: вид x w} [<gable> n {x y}]
                                                                              — на каждую стену
     <answer>
@@ -41,6 +41,7 @@ from typing import NamedTuple
 from genfacade import derive, roof
 from genfacade.config import Config, Tokens, param_number
 from genfacade.derive import Flags
+from genfacade.models.step1_schema import DoorKind
 from genfacade.schema import (
     DOOR_OPENING_KINDS,
     EPS,
@@ -62,6 +63,7 @@ from genfacade.schema import (
     SideFacade,
     Trim,
     VariantKind,
+    WindowGrid,
     ZoneRole,
 )
 from genfacade.snap import PLAN_CLASS
@@ -180,7 +182,34 @@ def encode(sheet: FacadeSheet, mode: Mode, cfg: Config) -> list[str]:
     return [*condition(sheet, mode, cfg), *answer(sheet, mode, cfg)]
 
 
-def condition(sheet: FacadeSheet, mode: Mode, cfg: Config) -> list[str]:
+def legacy_vocabulary(old: list[str], current: list[str]) -> bool:
+    """Единственный допустимый переход — продление числовой шкалы 20 → 30 м."""
+    return (old == current[:-200] and old[-1:] == ["400"]
+            and current[-200:] == [str(i) for i in range(401, 601)])
+
+
+def _hints(spec: HouseSpec, cfg: Config) -> list[str]:
+    """Четыре позиции без новых слов. Ноль — не задано, индексы перечислений с единицы.
+    Признаки только из условия, даже при обучении окна ответа здесь не читаются.
+    """
+    style = cfg.styles.styles.get(spec.style)
+    density, grid = spec.glazing_density, spec.window_grid
+    symmetry = spec.front_symmetry
+    if style is not None:
+        if symmetry is None:
+            symmetry = style.front_symmetry
+        if density is None:
+            density = style.wide_floor_p
+        if grid is None and style.window_grid:
+            grid = max(style.window_grid, key=style.window_grid.__getitem__)
+    doors = {door.value: i for i, door in enumerate(DoorKind, 1)}
+    return [str(0 if density is None else 1 + round(density * 100)),
+            str(0 if symmetry is None else 1 + int(symmetry)),
+            str(0 if grid is None else 1 + list(WindowGrid).index(grid)),
+            str(doors.get(spec.trim.door, 0))]
+
+
+def condition(sheet: FacadeSheet, mode: Mode, cfg: Config, *, legacy: bool = False) -> list[str]:
     """Что модели дано: режим, параметры дома и стены с тем, что на них задал план."""
     spec, t = sheet.spec, cfg.tokens
     out = [Mark.HOUSE, tok(mode), tok(spec.building_type), str(spec.floors),
@@ -188,6 +217,8 @@ def condition(sheet: FacadeSheet, mode: Mode, cfg: Config) -> list[str]:
            str(units(spec.plinth_m, t)), str(units(spec.eaves_m, t)),
            roof_tok(spec.roof.kind), f"{STYLE}:{cfg.styles.model_style(spec.style)}",
            *(tok(Presence.YES if spec.trim.has(t) else Presence.NO) for t in Trim)]
+    if not legacy:
+        out.extend(_hints(spec, cfg))
     for m in spec.materials:
         out += [_material(m.id), f"{KIND}:{cfg.library.model_kind(m.kind)}"]
     sides = [_side(f.side, mode, t) for f in sheet.facades]
