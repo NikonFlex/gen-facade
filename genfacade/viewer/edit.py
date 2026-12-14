@@ -6,6 +6,8 @@
 - `POST /api/runs/{run_id}/versions/{version}/restore` — откатить лист на выбранную версию.
 """
 
+import base64
+import binascii
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -16,8 +18,10 @@ from pydantic import BaseModel, Field
 
 from genfacade import edit, pipeline
 from genfacade.config import Config
+from genfacade.metrics.reference import palette_similarity
 from genfacade.models.step1_lora import predictor_from_env
-from genfacade.models.step1_schema import extract_step1_state
+from genfacade.models.step1_reference import reference_predictor_from_env
+from genfacade.models.step1_schema import Step1Response, extract_step1_state
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.render.house3d import house_3d
 from genfacade.render.svg import sheet_svg
@@ -31,6 +35,14 @@ class EditRequest(BaseModel):
     """Запрос на текстовую правку дома в чате Studio."""
 
     prompt: str = Field(min_length=1)
+
+
+class ReferenceEditRequest(BaseModel):
+    """Запрос на правку дома по фото-референсу (base64 data-URL или сырой base64)."""
+
+    photo_b64: str = Field(min_length=1)
+    filename: str = "reference.png"
+    prompt: str = ""
 
 
 def register(
@@ -48,6 +60,19 @@ def register(
     @app.post("/api/runs/{run_id}/edit")
     def edit_run(run_id: str, body: EditRequest) -> dict[str, object]:
         return _handle_edit(resolve(run_id), cfg, body.prompt)
+
+    @app.post("/api/runs/{run_id}/edit-reference")
+    def edit_reference(run_id: str, body: ReferenceEditRequest) -> dict[str, object]:
+        encoded = body.photo_b64.split(",", 1)[-1]
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise HTTPException(
+                422, refusal_record(Refusal.INVALID_REQUEST, "invalid base64 photo")
+            ) from exc
+        if not raw:
+            raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, "empty photo"))
+        return _handle_reference_edit(resolve(run_id), cfg, raw, body.prompt, body.filename)
 
     @app.post("/api/runs/{run_id}/versions/{version}/restore")
     def restore_version(run_id: str, version: int) -> dict[str, object]:
@@ -141,12 +166,48 @@ def _render_bundle(sheet: FacadeSheet, cfg: Config) -> tuple[str, dict[str, obje
 
 def _handle_edit(folder: Path, cfg: Config, prompt: str) -> dict[str, object]:
     sheet = _read_sheet_or_404(folder)
+    state = extract_step1_state(sheet)
+    response = predictor_from_env().predict(prompt, state, cfg)
+    return _apply_and_persist(folder, cfg, sheet, prompt, response)
+
+
+def _handle_reference_edit(
+    folder: Path,
+    cfg: Config,
+    photo_bytes: bytes,
+    prompt: str,
+    filename: str,
+) -> dict[str, object]:
+    sheet = _read_sheet_or_404(folder)
+    state = extract_step1_state(sheet)
+    try:
+        response, ref_pal = reference_predictor_from_env().predict(
+            photo_bytes, prompt, state, cfg
+        )
+    except OSError as exc:
+        raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, str(exc))) from exc
+    ext = Path(filename).suffix.lower()
+    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+        ext = ".jpg"
+    (folder / f"reference{ext}").write_bytes(photo_bytes)
+    label = f"📷 {filename}" + (f": {prompt.strip()}" if prompt.strip() else "")
+    payload = _apply_and_persist(folder, cfg, sheet, label, response)
+    updated_sheet = _read_sheet_or_404(folder)
+    payload["palette_similarity"] = palette_similarity(ref_pal.colors, updated_sheet)
+    return payload
+
+
+def _apply_and_persist(
+    folder: Path,
+    cfg: Config,
+    sheet: FacadeSheet,
+    prompt_label: str,
+    response: Step1Response,
+) -> dict[str, object]:
     history = _ensure_initial_version(folder, sheet)
     raw_versions = history.get("versions")
     versions: list[dict[str, object]] = raw_versions if isinstance(raw_versions, list) else []
 
-    state = extract_step1_state(sheet)
-    response = predictor_from_env().predict(prompt, state, cfg)
     try:
         result = edit.apply_edit(sheet, response, cfg)
     except ValueError as exc:
@@ -165,7 +226,7 @@ def _handle_edit(folder: Path, cfg: Config, prompt: str) -> dict[str, object]:
         _persist_sheet(folder, result.sheet, svg)
         versions.append({
             "version": next_version,
-            "prompt": prompt,
+            "prompt": prompt_label,
             "reply": result.reply,
             "unsupported": result.unsupported,
             "timestamp": _now_iso(),
