@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from genfacade import generator, vectorizer  # noqa: E402
 from genfacade.config import Config, load  # noqa: E402
-from genfacade.schema import Mode  # noqa: E402
+from genfacade.schema import ElementClass, Mode  # noqa: E402
 from genfacade.train.tokens import given_sides  # noqa: E402
 from tools import owl_boxes  # noqa: E402
 
@@ -109,7 +109,8 @@ def mark(image: Image.Image, found: list[generator.Found]) -> Image.Image:
     out = image.copy()
     draw = ImageDraw.Draw(out)
     for box, cls in found:
-        draw.rectangle(box, outline="#0044ff" if cls.value == "window" else "#8b4513", width=3)
+        color = "#0044ff" if cls is ElementClass.WINDOW else "#8b4513"
+        draw.rectangle(box, outline=color, width=3)
     return out
 
 

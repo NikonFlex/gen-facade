@@ -666,6 +666,7 @@ def test_real_georgia_roofs_of_parts_with_a_cross_gable():
     assert front == sheet.spec.roof
 
 
+@pytest.mark.slow
 def test_real_maryland_butterfly_wings_and_core_roof():
     """sd-maryland-2017 (gf#460): корпус одной высоты разрезан на крылья — два односкатных
     «бабочкой» 1,5:12 низом к ядру и ядро двускатное 4:12 коньком север–юг; у теплицы свой щипец,
@@ -717,6 +718,7 @@ def test_wing_split_makes_parts_of_one_height_with_their_own_roofs():
     assert errors(validate(sheet, CFG.checks)) == []
 
 
+@pytest.mark.slow
 def test_real_western_wings_have_shed_roofs_sloping_outwards():
     """ffh-western (gf#455): навесные скаты крыльев 2.5/12 — односкатные низом наружу, на запад у
     западного крыла и на восток у восточного; ядро — двускатная крыша дома, щипцы те же."""
@@ -730,6 +732,7 @@ def test_real_western_wings_have_shed_roofs_sloping_outwards():
     assert [g.side for g in sheet.wall_gables] == [0, 6]
 
 
+@pytest.mark.slow
 def test_real_wall_gables():
     """Фронтоны над карнизной стеной настоящих домов: ffh-julie — передний 14/12 над ядром,
     ffh-western — 16/12 спереди и сзади; все строятся. У ffh-mae вершина фронтона по разметке выше
@@ -914,6 +917,7 @@ def test_bad_color_marks_are_refused():
         manual.house(markup(colors={"trim": "#aabbcc"}), CFG.data.manual)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("house", "side", "ids"), [
     ("st-102359", 2, None),          # Г-дом: окна slope — все три окна щипцовой стены
     ("st-55603", 6, {"e0", "e1"}),   # выступ со щипцом под главной крышей: `part_roofs`

@@ -39,7 +39,7 @@ from enum import StrEnum
 from typing import NamedTuple
 
 from genfacade import derive, roof
-from genfacade.config import Config, Tokens
+from genfacade.config import Config, Tokens, param_number
 from genfacade.derive import Flags
 from genfacade.schema import (
     DOOR_OPENING_KINDS,
@@ -65,6 +65,7 @@ from genfacade.schema import (
     ZoneRole,
 )
 from genfacade.snap import PLAN_CLASS
+from genfacade.token_error import TokenError
 
 
 class Mark(StrEnum):
@@ -92,20 +93,6 @@ class Presence(StrEnum):
     NO = "no"
 
 
-class TokenError(ValueError):
-    """Дом не записывается токенами или последовательность не разбирается; текст — причина.
-    words — слова неразобранного ответа модели (`models.layout`): по ним видно, чем ответ
-    оборвался (gf#257, обрыв только на GPU). wall — номер стены (порядок `walls.facades`), на
-    которой ответ не разобрался; None — стену не определить (типоразмеры, обрыв до первой
-    `<wall>`, лишнее после `<end>`): брак всего ответа. Решение о повторе стены — по этому полю,
-    а не по тексту (gf#294)."""
-
-    def __init__(self, message: str, words: list[str] | None = None, wall: int | None = None):
-        super().__init__(message)
-        self.words = words or []
-        self.wall = wall
-
-
 class Answer(NamedTuple):
     """Ответ модели шага 4: слова от `<answer>` до `<end>` и разобранный по ним дом. Слова нужны,
     чтобы досэмплировать одну стену, сохранив остальные (gf#213)."""
@@ -119,7 +106,7 @@ class Answer(NamedTuple):
 ENUMS = {"mode": Mode, "type": BuildingType, "roof": RoofKind, "open": OpeningKind,
          "cls": ElementClass, "var": VariantKind, "mat": PaletteRole, "role": ZoneRole,
          "fix": FixedField, "has": Presence, "trim": Trim}
-PREFIX = {enum: name for name, enum in ENUMS.items()}
+PREFIX: dict[type[StrEnum], str] = {enum: name for name, enum in ENUMS.items()}
 # Вид крыши, которого в словаре модели нет (gf#543): модель видит его образом прежнего —
 # мансардная как двускатная, полувальмовая как вальмовая. Чекпойнт не переобучается.
 MODEL_ROOF = {RoofKind.MANSARD: RoofKind.GABLE, RoofKind.HALF_HIP: RoofKind.HIP}
@@ -155,7 +142,7 @@ def window_types(cfg: Config) -> int:
     на фасад и на дом (config/guidelines.toml); у дома все окна — из одних типоразмеров, поэтому
     годится меньшее из двух чисел (gf#212). Одно значение — в правиле, а не в записи токенов."""
     rule = next(g for g in cfg.guidelines.guideline if g.check is GuidelineCheck.WINDOW_TYPES)
-    return int(min(rule.params["per_facade"], rule.params["per_house"]))
+    return int(min(param_number(rule.params, key) for key in ("per_facade", "per_house")))
 
 
 def size_tok(k: int) -> str:
@@ -412,7 +399,7 @@ class _Reader:
     def length(self) -> float:
         return metres(self.number(), self.cfg)
 
-    def value(self, enum: type[StrEnum]) -> StrEnum | None:
+    def value[T: StrEnum](self, enum: type[T]) -> T | None:
         """Значение enum, если следующий токен — его; иначе None, токен не съеден."""
         name, _, value = self.peek().partition(":")
         if name != PREFIX[enum] or value not in set(enum):

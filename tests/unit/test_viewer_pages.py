@@ -191,7 +191,7 @@ def test_data_counts_and_shares(client, sample, tmp_path, cfg):
         assert sum(r["share"] for r in rows) == pytest.approx(1.0)
         assert all(r["label"] for r in rows)
     roof = found["shares"]["attrs"][DataAttr.ROOF][0]
-    assert roof["label"] == cfg.viewer.labels.roof[sample.sheet.spec.roof.kind]
+    assert roof["label"] == cfg.drawing.labels.roof[sample.sheet.spec.roof.kind]
     assert len(found["examples"]) <= cfg.viewer.data_view.examples
     shape = found["shares"]["attrs"][DataAttr.SHAPE]
     assert [r["label"] for r in shape] == [cfg.viewer.data_view.shapes[PlanShape.RECTANGLE]]
@@ -311,6 +311,6 @@ def test_every_nameable_color_has_a_russian_label(cfg):
     choices = spec_form.choices(cfg.models.spec)
     walls = [c for colors in choices.wall_colors.values() for c in colors]
     names = {c.name for c in [*choices.roof_colors, *walls]}
-    labels = cfg.viewer.labels.color
+    labels = cfg.drawing.labels.color
     assert names and not names - labels.keys()
     assert all(re.search("[а-яё]", text) for text in labels.values())

@@ -526,7 +526,7 @@ class Pipeline:
         if name == "requirements":
             return {"request": str(sent["request"]).strip(), "requirements": requirements}
         steps = artifacts.canonical_steps(self._plan()["steps"])
-        if name == "plan":
+        if name == Stage.PLAN:
             return {"requirements": requirements, "steps": steps}
         inner = artifacts.read_json(self.exchange / "acceptance.input.json")["input"]
         return {
@@ -728,7 +728,7 @@ class Pipeline:
                                 file=str(path))
         if value.get("reviewId") != receipt.get("reviewId"):
             raise PipelineError("jev.workflow.receipt вернул чужую квитанцию", file=str(path))
-        if value.get("stage") != "acceptance" or value.get("status") != "passed":
+        if value.get("stage") != Stage.ACCEPTANCE or value.get("status") != "passed":
             raise PipelineError("jev.workflow.receipt: не зелёная приёмка", file=str(path))
         if value.get("evidenceDigest") != receipt.get("evidenceDigest"):
             raise PipelineError("jev.workflow.receipt: другой evidenceDigest", file=str(path))

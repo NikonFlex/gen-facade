@@ -65,7 +65,7 @@ LoRA займёт его место, когда будет дистиллиро�
 diploma/
 ├── genfacade/                  код, pip install -e .
 │   ├── schema.py
-│   ├── config/      library.toml  styles.toml  sheet.toml  sheet.css  viewer.toml
+│   ├── config/      library.toml  styles.toml  sheet.toml  sheet.css  drawing.toml  viewer.toml
 │   │                plan.toml  checks.toml  models.toml  ifc.toml  data.toml …
 │   │                — только настройки приложения
 │   ├── models/      stub.py  stub_data/ — стаб шага 1; layout.py — GPT шага 4

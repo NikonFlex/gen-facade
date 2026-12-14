@@ -64,6 +64,7 @@ def test_page_never_gets_row_names(client):
     assert not any(row in json.dumps(data["items"]) for row in ROWS)
 
 
+@pytest.mark.slow
 def test_sheets_of_reference_and_slots_are_svg(client):
     mode, house = Mode.WITH_OPENINGS, HOUSES[0]
     for slot in ("ref", "0", "1", "2"):

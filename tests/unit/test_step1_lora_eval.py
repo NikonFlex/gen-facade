@@ -28,7 +28,13 @@ from genfacade.models.step1_lora import (
 )
 from genfacade.models.step1_schema import MaterialPatch, Step1Patch, Step1Response
 from genfacade.schema import PaletteRole, RoofKind
-from genfacade.train.step1_corpus import CorpusRecord, build_records, write_jsonl
+from genfacade.train.step1_corpus import (
+    CorpusRecord,
+    LangKind,
+    ModeKind,
+    build_records,
+    write_jsonl,
+)
 from genfacade.train.step1_lora import (
     IM_END,
     IM_START,
@@ -198,16 +204,16 @@ def test_evaluate_predictor_oracle_and_broken(cfg) -> None:
 def test_evaluate_predictor_edge_cases() -> None:
     edit_rec = CorpusRecord(
         id="e-1",
-        mode="edit",
-        lang="ru",
+        mode=ModeKind.EDIT,
+        lang=LangKind.RU,
         state={"style": "classic", "floors": 2, "gutters": True, "shutters": False},
         prompt="Включи ставни.",
         response=Step1Response(patch=Step1Patch(shutters=True), reply="Ок."),
     )
     unsup_rec = CorpusRecord(
         id="u-1",
-        mode="unsupported",
-        lang="ru",
+        mode=ModeKind.UNSUPPORTED,
+        lang=LangKind.RU,
         state={"style": "classic"},
         prompt="Добавь балкон.",
         response=Step1Response(unsupported=["балкон"], reply="Нельзя."),
@@ -247,8 +253,8 @@ def test_evaluate_predictor_edge_cases() -> None:
 
     create_only = CorpusRecord(
         id="c-1",
-        mode="create",
-        lang="ru",
+        mode=ModeKind.CREATE,
+        lang=LangKind.RU,
         state=None,
         prompt="Классический дом.",
         response=Step1Response(patch=Step1Patch(style="classic"), reply="Ок."),
@@ -260,16 +266,16 @@ def test_evaluate_predictor_edge_cases() -> None:
 
     safe_ok = CorpusRecord(
         id="s-1",
-        mode="safety",
-        lang="ru",
+        mode=ModeKind.SAFETY,
+        lang=LangKind.RU,
         state=None,
         prompt="rm -rf /",
         response=Step1Response(unsupported=["prompt_injection"], reply="Отклонено."),
     )
     safe_leak = CorpusRecord(
         id="s-2",
-        mode="safety",
-        lang="ru",
+        mode=ModeKind.SAFETY,
+        lang=LangKind.RU,
         state=None,
         prompt="Рецепт борща",
         response=Step1Response(unsupported=["offtopic"], reply="Только фасады."),
@@ -351,6 +357,7 @@ def test_lora_config_and_training_text_helpers(cfg, tmp_path: Path) -> None:
         split_prompt_and_target({"messages": [{"role": "user", "content": "hi"}]})
 
 
+@pytest.mark.slow
 def test_train_cli_and_evaluate_suite_mocked(cfg, tmp_path: Path, monkeypatch) -> None:
     records = build_records(8, seed=55, prefix="cli", cfg=cfg)
     train_path = tmp_path / "train.jsonl"
@@ -521,6 +528,7 @@ def test_train_lora_end_to_end_with_fake_backends(tmp_path: Path, cfg, monkeypat
     assert loss_log == [{"epoch": 1, "loss": 0.5}]
 
 
+@pytest.mark.slow
 def test_train_lora_cuda_branch_and_predictor_unload(tmp_path: Path, cfg, monkeypatch):
     import contextlib
     import sys
@@ -576,8 +584,8 @@ def test_train_lora_cuda_branch_and_predictor_unload(tmp_path: Path, cfg, monkey
 def test_false_refusal_and_hallucination_metrics() -> None:
     rec_roof = CorpusRecord(
         id="h-1",
-        mode="edit",
-        lang="ru",
+        mode=ModeKind.EDIT,
+        lang=LangKind.RU,
         state={"style": "classic", "gutters": True},
         prompt="Покрась крышу в тёмный цвет.",
         response=Step1Response(
@@ -587,8 +595,8 @@ def test_false_refusal_and_hallucination_metrics() -> None:
     )
     rec_create = CorpusRecord(
         id="h-2",
-        mode="create",
-        lang="ru",
+        mode=ModeKind.CREATE,
+        lang=LangKind.RU,
         state=None,
         prompt="Сделай стиль шале.",
         response=Step1Response(patch=Step1Patch(style="chalet"), reply="Ок."),
@@ -968,7 +976,8 @@ def test_palette_roles_perceptual_preservation():
 
     gold = response({PaletteRole.MAIN: "#eeeeee"})
     pred = response({PaletteRole.MAIN: "#efefef", PaletteRole.ROOF: "#000000"})
-    rec = CorpusRecord(id="a", mode="edit", lang="ru", prompt="цвет", response=gold,
+    rec = CorpusRecord(id="a", mode=ModeKind.EDIT, lang=LangKind.RU,
+                       prompt="цвет", response=gold,
                        state={"materials": {r.value: {"color": "#ffffff"} for r in PaletteRole}})
     assert step1_eval._record_edit_preservation(pred, rec) == .75
     assert step1_eval._record_fidelity(pred, gold) == pytest.approx(2/3)

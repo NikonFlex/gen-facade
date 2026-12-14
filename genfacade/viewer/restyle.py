@@ -59,7 +59,7 @@ def api(app: FastAPI, cfg: Config, run_dir: Callable[[str], Path]) -> None:
 
 def _options(cfg: Config) -> dict:
     """12 стилей с русскими подписями, схемы переплёта и виды элементов дома."""
-    labels = cfg.viewer.labels
+    labels = cfg.drawing.labels
     return {
         "styles": [{"value": name, "title": labels.style.get(name, name)}
                    for name in cfg.styles.styles],

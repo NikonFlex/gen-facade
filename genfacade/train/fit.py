@@ -120,7 +120,12 @@ def fitted(data: Corpus, init: dict | None, fit: Fit) -> tuple[Corpus, dict[Spli
 def _within(part: Sequences, block: int) -> Sequences:
     """Последовательности не длиннее окна модели."""
     rows = [i for i, ids in enumerate(part.ids) if len(ids) <= block]
-    return Sequences(*([column[i] for i in rows] for column in part))
+
+    def select[T](column: list[T]) -> list[T]:
+        return [column[i] for i in rows]
+
+    return Sequences(select(part.ids), select(part.answer_at),
+                     select(part.sample), select(part.mode))
 
 
 def batch(part: Sequences, rows: list[int], pad: int) -> tuple[torch.Tensor, torch.Tensor]:

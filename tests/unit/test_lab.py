@@ -4,6 +4,7 @@ import json
 import tomllib
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from genfacade import config, pipeline
@@ -77,6 +78,7 @@ def test_lab_runs_and_inspector_endpoints(tmp_path: Path) -> None:
     assert client.get("/api/lab/runs/bad-id").status_code == 404
 
 
+@pytest.mark.slow
 def test_lab_datasets_catalog_and_metrics(tmp_path: Path) -> None:
     client, _ = _make_lab_client(tmp_path)
 
@@ -133,6 +135,7 @@ def test_lab_run_inputs_photo_plan_and_obj(tmp_path: Path) -> None:
     assert client.get(f"/api/lab/runs/{run_id}/file/../secret").status_code in (400, 404)
 
 
+@pytest.mark.slow
 def test_lab_catalog_3d_all_sections_and_datasets(tmp_path: Path) -> None:
     from genfacade.datasets import store
     from genfacade.schema import Source

@@ -397,7 +397,7 @@ def _finish_table(root: ElementTree.Element, ctx: ArContext, box: Box) -> float:
 
 def _kind_label(kind: str, cfg: Config) -> str:
     """Материал в ведомости — по-русски из `viewer.toml`; вида нет в подписях — id как есть."""
-    return cfg.viewer.labels.kind.get(kind, kind)
+    return cfg.drawing.labels.kind.get(kind, kind)
 
 
 def _opening_table(root: ElementTree.Element, ctx: ArContext, box: Box) -> float:
@@ -405,7 +405,7 @@ def _opening_table(root: ElementTree.Element, ctx: ArContext, box: Box) -> float
     top = _table(root, OPENING_COLS, OPENING_HEADERS, "Спецификация заполнения проёмов",
                  (box.x, box.y))
     for row in ctx.schedule.openings:
-        cells = (mark_label(row.mark), ctx.cfg.viewer.labels.cls[row.cls],
+        cells = (mark_label(row.mark), ctx.cfg.drawing.labels.cls[row.cls],
                  f"{row.width_mm}×{row.height_mm}", str(row.count), _area(row.total_area_m2))
         _table_row(root, (box.x, top), OPENING_COLS, cells)
         top += ROW_H
@@ -474,14 +474,15 @@ def _stamp_left(root: ElementTree.Element, ctx: ArContext, name: str, split: flo
     """Левая колонка штампа: проект, наименование листа, организация и вид дома."""
     x, width = STAMP.x + 2.0, split - STAMP.x - 3.0
     spec = ctx.sheet.spec
-    style = ctx.cfg.viewer.labels.style.get(spec.style, spec.style) or "—"
+    style = ctx.cfg.drawing.labels.style.get(spec.style, spec.style) or "—"
     _text(root, "ar-heading", (x, STAMP.y + 7.5), _fit(f"Проект: {name or 'без названия'}",
                                                        width, 3.2))
     _text(root, "ar-text", (x, STAMP.y + 18.0),
           _fit("Фасады 1–4. Ведомости отделки и проёмов", width, 2.6))
     _text(root, "ar-small", (x, STAMP.y + 27.5), "GenFacade · ИТМО")
+    roof_label = ctx.cfg.drawing.labels.roof[spec.roof.kind]
     _text(root, "ar-small", (x, STAMP.y + 37.5),
-          _fit(f"{style} · {spec.floors} эт. · кровля {ctx.cfg.viewer.labels.roof[spec.roof.kind]}",
+          _fit(f"{style} · {spec.floors} эт. · кровля {roof_label}",
                width, 2.3))
 
 

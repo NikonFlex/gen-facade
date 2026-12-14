@@ -190,7 +190,7 @@ def _finish_rows(sheet: FacadeSheet, gables: list[Polygon | None],
     palette = _Palette(
         colors={m.id: _material_color(m, cfg) for m in sheet.spec.materials},
         kinds={m.id: m.kind for m in sheet.spec.materials},
-        roles=cfg.viewer.labels.role)
+        roles=cfg.drawing.labels.role)
     keys = sorted((key for key in areas if areas[key] > EPS),
                   key=lambda key: (ROLE_ORDER[key[0]], -areas[key], key[1]))
     return [_finish_row(key, areas[key], palette) for key in keys] + [_roof_row(sheet, cfg)]

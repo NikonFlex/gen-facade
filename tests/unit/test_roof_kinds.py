@@ -78,7 +78,7 @@ def test_new_kinds_are_in_every_closed_set():
         assert kind in shape.pitch_deg and shape.pitch_deg[kind] > 0
         assert kind in shape.overhang_m
         assert CFG.models.spec.roof_words.get(kind), kind
-        assert CFG.viewer.labels.roof.get(kind), kind
+        assert CFG.drawing.labels.roof.get(kind), kind
     assert shape.upper_pitch_deg[RoofKind.MANSARD] < shape.pitch_deg[RoofKind.MANSARD]
 
 

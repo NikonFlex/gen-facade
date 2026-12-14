@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from genfacade.metrics import color_harmony
+from genfacade import color_harmony
 from genfacade.schema import PaletteRole
 
 _WORK_SIZE = (160, 120)

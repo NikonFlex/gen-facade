@@ -120,7 +120,7 @@ def _sheet_from_json(path: Path) -> FacadeSheet | None:
     if not isinstance(raw, dict):
         return None
     payload = raw.get("sheet") if "sheet" in raw and isinstance(raw["sheet"], dict) else raw
-    if "facades" not in payload or "spec" not in payload:
+    if not {"facades", "spec"}.issubset(payload):
         return None
     return FacadeSheet.model_validate(payload)
 

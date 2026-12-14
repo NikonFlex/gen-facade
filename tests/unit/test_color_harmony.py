@@ -5,9 +5,8 @@ import re
 
 import pytest
 
-from genfacade import metrics
+from genfacade import color_harmony, metrics
 from genfacade.datasets.synthetic import house, sizes
-from genfacade.metrics import color_harmony
 from genfacade.render.parse import parse_sheet_svg
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import Element, ElementClass, PaletteRole
@@ -63,6 +62,7 @@ def _synthetic_palettes(cfg) -> dict[str, list[dict[PaletteRole, str]]]:
     return by_style
 
 
+@pytest.mark.slow
 def test_color_harmony_scores_and_synthetic_palettes(cfg, house):
     assert metrics.score is color_harmony.score
 

@@ -671,6 +671,7 @@ def test_sheet_keeps_its_own_part_numbers():
     assert sheet_svg(renumbered, CFG) == sheet_svg(sheet, CFG)
 
 
+@pytest.mark.slow
 def test_sheet_without_wings_and_with_foreign_parts_is_refused_by_code():
     """Лист старой сборки (крыльев нет, участки по другой нарезке) — отказ с кодом
     `sheet_parts_stale`, а не IndexError из крыши."""

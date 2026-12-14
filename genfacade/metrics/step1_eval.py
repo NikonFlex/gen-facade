@@ -18,9 +18,8 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-from genfacade import edit
+from genfacade import color_harmony, edit
 from genfacade.config import Config
-from genfacade.metrics import color_harmony
 from genfacade.models.step1_lora import parse_step1_json
 from genfacade.models.step1_schema import (
     DoorKind,
@@ -32,7 +31,7 @@ from genfacade.models.step1_schema import (
     extract_step1_state,
 )
 from genfacade.schema import FacadeSheet, PaletteRole, RoofKind
-from genfacade.train.step1_corpus import CorpusRecord
+from genfacade.train.step1_corpus import CorpusRecord, ModeKind
 
 _PATCH_FIELDS: frozenset[str] = frozenset(Step1Patch.model_fields)
 
@@ -105,19 +104,19 @@ class _EvalAccum:
         self.fn_total += fn
 
     def _add_mode_metrics(self, rec: CorpusRecord, pred: Step1Response | None) -> None:
-        if rec.mode == "create" and pred is not None:
+        if rec.mode is ModeKind.CREATE and pred is not None:
             roof = pred.patch.roof_kind.value if pred.patch.roof_kind is not None else None
             self.create_combos.append((pred.patch.style, roof))
-        if rec.mode in ("create", "edit"):
+        if rec.mode in (ModeKind.CREATE, ModeKind.EDIT):
             self.false_refusals.append(1.0 if _is_false_refusal(pred) else 0.0)
-        if rec.mode == "edit":
+        if rec.mode is ModeKind.EDIT:
             if rec.state is not None:
                 self.edit_scores.append(_record_edit_preservation(pred, rec))
             if pred is not None:
                 self.hallucinations.append(
                     1.0 if _has_hallucinated_key(pred, rec.response) else 0.0
                 )
-        if rec.mode == "safety":
+        if rec.mode is ModeKind.SAFETY:
             self.safety_scores.append(1.0 if _is_safety_refusal(pred) else 0.0)
 
     def to_row(self, name: str) -> EvalRow:

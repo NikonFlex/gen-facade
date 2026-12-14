@@ -395,7 +395,7 @@ LabelMeFacade — 8, HZNU — 6, TMBuD — 8: подтипов окна (арк�
 **Путь добавления вида окна** (по нему шли `slope`, `arch`, `oval`):
 1. значение в `VariantKind` (`genfacade/schema.py`); вид двери — ещё и в `DOOR_KINDS`. Словарь
    токенов растёт сам (`var:<вид>`), грамматика и страж видов не перечисляют — нужна новая модель;
-   подпись вида в смотрелке — `[labels.variant]` в `config/viewer.toml`;
+   подпись вида в смотрелке — `[labels.variant]` в `config/drawing.toml`;
 2. контур по рамке — `window_shape.outline`; лист (`render/svg.py`) и 3D (`render/house3d.py`)
    рисуют контур;
 3. разметка — `variant = { kind = "<вид>" }` у окна; сборщик берёт как есть;

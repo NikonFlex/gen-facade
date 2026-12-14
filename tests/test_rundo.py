@@ -248,6 +248,7 @@ def _acceptance_revision(worktree: Path) -> str:
     return hashlib.sha256(head + diff).hexdigest()
 
 
+@pytest.mark.slow
 def test_full_pipeline_e2e_with_fake_bb(tmp_path):
     """Один полный путь: plan → Gemini → red → implementation → приёмка → draft."""
     repo, base = _make_repo(tmp_path)
@@ -358,6 +359,7 @@ def test_full_pipeline_e2e_with_fake_bb(tmp_path):
     assert not gh_log.exists(), "пайплайн трогал GitHub"
 
 
+@pytest.mark.slow
 def test_gate_counts_four_unique_paths_with_duplicate(tmp_path):
     """Порог 4/5: дубль не считается, Gemini не нужен, путь продолжается."""
     repo, *_, spawns = _case(tmp_path, FOUR_KNOWN)
@@ -371,6 +373,7 @@ def test_gate_counts_four_unique_paths_with_duplicate(tmp_path):
     assert _json(exchange / "pr.json")["body"].strip()
 
 
+@pytest.mark.slow
 def test_gate_new_contract_requires_gemini(tmp_path):
     """Новый контракт запускает Gemini даже при трёх путях, причина названа."""
     gate = _gemini_case(tmp_path, THREE_NEW)
@@ -380,6 +383,7 @@ def test_gate_new_contract_requires_gemini(tmp_path):
                for reason in gate["reasons"]), gate["reasons"]
 
 
+@pytest.mark.slow
 def test_gate_spec_gap_requires_gemini(tmp_path):
     """Пробел спеки запускает Gemini независимо от числа путей."""
     gate = _gemini_case(tmp_path, {**THREE_KNOWN, "spec_gap": True})
@@ -388,6 +392,7 @@ def test_gate_spec_gap_requires_gemini(tmp_path):
                or "spec" in reason.lower() for reason in gate["reasons"]), gate["reasons"]
 
 
+@pytest.mark.slow
 def test_foreign_gemini_hash_blocks_red_thread(tmp_path):
     """Чужой SHA плана в gemini.json: тред теста не создаётся, прогон падает."""
     _, _, _, done, spawns = _case(tmp_path, {**THREE_NEW, "gemini_sha": "wrong"},
@@ -397,6 +402,7 @@ def test_foreign_gemini_hash_blocks_red_thread(tmp_path):
     assert all("deepseek" not in (_opt(argv, "--model") or "") for argv in spawns)
 
 
+@pytest.mark.slow
 def test_plan_without_red_blocks_test_thread(tmp_path):
     """Неполный план без red: тред теста не создаётся."""
     _, _, _, done, spawns = _case(tmp_path, {**THREE_KNOWN, "incomplete": "red"},
@@ -407,6 +413,7 @@ def test_plan_without_red_blocks_test_thread(tmp_path):
         f"тред теста создан по неполному плану: {spawns}"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mode", ["stale", "foreign"])
 def test_acceptance_must_be_current_and_linked(tmp_path, mode):
     """Устаревшая или чужая квитанция приёмки: черновик PR не пишется."""
@@ -421,6 +428,7 @@ def test_acceptance_must_be_current_and_linked(tmp_path, mode):
     assert not (exchange / "pr.json").exists()
 
 
+@pytest.mark.slow
 def test_second_run_resumes_without_new_threads(tmp_path):
     """Повтор команды продолжает сохранённый прогон и не поднимает новых тредов."""
     repo, bin_dir, log_path, *_ = _case(tmp_path)
@@ -441,6 +449,7 @@ def test_second_run_resumes_without_new_threads(tmp_path):
     assert len(_spawns(_entries(log_path))) == first
 
 
+@pytest.mark.slow
 def test_setup_failure_retries_the_same_worktree(tmp_path):
     repo, _ = _make_repo(tmp_path)
     bin_dir, _, log, _ = _install_fake(tmp_path, THREE_KNOWN)
@@ -456,6 +465,7 @@ def test_setup_failure_retries_the_same_worktree(tmp_path):
     assert _exchange(repo)[0] == worktree
 
 
+@pytest.mark.slow
 def test_implementation_cannot_rewrite_passed_test(tmp_path):
     repo, _, log, result, _ = _case(
         tmp_path, {**THREE_KNOWN, "rewrite_test": True}, success=False,
@@ -467,6 +477,7 @@ def test_implementation_cannot_rewrite_passed_test(tmp_path):
     assert not (exchange / "green.log").exists()
 
 
+@pytest.mark.slow
 def test_draft_cannot_link_to_a_different_issue(tmp_path):
     _, _, _, result, _ = _case(
         tmp_path, {**THREE_KNOWN, "pr_body": "Part of #1370"}, success=False,
@@ -475,6 +486,7 @@ def test_draft_cannot_link_to_a_different_issue(tmp_path):
     assert "нет ссылки на задачу #137" in result.stderr
 
 
+@pytest.mark.slow
 def test_acceptance_requires_a_pass_for_the_declared_evidence_test(tmp_path):
     _, _, log, result, _ = _case(
         tmp_path, {**THREE_KNOWN, "evidence_node": "tests/test_demo.py::test_absent"},
@@ -485,6 +497,7 @@ def test_acceptance_requires_a_pass_for_the_declared_evidence_test(tmp_path):
     assert not any(argv[4] == "jev.workflow.acceptance" for argv in _rpcs(_entries(log)))
 
 
+@pytest.mark.slow
 def test_jevstice_flag_enables_session(tmp_path):
     repo, _ = _make_repo(tmp_path)
     bin_dir, _, log_path, _ = _install_fake(tmp_path, THREE_KNOWN)

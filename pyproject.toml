@@ -17,6 +17,8 @@ genfacade = "genfacade.cli:main"
 # pyyaml — для tools/spec_check.py, он проверяет входящие и в пакет не входит
 dev = [
     "pytest",
+    "hypothesis>=6",
+    "vulture>=2.14",
     "pytest-cov>=7",
     "pytest-testmon>=2.2",
     "pytest-xdist>=3.6",
@@ -81,16 +83,11 @@ allowed-unresolved-imports = [
     "openai",
     "peft",
     "t2v_metrics",
+    "matplotlib",
     "torch",
+    "torch.nn",
+    "torch_fidelity.**",
     "transformers",
-]
-
-[tool.ty.src]
-# опциональные extras train/visual (torch, matplotlib, torch-fidelity) в CI .[dev] не ставятся
-exclude = [
-    "genfacade/train/**",
-    "genfacade/metrics/visual.py",
-    "genfacade/models/layout.py",
 ]
 
 # --- зависимости (deptry) -----------------------------------------------------------------
@@ -103,7 +100,7 @@ ignore_notebooks = true
 DEP001 = ["anthropic", "bitsandbytes", "openai", "peft", "t2v_metrics", "transformers"]
 # dev-инструменты и опциональные extras: код ядра их не импортирует напрямую
 DEP002 = [
-    "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
+    "hypothesis", "vulture", "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
     "pdfplumber", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
     "ruff", "torch", "torch-fidelity", "ty", "uvicorn",
 ]
@@ -130,16 +127,33 @@ forbidden_modules = ["tests", "tools"]
 id = "core-no-viewer-train"
 name = "Ядро genfacade не зависит от смотрелки, обучения и веб-сервера"
 type = "forbidden_prefixes"
-source_modules = [
-    "genfacade.schema",
-    "genfacade.plan",
-    "genfacade.render",
-    "genfacade.validate",
-    "genfacade.snap",
-    "genfacade.unfold",
-]
+as_packages = false
+source_modules = ["genfacade"]
+# CLI связывает подсистемы. Остальные модули ядра выбираются автоматически.
+entry_points = ["genfacade.cli", "genfacade.__main__"]
 forbidden_modules = ["fastapi", "uvicorn"]
-forbidden_prefixes = ["genfacade.viewer", "genfacade.train"]
+forbidden_prefixes = ["genfacade.viewer", "genfacade.train", "genfacade.metrics", "genfacade.datasets"]
+# Разрешённые связи адаптеров и оценка кандидатов при генерации.
+ignore_imports = [
+    "genfacade.generator -> genfacade.metrics.visual",
+    "genfacade.guidelines -> genfacade.datasets.store",
+    "genfacade.guidelines -> genfacade.metrics.measures",
+    "genfacade.llm -> genfacade.datasets.store",
+    "genfacade.llm -> genfacade.metrics.calibrate",
+    "genfacade.llm -> genfacade.metrics.realtest",
+    "genfacade.llm -> genfacade.train.tokens",
+    "genfacade.models.layout -> genfacade.train.constraints",
+    "genfacade.models.layout -> genfacade.train.sampling",
+    "genfacade.models.layout -> genfacade.train.tokens",
+    "genfacade.models.step1_lora -> genfacade.train.step1_corpus",
+    "genfacade.pipeline -> genfacade.datasets.store",
+    "genfacade.pipeline -> genfacade.metrics.blind_density",
+    "genfacade.pipeline -> genfacade.metrics.realism",
+    "genfacade.raster_read -> genfacade.metrics.visual",
+    "genfacade.vectorizer -> genfacade.metrics.calibrate",
+    "genfacade.vectorizer -> genfacade.metrics.damage",
+    "genfacade.vectorizer -> genfacade.metrics.visual",
+]
 
 [[tool.importlinter.contracts]]
 id = "acyclic"

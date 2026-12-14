@@ -22,7 +22,7 @@ import numpy
 import shapely
 from shapely import ops
 
-from genfacade.datasets.buildingnet import mesh
+from genfacade import obj
 from genfacade.plan import wings
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.plan.outline import straighten
@@ -51,7 +51,7 @@ class Mesh(NamedTuple):
 
 def load(path: Path, up: Up = Up.AUTO) -> Mesh:
     """OBJ → вершины, треугольники и вертикаль; ось вверх — явная или та, что даёт план."""
-    vertices, groups = mesh.parse(path)
+    vertices, groups = obj.parse(path)
     triangles = numpy.vstack(list(groups.values())) if groups else numpy.empty((0, 3), dtype=int)
     if len(triangles) == 0:
         raise PlanError(f"в меше {path.name} нет ни одной грани")

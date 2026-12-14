@@ -102,8 +102,8 @@ def test_presentation_surfaces_are_matte():
 
 
 def test_presentation_settings_are_in_config(cfg):
-    """Настройки режима — в config/viewer.toml, а не числами в JS: карта теней и снимок."""
-    pres = cfg.viewer.house3d.presentation
+    """Настройки режима — в config/drawing.toml, а не числами в JS: карта теней и снимок."""
+    pres = cfg.drawing.house3d.presentation
     assert pres.shadow_map_px == 2048
     assert (pres.snap_width, pres.snap_height) == (1600, 1000)
     assert pres.apron_m > 0 and pres.path_width_m > 0
@@ -122,12 +122,12 @@ def test_house_data_names_material_kinds(house, cfg):
 def test_every_style_has_its_own_biome(cfg):
     """Окружение 3D-презентации (gf#560): у каждого из 12 стилей своя запись [house3d.environments],
     подписи русские, деревья и покрытия — из закрытых наборов."""
-    envs = cfg.viewer.house3d.environments
+    envs = cfg.drawing.house3d.environments
     assert set(cfg.styles.styles) == set(STYLES)
     for name, rule in cfg.styles.styles.items():
         assert rule.environment in envs, name
     assert len({rule.environment for rule in cfg.styles.styles.values()}) == len(STYLES)
-    assert cfg.viewer.house3d.environment_default in envs
+    assert cfg.drawing.house3d.environment_default in envs
     for env in envs.values():
         assert re.search(r"[А-Яа-яЁё]", env.title), env.title
         assert env.trees and set(env.trees) <= set(TreeKind)
@@ -146,7 +146,7 @@ def test_viewer_options_list_environment_titles(client, cfg):
     """Переключатель среды берёт подписи из конфига: таблица окружений, «Авто» и «Среда» — в ответе
     смотрелки, а не в JS."""
     house3d = client.get("/api/options").json()["house3d"]
-    assert set(house3d["environments"]) == set(cfg.viewer.house3d.environments)
+    assert set(house3d["environments"]) == set(cfg.drawing.house3d.environments)
     assert all(env["title"] and re.search(r"[А-Яа-яЁё]", env["title"])
                for env in house3d["environments"].values())
     assert house3d["environment_label"] == "Среда"
@@ -175,7 +175,7 @@ def test_scripts_parse(name):
 def test_presentation_glass_is_opaque_and_reflective(cfg):
     """gf#563: в «Презентации» стекло окон непрозрачно-бликующее — с тёмной матовой подложкой
     интерьера за стеклом и высоким clearcoat / низкой шероховатостью на MeshPhysicalMaterial."""
-    pres = cfg.viewer.house3d.presentation
+    pres = cfg.drawing.house3d.presentation
     assert re.fullmatch(r"#[0-9a-f]{6}", pres.glass_backing)
     js = (STATIC / "house3d.js").read_text()
     for word in ("_backingMesh", "glass_backing", "envMapIntensity", "reflectivity"):

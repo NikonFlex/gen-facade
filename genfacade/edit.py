@@ -9,10 +9,9 @@ import random
 import re
 from dataclasses import dataclass
 
-from genfacade import derive, restyle
+from genfacade import color_harmony, derive, restyle
 from genfacade.config import Config
 from genfacade.derive import Wall
-from genfacade.metrics import color_harmony
 from genfacade.models.step1_schema import (
     MaterialPatch,
     PorchPatch,

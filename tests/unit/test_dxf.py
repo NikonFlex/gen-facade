@@ -5,6 +5,7 @@ import importlib
 import subprocess  # noqa: S404 — только node по своему файлу
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from genfacade import cli, config, pipeline
@@ -143,6 +144,7 @@ def _check_dxf_button(tmp_path: Path) -> None:
     assert got.returncode == 0, got.stdout + got.stderr
 
 
+@pytest.mark.slow
 def test_dxf_export_cli_and_viewer(house, cfg, tmp_path):
     """Готово, когда (gf#402): лист простого дома выгружается в DXF R2010+ в метрах, читается
     обратно `ezdxf` без ошибок, слои классов на месте, окон и дверей — как на листе, цвета — из

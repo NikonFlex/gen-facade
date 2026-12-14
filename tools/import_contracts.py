@@ -30,16 +30,27 @@ class ForbiddenPrefixes(ForbiddenContract):
     )
     forbidden_prefixes = fields.SetField(subfield=fields.TextField())
 
+    entry_points = fields.SetField(subfield=fields.TextField())
+
     def check(self, graph: ImportGraph, verbose: bool) -> ContractCheck:
-        modules = self.forbidden_modules
+        modules, sources = self.forbidden_modules, self.source_modules
+        roots = tuple(f"{source}." for source in sources)
+        outside = self.entry_points | self.forbidden_prefixes
+        self.source_modules = sources | {
+            ModuleExpression(name) for name in graph.modules
+            if name.startswith(roots) and name not in outside
+            and not name.startswith(tuple(f"{prefix}." for prefix in outside))
+        }
         prefixes = tuple(self.forbidden_prefixes)
         self.forbidden_modules = modules | {
-            ModuleExpression(name) for name in graph.modules if name.startswith(prefixes)
+            ModuleExpression(name) for name in graph.modules
+            if name in prefixes or name.startswith(tuple(f"{p}." for p in prefixes))
         }
         try:
             return super().check(graph, verbose)
         finally:
             self.forbidden_modules = modules
+            self.source_modules = sources
 
 
 def modules_under(graph: ImportGraph, ancestors: tuple[str, ...], depth: int) -> list[str]:
@@ -143,10 +154,16 @@ def selftest() -> int:
     from tools.script_common import ROOT, report
 
     #: контракт → (файл, строка): одно ребро на контракт, ожидаемый ID — в выводе прогона
-    plants = {
-        "tooling": ("genfacade/schema.py", "from tools import script_common"),
-        "core-no-viewer-train": ("genfacade/schema.py", "from genfacade.viewer import app"),
-    }
+    core = "core-no-viewer-train"
+    plants = [
+        ("tooling", "genfacade/schema.py", "from tools import script_common"),
+        (core, "genfacade/__init__.py", "from genfacade.viewer import app"),
+        (core, "genfacade/schema.py", "from genfacade.viewer import app"),
+        (core, "genfacade/pipeline.py", "from genfacade.train import tokens"),
+        (core, "genfacade/pipeline.py", "from genfacade.metrics import calibrate"),
+        (core, "genfacade/config/__init__.py", "from genfacade.datasets.buildingnet import mesh"),
+        (core, "genfacade/edit.py", "from genfacade.metrics import measures"),
+    ]
     with tempfile.TemporaryDirectory(prefix="genfacade-imports-") as path:
         root = Path(path)
         shutil.copytree(
@@ -160,7 +177,7 @@ def selftest() -> int:
         bad = []
         if code != 0:
             bad.append(f"чистое дерево красное (код {code}): {tail}")
-        for contract, (name, line) in plants.items():
+        for contract, name, line in plants:
             target = root / name
             original = target.read_text(encoding="utf-8")
             target.write_text(original + f"\n{line}\n", encoding="utf-8")

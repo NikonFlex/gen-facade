@@ -145,12 +145,22 @@ class Block(nn.Module):
         return x + self.mlp(self.ln_2(x)), present
 
 
+class Transformer(nn.ModuleDict):
+    """Имена слоёв в чекпойнте и их конкретные типы."""
+
+    wte: nn.Embedding
+    wpe: nn.Embedding
+    drop: nn.Dropout
+    h: nn.ModuleList
+    ln_f: LayerNorm
+
+
 class GPT(nn.Module):
 
     def __init__(self, config):
         super().__init__()
         self.config = config
-        self.transformer = nn.ModuleDict({
+        self.transformer = Transformer({
             "wte": nn.Embedding(config.vocab_size, config.n_embd),
             "wpe": nn.Embedding(config.block_size, config.n_embd),
             "drop": nn.Dropout(config.dropout),

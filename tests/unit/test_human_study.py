@@ -133,6 +133,7 @@ def test_walk_answers_every_pair_and_finishes(client):
         assert saved["done"] == (len(seen) == got["total"])
 
 
+@pytest.mark.slow
 def test_bad_rater_and_unknown_study_are_refused(client, tmp_path):
     got = client.get("/api/study/next", params={"rater": "../evil"})
     assert got.status_code == 422 and got.json()["detail"]["code"] == Refusal.INVALID_REQUEST
@@ -193,6 +194,7 @@ def ranking_votes(specs, raters=("a", "b", "c")):
     return votes
 
 
+@pytest.mark.slow
 def test_bradley_terry_restores_order_and_intervals(tmp_path, cfg):
     specs = base_specs(5)
     study = write_study(tmp_path, specs, ranking_votes(specs))

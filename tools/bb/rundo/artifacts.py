@@ -19,6 +19,7 @@ from tools.bb.rundo.config import (
     MAX_EVIDENCE,
     PURPOSES,
     TEST_ID,
+    Purpose,
     normalize_path,
 )
 
@@ -141,12 +142,12 @@ def _plan_paths(plan: dict[str, Any]) -> None:
         purpose = item["purpose"]
         require(purposes.get(path, purpose) == purpose,
                 f"plan.paths: несколько назначений у {path}")
-        if purpose == "test":
+        if purpose == Purpose.TEST:
             require(path.startswith("tests/") and path.endswith(".py"),
                     f"plan.paths: тест вне tests/ или не Python: {path}")
         purposes[path] = purpose
-    require("test" in purposes.values(), "plan.paths: нет пути с назначением test")
-    require("implementation" in purposes.values(),
+    require(Purpose.TEST in purposes.values(), "plan.paths: нет пути с назначением test")
+    require(Purpose.IMPLEMENTATION in purposes.values(),
             "plan.paths: нет пути с назначением implementation")
 
 
