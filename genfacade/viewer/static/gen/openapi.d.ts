@@ -2326,11 +2326,15 @@ export interface components {
             floor_heights_m: number[];
             /** Floors */
             floors: number;
+            /** Front Symmetry */
+            front_symmetry?: boolean | null;
             /**
              * Gable Over Entrance
              * @default false
              */
             gable_over_entrance?: boolean;
+            /** Glazing Density */
+            glazing_density?: number | null;
             /**
              * Gutters
              * @default false
@@ -2367,6 +2371,7 @@ export interface components {
              */
             trim?: components["schemas"]["HouseTrim"];
             wall_decor?: components["schemas"]["WallDecorKind"] | null;
+            window_grid?: components["schemas"]["WindowGrid"] | null;
             /** Wing Floors */
             wing_floors?: number | null;
         };
@@ -3959,8 +3964,12 @@ export interface components {
             environment?: string | null;
             /** Floors */
             floors?: number | null;
+            /** Front Symmetry */
+            front_symmetry?: boolean | null;
             /** Gable Over Entrance */
             gable_over_entrance?: boolean | null;
+            /** Glazing Density */
+            glazing_density?: number | null;
             /** Gutters */
             gutters?: boolean | null;
             /** Materials */

@@ -466,6 +466,7 @@ function renderPassport(host, sheet, sched) {
   const pitch = spec.roof?.pitch_deg ? ` · ${Math.round(spec.roof.pitch_deg)}°` : "";
   const casing = state.options.casing[spec.trim?.casing] ?? spec.trim?.casing ?? "—";
   const grids = new Set(facades.flatMap((f) => f.elements.map((e) => e.variant?.muntin)).filter(Boolean));
+  if (!grids.size && spec.window_grid) grids.add(spec.window_grid);
   const grid = [...grids].map((key) => state.options.window_grid[key] ?? key).join(", ") || "—";
   const envId = state.stage?.data?.environment;
   const envTitle = state.options.house3d?.environments?.[envId]?.title ?? "По стилю";
