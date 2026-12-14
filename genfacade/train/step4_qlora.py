@@ -145,7 +145,11 @@ def format_comparison_table(rows: Sequence[Step4BenchRow]) -> str:
 
 def _load_4bit_lm(base_model: str) -> tuple[Any, Any]:
     import torch  # noqa: PLC0415
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig  # noqa: PLC0415
+    from transformers import (  # noqa: PLC0415
+        AutoModelForCausalLM,
+        AutoTokenizer,
+        BitsAndBytesConfig,
+    )
 
     tokenizer = AutoTokenizer.from_pretrained(base_model)
     if tokenizer.pad_token is None:
@@ -186,6 +190,16 @@ def _make_bench_row(
     )
 
 
+def _format_prompt(tokenizer: Any, user_text: str) -> str:
+    return str(
+        tokenizer.apply_chat_template(
+            [{"role": "system", "content": STEP4_SYSTEM}, {"role": "user", "content": user_text}],
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+    )
+
+
 def _train_qlora_step4(
     pairs: Sequence[tuple[str, str]],
     adapter_out: Path,
@@ -216,11 +230,7 @@ def _train_qlora_step4(
 
     encoded: list[tuple[list[int], int]] = []
     for u_txt, a_txt in pairs:
-        prompt_str = tokenizer.apply_chat_template(
-            [{"role": "system", "content": STEP4_SYSTEM}, {"role": "user", "content": u_txt}],
-            tokenize=False,
-            add_generation_prompt=True,
-        )
+        prompt_str = _format_prompt(tokenizer, u_txt)
         full_str = tokenizer.apply_chat_template(
             [
                 {"role": "system", "content": STEP4_SYSTEM},
@@ -313,11 +323,7 @@ def _eval_llm_step4(
         for facade in ref_sheet.facades:
             walls_total += 1
             u_txt = serialize_wall_input(facade, ref_sheet.spec, mode)
-            chat = tokenizer.apply_chat_template(
-                [{"role": "system", "content": STEP4_SYSTEM}, {"role": "user", "content": u_txt}],
-                tokenize=False,
-                add_generation_prompt=True,
-            )
+            chat = _format_prompt(tokenizer, u_txt)
             inp = tokenizer(chat, return_tensors="pt").to(device)
             with torch.no_grad():
                 out_ids = model.generate(**inp, max_new_tokens=256, do_sample=False)
