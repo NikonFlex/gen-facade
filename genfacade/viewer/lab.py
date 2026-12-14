@@ -17,11 +17,10 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from genfacade import edit, pipeline, revisions
+from genfacade import color_harmony, edit, pipeline, revisions
 from genfacade.config import Config
 from genfacade.datasets import preview, store
 from genfacade.datasets.synthetic import build
-from genfacade.metrics import color_harmony
 from genfacade.models.step1_schema import (
     DoorKind,
     MaterialPatch,
@@ -624,7 +623,7 @@ def _catalog_payload(cfg: Config) -> dict[str, object]:
             "meta": "3D-окружение",
             "house3d_url": f"/api/lab/catalog-3d?section=environments&name={env_id}",
         }
-        for env_id in sorted(cfg.viewer.house3d.environments)
+        for env_id in sorted(cfg.drawing.house3d.environments)
     ]
 
     decor_items = [
@@ -676,7 +675,7 @@ def _catalog_item_3d(cfg: Config, section: str, name: str) -> dict[str, object]:
     else:
         sheet = _wall_snippet(cfg, section, name)
     payload = house_3d(sheet, cfg)
-    if section == "environments" and name in cfg.viewer.house3d.environments:
+    if section == "environments" and name in cfg.drawing.house3d.environments:
         payload["environment"] = name
     return payload
 

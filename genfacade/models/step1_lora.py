@@ -1,7 +1,7 @@
 """Инференс QLoRA-модели шага 1 (gf#575) и безопасный fallback на `stub_edit`.
 
 Модуль разбирает сырой JSON-ответ LLM (`parse_step1_json`) и предоставляет `Step1Predictor`:
-без пути к адаптеру работает мгновенный `edit.stub_edit` (0 мс); при наличии папки адаптера
+по умолчанию без пути к адаптеру работает `edit.stub_edit` (0 мс); при наличии папки адаптера
 модель `Qwen/Qwen3-4B-Instruct-2507` + LoRA грузится лениво и делает до `max_retries` попыток
 выдать валидный `Step1Response`, откатываясь на `stub_edit` при сбое.
 """
@@ -92,6 +92,9 @@ class Step1Predictor:
     ) -> None:
         self.adapter_dir: Path | None = Path(adapter_dir) if adapter_dir is not None else None
         self.base_model = base_model
+        self.allow_base_only = False
+        self.fallback_to_stub = True
+        self.invalid_json = False
         self.max_retries = max(1, max_retries)
         self.max_new_tokens = max_new_tokens
         self._inference_lock = threading.Lock()
@@ -108,11 +111,14 @@ class Step1Predictor:
         state: dict[str, object] | None,
         cfg: Config,
     ) -> Step1Response:
-        """Вернуть валидный `Step1Response`: LoRA при наличии адаптера, иначе `stub_edit`."""
+        """В оценке allow_base_only разрешает базовую LLM, fallback_to_stub отключает подмену."""
+        self.invalid_json = False
         guarded = edit.guard_prompt(prompt)
         if guarded is not None:
             return guarded
-        if not self.has_adapter():
+        if not self.has_adapter() and not (self.allow_base_only and self.adapter_dir is None):
+            if not self.fallback_to_stub:
+                raise FileNotFoundError(f"Нет адаптера {self.adapter_dir}")
             return edit.stub_edit(prompt, state or {}, cfg)
         messages = format_step1_messages(prompt, state)
         for attempt in range(self.max_retries):
@@ -120,12 +126,17 @@ class Step1Predictor:
                 with self._inference_lock:
                     raw = self._generate_raw(messages, attempt)
             except (ImportError, OSError, RuntimeError):
+                if not self.fallback_to_stub:
+                    raise
                 logging.getLogger(__name__).exception("Шаг 1: переход на stub_edit")
                 break
             parsed = parse_step1_json(raw)
             if parsed is not None:
                 return parsed
         else:
+            if not self.fallback_to_stub:
+                self.invalid_json = True
+                return Step1Response()
             logging.getLogger(__name__).warning("Шаг 1: невалидный ответ, переход на stub_edit")
         fallback = edit.stub_edit(prompt, state or {}, cfg)
         fallback._fallback = True

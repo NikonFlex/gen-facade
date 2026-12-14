@@ -25,6 +25,7 @@ import json
 import re
 import time
 from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from statistics import mean
@@ -201,7 +202,7 @@ def reaction(model: list[FacadeSheet], reference: list[FacadeSheet]) -> dict:
             "reference_windows_vs_length": _corr(theirs, length)}
 
 
-def _corr(a: list[float], b: list[float]) -> float | None:
+def _corr(a: Sequence[float], b: Sequence[float]) -> float | None:
     if numpy.std(a) == 0 or numpy.std(b) == 0:
         return None
     return round(float(numpy.corrcoef(a, b)[0, 1]), 3)

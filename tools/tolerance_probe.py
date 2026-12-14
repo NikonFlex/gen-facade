@@ -3,7 +3,7 @@
 
 Запуск (одной командой, ничего не пишет, таблица Markdown в stdout):
     python3 tools/tolerance_probe.py [--source manual --source buildingnet] [--config ПАПКА]
-По умолчанию — реальный тест `manual` (49 домов) и BuildingNet (все части, 618 домов); процентили
+По умолчанию — train и val источников manual и BuildingNet; процентили
 и «выбираемый» — в `config/metrics.toml`, `[tolerances]`. Допуски выставляет человек по столбцу
 «предварительно»: датчик не выносит pass/fail (`docs/agents/code.md`, «Сначала прибор»).
 
@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT))
 from genfacade import config  # noqa: E402
 from genfacade.config import Config  # noqa: E402
 from genfacade.datasets import manual, store  # noqa: E402
-from genfacade.schema import ElementClass, FacadeSheet, SideFacade, Source  # noqa: E402
+from genfacade.schema import ElementClass, FacadeSheet, SideFacade, Source, Split  # noqa: E402
 
 SOURCES = (Source.MANUAL, Source.BUILDINGNET)
 MEASURES = {
@@ -214,18 +214,25 @@ def _hits(values: list[float], tol: float) -> tuple[int, int, float]:
     return hit, total, (hit / total if total else float("nan"))
 
 
-def markup_houses(markup_dir: Path, cfg: Config) -> list[FacadeSheet]:
-    """Все размеченные реальные дома напрямую из `markup/*/*.toml` (gf#403)."""
+def markup_houses(markup_dir: Path, cfg: Config,
+                  splits=store.CALIBRATION_SPLITS) -> list[FacadeSheet]:
+    """Выбранные реальные дома напрямую из `markup/*/*.toml` (gf#403)."""
     out = []
-    for path in sorted(markup_dir.rglob("*.toml")):
+    paths = sorted(markup_dir.glob("*/*.toml"))
+    by_name = manual.split_map(paths, cfg.data.manual)
+    for path in paths:
+        if by_name[path.stem] not in splits:
+            continue
         sample, _ = manual.house(manual.read(path), cfg.data.manual)
         out.append(sample.sheet)
     return out
 
 
-def houses(source: Source, cfg: Config, samples_dir: Path | None = None) -> list[FacadeSheet]:
+def houses(source: Source, cfg: Config, samples_dir: Path | None = None,
+           splits=store.CALIBRATION_SPLITS) -> list[FacadeSheet]:
     root = samples_dir or cfg.data.paths.samples_dir
-    return [store.read(root, source, i).sheet for i in store.ids(root, source)]
+    return [s.sheet for i in store.ids(root, source)
+            if (s := store.read(root, source, i)).split in splits]
 
 
 def main(argv: list[str]) -> int:
@@ -234,12 +241,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--markup", type=Path, help="папка разметки markup/ вместо data/samples/manual")
     ap.add_argument("--samples-dir", type=Path, help="папка data/samples/ для store")
     ap.add_argument("--config", action="append", type=Path, default=[])
+    ap.add_argument("--splits", nargs="+", type=Split, default=store.CALIBRATION_SPLITS)
     args = ap.parse_args(argv)
     cfg = config.load(*args.config)
     pooled = Measured()
     for source in args.source or SOURCES:
-        loaded = (markup_houses(args.markup, cfg) if source is Source.MANUAL and args.markup
-                  else houses(source, cfg, args.samples_dir))
+        loaded = (markup_houses(args.markup, cfg, args.splits)
+                  if source is Source.MANUAL and args.markup
+                  else houses(source, cfg, args.samples_dir, args.splits))
         m = measure(loaded)
         print(table(str(source), m, cfg), "\n", current(m, cfg), "\n", sep="\n")
         if source is Source.MANUAL:

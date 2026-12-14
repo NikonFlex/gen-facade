@@ -16,7 +16,7 @@ from typing import NamedTuple, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from genfacade.datasets.buildingnet.mesh import Label
+from genfacade.obj import Label
 from genfacade.schema import (
     NONE_KIND,
     CanopyShape,
@@ -907,12 +907,15 @@ class Viewer(Section):
     server: Server
     paths: ViewerPaths
     samples: SamplesView
-    house3d: House3d
     review: Review
     markup: MarkupEditor
     catalog: Catalog
     data_view: DataView
     rules: Rules
+
+
+class Drawing(Section):
+    house3d: House3d
     labels: Labels
 
 
@@ -1175,7 +1178,7 @@ class PaletteTheme(Section):
     """Тема-якорь палитры стиля 60-30-10 (config/styles.toml, gf#510): цвета пяти ролей палитры и
     акцент обрамления. 60 % — main, 30 % — roof/plinth/accent/trim, 10 % — accent_trim (ставни и
     входная дверь). Синтетика берёт тему целиком и варьирует её в OKLCH, отбирая вариант по
-    `metrics.color_harmony.score`."""
+    `color_harmony.score`."""
 
     name: str
     colors: dict[PaletteRole, str]
@@ -1269,7 +1272,7 @@ class StyleRule(Section):
     porch_roof_kind: PorchKind = PorchKind.MAIN
     # Стилевой декор стены (gf#542): сетка балок, угловой руст или пилястры; none — без декора.
     wall_decor: WallDecorKind = WallDecorKind.NONE
-    # Окружение 3D-презентации (gf#560): id записи [house3d.environments] viewer.toml; пусто у
+    # Окружение 3D-презентации (gf#560): id записи [house3d.environments] drawing.toml; пусто у
     # старого пользовательского styles.toml — берётся окружение по умолчанию.
     environment: str = ""
 
@@ -1692,6 +1695,7 @@ class Realism(Section):
 
 
 class Realtest(Section):
+    bootstrap: int = Field(ge=1)
     summary: list[str]   # колонки таблицы метрик (metrics/table.py, COLUMNS) в summary.md
     stability: list[str]  # колонки сводки по вариантам сэмплинга (metrics/stability.py)
     digits: int          # знаков после запятой в сводке по вариантам
@@ -1955,6 +1959,7 @@ class Config(Section):
     library: Library
     sheet: Sheet
     viewer: Viewer
+    drawing: Drawing
     plan: PlanConfig
     checks: Checks
     data: Data
@@ -2009,11 +2014,11 @@ class Config(Section):
     def _styles_have_environments(self) -> "Config":
         """У каждого стиля есть окружение 3D-презентации, и оно есть в [house3d.environments]
         (gf#560): пропуск или опечатка — ошибка загрузки, а не дом в чужом биоме."""
-        envs = self.viewer.house3d.environments
+        envs = self.drawing.house3d.environments
         missing = {name: rule.environment or None for name, rule in self.styles.styles.items()
                    if rule.environment not in envs}
         if missing:
-            raise ValueError(f"styles.toml: окружения нет в viewer.toml [house3d.environments] — "
+            raise ValueError(f"styles.toml: окружения нет в drawing.toml [house3d.environments] — "
                              f"{missing}")
         return self
 
@@ -2046,10 +2051,12 @@ def load(*user_dirs: Path) -> Config:
             css += "\n" + (folder / "sheet.css").read_text()
     guidelines = Guidelines(**_toml("guidelines.toml", user_dirs))
     norms = {g.check: g.params for g in guidelines.guideline if GuidelineUse.VALIDATE in g.use}
+    viewer, drawing = _presentation(user_dirs)
     return Config(
         library=Library(**_toml("library.toml", user_dirs)),
         sheet=Sheet(**_toml("sheet.toml", user_dirs)),
-        viewer=Viewer(**_toml("viewer.toml", user_dirs)),
+        viewer=viewer,
+        drawing=drawing,
         plan=PlanConfig(**_toml("plan.toml", user_dirs)),
         checks=Checks(**_toml("checks.toml", user_dirs), norms=norms),
         data=Data(**_toml("data.toml", user_dirs)),
@@ -2068,11 +2075,25 @@ def load(*user_dirs: Path) -> Config:
     )
 
 
+def _presentation(user_dirs: tuple[Path, ...]) -> tuple[Viewer, Drawing]:
+    """В каждой папке новые настройки чертежа перекрывают старые из viewer.toml."""
+    viewer, drawing = _toml("viewer.toml", ()), _toml("drawing.toml", ())
+    for folder in user_dirs:
+        legacy = _override(folder / "viewer.toml")
+        _merge(drawing, {key: legacy.pop(key) for key in drawing if key in legacy})
+        _merge(viewer, legacy)
+        _merge(drawing, _override(folder / "drawing.toml"))
+    return Viewer(**viewer), Drawing(**drawing)
+
+
+def _override(path: Path) -> dict:
+    return tomllib.loads(path.read_text()) if path.exists() else {}
+
+
 def _toml(name: str, user_dirs: tuple[Path, ...]) -> dict:
     data = tomllib.loads(DEFAULTS.joinpath(name).read_text())
     for folder in user_dirs:
-        if (folder / name).exists():
-            _merge(data, tomllib.loads((folder / name).read_text()))
+        _merge(data, _override(folder / name))
     return data
 
 

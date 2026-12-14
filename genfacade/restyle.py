@@ -4,16 +4,15 @@
 `(x_m, y_m, w_m, h_m)` берутся из листа как есть, поэтому окна и двери не «плывут» — в отличие от
 растровых рендеров, где при смене стиля геометрия перерисовывается (docs/decisions.md, gf#527).
 Стиль берётся из `config/styles.toml`, палитра — тема-якорь стиля с вариацией в OKLCH
-(`metrics.color_harmony.py`), по баллу не ниже `color_harmony.MIN_SCORE`. Виды материалов палитры
+(`color_harmony.py`), по баллу не ниже `color_harmony.MIN_SCORE`. Виды материалов палитры
 (`Material.kind`) тоже берутся из стиля (gf#541): по ним 3D выбирает глубину откоса и фактуру.
 """
 
 import random
 
-from genfacade import derive, part_roofs
+from genfacade import color_harmony, derive, part_roofs
 from genfacade.config import Config, StyleRule, TrimWeights
 from genfacade.derive import Wall
-from genfacade.metrics import color_harmony
 from genfacade.schema import (
     Element,
     ElementClass,

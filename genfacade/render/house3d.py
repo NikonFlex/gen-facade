@@ -3,7 +3,7 @@
 выступы (цоколь, карниз, подоконник, козырёк, крыльцо) идут отдельно и несут класс и вид — форму
 по ним строит viewer/static/house3d_relief.js (gf#305). Проёмы (gf#534) — вырез в стене, откос
 глубиной по материалу, 3D-рама с переплётом и стеклом, дверь, наличник и ставня; размеры и глубина
-откосов — в [house3d] viewer.toml.
+откосов — в [house3d] drawing.toml.
 
 Это просмотр листа, а не 3D-модель для GenPlan: окна в 3D-конвертер — шаг 7, его делает Егор
 (docs/decisions.md, 21.09 — «для демонстрации достаточно натянуть фасад на куб»). Координаты —
@@ -65,7 +65,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
     sheet = porch_roofs.settled(sheet, cfg)
     corners = plan_corners([f.side for f in sheet.facades])
     pen = pen_for(sheet, cfg)
-    look = _look(sheet, cfg.viewer.house3d)
+    look = _look(sheet, cfg.drawing.house3d)
     whole = _gable_walls(sheet)
     walls: list[dict] = [{
         "side": f.side.index,
@@ -115,11 +115,11 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
             "trim": cfg.sheet.trim.model_dump(), "walls": walls, "roof": roof_part,
             "items": _items(sheet, cfg) | _awnings(raw, pen, roof_part), "swatches": swatches,
             "kinds": kinds,
-            # Окружение 3D-презентации (gf#560): стиль дома и его биом из viewer.toml. Стиля нет
+            # Окружение 3D-презентации (gf#560): стиль дома и его биом из drawing.toml. Стиля нет
             # в таблице 12 — окружение по умолчанию; ручной выбор среды делает смотрелка.
             "style": sheet.spec.style,
             "environment": cfg.styles.environment(sheet.spec.style,
-                                                  cfg.viewer.house3d.environment_default)}
+                                                  cfg.drawing.house3d.environment_default)}
 
 
 class Whole(NamedTuple):

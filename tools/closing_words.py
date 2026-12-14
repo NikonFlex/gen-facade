@@ -20,8 +20,8 @@ import re
 import sys
 from pathlib import Path
 
+import pr_link
 from pr_link import RE_GITHUB_CLOSE
-from pr_link import problem as body_problem
 from script_common import print_problems, report, run_script
 
 # Команды, текст которых уходит в историю или в PR: коммит, создание, правка и слияние PR —
@@ -61,7 +61,7 @@ def pr_problems(pr: dict) -> list[str]:
         texts[f"коммит {c.get('oid', '')[:7]}"] = f"{c.get('messageHeadline', '')}\n" \
                                                   f"{c.get('messageBody', '')}"
     out = [f"{where}: {hit} — {ADVICE}" for where, text in texts.items() for hit in found(text)]
-    body = body_problem(pr.get("body") or "")
+    body = pr_link.problem(pr.get("body") or "")
     return out + ([f"описание: {body}"] if body else [])
 
 
@@ -88,7 +88,7 @@ def selftest() -> int:
     ] if (code := hook({"tool_input": {"command": cmd}})) != want]
     # тело PR и заголовок с коммитами понимают слово закрытия и ссылку одинаково (одно объявление)
     bad += [f"тело PR и заголовок разошлись в {t!r}" for t in [*CAUGHT, *SPARED]
-            if (body_problem(f"Closes #1\nтекст {t}") is None) == bool(found(t))]
+            if (pr_link.problem(f"Closes #1\nтекст {t}") is None) == bool(found(t))]
     pr = {"title": "gf#96: порядок", "body": "Closes #96",
           "commits": [{"oid": "abc1234def", "messageHeadline": "x", "messageBody": "closes #96"}]}
     if [p[:15] for p in pr_problems(pr)] != ["коммит abc1234:"]:

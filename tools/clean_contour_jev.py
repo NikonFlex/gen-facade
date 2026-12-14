@@ -54,7 +54,8 @@ GENERATED_MARKER = re.compile(r"Сгенерировано|AUTO-GENERATED|Genera
 DECLARATIVE_BASES = re.compile(
     r"\(\s*(?:[^)]*\b)?(?:BaseModel|TypedDict|Protocol|Enum|StrEnum|IntEnum|Exception|Error)\b"
 )
-VERDICTS = ("dirty", "clean", "unclear")
+CLEAN = "clean"
+VERDICTS = ("dirty", CLEAN, "unclear")
 PROBABILITY_KEYS = ("p_dirty", "p_clean", "p_unclear")
 
 #: Признаки из строк **Search:** карточек; вопросы и «Dirty if» решает Jev по тексту карточки.
@@ -590,7 +591,7 @@ def ask_jev(prompt: str, command: str, timeout: float) -> Evaluation:
 
 
 def is_discarded(evaluation: Evaluation, threshold: float) -> bool:
-    return evaluation.verdict == "clean" and evaluation.probabilities["clean"] >= threshold
+    return evaluation.verdict == CLEAN and evaluation.probabilities["clean"] >= threshold
 
 
 def rows_for(
@@ -1150,7 +1151,7 @@ def parse_checks() -> list[str]:
     valid = parse_answer(
         '{"verdict": "clean", "p_dirty": 0.01, "p_clean": 0.85, "p_unclear": 0.14}'
     )
-    if valid.verdict != "clean" or valid.probabilities["clean"] != 0.85:
+    if valid.verdict != CLEAN or valid.probabilities["clean"] != 0.85:
         bad.append("валидный ответ разобран неверно")
     for broken in (
         "not json",

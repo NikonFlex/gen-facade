@@ -517,12 +517,12 @@ def test_stairs_follow_marked_porch_and_stairs_side():
     sheet = terrace(porch=True)
     (a,) = porch_roofs.find(sheet, CFG)
     (step,) = a.stairs
-    assert shapely.Polygon(step.ring).area == pytest.approx(ft(4) * CFG.viewer.house3d.tread_m)
+    assert shapely.Polygon(step.ring).area == pytest.approx(ft(4) * CFG.drawing.house3d.tread_m)
     none_sheet = terrace(stairs=StairsSide.NONE)
     assert porch_roofs.find(none_sheet, CFG)[0].stairs == []
     right_sheet = terrace(stairs=StairsSide.RIGHT)
     (rstep,) = porch_roofs.find(right_sheet, CFG)[0].stairs
-    assert shapely.Polygon(rstep.ring).area == pytest.approx(2.4 * CFG.viewer.house3d.tread_m)
+    assert shapely.Polygon(rstep.ring).area == pytest.approx(2.4 * CFG.drawing.house3d.tread_m)
     open_g = porch_roofs.find(
         SHEET.model_copy(update={"spec": SHEET.spec.model_copy(update={"porch_roofs": [
             PorchRoof(side=LONG, x_m=(0.0, 3.6), depth_m=1.4, bottom_m=1.6, top_m=2.9,

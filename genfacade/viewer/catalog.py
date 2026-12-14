@@ -304,7 +304,7 @@ def _roof_facts(cfg: Config, kind: RoofKind) -> tuple[tuple[str, str], ...]:
 
 
 def _windows(cfg: Config, found: Source) -> Built:
-    labels, sizes = cfg.viewer.labels.variant, cfg.viewer.catalog.sample.window_m
+    labels, sizes = cfg.drawing.labels.variant, cfg.viewer.catalog.sample.window_m
     items = []
     for kind in (k for k in VariantKind if k not in DOOR_KINDS):
         w, h = sizes.get(kind, sizes["default"])
@@ -343,7 +343,7 @@ def _doors(cfg: Config, found: Source) -> Built:
              for kind in derive_kinds(cfg, "door")]
     items.append(Item(BLANK, label["blank"], partial(_opening_view, cfg, door, None, None),
                       group=label["group_glazing"]))
-    items += [Item(k.value, cfg.viewer.labels.variant.get(k, k.value),
+    items += [Item(k.value, cfg.drawing.labels.variant.get(k, k.value),
                    partial(_opening_view, cfg, door, k, None), group=label["group_glazing"])
               for k in DOOR_KINDS]
     return items, ()
@@ -391,9 +391,9 @@ def _porch(cfg: Config, found: Source) -> Built:
     на странице правки, выступ — как в 3D."""
     label = cfg.viewer.catalog.labels
     w, h = cfg.viewer.markup.default_size_m[ElementClass.PORCH]
-    depth = cfg.viewer.house3d.relief_cls[ElementClass.PORCH]
+    depth = cfg.drawing.house3d.relief_cls[ElementClass.PORCH]
     name = ElementClass.PORCH.value
-    return [Item(name, cfg.viewer.labels.cls[ElementClass.PORCH], partial(_porch_view, cfg),
+    return [Item(name, cfg.drawing.labels.cls[ElementClass.PORCH], partial(_porch_view, cfg),
                  facts=((label["size"], f"{w:g} × {h:g}"), (label["relief"], f"{depth:g}")))], ()
 
 

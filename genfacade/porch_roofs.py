@@ -366,7 +366,7 @@ def _stairs(sheet: FacadeSheet, p: PorchRoof, frame: Frame, cfg: Config) -> list
     `checks.porch_pad_m`."""
     if p.stairs is StairsSide.NONE or not _has_deck(sheet, p, cfg):
         return []
-    look, pad, top = cfg.viewer.house3d, cfg.checks.porch_pad_m, sheet.spec.plinth_m
+    look, pad, top = cfg.drawing.house3d, cfg.checks.porch_pad_m, sheet.spec.plinth_m
     dx0, dx1 = _deck_span(sheet, p, cfg)
     if p.stairs in (StairsSide.LEFT, StairsSide.RIGHT):
         return _side_stairs(p, frame, (dx0, dx1), (top, look))

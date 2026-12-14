@@ -14,6 +14,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = {
     "stroim": "строим.дом.рф",
@@ -141,6 +143,7 @@ def _cli(*args) -> subprocess.CompletedProcess:
     )
 
 
+@pytest.mark.slow
 def test_publish_dataset_end_to_end(tmp_path):
     from tools import publish_dataset
 

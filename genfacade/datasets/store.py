@@ -12,11 +12,15 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from genfacade.pipeline import git_sha
-from genfacade.schema import Sample, Source
+from genfacade.config import Config
+from genfacade.revision import git_sha
+from genfacade.schema import FacadeSheet, Sample, Source, Split
 from genfacade.validate import OPENINGS
 
 MANIFEST = "_manifest.json"
+
+
+CALIBRATION_SPLITS = (Split.TRAIN, Split.VAL)
 
 
 def path(root: Path, source: Source, sample_id: str) -> Path:
@@ -41,6 +45,18 @@ def read(root: Path, source: Source, sample_id: str) -> Sample:
 def ids(root: Path, source: Source) -> list[str]:
     """Имена примеров источника по алфавиту; служебные файлы — не примеры."""
     return sorted(p.stem for p in (root / source).glob("*.json") if not p.name.startswith("_"))
+
+
+def houses(source: Source, split: Split, count: int, cfg: Config) -> dict[str, FacadeSheet]:
+    """Первые count домов части (0 — все): имя → лист."""
+    root, out = cfg.data.paths.samples_dir, {}
+    for name in ids(root, source):
+        sample = read(root, source, name)
+        if sample.split is split:
+            out[name] = sample.sheet
+            if count and len(out) >= count:
+                break
+    return out
 
 
 def manifest(root: Path, source: Source) -> dict:

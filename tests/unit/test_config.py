@@ -52,3 +52,14 @@ def test_unknown_kind_without_color_rejected(raw_house, cfg):
     sheet = FacadeSheet.model_validate(raw_house)
     with pytest.raises(ValueError, match="unobtainium"):
         sheet_svg(sheet, cfg)
+
+
+def test_drawing_overrides_legacy_viewer_settings(tmp_path):
+    machine, stage = tmp_path / "machine", tmp_path / "stage"
+    machine.mkdir()
+    stage.mkdir()
+    (machine / "viewer.toml").write_text('[house3d]\nriser_m = 0.19\n[labels.role]\nmain = "Стена"')
+    (stage / "drawing.toml").write_text("[house3d]\nriser_m = 0.15")
+    drawing = config.load(machine, stage).drawing
+    assert drawing.house3d.riser_m == 0.15
+    assert drawing.labels.role["main"] == "Стена"

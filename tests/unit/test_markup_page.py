@@ -123,6 +123,7 @@ def save_edit(client: TestClient, body: dict) -> None:
     assert got["state"] == CheckState.EDITED and got["assembly"] == {"ok": True, "detail": ""}
 
 
+@pytest.mark.slow
 def test_markup_toml_roundtrips_every_real_markup():
     for path in sorted(Path("markup").glob("*/*.toml")):
         m = manual.read(path)
@@ -140,6 +141,7 @@ def test_queue_starts_unchecked_and_counts(client, cfg):
     assert saved["houses"][HOUSE]["state"] == CheckState.UNCHECKED
 
 
+@pytest.mark.slow
 def test_open_returns_boxes_in_sheet_points_and_image(client):
     got = client.post(f"/api/markup/{HOUSE}/open").json()
     first = got["sides"][0]
@@ -165,6 +167,7 @@ def test_good_without_edit_marks_house_good_and_keeps_file(client, cfg):
     assert not (cfg.viewer.markup.folder / cfg.viewer.markup.original_dir).exists()
 
 
+@pytest.mark.slow
 def test_moved_box_is_saved_to_toml_and_assembled_by_manual(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     before, original = window_x(cfg), path.read_text()
@@ -223,6 +226,7 @@ def test_dragged_levels_are_recomputed_for_every_side_by_the_server(client):
     assert saved["state"] == CheckState.EDITED
 
 
+@pytest.mark.slow
 def test_roof_pitch_and_chimney_are_saved_to_toml_and_open_again(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     assert manual.read(path).chimneys == []
@@ -239,6 +243,7 @@ def test_roof_pitch_and_chimney_are_saved_to_toml_and_open_again(client, cfg):
         [chimney | {"depth_m": None}], [], [], []]  # вынос не задан — null
 
 
+@pytest.mark.slow
 def test_edit_keeps_marks_it_does_not_send_and_erases_an_empty_list(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     skylight = {"side": 1, "x": [250.0, 330.0], "y": [450.0, 570.0]}
@@ -261,6 +266,7 @@ def refused(client: TestClient, cfg, body: dict) -> None:
     assert client.get("/api/markup").json()["items"][0]["state"] == CheckState.UNCHECKED
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("house, marks", [
     ({"pitch_deg": 95.0}, {}),                                    # уклон вне диапазона
     ({"roof_kind": RoofKind.FLAT, "pitch_deg": 30.0}, {}),        # плоская с уклоном
@@ -283,6 +289,7 @@ def zone_edit(client: TestClient, zones: list[dict], house: dict | None = None) 
     return body
 
 
+@pytest.mark.slow
 def test_zone_drawn_on_south_view_is_saved_as_the_only_second_finish(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     assert all(not e.zones for e in manual.read(path).sides)
@@ -296,12 +303,14 @@ def test_zone_drawn_on_south_view_is_saved_as_the_only_second_finish(client, cfg
     assert client.get("/api/markup").json()["items"][0]["state"] == CheckState.EDITED
 
 
+@pytest.mark.slow
 def test_second_material_field_gives_its_kind_to_every_zone(client, cfg):
     save_edit(client, zone_edit(client, [ZONE], {"second_material": "stone"}))
     assert {z.material for e in manual.read(
         cfg.viewer.markup.folder / f"{HOUSE}.toml").sides for z in e.zones} == {"stone"}
 
 
+@pytest.mark.slow
 def test_zones_not_sent_stay_and_an_empty_list_erases_them(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     save_edit(client, zone_edit(client, [ZONE]))
@@ -311,6 +320,7 @@ def test_zones_not_sent_stay_and_an_empty_list_erases_them(client, cfg):
     assert all(not e.zones for e in manual.read(path).sides)
 
 
+@pytest.mark.slow
 def test_accent_color_is_saved_and_unset_color_is_removed(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     save_edit(client, zone_edit(client, [ZONE], {"colors": {"accent": "#a04030"}}))
@@ -320,6 +330,7 @@ def test_accent_color_is_saved_and_unset_color_is_removed(client, cfg):
     assert manual.read(path).colors == {}
 
 
+@pytest.mark.slow
 def test_preview_gives_palette_roles_of_the_edited_house(client):
     got = client.post(f"/api/markup/{HOUSE}/preview", json=zone_edit(client, [ZONE])).json()
     assert PaletteRole.ACCENT in got["roles"] and PaletteRole.MAIN in got["roles"]
@@ -327,20 +338,24 @@ def test_preview_gives_palette_roles_of_the_edited_house(client):
     assert PaletteRole.ACCENT not in plain["roles"]
 
 
+@pytest.mark.slow
 def test_two_second_finishes_are_refused(client, cfg):
     second = {**ZONE, "material": "stone"}
     refused(client, cfg, zone_edit(client, [ZONE, second]))
 
 
+@pytest.mark.slow
 def test_second_finish_not_from_the_library_is_refused(client, cfg):
     refused(client, cfg, zone_edit(client, [{**ZONE, "material": "no-such-wall"}]))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("colors", [{"accent": "#a04030"}, {"main": "#zzz"}, {"main": "red"}])
 def test_color_of_a_role_without_material_or_not_hex_is_refused(client, cfg, colors):
     refused(client, cfg, roof_edit(client, {"colors": colors}))
 
 
+@pytest.mark.slow
 def test_chimney_depth_is_saved_to_toml_and_opens_again(client, cfg):
     """Вынос трубы от стены вида (gf#471) правится на странице: пишется в файл, открывается
     снова; страница получает подпись и шаг поля из настроек."""
@@ -465,6 +480,7 @@ def test_box_dragged_in_browser_is_saved_and_assembled(server, cfg):
     assert state["houses"][HOUSE]["seconds"] > 0
 
 
+@pytest.mark.slow
 def test_build_gives_sheet_and_3d_with_unsaved_chimney_and_leaves_file(client, cfg):
     path = cfg.viewer.markup.folder / f"{HOUSE}.toml"
     before = path.read_text()

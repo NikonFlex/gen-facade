@@ -77,7 +77,7 @@ def test_wall_texture_is_the_facade(house, cfg):
     """SVG стены — ровно стена (длина × карниз), с элементами листа, кроме выступов, без
     подписей и осей."""
     data = house_3d(house, cfg)
-    look = cfg.viewer.house3d
+    look = cfg.drawing.house3d
     for wall, facade in zip(data["walls"], house.facades, strict=True):
         assert f'viewBox="0 0 {num(wall["length_m"])} {num(data["eaves_m"])}"' in wall["svg"]
         flat = [e for e in facade.elements if e.cls not in look.relief_cls]
@@ -117,7 +117,7 @@ def _one_window(house: FacadeSheet, cfg) -> tuple[int, dict, SideFacade, Element
 def test_glazing_is_inset_from_the_frame(house, cfg):
     """Окно в 3D-стекле уже рамки на `glazing_inset_m`: переплёты и рама остаются видны на
     текстуре, стекло не налезает на них."""
-    look = cfg.viewer.house3d
+    look = cfg.drawing.house3d
     _, wall, _, e = _one_window(house, cfg)
     [poly] = wall["glazing"]
     xs = [x for x, _ in poly]
@@ -160,7 +160,7 @@ def test_arch_window_glazing_follows_its_contour(house, cfg):
 
     """gf#277: подоконник, карниз, козырёк и цоколь стоят выступом, а на текстуре стены их нет —
     иначе под углом видны оба со сдвигом. На листе фасадов они остаются."""
-    look = cfg.viewer.house3d
+    look = cfg.drawing.house3d
     sheet = next(s for s in (_flat_roofed(build.sample(k, cfg).sheet) for k in range(20))
                  if any(e.cls in look.relief_cls for f in s.facades for e in f.elements)
                  and any(z.role in look.relief_role for f in s.facades for z in f.zones))
@@ -184,7 +184,7 @@ def test_plinth_and_cornice_stand_out(cfg):
     sheet = next(s for s in (_flat_roofed(build.sample(k, cfg).sheet) for k in range(20))
                  if any(e.cls is ElementClass.CORNICE for f in s.facades for e in f.elements)
                  and any(z.role is ZoneRole.PLINTH for f in s.facades for z in f.zones))
-    look, pen = cfg.viewer.house3d, pen_for(sheet, cfg)
+    look, pen = cfg.drawing.house3d, pen_for(sheet, cfg)
     for wall, facade in zip(house_3d(sheet, cfg)["walls"], sheet.facades, strict=True):
         boxes = {(b["x0"], b["y0"], b["x1"], b["y1"]): b for b in wall["relief"]}
         for e in facade.elements:
@@ -218,11 +218,11 @@ def test_relief_tells_its_class_and_kind(cfg):
     seen = set()
     for sheet in _rich_houses(cfg):
         for wall, facade in zip(house_3d(sheet, cfg)["walls"], sheet.facades, strict=True):
-            raised = [e for e in facade.elements if e.cls in cfg.viewer.house3d.relief_cls]
+            raised = [e for e in facade.elements if e.cls in cfg.drawing.house3d.relief_cls]
             got = [b for b in wall["relief"] if b["cls"] is not None]
             assert [b["cls"] for b in got] == [e.cls for e in raised]
             assert [b["role"] for b in wall["relief"] if b["cls"] is None] == [
-                z.role for z in facade.zones if z.role in cfg.viewer.house3d.relief_role]
+                z.role for z in facade.zones if z.role in cfg.drawing.house3d.relief_role]
             for b in got:
                 kind = getattr(sheet.spec.trim, kinds[b["cls"]]) if b["cls"] in kinds else None
                 want = cfg.derive.look(kinds[b["cls"]], kind).shape if kind else None
@@ -249,7 +249,7 @@ def test_porch_steps_from_height(cfg, height_m, steps):
     """Число ступеней — высота крыльца, поделённая на высоту ступени (0,17 м), вверх: 0,61 м —
     четыре; ровно семь ступеней (7 × 0,17 = 1,1900000000000002 в двоичной дроби) не становятся
     восемью."""
-    assert cfg.viewer.house3d.riser_m == 0.17
+    assert cfg.drawing.house3d.riser_m == 0.17
     assert _porch_of_height(cfg, height_m)["steps"] == steps
 
 
@@ -273,7 +273,7 @@ def test_cornice_under_slope_is_a_band_flat_roof_covers_it(cfg, rect_cfg):
             if e.cls is ElementClass.CORNICE:
                 assert f'data-id="{e.id}"' in wall["svg"]
     flat = house_3d(_flat_roofed(sheet), cfg)
-    out = cfg.viewer.house3d.relief_cls[ElementClass.CORNICE]
+    out = cfg.drawing.house3d.relief_cls[ElementClass.CORNICE]
     xs = [x for x, _ in flat["corners"]]
     assert min(x for x, _ in flat["roof"]["flat"]) == pytest.approx(min(xs) - out)
     assert max(x for x, _ in flat["roof"]["flat"]) == pytest.approx(max(xs) + out)
@@ -399,7 +399,7 @@ def test_reveal_depths_by_material_and_window_kind(cfg):
     """gf#534, ГОСТ 30971 / СП 50.13330: кирпич и камень — глубокий откос 0,14 м, штукатурка и
     бетон — 0,09 м, дерево и сайдинг — 0,04 м; панорамное, угловое и ленточное остекление —
     заподлицо 0,015 м, независимо от стены."""
-    reveal = cfg.viewer.house3d.reveal_m
+    reveal = cfg.drawing.house3d.reveal_m
     assert reveal.kinds["brick"] == 0.14 and reveal.kinds["clinker"] == 0.14
     assert reveal.kinds["stone"] == 0.14
     assert reveal.kinds["plaster"] == 0.09 and reveal.kinds["concrete"] == 0.09
@@ -413,13 +413,13 @@ def test_reveal_depths_by_material_and_window_kind(cfg):
 def test_openings_follow_wall_material_and_window_kind(house, cfg):
     """Дом объёмом отдаёт проёмы с вырезом и глубиной откоса: у одного и того же окна она
     меняется вслед за видом материала стены, а панорамное стекло садится заподлицо."""
-    reveal = cfg.viewer.house3d.reveal_m
+    reveal = cfg.drawing.house3d.reveal_m
     k, _, f, e = _one_window(house, cfg)
     for kind in ("brick", "plaster", "wood"):
         wall = house_3d(_reclad(house, kind), cfg)["walls"][k]
         found = next(o for o in wall["openings"] if o["x0"] == pytest.approx(e.x_m))
         assert found["reveal_m"] == reveal.kinds[kind]
-        assert found["frame_m"] == cfg.viewer.house3d.frame_m
+        assert found["frame_m"] == cfg.drawing.house3d.frame_m
         assert len(found["outline"]) >= 4
     panoramic = f.model_copy(update={"elements": [
         x.model_copy(update={"variant": OpeningVariant(kind=VariantKind.PANORAMIC)})
@@ -463,8 +463,8 @@ def test_trims_stand_out_and_leave_the_wall_texture(house, cfg):
     facades[k] = trim
     wall = house_3d(house.model_copy(update={"spec": spec, "facades": facades}), cfg)["walls"][k]
     got = {t["cls"]: t for t in wall["trims"]}
-    assert got[ElementClass.MOLDING]["project_m"] == cfg.viewer.house3d.casing_out_m
-    assert got[ElementClass.BLIND]["project_m"] == cfg.viewer.house3d.shutter_out_m
+    assert got[ElementClass.MOLDING]["project_m"] == cfg.drawing.house3d.casing_out_m
+    assert got[ElementClass.BLIND]["project_m"] == cfg.drawing.house3d.shutter_out_m
     assert got[ElementClass.MOLDING]["shape"] == "frame"
     assert got[ElementClass.BLIND]["shape"] == "panel"
     assert got[ElementClass.BLIND]["width_m"] == 0.0  # у створки ширина — от окна, не от вида
@@ -495,7 +495,7 @@ def test_roof_carries_boards_and_thickness(house, cfg):
     """Кровля с объёмом (gf#534): толщина пирога из листа и размеры лобовой доски и коньковой
     планки — из `[house3d]`, в JS своих чисел нет."""
     data = house_3d(_gabled(house, cfg, "metal_roof"), cfg)
-    roof, look = data["roof"], cfg.viewer.house3d
+    roof, look = data["roof"], cfg.drawing.house3d
     assert roof["thickness_m"] == cfg.sheet.roof.thickness_m
     assert (roof["fascia_m"], roof["fascia_depth_m"]) == (look.fascia_m, look.fascia_depth_m)
     assert (roof["ridge_w_m"], roof["ridge_h_m"]) == (look.ridge_w_m, look.ridge_h_m)

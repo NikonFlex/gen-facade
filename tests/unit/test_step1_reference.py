@@ -8,9 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
-from genfacade import config, edit, pipeline
+from genfacade import color_harmony, config, edit, pipeline
 from genfacade.datasets.synthetic import build
-from genfacade.metrics import color_harmony, reference
+from genfacade.metrics import reference
 from genfacade.models.reference_palette import extract_reference_palette
 from genfacade.models.step1_reference import (
     ENV_REF_VLM,

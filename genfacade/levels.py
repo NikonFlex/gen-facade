@@ -197,7 +197,7 @@ def _door(d: Element, f: SideFacade, house: House) -> Element:
     spec, top = house.spec, d.y_m + d.h_m
     y, ceiling = _floor_y(d, spec), spec.floor_levels()[min(d.floor or 1, spec.floors)]
     if _cornices(f):
-        ceiling = min(ceiling, spec.eaves_m - _cornice_h(f))
+        ceiling = min(ceiling, spec.eaves_m - _cornice_h(_cornices(f)))
     over = max((c.y_m + c.h_m - top for c in f.elements
                 if c.parent == d.id and c.y_m >= top - EPS), default=0.0)
     return d.model_copy(update={"y_m": y, "h_m": min(_height(d, house), ceiling - over - y)})
@@ -350,28 +350,42 @@ def _cornices(f: SideFacade) -> list[Element]:
     return [e for e in f.elements if e.cls is ElementClass.CORNICE]
 
 
-def _cornice_h(f: SideFacade) -> float:
+def _cornice_h(found: list[Element]) -> float:
     """Высота карниза стены — как у модели; у нескольких кусков — медиана."""
-    return median(e.h_m for e in _cornices(f))
+    return median(e.h_m for e in found)
 
 
 def _cornice(f: SideFacade, house: House) -> SideFacade:
     """Карнизы стены — один во всю стену под отметкой карниза высотой модели, но не ниже верха
     проёмов и их выводимых элементов; места нет — карниза нет."""
-    found, eaves, eps = _cornices(f), house.spec.eaves_m, house.cfg.eps_m
+    if not _cornices(f):
+        return f
+    if not f.runs:
+        return _on_span(f, house, (0.0, f.side.length_m), house.spec.eaves_m)
+    for run in f.runs:
+        f = _on_span(f, house, (run.x0_m, run.x1_m), run.eaves_m)
+    return f
+
+
+def _on_span(f: SideFacade, house: House, span: tuple[float, float], eaves: float) -> SideFacade:
+    """Объединять куски только внутри участка с общей высотой карниза."""
+    x0, x1 = span
+    eps = house.cfg.eps_m
+    found = [e for e in _cornices(f) if x0 <= e.x_m + e.w_m / 2 < x1]
     if not found:
         return f
     below = [e.y_m + e.h_m for e in f.elements
              if (e.cls in OPENINGS or (e.cls in TRIM_OF and e.parent is not None))
-             and not roof.under_roof(e, house.spec.floors)]  # окно во фронтоне — не под карнизом
-    h = min(_cornice_h(f), eaves - max(below, default=0.0))
-    one = found[0].model_copy(update={"x_m": 0.0, "w_m": f.side.length_m, "y_m": eaves - h,
+             and e.x_m < x1 - EPS and e.x_m + e.w_m > x0 + EPS
+             and not roof.under_roof(e, house.spec.floors)]
+    h = min(_cornice_h(found), eaves - max(below, default=0.0))
+    one = found[0].model_copy(update={"x_m": x0, "w_m": x1 - x0, "y_m": eaves - h,
                                       "h_m": h})
     if len(found) == 1 and all(abs(p - q) <= eps for p, q in zip(box(found[0]), box(one),
                                                                   strict=True)):
         return f  # уже на месте — хвосты float не трогают точные числа
     elements = [one if e is found[0] else e for e in f.elements
-                if e.cls is not ElementClass.CORNICE or (e is found[0] and h > eps)]
+                if e not in found or (e is found[0] and h > eps)]
     return f.model_copy(update={"elements": elements})
 
 
@@ -388,6 +402,7 @@ def _moves(before: SideFacade, after: SideFacade, spec: HouseSpec) -> list[Move]
     out = [(a, b) for d in before.elements if d.cls in shifted and d.id in now
            for a, b in zip(_edges(d), _edges(now[d.id]), strict=True)]
     out += [(a, b) for c in _cornices(before) for one in _cornices(after)
+            if one.x_m <= c.x_m + c.w_m / 2 < one.x_m + one.w_m
             for a, b in zip(_edges(c), _edges(one), strict=True)]
     return [(a, b) for a, b in out if abs(a - b) > EPS and EPS < a < spec.eaves_m - EPS]
 

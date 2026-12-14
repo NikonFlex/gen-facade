@@ -59,6 +59,8 @@ class _FakeInputs(dict[str, Any]):
 
 
 class _FakeClipModel:
+    config = SimpleNamespace(text_config=SimpleNamespace(max_position_embeddings=64))
+
     def to(self, _device: Any) -> _FakeClipModel:
         return self
 
@@ -163,6 +165,7 @@ def test_preview_to_png_rsvg_and_cairosvg_fallback(
     assert preview.to_png(svg, tmp_path / "b.png", 320) is False
 
 
+@pytest.mark.slow
 def test_score_clip_and_vqa_pairs_with_fake_models(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -190,6 +193,7 @@ def test_score_clip_and_vqa_pairs_with_fake_models(
     assert proc is not None and mdl is not None
 
 
+@pytest.mark.slow
 def test_prompt_visual_main_and_run_eval(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -197,8 +201,14 @@ def test_prompt_visual_main_and_run_eval(
         def __init__(self, adapter_dir: Path | None, base_model: str) -> None:
             self.adapter_dir = adapter_dir
             self.base_model = base_model
+            self.invalid_json = False
+
+        def unload(self):
+            pass
 
         def predict(self, text: str, state: Any, cfg: Any) -> Any:
+            assert self.allow_base_only == (self.adapter_dir is None)
+            assert not self.fallback_to_stub
             return edit.stub_edit(text, state, cfg)
 
     def _fake_to_png(_svg: Path, png: Path, _width: int) -> bool:
@@ -208,9 +218,11 @@ def test_prompt_visual_main_and_run_eval(
     monkeypatch.setitem(sys.modules, "torch", _fake_torch_module())
     monkeypatch.setattr(prompt_visual, "Step1Predictor", _FakePredictor)
     monkeypatch.setattr(prompt_visual, "to_png", _fake_to_png)
-    monkeypatch.setattr(
-        prompt_visual, "_score_clip_text_pairs", lambda pairs: [0.25] * len(pairs)
-    )
+    def score(pairs, model_name):
+        assert model_name == "google/siglip2-base-patch16-224"
+        return [0.25] * len(pairs)
+
+    monkeypatch.setattr(prompt_visual, "_score_clip_text_pairs", score)
     monkeypatch.setattr(
         prompt_visual,
         "_score_vqa_yes_no_pairs",
@@ -228,6 +240,7 @@ def test_prompt_visual_main_and_run_eval(
     assert (out_dir / "prompt_visual_details.json").exists()
 
 
+@pytest.mark.slow
 def test_reference_visual_cli_pipeline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy
 
 from genfacade.config import Config
-from genfacade.datasets import store
+from genfacade.datasets.store import houses
 from genfacade.metrics import measures, table
 from genfacade.schema import CalibrationRow, FacadeSheet, Mode, SideFacade, Source, Split
 from genfacade.train.tokens import given_sides
@@ -82,18 +82,6 @@ def empty(sheets: list[FacadeSheet], rng: numpy.random.Generator) -> list[Facade
 ROWS: dict[CalibrationRow, Substitute] = {
     CalibrationRow.GENERATOR: generator, CalibrationRow.RANDOM: random,
     CalibrationRow.FOREIGN: foreign, CalibrationRow.CONSTANT: constant, CalibrationRow.EMPTY: empty}
-
-
-def houses(source: Source, split: Split, count: int, cfg: Config) -> dict[str, FacadeSheet]:
-    """Первые count домов части (0 — все): имя → лист."""
-    root, out = cfg.data.paths.samples_dir, {}
-    for name in store.ids(root, source):
-        sample = store.read(root, source, name)
-        if sample.split is split:
-            out[name] = sample.sheet
-            if count and len(out) >= count:
-                break
-    return out
 
 
 def write(folder: Path, names: list[str], sheets: list[FacadeSheet]) -> None:

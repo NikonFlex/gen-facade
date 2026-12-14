@@ -15,7 +15,16 @@ PIPELINE_DIR = Path("tmp/rundo")
 GATE_PATH_THRESHOLD = 5
 CONTRACTS = frozenset({"known", "new", "unknown"})
 GEMINI_CONTRACTS = frozenset({"new", "unknown"})
-PURPOSES = frozenset({"spec", "task", "test", "implementation"})
+
+
+class Purpose(StrEnum):
+    SPEC = "spec"
+    TASK = "task"
+    TEST = "test"
+    IMPLEMENTATION = "implementation"
+
+
+PURPOSES = frozenset(Purpose)
 CHECK_COMMAND = ("sh", "tools/check.sh", "--quick")
 TEST_ID = re.compile(r"^R[1-9]\d?$")
 MAX_EVIDENCE = 12_000

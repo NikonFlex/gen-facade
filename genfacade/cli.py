@@ -9,6 +9,7 @@ from pathlib import Path
 
 from genfacade import config, llm, pipeline
 from genfacade.baselines import Baseline
+from genfacade.datasets import store
 from genfacade.datasets.synthetic import batch
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.render.dxf import DXF_FILE, sheet_dxf
@@ -216,7 +217,7 @@ def guidelines_table(args: argparse.Namespace) -> Path:
     """Свод правил фасада на домах реального теста → таблица для чтения (gf#209)."""
     from genfacade import guidelines
 
-    return guidelines.run(config.load(*args.config), args.out)
+    return guidelines.run(config.load(*args.config), args.out, args.splits)
 
 
 def serve(args: argparse.Namespace) -> None:
@@ -363,7 +364,8 @@ def _parser() -> argparse.ArgumentParser:
                    help="папка вариантов: <вариант>/<режим>/rows/metrics.json от realtest; "
                         "варианты — пары ключ=значение [layout] через запятую; сводка — "
                         "summary.md в ней")
-    r = sub.add_parser("guidelines", help="свод правил фасада на домах реального теста → таблица")
+    r = sub.add_parser("guidelines", help="свод правил фасада по частям разметки → таблица")
+    r.add_argument("--splits", nargs="+", type=Split, default=store.CALIBRATION_SPLITS)
     r.add_argument("-o", "--out", type=Path, default=Path("docs/facade-rules.md"),
                    help="файл таблицы; по умолчанию docs/facade-rules.md")
     nv = sub.add_parser("novelty", help="новизна и проверка на запоминание против train")

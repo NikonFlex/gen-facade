@@ -89,7 +89,7 @@ def _spread[T](items: list[T], n: int) -> list[T]:
 
 def _shares(cfg: Config, source: Source, ids: list[str]) -> dict:
     """Доли признаков по выборке домов; ключ кэша — опись: новая сборка датасета считает заново.
-    Подписи значений ставит сервер (labels в viewer.toml): страница признаков не знает."""
+    Подписи значений ставит сервер (labels в drawing.toml): страница признаков не знает."""
     root, n = cfg.data.paths.samples_dir, cfg.viewer.data_view.stats_sample
     key = (str(root / source), store.load_manifest(root, source)["date"])
     if key not in _cache:
@@ -106,7 +106,7 @@ def _shares(cfg: Config, source: Source, ids: list[str]) -> dict:
 
 def _label(attr: DataAttr, value: str, cfg: Config) -> str:
     """Подпись значения признака: roof, walls, style — из labels; нет подписи — само значение."""
-    labels = cfg.viewer.labels
+    labels = cfg.drawing.labels
     table = {DataAttr.ROOF: labels.roof, DataAttr.WALLS: labels.kind, DataAttr.STYLE: labels.style}
     if attr is DataAttr.SHAPE:
         return cfg.viewer.data_view.shapes[PlanShape(value)]

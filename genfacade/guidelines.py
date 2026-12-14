@@ -6,11 +6,14 @@
 сам метод. Параметры правила — в метрах, их имена у каждого вида проверки — PARAMS.
 """
 
+from collections import defaultdict
 from collections.abc import Callable
+from itertools import pairwise
 from math import inf
 from pathlib import Path
 from statistics import mean
 
+import numpy
 from pydantic import BaseModel
 
 from genfacade.config import Config, Guideline, param_class, param_number, param_numbers
@@ -22,6 +25,7 @@ from genfacade.schema import (
     ElementClass,
     FacadeSheet,
     GuidelineCheck,
+    GuidelineUse,
     Plan,
     Sample,
     SideFacade,
@@ -113,22 +117,23 @@ def door_height(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
             for f in sheet.facades for e in _of(f, ElementClass.DOOR)]
 
 
+def _type_count(ws: list[Element], tol: float) -> int:
+    kinds: list[Element] = []
+    for w in ws:
+        if not any(abs(w.w_m - k.w_m) <= tol and abs(w.h_m - k.h_m) <= tol
+                   for k in kinds):
+            kinds.append(w)
+    return len(kinds)
+
+
 def window_types(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
     """Размеров окон на фасаде и на доме не больше заданного; размеры ближе tol — один."""
     tol, per_facade, per_house = (param_number(p, "tol_m"), param_number(p, "per_facade"),
                                   param_number(p, "per_house"))
 
-    def count(ws: list[Element]) -> int:
-        kinds: list[Element] = []
-        for w in ws:
-            if not any(abs(w.w_m - k.w_m) <= tol and abs(w.h_m - k.h_m) <= tol
-                       for k in kinds):
-                kinds.append(w)
-        return len(kinds)
-
-    per_wall = [count(_of(f, ElementClass.WINDOW)) <= per_facade for f in sheet.facades]
+    per_wall = [_type_count(_of(f, ElementClass.WINDOW), tol) <= per_facade for f in sheet.facades]
     every = [w for f in sheet.facades for w in _of(f, ElementClass.WINDOW)]
-    return [*per_wall, count(every) <= per_house] if every else []
+    return [*per_wall, _type_count(every, tol) <= per_house] if every else []
 
 
 def shutter_width(p: Params, sheet: FacadeSheet, plan: Plan | None) -> list[bool]:
@@ -404,27 +409,33 @@ class Measured(BaseModel):
 
 
 def measure(g: Guideline, samples: list[Sample]) -> Measured:
-    per_house = [cases(g, s.sheet, s.plan) for s in samples]
+    return _measure(g, [(storeys(s.sheet), s.plan) for s in samples])
+
+
+def _measure(g: Guideline, houses: list[tuple[FacadeSheet, Plan | None]]) -> Measured:
+    per_house = [CHECKS[g.check](g.params, sheet, plan) for sheet, plan in houses]
     applied = [c for c in per_house if c]
     flat = [ok for c in applied for ok in c]
     return Measured(houses=len(applied), passed=sum(all(c) for c in applied), cases=len(flat),
                     share=mean(flat) if flat else None)
 
 
-def run(cfg: Config, out: Path) -> Path:
-    """Все правила свода на домах реального теста → таблица для чтения (`genfacade guidelines`)."""
+def run(cfg: Config, out: Path, splits=store.CALIBRATION_SPLITS) -> Path:
+    """Все правила свода на размеченных домах → таблица для чтения (`genfacade guidelines`)."""
     root = cfg.data.paths.samples_dir
     samples = [store.read(root, Source.MANUAL, i) for i in store.ids(root, Source.MANUAL)]
-    rows = [(g, measure(g, samples)) for g in cfg.guidelines.guideline]
-    out.write_text(table(rows, len(samples)))
+    samples = [(storeys(s.sheet), s.plan) for s in samples if s.split in splits]
+    rows = [(g, _measure(g, samples)) for g in cfg.guidelines.guideline]
+    out.write_text(table(rows, len(samples), splits))
     return out
 
 
 HEAD = """# Свод правил фасада
 
-Собирается командой `genfacade guidelines` из `genfacade/config/guidelines.toml` — правки только
-там (gf#209). Замер — на {n} домах реального теста (ручная разметка): «домов» — выполняют правило
-целиком из тех, к которым оно применимо; «случаев» — доля выполненных окон, проёмов, стен, этажей.
+Собирается командой `genfacade guidelines --splits {splits}` из
+`genfacade/config/guidelines.toml` (gf#209). Замер — на {n} домах ручной разметки.
+«Домов» — выполняют правило целиком из тех, к которым оно применимо.
+«Случаев» — доля выполненных окон, проёмов, стен, этажей.
 Цитаты — дословно; [проверено] — найдена в тексте источника, тексты — `tmp/facade-rules/` (вне git).
 
 | Правило | Проверка | Где | Домов | Случаев | Включено | Источники |
@@ -432,8 +443,9 @@ HEAD = """# Свод правил фасада
 """
 
 
-def table(rows: list[tuple[Guideline, Measured]], n: int) -> str:
-    return HEAD.format(n=n) + "".join(_row(g, m) for g, m in rows)
+def table(rows: list[tuple[Guideline, Measured]], n: int,
+          splits=store.CALIBRATION_SPLITS) -> str:
+    return HEAD.format(n=n, splits=" ".join(splits)) + "".join(_row(g, m) for g, m in rows)
 
 
 def _row(g: Guideline, m: Measured) -> str:
@@ -446,3 +458,87 @@ def _row(g: Guideline, m: Measured) -> str:
     cells = [f"**{g.id}** — {g.text}", check, ", ".join(g.applies), houses, share,
              ", ".join(g.use) or "—", sources]
     return "| " + " | ".join(c.replace("|", "/") for c in cells) + " |\n"
+
+
+def metric_cases(sheets: list[FacadeSheet], cfg: Config):
+    """Группировка по домам общая для точечной оценки и бутстрэпа."""
+    houses = [storeys(s) for s in sheets]
+    for g in cfg.guidelines.guideline:
+        if GuidelineUse.METRIC in g.use:
+            yield g.id, [CHECKS[g.check](g.params, s, None) for s in houses]
+
+
+def _wall_observations(f: SideFacade, sheet: FacadeSheet, data: dict[str, list[float]]) -> None:
+    windows = _of(f, ElementClass.WINDOW)
+    doors = _of(f, ElementClass.DOOR)
+    spec, length = sheet.spec, f.side.length_m
+    for w in windows:
+        data["aspect"].append(w.h_m / w.w_m)
+        data["corner_distance"].append(min(w.x_m, length - w.x_m - w.w_m))
+        data["sill_height"].append(w.y_m - level_of(w, spec))
+        data["head_height"].append(_top(w) - level_of(w, spec))
+        if floor_of(w, spec) == spec.floors:
+            data["head_to_eaves"].append(_eaves_line(f, w, spec.eaves_m) - _head(f, w))
+    data["door_width"].extend(d.w_m for d in doors)
+    data["door_height"].extend(d.h_m for d in doors)
+    area = length * (spec.eaves_m - spec.plinth_m)
+    data["opening_share"].append(sum(e.w_m * e.h_m for e in _openings(f)) / area)
+    by_id = {w.id: w for w in windows}
+    data["shutter_width"].extend(b.w_m / by_id[b.parent].w_m for b in _of(f, ElementClass.BLIND)
+                                 if b.parent in by_id)
+    floors = _floors(windows, sheet)
+    for n, row in floors.items():
+        if len(row) > 1:
+            data["head_line"].append(max(map(_top, row)) - min(map(_top, row)))
+        if below := floors.get(n - 1):
+            data["vertical_axes"].extend(min(abs(_center(w) - _center(v)) for v in below)
+                                         for w in row)
+
+
+def _row_observations(f: SideFacade, sheet: FacadeSheet, data: dict[str, list[float]]) -> None:
+    floors = _floors(_openings(f), sheet)
+    doors = _entrance_doors(f, sheet)
+    for row in floors.values():
+        data["pier_min"].extend(b.x_m - a.x_m - a.w_m for a, b in pairwise(row))
+        if doors:
+            axis = _center(doors[0])
+            for e in row:
+                data["symmetry"].append(min(max(abs(2 * axis - _center(e) - _center(m)),
+                                                abs(e.w_m - m.w_m)) for m in row))
+    ground = floors.get(1, [])
+    tops = [_top(w) for w in ground if w.cls is ElementClass.WINDOW]
+    if tops:
+        data["door_head_line"].extend(abs(_top(d) - mean(tops)) for d in ground
+                                      if d.cls is ElementClass.DOOR)
+    for n in range(1, sheet.spec.floors + 1):
+        data["floor_opening_width"].append(sum(e.w_m for e in floors.get(n, [])) / f.side.length_m)
+
+
+def calibrate_quantiles(samples: list[Sample],
+                        rules: list[Guideline] | None = None) -> dict[str, dict[str, float]]:
+    """Эмпирические границы свода на тех же этажных окнах, что в cases (gf#615)."""
+    data: dict[str, list[float]] = defaultdict(list)
+    params = {g.check: g.params for g in rules or []}
+    for sample in samples:
+        if sample.split not in store.CALIBRATION_SPLITS:
+            raise ValueError(f"{sample.id}: калибровка только на train и val")
+        sheet = storeys(sample.sheet)
+        if GuidelineCheck.WINDOW_TYPES in params:
+            windows = [w for f in sheet.facades for w in _of(f, ElementClass.WINDOW)]
+            tol = param_number(params[GuidelineCheck.WINDOW_TYPES], "tol_m")
+            data["types_per_house"].append(_type_count(windows, tol))
+        data["plinth_height"].append(sheet.spec.plinth_m)
+        data["floor_height"].extend(sheet.spec.floor_heights_m)
+        for f in sheet.facades:
+            _wall_observations(f, sheet, data)
+            _row_observations(f, sheet, data)
+    if GuidelineCheck.SILL_HEIGHT in params:
+        skip = param_number(params[GuidelineCheck.SILL_HEIGHT], "skip_below_m")
+        data["sill_height"] = [h for h in data["sill_height"] if h + EPS >= skip]
+    gaps = data["pier_min"]
+    if gaps and numpy.percentile(gaps, 5) <= 0:
+        data["pier_signed"] = gaps
+        data["pier_min"] = [gap for gap in gaps if gap > EPS]
+    return {key: {"n": len(values), "p5": float(numpy.percentile(values, 5)),
+                  "p95": float(numpy.percentile(values, 95))}
+            for key, values in sorted(data.items()) if values}

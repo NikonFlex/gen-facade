@@ -10,7 +10,6 @@ import json
 import math
 import re
 import shutil
-import subprocess  # noqa: S404 — только git rev-parse
 from collections import Counter
 from collections.abc import Iterator
 from datetime import datetime
@@ -35,6 +34,7 @@ from genfacade.render.plan_svg import plan_svg
 from genfacade.render.preview import to_png
 from genfacade.render.spec_svg import spec_svg
 from genfacade.render.svg import sheet_svg
+from genfacade.revision import git_sha
 from genfacade.schema import (
     FacadeSheet,
     HouseScore,
@@ -47,7 +47,7 @@ from genfacade.schema import (
     Violation,
 )
 from genfacade.snap import snap
-from genfacade.train.tokens import TokenError
+from genfacade.token_error import TokenError
 from genfacade.unfold import unfold
 from genfacade.validate import errors, validate
 
@@ -377,12 +377,12 @@ _houses: dict[tuple, dict[str, numpy.ndarray]] = {}
 
 def _reference(cfg: Config, without: str) -> numpy.ndarray:
     """Стены домов [layout.reference], кроме дома without; дома читаются раз на процесс."""
-    from genfacade.metrics import calibrate  # он через store импортирует этот модуль
+    from genfacade.datasets import store
 
     ref = cfg.models.layout.reference
     key = (cfg.data.paths.samples_dir.resolve(), ref.source, ref.split)
     if key not in _houses:
-        houses = calibrate.houses(ref.source, ref.split, 0, cfg)
+        houses = store.houses(ref.source, ref.split, 0, cfg)
         _houses[key] = {n: realism.walls([s], cfg.metrics.realism) for n, s in houses.items()}
     rest = [w for n, w in _houses[key].items() if n != without and len(w)]
     return numpy.vstack(rest) if rest else numpy.empty((0, 0))
@@ -565,12 +565,3 @@ def write_meta(out: Path, cfg: Config, extra: dict) -> Path:
 def _steps(done: list[int]) -> list[dict]:
     """Шаги схемы для meta.json: у незаписанного — без файлов."""
     return [(s if s.n in done else Step(s.n, s.title, None))._asdict() for s in STEPS]
-
-
-def git_sha() -> str | None:
-    try:
-        res = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,  # noqa: S603, S607
-                             text=True, check=True)
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    return res.stdout.strip()

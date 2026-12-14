@@ -69,6 +69,7 @@ def test_api_plans_lists_all_16_presets_with_titles(tmp_path: Path) -> None:
     assert client.get("/api/plans/05_L_classic_12x10").status_code == 200
 
 
+@pytest.mark.slow
 def test_upload_svg_png_runs(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     svg_bytes = Path("tests/fixtures/simple_house.svg").read_bytes()
@@ -202,6 +203,7 @@ def test_cli_step1(tmp_path, adapter):
     _check_floors(tmp_path)
 
 
+@pytest.mark.slow
 def test_studio_step1_restore(tmp_path, adapter):
     client = _make_client(tmp_path)
     folder = _start(client, tmp_path)
@@ -240,6 +242,7 @@ def _post(client, url, body):
     return result
 
 
+@pytest.mark.slow
 def test_revision_lock(tmp_path):
     client = _make_client(tmp_path)
     folder = _start(client, tmp_path)
@@ -257,6 +260,7 @@ def test_revision_lock(tmp_path):
     assert len(_read(folder, HISTORY)["versions"]) == 3
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("route", "body"), [
     ("restyle", {"save": True, "roof_kind": "hip"}),
     ("edit", {"prompt": "Сделай крышу вальмовой"}),
@@ -289,6 +293,7 @@ def test_revision_files(tmp_path, route, body):
     assert _read(folder, pipeline.SPEC)["spec"] == initial["spec"]
 
 
+@pytest.mark.slow
 def test_reused_directory(tmp_path):
     client = _make_client(tmp_path)
     folder = _start(client, tmp_path)

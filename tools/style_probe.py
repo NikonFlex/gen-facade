@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
 
 from genfacade.config import load  # noqa: E402
 from genfacade.datasets.synthetic import house, sizes  # noqa: E402
-from genfacade.schema import PaletteRole  # noqa: E402
+from genfacade.schema import PaletteRole, RoofKind  # noqa: E402
 
 MIN_COUNT = 3
 # Справочники строим.дом.рф `/api/v1/catalogs` (проверено 08.12.2026)
@@ -64,7 +64,7 @@ def load_catalog(cards_dir: Path) -> tuple[dict[str, Counter], Counter]:
         rkind = ROOF_TYPE_MAP.get(real.get("roofType"))
         wall = FACADE_MAP.get(real.get("facadeMaterial"))
         rmat = ROOF_MAT_MAP.get(real.get("roofMaterial"),
-                                "flat_membrane" if rkind == "flat" else "other")
+                                "flat_membrane" if rkind == RoofKind.FLAT else "other")
         if style and rkind and wall:
             combos[style][(wall, rkind, rmat)] += 1
             roofs[rmat] += 1
@@ -76,7 +76,7 @@ def load_markup_roofs(markup_dir: Path) -> Counter:
     counts: Counter = Counter()
     for path in sorted(markup_dir.rglob("*.toml")):
         data = tomllib.loads(path.read_text())
-        if data.get("roof_kind") != "flat":
+        if data.get("roof_kind") != RoofKind.FLAT:
             counts[data.get("roof_material") or "unset"] += 1
     return counts
 
@@ -108,7 +108,7 @@ def main() -> None:
         mats = {m.id: m.kind for m in spec.materials}
         wall = KIND_FAMILY.get(mats[PaletteRole.MAIN], mats[PaletteRole.MAIN])
         rkind = spec.roof.kind.value
-        rmat = "flat_membrane" if rkind == "flat" else mats[PaletteRole.ROOF]
+        rmat = "flat_membrane" if rkind == RoofKind.FLAT else mats[PaletteRole.ROOF]
         syn_roofs[mats[PaletteRole.ROOF]] += 1
         row = by_style[spec.style]
         row[0] += 1

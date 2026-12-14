@@ -43,6 +43,7 @@ def _with_kind(sheet: FacadeSheet, element: str, kind: str, cfg) -> FacadeSheet:
 CASES = [(element, kind) for element in ELEMENTS for kind in config.load().derive.kinds(element)]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("element", "kind"), CASES)
 def test_every_kind_is_drawn_on_sheet_and_in_3d(cfg, element, kind):
     """Каждый вид каждого элемента рисуется на листе (SVG) и собирается для дома объёмом (3D) без
@@ -58,6 +59,7 @@ def test_every_kind_is_drawn_on_sheet_and_in_3d(cfg, element, kind):
         assert shape in got
 
 
+@pytest.mark.slow
 def test_kind_changes_the_picture_not_only_the_name(cfg):
     """Вид виден на листе: два разных вида одного элемента дают разный SVG."""
     sheet = _rich(cfg)

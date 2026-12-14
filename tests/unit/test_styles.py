@@ -22,6 +22,7 @@ def _specs(cfg: Config, count: int) -> list:
                         sizes.pick(seed, cfg.synthetic))[0] for seed in range(count)]
 
 
+@pytest.mark.slow
 def test_styles_table_drives_coherent_synthetic_houses(cfg: Config):
     """Синтетика берёт крышу, материалы и элементы из таблицы стилей: у барнхауса — только
     двускатная крыша и нет ставен, у современного — нет ставен, у шале — нет плоской крыши."""

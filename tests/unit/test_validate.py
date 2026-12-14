@@ -75,8 +75,8 @@ def _window(sheet, side=SIDE, floor=1):
                 if e.cls is ElementClass.WINDOW and e.floor == floor)
 
 
-def _rules(sheet, cfg):
-    return {v.rule for v in validate(sheet, cfg.checks)}
+def _error_rules(sheet, cfg):
+    return {v.rule for v in errors(validate(sheet, cfg.checks))}
 
 
 def test_clean_sheet_has_no_violations(clean, cfg, house):
@@ -86,18 +86,18 @@ def test_clean_sheet_has_no_violations(clean, cfg, house):
 
 def test_outside_silhouette(clean, cfg):
     w = _window(clean)
-    assert Rule.OUTSIDE in _rules(_edit(clean, SIDE, w.id, x_m=-0.5), cfg)
+    assert Rule.OUTSIDE in _error_rules(_edit(clean, SIDE, w.id, x_m=-0.5), cfg)
 
 
 def test_door_outside_the_wall(house, cfg):
     """Дверь за краем стены — брак (gf#242)."""
     door, length = _door(house), house.facades[FRONT].side.length_m
-    assert Rule.OUTSIDE in _rules(_edit(house, FRONT, door.id, x_m=length - 0.4), cfg)
+    assert Rule.OUTSIDE in _error_rules(_edit(house, FRONT, door.id, x_m=length - 0.4), cfg)
 
 
 def test_openings_overlap(clean, cfg):
     a, b = _window(clean, floor=1), _window(clean, floor=2)
-    assert Rule.OVERLAP in _rules(_edit(clean, SIDE, b.id, y_m=a.y_m + 0.1), cfg)
+    assert Rule.OVERLAP in _error_rules(_edit(clean, SIDE, b.id, y_m=a.y_m + 0.1), cfg)
 
 
 FRONT = 0  # сторона входа простого дома: дверь, окно, полоса акцента у двери
@@ -128,8 +128,8 @@ def test_door_lower_than_the_norm(house, cfg):
     """Дверь ниже нормы свода `door_min_height` — брак (gf#242: у модели — 0,05 м); самая
     низкая дверь реального теста — 1,89 м — нет."""
     door = _door(house)
-    assert Rule.DOOR_LOW in _rules(_edit(house, FRONT, door.id, h_m=0.1), cfg)
-    assert Rule.DOOR_LOW not in _rules(_edit(house, FRONT, door.id, h_m=1.89), cfg)
+    assert Rule.DOOR_LOW in _error_rules(_edit(house, FRONT, door.id, h_m=0.1), cfg)
+    assert Rule.DOOR_LOW not in _error_rules(_edit(house, FRONT, door.id, h_m=1.89), cfg)
 
 
 def test_door_under_a_low_eave(house, cfg):
@@ -138,9 +138,9 @@ def test_door_under_a_low_eave(house, cfg):
     door = _door(house)
     low = house.model_copy(update={"spec": house.spec.model_copy(
         update={"floor_heights_m": [1.42], "eaves_m": 1.73})})
-    assert Rule.DOOR_LOW not in _rules(_edit(low, FRONT, door.id, h_m=1.42), cfg)
-    assert Rule.DOOR_LOW in _rules(_edit(low, FRONT, door.id, h_m=1.0), cfg)
-    assert Rule.DOOR_LOW in _rules(_edit(house, FRONT, door.id, h_m=1.42), cfg)
+    assert Rule.DOOR_LOW not in _error_rules(_edit(low, FRONT, door.id, h_m=1.42), cfg)
+    assert Rule.DOOR_LOW in _error_rules(_edit(low, FRONT, door.id, h_m=1.0), cfg)
+    assert Rule.DOOR_LOW in _error_rules(_edit(house, FRONT, door.id, h_m=1.42), cfg)
 
 
 def test_window_grid_cell_not_narrower_than_the_norm(house, cfg):
@@ -152,9 +152,9 @@ def test_window_grid_cell_not_narrower_than_the_norm(house, cfg):
         return _edit(house, SIDE, w.id, w_m=width, h_m=1.5,
                      variant=OpeningVariant(cols=cols, rows=rows))
 
-    assert Rule.PANES in _rules(grid(0.74, 9, 9), cfg)
-    assert Rule.PANES not in _rules(grid(0.74, 3, 4), cfg)
-    assert Rule.PANES not in _rules(grid(0.434, 2, 4), cfg)
+    assert Rule.PANES in _error_rules(grid(0.74, 9, 9), cfg)
+    assert Rule.PANES not in _error_rules(grid(0.74, 3, 4), cfg)
+    assert Rule.PANES not in _error_rules(grid(0.434, 2, 4), cfg)
 
 
 def test_cornice_on_an_opening(house, cfg):
@@ -162,8 +162,8 @@ def test_cornice_on_an_opening(house, cfg):
     cornice = next(e for e in house.facades[FRONT].elements if e.cls is ElementClass.CORNICE)
     door = _door(house)
     low = _edit(house, FRONT, cornice.id, y_m=door.y_m + door.h_m - 0.3)
-    assert Rule.CORNICE in _rules(low, cfg)
-    assert Rule.CORNICE not in _rules(house, cfg)
+    assert Rule.CORNICE in _error_rules(low, cfg)
+    assert Rule.CORNICE not in _error_rules(house, cfg)
 
 
 def test_trims_of_different_openings_overlap(clean, cfg):
@@ -173,7 +173,7 @@ def test_trims_of_different_openings_overlap(clean, cfg):
     blind = Element(id="b_w", cls=ElementClass.BLIND, x_m=w.x_m + w.w_m - 0.2, y_m=w.y_m,
                     w_m=0.5, h_m=w.h_m, parent="upper")
     found = validate(_added(clean, SIDE, blind), cfg.checks)
-    assert [v.rule for v in found] == [Rule.OVERLAP]
+    assert [v.rule for v in errors(found)] == [Rule.OVERLAP]
 
 
 def test_wall_without_finish(house, cfg):
@@ -181,7 +181,7 @@ def test_wall_without_finish(house, cfg):
     — брак, и часть стены без зоны — брак."""
     length = house.facades[SIDE].side.length_m
     half = _zones(house, SIDE, _rect(ZoneRole.MAIN, 0, 0, length / 2, house.spec.eaves_m))
-    found = [v for v in validate(half, cfg.checks) if v.rule is Rule.FINISH]
+    found = [v for v in errors(validate(half, cfg.checks)) if v.rule is Rule.FINISH]
     assert len(found) == 2  # зона короче стены и стена без отделки
 
 
@@ -192,9 +192,9 @@ def test_accent_ends_on_a_support(house, cfg):
     base = [z for z in f.zones if z.role is not ZoneRole.ACCENT]
     floating = _zones(house, FRONT, *base, _rect(ZoneRole.ACCENT, 2.9, 1.6, 3.6, 2.4))
     corner = _zones(house, FRONT, *base, _rect(ZoneRole.ACCENT, 0, 0.5, 0.6, eaves))
-    assert Rule.FINISH in _rules(floating, cfg)
-    assert Rule.FINISH not in _rules(corner, cfg)
-    assert Rule.FINISH not in _rules(house, cfg)
+    assert Rule.FINISH in _error_rules(floating, cfg)
+    assert Rule.FINISH not in _error_rules(corner, cfg)
+    assert Rule.FINISH not in _error_rules(house, cfg)
 
 
 def test_defects_by_kind(house, cfg):
@@ -203,7 +203,7 @@ def test_defects_by_kind(house, cfg):
     door = _door(house)
     found = defects(_edit(house, FRONT, door.id, h_m=0.1), cfg.checks)
     assert set(found) == set(DEFECTS)
-    assert [v.element for v in found[Rule.DOOR_LOW]] == [door.id]
+    assert [v.element for v in errors(found[Rule.DOOR_LOW])] == [door.id]
     assert not any(found[r] for r in DEFECTS if r is not Rule.DOOR_LOW)
 
 
@@ -220,8 +220,9 @@ def test_model_window_in_forbidden_zone_is_an_error(lay_out, simple_svg, cfg):
     sheet = lay_out(svg=simple_svg(before_leaf(WALL_INTO_WINDOW)))
     f = sheet.facades[2]
     w = next(e for e in f.elements if e.cls is ElementClass.WINDOW and e.fixed)
-    found = _rules(_edit(sheet, 2, w.id, fixed=[]), cfg)
-    assert Rule.FORBIDDEN in found and Rule.PLAN_FORBIDDEN not in found
+    found = validate(_edit(sheet, 2, w.id, fixed=[]), cfg.checks)
+    assert Rule.FORBIDDEN in {v.rule for v in errors(found)}
+    assert Rule.PLAN_FORBIDDEN not in {v.rule for v in found}
 
 
 def test_forbidden_zones_hold_only_on_ground_floor(lay_out, simple_svg, cfg):
@@ -230,14 +231,15 @@ def test_forbidden_zones_hold_only_on_ground_floor(lay_out, simple_svg, cfg):
     sheet = lay_out(svg=simple_svg(before_leaf(WALL_INTO_WINDOW)))
     w = next(e for e in sheet.facades[2].elements if e.cls is ElementClass.WINDOW and e.fixed)
     upper = _edit(sheet, 2, w.id, fixed=[], floor=2)
-    assert Rule.FORBIDDEN in _rules(_edit(sheet, 2, w.id, fixed=[]), cfg)
-    assert {Rule.FORBIDDEN, Rule.PLAN_FORBIDDEN}.isdisjoint(_rules(upper, cfg))
+    assert Rule.FORBIDDEN in _error_rules(_edit(sheet, 2, w.id, fixed=[]), cfg)
+    assert {Rule.FORBIDDEN, Rule.PLAN_FORBIDDEN}.isdisjoint(
+        v.rule for v in validate(upper, cfg.checks))
 
 
 def test_plan_opening_moved(lay_out, cfg):
     sheet = lay_out()
     door = next(e for e in sheet.facades[0].elements if e.cls is ElementClass.DOOR)
-    assert Rule.PLAN_OPENING in _rules(_edit(sheet, 0, door.id, x_m=door.x_m + 0.3), cfg)
+    assert Rule.PLAN_OPENING in _error_rules(_edit(sheet, 0, door.id, x_m=door.x_m + 0.3), cfg)
 
 
 def test_corner_heights(clean, cfg):
@@ -245,7 +247,7 @@ def test_corner_heights(clean, cfg):
     lowered = [(x, y - 0.3 if x == 0 else y) for x, y in f.silhouette]
     facades = list(clean.facades)
     facades[1] = f.model_copy(update={"silhouette": lowered})
-    assert Rule.CORNER in _rules(clean.model_copy(update={"facades": facades}), cfg)
+    assert Rule.CORNER in _error_rules(clean.model_copy(update={"facades": facades}), cfg)
 
 
 def _with_neighbour(sheet, w, dy: float):
@@ -267,7 +269,7 @@ def test_lower_sill_with_same_top_is_not_misaligned(clean, cfg):
     w = _window(clean)
     sheet = _with_neighbour(clean, w, dy=0.0)
     lower = _edit(sheet, SIDE, "twin", y_m=w.y_m - 0.4, h_m=w.h_m + 0.4)
-    assert Rule.FLOOR_ALIGN not in _rules(lower, cfg)
+    assert Rule.FLOOR_ALIGN not in {v.rule for v in validate(lower, cfg.checks)}
 
 
 def test_axis_align_warning(clean, cfg):
@@ -278,16 +280,17 @@ def test_axis_align_warning(clean, cfg):
 
 def test_svg_checked_like_json(clean, cfg):
     bad = _edit(clean, SIDE, _window(clean).id, x_m=-0.5)
-    assert Rule.OUTSIDE in {v.rule for v in validate_svg(sheet_svg(bad, cfg), clean, cfg.checks)}
+    found = validate_svg(sheet_svg(bad, cfg), clean, cfg.checks)
+    assert Rule.OUTSIDE in {v.rule for v in errors(found)}
     assert validate_svg(sheet_svg(clean, cfg), clean, cfg.checks) == []
-    assert [v.rule for v in validate_svg("<svg", clean, cfg.checks)] == [Rule.SVG_PARSE]
+    assert [v.rule for v in errors(validate_svg("<svg", clean, cfg.checks))] == [Rule.SVG_PARSE]
 
 
 def test_snap_aligns_jittered_windows(clean, cfg):
     upper = _window(clean, floor=2)
     jittered = _edit(clean, SIDE, upper.id, x_m=upper.x_m + 0.08)
     snapped = snap(jittered, cfg.checks)
-    assert Rule.AXIS_ALIGN not in _rules(snapped, cfg)
+    assert Rule.AXIS_ALIGN not in {v.rule for v in validate(snapped, cfg.checks)}
     moved, low = _window(snapped, floor=2), _window(snapped, floor=1)
     assert moved.x_m == pytest.approx(low.x_m)  # оба — на средней оси
     before = _sill(jittered, upper.id).x_m - (upper.x_m + 0.08)
@@ -316,11 +319,11 @@ def test_snap_returns_plan_window_to_its_opening(lay_out, cfg):
     w = _window(sheet, floor=1)
     sill_dx = _sill(sheet, w.id).x_m - w.x_m
     off = _edit(sheet, SIDE, w.id, x_m=w.x_m + 0.1, w_m=w.w_m - 0.2)
-    assert Rule.PLAN_OPENING in _rules(off, cfg)
+    assert Rule.PLAN_OPENING in _error_rules(off, cfg)
     snapped = snap(off, cfg.checks)
     assert _window(snapped, floor=1) == w
     assert _sill(snapped, w.id).x_m - w.x_m == pytest.approx(sill_dx - 0.1)
-    assert Rule.PLAN_OPENING not in _rules(snapped, cfg)
+    assert Rule.PLAN_OPENING not in _error_rules(snapped, cfg)
 
 
 
@@ -335,7 +338,7 @@ def test_snap_drops_repeated_plan_window(lay_out, cfg):
     facades = list(sheet.facades)
     facades[SIDE] = f.model_copy(update={"elements": [*f.elements, copy, copy_sill]})
     doubled = sheet.model_copy(update={"facades": facades})
-    assert Rule.OVERLAP in _rules(doubled, cfg)
+    assert Rule.OVERLAP in _error_rules(doubled, cfg)
     snapped = snap(doubled, cfg.checks)
     assert {e.id for e in snapped.facades[SIDE].elements} == {e.id for e in f.elements}
     assert errors(validate(snapped, cfg.checks)) == []
@@ -370,4 +373,4 @@ def test_self_crossing_zone_is_a_defect(house, cfg):
     bow = MaterialZone(role=ZoneRole.ACCENT, material="main",
                        shape=[(0, 0), (length, eaves), (length, 0), (0, eaves)])
     crossed = _zones(house, SIDE, *f.zones, bow, bow.model_copy(update={"role": ZoneRole.BAND}))
-    assert Rule.FINISH in _rules(crossed, cfg)
+    assert Rule.FINISH in _error_rules(crossed, cfg)

@@ -107,13 +107,13 @@ def test_tables_and_wwr_are_filled_from_the_schedule(house, cfg):
 
 
 def test_finish_table_names_materials_in_russian(house, cfg):
-    """Форма 9: в колонке «Материал» — подпись вида из `viewer.toml`, а не английский id."""
+    """Форма 9: в колонке «Материал» — подпись вида из `drawing.toml`, а не английский id."""
     sheet = with_gable(house)
     body = cells(root_of(sheet, cfg))
     kinds = [row.kind for row in build_schedule(sheet, cfg).finishes if row.kind]
     assert kinds
     for kind in kinds:
-        assert cfg.viewer.labels.kind[kind] in body
+        assert cfg.drawing.labels.kind[kind] in body
         assert kind not in body
 
 
@@ -122,7 +122,7 @@ def test_finish_table_falls_back_to_the_kind_id(house, cfg):
     sheet = with_gable(house)
     kind = next(row.kind for row in build_schedule(sheet, cfg).finishes if row.kind)
     local = cfg.model_copy(deep=True)
-    del local.viewer.labels.kind[kind]
+    del local.drawing.labels.kind[kind]
     assert kind in cells(root_of(sheet, local))
 
 
@@ -145,6 +145,7 @@ def test_pdf_without_browser_is_a_refusal(monkeypatch, house, cfg):
     assert exc.value.code is Refusal.NO_PDF_BROWSER
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(pdf.browser_path() is None, reason="нет Chrome для печати PDF")
 def test_pdf_is_a3_landscape_vector(house, cfg):
     """PDF — настоящий векторный A3 альбомный: размер страницы в точках совпадает с 420 × 297 мм."""

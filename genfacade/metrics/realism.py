@@ -1,6 +1,6 @@
 """Слой «отличим ли от настоящего» метрики правдоподобия (gf#210): стены метода против стен
 эталона в пространстве признаков `wall_features` (`[realism] features`), признаки — в долях
-разброса обеих выборок вместе.
+разброса эталона.
 
 - c2st     — тест двух выборок классификатором (Lopez-Paz, Oquab 2017) в простейшем виде: доля
              стен, которые ближайший сосед относит к своей выборке (точность 1-NN с исключением
@@ -23,6 +23,7 @@ from genfacade.config import Realism
 from genfacade.metrics import wall_features
 from genfacade.schema import FacadeSheet, HouseScore
 
+SCALE_EPS = 1e-4  # σ верха окон синтетики 4e-5, docs/journal/JOURNAL.md, 15.10.2026
 BLOCK = 256  # строк за проход в _distances: память, не результат
 
 
@@ -32,10 +33,16 @@ def walls(sheets: list[FacadeSheet], cfg: Realism) -> numpy.ndarray:
     return numpy.array(rows).reshape(len(rows), len(cfg.features))
 
 
+def reference_scale(ref: numpy.ndarray):
+    """Единичный масштаб при вырожденном эталоне, в том числе для одномерных мер."""
+    scale = ref.std(axis=0)
+    return numpy.where(scale < SCALE_EPS, 1.0, scale)
+
+
 def standardized(ours: numpy.ndarray, ref: numpy.ndarray) -> tuple[numpy.ndarray, numpy.ndarray]:
-    both = numpy.vstack([ours, ref])
-    scale = both.std(axis=0)
-    scale[scale == 0] = 1.0
+    if not len(ref):
+        return ours, ref
+    scale = reference_scale(ref)
     return ours / scale, ref / scale
 
 
@@ -52,17 +59,23 @@ def c2st_subsets(ours: numpy.ndarray, ref: numpy.ndarray, rng: numpy.random.Gene
     n = min(len(ours), len(ref))
     if n < 2:
         return None
+    found = [hits.mean() for _, hits in classification_trials(ours, ref, rng, subsets)]
+    return float(numpy.mean(found)), float(numpy.std(found))
+
+
+def classification_trials(ours: numpy.ndarray, ref: numpy.ndarray, rng: numpy.random.Generator,
+                          subsets: int):
+    """Индексы стен и исходы leave-one-out. Бутстрэп повторно выбирает дома уже после 1-NN."""
+    n = min(len(ours), len(ref))
     both = numpy.vstack([ours, ref])
     d = _distances(both, both)
     label = numpy.repeat([0, 1], n)
-    found = []
     for _ in range(subsets):
         pick = numpy.concatenate([rng.choice(len(ours), n, replace=False),
                                   len(ours) + rng.choice(len(ref), n, replace=False)])
         sub = d[numpy.ix_(pick, pick)]
         numpy.fill_diagonal(sub, numpy.inf)
-        found.append(numpy.mean(label[_nearest(sub, rng)] == label))
-    return float(numpy.mean(found)), float(numpy.std(found))
+        yield pick, label[_nearest(sub, rng)] == label
 
 
 def _nearest(d: numpy.ndarray, rng: numpy.random.Generator) -> numpy.ndarray:
@@ -88,13 +101,21 @@ def density_coverage_subsets(ours: numpy.ndarray, ref: numpy.ndarray, cfg: Reali
     несравнима со строками на 27."""
     if len(ref) <= cfg.k or not len(ours):
         return None
+    scores = [_density_coverage(matrix, cfg.k)
+              for _, matrix in coverage_trials(ours, ref, cfg, rng)]
+    density, coverage = numpy.mean(scores, axis=0)
+    return float(density), float(coverage)
+
+
+def coverage_trials(ours: numpy.ndarray, ref: numpy.ndarray, cfg: Realism,
+                    rng: numpy.random.Generator):
     inside = _inside(ours, ref, cfg.k)
     if len(ours) <= len(ref):
-        return _density_coverage(inside, cfg.k)
-    found = [_density_coverage(inside[rng.choice(len(ours), len(ref), replace=False)], cfg.k)
-             for _ in range(cfg.subsets)]
-    density, coverage = numpy.mean(found, axis=0)
-    return float(density), float(coverage)
+        yield numpy.arange(len(ours)), inside
+        return
+    for _ in range(cfg.subsets):
+        pick = rng.choice(len(ours), len(ref), replace=False)
+        yield pick, inside[pick]
 
 
 def _inside(ours: numpy.ndarray, ref: numpy.ndarray, k: int) -> numpy.ndarray:
@@ -115,7 +136,7 @@ def _distances(a: numpy.ndarray, b: numpy.ndarray) -> numpy.ndarray:
 
 def house_density(house: numpy.ndarray, ref: numpy.ndarray, k: int) -> float | None:
     """Оценка правдоподобия одного дома (gf#210, для «лучшего из N» gf#213): density его стен
-    против эталона, признаки — в долях разброса дома и эталона вместе. С оценкой хозяина согласна
+    против эталона, признаки — в долях разброса эталона. С оценкой хозяина согласна
     в 23 из 24 пар gf#210 и в 23 из 24 пар gf#212 (docs/metrics-results.md, 31.10, gf#243). Дом
     из эталона из ref убирает вызывающий: иначе стена находит в эталоне саму себя."""
     if not len(house):

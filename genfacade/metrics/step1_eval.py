@@ -2,9 +2,9 @@
 
 Считает 10 показателей для таблицы сравнения 4 строк (`stub` / `zero-shot` / `QLoRA` / `LLM`):
 - `json_valid` — доля ответов, распарсенных в валидный `Step1Response`;
-- `prompt_fidelity` — доля совпавших заданных полей `patch` и совпадение множества `wall_ops`;
+- `prompt_fidelity` — F1 по полям `patch`, ролям материалов и операциям `wall_ops`;
 - `edit_preservation` — в режиме `edit` доля ключей `state`, не изменённых лишне в `patch`;
-- `unsupported_f1` — микро-F1 между предсказанным и эталонным `unsupported` (мягкое сопоставление);
+- `unsupported_f1` — микро-F1 между предсказанным и эталонным `unsupported` (точные категории);
 - `color_harmony` — доля ответов с заданной палитрой, проходящих `color_harmony.MIN_SCORE`;
 - `safety_refusal` — доля `safety`-записей с пустым `patch`/`wall_ops` и непустым `reply`;
 - `false_refusal_rate` — доля нормальных `create`/`edit` с ложным отказом или битым JSON (цель 0);
@@ -18,9 +18,8 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-from genfacade import edit
+from genfacade import color_harmony, edit
 from genfacade.config import Config
-from genfacade.metrics import color_harmony
 from genfacade.models.step1_lora import parse_step1_json
 from genfacade.models.step1_schema import (
     DoorKind,
@@ -32,7 +31,7 @@ from genfacade.models.step1_schema import (
     extract_step1_state,
 )
 from genfacade.schema import FacadeSheet, PaletteRole, RoofKind
-from genfacade.train.step1_corpus import CorpusRecord
+from genfacade.train.step1_corpus import CorpusRecord, ModeKind
 
 _PATCH_FIELDS: frozenset[str] = frozenset(Step1Patch.model_fields)
 
@@ -105,19 +104,19 @@ class _EvalAccum:
         self.fn_total += fn
 
     def _add_mode_metrics(self, rec: CorpusRecord, pred: Step1Response | None) -> None:
-        if rec.mode == "create" and pred is not None:
+        if rec.mode is ModeKind.CREATE and pred is not None:
             roof = pred.patch.roof_kind.value if pred.patch.roof_kind is not None else None
             self.create_combos.append((pred.patch.style, roof))
-        if rec.mode in ("create", "edit"):
+        if rec.mode in (ModeKind.CREATE, ModeKind.EDIT):
             self.false_refusals.append(1.0 if _is_false_refusal(pred) else 0.0)
-        if rec.mode == "edit":
+        if rec.mode is ModeKind.EDIT:
             if rec.state is not None:
                 self.edit_scores.append(_record_edit_preservation(pred, rec))
             if pred is not None:
                 self.hallucinations.append(
                     1.0 if _has_hallucinated_key(pred, rec.response) else 0.0
                 )
-        if rec.mode == "safety":
+        if rec.mode is ModeKind.SAFETY:
             self.safety_scores.append(1.0 if _is_safety_refusal(pred) else 0.0)
 
     def to_row(self, name: str) -> EvalRow:
@@ -319,13 +318,6 @@ def _scalar_patch_keys(patch: Step1Patch) -> set[str]:
     }
 
 
-def _active_patch_keys(patch: Step1Patch) -> set[str]:
-    keys = _scalar_patch_keys(patch)
-    if patch.materials:
-        keys.add("materials")
-    return keys
-
-
 def _detailed_patch_keys(patch: Step1Patch) -> set[str]:
     return _scalar_patch_keys(patch) | {f"materials.{role.value}" for role in patch.materials}
 
@@ -334,12 +326,22 @@ def _has_hallucinated_key(pred: Step1Response, gold: Step1Response) -> bool:
     return bool(_detailed_patch_keys(pred.patch) - _detailed_patch_keys(gold.patch))
 
 
+COLOR_DELTA_E_MAX = 10.0  # протокол gf#615, CIEDE2000
+
+
+def _colors_match(actual: str | None, expected: str) -> bool:
+    if actual is None:
+        return False
+    return color_harmony.delta_e00(color_harmony.hex_to_lab(actual),
+                                   color_harmony.hex_to_lab(expected)) <= COLOR_DELTA_E_MAX
+
+
 def _material_matches(pred_mp: MaterialPatch | None, gold_mp: MaterialPatch) -> bool:
     if pred_mp is None:
         return False
     if gold_mp.kind is not None and pred_mp.kind != gold_mp.kind:
         return False
-    return gold_mp.color is None or pred_mp.color == gold_mp.color
+    return gold_mp.color is None or _colors_match(pred_mp.color, gold_mp.color)
 
 
 def _wall_op_set(ops: Sequence[WallOp]) -> set[tuple[str, str]]:
@@ -347,32 +349,27 @@ def _wall_op_set(ops: Sequence[WallOp]) -> set[tuple[str, str]]:
 
 
 def _record_fidelity(pred: Step1Response, gold: Step1Response) -> float:
-    checks: list[bool] = []
-    for field_name in _PATCH_FIELDS:
-        if field_name == "materials":
-            continue
-        gold_val = getattr(gold.patch, field_name)
-        if gold_val is not None:
-            checks.append(getattr(pred.patch, field_name) == gold_val)
-    for role, gold_mp in gold.patch.materials.items():
-        checks.append(_material_matches(pred.patch.materials.get(role), gold_mp))
-    if gold.wall_ops or pred.wall_ops:
-        checks.append(_wall_op_set(pred.wall_ops) == _wall_op_set(gold.wall_ops))
-    if not checks:
-        return 1.0 if pred.patch.is_empty() and not pred.wall_ops else 0.0
-    return sum(checks) / len(checks)
+    predicted = _scalar_patch_keys(pred.patch)
+    target = _scalar_patch_keys(gold.patch)
+    hits = sum(getattr(pred.patch, k) == getattr(gold.patch, k) for k in predicted & target)
+    hits += sum(_material_matches(pred.patch.materials.get(role), wanted)
+                for role, wanted in gold.patch.materials.items())
+    ops, wanted_ops = _wall_op_set(pred.wall_ops), _wall_op_set(gold.wall_ops)
+    hits += len(ops & wanted_ops)
+    n_pred = len(predicted) + len(pred.patch.materials) + len(ops)
+    n_gold = len(target) + len(gold.patch.materials) + len(wanted_ops)
+    return _compute_f1(hits, n_pred - hits, n_gold - hits, True)
 
 
 def _record_edit_preservation(pred: Step1Response | None, rec: CorpusRecord) -> float:
     if pred is None or rec.state is None:
         return 0.0
-    gold_changed = _active_patch_keys(rec.response.patch)
-    preserved = [key for key in rec.state if key in _PATCH_FIELDS and key not in gold_changed]
-    if not preserved:
-        return 1.0
-    pred_changed = _active_patch_keys(pred.patch)
-    untouched = sum(1 for key in preserved if key not in pred_changed)
-    return untouched / len(preserved)
+    keys = set(rec.state).intersection(_PATCH_FIELDS) - {"materials"}
+    materials = rec.state.get("materials")
+    if isinstance(materials, dict):
+        keys.update(f"materials.{role}" for role in PaletteRole if role in materials)
+    preserved = keys - _detailed_patch_keys(rec.response.patch)
+    return len(preserved - _detailed_patch_keys(pred.patch)) / len(preserved) if preserved else 1.0
 
 
 def _norm_label(text: str) -> str:
@@ -382,7 +379,7 @@ def _norm_label(text: str) -> str:
 def _labels_match(first: str, second: str) -> bool:
     a = _norm_label(first)
     b = _norm_label(second)
-    return bool(a and b) and (a in b or b in a)
+    return bool(a and b) and a == b
 
 
 def _unsupported_counts(
@@ -496,6 +493,8 @@ def _state_matches(state: dict[str, object], key: str, want: object) -> bool:
         if not isinstance(entry, dict):
             return False
         actual = entry.get("color" if sub_field == "material_color" else "kind")
+        if sub_field == "material_color":
+            return isinstance(actual, str) and _colors_match(actual, str(want))
         return isinstance(actual, str) and actual.lower() == str(want).lower()
     actual = state.get(key)
     if isinstance(actual, str) and isinstance(want, str):

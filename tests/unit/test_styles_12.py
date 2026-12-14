@@ -12,9 +12,9 @@ import re
 import pytest
 from pydantic import ValidationError
 
+from genfacade import color_harmony
 from genfacade.config import Config, PaletteTheme, StyleRule, load
 from genfacade.datasets.synthetic import build, house
-from genfacade.metrics import color_harmony
 from genfacade.models import stub
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import ElementClass, Mode, PaletteRole, RoofKind, WindowGrid
@@ -152,6 +152,7 @@ def _check_recognition(cfg: Config) -> None:
         assert spec.style == style, (style, words[0], spec.style)
 
 
+@pytest.mark.slow
 def test_twelve_styles_matrix_palettes_and_synthetic_render(cfg: Config):
     """R1–R8: таблица 12 стилей, темы, матрица, свесы и дом каждого стиля на листе."""
     found = sorted(cfg.styles.styles)

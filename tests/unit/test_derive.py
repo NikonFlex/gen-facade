@@ -42,6 +42,7 @@ def _of(f, cls: ElementClass) -> list[Element]:
     return [e for e in f.elements if e.cls is cls]
 
 
+@pytest.mark.slow
 def test_sill_under_window_wider_by_overhang(answers, cfg):
     """У каждого окна с признаком подоконника — подоконник под ним: верх — низ окна, по ширине —
     окно плюс свес вида дома с каждой стороны."""
@@ -106,6 +107,7 @@ def test_shutters_half_window_beside_frame(answers, cfg):
     assert pairs > 0
 
 
+@pytest.mark.slow
 def test_house_has_no_more_window_sizes_than_types(cfg):
     """У синтетического дома окон разных размеров не больше window_types: ответ модели их
     передаёт без потерь."""
@@ -163,6 +165,7 @@ def test_frieze_counts_from_cornice_and_casing(cfg):
     assert guidelines.cases(rule, bare, None) == [True]     # без карниза — до отметки, 0,4 м
 
 
+@pytest.mark.slow
 def test_synthetic_windows_keep_frieze(cfg):
     """Синтетика: у окна верхнего этажа до низа карниза — фриз из свода (gf#212: окна gf#211
     упирались в карниз)."""

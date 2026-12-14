@@ -35,6 +35,7 @@ from backlog import not_planned  # noqa: E402 — tools/ добавлен в п�
 from pr_link import closes  # noqa: E402
 
 API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+BASE_BRANCH = "main"
 WORKFLOW = "post-merge.yml"
 ARTIFACT = "failed-tests"
 MAX_LISTED = 30
@@ -102,7 +103,7 @@ def merged_tasks(base: str, head: str) -> dict[str, set[int]]:
     tasks: dict[str, set[int]] = {}
     for sha in shas:
         for pr in api("GET", f"/repos/{repo()}/commits/{sha}/pulls"):
-            if pr.get("merged_at") and pr["base"]["ref"] == "main":
+            if pr.get("merged_at") and pr["base"]["ref"] == BASE_BRANCH:
                 for ref in closes(pr.get("body") or "", repo()):
                     tasks.setdefault(ref, set()).add(pr["number"])
     return tasks
@@ -275,7 +276,7 @@ def selftest_verdict() -> list[str]:
             got = (code, written, stub.wrote("PATCH", "1"), stub.wrote("PATCH", "2"))
             if got != want:
                 bad.append(f"{name}: код, список, PATCH 1, PATCH 2 = {got}, ждали {want}")
-            if name == "уже открыта" and stub.bodies["1"].startswith("Переоткрыта"):
+            if name == Outcome.STILL_OPEN and stub.bodies["1"].startswith("Переоткрыта"):
                 bad.append("уже открытая — в комментарии «Переоткрыта», хотя её не открывали")
     return bad
 
@@ -294,7 +295,7 @@ def selftest() -> int:
         bad.append("закрыта как «не будем делать» — не сказано")
     if comment(Outcome.STILL_OPEN, ["a::b"], "#1", "u").startswith("Переоткрыта"):
         bad.append("уже открытая — названа «Переоткрыта», хотя её не открывали")
-    if "зелёный" not in comment(Outcome.GREEN, [], "#1", "u"):
+    if Outcome.GREEN not in comment(Outcome.GREEN, [], "#1", "u"):
         bad.append("зелёный — не «зелёный»")
     with tempfile.TemporaryDirectory() as d:
         junit = Path(d) / "j.xml"

@@ -1,80 +1,98 @@
-"""Правила кода из CLAUDE.md, которые проверяются автоматически."""
+"""Правила кода из AGENTS.md. Исходники инструментов не импортируем."""
 
 import ast
-import inspect
-from enum import Enum
+import re
 from pathlib import Path
 
 import pytest
 
-from genfacade import schema
-
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / "genfacade"
-OUR_CODE = [PACKAGE, ROOT / "tests"]
-ENUM_VALUES = {
-    member.value
-    for _, cls in inspect.getmembers(schema, inspect.isclass) if issubclass(cls, Enum)
-    for member in cls
-}
-
-
-def _found(folders: list[Path], check) -> list[str]:
-    """Нарушения `check(дерево)` → [(строка, что не так)] по всем файлам папок."""
-    return [
-        f"{path.relative_to(ROOT)}:{line} — {what}"
-        for folder in folders for path in sorted(folder.rglob("*.py"))
-        for line, what in check(ast.parse(path.read_text(), filename=str(path)))
-    ]
-
-
-def _aliases(tree: ast.AST) -> list[tuple[int, str]]:
-    return [
-        (node.lineno, f"{name.name} as {name.asname}")
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Import | ast.ImportFrom)
-        for name in node.names
-        if name.asname is not None
-    ]
+FOLDERS = ("genfacade", "tests", "tools")
+FILES = [path for folder in FOLDERS for path in sorted((ROOT / folder).rglob("*.py"))]
+# В тестах строки допустимы при проверке JSON. Ищем там только переименования импортов.
+CHECKED = (ast.Import, ast.ImportFrom, ast.Subscript, ast.Compare)
 
 
 def _strings(node: ast.AST) -> list[str]:
-    """Строковые константы выражения: само значение или элементы кортежа, списка, множества."""
     items = node.elts if isinstance(node, ast.Tuple | ast.List | ast.Set) else [node]
     return [i.value for i in items if isinstance(i, ast.Constant) and isinstance(i.value, str)]
 
 
-def _string_literal_types(tree: ast.AST) -> list[tuple[int, str]]:
-    """`Literal["a", "b"]` — закрытый набор строками вместо enum."""
-    return [
-        (node.lineno, f"Literal{_strings(node.slice)}")
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Subscript) and getattr(node.value, "id", "") == "Literal"
-        and _strings(node.slice)
-    ]
+def _name(node: ast.AST) -> str:
+    return getattr(node, "id", getattr(node, "attr", ""))
 
 
-def _compared_with_enum_value(tree: ast.AST) -> list[tuple[int, str]]:
-    """`x == "window"`, `x in ("window", "door")` — значение enum из schema.py строкой."""
-    return [
-        (node.lineno, f"сравнение со строкой {text!r}")
-        for node in ast.walk(tree) if isinstance(node, ast.Compare)
-        for side in [node.left, *node.comparators]
-        for text in _strings(side) if text in ENUM_VALUES
-    ]
+def _enum_values(tree: ast.Module) -> set[str]:
+    values = set()
+    for cls in tree.body:
+        if not isinstance(cls, ast.ClassDef) or not any(_name(b) == "StrEnum" for b in cls.bases):
+            continue
+        for field in cls.body:
+            if isinstance(field, ast.Assign | ast.AnnAssign) and field.value:
+                values.update(_strings(field.value))
+                if isinstance(field.value, ast.Call) and _name(field.value.func) == "auto":
+                    names = field.targets if isinstance(field, ast.Assign) else [field.target]
+                    values.update(_name(n).lower() for n in names)
+    return values
 
 
-@pytest.mark.slow
-def test_no_import_aliases():
-    # Хозяин 29.09: без сокращений вроде `import xml.etree.ElementTree as ET`.
-    found = _found(OUR_CODE, _aliases)
-    assert not found, "сокращения при импорте:\n" + "\n".join(found)
+@pytest.fixture(scope="session")
+def enum_values():
+    values = set()
+    for path in FILES:
+        source = path.read_text()
+        if "StrEnum" in source:
+            values.update(_enum_values(ast.parse(source)))
+    return values
 
 
-@pytest.mark.slow
-def test_closed_sets_are_enums():
-    # Хозяин 01.10: закрытый набор значений — enum, а не строки. В тестах сравнение со строкой
-    # остаётся там, где читается записанный JSON, поэтому проверяется только пакет.
-    found = _found([PACKAGE], _string_literal_types)
-    found += _found([PACKAGE], _compared_with_enum_value)
-    assert not found, "строки вместо enum:\n" + "\n".join(found)
+def _violations(node, values):
+    if isinstance(node, ast.Import | ast.ImportFrom):
+        for name in node.names:
+            if name.asname:
+                yield f"{name.name} as {name.asname}"
+    elif isinstance(node, ast.Subscript) and _name(node.value) == "Literal":
+        if strings := _strings(node.slice):
+            yield f"Literal{strings}"
+    elif isinstance(node, ast.Compare):
+        for side in [node.left, *node.comparators]:
+            for text in _strings(side):
+                if text in values:
+                    yield f"сравнение со строкой {text!r}"
+
+
+def _check(path, values):
+    relative = path.relative_to(ROOT)
+    source = path.read_text()
+    tests = relative.parts[0] == "tests"
+    if tests and not re.search(r"\bas\b", source):
+        return
+    core = relative.parts[0] == "genfacade" and relative.parts[1] not in {
+        "viewer", "datasets", "train", "metrics", "cli.py"}
+    kinds = (ast.Import, ast.ImportFrom) if tests else CHECKED
+    for node in ast.walk(ast.parse(source)):
+        if core and isinstance(node, ast.Attribute) and node.attr == "viewer":
+            yield f"{relative}:{node.lineno} — зависимость ядра от настроек смотрелки"
+        if not isinstance(node, kinds):
+            continue
+        for reason in _violations(node, values):
+            yield f"{relative}:{node.lineno} — {reason}"
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: str(path.relative_to(ROOT)))
+def test_code_rules(path, enum_values):
+    found = list(_check(path, enum_values))
+    assert not found, "\n".join(found)
+
+
+def test_rules_reject_alias_literal_and_external_enum():
+    tree = ast.parse("""
+import math as m
+class Example(StrEnum):
+    VALUE = 'example'
+x: Literal['a', 'b']
+if x == 'example':
+    pass
+""")
+    values = _enum_values(tree)
+    assert {node.lineno for node in ast.walk(tree) if list(_violations(node, values))} == {2, 5, 6}

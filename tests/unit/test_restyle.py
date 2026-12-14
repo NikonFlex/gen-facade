@@ -11,8 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from simple_house import SIMPLE
 
-from genfacade import config, pipeline, restyle
-from genfacade.metrics import color_harmony
+from genfacade import color_harmony, config, pipeline, restyle
 from genfacade.render.house3d import house_3d
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import (
@@ -139,8 +138,8 @@ def test_style_changes_wall_kind_and_the_3d_reveal(house, cfg):
     main = next(m for m in new.spec.materials if m.id == PaletteRole.MAIN)
     assert main.kind in cfg.styles.styles["english"].palette[PaletteRole.MAIN]
     assert main.kind != "wood"
-    assert set(_reveals(wooden, cfg)) == {cfg.viewer.house3d.reveal_m.kinds["wood"]}
-    assert set(_reveals(new, cfg)) == {cfg.viewer.house3d.reveal_m.kinds[main.kind]}
+    assert set(_reveals(wooden, cfg)) == {cfg.drawing.house3d.reveal_m.kinds["wood"]}
+    assert set(_reveals(new, cfg)) == {cfg.drawing.house3d.reveal_m.kinds[main.kind]}
 
 
 @pytest.fixture
@@ -179,6 +178,7 @@ def test_restyle_endpoint_returns_sheet_and_house(client):
     assert got["spec_summary"]["style"] == "chalet"
 
 
+@pytest.mark.slow
 def test_restyle_save_writes_run_files(client, tmp_path):
     run_id = _new_run(client)
     folder = tmp_path / "runs" / run_id
