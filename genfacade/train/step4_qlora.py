@@ -433,21 +433,24 @@ def run_benchmark(
 
     md = format_comparison_table(rows)
     (out_dir / "step4_arch_comparison.md").write_text(md + "\n", encoding="utf-8")
-    (out_dir / "step4_arch_comparison.json").write_text(
-        json.dumps([r.__dict__ for r in rows], ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    payload = json.dumps([r.__dict__ for r in rows], ensure_ascii=False, indent=2)
+    (out_dir / "step4_arch_comparison.json").write_text(payload, encoding="utf-8")
     print(md, flush=True)
     return 0
 
 
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Сравнение GPT 10,8M и QLoRA-LLM на шаге 4.")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--train-houses", type=int, default=600)
+    parser.add_argument("--test-houses", type=int, default=20)
+    parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--base-model", type=str, default=DEFAULT_BASE_MODEL)
+    return parser
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    cli = argparse.ArgumentParser(description="Сравнение GPT 10,8M и QLoRA-LLM на шаге 4.")
-    cli.add_argument("--out", type=Path, required=True)
-    cli.add_argument("--train-houses", type=int, default=600)
-    cli.add_argument("--test-houses", type=int, default=20)
-    cli.add_argument("--epochs", type=int, default=2)
-    cli.add_argument("--base-model", type=str, default=DEFAULT_BASE_MODEL)
-    opts = cli.parse_args(argv)
+    opts = _build_parser().parse_args(argv)
     return run_benchmark(
         opts.out,
         train_houses=opts.train_houses,
