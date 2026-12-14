@@ -420,12 +420,22 @@ function renderPassport(host, sheet, sched) {
   }
   palWrap.append(swGrid);
 
-  // 4 показателя
+  // 4 показателя (габариты по обходу сторон: length_m + нормаль orientation)
   const facades = sheet.facades ?? [];
-  const xs = facades.flatMap((f) => [f.side?.start?.[0], f.side?.end?.[0]].filter((v) => v != null));
-  const ys = facades.flatMap((f) => [f.side?.start?.[1], f.side?.end?.[1]].filter((v) => v != null));
-  const spanX = xs.length ? (Math.max(...xs) - Math.min(...xs)).toFixed(1) : "—";
-  const spanY = ys.length ? (Math.max(...ys) - Math.min(...ys)).toFixed(1) : "—";
+  let cx = 0, cy = 0;
+  const xs = [0], ys = [0];
+  for (const f of facades) {
+    const len = Number(f.side?.length_m);
+    const ori = f.side?.orientation;
+    if (Number.isFinite(len) && Array.isArray(ori) && ori.length >= 2) {
+      cx += -ori[1] * len;
+      cy += ori[0] * len;
+      xs.push(cx);
+      ys.push(cy);
+    }
+  }
+  const spanX = xs.length > 1 ? (Math.max(...xs) - Math.min(...xs)).toFixed(1) : "—";
+  const spanY = ys.length > 1 ? (Math.max(...ys) - Math.min(...ys)).toFixed(1) : "—";
   const area = sched?.total_wall_area_m2 != null ? `${Number(sched.total_wall_area_m2).toFixed(1)} м²` : "—";
   const eaves = spec.eaves_m != null ? `${Number(spec.eaves_m).toFixed(1)} м` : "—";
   const openingsCount = sched?.openings?.reduce((s, r) => s + (r.count ?? 0), 0) ?? "—";

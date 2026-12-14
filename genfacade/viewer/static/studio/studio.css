@@ -172,6 +172,7 @@ svg.st-ico {
 }
 
 .st-progress { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.st-progress[hidden] { display: none !important; }
 .st-progress-track { height: 4px; border-radius: 999px; background: var(--st-border-in); overflow: hidden; }
 .st-progress-track span {
   display: block; height: 100%; width: 42%; background: var(--st-accent);
@@ -211,7 +212,7 @@ svg.st-ico {
   border-radius: 20px; display: flex; flex-direction: column; overflow: hidden;
 }
 .st-float-left { left: 16px; width: 312px; }
-.st-sheet-side { right: 16px; width: 284px; }
+.st-sheet-side { right: 16px; width: 416px; }
 .st-ver-row {
   display: flex; align-items: center; gap: 5px; padding: 11px 14px;
   border-bottom: 1px solid var(--st-border-in); flex-wrap: wrap;
@@ -291,7 +292,7 @@ svg.st-ico {
 /* ===== Чертёж АР ===== */
 .st-sheet-panel { background: var(--st-sheet-bg); }
 .st-sheet-canvas {
-  position: absolute; inset: 0; padding: 80px 312px 20px 20px;
+  position: absolute; inset: 0; padding: 80px 448px 20px 20px;
   display: flex; align-items: center; justify-content: center;
 }
 .st-sheet-paper {
@@ -300,7 +301,7 @@ svg.st-ico {
   overflow: hidden; position: relative;
 }
 .st-sheet-zoom {
-  position: absolute; bottom: 26px; left: calc(50% - 144px); transform: translateX(-50%);
+  position: absolute; bottom: 26px; left: calc(50% - 214px); transform: translateX(-50%);
   z-index: 20; border-radius: 999px; padding: 5px 8px; display: inline-flex; gap: 3px; align-items: center;
 }
 .st-zoom-val { font-family: var(--st-mono); font-size: 12px; padding: 0 6px; }
