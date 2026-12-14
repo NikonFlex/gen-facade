@@ -100,8 +100,7 @@ class Gutter:
 
 @dataclass(frozen=True)
 class Pipe:
-    """Водосточная труба: ось на стене (план), верх z_top и низ 0; отвод — горизонтально от
-    конца желоба `elbow` к трубе."""
+    """Водосточная труба от воронки под желобом до сливного носика."""
 
     center: Point
     elbow: Point
@@ -109,6 +108,31 @@ class Pipe:
     diameter: float
     wall: tuple[Point, Point]
     normal: Point
+
+
+    def path(self) -> tuple[Point3, Point3, Point3, Point3]:
+        """Ось сверху вниз: вход, колено, основание ствола и слив."""
+        dist = math.dist(self.elbow, self.center)
+        drop = min(dist * 0.9, self.z_top * 0.25)
+        knee = max(0.25, self.z_top - drop)
+        base = min(PIPE_BASE_M, knee - EPS)
+        dx, dy = self.normal
+        if dist > EPS:
+            dx = (self.elbow[0] - self.center[0]) / dist
+            dy = (self.elbow[1] - self.center[1]) / dist
+        tip = (self.center[0] + dx * PIPE_SPOUT_OUT_M, self.center[1] + dy * PIPE_SPOUT_OUT_M)
+        return ((*self.elbow, self.z_top), (*self.center, knee), (*self.center, base),
+                (*tip, PIPE_SPOUT_M))
+
+    def funnel(self) -> tuple[float, float, float, float]:
+        """Воронка: отметки низа и верха и соответствующие радиусы."""
+        low = self.z_top - PIPE_FUNNEL_H_M * 0.25
+        r = self.radius
+        return low, low + PIPE_FUNNEL_H_M, r * 1.05, r * 1.55
+
+    @property
+    def radius(self) -> float:
+        return self.diameter * PIPE_SCALE / 2
 
 
 @dataclass(frozen=True)
@@ -534,12 +558,19 @@ def _pipe(
 
 # ——— на виде стены ———
 
-def view(items: Items, corners: list[Point], k: int) -> list[tuple[ItemKind, Polygon]]:
+def view(items: Items, corners: list[Point], k: int,
+         sides: list[int] | None = None) -> list[tuple[ItemKind, Polygon]]:
     """Труба, желоба и трубы на виде стены k (x вдоль стены слева направо, y — высота): труба — вся;
     желоба и трубы — те, что на самой стене (у неё общая линия и наружная нормаль), и те, что
     смотрят на зрителя торцом (перпендикулярны стене) в передней половине дома: задние за домом.
     Порядок — как рисовать."""
     at, toward, front = roof.view_frame(corners, k)
+    plan = [at(p) for p in corners] if sides else []
+    frames = [roof.view_frame(corners, i).at for i in sides] if sides else [at]
+
+    def facing(item: Pipe | Gutter) -> bool:
+        return any(_on_wall(item.wall, item.normal, frame, toward) for frame in frames)
+
     out: list[tuple[ItemKind, Polygon]] = []
     for c in items.chimneys:
         xs = [at(p)[0] for p in c.footprint]
@@ -547,44 +578,44 @@ def view(items: Items, corners: list[Point], k: int) -> list[tuple[ItemKind, Pol
     for g in items.gutters:
         (xa, da), (xb, db) = at(g.a), at(g.b)
         za, zb = g.z_ends()
-        if _on_wall(g.wall, g.normal, at, toward):
-            out.append((ItemKind.GUTTER,
-                        [(xa, za - g.size), (xb, zb - g.size), (xb, zb), (xa, za)]))
+        if facing(g):
+            shape = [(xa, za - g.size), (xb, zb - g.size), (xb, zb), (xa, za)]
+            out.extend((ItemKind.GUTTER, p) for p in roof.visible_strips(shape, da, plan))
         elif abs(xa - xb) <= EPS and max(da, db) >= front:  # торцом: стена по длине желоба
             z_front = za if da >= db else zb
             out.append((ItemKind.GUTTER,
                         _rect(xa - g.size / 2, z_front - g.size, xa + g.size / 2, z_front)))
     for p in items.pipes:
         _, d = at(p.center)
-        on_wall = _on_wall(p.wall, p.normal, at, toward)
+        on_wall = facing(p)
         if on_wall or (
                 abs(p.normal[0] * toward[0] + p.normal[1] * toward[1]) <= EPS and d >= front):
-            for poly in _pipe_shapes(p, at, on_wall):
-                out.append((ItemKind.PIPE, poly))
+            out.extend((ItemKind.PIPE, visible) for poly in _pipe_shapes(p, at, on_wall)
+                       for visible in roof.visible_strips(poly, d, plan))
     return out
+
+
+def _on_wall(wall: tuple[Point, Point], normal: Point, at, toward: Point) -> bool:
+    """Сторона части — на линии стены вида и смотрит туда же."""
+    return (normal[0] * toward[0] + normal[1] * toward[1] > 1 - EPS
+            and all(abs(at(p)[1]) <= EPS for p in wall))
 
 
 def _pipe_shapes(p: Pipe, at: Callable[[Point], Point], on_wall: bool) -> list[Polygon]:
     """2D-геометрия водосточной трубы, совпадающая с 3D (`house3d.js`, gf#567): тонкий ствол
     (~0,065 м) от 0,18 м до колена, воронка под желобом, наклонное колено, 2 хомута и сливной
     носик внизу (0,18 → 0,08 м)."""
-    r = p.diameter * PIPE_SCALE / 2
+    r = p.radius
     xc, _ = at(p.center)
     xe, _ = at(p.elbow)
-    dx, dy = p.elbow[0] - p.center[0], p.elbow[1] - p.center[1]
-    dist = math.hypot(dx, dy)
-    drop = min(dist * 0.9, p.z_top * 0.25)
-    y_knee = max(0.25, p.z_top - drop)
-    y_base = min(PIPE_BASE_M, y_knee - EPS)
+    _, (_, _, y_knee), (_, _, y_base), (tx, ty, _) = p.path()
 
     # 1. Вертикальный ствол от 0,18 м до колена
     stem = _rect(xc - r, y_base, xc + r, y_knee)
     # 2. Воронка-приёмник под желобом (высота 0,08 м, верх 1,55 * d, низ 1,05 * d)
-    y_f0 = p.z_top - PIPE_FUNNEL_H_M * 0.25
-    y_f1 = y_f0 + PIPE_FUNNEL_H_M
+    y_f0, y_f1, r0, r1 = p.funnel()
     funnel: Polygon = [
-        (xe - r * 1.05, y_f0), (xe + r * 1.05, y_f0),
-        (xe + r * 1.55, y_f1), (xe - r * 1.55, y_f1),
+        (xe - r0, y_f0), (xe + r0, y_f0), (xe + r1, y_f1), (xe - r1, y_f1),
     ]
     # 3. Колено от верха ствола к воронке
     knee = _segment_poly((xc, y_knee), (xe, p.z_top), r)
@@ -599,10 +630,8 @@ def _pipe_shapes(p: Pipe, at: Callable[[Point], Point], on_wall: bool) -> list[P
         (xc - r * 1.15, PIPE_SPOUT_M), (xc + r * 1.15, PIPE_SPOUT_M),
         (xc + r, y_base), (xc - r, y_base),
     ]
-    if not on_wall and dist > 1e-4:
-        tip = (p.center[0] + dx / dist * PIPE_SPOUT_OUT_M,
-               p.center[1] + dy / dist * PIPE_SPOUT_OUT_M)
-        xt, _ = at(tip)
+    if not on_wall:
+        xt, _ = at((tx, ty))
         if abs(xt - xc) > EPS:
             spout = _segment_poly((xc, y_base), (xt, PIPE_SPOUT_M), r)
     return [stem, knee, funnel, *clamps, spout]
@@ -617,12 +646,6 @@ def _segment_poly(a: Point, b: Point, half_w: float) -> Polygon:
     nx, ny = -dy / length * half_w, dx / length * half_w
     return [(a[0] - nx, a[1] - ny), (a[0] + nx, a[1] + ny),
             (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny)]
-
-
-def _on_wall(wall: tuple[Point, Point], normal: Point, at, toward: Point) -> bool:
-    """Сторона части — на линии стены вида и смотрит туда же."""
-    return (normal[0] * toward[0] + normal[1] * toward[1] > 1 - EPS
-            and all(abs(at(p)[1]) <= EPS for p in wall))
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> Polygon:

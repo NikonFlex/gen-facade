@@ -324,6 +324,22 @@ def view_frame(corners: list[Point], k: int) -> ViewFrame:
     return ViewFrame(at, toward, (max(depth) + min(depth)) / 2)
 
 
+def visible_strips(shape: Polygon, depth: float, plan: Polygon) -> list[Polygon]:
+    """На ортогональном виде вычесть полосы, за которыми элемент закрыт ближней стеной.
+
+    План уже в осях вида (x, глубина к зрителю). Вертикальные в плане рёбра видны торцом.
+    """
+    left, right = min(x for x, _ in shape), max(x for x, _ in shape)
+    masks = []
+    for (x, d), (y, e) in zip(plan, plan[1:] + plan[:1], strict=True):
+        overlap = min(right, max(x, y)) - max(left, min(x, y))
+        if abs(d - e) <= EPS and d > depth + EPS and overlap > EPS:
+            masks.append(shapely.box(min(x, y), -FAR, max(x, y), FAR))
+    if not masks:
+        return [shape]
+    return polygons(shapely.Polygon(shape).difference(shapely.union_all(masks)))
+
+
 def above_eaves(line: Roofline, k: int) -> Polygon | None:
     """Стена k выше карниза — по высоте крыши над линией стены; не выше карниза — None."""
     left, u, length = wall_axis(line, k)

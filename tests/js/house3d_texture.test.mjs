@@ -122,19 +122,13 @@ test("offsetRing: арка сохраняет дугу, все точки вну
   for (const [x, y] of inner) assert.ok(x >= 0.07 && x <= 0.93 && y >= 0.07 && y <= 0.93, `${x} ${y}`);
 });
 
-test("muntinLines: схема без линий, casement — вертикали, colonial — сетка", () => {
-  assert.deepEqual(muntinLines({ scheme: "none", cols: 3, rows: 2 }), []);
-  assert.deepEqual(muntinLines({ scheme: "casement", cols: 3, rows: 1 }),
-    [[1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 2 / 3, 1]]);
-  assert.deepEqual(muntinLines({ scheme: "colonial", cols: 2, rows: 2 }),
-    [[0.5, 0, 0.5, 1], [0, 0.5, 1, 0.5]]);
+test("muntinLines: без переплёта и при нечисловых координатах брусков нет", () => {
+  assert.deepEqual(muntinLines(null), []);
+  assert.deepEqual(muntinLines({ segments: [[0, NaN, 1, 0], [1, 2]] }), []);
 });
 
-test("muntinLines: без схемы — сетка cols × rows, craftsman и transom режут по своим долям", () => {
-  assert.deepEqual(muntinLines({ cols: 1, rows: 1 }), []);
-  assert.deepEqual(muntinLines({ scheme: "transom", cols: 2, rows: 1, transom_at: 0.7 }),
-    [[0, 0.7, 1, 0.7], [0.5, 0, 0.5, 0.7]]);
-  const craftsman = muntinLines({ scheme: "craftsman", cols: 2, rows: 1, upper: 0.6 });
-  assert.deepEqual(craftsman[0], [0, 0.6, 1, 0.6]);
-  assert.deepEqual(craftsman[1], [0.5, 0.6, 0.5, 1]);
+test("отрезки листа в метрах имеют приоритет, один луч конечен", () => {
+  const segments = [[1, 2, 3, 2], [2, 0, 2, 2], [2, 2, 2, 3]];
+  assert.deepEqual(muntinLines({ scheme: "arch_fan", rays: 1, segments }), segments);
+  assert.ok(muntinLines({ scheme: "arch_fan", rays: 1 }).flat().every(Number.isFinite));
 });

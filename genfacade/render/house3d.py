@@ -19,6 +19,7 @@ import shapely
 from genfacade import dormers, parts, porch_roofs, roof, roof_items, skylights, window_shape
 from genfacade.config import Config, House3d
 from genfacade.derive import DERIVED
+from genfacade.render import trim
 from genfacade.render.decor import wall_decor
 from genfacade.render.svg import (
     Pen,
@@ -26,16 +27,17 @@ from genfacade.render.svg import (
     deck_fill,
     decor_fill,
     door_glass,
+    door_panes,
     element_fill,
     element_material,
     facade_svg,
     foot_of,
+    mullion_segments,
     pen_for,
     porch_fill,
     swatch,
 )
 from genfacade.schema import (
-    DOOR_KINDS,
     EPS,
     OPENINGS,
     DeckMaterial,
@@ -171,8 +173,7 @@ def _glazing(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
     for e in f.elements:
         if e.cls is ElementClass.WINDOW:
             out += _clipped(window_shape.outline(e, gable), look.glazing_inset_m, limit)
-        elif (e.cls is ElementClass.DOOR and e.variant is not None
-              and e.variant.kind in DOOR_KINDS):
+        elif e.cls is ElementClass.DOOR:
             for x, y, w, h in door_glass(e, pen):
                 out += _clipped([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], 0.0, limit)
     return out
@@ -231,10 +232,7 @@ def _opening(e: Element, part: shapely.Polygon, pen: Pen, look: House3d,
              material: str | None, f: SideFacade) -> dict:
     """Запись проёма: прямоугольник, контур, класс, откос, рама и переплёт, дверь и стекло."""
     variant = e.variant.kind if e.variant is not None else None
-    has_door_glass = e.cls is ElementClass.DOOR and (
-        variant in DOOR_KINDS or bool(pen.cfg.derive.look("door", pen.trim.door).glass)
-    )
-    glass = door_glass(e, pen) if has_door_glass else []
+    glass = door_glass(e, pen) if e.cls is ElementClass.DOOR else []
     return {
         "x0": part.bounds[0], "y0": part.bounds[1], "x1": part.bounds[2], "y1": part.bounds[3],
         "outline": [(x, y) for x, y in part.exterior.coords[:-1]],
@@ -243,7 +241,7 @@ def _opening(e: Element, part: shapely.Polygon, pen: Pen, look: House3d,
         "frame_m": look.frame_m,
         "cols": e.variant.cols if e.variant is not None else 1,
         "rows": e.variant.rows if e.variant is not None else 1,
-        "muntin": _muntin(e, pen),
+        "muntin": _muntin(e, pen, part),
         "door_style": pen.trim.door if e.cls is ElementClass.DOOR else None,
         "door": _door_leaf(e, pen),
         "frame_color": _frame_color(e, pen),
@@ -254,13 +252,15 @@ def _opening(e: Element, part: shapely.Polygon, pen: Pen, look: House3d,
     }
 
 
-def _muntin(e: Element, pen: Pen) -> dict | None:
-    """Схема переплёта окна (gf#511) с её долями из derive.toml: 3D рисует линии по ним, а не по
-    своей таблице — рисунок стекла на стене и в объёме один."""
-    if e.variant is None or e.variant.muntin is None:
+def _muntin(e: Element, pen: Pen, part: shapely.Polygon) -> dict | None:
+    if e.variant is None:
         return None
-    found = pen.cfg.derive.look("muntin", e.variant.muntin)
-    return {"scheme": e.variant.muntin, **found.model_dump()}
+    if e.cls is ElementClass.DOOR:
+        boxes = [pane for pane, divided in door_panes(e, pen) if divided]
+    else:
+        boxes = [(e.x_m, e.y_m, e.w_m, e.h_m)]
+    lines = (line for rect in boxes for line in mullion_segments(e, pen.cfg, rect, part))
+    return {"scheme": e.variant.muntin, "segments": [(*a, *b) for a, b in lines]}
 
 
 def _door_leaf(e: Element, pen: Pen) -> dict | None:
@@ -269,7 +269,8 @@ def _door_leaf(e: Element, pen: Pen) -> dict | None:
         return None
     leaf = pen.cfg.derive.look("door", pen.trim.door)
     return {"shape": leaf.shape, "cols": leaf.cols, "rows": leaf.rows, "inset": leaf.inset,
-            "side_share": leaf.side_share}
+            "side_share": leaf.side_share, "box": trim.leaf_box(e, leaf),
+            "segments": trim.relief(e, leaf).segments()}
 
 
 def _frame_color(e: Element, pen: Pen) -> str:
@@ -400,7 +401,8 @@ def _items(sheet: FacadeSheet, cfg: Config) -> dict:
                      "size": g.size, "color": look.gutter_fill}
                     for g in found.gutters],
         "pipes": [{"center": p.center, "elbow": p.elbow, "z_top": p.z_top,
-                   "diameter": p.diameter, "color": look.gutter_fill} for p in found.pipes]}
+                   "diameter": p.diameter, "color": look.gutter_fill, "radius": p.radius,
+                   "path": p.path(), "funnel": p.funnel()} for p in found.pipes]}
 
 
 def _awnings(sheet: FacadeSheet, pen: Pen, roof_part: dict) -> dict:

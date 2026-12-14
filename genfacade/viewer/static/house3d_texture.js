@@ -123,25 +123,8 @@ export function offsetRing(points, d) {
   });
 }
 
-// Линии переплёта в долях стекла [x0, y0, x1, y1] (gf#511): в 3D они выступают над стеклом, а
-// стена рисует их же. Схему и её доли присылает house3d.py из derive.toml, без схемы — сетка
-// cols × rows, как на листе без `muntin`.
-export function muntinLines({ scheme = null, cols = 1, rows = 1,
-  upper = 2 / 3, border = 0.25, transom_at = 0.72, rays = 5 } = {}) {
-  const vs = (from, to) => Array.from({ length: cols - 1 }, (_, k) => [(k + 1) / cols, from, (k + 1) / cols, to]);
-  const hs = (from, to) => Array.from({ length: rows - 1 }, (_, k) => [from, (k + 1) / rows, to, (k + 1) / rows]);
-  switch (scheme) {
-    case "none": return [];
-    case "casement": return vs(0, 1);
-    case "colonial": return [...vs(0, 1), ...hs(0, 1)];
-    case "craftsman": return [[0, upper, 1, upper], ...vs(upper, 1)];
-    case "prairie": return [[border, 0, border, 1], [1 - border, 0, 1 - border, 1],
-      [0, border, 1, border], [0, 1 - border, 1, 1 - border]];
-    case "transom": return [[0, transom_at, 1, transom_at], ...vs(0, transom_at)];
-    case "arch_fan": {
-      const raysFrom = Array.from({ length: rays }, (_, k) => k / (rays - 1));
-      return [[0, 0.5, 1, 0.5], ...raysFrom.map((t) => [0.5, 0.5, 0.02 + 0.96 * t, 1])];
-    }
-    default: return [...vs(0, 1), ...hs(0, 1)];
-  }
+// В старой записи без отрезков рисунок остаётся на текстуре стены.
+// Некорректные координаты нельзя передавать в буфер WebGL.
+export function muntinLines(spec) {
+  return (spec?.segments ?? []).filter((line) => line.length === 4 && line.every(Number.isFinite));
 }
