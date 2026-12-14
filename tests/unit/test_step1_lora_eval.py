@@ -393,7 +393,15 @@ def test_train_cli_and_evaluate_suite_mocked(cfg, tmp_path: Path, monkeypatch) -
             return gold_by_prompt.get(prompt, empty)
         return empty
 
+    def fake_batch(self, items, batch_size):
+        return [(self.generate_raw(prompt, state), 0.0) for prompt, state in items]
+
+    def forbid_loading(self):
+        pytest.fail("Тест CLI не должен загружать модель")
+
     monkeypatch.setattr(Step1Predictor, "generate_raw", fake_gen_raw)
+    monkeypatch.setattr(Step1Predictor, "generate_batch", fake_batch)
+    monkeypatch.setattr(Step1Predictor, "_ensure_loaded", forbid_loading)
     markdown = evaluate_suite(test_path, adapter_dir, DEFAULT_BASE_MODEL, out_dir)
     assert "| stub |" in markdown
     assert "| zero_shot |" in markdown
