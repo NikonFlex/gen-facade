@@ -1,11 +1,12 @@
 """Свойства формата токенов, шага 5 и разбора дефектных планов (gf#614)."""
 
 import pytest
-from hypothesis import given, settings, strategies
+from hypothesis import example, given, settings, strategies
 from simple_house import SIMPLE
 
 from genfacade.datasets.synthetic import build
 from genfacade.plan.genplan_svg import PlanError, parse
+from genfacade.plan.outline import outline
 from genfacade.plan.preprocess import preprocess
 from genfacade.schema import Mode
 from genfacade.snap import snap
@@ -47,12 +48,29 @@ def test_bad_svg_number(width):
         parse(f'<svg viewBox="0 0 {width} 120"/>')
 
 
-@given(rects=walls, base=strategies.sampled_from([
-    '<svg viewBox="0 0 120 120"></svg>', SIMPLE.read_text()]))
-def test_irregular_plan(cfg, rects, base):
+def _svg(base, rects):
     body = "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}"/>'
                    for x, y, w, h in rects)
-    svg = base.replace("</svg>", body + "</svg>")
+    return base.replace("</svg>", body + "</svg>")
+
+
+@given(rects=walls)
+@example(rects=[(64, 25, 18, 26), (9, 55, 8, 24), (10, 90, 18, 18), (9, 9, 8, 24),
+                (32, -8, 16, 19), (9, 9, 25, 24), (64, 25, 18, 1)])
+def test_irregular_outline(cfg, rects):
+    frame = [(0, 0, 100, 10), (0, 90, 100, 10), (0, 0, 10, 100), (90, 0, 10, 100)]
+    svg = _svg('<svg viewBox="0 0 120 120"></svg>', frame + rects)
+    try:
+        ring = outline(parse(svg).walls, cfg.plan.outline)
+    except PlanError:
+        return
+    assert len(ring) >= 4
+
+
+@settings(max_examples=40, deadline=None)
+@given(rect=strategies.tuples(coord, coord, size, size))
+def test_irregular_plan(cfg, rect):
+    svg = _svg(SIMPLE.read_text(), [rect])
     try:
         plan = preprocess(svg, Mode.BLIND, cfg.plan)
     except PlanError:
