@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1515" height="1515" viewBox="0 0 1515 1515">
+<rect x="500" y="100" width="220" height="15" fill="#000000" />
+<rect x="795" y="100" width="220" height="15" fill="#000000" />
+<rect x="1000" y="100" width="15" height="145" fill="#000000" />
+<rect x="1000" y="370" width="15" height="145" fill="#000000" />
+<rect x="1000" y="500" width="145" height="15" fill="#000000" />
+<rect x="1270" y="500" width="145" height="15" fill="#000000" />
+<rect x="1400" y="500" width="15" height="195" fill="#000000" />
+<rect x="1400" y="820" width="15" height="195" fill="#000000" />
+<rect x="1000" y="1000" width="145" height="15" fill="#000000" />
+<rect x="1270" y="1000" width="145" height="15" fill="#000000" />
+<rect x="1000" y="1000" width="15" height="145" fill="#000000" />
+<rect x="1000" y="1270" width="15" height="145" fill="#000000" />
+<rect x="500" y="1400" width="195" height="15" fill="#000000" />
+<rect x="820" y="1400" width="195" height="15" fill="#000000" />
+<rect x="500" y="1000" width="15" height="145" fill="#000000" />
+<rect x="500" y="1270" width="15" height="145" fill="#000000" />
+<rect x="100" y="1000" width="145" height="15" fill="#000000" />
+<rect x="370" y="1000" width="145" height="15" fill="#000000" />
+<rect x="100" y="500" width="15" height="195" fill="#000000" />
+<rect x="100" y="820" width="15" height="195" fill="#000000" />
+<rect x="100" y="500" width="145" height="15" fill="#000000" />
+<rect x="370" y="500" width="145" height="15" fill="#000000" />
+<rect x="500" y="100" width="15" height="145" fill="#000000" />
+<rect x="500" y="370" width="15" height="145" fill="#000000" />
+<rect x="705" y="10" width="5" height="90" fill="#000000" />
+<path d="M795,100 A90,90,0,0,0,705,10" stroke="#000000" fill="none" stroke-width="5" />
+<rect x="1000" y="230" width="15" height="140" fill="#99ccff" />
+<rect x="1130" y="500" width="140" height="15" fill="#99ccff" />
+<rect x="1400" y="680" width="15" height="140" fill="#99ccff" />
+<rect x="1130" y="1000" width="140" height="15" fill="#99ccff" />
+<rect x="1000" y="1130" width="15" height="140" fill="#99ccff" />
+<rect x="680" y="1400" width="140" height="15" fill="#99ccff" />
+<rect x="500" y="1130" width="15" height="140" fill="#99ccff" />
+<rect x="230" y="1000" width="140" height="15" fill="#99ccff" />
+<rect x="100" y="680" width="15" height="140" fill="#99ccff" />
+<rect x="230" y="500" width="140" height="15" fill="#99ccff" />
+<rect x="500" y="230" width="15" height="140" fill="#99ccff" />
+</svg>

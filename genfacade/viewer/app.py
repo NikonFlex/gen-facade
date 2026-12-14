@@ -39,6 +39,7 @@ from genfacade.viewer import (
     lab,
     markup,
     newhouse,
+    presets,
     restyle,
     review,
     rules,
@@ -80,6 +81,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     restyle.api(app, cfg, lambda run_id: _run_dir(runs_dir, run_id))
     edit.register(app, cfg)
     lab.register(app, cfg)
+    presets.register(app, cfg)
     _mount_study(app, study if study is not None else _default_study(cfg))
     app.mount("/files", StaticFiles(directory=runs_dir), name="files")
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
@@ -187,7 +189,7 @@ def _api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
 
     @app.get("/api/plans/{name}")
     def plan_file(name: str) -> FileResponse:
-        found = _plans(cfg)
+        found = presets.studio_plans(cfg)
         if name not in found:
             raise refuse(404, Refusal.NO_PLAN, name)
         return FileResponse(str(found[name]), media_type="image/svg+xml")
@@ -399,15 +401,17 @@ def _plans(cfg: Config) -> dict[str, Path]:
 def _start_plan(run: pipeline.PlanRun, svg: str | None, cfg: Config) -> Path:
     """План из списка по имени или присланный SVG; отказ — 400 с причиной, а трасса до отказа
     с meta.json остаётся в списке прогонов."""
-    plans = _plans(cfg)
+    plans = presets.studio_plans(cfg)
     if svg is None and run.plan not in plans:
         raise refuse(404, Refusal.NO_PLAN, run.plan)
     text = svg if svg is not None else plans[run.plan].read_text()
     out = pipeline.new_run_dir(cfg.viewer.paths.runs_dir, Path(run.plan).stem)
     try:
-        return pipeline.generate(run, text, out, cfg)
+        folder = pipeline.generate(run, text, out, cfg)
     except pipeline.REFUSALS as e:
         raise HTTPException(400, e.record()) from e
+    presets.apply_step1_if_loaded(folder, run.text, cfg)
+    return folder
 
 
 def _runs(runs_dir: Path, cfg: Config) -> list[dict]:

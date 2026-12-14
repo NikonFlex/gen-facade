@@ -121,9 +121,9 @@ function buildModes() {
 }
 
 async function buildPlans() {
-  const plans = await api("/api/plans");
+  const plans = await api("/api/studio/plans");
   const select = $("st-plans");
-  select.replaceChildren(...plans.map((plan) => el("option", { value: plan.name }, plan.name)));
+  select.replaceChildren(...plans.map((plan) => el("option", { value: plan.name }, plan.title || plan.name)));
   if (!plans.length) {
     select.append(el("option", { value: "" }, "Нет планов"));
     $("st-go").disabled = true;
@@ -171,26 +171,59 @@ function stopProgress() {
   $("st-progress").hidden = true;
 }
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Не удалось прочитать файл"));
+    reader.readAsDataURL(file);
+  });
+}
+
 async function generate() {
-  const text = $("st-text").value.trim();
-  if (!text) {
-    toast("Опишите дом одним предложением", "error");
+  const rawText = $("st-text").value.trim();
+  const hasRef = Boolean(state.startRefPhoto);
+  if (!rawText && !hasRef) {
+    toast("Опишите дом или прикрепите фото-референс", "error");
     $("st-text").focus();
     return;
   }
+  const text = rawText || "двухэтажный загородный дом";
   const mode = document.querySelector('input[name="st-mode"]:checked')?.value;
   const plan = $("st-plans").value;
   const button = $("st-go");
   button.disabled = true;
   startProgress();
   try {
-    const payload = { plan_run: { plan, text, mode } };
-    if (state.uploadedSvg) payload.svg = state.uploadedSvg;
-    const { id } = await api("/api/runs", payload);
-    state.uploadedSvg = state.uploadedName = null;
+    let runId;
+    if (state.uploadedFile) {
+      const { id } = await api("/api/runs/upload", {
+        filename: state.uploadedFile.filename,
+        content_b64: state.uploadedFile.content_b64,
+        text,
+        mode,
+      });
+      runId = id;
+    } else {
+      const payload = { plan_run: { plan, text, mode } };
+      if (state.uploadedSvg) payload.svg = state.uploadedSvg;
+      const { id } = await api("/api/runs", payload);
+      runId = id;
+    }
+    if (state.startRefPhoto) {
+      $("st-progress-text").textContent = "Снимаем стиль и палитру с фото-референса…";
+      await api(`/api/runs/${encodeURIComponent(runId)}/edit-reference`, {
+        photo_b64: state.startRefPhoto.photo_b64,
+        filename: state.startRefPhoto.filename,
+        prompt: rawText,
+      });
+    }
+    state.uploadedSvg = state.uploadedName = state.uploadedFile = state.startRefPhoto = null;
     $("st-upload-name").textContent = "SVG · PNG · OBJ";
-    await openProject(id, "3d");
-    toast(`Готово: ${runName(id)}`);
+    const refLabel = $("st-ref-name");
+    if (refLabel) refLabel.textContent = "Фото-референс";
+    await openProject(runId, "3d");
+    toast(`Готово: ${runName(runId)}`);
   } catch (err) {
     toast(err.message, "error");
   } finally {
@@ -490,12 +523,7 @@ async function mountEditChat(host) {
     const note = input.value.trim();
     input.disabled = submit.disabled = refBtn.disabled = true;
     try {
-      const photoB64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("Не удалось прочитать файл"));
-        reader.readAsDataURL(file);
-      });
+      const photoB64 = await readFileAsDataUrl(file);
       const res = await api(fileUrl("edit-reference"), {
         photo_b64: photoB64, filename: file.name, prompt: note,
       });
@@ -596,17 +624,26 @@ async function preferAr(stage) {
 
 function bindEvents() {
   $("st-form").addEventListener("submit", (e) => { e.preventDefault(); generate(); });
-  $("st-file").addEventListener("change", async (e) => {
+  const onPick = (id, fn) => $(id)?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (file) await fn(file);
+  });
+  onPick("st-file", async (file) => {
     $("st-upload-name").textContent = file.name;
     if (file.name.toLowerCase().endsWith(".svg")) {
       state.uploadedSvg = await file.text();
       state.uploadedName = file.name;
+      state.uploadedFile = null;
     } else {
       state.uploadedSvg = null;
-      toast("Для PNG/OBJ используйте CLI `genfacade run <файл>` или выберите план из списка", "error");
+      state.uploadedName = file.name;
+      state.uploadedFile = { filename: file.name, content_b64: await readFileAsDataUrl(file) };
     }
+  });
+  onPick("st-ref-file", async (file) => {
+    const refName = $("st-ref-name");
+    if (refName) refName.textContent = file.name;
+    state.startRefPhoto = { filename: file.name, photo_b64: await readFileAsDataUrl(file) };
   });
   const goHome = () => {
     history.pushState(null, "", "#/");
