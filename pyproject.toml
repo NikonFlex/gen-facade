@@ -16,6 +16,8 @@ genfacade = "genfacade.cli:main"
 [project.optional-dependencies]
 # pyyaml — для tools/spec_check.py, он проверяет входящие и в пакет не входит
 dev = [
+    "pymorphy3>=2.0",
+    "polyfactory>=3.5",
     "datamodel-code-generator>=0.112",
     "pytest",
     "hypothesis>=6",
@@ -35,11 +37,11 @@ dev = [
 ]
 # смотрелка прогонов: genfacade serve
 # pdfplumber и Pillow — листы домов на странице /markup (gf#348)
-viewer = ["fastapi>=0.142", "uvicorn>=0.54", "pdfplumber>=0.11"]
+viewer = ["pymorphy3>=2.0", "fastapi>=0.142", "uvicorn>=0.54", "pdfplumber>=0.11"]
 # обучение — отдельно, чтобы CI и смотрелка не тянули torch; matplotlib — кривая потерь
-train = ["torch", "matplotlib", "lm-format-enforcer>=0.11.3,<0.12"]
+train = ["pymorphy3>=2.0", "torch", "matplotlib", "lm-format-enforcer>=0.11.3,<0.12"]
 # FID и KID в таблице метрик (gf#143): Inception torch-fidelity; без них колонки — None
-visual = ["torch", "torch-fidelity>=0.4"]
+visual = ["pymorphy3>=2.0", "torch", "torch-fidelity>=0.4"]
 
 [tool.setuptools.packages.find]
 include = ["genfacade*", "braille"]
@@ -92,6 +94,11 @@ allowed-unresolved-imports = [
     "lmformatenforcer.**",
 ]
 
+# Обе библиотеки ставятся в dev. Пропущенная зависимость генератора или фабрик — ошибка.
+[[tool.ty.overrides]]
+include = ["genfacade/train/step1_phrases.py", "tests/factories.py"]
+rules = { import-not-found = "error" }
+
 # --- зависимости (deptry) -----------------------------------------------------------------
 [tool.deptry]
 package_module_name_map = {"lm-format-enforcer" = "lmformatenforcer"}
@@ -105,7 +112,7 @@ DEP001 = ["anthropic", "bitsandbytes", "openai", "peft", "t2v_metrics", "transfo
 DEP002 = [
     "datamodel-code-generator",
     "hypothesis", "vulture", "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
-    "pdfplumber", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
+    "pdfplumber", "polyfactory", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
     "ruff", "torch", "torch-fidelity", "ty", "uvicorn",
 ]
 # PIL приходит транзитивно с pdfplumber/Pillow
