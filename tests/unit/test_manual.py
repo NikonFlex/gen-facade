@@ -902,7 +902,7 @@ def test_drawn_colors_paint_the_palette_roles():
     assert {m.id: m.color for m in spec.materials} == {
         "main": "#d9d4c8", "plinth": None, "accent": "#8a5a3c", "trim": None}
     assert sheet_colors(spec)["accent"] == "#8a5a3c"
-    assert len(tokens.vocabulary(CFG)) == 484    # цвет в условие и словарь модели не входит
+    assert len(tokens.vocabulary(CFG)) == 684    # цвет в условие и словарь модели не входит
 
 
 def sheet_colors(spec) -> dict[str, str]:

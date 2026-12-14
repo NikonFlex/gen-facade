@@ -114,14 +114,14 @@ def test_predictor_retry_and_error_fallback(cfg, tmp_path: Path, monkeypatch) ->
 
     monkeypatch.setattr(predictor, "_generate_raw", lambda _m, _a: "всегда мусор")
     fb = predictor.predict("Добавь ставни", {"style": "classic"}, cfg)
-    assert fb.patch.shutters is True
+    assert not fb.fallback and predictor.invalid_json and fb.patch.is_empty()
 
     def raise_runtime(_m: list[dict[str, str]], _a: int) -> str:
-        raise RuntimeError("CUDA OOM")
+        raise MemoryError("OOM")
 
     monkeypatch.setattr(predictor, "_generate_raw", raise_runtime)
     fb_err = predictor.predict("Сделай крышу плоской", {"style": "classic"}, cfg)
-    assert fb_err.patch.roof_kind is RoofKind.FLAT
+    assert fb_err.fallback and fb_err.patch.roof_kind is RoofKind.FLAT
 
 
 def test_predictor_guards_injection_before_llm(cfg, tmp_path: Path, monkeypatch) -> None:
@@ -1004,3 +1004,25 @@ def test_independent_photo_labels(tmp_path):
     assert reference.main([*args, "--ground-truth", str(labels)]) == 0
     item = json.loads(details.read_text())["items"][0]
     assert item["palette_similarity"] < 1 and item["field_accuracy"] == 0
+
+
+def test_schema_decoding_and_manual_holdout(tmp_path, cfg, monkeypatch):
+    from genfacade.train.step1_corpus import read_jsonl
+
+    records = read_jsonl(Path("tests/fixtures/step1_manual.jsonl"))
+    assert 100 <= len({r.prompt for r in records}) <= len(records) <= 120
+    assert {r.lang for r in records} == set(LangKind)
+    assert {ModeKind.CREATE, ModeKind.EDIT, ModeKind.UNSUPPORTED} <= {r.mode for r in records}
+    pred = Step1Predictor(tmp_path)
+    monkeypatch.setattr(edit, "stub_edit", lambda *_: pytest.fail("stub"))
+    monkeypatch.setattr(pred, "_generate_raw", lambda *_: '{"patch":{"floors":2},"reply":"OK"')
+    row = evaluate_predictor("mock", records, lambda r: (pred.generate_raw(r.prompt, r.state), 0))
+    assert row.json_valid == 1.000
+    assert pred.predict("В два этажа", None, cfg).patch.floors == 2
+
+    def broken(*_):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(pred, "_generate_raw", broken)
+    with pytest.raises(RuntimeError, match="bug"):
+        pred.predict("В два этажа", None, cfg)

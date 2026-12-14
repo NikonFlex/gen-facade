@@ -273,3 +273,25 @@ def test_safety_vague_and_human_noise_corpus(cfg):
         )
         for s in noised
     )
+
+
+def test_stub_covers_unsupported_and_floors(cfg):
+    from genfacade import edit
+    from genfacade.train.step1_corpus import FLOOR_EN, FLOOR_RU, UNSUPPORTED_FEATURES
+
+    for floors in (FLOOR_EN, FLOOR_RU):
+        for count, phrases in floors.items():
+            for phrase in phrases:
+                assert edit.stub_edit(phrase, {}, cfg).patch.floors == count
+    for label, ru, en in UNSUPPORTED_FEATURES:
+        for phrase in (*ru, *en):
+            assert label in edit.stub_edit(phrase, {}, cfg).unsupported, phrase
+
+
+def test_disjoint_prompt_templates(cfg):
+    train = build_records(200, seed=42, prefix="train", cfg=cfg)
+    test = build_records(200, seed=42, prefix="test", cfg=cfg)
+    for mode in ModeKind:
+        starts = [{tuple(r.prompt.split()[:2]) for r in rows if r.mode is mode}
+                  for rows in (train, test)]
+        assert all(starts) and starts[0].isdisjoint(starts[1])
