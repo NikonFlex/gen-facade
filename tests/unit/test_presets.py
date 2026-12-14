@@ -17,6 +17,7 @@ from simple_house import SIMPLE
 from genfacade import cli, config, pipeline
 from genfacade.models import step1_lora
 from genfacade.schema import ElementClass, FacadeSheet, Mode, ZoneRole
+from genfacade.validate import errors, validate
 from genfacade.viewer import presets
 from genfacade.viewer.studio import create_studio_app
 
@@ -28,11 +29,10 @@ def _make_client(tmp_path: Path) -> TestClient:
     return TestClient(create_studio_app(cfg.model_copy(update={"viewer": viewer_cfg})))
 
 
-def _simple_obj_bytes() -> bytes:
-    # Куб 10x5x6 м (Y вверх, совпадает с пропорциями simple_house для stub-фолбэка)
+def _simple_obj_bytes(height=6) -> bytes:
     verts = [
         (0, 0, 0), (10, 0, 0), (10, 0, 5), (0, 0, 5),
-        (0, 6, 0), (10, 6, 0), (10, 6, 5), (0, 6, 5),
+        (0, height, 0), (10, height, 0), (10, height, 5), (0, height, 5),
     ]
     faces = [
         (1, 2, 3, 4), (5, 8, 7, 6),
@@ -68,7 +68,7 @@ def test_api_plans_lists_all_16_presets_with_titles(tmp_path: Path) -> None:
     assert client.get("/api/plans/05_L_classic_12x10").status_code == 200
 
 
-def test_upload_svg_png_and_obj_runs(tmp_path: Path) -> None:
+def test_upload_svg_png_runs(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     svg_bytes = Path("tests/fixtures/simple_house.svg").read_bytes()
 
@@ -99,34 +99,52 @@ def test_upload_svg_png_and_obj_runs(tmp_path: Path) -> None:
     png_id = r_png.json()["id"]
     assert (tmp_path / "runs" / png_id / "input_plan.png").is_file()
 
-    with patch.object(presets, "plan_to_svg", return_value=svg_bytes.decode("utf-8")):
-        r_obj = client.post(
-            "/api/runs/upload",
-            json={
-                "filename": "box_house.obj",
-                "content_b64": base64.b64encode(_simple_obj_bytes()).decode("ascii"),
-                "text": "шале с вальмовой крышей",
-                "mode": "blind",
-            },
-        )
-    assert r_obj.status_code == 200
-    obj_id = r_obj.json()["id"]
-    assert (tmp_path / "runs" / obj_id / "input_model.obj").is_file()
-
-    # Проверяем саму функцию plan_to_svg на реальном Plan из OBJ
-    from genfacade.plan import mesh3d
-
-    tmp_obj = tmp_path / "check.obj"
-    tmp_obj.write_bytes(_simple_obj_bytes())
-    plan, _ = mesh3d.mesh_to_plan(tmp_obj)
-    svg_out = presets.plan_to_svg(plan)
-    assert "<svg " in svg_out and svg_out.count("<rect ") >= 4
-
     r_bad = client.post(
         "/api/runs/upload",
         json={"filename": "bad.txt", "content_b64": base64.b64encode(b"hi").decode("ascii")},
     )
     assert r_bad.status_code == 400
+
+
+def _check_obj(folder, cfg, eaves, depth):
+    sheet = pipeline.read_sheet(folder)
+    assert sheet is not None
+    assert sheet.spec.eaves_m == eaves
+    assert sheet.spec.floor_levels()[-1] == pytest.approx(eaves)
+    assert [f.side.length_m for f in sheet.facades] == [10, depth, 10, depth]
+    assert not errors(validate(sheet, cfg.checks))
+    assert any(e.cls is ElementClass.WINDOW for f in sheet.facades for e in f.elements)
+    obj = folder / "obj_export"
+    assert "usemtl body" in (obj / "house.obj").read_text()
+    assert (obj / "house.mtl").read_text().count("map_Kd ") == 4
+    assert len(list(obj.glob("*.png"))) == 4
+
+
+def test_upload_obj(tmp_path, cfg):
+    client = _make_client(tmp_path)
+    response = client.post("/api/runs/upload", json={
+        "filename": "box_house.obj",
+        "content_b64": base64.b64encode(_simple_obj_bytes()).decode("ascii"),
+        "text": "шале с вальмовой крышей",
+        "mode": "blind",
+    })
+    assert response.status_code == 200, response.text
+    run = response.json()["id"]
+    folder = tmp_path / "runs" / run
+    assert (folder / "input_model.obj").read_bytes() == _simple_obj_bytes()
+    # Горизонтальные грани 10×6 больше 10×5, поэтому AUTO выбирает Z.
+    _check_obj(folder, cfg, 5, 6)
+    for name in ("house.obj", "house.mtl", "wall_00.png"):
+        assert client.get(f"/files/{run}/obj_export/{name}").content == (
+            folder / "obj_export" / name).read_bytes()
+
+
+def test_cli_obj(tmp_path, cfg):
+    model = tmp_path / "model.obj"
+    model.write_bytes(_simple_obj_bytes(3.25))
+    out = tmp_path / "out"
+    cli.main(["run", str(model), "-o", str(out)])
+    _check_obj(out, cfg, 3.25, 5)
 
 
 PROMPT = "Дом с двумя этажами и плоской крышей"
