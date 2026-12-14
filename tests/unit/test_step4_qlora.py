@@ -12,8 +12,9 @@ import pytest
 
 from genfacade import config, pipeline
 from genfacade.datasets.synthetic import build
+from genfacade.metrics import calibrate
 from genfacade.schema import OPENINGS, Mode
-from genfacade.train import step4_qlora
+from genfacade.train import step4_qlora, step4_qlora_full
 from genfacade.train.step4_qlora import (
     Step4BenchRow,
     build_sft_pairs,
@@ -21,6 +22,13 @@ from genfacade.train.step4_qlora import (
     parse_wall_json,
     serialize_wall_input,
     serialize_wall_target,
+)
+from genfacade.train.step4_qlora_full import (
+    FullHouseEvalStats,
+    build_house_sft_pairs,
+    decode_house_answer,
+    format_fullhouse_stats,
+    serialize_house_pair,
 )
 
 
@@ -56,6 +64,11 @@ class _FakeParam:
 
 
 class _FakeLM:
+    config = SimpleNamespace(use_cache=True)
+
+    def gradient_checkpointing_enable(self) -> None:
+        pass
+
     def parameters(self) -> Any:
         yield _FakeParam()
 
@@ -85,6 +98,11 @@ class _FakeTokenizer:
     pad_token: str | None = None
     eos_token = "<eos>"  # noqa: S105
 
+    def __init__(
+        self, decoded: str = '[{"c":"window","x":1.0,"y":0.9,"w":1.2,"h":1.4}]'
+    ) -> None:
+        self._decoded = decoded
+
     def apply_chat_template(self, msgs: Any, **_kw: Any) -> str:
         return "|".join(m["content"] for m in msgs)
 
@@ -95,7 +113,7 @@ class _FakeTokenizer:
         return _FakeInputs(input_ids=_FakeTensor([[1, 2]]))
 
     def decode(self, _toks: Any, skip_special_tokens: bool = True) -> str:
-        return '[{"c":"window","x":1.0,"y":0.9,"w":1.2,"h":1.4}]'
+        return self._decoded
 
     def save_pretrained(self, out_dir: str) -> None:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
@@ -158,22 +176,7 @@ def test_step4_wall_roundtrip_and_table() -> None:
 def test_step4_benchmark_main_with_fakes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fake_tf = ModuleType("transformers")
-    fake_tf.AutoTokenizer = SimpleNamespace(from_pretrained=lambda _m: _FakeTokenizer())  # type: ignore[attr-defined]
-    fake_tf.AutoModelForCausalLM = SimpleNamespace(  # type: ignore[attr-defined]
-        from_pretrained=lambda _m, **_kw: _FakeLM()
-    )
-    fake_tf.BitsAndBytesConfig = lambda **_kw: SimpleNamespace(**_kw)  # type: ignore[attr-defined]
-
-    fake_peft = ModuleType("peft")
-    fake_peft.prepare_model_for_kbit_training = lambda m: m  # type: ignore[attr-defined]
-    fake_peft.LoraConfig = lambda **_kw: SimpleNamespace(**_kw)  # type: ignore[attr-defined]
-    fake_peft.get_peft_model = lambda m, _c: m  # type: ignore[attr-defined]
-    fake_peft.PeftModel = SimpleNamespace(from_pretrained=lambda m, _p: m)  # type: ignore[attr-defined]
-
-    monkeypatch.setitem(sys.modules, "torch", _fake_torch_module())
-    monkeypatch.setitem(sys.modules, "transformers", fake_tf)
-    monkeypatch.setitem(sys.modules, "peft", fake_peft)
+    _install_fake_hf(monkeypatch, '[{"c":"window","x":1.0,"y":0.9,"w":1.2,"h":1.4}]')
 
     class _FakeGpt:
         def generate(self, bare: Any, _mode: Any) -> Any:
@@ -212,3 +215,56 @@ def test_step4_benchmark_main_with_fakes(
     assert "| GPT-10.8M (наш) | 1 |" in md
     assert "| Qwen2.5-3B (QLoRA) | 1 |" in md
     assert (out_dir / "loss.json").exists()
+
+
+def _install_fake_hf(monkeypatch: pytest.MonkeyPatch, decoded: str) -> None:
+    fake_tf = ModuleType("transformers")
+    fake_tf.AutoTokenizer = SimpleNamespace(from_pretrained=lambda _m: _FakeTokenizer(decoded))  # type: ignore[attr-defined]
+    fake_tf.AutoModelForCausalLM = SimpleNamespace(from_pretrained=lambda _m, **_kw: _FakeLM())  # type: ignore[attr-defined]
+    fake_tf.BitsAndBytesConfig = lambda **_kw: SimpleNamespace(**_kw)  # type: ignore[attr-defined]
+    fake_peft = ModuleType("peft")
+    fake_peft.prepare_model_for_kbit_training = lambda m: m  # type: ignore[attr-defined]
+    fake_peft.LoraConfig = lambda **_kw: SimpleNamespace(**_kw)  # type: ignore[attr-defined]
+    fake_peft.get_peft_model = lambda m, _c: m  # type: ignore[attr-defined]
+    fake_peft.PeftModel = SimpleNamespace(from_pretrained=lambda m, _p: m)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "torch", _fake_torch_module())
+    monkeypatch.setitem(sys.modules, "transformers", fake_tf)
+    monkeypatch.setitem(sys.modules, "peft", fake_peft)
+
+
+def test_fullhouse_roundtrip_and_format() -> None:
+    cfg = config.load()
+    sheet = build.sample(0, cfg).sheet
+    cond, ans = serialize_house_pair(sheet, Mode.WITH_OPENINGS, cfg)
+    assert cond.startswith("<house>") and ans.startswith("<answer>")
+    assert "<wall>" in ans and ans.endswith("<end>")
+
+    bare = step4_qlora_full._bare_copy(sheet)
+    decoded = decode_house_answer(ans, bare, Mode.WITH_OPENINGS, cfg)
+    assert decoded is not None and len(decoded.facades) == len(sheet.facades)
+    assert decode_house_answer("", bare, Mode.WITH_OPENINGS, cfg) is None
+    assert decode_house_answer("bad_token <end>", bare, Mode.WITH_OPENINGS, cfg) is None
+
+    assert len(build_house_sft_pairs(2, cfg, include_real=False, start_seed=0)) == 2
+    row = FullHouseEvalStats("with_openings", 64, 60, 55, 1.3, 18000.0, 3.1)
+    assert "| with_openings | 64 | 60/64 | 55/64 |" in format_fullhouse_stats([row])
+
+
+def test_fullhouse_main_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = config.load()
+    sample_sheet = build.sample(0, cfg).sheet
+    _, valid_ans = serialize_house_pair(sample_sheet, Mode.WITH_OPENINGS, cfg)
+    _install_fake_hf(monkeypatch, valid_ans)
+    monkeypatch.setattr(
+        calibrate, "houses", lambda _src, _split, _lim, _cfg: {"house_0": sample_sheet}
+    )
+
+    out_dir = tmp_path / "full_out"
+    rc = step4_qlora_full.main([
+        "--out", str(out_dir), "--train-houses", "2", "--val-houses", "1",
+        "--epochs", "1", "--grad-accum", "2", "--retries", "2",
+    ])
+    assert rc == 0
+    assert (out_dir / "loss.json").exists()
+    assert (out_dir / "step4_fullhouse_summary.md").exists()
+    assert (out_dir / "qlora-sheets" / "with_openings" / "model" / "house_0.json").exists()
