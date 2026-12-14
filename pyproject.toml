@@ -17,6 +17,8 @@ genfacade = "genfacade.cli:main"
 # pyyaml — для tools/spec_check.py, он проверяет входящие и в пакет не входит
 dev = [
     "pytest",
+    "hypothesis>=6",
+    "vulture>=2.14",
     "pytest-cov>=7",
     "pytest-testmon>=2.2",
     "pytest-xdist>=3.6",
@@ -103,7 +105,7 @@ ignore_notebooks = true
 DEP001 = ["anthropic", "bitsandbytes", "openai", "peft", "t2v_metrics", "transformers"]
 # dev-инструменты и опциональные extras: код ядра их не импортирует напрямую
 DEP002 = [
-    "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
+    "hypothesis", "vulture", "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
     "pdfplumber", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
     "ruff", "torch", "torch-fidelity", "ty", "uvicorn",
 ]
