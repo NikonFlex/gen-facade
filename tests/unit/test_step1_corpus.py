@@ -5,6 +5,7 @@ import random
 from dataclasses import replace
 
 import pytest
+from factories import Step1ResponseFactory
 
 from genfacade import color_harmony
 from genfacade.edit import apply_edit
@@ -150,26 +151,27 @@ def test_validate_rejects_broken_records(cfg):
         replace(create_rec, prompt="   "),
         replace(create_rec, state={"style": "classic"}),
         replace(edit_rec, state=None),
-        replace(unsup_rec, response=Step1Response(
+        replace(unsup_rec, response=Step1ResponseFactory.build(
             patch=Step1Patch(style="classic"), unsupported=["балкон"], reply="x"
         )),
-        replace(mixed_rec, response=Step1Response(
+        replace(mixed_rec, response=Step1ResponseFactory.build(
             patch=Step1Patch(style="classic"), unsupported=[], reply="x"
         )),
-        replace(safety_rec, response=Step1Response(
+        replace(safety_rec, response=Step1ResponseFactory.build(
             patch=Step1Patch(style="classic"), unsupported=["prompt_injection"], reply="x"
         )),
-        replace(safety_rec, response=Step1Response(unsupported=["offtopic"], reply="   ")),
-        replace(create_rec, response=Step1Response(
+        replace(safety_rec, response=Step1ResponseFactory.build(
+            unsupported=["offtopic"], reply="   ")),
+        replace(create_rec, response=Step1ResponseFactory.build(
             patch=Step1Patch(style="unknown_style"), reply="x"
         )),
-        replace(create_rec, response=Step1Response(
+        replace(create_rec, response=Step1ResponseFactory.build(
             patch=Step1Patch(environment="unknown_env"), reply="x"
         )),
-        replace(create_rec, response=Step1Response(
+        replace(create_rec, response=Step1ResponseFactory.build(
             patch=Step1Patch(canopy="unknown_canopy"), reply="x"
         )),
-        replace(create_rec, response=Step1Response(
+        replace(create_rec, response=Step1ResponseFactory.build(
             patch=Step1Patch(materials={
                 PaletteRole.MAIN: MaterialPatch(color="#ff00ff"),
                 PaletteRole.ROOF: MaterialPatch(color="#fe01fe"),
@@ -189,9 +191,8 @@ def test_validate_rejects_incomplete_coverage(cfg):
         lang=LangKind.RU,
         state=None,
         prompt="Одноэтажный классический дом с плоской крышей.",
-        response=Step1Response(
+        response=Step1ResponseFactory.build(
             patch=Step1Patch(style="classic", floors=1, roof_kind=RoofKind.FLAT),
-            reply="Готово.",
         ),
     )
     with pytest.raises(ValueError, match="Не покрыты"):
@@ -219,9 +220,8 @@ def test_exclude_prompts_and_apply_edit_compat(house, cfg):
         lang=LangKind.RU,
         state={"style": "classic"},
         prompt="Сделай северную стену глухой.",
-        response=Step1Response(
+        response=Step1ResponseFactory.build(
             wall_ops=[WallOp(kind=WallOpKind.MAKE_BLIND, side="N")],
-            reply="Готово.",
         ),
     )
     assert apply_edit(house, wall_rec.response, cfg, seed=1).changed
