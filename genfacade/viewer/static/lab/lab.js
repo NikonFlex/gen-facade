@@ -762,7 +762,7 @@ async function renderMetrics(seq = tabSeq) {
     );
     frag.append(el("div", { className: "lab-panel lab-glass" },
       el("div", { className: "lab-toolbar", style: "margin-bottom:10px" },
-        el("h3", { className: "lab-h", style: "margin:0" }, ...renderMdCell(item.name)),
+        el("h3", { className: "lab-h", style: "margin:0" }, el("span", {}, ...renderMdCell(item.name))),
         copyBtn,
       ),
       el("div", { className: "lab-table-wrap" }, tbl),
