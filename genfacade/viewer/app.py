@@ -7,6 +7,7 @@
 """
 
 import json
+import sys
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
@@ -17,7 +18,6 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-import braille
 from genfacade import pipeline
 from genfacade.config import Config, Review
 from genfacade.datasets import preview, store
@@ -56,6 +56,19 @@ from genfacade.viewer import (
 
 STATIC = files(__package__).joinpath("static")
 REFERENCE_SLOT = "ref"  # место настоящего листа на странице проверки
+
+
+def _load_braille():
+    """braille — соседний пакет репозитория; старая editable-установка может его не видеть."""
+    try:
+        import braille
+    except ModuleNotFoundError:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        import braille
+    return braille
+
+
+braille = _load_braille()
 
 
 class RunRequest(BaseModel):

@@ -10,8 +10,10 @@ Cursor и Antigravity, есть ли настройка BB, совпадают �
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 from project_config import ticket_number
 from script_common import ROOT, git_env
@@ -54,7 +56,16 @@ def state() -> list[tuple[bool, str]]:
     return rows
 
 
+def use_venv() -> None:
+    """Перезапустить обвязку в `.venv`: там numpy, grimp и прочие зависимости проверок."""
+    python = ROOT / ".venv" / "bin" / "python3"
+    if not python.is_file() or Path(sys.prefix).resolve() == (ROOT / ".venv").resolve():
+        return
+    os.execv(str(python), [str(python), str(Path(__file__).resolve()), *sys.argv[1:]])  # noqa: S606 — свой интерпретатор из .venv
+
+
 def main() -> int:
+    use_venv()
     ok_self, last_self = run(["tools/selftests.py", "--quiet"])
     rows = state() + [(ok_self, f"tools/selftests.py: {last_self}")]
     for ok, line in rows:

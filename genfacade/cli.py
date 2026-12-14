@@ -230,8 +230,9 @@ def serve(args: argparse.Namespace) -> None:
         from genfacade.viewer.app import create_app
 
         application = create_app(cfg, args.review, args.markup)
-    uvicorn.run(application, host=cfg.viewer.server.host,
-                port=args.port or cfg.viewer.server.port)
+    host = args.host if args.host is not None else cfg.viewer.server.host
+    port = args.port if args.port is not None else cfg.viewer.server.port
+    uvicorn.run(application, host=host, port=port)
 
 
 def review_summary(args: argparse.Namespace) -> str:
@@ -261,7 +262,8 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     g = sub.add_parser("run", help="план GenPlan + описание → фасады, трасса шагов 1–6")
     g.add_argument("plan", type=Path, help="SVG-план GenPlan или растр (PNG/JPG) — векторизуется")
-    g.add_argument("-t", "--text", required=True, help="описание дома по-английски")
+    g.add_argument("-t", "--text", required=True,
+                   help="описание дома на русском или английском (RU/EN)")
     g.add_argument("-m", "--mode", type=Mode, choices=list(Mode), default=Mode.WITH_OPENINGS,
                    help=f"{Mode.WITH_OPENINGS} — окна из плана (режим 2), "
                         f"{Mode.BLIND} — глухой куб (режим 1)")
@@ -278,6 +280,7 @@ def _parser() -> argparse.ArgumentParser:
     v.add_argument("--studio", action="store_true",
                    help="продуктовый сайт «GenFacade Studio» на / (gf#536); "
                         "старая смотрелка — /debug")
+    v.add_argument("--host", help="адрес сервера; по умолчанию [server] host из настроек")
     v.add_argument("--port", type=int, help="порт сервера; по умолчанию [server] port из настроек")
     v.add_argument("--review", type=Path, help="папка genfacade realtest для слепой проверки "
                                                "листов глазами (страница /review, gf#268)")
@@ -413,3 +416,7 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(f"{REFUSAL_TEXT[e.code]}: {e}")
     except tuple(refusals) as e:
         sys.exit(f"{refusals[type(e)]}: {e}")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()  # pragma: no cover
