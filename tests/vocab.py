@@ -5,7 +5,8 @@ import hashlib
 
 from genfacade.train import tokens
 
-FROZEN = (484, "c59f16114f90164d618d12f34991a4a349d24999cdb3606bdaad3ade8e01dcdc")
+# gf#617: сетка расширена с 20 до 30 м, к прежним 484 токенам добавлены числа 401–600.
+FROZEN = (684, "44291b89da026052e39f573a07f69262bf708d43c14411ce3dadb4d18022e98f")
 
 
 def fingerprint(cfg) -> tuple[int, str]:
