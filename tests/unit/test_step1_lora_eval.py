@@ -151,10 +151,15 @@ def test_predictor_guards_injection_before_llm(cfg, tmp_path: Path, monkeypatch)
 
 def test_predictor_from_env_caching(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.delenv(ADAPTER_ENV_VAR, raising=False)
+    monkeypatch.chdir(tmp_path)
     p1 = predictor_from_env()
     p2 = predictor_from_env()
     assert p1 is p2
     assert not p1.has_adapter()
+
+    local = Path("data/models/step1-lora-v3")
+    local.mkdir(parents=True)
+    assert predictor_from_env().has_adapter()
 
     adapter_dir = tmp_path / "lora_env"
     adapter_dir.mkdir()
@@ -820,6 +825,7 @@ def test_generate_batch_and_eval_only_cli(tmp_path: Path, cfg, monkeypatch):
         step1_lora, "evaluate_suite",
         lambda tp, ad, bm, od: (seen.update(tp=tp, ad=ad, od=od) or "| stub |"),
     )
+    (tmp_path / "ad").mkdir()
     rc = step1_lora.main(["--eval-only", str(tmp_path / "ad"), "--eval-test", str(test_path),
                           "--out", str(tmp_path / "out")])
     assert rc == 0 and seen["ad"] == tmp_path / "ad"

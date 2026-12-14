@@ -210,3 +210,11 @@ def test_export_without_source_builds_walls(cfg, tmp_path):
     exported = apply_facades_to_obj(checked.sheet, cfg, out)
     _check_export(exported, len(plan_house.sides))
     assert sum(line.startswith("v ") for line in exported.obj.read_text().splitlines()) == 16
+
+
+def test_mesh_preserves_equal_eaves(cfg, tmp_path):
+    obj = _l_house(tmp_path / pipeline.INPUT_OBJ)
+    request = pipeline.PlanRun(plan=obj.name, text="", mode=Mode.BLIND)
+    sheet, _ = pipeline._prepare(request, obj, tmp_path, cfg, [])
+    assert sheet.spec.floors == 2 and sheet.wings
+    assert not any(f.runs for f in sheet.facades)

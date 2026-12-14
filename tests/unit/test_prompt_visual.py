@@ -68,7 +68,7 @@ class _FakeClipModel:
         pass
 
     def __call__(self, **_kw: Any) -> Any:
-        return SimpleNamespace(image_embeds=_FakeVec([1.0, 0.0]), text_embeds=_FakeVec([1.0, 0.0]))
+        return SimpleNamespace(image_embeds=_FakeVec([1.0, 0.0]), text_embeds=_FakeVec([-1.0, 0.0]))
 
 
 class _FakeLogits:
@@ -183,7 +183,7 @@ def test_score_clip_and_vqa_pairs_with_fake_models(
     monkeypatch.setitem(sys.modules, "transformers", fake_tf)
 
     clip_scores = prompt_visual._score_clip_text_pairs([(img, "дом с двускатной крышей")])
-    assert clip_scores == [1.0]
+    assert clip_scores == [-1.0]
 
     vqa_scores = prompt_visual._score_vqa_yes_no_pairs([(img, "дом с двускатной крышей")])
     assert len(vqa_scores) == 1
