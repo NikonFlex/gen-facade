@@ -28,6 +28,8 @@ def outline(pieces: list[Box], cfg: Outline) -> Polygon:
     if not shape.interiors:
         raise PlanError("контур не замкнулся: стены не окружают ни одного помещения")
     ring = straighten(list(shape.exterior.coords)[:-1], cfg.jog_px)
+    if len(ring) < 4 or abs(signed_area(ring)) <= EPS:
+        raise PlanError("контур выродился: меньше четырёх сторон")
     return ring if signed_area(ring) < 0 else ring[::-1]
 
 
@@ -35,10 +37,19 @@ def straighten(ring: Polygon, jog_px: float) -> Polygon:
     """Убрать точки на прямой и схлопнуть короткие рёбра ортогонального контура."""
     ring = _drop_collinear(ring)
     while len(ring) > 4:
-        short = next((i for i in range(len(ring)) if _edge_len(ring, i) < jog_px), None)
-        if short is None:
+        shorts = sorted(
+            (i for i in range(len(ring)) if _edge_len(ring, i) < jog_px),
+            key=lambda i: _edge_len(ring, i),
+        )
+        nxt = next(
+            (c for i in shorts
+             if len(c := _drop_collinear(_collapse(ring, i))) >= 4
+             and abs(signed_area(c)) > EPS),
+            None,
+        )
+        if nxt is None:
             break
-        ring = _drop_collinear(_collapse(ring, short))
+        ring = nxt
     return ring
 
 

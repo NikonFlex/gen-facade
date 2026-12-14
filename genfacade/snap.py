@@ -16,10 +16,12 @@ from statistics import median
 
 from genfacade import roof
 from genfacade.config import Checks
+from genfacade.derive import TRIM_OF
 from genfacade.follow import follow
 from genfacade.levels import levels
 from genfacade.schema import (
     EPS,
+    OPENINGS,
     Element,
     ElementClass,
     FacadeSheet,
@@ -51,16 +53,43 @@ def snap_side(f: SideFacade, cfg: Checks, floors: int | None = None) -> SideFaca
         x, w = _target(group)
         for e in group:
             if _differs((e.x_m, e.w_m), (x, w)):
-                moved[e.id] = moved[e.id].model_copy(update={"x_m": x, "w_m": w})
+                cand = moved[e.id].model_copy(update={"x_m": x, "w_m": w})
+                if _safe_move(cand, f, moved, cfg.eps_m):
+                    moved[e.id] = cand
     for floor in {w.floor for w in windows}:
         row = [moved[w.id] for w in windows if w.floor == floor]
         y, h = median(e.y_m for e in row), median(e.h_m for e in row)
         for e in row:
             near = abs(e.y_m - y) <= cfg.snap_m and abs(e.h_m - h) <= cfg.snap_m
             if near and _differs((e.y_m, e.h_m), (y, h)):
-                moved[e.id] = e.model_copy(update={"y_m": y, "h_m": h})
+                cand = e.model_copy(update={"y_m": y, "h_m": h})
+                if _safe_move(cand, f, moved, cfg.eps_m):
+                    moved[e.id] = cand
     elements = [moved.get(e.id) or follow(e, moved, f.elements) for e in f.elements]
     return f.model_copy(update={"elements": elements})
+
+
+def _boxes_overlap(a: Element, b: Element, eps: float) -> bool:
+    dx = min(a.x_m + a.w_m, b.x_m + b.w_m) - max(a.x_m, b.x_m)
+    dy = min(a.y_m + a.h_m, b.y_m + b.h_m) - max(a.y_m, b.y_m)
+    return dx > eps and dy > eps
+
+
+def _safe_move(cand: Element, f: SideFacade, moved: dict[str, Element], eps: float) -> bool:
+    """Сдвиг проёма и его выводимых элементов не выносит их за стену и не даёт пересечений."""
+    if cand.x_m < -eps or cand.x_m + cand.w_m > f.side.length_m + eps:
+        return False
+    trial = moved | {cand.id: cand}
+    family = [cand, *(follow(e, trial, f.elements) for e in f.elements
+                      if e.parent == cand.id and e.cls in TRIM_OF)]
+    if any(el.x_m < -eps or el.x_m + el.w_m > f.side.length_m + eps for el in family):
+        return False
+    others = [
+        moved.get(e.id) or follow(e, moved, f.elements)
+        for e in f.elements
+        if e.id != cand.id and e.parent != cand.id and (e.cls in OPENINGS or e.cls in TRIM_OF)
+    ]
+    return not any(_boxes_overlap(a, b, eps) for a in family for b in others)
 
 
 def _pairs(f: SideFacade) -> list[tuple[Element, Opening | None]]:
