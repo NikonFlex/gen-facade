@@ -122,6 +122,12 @@ class Step1Response(Model):
     wall_ops: list[WallOp] = Field(default_factory=list)
     unsupported: list[str] = Field(default_factory=list)
     reply: str = ""
+    # Служебный признак конкретного вызова, вне JSON-контракта обучающих ответов.
+    _fallback: bool = False
+
+    @property
+    def fallback(self) -> bool:
+        return self._fallback
 
 
 def extract_step1_state(sheet: FacadeSheet) -> dict[str, object]:

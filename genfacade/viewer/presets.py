@@ -1,8 +1,7 @@
-"""Пресеты планов, загрузка SVG/PNG/OBJ и подключение Step 1 LoRA на старте Studio (gf#536)."""
+"""Пресеты планов, загрузка SVG/PNG/OBJ в Studio (gf#536)."""
 
 import base64
 import binascii
-import json
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -10,16 +9,12 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from genfacade import edit, pipeline
+from genfacade import pipeline
 from genfacade.config import Config
-from genfacade.models.step1_lora import predictor_from_env
-from genfacade.models.step1_schema import extract_step1_state
 from genfacade.plan import mesh3d
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.plan.raster import raster_to_svg
-from genfacade.render.svg import sheet_svg
 from genfacade.schema import Mode, Plan, Refusal, refusal_record
-from genfacade.viewer.edit import HISTORY_FILE, VERSIONS_DIR
 
 PLAN_TITLES: dict[str, str] = {
     "simple_house": "Прямоугольный 10×8 м (базовый)",
@@ -121,61 +116,6 @@ def plan_to_svg(plan: Plan) -> str:
     )
 
 
-def apply_step1_if_loaded(folder: Path, prompt: str, cfg: Config) -> None:
-    """Если подключён обученный адаптер Step 1 QLoRA, применить его на старте прогона."""
-    predictor = predictor_from_env()
-    if not predictor.has_adapter() or not prompt.strip():
-        return
-    sheet = pipeline.read_sheet(folder)
-    if sheet is None:
-        return
-    state = extract_step1_state(sheet)
-    response = predictor.predict(prompt, state, cfg)
-    result = edit.apply_edit(sheet, response, cfg)
-    if result.changed:
-        (folder / pipeline.SHEET_JSON).write_text(
-            result.sheet.model_dump_json(indent=2), encoding="utf-8"
-        )
-        (folder / pipeline.SPEC).write_text(
-            result.sheet.spec.model_dump_json(indent=2), encoding="utf-8"
-        )
-        (folder / pipeline.SHEET).write_text(sheet_svg(result.sheet, cfg), encoding="utf-8")
-    _record_step1_meta(folder, prompt, result.reply, result.unsupported)
-
-
-def _record_step1_meta(
-    folder: Path, prompt: str, reply: str, unsupported: list[str]
-) -> None:
-    meta_path = folder / pipeline.META
-    if meta_path.is_file():
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        meta["step1_model"] = "qlora-v3"
-        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    vdir = folder / VERSIONS_DIR
-    vdir.mkdir(exist_ok=True)
-    hist_path = vdir / HISTORY_FILE
-    if not hist_path.is_file():
-        sheet = pipeline.read_sheet(folder)
-        if sheet is not None:
-            (vdir / "v1.json").write_text(sheet.model_dump_json(indent=2), encoding="utf-8")
-        hist = {
-            "current": 1,
-            "versions": [
-                {"version": 1, "prompt": prompt, "reply": reply, "unsupported": unsupported}
-            ],
-        }
-        hist_path.write_text(json.dumps(hist, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def _update_meta(folder: Path, updates: dict[str, object]) -> None:
-    meta_path = folder / pipeline.META
-    if not meta_path.is_file():
-        return
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    meta.update(updates)
-    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
 def _convert_via_temp[T](safe_name: str, raw: bytes, fn: Callable[[Path], T]) -> T:
     with tempfile.TemporaryDirectory() as td:
         tmp_path = Path(td) / safe_name
@@ -197,19 +137,19 @@ def start_uploaded_run(req: UploadPlanRequest, cfg: Config) -> Path:
 
     if ext == ".svg":
         svg_text = raw.decode("utf-8", errors="replace")
-        return _run_and_apply(safe_name, svg_text, text, req.mode, cfg, {})
+        return _run_upload(safe_name, svg_text, text, req.mode, cfg, {})
 
     if ext in _RASTER_EXTS:
         svg_text = _convert_via_temp(safe_name, raw, raster_to_svg)
         saved_name = f"input_plan{ext}"
-        out = _run_and_apply(safe_name, svg_text, text, req.mode, cfg, {"plan_input": saved_name})
+        out = _run_upload(safe_name, svg_text, text, req.mode, cfg, {"plan_input": saved_name})
         (out / saved_name).write_bytes(raw)
         return out
 
     if ext == ".obj":
         plan, _eaves = _convert_via_temp(safe_name, raw, mesh3d.mesh_to_plan)
         svg_text = plan_to_svg(plan)
-        out = _run_and_apply(
+        out = _run_upload(
             safe_name,
             svg_text,
             text,
@@ -236,7 +176,7 @@ def register(app: FastAPI, cfg: Config) -> None:
         return {"id": start_uploaded_run(req, cfg).name}
 
 
-def _run_and_apply(
+def _run_upload(
     plan_name: str,
     svg_text: str,
     text: str,
@@ -247,10 +187,6 @@ def _run_and_apply(
     run = pipeline.PlanRun(plan=plan_name, text=text, mode=mode)
     out = pipeline.new_run_dir(cfg.viewer.paths.runs_dir, Path(plan_name).stem)
     try:
-        folder = pipeline.generate(run, svg_text, out, cfg)
+        return pipeline.generate(run, svg_text, out, cfg, extra_meta=extra_meta)
     except pipeline.REFUSALS as exc:
         raise HTTPException(400, exc.record()) from exc
-    if extra_meta:
-        _update_meta(folder, extra_meta)
-    apply_step1_if_loaded(folder, text, cfg)
-    return folder
