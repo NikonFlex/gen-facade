@@ -1,6 +1,6 @@
 """Сравнение архитектур шага 4: компактный GPT (10,8M) против QLoRA-LLM (gf#585, gf#10).
 
-Учит 4-bit QLoRA (`Qwen/Qwen2.5-3B-Instruct`) на синтетических стенах шага 4 в компактном
+Учит 4-bit QLoRA (`Qwen/Qwen3-4B-Instruct-2507`) на синтетических стенах шага 4 в компактном
 JSON-формате и сравнивает лоб в лоб с чемпионом GPT (10,8M) на одних и тех же контрольных домах
 по валидности JSON/токенов, доле домов без ошибок валидатора (`snap` + `validate`), ошибке числа
 элементов (`Elem MAE`), времени генерации одного дома (`Latency, мс`) и пиковой VRAM.
@@ -22,6 +22,7 @@ from genfacade.datasets.synthetic import build
 from genfacade.models.step1_lora import DEFAULT_BASE_MODEL
 from genfacade.schema import OPENINGS, Element, FacadeSheet, HouseSpec, Mode, SideFacade
 from genfacade.snap import snap
+from genfacade.train.tokens import given_sides
 from genfacade.validate import errors, validate
 
 STEP4_SYSTEM = (
@@ -188,6 +189,24 @@ def _make_bench_row(
         peak_vram_gb=peak_gb,
         disk_mb=round(disk_mb, 1),
     )
+
+
+def model_label(base_model: str) -> str:
+    """Имя базовой модели для таблицы — из `base_model`, без пути репозитория."""
+    return base_model.rstrip("/").rsplit("/", 1)[-1]
+
+
+def _model_weight_mb(model: Any) -> float:
+    """Вес загруженной модели в МБ (десятичных): память модели, а не константа под другую."""
+    footprint = getattr(model, "get_memory_footprint", None)
+    if callable(footprint):
+        return round(float(footprint()) / 1e6, 1)
+    total = 0
+    for param in model.parameters():
+        numel, size = getattr(param, "numel", None), getattr(param, "element_size", None)
+        if callable(numel) and callable(size):
+            total += int(numel()) * int(size())
+    return round(total / 1e6, 1)
 
 
 def _format_prompt(tokenizer: Any, user_text: str, system: str = STEP4_SYSTEM) -> str:
@@ -365,12 +384,13 @@ def _eval_llm_step4(
 
     for h_idx, ref_sheet in enumerate(test_sheets):
         mode = Mode.WITH_OPENINGS if h_idx % 2 == 0 else Mode.BLIND
+        base = given_sides(ref_sheet, mode)
         t0 = time.perf_counter()
         new_facades: list[SideFacade] = []
         all_parsed = True
-        for facade in ref_sheet.facades:
+        for facade in base.facades:
             walls_total += 1
-            u_txt = serialize_wall_input(facade, ref_sheet.spec, mode)
+            u_txt = serialize_wall_input(facade, base.spec, mode)
             chat = _format_prompt(tokenizer, u_txt)
             inp = tokenizer(chat, return_tensors="pt").to(device)
             with torch.no_grad():
@@ -389,13 +409,14 @@ def _eval_llm_step4(
                 new_facades.append(facade.model_copy(update={"elements": []}))
         lat_sum += (time.perf_counter() - t0) * 1000.0
         if all_parsed:
-            cand = ref_sheet.model_copy(update={"facades": new_facades})
+            cand = base.model_copy(update={"facades": new_facades})
             snapped = snap(cand, cfg.checks)
             if not errors(validate(snapped, cfg.checks)):
                 houses_ok += 1
 
     peak_gb = round(torch.cuda.max_memory_allocated() / 1e9, 2)
-    disk_mb = 1850.0 + (
+    base_mb = _model_weight_mb(model)
+    disk_mb = base_mb + (
         sum(p.stat().st_size for p in adapter_dir.rglob("*") if p.is_file()) / 1e6
         if adapter_dir
         else 0.0
@@ -421,8 +442,9 @@ def _eval_gpt_step4(test_sheets: Sequence[FacadeSheet], cfg: config.Config) -> S
     mae_sum, lat_sum = 0.0, 0.0
     for idx, sheet in enumerate(test_sheets):
         run_mode = Mode.WITH_OPENINGS if idx % 2 == 0 else Mode.BLIND
-        bare = sheet.model_copy(
-            update={"facades": [f.model_copy(update={"elements": []}) for f in sheet.facades]}
+        given = given_sides(sheet, run_mode)
+        bare = given.model_copy(
+            update={"facades": [f.model_copy(update={"elements": []}) for f in given.facades]}
         )
         t0 = time.perf_counter()
         raw_sheet = model.generate(bare, run_mode)
@@ -468,14 +490,15 @@ def run_benchmark(
     gpt_row = _eval_gpt_step4(test_sheets, cfg)
     if gpt_row is not None:
         rows.append(gpt_row)
+    name = model_label(base_model)
     rows.append(
         _eval_llm_step4(
-            "Qwen2.5-3B (zero-shot)", test_sheets, cfg, base_model=base_model, adapter_dir=None
+            f"{name} (zero-shot)", test_sheets, cfg, base_model=base_model, adapter_dir=None
         )
     )
     rows.append(
         _eval_llm_step4(
-            "Qwen2.5-3B (QLoRA)", test_sheets, cfg, base_model=base_model, adapter_dir=adapter_dir
+            f"{name} (QLoRA)", test_sheets, cfg, base_model=base_model, adapter_dir=adapter_dir
         )
     )
 

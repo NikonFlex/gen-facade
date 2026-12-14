@@ -7,7 +7,7 @@ from PIL import Image
 
 from genfacade import generator
 from genfacade.metrics import visual
-from genfacade.schema import ElementClass
+from genfacade.schema import Element, ElementClass
 
 TOL_M = 0.12  # рамка с картинки точна до пикселя: при 1024 px на стену — сантиметры
 
@@ -29,11 +29,15 @@ def test_size_follows_wall_proportion(wall, cfg):
         assert (width > height) == (f.side.length_m > spec.eaves_m)
 
 
-def test_size_of_a_long_low_wall_keeps_the_minimum_side(wall, cfg):
+def test_size_of_a_long_low_wall_keeps_the_proportion(wall, cfg):
+    """Длинная низкая стена не растягивается по высоте до min_side_px: двери не сплющиваются."""
     f, spec = wall
     long = f.model_copy(update={"side": f.side.model_copy(update={"length_m": 40.0})})
-    _, height = generator.size(long, spec, 1024, cfg)
-    assert height == cfg.baselines.generator.size.min_side_px
+    width, height = generator.size(long, spec, 1024, cfg)
+    assert height < cfg.baselines.generator.size.min_side_px
+    aspect = 40.0 / spec.eaves_m
+    assert abs(width / height - aspect) < abs(width / cfg.baselines.generator.size.min_side_px
+                                               - aspect)
 
 
 def test_prompt_is_the_house_in_words(house, cfg):
@@ -118,3 +122,21 @@ def test_control_mask_has_the_plan_openings_in_their_colors(wall, cfg):
     y = round(height - (window.y_m + window.h_m / 2) / spec.eaves_m * height)
     assert tuple(mask[y, x]) == visual.rgb(run.window)
     assert tuple(mask[1, 1]) == visual.rgb(run.facade)
+
+
+def test_control_mask_draws_plan_openings_only(wall, cfg):
+    """В маске ControlNet — проёмы плана, а не эталонные окна верхних этажей из элементов."""
+    f, spec = wall
+    run = cfg.baselines.generator.cnet
+    width, height = 512, 256
+    extra_x = f.side.length_m - 1.0
+    extra = Element(id="extra", cls=ElementClass.WINDOW, x_m=extra_x, y_m=spec.plinth_m + 1.0,
+                    w_m=0.5, h_m=0.5, floor=2)
+    with_extra = f.model_copy(update={"elements": [*f.elements, extra]})
+    mask = generator.control(with_extra, spec, width, height, cfg)
+    ex = round((extra.x_m + extra.w_m / 2) / f.side.length_m * width)
+    ey = round(height - (extra.y_m + extra.h_m / 2) / spec.eaves_m * height)
+    assert tuple(mask[ey, ex]) != visual.rgb(run.window)
+    bare = f.model_copy(update={"elements": []})
+    blank_less = generator.control(bare, spec, width, height, cfg)
+    assert (blank_less == visual.rgb(run.window)).all(axis=2).any()

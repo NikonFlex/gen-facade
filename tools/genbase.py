@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from genfacade import generator, vectorizer  # noqa: E402
 from genfacade.config import Config, load  # noqa: E402
 from genfacade.schema import ElementClass, Mode  # noqa: E402
-from genfacade.train.tokens import given_sides  # noqa: E402
+from genfacade.train.tokens import bare, given_sides  # noqa: E402
 from tools import owl_boxes  # noqa: E402
 
 
@@ -97,10 +97,12 @@ def trace(image: Image.Image, cfg: Config, target: Path) -> Image.Image:
     return Image.open(rendered).convert("RGB")
 
 
-def detector(owl) -> generator.Detect:
-    """OWLv2 `tools/owl_boxes` → рамки и классы; NMS — его же, отсев по размеру — наш."""
+def detector(owl, cfg: Config) -> generator.Detect:
+    """OWLv2 `tools/owl_boxes` → рамки и классы; сперва отсев по размеру, потом NMS — как в
+    `owl_boxes.detect`, иначе крупная рамка стены гасит окна и уходит уже после NMS."""
     def detect(image: Image.Image) -> list[generator.Found]:
-        return [(tuple(b.box), b.cls) for b in owl_boxes.suppress(owl(image))]
+        boxes = [b for b in owl(image) if generator.plausible(tuple(b.box), image, cfg)]
+        return [(tuple(b.box), b.cls) for b in owl_boxes.suppress(boxes)]
     return detect
 
 
@@ -117,7 +119,7 @@ def mark(image: Image.Image, found: list[generator.Found]) -> Image.Image:
 def run(modes: list[Kind], cfg: Config, out: Path, limit: int) -> dict:
     real = vectorizer.houses(cfg)
     names = vectorizer.order(list(real), cfg)
-    owl = detector(owl_boxes.owl_detector())
+    owl = detector(owl_boxes.owl_detector(), cfg)
     run_cfg = cfg.baselines.generator
     summary: dict = {"modes": {}}
     for mode in modes:
@@ -127,7 +129,8 @@ def run(modes: list[Kind], cfg: Config, out: Path, limit: int) -> dict:
         (folder / "images").mkdir(parents=True, exist_ok=True)
         seconds, walls, houses = [], 0, {}
         for name in names:
-            sheet = real[name] if mode is Kind.SDXL else given_sides(real[name], Mode.WITH_OPENINGS)
+            sheet = (real[name] if mode is Kind.SDXL
+                     else bare(given_sides(real[name], Mode.WITH_OPENINGS)))
             answer, spent = [], 0.0
             for k, f in enumerate(sheet.facades):
                 if limit and walls >= limit:

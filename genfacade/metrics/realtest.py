@@ -30,7 +30,16 @@ from genfacade.config import Config
 from genfacade.datasets import manual
 from genfacade.metrics import calibrate, measures, prompt, table
 from genfacade.models.stub import ModelError
-from genfacade.schema import CalibrationRow, FacadeSheet, Mode, Refusal, Source, Split
+from genfacade.schema import (
+    CalibrationRow,
+    FacadeSheet,
+    FixedField,
+    Mode,
+    Refusal,
+    Source,
+    Split,
+)
+from genfacade.snap import PLAN_CLASS, snap
 from genfacade.train import tokens
 from genfacade.train.tokens import bare, given_sides
 
@@ -39,6 +48,7 @@ REFUSED = "refusal"  # ключ ответа-отказа модели в <до�
 SUBSTITUTES = (CalibrationRow.RANDOM, CalibrationRow.FOREIGN, CalibrationRow.EMPTY)
 MODEL = "model"
 VECTORIZER = "vectorizer"  # строки готового векторизатора: vectorizer-<имя>
+SNAP = "snap"  # строка того же внешнего baseline после общего Шага 5: vectorizer-<имя>-snap
 SUMMARY = "summary.md"
 SLICES = "slices"   # <режим>/slices/<имя среза>/ — листы и metrics.json домов среза (gf#328)
 REAL_HALF = "real-half"
@@ -74,7 +84,7 @@ def run(cfg: Config, out: Path, synthetic: int, rows: Rows, *, fast: bool = Fals
             folders, substitutes = [], []
         else:
             folders, substitutes = _folders(given, synth, mode, cfg, out / mode)
-        traced = _vectorized(given, mode, rows.vectorized, out / mode)
+        traced = _vectorized(given, mode, rows.vectorized, out / mode, cfg)
         paired = models + folders[:1] + traced
         report = table.run(models + folders + traced, out / mode / calibrate.REFERENCE, cfg,
                            out / mode / "rows", prompts, paired=set(paired), expected_ids=set(real))
@@ -114,13 +124,52 @@ def _common_valid(report: Path, paired: list[Path], shared: set[str]) -> set[str
     return shared
 
 
-def _vectorized(given: dict, mode: Mode, sources: dict[str, Path], out: Path) -> list[Path]:
-    """Строки векторизатора: его растр — рендер эталона, окна на нём уже есть. В глухом режиме
-    окон нет по условию, и строка была бы подсказкой ответа, а не базовым подходом — её нет."""
+def _vectorized(
+    given: dict, mode: Mode, sources: dict[str, Path], out: Path, cfg: Config
+) -> list[Path]:
+    """Строки внешних baseline: сырая и после общего Шага 5 (`snap` к проёмам плана). Растр —
+    рендер эталона, окна на нём уже есть; в глухом режиме окон нет по условию, и строки были бы
+    подсказкой ответа, а не базовым подходом — их нет."""
     if mode is not Mode.WITH_OPENINGS:
         return []
-    return [vectorizer.write_row(given, source, out / f"{VECTORIZER}-{name}")
-            for name, source in sources.items()]
+    rows: list[Path] = []
+    for name, source in sources.items():
+        raw = vectorizer.write_row(given, source, out / f"{VECTORIZER}-{name}")
+        rows.append(raw)
+        rows.append(_snapped_row(given, raw, out / f"{VECTORIZER}-{name}-{SNAP}", cfg))
+    return rows
+
+
+def _snapped_row(given: dict, raw: Path, out: Path, cfg: Config) -> Path:
+    """Копия сырой строки, пропущенная через общий Шаг 5: элементы в пределах
+    `window_jump_m` от проёма плана становятся заданными планом и привязываются к нему."""
+    names = [n for n in given if (raw / f"{n}.json").exists()]
+    sheets = [FacadeSheet.model_validate_json((raw / f"{n}.json").read_text()) for n in names]
+    calibrate.write(out, names, [_snap_baseline(sheet, cfg) for sheet in sheets])
+    return out
+
+
+def _snap_baseline(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
+    """Лист внешнего baseline → Шаг 5: ближние к проёмам плана элементы помечаем заданными."""
+    facades = []
+    for f in sheet.facades:
+        elements = list(f.elements)
+        used: set[int] = set()
+        for o in f.side.openings:
+            cls = PLAN_CLASS[o.kind]
+            best, best_d = None, None
+            for i, e in enumerate(elements):
+                if i in used or e.cls is not cls or FixedField.X in e.fixed:
+                    continue
+                dist = abs(e.x_m - o.x_m)
+                if dist <= cfg.checks.window_jump_m and (best_d is None or dist < best_d):
+                    best, best_d = i, dist
+            if best is not None:
+                used.add(best)
+                elements[best] = elements[best].model_copy(
+                    update={"fixed": [FixedField.X, FixedField.W]})
+        facades.append(f.model_copy(update={"elements": elements}))
+    return snap(sheet.model_copy(update={"facades": facades}), cfg.checks)
 
 
 def _in_half(rows: list[Path]) -> list[Path]:
