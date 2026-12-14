@@ -120,14 +120,41 @@ function buildModes() {
   }));
 }
 
+function selectPlan(plan) {
+  $("st-plans").value = plan.name;
+  $("st-plan-label").textContent = plan.title || plan.name;
+  state.uploadedSvg = state.uploadedName = state.uploadedFile = null;
+  $("st-upload-name").textContent = "SVG · PNG · OBJ";
+  for (const btn of $("st-plan-menu").querySelectorAll(".st-pop-item")) {
+    btn.classList.toggle("active", btn.dataset.plan === plan.name);
+  }
+}
+
 async function buildPlans() {
   const plans = await api("/api/studio/plans");
-  const select = $("st-plans");
-  select.replaceChildren(...plans.map((plan) => el("option", { value: plan.name }, plan.title || plan.name)));
+  const menu = $("st-plan-menu");
   if (!plans.length) {
-    select.append(el("option", { value: "" }, "Нет планов"));
+    $("st-plan-label").textContent = "Нет планов";
     $("st-go").disabled = true;
+    menu.replaceChildren();
+    return;
   }
+  menu.replaceChildren(...plans.map((plan) => {
+    const thumb = el("img", { className: "st-plan-thumb", src: plan.url, alt: "" });
+    thumb.loading = "lazy";
+    const left = el("span", { className: "st-pop-left" });
+    left.append(thumb, el("span", {}, plan.title || plan.name));
+    const btn = el("button", { className: "st-pop-item", type: "button" });
+    btn.dataset.plan = plan.name;
+    btn.setAttribute("role", "option");
+    btn.append(left);
+    btn.addEventListener("click", () => {
+      selectPlan(plan);
+      closePops();
+    });
+    return btn;
+  }));
+  selectPlan(plans[0]);
 }
 
 function buildEnvMenu() {
@@ -653,6 +680,7 @@ function bindEvents() {
   $("st-brand-link").addEventListener("click", (e) => { e.preventDefault(); goHome(); });
   $("st-dl-btn").addEventListener("click", (e) => togglePop("st-dl-wrap", e));
   $("st-env-btn").addEventListener("click", (e) => togglePop("st-env-wrap", e));
+  $("st-plan-btn").addEventListener("click", (e) => togglePop("st-plan-wrap", e));
   document.addEventListener("click", closePops);
 
   $("st-export-pdf").addEventListener("click", downloadPdf);

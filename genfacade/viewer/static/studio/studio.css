@@ -100,7 +100,17 @@ svg.st-ico {
   display: none; flex-direction: column; gap: 2px; z-index: 200;
 }
 .st-pop-wrap.st-up .st-pop-menu { top: auto; bottom: 44px; right: 0; width: 214px; }
+.st-pop-wrap.st-pop-left-align .st-pop-menu { left: 0; right: auto; }
 .st-pop-wrap.open .st-pop-menu { display: flex; }
+.st-plan-trigger { max-width: 235px; }
+.st-plan-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-chev { width: 13px; height: 13px; opacity: 0.65; transition: transform .15s; flex-shrink: 0; }
+.st-pop-wrap.open .st-chev { transform: rotate(180deg); }
+.st-plan-menu { width: 326px; max-height: 360px; overflow-y: auto; }
+.st-plan-thumb {
+  width: 36px; height: 26px; object-fit: contain; background: #fff;
+  border: 1px solid var(--st-border-in); border-radius: 6px; padding: 2px; flex-shrink: 0;
+}
 .st-pop-item {
   border: 0; background: transparent; color: var(--st-fg); padding: 8px 10px; border-radius: 10px;
   font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; text-decoration: none;
@@ -132,6 +142,7 @@ svg.st-ico {
   display: flex; flex-direction: column; gap: 44px;
 }
 .st-hero-center {
+  position: relative; z-index: 30;
   max-width: 860px; margin: 0 auto; width: 100%;
   display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center;
 }
