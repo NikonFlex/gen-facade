@@ -112,11 +112,21 @@ def _load(svg: Path | str) -> ElementTree.Element:
         raise PlanError(f"SVG не разбирается: {e}") from e
 
 
+def _numbers(values: list[str], count: int) -> list[float]:
+    try:
+        numbers = [float(v) for v in values]
+    except ValueError as exc:
+        raise PlanError(f"неверное число SVG: {values}") from exc
+    if len(numbers) != count or not all(map(math.isfinite, numbers)):
+        raise PlanError(f"ожидалось {count} конечных чисел SVG: {values}")
+    return numbers
+
+
 def _canvas(root: ElementTree.Element) -> tuple[float, float]:
     view_box = root.get("viewBox")
     if not view_box:
         raise PlanError("нет viewBox: drawsvg в GenPlan пишет его всегда")
-    x, y, w, h = (float(v) for v in view_box.replace(",", " ").split())
+    x, y, w, h = _numbers(view_box.replace(",", " ").split(), 4)
     if x or y:
         raise PlanError(f"viewBox не от нуля: {view_box}")
     return w, h
@@ -131,7 +141,7 @@ def _rects_by_fill(fill: str, walls: list[Box], windows: list[Box]) -> list[Box]
 
 
 def _box(el: ElementTree.Element) -> Box:
-    x, y, w, h = (float(el.get(k, 0)) for k in ("x", "y", "width", "height"))
+    x, y, w, h = _numbers([el.get(k, "0") for k in ("x", "y", "width", "height")], 4)
     if w <= 0 or h <= 0:
         raise PlanError(f"<rect> нулевого размера в ({x}, {y})")
     return Box(x, y, x + w, y + h)
@@ -142,7 +152,7 @@ def _arc(d: str) -> tuple[Point, Point, float]:
     m = _ARC.match(d.strip())
     if not m:
         raise PlanError(f"<path> — не дуга двери GenPlan: {d!r}")
-    x0, y0, r, x1, y1 = (float(v) for v in m.groups())
+    x0, y0, r, x1, y1 = _numbers(list(m.groups()), 5)
     return (x0, y0), (x1, y1), r
 
 
