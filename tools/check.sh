@@ -93,6 +93,7 @@ run "ruff" ruff check .
 run "ty" python3 tools/ty_gate.py
 run "import-linter" env "PYTHONPATH=$PWD" lint-imports --cache-dir tmp/import-linter --no-logo
 run "deptry" deptry genfacade
+run "materials.js" python3 tools/materials.py
 if command -v vulture >/dev/null 2>&1; then
     run "vulture" vulture genfacade tools --min-confidence 100
 fi

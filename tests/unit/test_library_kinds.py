@@ -40,7 +40,7 @@ def test_new_kind_is_added_by_records_only(tmp_path, house, cfg):
     """Вид, добавленный записями в library.toml, рисуется на листе и в 3D, а словарь модели
     шага 4 (его чекпойнт) не меняется."""
     (tmp_path / "library.toml").write_text(
-        '[kinds]\nmarble = "#e0e0e8"\n[model_kinds]\nmarble = "stone"\n'
+        '[grain]\nmarble = "stone"\n[kinds]\nmarble = "#e0e0e8"\n[model_kinds]\nmarble = "stone"\n'
         "[patterns.marble]\nvertical = false\nline_m = 0.01\ngroove_m = 0.0\nwidth_m = 0.6\n"
         "courses = [{ h_m = 0.3, joints_m = [0.3] }]\n")
     extended = config.load(tmp_path)

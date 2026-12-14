@@ -12,6 +12,7 @@ from genfacade.viewer import catalog, catalog_doc, samples
 from genfacade.viewer.app import STATIC, create_app
 
 NEW_KINDS = (
+    '[grain]\nmarble = "stone"\nslate_roof = "tile"\n'
     '[kinds]\nmarble = "#e0e0e8"\nslate_roof = "#2b2f36"\n'
     "[patterns.marble]\nvertical = false\nline_m = 0.01\ngroove_m = 0.0\nwidth_m = 0.6\n"
     "courses = [{ h_m = 0.3, joints_m = [0.3] }]\n")
