@@ -928,13 +928,15 @@ def test_defects_and_reference_scale(cfg, house, monkeypatch):
 
 
 @pytest.mark.slow
-def test_common_valid_bootstrap_and_fixed_prompt(cfg, house, tmp_path, monkeypatch):
+def test_common_valid_bootstrap_and_real_prompt(cfg, house, tmp_path, monkeypatch):
     from genfacade.metrics import calibrate, realtest, table
     from genfacade.schema import Mode
 
     monkeypatch.setattr(table.visual, "available", lambda: False)
     monkeypatch.setattr(calibrate, "houses", lambda *_: dict.fromkeys("abcd", house))
     monkeypatch.setattr(realtest, "_layouts", lambda *_: {})
+    # gf#640 п. 6 — только дом x получает явный запрос, у a–d текста нет.
+    monkeypatch.setattr(realtest.prompt, "load_prompts", lambda _: {"x": {"text": "два окна"}})
     sources = {}
     for key, ids in (("one", "abc"), ("two", "bcd")):
         sources[key] = tmp_path / key
@@ -948,7 +950,9 @@ def test_common_valid_bootstrap_and_fixed_prompt(cfg, house, tmp_path, monkeypat
             for row in rows.values():
                 assert (row["count"], row["valid"]) == (count, valid)
                 info = row["details"]
-                assert info["walls"] == info["prompt_count"] * len(house.facades)
+                assert info["walls"] == int(count * valid) * len(house.facades)
+                assert info["prompt_count"] == 0
+                assert row["prompt"] is None
                 assert info["ci"]["valid"][0] <= valid <= info["ci"]["valid"][1]
                 assert info["ci"]["fid"] is info["ci"]["kid"] is None
                 assert info["ci"]["structure"] is not None
