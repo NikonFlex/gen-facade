@@ -4,7 +4,7 @@ import fcntl
 import json
 import os
 import shutil
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,7 +17,7 @@ LEGACY_FIRST = VERSIONS / "v1.json"
 
 
 @contextmanager
-def locked(folder: Path, *, shared: bool = False) -> Iterator[None]:
+def locked(folder: Path, *, shared: bool = False) -> Generator[None, None, None]:
     """Дескриптор живёт от чтения исходной версии до публикации новой."""
     path = folder / ".revision.lock"
     with path.open("rb" if shared and path.exists() else "a") as lock:
@@ -76,7 +76,7 @@ def record(stage: Path, data: dict, sheet_json: Path) -> None:
 
 
 @contextmanager
-def staging(folder: Path, remove: set[Path]) -> Iterator[Path]:
+def staging(folder: Path, remove: set[Path]) -> Generator[Path, None, None]:
     """Рендерим рядом с целевыми файлами. До конца рендера прошлый лист не трогаем."""
     with TemporaryDirectory(dir=folder) as temp:
         stage = Path(temp)
