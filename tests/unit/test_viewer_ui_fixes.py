@@ -13,6 +13,18 @@ from genfacade.schema import PaletteRole
 from genfacade.viewer import rules
 from genfacade.viewer.app import create_app
 
+STATIC = Path(__file__).resolve().parents[2] / "genfacade/viewer/static"
+
+
+def _node_json(script: str):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node не установлен")
+    out = subprocess.check_output(  # noqa: S603
+        [node, "--input-type=module", "-e", script], text=True
+    )
+    return json.loads(out)
+
 
 def _client(tmp_path: Path) -> TestClient:
     cfg = config.load()
@@ -62,11 +74,7 @@ def test_favicon_studio_route_and_lab_metrics_fallback(tmp_path: Path) -> None:
 
 
 def test_house3d_entrance_uses_door_openings_and_schedule_translates_variant() -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node не установлен")
-    root = Path(__file__).resolve().parents[2]
-    scene_url = (root / "genfacade/viewer/static/house3d_scene.js").as_uri()
+    scene_url = (STATIC / "house3d_scene.js").as_uri()
     script = f"""
 import {{ entranceOf }} from {json.dumps(scene_url)};
 
@@ -81,10 +89,70 @@ const walls = [
 const res = entranceOf(walls);
 console.log(JSON.stringify({{ wallIdx: walls.indexOf(res.wall), mid: res.mid }}));
 """
-    out = subprocess.check_output(  # noqa: S603
-        [node, "--input-type=module", "-e", script], text=True
-    )
-    got = json.loads(out)
+    got = _node_json(script)
     assert got["wallIdx"] == 1
     assert got["mid"] == pytest.approx([10.0, 2.0])
 
+
+def test_schedule_translates_window_grid_and_api_drops_nullish_query() -> None:
+    sched_src = (STATIC / "schedule.js").read_text(encoding="utf-8")
+    # Извлекаем только formatVariant без DOM-импорта /static/dom.js
+    fn_start = sched_src.index("export function formatVariant")
+    fn_end = sched_src.index("\n\n", fn_start)
+    fn_code = sched_src[fn_start:fn_end].replace("export ", "")
+    api_src = (STATIC / "gen/api.js").read_text(encoding="utf-8")
+    script = f"""
+{fn_code}
+const labels = {{
+  variant: {{ regular: "обычное" }},
+  door: {{ plain: "гладкая" }},
+  window_grid: {{ colonial: "колониальная", craftsman: "крафтсман" }},
+}};
+const a = formatVariant("regular colonial 2×2", labels);
+const b = formatVariant("regular craftsman", labels);
+const c = formatVariant("plain", labels);
+{api_src[api_src.index("export async function readJson"):]}
+globalThis.fetch = async url => ({{ok: true, json: () => url}});
+const query = {{x: undefined, y: null, n: 0, flag: false, q: ""}};
+const url = await api("GET", "/test", {{query}});
+console.log(JSON.stringify({{ a, b, c, url }}));
+"""
+    got = _node_json(script)
+    assert got["a"] == "обычное колониальная 2×2"
+    assert got["b"] == "обычное крафтсман"
+    assert got["c"] == "гладкая"
+    assert got["url"] == "/test?n=0&flag=false&q="
+
+
+def test_lab_extract_md_tables_uses_nearest_subheading(tmp_path: Path) -> None:
+    from genfacade.viewer import lab
+
+    md = tmp_path / "metrics.md"
+    md.write_text(
+        "## Секция\n\n"
+        "**Первая таблица:**\n\n"
+        "| A | B |\n|---|---|\n| 1 | 2 |\n\n"
+        "### Вторая таблица\n\n"
+        "| C | D |\n|---|---|\n| 3 | 4 |\n",
+        encoding="utf-8",
+    )
+    tables = lab._extract_md_tables(md)
+    assert [t["name"] for t in tables] == ["Первая таблица", "Вторая таблица"]
+
+
+def test_lab_js_datasets_loader_and_md_cell() -> None:
+    lab_src = (STATIC / "lab/lab.js").read_text(encoding="utf-8")
+    ds_start = lab_src.index("async function renderDatasets")
+    ds_await = lab_src.index("await api(", ds_start)
+    assert "Загрузка датасетов" in lab_src[ds_start:ds_await]
+    fn_start = lab_src.index("function renderMdCell")
+    fn_end = lab_src.index("\n\nasync function renderMetrics", fn_start)
+    fn_code = lab_src[fn_start:fn_end]
+    script = f"""
+function el(tag, attrs, ...children) {{ return `<${{tag}}>${{children.join("")}}</${{tag}}>`; }}
+{fn_code}
+console.log(JSON.stringify(renderMdCell("a **`bold`** and `code` tail")));
+"""
+    assert _node_json(script) == [
+        "a ", "<strong><code>bold</code></strong>", " and ", "<code>code</code>", " tail"
+    ]

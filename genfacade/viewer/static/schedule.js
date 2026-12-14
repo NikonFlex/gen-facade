@@ -69,7 +69,9 @@ export function formatVariant(variant, labels) {
   if (!variant) return "—";
   const [head, ...rest] = String(variant).split(" ");
   const translated = labels?.variant?.[head] ?? labels?.door?.[head] ?? head;
-  return rest.length ? `${translated} ${rest.join(" ")}` : translated;
+  if (!rest.length) return translated;
+  const tail = rest.map((part) => labels?.window_grid?.[part] ?? part);
+  return `${translated} ${tail.join(" ")}`;
 }
 
 /** @param {Schemas["OpeningRow"][]} rows */

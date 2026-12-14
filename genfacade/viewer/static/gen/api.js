@@ -320,7 +320,12 @@ export async function readJson(url, init = {}) {
 export function api(method, path, options = {}) {
   const { params, query, body, signal } = options;
   const url = path.replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(params[key]));
-  const search = query ? "?" + new URLSearchParams(query) : "";
+  const entries = query
+    ? Object.entries(query)
+        .filter(([, v]) => v !== undefined && v !== null)
+        .map(([k, v]) => [k, String(v)])
+    : [];
+  const search = entries.length ? "?" + new URLSearchParams(entries) : "";
   const headers = body === undefined ? {} : { "Content-Type": "application/json" };
   return readJson(url + search, { method, signal, headers, body: JSON.stringify(body) });
 }
