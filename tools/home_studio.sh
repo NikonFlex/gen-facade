@@ -16,6 +16,7 @@ case "${1:-}" in
     "$state/venv/bin/pip" install -q "$TORCH" "$TORCHVISION" --index-url "$TORCH_INDEX"
     "$state/venv/bin/pip" install -q '.[viewer,models-cuda]'
     "$state/venv/bin/python" tools/download_models.py --root "$state"
+    bash tools/home_pdf.sh
     ;;
   serve)
     : "${STUDIO_HOST:?}" "${STUDIO_HOST_KEY:?}"
@@ -27,6 +28,7 @@ case "${1:-}" in
     export PYTHON="$state/venv/bin/python" HOST=127.0.0.1 PORT=8014
     export GENFACADE_STEP1_ADAPTER="$PWD/data/models/step1-lora-v3"
     export PYTHONPATH="$PWD"
+    export PATH="$state/pdf/bin:$PATH"
     out=$(mktemp -d)
     "$PYTHON" -m genfacade.cli run tests/fixtures/simple_house.svg -t "Двухэтажный дом" -o "$out/check"
     "$PYTHON" - "$out/check/meta.json" <<'PY'

@@ -135,7 +135,7 @@ jobs:
   studio:
     if: inputs.job == 'studio_prepare' || inputs.job == 'studio_serve'
     runs-on: [self-hosted, gpu]
-    timeout-minutes: 1440
+    timeout-minutes: 4320
     steps:
       - uses: actions/checkout@v7
         with:
