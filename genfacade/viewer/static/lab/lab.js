@@ -299,17 +299,16 @@ function buildInputsPanel(inputs) {
     el("h3", { className: "lab-h" }, "Входные данные"),
   );
   const items = el("div", { className: "lab-inputs-list" });
-  if (refImg) {
-    items.append(el("div", { className: "lab-input-card" },
-      el("div", { className: "lab-input-head" },
-        el("span", { className: "lab-tag lab-tag-accent" }, "Фото-референс"),
-        el("a", { className: "lab-mono", href: refImg.url, target: "_blank", rel: "noopener" }, refImg.name),
-      ),
-      el("a", { href: refImg.url, target: "_blank", rel: "noopener" },
-        el("img", { className: "lab-input-img", src: refImg.url, alt: refImg.name }),
-      ),
-    ));
-  }
+  const mediaCard = (tagCls, label, item, imgCls) => el("div", { className: "lab-input-card" },
+    el("div", { className: "lab-input-head" },
+      el("span", { className: tagCls }, label),
+      el("a", { className: "lab-mono", href: item.url, target: "_blank", rel: "noopener" }, item.name),
+    ),
+    el("a", { href: item.url, target: "_blank", rel: "noopener" },
+      el("img", { className: imgCls, src: item.url, alt: item.name }),
+    ),
+  );
+  if (refImg) items.append(mediaCard("lab-tag lab-tag-accent", "Фото-референс", refImg, "lab-input-img"));
   if (obj) {
     const objBox = el("div", { className: "lab-obj-wrap" });
     mountObjCanvas(objBox, obj);
@@ -326,15 +325,7 @@ function buildInputsPanel(inputs) {
     ));
   }
   if (plan) {
-    items.append(el("div", { className: "lab-input-card" },
-      el("div", { className: "lab-input-head" },
-        el("span", { className: "lab-tag" }, plan.is_raster ? "Растровый план" : "Входной чертёж / план"),
-        el("a", { className: "lab-mono", href: plan.url, target: "_blank", rel: "noopener" }, plan.name),
-      ),
-      el("a", { href: plan.url, target: "_blank", rel: "noopener" },
-        el("img", { className: "lab-input-plan", src: plan.url, alt: plan.name }),
-      ),
-    ));
+    items.append(mediaCard("lab-tag", plan.is_raster ? "Растровый план" : "Входной чертёж / план", plan, "lab-input-plan"));
   }
   wrap.append(items);
   return wrap;

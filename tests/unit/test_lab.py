@@ -132,3 +132,38 @@ def test_lab_run_inputs_photo_plan_and_obj(tmp_path: Path) -> None:
     assert client.get(inputs["model_obj"]["url"]).status_code == 200
     assert client.get(f"/api/lab/runs/{run_id}/file/../secret").status_code in (400, 404)
 
+
+def test_lab_catalog_3d_all_sections_and_datasets(tmp_path: Path) -> None:
+    from genfacade.datasets import store
+    from genfacade.schema import Source
+
+    client, _ = _make_lab_client(tmp_path)
+    cfg = config.load()
+    samples_dir = tmp_path / "samples"
+    sample = build.sample(1, cfg)
+    store.write(sample, samples_dir)
+    bnet_sample = sample.model_copy(update={"source": Source.BUILDINGNET, "id": "bn-1"})
+    store.write(bnet_sample, samples_dir)
+
+    for src in ("synthetic", "buildingnet", "stroim"):
+        res = client.get(f"/api/lab/datasets?source={src}&offset=0&limit=5")
+        assert res.status_code == 200
+        assert "items" in res.json()
+
+    s3d = client.get(f"/api/lab/samples/synthetic/{sample.id}/house3d")
+    assert s3d.status_code == 200 and "walls" in s3d.json()
+    assert client.get("/api/lab/samples/unknown/x/house3d").status_code == 404
+    assert client.get("/api/lab/samples/synthetic/missing/house3d").status_code == 404
+    assert client.get("/api/lab/stroim/missing-house/house3d").status_code == 404
+    assert client.get("/api/lab/stroim/bad/missing.jpg").status_code == 404
+
+    cat_sections = client.get("/api/lab/catalog").json()["sections"]
+    for sec in cat_sections:
+        if not sec["items"]:
+            continue
+        item_name = sec["items"][0]["name"]
+        r = client.get(f"/api/lab/catalog-3d?section={sec['id']}&name={item_name}")
+        assert r.status_code == 200, f"{sec['id']}/{item_name}"
+        assert "walls" in r.json()
+
+
