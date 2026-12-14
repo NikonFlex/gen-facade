@@ -28,6 +28,7 @@ def test_tokens_round_trip(rect_cfg, seed, mode):
 @pytest.mark.slow
 @settings(max_examples=20, deadline=None)
 @given(seed=seeds)
+@example(seed=214)
 def test_snap_safe_and_idempotent(rect_cfg, seed):
     sheet = build.sample(seed, rect_cfg).sheet
     before = sheet.model_copy(deep=True)
@@ -57,6 +58,7 @@ def _svg(base, rects):
 @given(rects=walls)
 @example(rects=[(64, 25, 18, 26), (9, 55, 8, 24), (10, 90, 18, 18), (9, 9, 8, 24),
                 (32, -8, 16, 19), (9, 9, 25, 24), (64, 25, 18, 1)])
+@example(rects=[(4, -4, 1, 4)])
 def test_irregular_outline(cfg, rects):
     frame = [(0, 0, 100, 10), (0, 90, 100, 10), (0, 0, 10, 100), (90, 0, 10, 100)]
     svg = _svg('<svg viewBox="0 0 120 120"></svg>', frame + rects)
