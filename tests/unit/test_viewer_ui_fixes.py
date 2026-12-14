@@ -88,3 +88,55 @@ console.log(JSON.stringify({{ wallIdx: walls.indexOf(res.wall), mid: res.mid }})
     assert got["wallIdx"] == 1
     assert got["mid"] == pytest.approx([10.0, 2.0])
 
+
+def test_schedule_translates_window_grid_and_api_drops_nullish_query() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node не установлен")
+    root = Path(__file__).resolve().parents[2]
+    sched_src = (root / "genfacade/viewer/static/schedule.js").read_text(encoding="utf-8")
+    # Извлекаем только formatVariant без DOM-импорта /static/dom.js
+    fn_start = sched_src.index("export function formatVariant")
+    fn_end = sched_src.index("\n\n", fn_start)
+    fn_code = sched_src[fn_start:fn_end].replace("export ", "")
+    api_src = (root / "genfacade/viewer/static/gen/api.js").read_text(encoding="utf-8")
+    script = f"""
+{fn_code}
+const labels = {{
+  variant: {{ regular: "обычное" }},
+  door: {{ plain: "гладкая" }},
+  window_grid: {{ colonial: "колониальная", craftsman: "крафтсман" }},
+}};
+const a = formatVariant("regular colonial 2×2", labels);
+const b = formatVariant("regular craftsman", labels);
+const c = formatVariant("plain", labels);
+const hasFilter = {json.dumps(api_src)}.includes("!== undefined")
+  || {json.dumps(api_src)}.includes("!= null");
+console.log(JSON.stringify({{ a, b, c, hasFilter }}));
+"""
+    out = subprocess.check_output(  # noqa: S603
+        [node, "--input-type=module", "-e", script], text=True
+    )
+    got = json.loads(out)
+    assert got["a"] == "обычное колониальная 2×2"
+    assert got["b"] == "обычное крафтсман"
+    assert got["c"] == "гладкая"
+    assert got["hasFilter"] is True
+
+
+def test_lab_extract_md_tables_uses_nearest_subheading(tmp_path: Path) -> None:
+    from genfacade.viewer import lab
+
+    md = tmp_path / "metrics.md"
+    md.write_text(
+        "## Секция\n\n"
+        "**Первая таблица:**\n\n"
+        "| A | B |\n|---|---|\n| 1 | 2 |\n\n"
+        "### Вторая таблица\n\n"
+        "| C | D |\n|---|---|\n| 3 | 4 |\n",
+        encoding="utf-8",
+    )
+    tables = lab._extract_md_tables(md)
+    assert [t["name"] for t in tables] == ["Первая таблица", "Вторая таблица"]
+
+
