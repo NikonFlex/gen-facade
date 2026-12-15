@@ -66,7 +66,25 @@ def evaluate(adapter: Path) -> None:
         exact += clean
         print(json.dumps([prompt, fields, ok, clean], ensure_ascii=False))
     print("SCORE", adapter.name, correct, exact, len(CASES), flush=True)
+    regression(model, state)
     model.unload()
+
+
+def regression(model: Step1Predictor, state: dict[str, object]) -> None:
+    items: list[tuple[str, dict[str, object] | None]] = [
+        ("Двухэтажный дом в стиле шале", None),
+        ("Одноэтажный дом с двускатной крышей", None),
+        ("Хочу два этажа и вальмовую крышу", None),
+        ("Сделай стены деревянными, а крышу красной", state),
+        ("Замени материал стен на кирпич и покрась стены в зелёный цвет", state),
+        ("Пусть кровля станет синей, а фасад каменным", state),
+        ("Белый цоколь и профлист на крыше", state),
+        ("На стены кирпич, на крышу черепицу", state),
+    ]
+    for (prompt, _), (text, _) in zip(items, model.generate_batch(items, 4), strict=True):
+        response = parse_step1_json(text)
+        print("REGRESSION", prompt, response.patch.model_dump_json(exclude_none=True)
+              if response else "invalid", flush=True)
 
 
 if __name__ == "__main__":
