@@ -5,8 +5,6 @@ import os
 import sys
 from pathlib import Path
 
-from tokenizers import Tokenizer
-
 from genfacade import config
 from genfacade.models.step1_schema import Step1Response
 from genfacade.train import native_data, native_score
@@ -20,6 +18,8 @@ PREVIOUS = STATE / "edit-49428879591/adapter"
 
 
 def lengths(data: Path, tokenizer: Path) -> int:
+    from tokenizers import Tokenizer  # noqa: PLC0415
+
     tok = Tokenizer.from_file(str(tokenizer))
     sizes = [sum(len(tok.encode(t, add_special_tokens=False).ids)
                  for t in split_prompt_and_target(row.to_chat_example()))
@@ -63,6 +63,11 @@ def pilot(adapter: Path, folder: Path) -> None:
 
 
 def train(folder: Path, count: int) -> None:
+    import torch  # noqa: PLC0415
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("Для обучения нужна CUDA")
+    torch.cuda.reset_peak_memory_stats()
     native_data.save(folder, count)
     limit = 2048
     for data in ("train.jsonl", "exam.jsonl"):
@@ -71,6 +76,11 @@ def train(folder: Path, count: int) -> None:
     conf = LoraConfig(initial_adapter=PREVIOUS, max_seq_len=limit, epochs=1,
                       batch_size=1, grad_accum=4, lr=1e-5, log_every=25)
     adapter = train_lora(folder / "train.jsonl", folder, conf)
+    peak = {"allocated": torch.cuda.max_memory_allocated(),
+            "reserved": torch.cuda.max_memory_reserved(),
+            "device": torch.cuda.get_device_name()}
+    print("CUDA peak bytes", peak, flush=True)
+    (folder / "memory.json").write_text(json.dumps(peak))
     if not (adapter / "adapter_model.safetensors").is_file():
         raise FileNotFoundError("Не найдены итоговые веса")
     if count == 500:

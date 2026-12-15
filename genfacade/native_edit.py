@@ -222,7 +222,8 @@ def _dispatch(sheet: FacadeSheet, answer: Step1Response, cfg: Config,
 
 def execute(sheet: FacadeSheet, answer: Step1Response, cfg: Config,
             previous: FacadeSheet | None) -> edit.EditResult:
-    if answer.unsupported:
+    empty = not answer.action and answer.patch.is_empty() and not answer.wall_ops
+    if answer.unsupported or empty:
         return edit.EditResult(sheet, False, edit.sheet_harmony(sheet),
                                "Запрос не выполнен. Уточните действие.", answer.unsupported, None)
     if any(m.kind and m.kind not in cfg.library.kinds for m in answer.patch.materials.values()):
