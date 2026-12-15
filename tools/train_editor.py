@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
+import numpy
 
 from genfacade.models.edit_intent import IntentModel, features
 from genfacade.train.edit_training import commands
@@ -67,18 +67,18 @@ def train(folder: Path) -> None:
     grams = [features(p) for p in rows]
     terms = sorted({t for example in grams for t in example})
     index = {t: i for i, t in enumerate(terms)}
-    x = np.zeros((len(rows), len(terms)), dtype=np.float32)
+    x = numpy.zeros((len(rows), len(terms)), dtype=numpy.float32)
     for i, example in enumerate(grams):
-        x[i, [index[t] for t in example]] = 1 / np.sqrt(len(example))
-    y = np.eye(len(classes), dtype=np.float32)[[classes.index(k) for k in rows.values()]]
-    w = np.zeros((len(terms), len(classes)), dtype=np.float32)
+        x[i, [index[t] for t in example]] = 1 / numpy.sqrt(len(example))
+    y = numpy.eye(len(classes), dtype=numpy.float32)[[classes.index(k) for k in rows.values()]]
+    w = numpy.zeros((len(terms), len(classes)), dtype=numpy.float32)
     for _ in range(250):
         z = x @ w
-        p = np.exp(z-z.max(axis=1, keepdims=True))
+        p = numpy.exp(z-z.max(axis=1, keepdims=True))
         w -= 20 * (x.T @ (p / p.sum(axis=1, keepdims=True) - y) / len(rows) + .00008*w)
     folder.mkdir(exist_ok=True, parents=True)
     file = folder / "editor.npz"
-    np.savez_compressed(file, terms=terms, classes=classes, weights=w)
+    numpy.savez_compressed(file, terms=terms, classes=classes, weights=w)
     model = IntentModel(file)
     results = [(p, k, *model.predict(p)) for k, prompts in HOLDOUT.items() for p in prompts]
     print(len(rows), len(terms), sum(k == pred for _, k, pred, _ in results), "/", len(results))

@@ -128,7 +128,7 @@ _EDIT_INTENT_RE = re.compile(
     r"|#[0-9a-f]{6}"
 )
 _VAGUE_PALETTE_RE = re.compile(
-    r"поменяй\s+(?:цветов\w*\s+)?палитр\w*|сделай\s+красив\w*|освежи\s+фасад"
+    r"(?:поменяй|сменим|смени|обнови|измени)\s+(?:цветов\w*\s+)?палитр\w*|сделай\s+красив\w*|освежи\s+фасад"
     r"|change\s+(?:the\s+)?palette|make\s+it\s+prettier|refresh\s+the\s+facade"
 )
 _VAGUE_MINIMAL_RE = re.compile(
@@ -680,8 +680,8 @@ def _is_gibberish(low: str) -> bool:
 
 _FLOORS = (
     r"одн[оа]|один|one|single|1",
-    r"двух|два|two|2",
-    r"тр[её]х|три|three|3",
+    r"двух|два|второй|two|2",
+    r"тр[её]х|три|третий|three|3",
 )
 
 

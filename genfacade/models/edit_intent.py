@@ -5,7 +5,7 @@ from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
+import numpy
 
 
 def features(text: str) -> Counter[str]:
@@ -16,7 +16,7 @@ def features(text: str) -> Counter[str]:
 
 class IntentModel:
     def __init__(self, path: Path):
-        with np.load(path, allow_pickle=False) as data:
+        with numpy.load(path, allow_pickle=False) as data:
             self.classes = data["classes"].tolist()
             self.index = {term: i for i, term in enumerate(data["terms"].tolist())}
             self.weights = data["weights"]
@@ -26,8 +26,8 @@ class IntentModel:
         rows = [self.index[t] for t in counts if t in self.index]
         if not rows:
             return "other", 0.0
-        scores = self.weights[rows].sum(axis=0) / np.sqrt(len(rows))
-        probs = np.exp(scores - scores.max())
+        scores = self.weights[rows].sum(axis=0) / numpy.sqrt(len(rows))
+        probs = numpy.exp(scores - scores.max())
         return self.classes[int(scores.argmax())], float(probs.max() / probs.sum())
 
 

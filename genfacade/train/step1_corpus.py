@@ -486,6 +486,8 @@ class _Draft:
     def changes(self) -> str:
         if self.slot % 36 == 33 and not self.ctx.held_out:
             color = self.ctx.cfg.models.spec.colors["blue"].hex
+            if not color:
+                raise ValueError("Для команды перекраски нужен цвет blue в конфигурации")
             self.patch["door_color"] = color
             return ("Перекрась только дверь в ", "Repaint only the door in ")[self.i] + color
         if self.slot % 12 < 8:

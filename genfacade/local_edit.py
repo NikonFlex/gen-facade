@@ -8,13 +8,13 @@ from genfacade import color_harmony
 from genfacade.config import Config
 from genfacade.models import edit_intent
 from genfacade.models.step1_schema import MaterialPatch, Step1Patch, Step1Response
-from genfacade.schema import FacadeSheet, PaletteRole
+from genfacade.schema import ElementClass, FacadeSheet, PaletteRole
 
 _TARGETS = {
     PaletteRole.ROOF: r"\b(?:крыш|кровл|roof)",
     PaletteRole.MAIN: r"\b(?:стен|фасад|walls?)",
     PaletteRole.PLINTH: r"\b(?:цокол|plinth)",
-    "door": r"\b(?:двер|door)",
+    ElementClass.DOOR: r"\b(?:двер|door)",
 }
 _COVERINGS = {
     "metal_tile": r"металлочерепиц",
@@ -88,7 +88,7 @@ def _finish(text: str, sheet: FacadeSheet, cfg: Config) -> Step1Patch | None:
     if not role:
         return None
     spec = sheet.spec
-    door = role == "door"
+    door = role == ElementClass.DOOR
     material = next((m for m in spec.materials if m.id == role), None)
     if not door and material is None:
         return None
@@ -102,7 +102,8 @@ def _finish(text: str, sheet: FacadeSheet, cfg: Config) -> Step1Patch | None:
     if door:
         return Step1Patch(door_color=color) if color else None
     if not kind and material and ("материал" in text or (implicit and intent == f"{role}.kind")):
-        options = ("profiled_sheet", "metal_tile") if role == "roof" else ("brick", "wood")
+        options = (("profiled_sheet", "metal_tile") if role == PaletteRole.ROOF
+                   else ("brick", "wood"))
         kind = _replacement(material.kind, options)
     if not (color or kind):
         return None

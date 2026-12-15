@@ -47,8 +47,8 @@ def _finishes(before: FacadeSheet, after: FacadeSheet, cfg: Config) -> list[str]
             start, end = labels.get(old.kind, old.kind), labels.get(m.kind, m.kind)
             notes.append(f"Сменил материал {role}. Было — {start}, теперь — {end}.")
         if m.color != old.color:
-            notes.append(f"Цвет {role} изменился с {_color(old.color, cfg)} на "
-                         f"{_color(m.color, cfg)}.")
+            notes.append(f"Изменил цвет {role}. Прежний — {_color(old.color, cfg)}, "
+                         f"новый — {_color(m.color, cfg)}.")
     return notes
 
 

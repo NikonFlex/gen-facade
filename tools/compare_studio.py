@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from genfacade.models.step1_lora import Step1Predictor, parse_step1_json
+from genfacade.schema import Trim
 from genfacade.train.edit_training import commands
 
 # Ручные формулировки, отдельно от шаблонов train. Для оттенков проверяем канал.
@@ -47,7 +48,7 @@ def evaluate(adapter: Path) -> None:
     state.update(shutters=False, floors=1, roof_kind="gable", gutters=True, chimneys=0)
     state["materials"]["roof"] = {"kind": "ondulin", "color": "#333333"}
     state["materials"]["main"] = {"kind": "plaster", "color": "#bbbbbb"}
-    items = [(p, {**state, "shutters": value is False and key == "shutters"})
+    items = [(p, {**state, "shutters": value is False and key == Trim.SHUTTERS})
              for p, key, value in CASES]
     results = model.generate_batch(items, batch_size=4)
     correct = exact = 0
