@@ -613,3 +613,24 @@ def test_unsupported_window_color(studio_client):
     prompt = "Покрась раму второго окна слева на северном фасаде в красный"
     payload = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt}).json()
     assert payload["unsupported"] and not payload["changed"]
+
+
+def test_native_does_not_rewrite(studio_client, monkeypatch):
+    from genfacade import local_edit, window_edit
+    from genfacade.models.step1_lora import Step1Predictor
+
+    client, _, run_id = studio_client
+    monkeypatch.setenv("GENFACADE_QWEN_ONLY", "1")
+    for module, name in [(local_edit, "resolve"), (local_edit, "constrain"),
+                         (window_edit, "request"), (edit, "stub_edit")]:
+        monkeypatch.setattr(module, name, lambda *args: pytest.fail("Обход модели"))
+    seen = []
+
+    def infer(self, prompt, state):
+        seen.append((prompt, state))
+        return Step1Response.model_validate({"action": {"op": "darken", "target": "roof"}})
+
+    monkeypatch.setattr(Step1Predictor, "infer_only", infer)
+    prompt = "Сделай её темнее"
+    result = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt}).json()
+    assert result["changed"] and seen[0][0] == prompt and seen[0][1]["openings"]
