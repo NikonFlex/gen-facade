@@ -181,3 +181,35 @@ def test_multi_window_training(cfg):
     changed = [n for (_, e, n), (_, new, _) in zip(native_edit.openings(sheet),
                native_edit.openings(after), strict=True) if e != new]
     assert changed == [2]
+
+
+def test_untrusted_reply_cannot_report_success(house, cfg):
+    answer = Step1Response(reply="Сменил крышу и окна")
+    result = native_edit.execute(house, answer, cfg, None)
+    assert not result.changed and result.sheet == house
+    assert "уточн" in result.reply.lower() and answer.reply not in result.reply
+
+
+def test_native_actions_and_history(cfg):
+    from genfacade.train import native_corpus
+
+    before = native_corpus.example(1)
+    patch = Step1Response.model_validate({"patch": {"materials": {"roof": {"kind": "ondulin"}}}})
+    roof = native_edit.execute(before, patch, cfg, None).sheet
+    restore = Step1Response.model_validate({"action": dict(op="restore_material", target="roof")})
+    with pytest.raises(ValueError):
+        native_edit.execute(roof, restore, cfg, None)
+    restored = native_edit.execute(roof, restore, cfg, before)
+    assert restored.sheet.spec.materials == before.spec.materials
+    copy = Step1Response.model_validate({"action": dict(op="copy_color", target="door",
+                                                         source="roof")})
+    painted = native_edit.execute(before, copy, cfg, None).sheet
+    assert painted.spec.door_color == native_edit.color(before, native_edit.Target.ROOF, cfg)
+    window = dict(side="N", floor=1, number=1, target="window")
+    wider = Step1Response.model_validate({"action": dict(window, op="wider", amount_cm=5)})
+    assert native_edit.execute(before, wider, cfg, None).changed
+    on = Step1Response.model_validate({"action": dict(window, op="shutters_on")})
+    with_blinds = native_edit.execute(native_corpus.example(0), on, cfg, None).sheet
+    tint = Step1Response.model_validate({"action": dict(window | {"target": "shutter"},
+                                                       op="paint", color="#174a86")})
+    assert native_edit.execute(with_blinds, tint, cfg, None).changed
