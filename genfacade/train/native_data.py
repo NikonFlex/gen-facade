@@ -120,7 +120,13 @@ def _address(i: int, rng: random.Random) -> CorpusRecord:
     address = f"{ordinal} окно слева на {floor}-м этаже на {name} фасаде"
     action: dict[str, Any] = dict(target="window", side=side, floor=floor, number=number)
     task = rng.randrange(8)
-    if task == 7:
+    if i % 8 == 0:
+        word, color = _tone(rng)
+        prompt = rng.choice((f"перекрась первую дверь на южном фасаде в {word}",
+                             f"покрась дверь на юге, этаж 1, в {word} цвет",
+                             f"первая дверь слева на южной стене — цвет {word}"))
+        action = dict(target="door", side="S", floor=1, number=1, op="paint", color=color)
+    elif task == 7:
         prompt = rng.choice(("добавь ставни на все окна", "поставь ставни везде",
                              "всем окнам нужны ставни", "установи ставни по всему дому"))
         action = dict(target="window", op="shutters_on")
@@ -144,7 +150,7 @@ def _address(i: int, rng: random.Random) -> CorpusRecord:
         prompt = f"{text} {address} на {amount} см"
         action.update(op=op, amount_cm=amount)
     row = record("address", i, _phrase(prompt, rng), {"action": action})
-    if task in (4, 5, 6) or i % 4 == 1:
+    if action["target"] == Target.SHUTTER or action["op"] == ActionKind.OFF or i % 4 == 1:
         sheet, _ = _start(row)
         row = replace(row, state=native_edit.state(sheet, []))
     return row
