@@ -36,8 +36,13 @@ case "${1:-}" in
     fi
     export PYTHONPATH="$PWD"
     export PATH="$state/pdf/bin:$PATH"
-    OPENBLAS_NUM_THREADS=2 "$PYTHON" tools/train_editor.py "$state/editor"
-    export GENFACADE_EDIT_MODEL="$state/editor/editor.npz"
+    if [[ "${GENFACADE_QWEN_ONLY:-0}" == 1 ]]; then
+      "$PYTHON" -m tools.native_studio verify 0 "$EDIT_RUN"
+      unset GENFACADE_EDIT_MODEL
+    else
+      OPENBLAS_NUM_THREADS=2 "$PYTHON" tools/train_editor.py "$state/editor"
+      export GENFACADE_EDIT_MODEL="$state/editor/editor.npz"
+    fi
     out=$(mktemp -d)
     "$PYTHON" -m genfacade.cli run tests/fixtures/simple_house.svg -t "Двухэтажный дом" -o "$out/check"
     "$PYTHON" - "$out/check/meta.json" <<'PY'

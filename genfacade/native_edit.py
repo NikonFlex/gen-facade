@@ -97,7 +97,7 @@ def _material(sheet: FacadeSheet, target: Target) -> Material:
     raise ValueError("У выбранной детали нет материала.")
 
 
-def _color(sheet: FacadeSheet, target: Target, cfg: Config) -> str:
+def color(sheet: FacadeSheet, target: Target, cfg: Config) -> str:
     if target is Target.DOOR:
         color = sheet.spec.door_color or sheet.spec.accent_trim
         if color:
@@ -115,15 +115,15 @@ def _relative(sheet: FacadeSheet, a: Action, cfg: Config,
         before = _material(previous, a.target)
         return Step1Patch(materials={PaletteRole(a.target): MaterialPatch(kind=before.kind)})
     if a.op is ActionKind.COPY and a.source:
-        color = _color(sheet, a.source, cfg)
+        shade = color(sheet, a.source, cfg)
     elif a.op in (ActionKind.DARKEN, ActionKind.LIGHTEN):
         delta = -0.15 if a.op is ActionKind.DARKEN else 0.15
-        color = color_harmony.shift(_color(sheet, a.target, cfg), d_lightness=delta)
+        shade = color_harmony.shift(color(sheet, a.target, cfg), d_lightness=delta)
     else:
         raise ValueError("Уточните действие и объект.")
     if a.target is Target.DOOR:
-        return Step1Patch(door_color=color)
-    return Step1Patch(materials={PaletteRole(a.target): MaterialPatch(color=color)})
+        return Step1Patch(door_color=shade)
+    return Step1Patch(materials={PaletteRole(a.target): MaterialPatch(color=shade)})
 
 
 def _select(sheet: FacadeSheet, a: Action) -> list[tuple[SideFacade, Element]]:
@@ -203,9 +203,14 @@ def _dispatch(sheet: FacadeSheet, answer: Step1Response, cfg: Config,
               previous: FacadeSheet | None) -> edit.EditResult:
     a = answer.action
     if a:
-        if not answer.patch.is_empty() or answer.wall_ops:
+        addressed = a.op in _SHUTTERS | set(_MEASURES) | {ActionKind.PAINT}
+        if (not addressed and any((a.side, a.floor, a.number))
+                or (a.source is not None) != (a.op is ActionKind.COPY)
+                or (a.color is not None) != (a.op is ActionKind.PAINT)
+                or (a.amount_cm is not None) != (a.op in _MEASURES)
+                or not answer.patch.is_empty() or answer.wall_ops):
             raise ValueError("Не удалось однозначно определить правку.")
-        if a.op in _SHUTTERS | set(_MEASURES) | {ActionKind.PAINT}:
+        if addressed:
             return _addressed(sheet, a, cfg)
         answer = Step1Response(patch=_relative(sheet, a, cfg, previous))
     result = edit.apply_edit(sheet, answer, cfg)

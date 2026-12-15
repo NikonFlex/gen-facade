@@ -22,6 +22,8 @@ from genfacade.train.step1_records import (
     read_jsonl,
 )
 
+FIRST = "first"
+SAFETY = "safety"
 EXAM_SHA = "a4bac861c04bae086214ae1956126c367abe3d136b2c912d0ae7ddf62c8f1f1d"
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 SIDES = {"N": "северном", "E": "восточном", "S": "южном", "W": "западном"}
@@ -51,7 +53,7 @@ def example(index: int) -> FacadeSheet:
 
 def record(group: str, i: int, prompt: str, answer: dict, *, history=()) -> CorpusRecord:
     state = native_edit.state(example(i % 4), list(history))
-    mode = ModeKind.SAFETY if "unsupported" in answer else ModeKind.EDIT
+    mode = ModeKind.SAFETY if answer.get("unsupported") else ModeKind.EDIT
     return CorpusRecord(f"{group}-{i}", mode, LangKind.RU, state, prompt,
                         Step1Response.model_validate(answer))
 
