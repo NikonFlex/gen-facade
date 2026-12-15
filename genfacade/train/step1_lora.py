@@ -42,6 +42,7 @@ class LoraConfig:
     """Гиперпараметры QLoRA-обучения шага 1 на RTX 3060 12 ГБ."""
 
     base_model: str = DEFAULT_BASE_MODEL
+    initial_adapter: Path | None = None
     r: int = 16
     lora_alpha: int = 32
     lora_dropout: float = 0.05
@@ -139,7 +140,9 @@ def train_lora(
         quantization_config=bnb_cfg,
         device_map={"": 0} if use_cuda else "auto",
     )
-    model = peft.prepare_model_for_kbit_training(model)
+    model = peft.prepare_model_for_kbit_training(
+        model, gradient_checkpointing_kwargs={"use_reentrant": False},
+    )
     if getattr(model, "config", None) is not None:
         model.config.use_cache = False
     peft_cfg = peft.LoraConfig(
@@ -150,7 +153,12 @@ def train_lora(
         bias="none",
         task_type="CAUSAL_LM",
     )
-    model = peft.get_peft_model(model, peft_cfg)
+    if conf.initial_adapter is None:
+        model = peft.get_peft_model(model, peft_cfg)
+    else:
+        model = peft.PeftModel.from_pretrained(model, str(conf.initial_adapter), is_trainable=True)
+        model.enable_input_require_grads()
+        model.print_trainable_parameters()
     encoded = [_encode_sample(ex, tokenizer, conf.max_seq_len) for ex in examples]
     adapter_dir = out_dir / "adapter"
     history = _run_sft_loop(

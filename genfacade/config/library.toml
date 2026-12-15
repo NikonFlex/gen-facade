@@ -174,15 +174,19 @@ siding_dutch = "wood"
 board_batten = "wood_v"
 board_batten_narrow = "wood_v"
 metal = "metal"
-profiled_sheet = "metal_seam"
+profiled_sheet = "corrugated"
 metal_roof = "metal_seam"
-metal_tile = "metal_seam"
+metal_tile = "metal_tile"
 tile_roof = "tile"
-shingle_roof = "tile"
-ondulin = "tile"
+shingle_roof = "shingles"
+ondulin = "ondulin"
 
 # Параметры карт и размеры плитки в метрах. Гладкие поверхности идут без карт.
 [surface]
+shingles = { roughness = 0.95, metalness = 0, bump = 0, normal = 1.0, rough = 0.18, tile_m = 1.0, tile_w_m = 1.25, tile_h_m = 1.144, smooth = false }
+ondulin = { roughness = 0.89, metalness = 0, bump = 0, normal = 1.0, rough = 0.18, tile_m = 1.0, tile_w_m = 0.95, tile_h_m = 1, smooth = false }
+corrugated = { roughness = 0.43, metalness = 0.42, bump = 0, normal = 1.0, rough = 0.18, tile_m = 1.0, tile_w_m = 1.05, tile_h_m = 1, smooth = false }
+metal_tile = { roughness = 0.4, metalness = 0.32, bump = 0, normal = 1.0, rough = 0.18, tile_m = 1.0, tile_w_m = 1.1, tile_h_m = 1.4, smooth = false }
 brick = { roughness = 0.92, metalness = 0, bump = 0, normal = 0.85, rough = 0.3, tile_m = 0.8, tile_w_m = 1.04, tile_h_m = 0.6, smooth = false }
 stone = { roughness = 0.93, metalness = 0, bump = 0, normal = 0.9, rough = 0.3, tile_m = 1.0, tile_w_m = 1.2, tile_h_m = 0.8, smooth = false }
 wood = { roughness = 0.86, metalness = 0, bump = 0, normal = 0.65, rough = 0.22, tile_m = 1.0, tile_w_m = 1.2, tile_h_m = 0.96, smooth = false }

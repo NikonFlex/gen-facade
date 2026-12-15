@@ -1206,6 +1206,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Action */
+        Action: {
+            /** Amount Cm */
+            amount_cm?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Floor */
+            floor?: number | null;
+            /** Number */
+            number?: number | null;
+            op: components["schemas"]["ActionKind"];
+            /** Side */
+            side?: string | null;
+            source?: components["schemas"]["Target"] | null;
+            target: components["schemas"]["Target"];
+        };
+        /**
+         * ActionKind
+         * @enum {string}
+         */
+        ActionKind: "darken" | "lighten" | "copy_color" | "restore_material" | "shutters_on" | "shutters_off" | "paint" | "wider" | "narrower" | "taller" | "shorter" | "move_left" | "move_right";
         /** Assembly */
         Assembly: {
             /** Detail */
@@ -2295,6 +2316,8 @@ export interface components {
              * @default []
              */
             chimneys?: components["schemas"]["ChimneySpot"][];
+            /** Door Color */
+            door_color?: string | null;
             /**
              * Dormers
              * @default []
@@ -4010,6 +4033,8 @@ export interface components {
             casing?: boolean | null;
             /** Chimneys */
             chimneys?: number | null;
+            /** Door Color */
+            door_color?: string | null;
             door_kind?: components["schemas"]["DoorKind"] | null;
             /** Dormers */
             dormers?: number | null;
@@ -4054,6 +4079,7 @@ export interface components {
          * @description Полный ответ шага 1: патч параметров, операции со стенами, отказы и реплика в чат.
          */
         Step1Response: {
+            action?: components["schemas"]["Action"] | null;
             /** @default {} */
             patch?: components["schemas"]["Step1Patch"];
             /**
@@ -4191,6 +4217,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * Target
+         * @enum {string}
+         */
+        Target: "main" | "plinth" | "trim" | "accent" | "roof" | "door" | "window" | "shutter";
         /**
          * TextKind
          * @description Как получено описание дома (`data: Описания из разметки`).

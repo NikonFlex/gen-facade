@@ -63,6 +63,7 @@ def patch_schema():
         materials=materials_schema(),
         vivid_palette=flag,
         accent_trim=COLOR,
+        door_color=COLOR,
         door_kind=optional(ref("DoorKind")),
         shutters=flag,
         casing=flag,

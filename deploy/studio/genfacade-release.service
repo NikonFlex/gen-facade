@@ -1,0 +1,9 @@
+[Unit]
+Description=Publish the latest verified Studio release
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/genfacade/release.sh
+TimeoutStartSec=10min

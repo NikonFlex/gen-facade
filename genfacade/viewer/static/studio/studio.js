@@ -422,7 +422,7 @@ function renderPassport(host, sheet, sched) {
   const palWrap = el("div");
   palWrap.append(el("div", { className: "st-hud-label" }, "Палитра"));
   const swGrid = el("div", { className: "st-swatch-grid" });
-  for (const m of (spec.materials ?? []).slice(0, 4)) {
+  for (const m of spec.materials ?? []) {
     const item = el("div", { className: "st-sw-item" });
     const sw = el("div", { className: "st-sw" });
     sw.style.background = m.color || "#d9d4cb";
@@ -462,6 +462,7 @@ function renderPassport(host, sheet, sched) {
   }
 
   // Подробная таблица (включая Этажность и Кровлю, без Валидации)
+  const covering = spec.materials?.find(m => m.id === "roof")?.kind;
   const roofTitle = state.options.roof?.[spec.roof?.kind] ?? spec.roof?.kind ?? "—";
   const pitch = spec.roof?.pitch_deg ? ` · ${Math.round(spec.roof.pitch_deg)}°` : "";
   const casing = state.options.casing[spec.trim?.casing] ?? spec.trim?.casing ?? "—";
@@ -475,6 +476,7 @@ function renderPassport(host, sheet, sched) {
   for (const [k, v, id] of [
     ["Этажность", spec.floors ? `${spec.floors} ${plural(spec.floors, ["этаж", "этажа", "этажей"])}` : "—"],
     ["Кровля", `${roofTitle}${pitch}`],
+    ["Покрытие", covering ? state.options.kind?.[covering] ?? covering : "—"],
     ["Контур", `${facades.length} ${plural(facades.length, ["стена", "стены", "стен"])}`],
     ["Наличники", casing],
     ["Переплёт", grid],
@@ -743,10 +745,6 @@ function bindEvents() {
       state.stage?.setAtmosphere?.(state.light);
     });
   }
-  $("st-fly-btn").addEventListener("click", () => {
-    $("st-fly-btn").classList.toggle("active");
-    toast("Полёт: WASD — движение · Q/E — высота · Shift — быстрее · F — к дому");
-  });
   $("st-bim-close").addEventListener("click", () => {
     state.stage?.clearSelection?.();
     $("st-bim-card").hidden = true;

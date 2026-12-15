@@ -59,6 +59,7 @@ def extract_step1_state(sheet: FacadeSheet) -> dict[str, object]:
         "front_symmetry": spec.front_symmetry,
         "window_grid": spec.window_grid,
         "door_kind": spec.trim.door,
+        "door_color": spec.door_color,
         "shutters": spec.trim.shutters != NONE_KIND,
         "casing": spec.trim.casing != NONE_KIND,
         "canopy": spec.trim.canopy,

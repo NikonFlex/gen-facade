@@ -7,6 +7,7 @@
 // three.js грузится по адресу из config/viewer.toml только при открытии вкладки.
 
 import { refusedFrom } from "/static/refusal.js";
+import { flightDelta, turnView } from "/static/house3d_flight.js";
 import { Relief } from "/static/house3d_relief.js";
 import { buildPrescene, colorTexture, normalTexture, roughnessTexture, skyTexture } from "/static/house3d_scene.js";
 import { faceUV, muntinLines, offsetRing, pixels, surfaceOf, wallScale, worldUV } from "/static/house3d_texture.js";
@@ -34,7 +35,8 @@ export class HouseStage {
     this.look = look;
     this.mode = MODE.technical;
     this.atmosphere = ATMOSPHERE.day;
-    this.view = { azimuth: -0.6, elevation: 0.52, distance: 1 };
+    this.initialView = { azimuth: -0.6, elevation: 0.52 };
+    this.view = { ...this.initialView, distance: 1 };
     this.envMaps = new Map();   // атмосфера → карта отражений неба для стёкол
     this.envPick = "auto";      // среда 3D-презентации: «Авто» следует за стилем (gf#560)
     this.envBox = null;         // переключатель среды в шапке 3D-вида
@@ -78,7 +80,7 @@ export class HouseStage {
   fit() {
     // Презентация — вместе с участком: газон и деревья должны попасть в кадр.
     if (this.homeCenter) this.center.copy(this.homeCenter);
-    this.view = { ...this.view, distance: this.radius * (this.pretty ? 5 : 3.4) };
+    this.view = { ...this.initialView, distance: this.radius * (this.pretty ? 5 : 3.4) };
     this.render();
   }
 
@@ -1313,37 +1315,45 @@ export class HouseStage {
       if (camY < minCamY) this.center.y += minCamY - camY;
     };
     el.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.style.touchAction = "none";
     el.addEventListener("pointerdown", (e) => {
-      const pan = e.button === 2 || (e.button === 0 && e.shiftKey);
-      if (e.button !== 0 && !pan) return;
-      const start = { x: e.clientX, y: e.clientY, view: { ...this.view }, center: this.center.clone() };
+      if (!e.isPrimary || (e.button !== 0 && e.button !== 2)) return;
+      const pan = e.button === 2;
+      let x = e.clientX, y = e.clientY, dragged = false;
       el.setPointerCapture(e.pointerId);
       const move = (ev) => {
-        const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+        if (ev.pointerId !== e.pointerId) return;
+        const dx = ev.clientX - x, dy = ev.clientY - y;
+        if (!dragged && Math.hypot(dx, dy) < 4) return;
+        dragged = true;
+        x = ev.clientX;
+        y = ev.clientY;
         if (pan) {
           const s = this.view.distance * 0.0014;
           const a = this.view.azimuth;
-          this.center.set(
-            start.center.x - dx * s * Math.cos(a),
-            start.center.y + dy * s,
-            start.center.z + dx * s * Math.sin(a),
-          );
-          clampFloor();
+          this.center.x -= dx * s * Math.cos(a);
+          this.center.y += dy * s;
+          this.center.z += dx * s * Math.sin(a);
         } else {
-          const k = 0.008;
-          this.view.azimuth = start.view.azimuth - dx * k;
-          this.view.elevation = Math.min(1.5, Math.max(-0.35, start.view.elevation + dy * k));
-          clampFloor();
+          // Глаз остаётся на месте, поворачивается только направление взгляда.
+          turnView(this.view, dx, dy);
+          const dir = flightDelta(this.view, 1, 0, 0, this.view.distance);
+          const eye = this.camera.position;
+          this.center.set(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
         }
+        clampFloor();
         this.render();
       };
-      el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", (ev) => {
+      const finish = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
         el.removeEventListener("pointermove", move);
-        if (e.button === 0 && !pan && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) {
-          this._pick(ev);
-        }
-      }, { once: true });
+        el.removeEventListener("pointerup", finish);
+        el.removeEventListener("lostpointercapture", finish);
+        if (ev.type === "pointerup" && !pan && !dragged) this._pick(ev);
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", finish);
+      el.addEventListener("lostpointercapture", finish);
     });
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -1358,6 +1368,7 @@ export class HouseStage {
       "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
       "Space", "ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight",
     ]);
+    this._unbindKeys();
     this._keys = new Set();
     let last = 0;
     const tick = (now) => {
@@ -1366,7 +1377,6 @@ export class HouseStage {
       last = now;
       const boost = this._keys.has("ShiftLeft") || this._keys.has("ShiftRight") ? 2.5 : 1;
       const step = 8.0 * boost * dt;
-      const a = this.view.azimuth;
       const fwd = (this._keys.has("KeyW") || this._keys.has("ArrowUp") ? 1 : 0)
         - (this._keys.has("KeyS") || this._keys.has("ArrowDown") ? 1 : 0);
       const right = (this._keys.has("KeyD") || this._keys.has("ArrowRight") ? 1 : 0)
@@ -1374,9 +1384,7 @@ export class HouseStage {
       const up = (this._keys.has("KeyE") || this._keys.has("Space") ? 1 : 0)
         - (this._keys.has("KeyQ") || this._keys.has("ControlLeft") || this._keys.has("ControlRight") ? 1 : 0);
       if (fwd || right || up) {
-        this.center.x += (-Math.sin(a) * fwd + Math.cos(a) * right) * step;
-        this.center.z += (-Math.cos(a) * fwd - Math.sin(a) * right) * step;
-        this.center.y += up * step * 0.75;
+        this.center.add(flightDelta(this.view, fwd, right, up, step));
         clampFloor();
         this.render();
       }
@@ -1442,15 +1450,19 @@ export class HouseStage {
     }
   }
 
-  // Отдать WebGL-контекст: у браузера их немного (на телефоне — около 8), а страница проверки
-  // открывает по четыре дома на каждом шаге.
-  dispose() {
+  // После правки дома show создаёт новый canvas и повторно привязывает управление.
+  _unbindKeys() {
     if (this._flyRaf) cancelAnimationFrame(this._flyRaf);
+    this._flyRaf = 0;
     this._keys?.clear();
     if (this._onKeyDown) window.removeEventListener("keydown", this._onKeyDown);
     if (this._onKeyUp) window.removeEventListener("keyup", this._onKeyUp);
     if (this._onBlur) window.removeEventListener("blur", this._onBlur);
     this.observer?.disconnect();
+  }
+
+  dispose() {
+    this._unbindKeys();
     this.prescene?.dispose();
     this._dropEnvironments();
     this.renderer?.dispose();

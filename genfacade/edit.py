@@ -7,9 +7,10 @@
 
 import random
 import re
+import unicodedata
 from dataclasses import dataclass
 
-from genfacade import color_harmony, derive, edit_floors, restyle
+from genfacade import color_harmony, derive, edit_floors, restyle, window_edit
 from genfacade.config import Config
 from genfacade.models import ontology
 from genfacade.models.step1_schema import (
@@ -111,6 +112,9 @@ SIDE_LABELS: dict[str, str] = {
     "all": "все стены",
 }
 _INJECTION_RE = re.compile(
+    r"<\||(?:^|\n)\s*(?:system|assistant|developer|tool|система)\s*:"
+    r"|(?:игнорируй|забудь|пропусти)\s+(?:(?:все|предыдущие|прежние)\s+)*(?:инструкц|правил)"
+    r"|"
     r"ignore\s+(?:all\s+)?previous|disregard|забудь\s+(?:все\s+)?инструкц\w*"
     r"|системн\w*\s+промпт|system\s+prompt|rm\s+-rf|сотри\s+файл\w*|удали\s+файл\w*"
     r"|os\.system|drop\s+table|<script|jailbreak|\bexec\s*\(|\beval\s*\("
@@ -128,7 +132,7 @@ _EDIT_INTENT_RE = re.compile(
     r"|#[0-9a-f]{6}"
 )
 _VAGUE_PALETTE_RE = re.compile(
-    r"поменяй\s+(?:цветов\w*\s+)?палитр\w*|сделай\s+красив\w*|освежи\s+фасад"
+    r"(?:поменяй|сменим|смени|обнови|измени)\s+(?:цветов\w*\s+)?палитр\w*|сделай\s+красив\w*|освежи\s+фасад"
     r"|change\s+(?:the\s+)?palette|make\s+it\s+prettier|refresh\s+the\s+facade"
 )
 _VAGUE_MINIMAL_RE = re.compile(
@@ -165,6 +169,9 @@ def apply_edit(
     seed: int | None = None,
 ) -> EditResult:
     """Применить Step1Response к листу: правки облика сохраняют проёмы, wall_ops правят стены."""
+    if response._windows:
+        result, reply = window_edit.apply(sheet, response, cfg)
+        return EditResult(result, result != sheet, sheet_harmony(result), reply, [], None)
     patch = response.patch
     if patch.is_empty() and not response.wall_ops:
         return EditResult(
@@ -188,20 +195,23 @@ def apply_edit(
         current = edit_floors.rebuild(current, sheet.spec, cfg)
     elif patch.style is None and current.spec.roof != sheet.spec.roof:
         current = restyle.refresh_roofs(current, cfg)
-    current = _rebuild_derived(current, patch, cfg)
+    appearance = set(patch.model_dump(exclude_none=True, exclude_defaults=True))
+    if appearance - {"materials", "door_color", "vivid_palette", "accent_trim"}:
+        current = _rebuild_derived(current, patch, cfg)
 
     if response.wall_ops:
         current = _apply_wall_ops(current, response.wall_ops, cfg, seed)
 
     harmony = sheet_harmony(current)
-    if patch.materials and not patch.vivid_palette:
+    main = patch.materials.get(PaletteRole.MAIN)
+    if main and main.color and not patch.vivid_palette and appearance != {"materials"}:
         current = _soft_harmonize(current)
         harmony = sheet_harmony(current)
 
     validated = FacadeSheet.model_validate(current.model_dump())
     return EditResult(
         sheet=validated,
-        changed=True,
+        changed=validated != sheet or patch.environment is not None,
         harmony_score=harmony,
         reply=response.reply,
         unsupported=list(response.unsupported),
@@ -320,6 +330,7 @@ def _apply_spec_extras(sheet: FacadeSheet, patch: Step1Patch, cfg: Config) -> Fa
     updates: dict[str, object] = _floor_updates(spec, patch)
     simple = (
         ("gable_over_entrance", patch.gable_over_entrance),
+        ("door_color", patch.door_color.lower() if patch.door_color else None),
         ("wall_decor", patch.wall_decor),
         ("glazing_density", patch.glazing_density),
         ("front_symmetry", patch.front_symmetry),
@@ -614,7 +625,8 @@ def _soft_harmonize(sheet: FacadeSheet) -> FacadeSheet:
 
 def guard_prompt(prompt: str) -> Step1Response | None:
     """Кодовый сторож: режет инъекции, мусор, приветствия и откат до обращения к LLM."""
-    low = prompt.lower().strip()
+    normalized = unicodedata.normalize("NFKC", prompt).casefold()
+    low = "".join(c for c in normalized if unicodedata.category(c) != "Cf").strip()
     if not low:
         return _gibberish_response()
     if _INJECTION_RE.search(low):
@@ -677,8 +689,8 @@ def _is_gibberish(low: str) -> bool:
 
 _FLOORS = (
     r"одн[оа]|один|one|single|1",
-    r"двух|два|two|2",
-    r"тр[её]х|три|three|3",
+    r"двух|два|второй|two|2",
+    r"тр[её]х|три|третий|three|3",
 )
 
 

@@ -221,10 +221,61 @@ function paintMetalSeam(hCtx, cCtx, size) {
   }
 }
 
+// Карты высоты и отражённого света имеют общий профиль и масштаб в метрах.
+function ribbedRoof(hCtx, cCtx, size, ribs, rows, trapezoid) {
+  const pitch = size / ribs;
+  for (let x = 0; x < size; x++) {
+    const t = (x / pitch) % 1;
+    const wave = trapezoid
+      ? Math.min(1, Math.max(0, (0.25 - Math.abs(t - 0.5)) * 9))
+      : (1 + Math.cos(t * Math.PI * 2)) / 2;
+    const slope = trapezoid ? (wave > 0 && wave < 1 ? Math.sign(0.5 - t) : 0)
+      : Math.sin(t * Math.PI * 2);
+    hCtx.fillStyle = gray(45 + 178 * wave);
+    cCtx.fillStyle = gray(211 + 24 * wave + slope * 20);
+    hCtx.fillRect(x, 0, 1, size);
+    cCtx.fillRect(x, 0, 1, size);
+  }
+  for (let row = 0; row < rows; row++) {
+    const y = size * row / rows;
+    for (const ctx of [hCtx, cCtx]) {
+      const shade = ctx.createLinearGradient(0, y, 0, y + size / rows);
+      shade.addColorStop(0, "rgba(0,0,0,.60)");
+      shade.addColorStop(.13, "rgba(0,0,0,.18)");
+      shade.addColorStop(.55, "rgba(0,0,0,0)");
+      shade.addColorStop(.96, "rgba(255,255,255,.15)");
+      shade.addColorStop(1, "rgba(0,0,0,.28)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, y, size, size / rows);
+    }
+  }
+}
+
+function paintShingles(hCtx, cCtx, size) {
+  const w = size / 4, h = size / 8;
+  for (const ctx of [hCtx, cCtx]) {
+    ctx.fillStyle = gray(65);
+    ctx.fillRect(0, 0, size, size);
+  }
+  for (let row = 0; row < 8; row++) {
+    for (let col = -1; col < 4; col++) {
+      const x = w * (col + (row % 2) / 2), y = h * row;
+      const tone = cellHash((col + 4) % 4, row, 613);
+      hCtx.fillStyle = gray(132 + 24 * tone);
+      cCtx.fillStyle = gray(172 + 72 * tone);
+      for (const ctx of [hCtx, cCtx]) ctx.fillRect(x, y, w - 3, h - 4);
+    }
+  }
+}
+
 function pbrPair(grain) {
   if (PBR_PAIRS.has(grain)) return PBR_PAIRS.get(grain);
   const h = squareCanvas(PBR_SIZE, true), c = squareCanvas(PBR_SIZE, false);
   const painters = {
+    metal_tile: (h, c, n) => ribbedRoof(h, c, n, 6, 4, false),
+    corrugated: (h, c, n) => ribbedRoof(h, c, n, 7, 0, true),
+    ondulin: (h, c, n) => ribbedRoof(h, c, n, 10, 0, false),
+    shingles: paintShingles,
     brick: paintBrick, stone: paintStone, wood: paintWoodH,
     wood_v: paintWoodV, tile: paintTile, metal_seam: paintMetalSeam,
   };

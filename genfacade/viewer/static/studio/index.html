@@ -29,7 +29,8 @@
 
       <!-- 2 вкладки проекта -->
       <nav class="st-nav-pills st-only-project" id="st-tabs" aria-label="Вкладки проекта" role="tablist">
-        <button class="st-tab" type="button" role="tab" data-tab="3d" aria-selected="true">
+        <button class="st-tab" type="button" role="tab" data-tab="3d" aria-selected="true"
+                title="WASD — движение, Q/E — вниз и вверх, Shift — быстрее, F — показать весь дом. Потяните мышью, чтобы повернуть взгляд.">
           <svg class="st-ico" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 16 9 5 9-5"/><path d="m3 12 9 5 9-5"/></svg>
           3D-модель
         </button>
@@ -178,17 +179,13 @@
           <div class="st-prop-list" id="st-bim-props"></div>
         </aside>
 
-        <!-- Нижний минимальный иконочный док: День / Закат · Полёт · Окружение -->
+        <!-- Нижний минимальный иконочный док: День / Закат · Окружение -->
         <div class="st-dock-bottom st-glass-strong" id="st-3d-dock">
           <button class="st-dbtn st-sq active" type="button" data-light="day" title="День" aria-label="День">
             <svg class="st-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
           </button>
           <button class="st-dbtn st-sq" type="button" data-light="sunset" title="Закат" aria-label="Закат">
             <svg class="st-ico" viewBox="0 0 24 24"><path d="M12 10V2m-7.07 8.93 1.41 1.41M2 18h20m-2.93-7.07-1.41 1.41M16 18a4 4 0 0 0-8 0"/></svg>
-          </button>
-          <div class="st-dock-sep"></div>
-          <button class="st-dbtn st-sq" id="st-fly-btn" type="button" title="Свободный полёт (WASD · Q/E)" aria-label="Свободный полёт">
-            <svg class="st-ico" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/></svg>
           </button>
           <div class="st-dock-sep"></div>
           <div class="st-pop-wrap st-up" id="st-env-wrap">
