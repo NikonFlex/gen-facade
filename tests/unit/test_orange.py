@@ -42,3 +42,48 @@ def test_remote_text(monkeypatch, cfg):
     finally:
         bridge.current.reset(handle)
     assert not predictor.has_adapter()
+
+
+@pytest.mark.parametrize("status,payload", [
+    (200, b"[]"), (422, b'{"detail":{"code":"model_no_answer","detail":"bad"}}'),
+    (503, b""), (200, b'{"native":true}'), (200, b"not-json"),
+])
+def test_bad_worker(monkeypatch, status, payload):
+    from io import BytesIO
+
+    response = BytesIO(payload)
+    response.status = status
+    connection = bridge.HTTPConnection("127.0.0.1")
+    monkeypatch.setattr(bridge, "HTTPConnection", lambda *args, **kw: connection)
+    monkeypatch.setattr(connection, "request", lambda *args: None)
+    monkeypatch.setattr(connection, "getresponse", lambda: response)
+    with pytest.raises(ModelError):
+        bridge.connect()
+
+
+def test_worker_answer(monkeypatch, cfg):
+    from genfacade.models import stub
+
+    class Predictor:
+        def has_adapter(self):
+            return True
+
+        def predict(self, prompt, state, cfg):
+            assert state is None
+            return Step1Response.model_validate({"patch": {"style": "chalet"}})
+
+        def infer_only(self, prompt, state):
+            raise ModelError(stub.Refusal.MODEL_NO_ANSWER, "отказ")
+
+    monkeypatch.setattr(step1_lora, "predictor_from_env", Predictor)
+    for native in (False, True):
+        monkeypatch.setenv("GENFACADE_QWEN_ONLY", str(int(native)))
+        with TestClient(studio_worker.create(cfg)) as worker:
+            session = worker.get("/status").json()
+            body = dict(session=session, prompt="шале", state=None)
+            result = worker.post("/text", json=body)
+            if native:
+                assert result.status_code == 422
+                assert result.json()["detail"]["code"] == "model_no_answer"
+            else:
+                assert result.json()["patch"]["style"] == "chalet"

@@ -21,10 +21,12 @@ case "${1:-}" in
   serve)
     : "${STUDIO_HOST:?}" "${STUDIO_HOST_KEY:?}"
     printf '%s %s\n' "$STUDIO_HOST" "$STUDIO_HOST_KEY" > "$state/known_hosts"
-    mkdir -p data "$state/runs"
+    # Отдельный checkout исходников, на которых прошёл экзамен модели.
+    cp tools/studio_worker.py validated/tools/
+    cp genfacade/models/bridge.py validated/genfacade/models/
+    cd validated
+    mkdir -p data
     ln -sT "$state/data/models" data/models
-    mkdir -p outputs
-    ln -sT "$state/runs" outputs/runs
     export PYTHON="$state/venv/bin/python" HOST=127.0.0.1 PORT=8014
     export GENFACADE_STEP1_ADAPTER="$PWD/data/models/step1-lora-v3"
     export GENFACADE_STEP1_LABEL=qlora-v3
@@ -35,13 +37,11 @@ case "${1:-}" in
       test -s "$GENFACADE_STEP1_ADAPTER/adapter_model.safetensors"
     fi
     export PYTHONPATH="$PWD"
-    export PATH="$state/pdf/bin:$PATH"
+    export GENFACADE_REF_VLM=Qwen/Qwen2.5-VL-3B-Instruct
+    export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
     if [[ "${GENFACADE_QWEN_ONLY:-0}" == 1 ]]; then
       "$PYTHON" -m tools.native_studio verify 0 "$EDIT_RUN"
-      unset GENFACADE_EDIT_MODEL
-    else
-      OPENBLAS_NUM_THREADS=2 "$PYTHON" tools/train_editor.py "$state/editor"
-      export GENFACADE_EDIT_MODEL="$state/editor/editor.npz"
+
     fi
     out=$(mktemp -d)
     "$PYTHON" -m genfacade.cli run tests/fixtures/simple_house.svg -t "Двухэтажный дом" -o "$out/check"
@@ -57,11 +57,10 @@ assert meta["step1_model"] == os.environ["GENFACADE_STEP1_LABEL"]
 assert meta["step1_fallback"] is False
 assert meta["layout"]["model"].endswith("data/models/layout/model.pt")
 PY
-    bash tools/run_studio_gpu.sh > "$state/studio.log" 2>&1 &
+    "$PYTHON" -m uvicorn tools.studio_worker:create --factory --host "$HOST" --port "$PORT" > "$state/studio.log" 2>&1 &
     app=$!
     trap 'kill "$app" 2>/dev/null || true' EXIT
-    curl -fsS --retry 30 --retry-connrefused --retry-delay 2 "http://$HOST:$PORT/" >/dev/null
-    curl -fsS "http://$HOST:$PORT/lab" >/dev/null
+    curl -fsS --retry 30 --retry-connrefused --retry-delay 2 "http://$HOST:$PORT/status"
     while kill -0 "$app" 2>/dev/null; do
       ssh -NT -i "$state/id" -o IdentitiesOnly=yes -o BatchMode=yes \
         -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$state/known_hosts" \

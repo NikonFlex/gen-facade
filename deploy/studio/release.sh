@@ -7,6 +7,8 @@ flock -n 9 || exit 0
 repo=https://github.com/NikonFlex/gen-facade.git
 api=https://api.github.com/repos/NikonFlex/gen-facade/actions/workflows/studio.yml/runs
 mkdir -p releases
+work=$(mktemp -d "$PWD/releases/build-XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
 if [[ ${1:-} == --stage ]]; then
     revision=$2
 else
@@ -19,7 +21,7 @@ fi
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 2
 target="$PWD/releases/$revision"
 if [[ ! -d "$target" ]]; then
-    tmp=$(mktemp -d "$PWD/releases/build-XXXXXXXX")
+    tmp=$work
     mkdir "$tmp/app"
     if [[ ${1:-} == --stage ]]; then
         tar -xf - -C "$tmp/app"
@@ -31,9 +33,11 @@ if [[ ! -d "$target" ]]; then
     fi
     mv "$tmp/app" "$target"
 fi
+mkdir -p "$target/outputs"
 image=genfacade-studio:cpu
 if [[ ! -s "$target/editor.npz" ]]; then
-    scratch=$(mktemp -d)
+    scratch="$work/editor"
+    mkdir "$scratch"
     chown 10001:10001 "$scratch"
     docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
         -e OPENBLAS_NUM_THREADS=2 -v "$target:/app:ro" -v "$scratch:/editor" \
@@ -73,13 +77,14 @@ if docker inspect "$name" >/dev/null 2>&1; then
     docker rename "$name" "$name-old"
 fi
 rollback() {
+    trap - ERR
     remove_container "$name"
     if docker inspect "$name-old" >/dev/null 2>&1; then
         docker rename "$name-old" "$name"
         docker start "$name"
     fi
 }
-trap rollback ERR
+trap 'rollback; exit 1' ERR
 launch "$name" 18015
 probe 18015
 for path in / /lab; do

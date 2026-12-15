@@ -184,6 +184,12 @@ jobs:
       - if: inputs.job == 'studio_prepare'
         run: bash tools/home_studio.sh prepare
       - if: inputs.job == 'studio_serve' || inputs.job == 'studio_native_serve'
+        uses: actions/checkout@v7
+        with:
+          ref: 750d81df0a3d020b1ae444896bced0d5fb4fc241
+          path: validated
+          persist-credentials: false
+      - if: inputs.job == 'studio_serve' || inputs.job == 'studio_native_serve'
         env:
           GENFACADE_QWEN_ONLY: ${{ inputs.job == 'studio_native_serve' && '1' || '0' }}
           EDIT_RUN: ${{ inputs.edit_run }}
