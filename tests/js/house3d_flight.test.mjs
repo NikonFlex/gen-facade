@@ -27,3 +27,16 @@ test("стрейф горизонтален, диагональ не ускор�
   near(Math.hypot(x, y, z), 4);
   near(flightDelta(view, 0, 0, 1, 4).y, 3);
 });
+
+test("поворот мышью без рывков у предельного наклона", async () => {
+  const { turnView } = await import("../../genfacade/viewer/static/house3d_flight.js");
+  const view = { azimuth: 0, elevation: 0 };
+  turnView(view, 50, -10);
+  assert.ok(view.azimuth < 0 && view.azimuth > -Math.PI / 18);
+  assert.ok(view.elevation < 0);
+  turnView(view, 0, 2000);
+  const limit = view.elevation;
+  assert.ok(limit < Math.PI / 2);
+  turnView(view, 0, -1);
+  assert.ok(view.elevation < limit);
+});

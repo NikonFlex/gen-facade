@@ -9,3 +9,10 @@ export function flightDelta({ azimuth, elevation }, forward, right, up, step) {
   const scale = step / Math.max(1, Math.hypot(x, y, z));
   return { x: x * scale, y: y * scale, z: z * scale };
 }
+
+// Приращения от предыдущего события позволяют сразу отвести взгляд от предела.
+export function turnView(view, dx, dy) {
+  const sensitivity = 0.0025;
+  view.azimuth -= dx * sensitivity;
+  view.elevation = Math.min(1.5, Math.max(-1.5, view.elevation + dy * sensitivity));
+}

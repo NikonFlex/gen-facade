@@ -338,8 +338,6 @@ function disposeStage() {
   state.stage?.dispose?.();
   state.stage = null;
   state.snapBtn = null;
-  $("st-fly-btn").classList.remove("active");
-  $("st-fly-btn").setAttribute("aria-pressed", "false");
   $("st-bim-card").hidden = true;
   $("tooltip").hidden = true;
 }
@@ -747,16 +745,6 @@ function bindEvents() {
       state.stage?.setAtmosphere?.(state.light);
     });
   }
-  $("st-fly-btn").addEventListener("click", () => {
-    const stage = state.stage;
-    if (!(stage instanceof HouseStage)) return;
-    stage.freeLook = !stage.freeLook;
-    $("st-fly-btn").classList.toggle("active", stage.freeLook);
-    $("st-fly-btn").setAttribute("aria-pressed", String(stage.freeLook));
-    toast(stage.freeLook
-      ? "ЛКМ — осмотр на месте · WASD — полёт по взгляду · Q/E — высота · Shift — быстрее · F — к дому"
-      : "ЛКМ — вращение вокруг цели · F — к дому");
-  });
   $("st-bim-close").addEventListener("click", () => {
     state.stage?.clearSelection?.();
     $("st-bim-card").hidden = true;

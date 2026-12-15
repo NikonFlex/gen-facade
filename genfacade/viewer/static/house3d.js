@@ -7,7 +7,7 @@
 // three.js грузится по адресу из config/viewer.toml только при открытии вкладки.
 
 import { refusedFrom } from "/static/refusal.js";
-import { flightDelta } from "/static/house3d_flight.js";
+import { flightDelta, turnView } from "/static/house3d_flight.js";
 import { Relief } from "/static/house3d_relief.js";
 import { buildPrescene, colorTexture, normalTexture, roughnessTexture, skyTexture } from "/static/house3d_scene.js";
 import { faceUV, muntinLines, offsetRing, pixels, surfaceOf, wallScale, worldUV } from "/static/house3d_texture.js";
@@ -35,7 +35,6 @@ export class HouseStage {
     this.look = look;
     this.mode = MODE.technical;
     this.atmosphere = ATMOSPHERE.day;
-    this.freeLook = false;
     this.initialView = { azimuth: -0.6, elevation: 0.52 };
     this.view = { ...this.initialView, distance: 1 };
     this.envMaps = new Map();   // атмосфера → карта отражений неба для стёкол
@@ -1316,44 +1315,45 @@ export class HouseStage {
       if (camY < minCamY) this.center.y += minCamY - camY;
     };
     el.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.style.touchAction = "none";
     el.addEventListener("pointerdown", (e) => {
-      const pan = e.button === 2 || (e.button === 0 && e.shiftKey && !this.freeLook);
-      if (e.button !== 0 && !pan) return;
-      const start = { x: e.clientX, y: e.clientY, view: { ...this.view }, center: this.center.clone() };
+      if (!e.isPrimary || (e.button !== 0 && e.button !== 2)) return;
+      const pan = e.button === 2;
+      let x = e.clientX, y = e.clientY, dragged = false;
       el.setPointerCapture(e.pointerId);
       const move = (ev) => {
-        const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+        if (ev.pointerId !== e.pointerId) return;
+        const dx = ev.clientX - x, dy = ev.clientY - y;
+        if (!dragged && Math.hypot(dx, dy) < 4) return;
+        dragged = true;
+        x = ev.clientX;
+        y = ev.clientY;
         if (pan) {
           const s = this.view.distance * 0.0014;
           const a = this.view.azimuth;
-          this.center.set(
-            start.center.x - dx * s * Math.cos(a),
-            start.center.y + dy * s,
-            start.center.z + dx * s * Math.sin(a),
-          );
-          clampFloor();
+          this.center.x -= dx * s * Math.cos(a);
+          this.center.y += dy * s;
+          this.center.z += dx * s * Math.sin(a);
         } else {
-          const k = 0.008;
-          this.view.azimuth = start.view.azimuth - dx * k;
-          const low = this.freeLook ? -1.5 : -0.35;
-          this.view.elevation = Math.min(1.5, Math.max(low, start.view.elevation + dy * k));
-          if (this.freeLook) {
-            // Вращаем луч вокруг текущего глаза, в том числе при удержании W.
-            const dir = flightDelta(this.view, 1, 0, 0, this.view.distance);
-            const eye = this.camera.position;
-            this.center.set(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
-          }
-          clampFloor();
+          // Глаз остаётся на месте, поворачивается только направление взгляда.
+          turnView(this.view, dx, dy);
+          const dir = flightDelta(this.view, 1, 0, 0, this.view.distance);
+          const eye = this.camera.position;
+          this.center.set(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
         }
+        clampFloor();
         this.render();
       };
-      el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", (ev) => {
+      const finish = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
         el.removeEventListener("pointermove", move);
-        if (e.button === 0 && !pan && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) {
-          this._pick(ev);
-        }
-      }, { once: true });
+        el.removeEventListener("pointerup", finish);
+        el.removeEventListener("lostpointercapture", finish);
+        if (ev.type === "pointerup" && !pan && !dragged) this._pick(ev);
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", finish);
+      el.addEventListener("lostpointercapture", finish);
     });
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
