@@ -140,6 +140,10 @@ jobs:
     if: startsWith(inputs.job, 'studio_')
     runs-on: [self-hosted, gpu]
     timeout-minutes: 4320
+    # Без expandable_segments на примерах переменной длины (до 2048 токенов) кэш CUDA
+    # фрагментируется до 27+ ГБ reserved и уходит в WDDM shared memory (62W, ×1.65 медленнее).
+    env:
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
     steps:
       - uses: actions/checkout@v7
         with:
