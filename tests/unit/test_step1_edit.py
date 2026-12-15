@@ -634,3 +634,21 @@ def test_native_does_not_rewrite(studio_client, monkeypatch):
     prompt = "Сделай её темнее"
     result = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt}).json()
     assert result["changed"] and seen[0][0] == prompt and seen[0][1]["openings"]
+
+
+def test_offline(studio_client, monkeypatch):
+    from genfacade.models import bridge
+    from tools import orange
+
+    client, folder, run_id = studio_client
+    orange.attach(client.app)
+    monkeypatch.setattr(bridge, "PORT", 0)
+    path = f"/api/runs/{run_id}"
+    assert client.get("/").status_code == client.get("/lab").status_code == 200
+    assert client.get(path + "/house3d").status_code == 200
+    before = client.get(path + "/versions").json()
+    result = client.post(path + "/edit", json={"prompt": "Замени материал кровли"})
+    assert result.status_code == 503
+    assert client.get(path + "/versions").json() == before
+    assert client.post("/api/runs", json={}).status_code == 503
+    assert client.get(path + "/sheet.svg").status_code == 200
