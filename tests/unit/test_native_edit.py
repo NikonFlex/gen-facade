@@ -213,3 +213,14 @@ def test_native_actions_and_history(cfg):
     tint = Step1Response.model_validate({"action": dict(window | {"target": "shutter"},
                                                        op="paint", color="#174a86")})
     assert native_edit.execute(with_blinds, tint, cfg, None).changed
+
+
+def test_training_addresses_doors():
+    import random
+
+    from genfacade.train import native_data
+
+    rng = random.Random("648-address")  # noqa: S311
+    rows = (native_data._address(i, rng) for i in range(50))
+    assert any(r.response.action.target is native_edit.Target.DOOR and native_data._valid(r)
+               for r in rows)
