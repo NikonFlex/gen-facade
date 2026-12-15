@@ -10,17 +10,19 @@
 import base64
 import binascii
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from genfacade import edit, edit_summary, local_edit, pipeline, revisions, window_edit
+from genfacade import edit, edit_summary, local_edit, native_edit, pipeline, revisions, window_edit
 from genfacade.config import Config
 from genfacade.metrics.reference import palette_similarity
 from genfacade.models.step1_lora import predictor_from_env
 from genfacade.models.step1_reference import reference_predictor_from_env
 from genfacade.models.step1_schema import Step1Response, extract_step1_state
+from genfacade.models.stub import ModelError
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.render.house3d import house_3d
 from genfacade.render.svg import sheet_svg
@@ -117,6 +119,8 @@ def _house(sheet: FacadeSheet, cfg: Config) -> dict[str, object]:
 
 def _handle_edit(folder: Path, cfg: Config, prompt: str) -> dict[str, object]:
     sheet = _read_sheet_or_404(folder)
+    if native_edit.enabled():
+        return _model_edit(folder, cfg, sheet, prompt)
     history = revisions.history(folder)
     current = history["current"]
     previous = history["versions"][current - 1].get("prompt", "") if current > 1 else ""
@@ -131,6 +135,21 @@ def _handle_edit(folder: Path, cfg: Config, prompt: str) -> dict[str, object]:
         response = predictor_from_env().predict(resolved, state, cfg)
         response = local_edit.constrain(resolved, sheet, response, cfg)
     return _apply_and_persist(folder, cfg, sheet, prompt, response)
+
+
+def _model_edit(folder: Path, cfg: Config, sheet: FacadeSheet, prompt: str) -> dict[str, object]:
+    guarded = edit.guard_prompt(prompt)
+    if guarded and "prompt_injection" in guarded.unsupported:
+        return _apply_and_persist(folder, cfg, sheet, prompt, guarded)
+    history, previous = native_edit.context(folder)
+    try:
+        answer = predictor_from_env().infer_only(prompt, native_edit.state(sheet, history))
+        result = native_edit.execute(sheet, answer, cfg, previous)
+    except ModelError as exc:
+        raise HTTPException(503, exc.record()) from exc
+    except ValueError as exc:
+        return _apply_and_persist(folder, cfg, sheet, prompt, Step1Response(reply=str(exc)))
+    return _publish(folder, cfg, prompt, result, False)
 
 
 def _handle_reference_edit(
@@ -176,22 +195,29 @@ def _apply_and_persist(
     except ValueError as exc:
         raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, str(exc))) from exc
 
-    house = _house(result.sheet, cfg)
-    reply = result.reply
     if not response._windows and (not response.patch.is_empty() or response.wall_ops):
         reply = edit_summary.describe(sheet, result.sheet, cfg, response.patch.shutters)
+        result = replace(result, reply=reply)
+    return _publish(folder, cfg, prompt_label, result, response.fallback)
+
+
+def _publish(folder: Path, cfg: Config, prompt_label: str, result: edit.EditResult,
+             fallback: bool) -> dict[str, object]:
+    house = _house(result.sheet, cfg)
+    reply = result.reply
     if result.changed:
         message = revisions.entry(prompt_label, reply, result.unsupported)
-        message["step1_fallback"] = response.fallback
+        message["step1_fallback"] = fallback
+        message["parent"] = revisions.history(folder)["current"]
         svg, history = pipeline.save_revision(folder, result.sheet, cfg, message)
     else:
-        svg, history = sheet_svg(sheet, cfg), revisions.history(folder)
+        svg, history = sheet_svg(result.sheet, cfg), revisions.history(folder)
     return {
         "svg": svg,
         "house3d": house,
         "reply": reply,
         "unsupported": result.unsupported,
-        "step1_fallback": response.fallback,
+        "step1_fallback": fallback,
         "changed": result.changed,
         "version": history["current"],
         "versions": history["versions"],

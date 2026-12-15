@@ -154,6 +154,21 @@ class Step1Predictor:
         """True, если путь к обученному LoRA-адаптеру задан и существует на диске."""
         return self.adapter_dir is not None and self.adapter_dir.is_dir()
 
+    def infer_only(self, prompt: str, state: dict[str, object] | None) -> Step1Response:
+        """Никакого текстового разбора при сбое модели."""
+        if not self.has_adapter():
+            raise ModelError(Refusal.MODEL_MISSING, "Не подключён адаптер Qwen.")
+        messages = format_step1_messages(prompt, state)
+        with self._inference_lock:
+            for attempt in range(self.max_retries):
+                try:
+                    result = _validated(self._generate_raw(messages, attempt))
+                except (MemoryError, RuntimeError, OSError) as exc:
+                    raise ModelError(Refusal.MODEL_NO_ANSWER, "Qwen недоступна.") from exc
+                if result and (state is not None or not result.action):
+                    return result
+        raise ModelError(Refusal.MODEL_NO_ANSWER, "Неверный формат ответа Qwen.")
+
     def predict(
         self,
         prompt: str,

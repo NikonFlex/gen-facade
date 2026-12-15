@@ -27,6 +27,7 @@ from genfacade import (
     edit,
     edit_summary,
     entrance_gable,
+    native_edit,
     part_roofs,
     parts,
     revisions,
@@ -463,11 +464,16 @@ def _prepare(req: PlanRun, svg: str | Path, out: Path, cfg: Config,
     if guarded and "prompt_injection" in guarded.unsupported:
         raise ModelError(Refusal.INVALID_REQUEST, guarded.reply)
     predictor = step1_lora.predictor_from_env()
-    active = predictor.has_adapter() and req.text.strip()
-    response = predictor.predict(req.text, None, cfg) if active else None
+    if native_edit.enabled() and req.text.strip():
+        response = predictor.infer_only(req.text, None)
+        if response.unsupported or response.patch.is_empty():
+            raise ModelError(Refusal.INVALID_REQUEST, "Нужно уточнить описание дома.")
+    else:
+        active = predictor.has_adapter() and req.text.strip()
+        response = predictor.predict(req.text, None, cfg) if active else None
     if response and "prompt_injection" in response.unsupported:
         raise ModelError(Refusal.INVALID_REQUEST, "Запрос отклонён.")
-    spec = stub.spec_model(req.text, cfg.models.spec)
+    spec = stub.spec_model("" if native_edit.enabled() else req.text, cfg.models.spec)
     if response:
         # Направление дормеров и сторона террасы требуют плана. Остальное известно сразу.
         patch = response.patch.model_copy(update={"dormers": None, "porch_roof": None})
