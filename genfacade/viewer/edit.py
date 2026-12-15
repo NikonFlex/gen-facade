@@ -154,6 +154,18 @@ def _model_edit(folder: Path, cfg: Config, sheet: FacadeSheet, prompt: str) -> d
     return _publish(folder, cfg, prompt, result, False)
 
 
+def _save_reference_photo(folder: Path, photo_bytes: bytes, filename: str) -> str:
+    """Сохранить фото-референс под версионным именем и продублировать в reference.<ext>."""
+    ext = Path(filename).suffix.lower()
+    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+        ext = ".jpg"
+    next_ver = len(revisions.history(folder)["versions"]) + 1
+    versioned = f"reference_v{next_ver:03d}{ext}"
+    (folder / versioned).write_bytes(photo_bytes)
+    (folder / f"reference{ext}").write_bytes(photo_bytes)
+    return versioned
+
+
 def _handle_reference_edit(
     folder: Path,
     cfg: Config,
@@ -178,12 +190,9 @@ def _handle_reference_edit(
             )
     except OSError as exc:
         raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, str(exc))) from exc
-    ext = Path(filename).suffix.lower()
-    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
-        ext = ".jpg"
-    (folder / f"reference{ext}").write_bytes(photo_bytes)
+    ref_file = _save_reference_photo(folder, photo_bytes, filename)
     label = f"📷 {filename}" + (f": {prompt.strip()}" if prompt.strip() else "")
-    payload = _apply_and_persist(folder, cfg, sheet, label, response)
+    payload = _apply_and_persist(folder, cfg, sheet, label, response, reference_file=ref_file)
     updated_sheet = _read_sheet_or_404(folder)
     payload["palette_similarity"] = palette_similarity(ref_pal.colors, updated_sheet)
     return payload
@@ -195,6 +204,8 @@ def _apply_and_persist(
     sheet: FacadeSheet,
     prompt_label: str,
     response: Step1Response,
+    *,
+    reference_file: str | None = None,
 ) -> dict[str, object]:
     if "prompt_injection" in response.unsupported:
         response = Step1Response(unsupported=["prompt_injection"], reply="Запрос отклонён.")
@@ -206,17 +217,20 @@ def _apply_and_persist(
     if not response._windows and (not response.patch.is_empty() or response.wall_ops):
         reply = edit_summary.describe(sheet, result.sheet, cfg, response.patch.shutters)
         result = replace(result, reply=reply)
-    return _publish(folder, cfg, prompt_label, result, response.fallback)
+    return _publish(folder, cfg, prompt_label, result, response.fallback,
+                    reference_file=reference_file)
 
 
 def _publish(folder: Path, cfg: Config, prompt_label: str, result: edit.EditResult,
-             fallback: bool) -> dict[str, object]:
+             fallback: bool, *, reference_file: str | None = None) -> dict[str, object]:
     house = _house(result.sheet, cfg)
     reply = result.reply
     if result.changed:
         message = revisions.entry(prompt_label, reply, result.unsupported)
         message["step1_fallback"] = fallback
         message["parent"] = revisions.history(folder)["current"]
+        if reference_file:
+            message["reference_file"] = reference_file
         svg, history = pipeline.save_revision(folder, result.sheet, cfg, message)
     else:
         svg, history = sheet_svg(result.sheet, cfg), revisions.history(folder)

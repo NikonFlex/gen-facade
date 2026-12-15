@@ -220,6 +220,27 @@ def test_studio_edit_reference_endpoint(tmp_path: Path, monkeypatch) -> None:
     assert body["version"] == 2
     assert body["palette_similarity"] > 0.7
     assert "📷 ref.png" in body["versions"][-1]["prompt"]
+    ref_file = body["versions"][-1].get("reference_file")
+    assert ref_file == "reference_v002.png"
+
+    # История версий возвращает reference_file, а файл отдаётся по /files/
+    versions = client.get(f"/api/runs/{run_id}/versions").json()
+    assert versions["versions"][-1]["reference_file"] == ref_file
+    fetched = client.get(f"/files/{run_id}/{ref_file}")
+    assert fetched.status_code == 200
+    assert fetched.content.startswith(b"\x89PNG")
+
+    # Повторное фото сохраняется под другим именем версии, не затирая прошлое
+    res2 = client.post(
+        f"/api/runs/{run_id}/edit-reference",
+        json={"photo_b64": f"data:image/png;base64,{photo_b64}", "filename": "ref2.png",
+              "prompt": "с двускатной крышей"},
+    )
+    assert res2.status_code == 200
+    body2 = res2.json()
+    assert body2["versions"][-1]["reference_file"] == "reference_v003.png"
+    assert (run_dir / "reference_v002.png").is_file()
+    assert (run_dir / "reference_v003.png").is_file()
 
 
 def test_parse_vlm_reference_json_tolerant() -> None:

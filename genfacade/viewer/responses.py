@@ -208,6 +208,7 @@ class Version(BaseModel):
     unsupported: list[str] = []
     timestamp: str | None = None
     step1_fallback: bool | None = None
+    reference_file: str | None = None
 
 
 class VersionsResponse(BaseModel):

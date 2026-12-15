@@ -4397,6 +4397,8 @@ export interface components {
              * @default
              */
             prompt?: string;
+            /** Reference File */
+            reference_file?: string | null;
             /**
              * Reply
              * @default
