@@ -1,0 +1,33 @@
+name: studio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-vps
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: pip install -e ".[dev]" -r tools/requirements.txt
+      - run: python -m pytest -q tests/unit/test_orange.py tests/unit/test_step1_edit.py tests/unit/test_studio.py tests/unit/test_native_edit.py
+      - run: node --test tests/js/*.test.mjs
+      - run: bash -n deploy/studio/release.sh
+      - run: echo "Orange checks this run and the main SHA before deployment." >> "$GITHUB_STEP_SUMMARY"

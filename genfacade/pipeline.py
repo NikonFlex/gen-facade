@@ -35,7 +35,7 @@ from genfacade import (
 )
 from genfacade.config import Config, LayoutModel, Parts
 from genfacade.metrics import blind_density, realism
-from genfacade.models import step1_lora, stub
+from genfacade.models import bridge, step1_lora, stub
 from genfacade.models.step1_schema import Step1Patch, Step1Response
 from genfacade.models.stub import ModelError
 from genfacade.plan import mesh3d
@@ -157,6 +157,8 @@ def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict
         bare, response = _prepare(req, svg, out, cfg, done)
         fallback = response is not None and response.fallback
         label = os.environ.get("GENFACADE_STEP1_LABEL", "qlora-v3")
+        if session := bridge.current.get():
+            label = session.label
         base["step1_model"] = label if response and not fallback else "stub"
         base["step1_fallback"] = fallback
         result = layout(bare, req, cfg, mesh=isinstance(svg, Path))
@@ -234,6 +236,10 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None, *,
     model — своя модель того же интерфейса (`prompt`, `answers`, `path`): так на этих шагах
     отвечает LLM базового подхода (`genfacade/llm.py`), и ответ ей проверяют те же привязка и
     валидатор."""
+    if model is None and (session := bridge.current.get()):
+        result = bridge.LayoutResult.model_validate(session.request(
+            "/layout", bare=bare.model_dump(mode="json"), request=req.model_dump(mode="json")))
+        return Checked(result.raw, result.sheet, result.violations, result.layout)
     if parts.stepped(bare):
         return _layout_parts(bare, req, cfg, model, mesh)
     settings = cfg.models.layout

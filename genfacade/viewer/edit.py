@@ -14,11 +14,13 @@ from dataclasses import replace
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter
 
 from genfacade import edit, edit_summary, local_edit, native_edit, pipeline, revisions, window_edit
 from genfacade.config import Config
 from genfacade.metrics.reference import palette_similarity
+from genfacade.models import bridge
+from genfacade.models.reference_palette import ReferencePalette
 from genfacade.models.step1_lora import predictor_from_env
 from genfacade.models.step1_reference import reference_predictor_from_env
 from genfacade.models.step1_schema import Step1Response, extract_step1_state
@@ -165,9 +167,15 @@ def _handle_reference_edit(
         raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, guarded.reply))
     state = extract_step1_state(sheet)
     try:
-        response, ref_pal = reference_predictor_from_env().predict(
-            photo_bytes, prompt, state, cfg
-        )
+        if session := bridge.current.get():
+            payload = session.request("/reference", prompt=prompt, state=state,
+                                      photo=base64.b64encode(photo_bytes).decode())
+            response = Step1Response.model_validate(payload["answer"])
+            ref_pal = TypeAdapter(ReferencePalette).validate_python(payload["palette"])
+        else:
+            response, ref_pal = reference_predictor_from_env().predict(
+                photo_bytes, prompt, state, cfg
+            )
     except OSError as exc:
         raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, str(exc))) from exc
     ext = Path(filename).suffix.lower()

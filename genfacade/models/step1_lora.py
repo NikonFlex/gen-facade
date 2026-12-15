@@ -21,6 +21,7 @@ from pydantic import ValidationError
 
 from genfacade import edit
 from genfacade.config import Config
+from genfacade.models import bridge
 from genfacade.models.step1_schema import Step1Response
 from genfacade.models.stub import ModelError
 from genfacade.schema import PaletteRole, Refusal
@@ -152,10 +153,13 @@ class Step1Predictor:
 
     def has_adapter(self) -> bool:
         """True, если путь к обученному LoRA-адаптеру задан и существует на диске."""
-        return self.adapter_dir is not None and self.adapter_dir.is_dir()
+        return bridge.current.get() is not None or (
+            self.adapter_dir is not None and self.adapter_dir.is_dir())
 
     def infer_only(self, prompt: str, state: dict[str, object] | None) -> Step1Response:
         """Никакого текстового разбора при сбое модели."""
+        if session := bridge.current.get():
+            return session.text(prompt, state)
         if not self.has_adapter():
             raise ModelError(Refusal.MODEL_MISSING, "Не подключён адаптер Qwen.")
         messages = format_step1_messages(prompt, state)
@@ -176,6 +180,8 @@ class Step1Predictor:
         cfg: Config,
     ) -> Step1Response:
         """В оценке allow_base_only разрешает базовую LLM, fallback_to_stub отключает подмену."""
+        if session := bridge.current.get():
+            return session.text(prompt, state)
         self.invalid_json = False
         guarded = edit.guard_prompt(prompt)
         if guarded is not None:

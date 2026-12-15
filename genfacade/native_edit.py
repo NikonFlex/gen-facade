@@ -6,6 +6,7 @@ from pathlib import Path
 
 from genfacade import color_harmony, derive, edit, edit_summary, restyle, revisions, validate
 from genfacade.config import Config
+from genfacade.models import bridge
 from genfacade.models._step1_base import Action, ActionKind, Target
 from genfacade.models.step1_schema import (
     SIDE_CODE,
@@ -36,6 +37,8 @@ _MEASURES = {
 
 
 def enabled() -> bool:
+    if session := bridge.current.get():
+        return session.native
     return os.environ.get("GENFACADE_QWEN_ONLY") == "1"
 
 
