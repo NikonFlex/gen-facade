@@ -7,6 +7,7 @@
 // three.js грузится по адресу из config/viewer.toml только при открытии вкладки.
 
 import { refusedFrom } from "/static/refusal.js";
+import { flightDelta } from "/static/house3d_flight.js";
 import { Relief } from "/static/house3d_relief.js";
 import { buildPrescene, colorTexture, normalTexture, roughnessTexture, skyTexture } from "/static/house3d_scene.js";
 import { faceUV, muntinLines, offsetRing, pixels, surfaceOf, wallScale, worldUV } from "/static/house3d_texture.js";
@@ -34,7 +35,9 @@ export class HouseStage {
     this.look = look;
     this.mode = MODE.technical;
     this.atmosphere = ATMOSPHERE.day;
-    this.view = { azimuth: -0.6, elevation: 0.52, distance: 1 };
+    this.freeLook = false;
+    this.initialView = { azimuth: -0.6, elevation: 0.52 };
+    this.view = { ...this.initialView, distance: 1 };
     this.envMaps = new Map();   // атмосфера → карта отражений неба для стёкол
     this.envPick = "auto";      // среда 3D-презентации: «Авто» следует за стилем (gf#560)
     this.envBox = null;         // переключатель среды в шапке 3D-вида
@@ -78,7 +81,7 @@ export class HouseStage {
   fit() {
     // Презентация — вместе с участком: газон и деревья должны попасть в кадр.
     if (this.homeCenter) this.center.copy(this.homeCenter);
-    this.view = { ...this.view, distance: this.radius * (this.pretty ? 5 : 3.4) };
+    this.view = { ...this.initialView, distance: this.radius * (this.pretty ? 5 : 3.4) };
     this.render();
   }
 
@@ -1314,7 +1317,7 @@ export class HouseStage {
     };
     el.addEventListener("contextmenu", (e) => e.preventDefault());
     el.addEventListener("pointerdown", (e) => {
-      const pan = e.button === 2 || (e.button === 0 && e.shiftKey);
+      const pan = e.button === 2 || (e.button === 0 && e.shiftKey && !this.freeLook);
       if (e.button !== 0 && !pan) return;
       const start = { x: e.clientX, y: e.clientY, view: { ...this.view }, center: this.center.clone() };
       el.setPointerCapture(e.pointerId);
@@ -1332,7 +1335,14 @@ export class HouseStage {
         } else {
           const k = 0.008;
           this.view.azimuth = start.view.azimuth - dx * k;
-          this.view.elevation = Math.min(1.5, Math.max(-0.35, start.view.elevation + dy * k));
+          const low = this.freeLook ? -1.5 : -0.35;
+          this.view.elevation = Math.min(1.5, Math.max(low, start.view.elevation + dy * k));
+          if (this.freeLook) {
+            // Вращаем луч вокруг текущего глаза, в том числе при удержании W.
+            const dir = flightDelta(this.view, 1, 0, 0, this.view.distance);
+            const eye = this.camera.position;
+            this.center.set(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
+          }
           clampFloor();
         }
         this.render();
@@ -1358,6 +1368,7 @@ export class HouseStage {
       "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
       "Space", "ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight",
     ]);
+    this._unbindKeys();
     this._keys = new Set();
     let last = 0;
     const tick = (now) => {
@@ -1366,7 +1377,6 @@ export class HouseStage {
       last = now;
       const boost = this._keys.has("ShiftLeft") || this._keys.has("ShiftRight") ? 2.5 : 1;
       const step = 8.0 * boost * dt;
-      const a = this.view.azimuth;
       const fwd = (this._keys.has("KeyW") || this._keys.has("ArrowUp") ? 1 : 0)
         - (this._keys.has("KeyS") || this._keys.has("ArrowDown") ? 1 : 0);
       const right = (this._keys.has("KeyD") || this._keys.has("ArrowRight") ? 1 : 0)
@@ -1374,9 +1384,7 @@ export class HouseStage {
       const up = (this._keys.has("KeyE") || this._keys.has("Space") ? 1 : 0)
         - (this._keys.has("KeyQ") || this._keys.has("ControlLeft") || this._keys.has("ControlRight") ? 1 : 0);
       if (fwd || right || up) {
-        this.center.x += (-Math.sin(a) * fwd + Math.cos(a) * right) * step;
-        this.center.z += (-Math.cos(a) * fwd - Math.sin(a) * right) * step;
-        this.center.y += up * step * 0.75;
+        this.center.add(flightDelta(this.view, fwd, right, up, step));
         clampFloor();
         this.render();
       }
@@ -1442,15 +1450,19 @@ export class HouseStage {
     }
   }
 
-  // Отдать WebGL-контекст: у браузера их немного (на телефоне — около 8), а страница проверки
-  // открывает по четыре дома на каждом шаге.
-  dispose() {
+  // После правки дома show создаёт новый canvas и повторно привязывает управление.
+  _unbindKeys() {
     if (this._flyRaf) cancelAnimationFrame(this._flyRaf);
+    this._flyRaf = 0;
     this._keys?.clear();
     if (this._onKeyDown) window.removeEventListener("keydown", this._onKeyDown);
     if (this._onKeyUp) window.removeEventListener("keyup", this._onKeyUp);
     if (this._onBlur) window.removeEventListener("blur", this._onBlur);
     this.observer?.disconnect();
+  }
+
+  dispose() {
+    this._unbindKeys();
     this.prescene?.dispose();
     this._dropEnvironments();
     this.renderer?.dispose();
