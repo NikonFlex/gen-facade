@@ -30,4 +30,10 @@ jobs:
       - run: python -m pytest -q tests/unit/test_orange.py tests/unit/test_step1_edit.py tests/unit/test_studio.py tests/unit/test_native_edit.py
       - run: node --test tests/js/*.test.mjs
       - run: bash -n deploy/studio/release.sh
+      - run: bash deploy/studio/test-release.sh
+      - name: Check public access before release
+        run: |
+          for path in / /lab /api/runs; do
+            test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "https://facade.indes-orange.ru$path")" = 401
+          done
       - run: echo "Orange checks this run and the main SHA before deployment." >> "$GITHUB_STEP_SUMMARY"
