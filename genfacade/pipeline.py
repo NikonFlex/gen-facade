@@ -459,9 +459,14 @@ def _mesh_input(out: Path, spec: HouseSpec, cfg: Config) -> tuple[Plan, HouseSpe
 def _prepare(req: PlanRun, svg: str | Path, out: Path, cfg: Config,
              done: list[int]) -> tuple[FacadeSheet, Step1Response | None]:
     """Модель отвечает в режиме создания, до развёртки и раскладки."""
+    guarded = edit.guard_prompt(req.text)
+    if guarded and "prompt_injection" in guarded.unsupported:
+        raise ModelError(Refusal.INVALID_REQUEST, guarded.reply)
     predictor = step1_lora.predictor_from_env()
     active = predictor.has_adapter() and req.text.strip()
     response = predictor.predict(req.text, None, cfg) if active else None
+    if response and "prompt_injection" in response.unsupported:
+        raise ModelError(Refusal.INVALID_REQUEST, "Запрос отклонён.")
     spec = stub.spec_model(req.text, cfg.models.spec)
     if response:
         # Направление дормеров и сторона террасы требуют плана. Остальное известно сразу.

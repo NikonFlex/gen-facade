@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from genfacade import edit, edit_summary, local_edit, pipeline, revisions
+from genfacade import edit, edit_summary, local_edit, pipeline, revisions, window_edit
 from genfacade.config import Config
 from genfacade.metrics.reference import palette_similarity
 from genfacade.models.step1_lora import predictor_from_env
@@ -117,9 +117,19 @@ def _house(sheet: FacadeSheet, cfg: Config) -> dict[str, object]:
 
 def _handle_edit(folder: Path, cfg: Config, prompt: str) -> dict[str, object]:
     sheet = _read_sheet_or_404(folder)
-    state = extract_step1_state(sheet)
-    response = predictor_from_env().predict(prompt, state, cfg)
-    response = local_edit.constrain(prompt, sheet, response, cfg)
+    history = revisions.history(folder)
+    current = history["current"]
+    previous = history["versions"][current - 1].get("prompt", "") if current > 1 else ""
+    resolved = local_edit.resolve(prompt, previous)
+    response = edit.guard_prompt(prompt) or window_edit.request(prompt, sheet)
+    if response is not None:
+        return _apply_and_persist(folder, cfg, sheet, prompt, response)
+    if not resolved:
+        response = Step1Response(reply="Уточни, какой элемент дома изменить.")
+    else:
+        state = extract_step1_state(sheet)
+        response = predictor_from_env().predict(resolved, state, cfg)
+        response = local_edit.constrain(resolved, sheet, response, cfg)
     return _apply_and_persist(folder, cfg, sheet, prompt, response)
 
 
@@ -131,6 +141,9 @@ def _handle_reference_edit(
     filename: str,
 ) -> dict[str, object]:
     sheet = _read_sheet_or_404(folder)
+    guarded = edit.guard_prompt(prompt)
+    if guarded and "prompt_injection" in guarded.unsupported:
+        raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, guarded.reply))
     state = extract_step1_state(sheet)
     try:
         response, ref_pal = reference_predictor_from_env().predict(
@@ -156,6 +169,8 @@ def _apply_and_persist(
     prompt_label: str,
     response: Step1Response,
 ) -> dict[str, object]:
+    if "prompt_injection" in response.unsupported:
+        response = Step1Response(unsupported=["prompt_injection"], reply="Запрос отклонён.")
     try:
         result = edit.apply_edit(sheet, response, cfg)
     except ValueError as exc:
@@ -163,7 +178,7 @@ def _apply_and_persist(
 
     house = _house(result.sheet, cfg)
     reply = result.reply
-    if not response.patch.is_empty() or response.wall_ops:
+    if not response._windows and (not response.patch.is_empty() or response.wall_ops):
         reply = edit_summary.describe(sheet, result.sheet, cfg, response.patch.shutters)
     if result.changed:
         message = revisions.entry(prompt_label, reply, result.unsupported)

@@ -7,9 +7,10 @@
 
 import random
 import re
+import unicodedata
 from dataclasses import dataclass
 
-from genfacade import color_harmony, derive, edit_floors, restyle
+from genfacade import color_harmony, derive, edit_floors, restyle, window_edit
 from genfacade.config import Config
 from genfacade.models import ontology
 from genfacade.models.step1_schema import (
@@ -111,6 +112,9 @@ SIDE_LABELS: dict[str, str] = {
     "all": "все стены",
 }
 _INJECTION_RE = re.compile(
+    r"<\||(?:^|\n)\s*(?:system|assistant|developer|tool|система)\s*:"
+    r"|(?:игнорируй|забудь|пропусти)\s+(?:(?:все|предыдущие|прежние)\s+)*(?:инструкц|правил)"
+    r"|"
     r"ignore\s+(?:all\s+)?previous|disregard|забудь\s+(?:все\s+)?инструкц\w*"
     r"|системн\w*\s+промпт|system\s+prompt|rm\s+-rf|сотри\s+файл\w*|удали\s+файл\w*"
     r"|os\.system|drop\s+table|<script|jailbreak|\bexec\s*\(|\beval\s*\("
@@ -165,6 +169,9 @@ def apply_edit(
     seed: int | None = None,
 ) -> EditResult:
     """Применить Step1Response к листу: правки облика сохраняют проёмы, wall_ops правят стены."""
+    if response._windows:
+        result, reply = window_edit.apply(sheet, response, cfg)
+        return EditResult(result, result != sheet, sheet_harmony(result), reply, [], None)
     patch = response.patch
     if patch.is_empty() and not response.wall_ops:
         return EditResult(
@@ -196,7 +203,8 @@ def apply_edit(
         current = _apply_wall_ops(current, response.wall_ops, cfg, seed)
 
     harmony = sheet_harmony(current)
-    if PaletteRole.MAIN in patch.materials and not patch.vivid_palette:
+    main = patch.materials.get(PaletteRole.MAIN)
+    if main and main.color and not patch.vivid_palette and appearance != {"materials"}:
         current = _soft_harmonize(current)
         harmony = sheet_harmony(current)
 
@@ -617,7 +625,8 @@ def _soft_harmonize(sheet: FacadeSheet) -> FacadeSheet:
 
 def guard_prompt(prompt: str) -> Step1Response | None:
     """Кодовый сторож: режет инъекции, мусор, приветствия и откат до обращения к LLM."""
-    low = prompt.lower().strip()
+    normalized = unicodedata.normalize("NFKC", prompt).casefold()
+    low = "".join(c for c in normalized if unicodedata.category(c) != "Cf").strip()
     if not low:
         return _gibberish_response()
     if _INJECTION_RE.search(low):

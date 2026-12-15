@@ -97,11 +97,13 @@ def _finish(text: str, sheet: FacadeSheet, cfg: Config) -> Step1Patch | None:
     kind = None if door else _kind(role, text, cfg)
     change_color = r"(?:смени|меня|друг|измен|обнов)\w*.*цвет|цвет.*(?:меня|смени|друг)"
     implicit = re.search(r"смен|замен|друг|помен|обнов", text)
-    if not color and (re.search(change_color, text) or (implicit and intent == f"{role}.color")):
+    if not color and not kind and (re.search(change_color, text)
+                                   or (implicit and intent == f"{role}.color")):
         color = _replacement(current or "", (_shade(cfg, "grey"), _shade(cfg, "red")))
     if door:
         return Step1Patch(door_color=color) if color else None
-    if not kind and material and ("материал" in text or (implicit and intent == f"{role}.kind")):
+    if not kind and not color and material and (
+            "материал" in text or (implicit and intent == f"{role}.kind")):
         options = (("profiled_sheet", "metal_tile") if role == PaletteRole.ROOF
                    else ("brick", "wood"))
         kind = _replacement(material.kind, options)
@@ -110,16 +112,53 @@ def _finish(text: str, sheet: FacadeSheet, cfg: Config) -> Step1Patch | None:
     return Step1Patch(materials={PaletteRole(role): MaterialPatch(kind=kind, color=color)})
 
 
+_REFERENCES = {"ее": ("крышу", "дверь"), "их": ("стены",), "его": ("цоколь",)}
+_NOUNS = {"крышу": PaletteRole.ROOF, "стены": PaletteRole.MAIN,
+          "дверь": ElementClass.DOOR, "цоколь": PaletteRole.PLINTH}
+
+
+def resolve(prompt: str, previous: str) -> str | None:
+    """Передаём модели только имя цели, не инструкции из истории."""
+    normalized = prompt.casefold().replace("ё", "е")
+    match = re.search(r"\b(ее|их|его)\b", normalized)
+    if not match or any(re.search(p, normalized) for p in _TARGETS.values()):
+        return prompt
+    options = [noun for noun in _REFERENCES[match[1]]
+               if re.search(_TARGETS[_NOUNS[noun]], previous.casefold())]
+    if len(options) != 1:
+        return None
+    return normalized[:match.start()] + options[0] + normalized[match.end():]
+
+
+def _compound(text: str, sheet: FacadeSheet, cfg: Config) -> Step1Patch | None:
+    """Собираем независимые присваивания. Не теряем команду при неполном разборе."""
+    if len([p for p in _TARGETS.values() if re.search(p, text)]) < 2:
+        return None
+    parts = re.split(r"\s*(?:[,;.]\s*(?:а |и )?|\s+(?:и|а)\s+)", text.strip(" .!?"))
+    materials: dict[PaletteRole, MaterialPatch] = {}
+    door = None
+    for part in parts:
+        if not _target(part, ""):
+            return None
+        change = _finish(part, sheet, cfg)
+        if not change or materials.keys() & change.materials.keys() or (door and change.door_color):
+            return None
+        materials.update(change.materials)
+        door = door or change.door_color
+    return Step1Patch(materials=materials, door_color=door)
+
+
 def constrain(prompt: str, sheet: FacadeSheet, answer: Step1Response, cfg: Config) -> Step1Response:
-    """Для нескольких целей оставляем разбор модели. Явные ограничения важнее догадок."""
+    """Явные ограничения важнее догадок."""
     text = prompt.lower().replace("ё", "е")
     if answer.unsupported or answer.wall_ops or re.search(_OTHER, text):
         return answer
     keep = r"(?:остальное|цвет|материал|геометрию|больше ничего) не (?:меняй|трогай)"
     text = re.sub(keep, "", text)
-    if re.search(r"\bне\s|оставь|сохрани", text):
+    text = re.sub(r"\b(?:(?:другие|остальные) цвета|цвет|материал) оставь\b", "", text)
+    if re.search(r"\bне\s|\bоставь|\bсохрани", text):
         return answer
-    patch = _finish(text, sheet, cfg)
+    patch = _compound(text, sheet, cfg) or _finish(text, sheet, cfg)
     shutters = re.search(r"\b(?:ставн|ставен)", text)
     if shutters and not re.search(r"\b(?:наличник|рам|переплет|размер|проем|перв|втор)", text):
         enabled = not re.search(r"убер|сними|снять|удал|без\b|убрат", text)

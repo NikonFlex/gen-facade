@@ -15,6 +15,7 @@ class PatchBase(LayoutHints, frozen=True):
 class ResponseBase(FrozenModel):
     # Служебный признак вызова не входит в JSON обучающих ответов.
     _fallback: bool = False
+    _windows: set[tuple[int, str]] = set()
 
     @property
     def fallback(self) -> bool:
