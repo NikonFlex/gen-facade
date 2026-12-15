@@ -45,3 +45,16 @@ def test_score_detects_extra_change(cfg):
     result = native_score.grade(row, bad, cfg)
     assert result.target and not result.clean and not result.exact
     assert not native_score.grade(row, None, cfg).exact
+
+
+def test_promotion_requires_full_evaluation():
+    from genfacade.train.native_score import accepted
+
+    totals = dict(first=100, single=100, double=100, address=50, complex=50, dialog=50,
+                  relative=25, safety=25)
+    scores = {key: dict(total=n, exact=n, clean=n, target=n) for key, n in totals.items()}
+    assert accepted(scores, scores)
+    assert not accepted(scores, {})
+    assert not accepted(scores, dict(scores, first=dict(scores["first"], exact=99)))
+    assert not accepted(scores, dict(scores, safety=dict(scores["safety"], exact=24)))
+    assert not accepted(scores, dict(scores, address=dict(scores["address"], total=1)))
