@@ -18,7 +18,7 @@ def test_exam_is_frozen():
 
 def test_native_frame_and_plan_lock(house, cfg):
     data = dict(side="N", floor=1, number=1, target="window")
-    wider = Step1Response.model_validate({"action": dict(data, op="wider")})
+    wider = Step1Response.model_validate({"action": dict(data, op="wider", amount_cm=10)})
     with pytest.raises(ValueError, match="план"):
         native_edit.execute(house, wider, cfg, None)
     paint = Step1Response.model_validate({"action": dict(data, op="paint", color="#174a86")})
@@ -169,3 +169,15 @@ def test_pilot_cases(cfg):
     assert len(rows) >= 8
     for row in rows:
         assert native_score.grade(row, row.response, cfg).exact, row.id
+
+
+def test_multi_window_training(cfg):
+    from genfacade.train import native_data
+
+    sheet = native_data.multi_window(1)
+    target = dict(side="N", floor=1, number=2, target="window")
+    paint = Step1Response.model_validate({"action": dict(target, op="paint", color="#174a86")})
+    after = native_edit.execute(sheet, paint, cfg, None).sheet
+    changed = [n for (_, e, n), (_, new, _) in zip(native_edit.openings(sheet),
+               native_edit.openings(after), strict=True) if e != new]
+    assert changed == [2]
