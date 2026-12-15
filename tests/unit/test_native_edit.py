@@ -25,3 +25,11 @@ def test_native_frame_and_plan_lock(house, cfg):
     result = native_edit.execute(house, paint, cfg, None)
     assert result.changed and result.sheet != house
     assert not native_edit.execute(result.sheet, paint, cfg, None).changed
+
+
+def test_training_counts_and_failures():
+    from genfacade.train import native_data
+
+    assert sum(native_data.QUOTAS.values()) == 10_000
+    with pytest.raises(ValueError):
+        native_data.prepare(501)
