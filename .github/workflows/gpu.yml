@@ -638,7 +638,7 @@ jobs:
 
       - name: Скачать адаптер шага 1 для оценки
         if: inputs.job == 'eval_step1'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: step1-lora-${{ inputs.model_run }}
           run-id: ${{ inputs.model_run }}
