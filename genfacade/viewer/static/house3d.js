@@ -7,6 +7,11 @@
 // three.js грузится по адресу из config/viewer.toml только при открытии вкладки.
 
 import { refusedFrom } from "/static/refusal.js";
+import {
+  MEMBER_KIND, bimAwningRoof, bimChimney, bimColumn, bimDeck, bimDownspout, bimGable, bimGutter,
+  bimOpening, bimPost, bimRailing, bimRelief, bimRoof, bimRoofBoard, bimRoofOpening, bimTrim,
+  bimWall, bimWallDecor, bimWallZone, pickBim,
+} from "/static/house3d_bim.js";
 import { flightDelta, turnView } from "/static/house3d_flight.js";
 import { Relief } from "/static/house3d_relief.js";
 import { buildPrescene, colorTexture, normalTexture, roughnessTexture, skyTexture } from "/static/house3d_scene.js";
@@ -20,11 +25,6 @@ const MODE = { technical: "technical", presentation: "presentation" };
 const ATMOSPHERE = { day: "day", sunset: "sunset" };
 const SNAP_NAMES = ["front", "right", "back", "left"];
 const SHUTTER_SWING = (12 * Math.PI) / 180;  // поворот створки ставни наружу в «Презентации» (gf#563)
-// Вид вида террасы (gf#539) → вид библиотеки для рельефа материала в «Презентации».
-const MEMBER_KIND = {
-  post: "wood", "post-light": "plaster", "post-stone": "stone", "post-brace": "wood",
-  metal: "metal", rail: "wood", "rail-pane": "glass",
-};
 
 export class HouseStage {
   // look — [house3d] из config/viewer.toml (через /api/options).
@@ -259,24 +259,21 @@ export class HouseStage {
   }
 
   _roof(THREE, data) {
-    const before = this.scene.children.length;
+    const roofBim = bimRoof(data.roof, data.eaves_m, this.kinds);
+    const gableBim = bimGable(data.roof, this.kinds);
     if (data.roof.faces.length) {
-      this._slopes(THREE, data.roof);
+      this._slopes(THREE, data.roof, { faces: roofBim, above: gableBim });
       this._roofBoards(THREE, data.roof);
     } else {
       // Дом из частей разной высоты (gf#322): плита над каждой частью на её карнизе и стены
       // перепада высот (gf#562) между соседними частями.
       const slabs = data.roof.slabs || [{ shape: data.roof.flat, height_m: data.eaves_m }];
-      for (const { shape, height_m } of slabs) this._slab(THREE, shape, height_m, data.roof);
+      for (const { shape, height_m } of slabs) this._slab(THREE, shape, height_m, data.roof, roofBim);
       if (data.roof.above?.length) {
-        this._slopes(THREE, { ...data.roof, faces: [], windows: [], skylight_frames: [], skylights: [] });
+        this._slopes(THREE, { ...data.roof, faces: [], windows: [], skylight_frames: [], skylights: [] },
+          { above: gableBim });
       }
     }
-    const bim = {
-      type: "IfcRoof", material: data.roof.material, kind: this.kinds.get(data.roof.material),
-      color: data.roof.color, thickness_m: data.roof.thickness_m, eaves_m: data.eaves_m,
-    };
-    for (let i = before; i < this.scene.children.length; i++) this.scene.children[i].userData.bim = bim;
   }
 
   // Лобовые и торцевые доски по краям свесов и коньковая планка по рёбрам конька (gf#534):
@@ -295,17 +292,21 @@ export class HouseStage {
         edges.set(key, edge);
       }
     }
-    const material = this._material(THREE, { color: roof.board_color || this.look.edges });
+    const color = roof.board_color || this.look.edges;
+    const material = this._material(THREE, { color });
     const at = (p) => [p[0], p[2], -p[1]];  // план (x, y, высота) → сцена (x, высота, −y)
     for (const e of edges.values()) {
       const [a, b] = [at(e.a), at(e.b)];
       const flat = Math.abs(e.a[2] - e.b[2]) < 1e-6;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       if (e.n === 1) {
-        this._beam(THREE, this.scene, a, b, this.look.fascia_m, this.look.fascia_depth_m,
+        const mesh = this._beam(THREE, this.scene, a, b, this.look.fascia_m, this.look.fascia_depth_m,
           material, -this.look.fascia_m / 2);
+        if (mesh) mesh.userData.bim = bimRoofBoard("fascia", len, color);
       } else if (e.n === 2 && flat && e.top.every((z) => e.a[2] >= z - 1e-6 && e.b[2] >= z - 1e-6)) {
-        this._beam(THREE, this.scene, a, b, this.look.ridge_h_m, this.look.ridge_w_m,
+        const mesh = this._beam(THREE, this.scene, a, b, this.look.ridge_h_m, this.look.ridge_w_m,
           material, this.look.ridge_h_m / 2);
+        if (mesh) mesh.userData.bim = bimRoofBoard("ridge", len, color);
       }
     }
   }
@@ -313,28 +314,31 @@ export class HouseStage {
   // Дымовая труба, желоб и водосточные трубы (gf#454): план (x, y) и высота → сцена (x, высота, −y).
   _items(THREE, items) {
     const at = ([x, y], h) => new THREE.Vector3(x, h, -y);
-    const add = (geo, color, position, { edges = true, kind = null } = {}) => {
+    const add = (parent, geo, color, position, { edges = true, kind = null } = {}) => {
       const mesh = new THREE.Mesh(geo, this._material(THREE, { color, kind }));
       mesh.position.copy(position);
       if (edges) mesh.add(this._edges(THREE, geo));  // рёбра — дочерние: повторяют поворот
-      this.scene.add(mesh);
+      parent.add(mesh);
       return mesh;
     };
-    const tube = (a, b, r, color) => {
+    const tube = (parent, a, b, r, color) => {
       const len = a.distanceTo(b);
       if (len < 1e-6) return null;
-      const m = add(new THREE.CylinderGeometry(r, r, len, 14), color,
+      const m = add(parent, new THREE.CylinderGeometry(r, r, len, 14), color,
         a.clone().add(b).multiplyScalar(0.5), { edges: false, kind: "metal" });
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
       return m;
     };
-    for (const c of items.chimneys) this._prism(THREE, c);
+    for (const c of items.chimneys) this._prism(THREE, c, bimChimney(c));
     for (const g of items.gutters) {
       const za = g.za ?? g.z, zb = g.zb ?? g.z;
       const r = g.size * 0.52;
       const [a, b] = [at(g.a, za), at(g.b, zb)];
       const len = a.distanceTo(b);
       if (len < 1e-6) continue;
+      const grp = new THREE.Group();
+      grp.userData.bim = bimGutter(g);
+      this.scene.add(grp);
       // Полукруглый открытый сверху жёлоб: ось вдоль a→b (с точным уклоном), дно вниз.
       const axis = b.clone().sub(a).normalize();
       const side = new THREE.Vector3(0, -1, 0).cross(axis).normalize();
@@ -346,7 +350,7 @@ export class HouseStage {
       }));
       mesh.position.copy(a.clone().add(b).multiplyScalar(0.5));
       mesh.quaternion.setFromRotationMatrix(mat4);
-      this.scene.add(mesh);
+      grp.add(mesh);
       // Торцевые заглушки полукругом на обоих концах жёлоба.
       const capGeo = new THREE.CircleGeometry(r, 12, -Math.PI / 2, Math.PI);
       for (const [end, sign] of [[a, -1], [b, 1]]) {
@@ -356,21 +360,24 @@ export class HouseStage {
         cap.position.copy(end);
         cap.quaternion.setFromRotationMatrix(
           new THREE.Matrix4().makeBasis(down, side.clone().multiplyScalar(sign), axis.clone().multiplyScalar(sign)));
-        this.scene.add(cap);
+        grp.add(cap);
       }
     }
     for (const p of items.pipes) {
+      const grp = new THREE.Group();
+      grp.userData.bim = bimDownspout(p);
+      this.scene.add(grp);
       const r = p.radius;
       const [top, knee, base, tip] = p.path.map(([x, y, z]) => at([x, y], z));
       const [low, high, r0, r1] = p.funnel;
-      add(new THREE.CylinderGeometry(r1, r0, high - low, 14), p.color,
+      add(grp, new THREE.CylinderGeometry(r1, r0, high - low, 14), p.color,
         at(p.elbow, (low + high) / 2), { edges: false, kind: "metal" });
-      tube(base, knee, r, p.color);
-      tube(knee, top, r, p.color);
-      tube(base, tip, r, p.color);
+      tube(grp, base, knee, r, p.color);
+      tube(grp, knee, top, r, p.color);
+      tube(grp, base, tip, r, p.color);
       for (const frac of [0.35, 0.72]) {  // тонкие хомуты крепления
         const y = base.y + (knee.y - base.y) * frac;
-        add(new THREE.CylinderGeometry(r * 1.28, r * 1.28, 0.03, 14), p.color,
+        add(grp, new THREE.CylinderGeometry(r * 1.28, r * 1.28, 0.03, 14), p.color,
           at(p.center, y), { edges: false, kind: "metal" });
       }
     }
@@ -378,7 +385,7 @@ export class HouseStage {
 
   // Призма по четырём углам в плане от z0 до z1 (труба, настил под навесом). Настил несёт вид
   // материала (`kind`, gf#539): доска, камень или бетон — своей текстурой в метре плана.
-  _prism(THREE, c) {
+  _prism(THREE, c, bim = null) {
     const shape = new THREE.Shape(c.footprint.map(([x, y]) => new THREE.Vector2(x, y)));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: c.z1 - c.z0, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
@@ -386,8 +393,18 @@ export class HouseStage {
     const mesh = new THREE.Mesh(geo, this._material(THREE, {
       color: map ? "#ffffff" : c.color, map }));
     mesh.position.set(0, c.z0, 0);
-    mesh.add(this._edges(THREE, geo));
-    this.scene.add(mesh);
+    return this._addMesh(THREE, mesh, geo, bim);
+  }
+
+  _addMesh(THREE, mesh, geo, bim = null, childEdges = true) {
+    if (bim) mesh.userData.bim = bim;
+    if (childEdges) {
+      mesh.add(this._edges(THREE, geo));
+      this.scene.add(mesh);
+    } else {
+      this.scene.add(mesh, this._edges(THREE, geo));
+    }
+    return mesh;
   }
 
   // Текстура настила террасы (gf#539): ячейка 1 × 1 м в метрах плана, поэтому доска или плитка
@@ -461,7 +478,7 @@ export class HouseStage {
   // Кусок колонны или ограждения (gf#539): квадратное сечение от точки `a` к `b` высотами
   // `za`/`zb`, стороны `ta`/`tb` (сужающаяся колонна). Стекло (`rail-pane`) — плоский экран между
   // точками от низа до верха.
-  _member(THREE, m) {
+  _member(THREE, m, bim = null) {
     const at = (p, h) => new THREE.Vector3(p[0], h, -p[1]);
     const kind = MEMBER_KIND[m.part] ?? "wood";
     if (m.part === "rail-pane") {
@@ -472,7 +489,7 @@ export class HouseStage {
       const mesh = new THREE.Mesh(geo, this._material(THREE, { color: m.color, kind,
         side: THREE.DoubleSide }));
       mesh.userData.glazing = true;  // стекло не отбрасывает тень
-      this.scene.add(mesh, this._edges(THREE, geo));
+      this._addMesh(THREE, mesh, geo, bim, false);
       return;
     }
     const [a, b] = [at(m.a, m.za), at(m.b, m.zb)];
@@ -484,8 +501,7 @@ export class HouseStage {
     mesh.position.copy(a).add(b).multiplyScalar(0.5);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
       b.clone().sub(a).normalize());
-    mesh.add(this._edges(THREE, geo));
-    this.scene.add(mesh);
+    this._addMesh(THREE, mesh, geo, bim);
   }
 
   // Навесы на столбах (gf#472): кровля — профиль, выдавленный от `origin` по `sweep` на `length`;
@@ -503,63 +519,70 @@ export class HouseStage {
       mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
         new THREE.Vector3(xx, 0, -xy), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-sx, 0, sy)));
       mesh.position.copy(at([a.origin[0] + sx * a.length, a.origin[1] + sy * a.length], 0));
+      mesh.userData.bim = bimAwningRoof(a, this.kinds);
       mesh.add(this._edges(THREE, geo));
       this.scene.add(mesh);
     }
     const faces = items.awning_faces || [];
     if (faces.length) {  // те же грани и рисунок, что у скатов дома (`_slopes`): без шва на стыке
-      this._slopes(THREE, { ...roof, faces, above: [], windows: [], skylight_frames: [], skylights: [] });
+      this._slopes(THREE, { ...roof, faces, above: [], windows: [], skylight_frames: [], skylights: [] },
+        { faces: bimAwningRoof(roof, this.kinds) });
     }
     const gables = items.awning_gables || [];
     if (gables.length) {  // фронтон навеса — стена дома, тем же рисунком, что стена над карнизом
       this._slopes(THREE, { ...roof, faces: [], above: gables, windows: [],
-        skylight_frames: [], skylights: [] });
+        skylight_frames: [], skylights: [] },
+        { above: bimAwningRoof({ material: roof.wall_material, color: roof.wall }, this.kinds, "gable") });
     }
-    for (const d of items.decks || []) this._prism(THREE, d);  // настил под навесом
+    for (const d of items.decks || []) this._prism(THREE, d, bimDeck(d));  // настил под навесом
     // Колонны и ограждение по стилю (gf#539): классика, брус с подкосами, крафтсмен, сталь;
     // балясины, крестовины, рейки или стекло. Старый ответ без `columns` — бруски `posts`.
     if (items.columns?.length) {
-      for (const m of items.columns) this._member(THREE, m);
+      for (const m of items.columns) this._member(THREE, m, bimColumn(m));
     } else {
       for (const p of items.posts || []) {
         const geo = new THREE.BoxGeometry(p.size, p.z1, p.size);
         const mesh = new THREE.Mesh(geo, this._material(THREE, { color: p.color }));
         mesh.position.copy(at(p.center, p.z1 / 2));
         mesh.rotation.y = Math.atan2(p.u[1], p.u[0]);
+        mesh.userData.bim = bimPost(p);
         mesh.add(this._edges(THREE, geo));
         this.scene.add(mesh);
       }
     }
-    for (const m of items.rails || []) this._member(THREE, m);
+    for (const m of items.rails || []) this._member(THREE, m, bimRailing(m));
   }
 
-  _slab(THREE, outline, height, roof) {
+  _slab(THREE, outline, height, roof, bim = null) {
     const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: roof.thickness_m, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);  // (x, y) плана → (x, −z); выдавливание — вверх
     const slab = new THREE.Mesh(geo, this._material(THREE, {
       id: roof.material, color: roof.color || this.look.roof }));
     slab.position.y = height;
+    if (bim) slab.userData.bim = bim;
     this.scene.add(slab, this._edges(THREE, geo, slab.position));
   }
 
   // Скаты и стены над карнизом (gf#320): многоугольники (x, y плана, высота) → треугольники
   // (стены над карнизом выпуклые — веер, скаты — по плану); (x, y, h) плана → (x, h, −y) сцены, как у стен.
-  _slopes(THREE, roof) {
-    const parts = [[roof.faces, roof.material, roof.color || this.look.roof],
-      [roof.above, roof.wall_material, roof.wall || this.look.roof],
+  _slopes(THREE, roof, bims = null) {
+    const parts = [
+      ["faces", roof.faces, roof.material, roof.color || this.look.roof, null],
+      ["above", roof.above, roof.wall_material, roof.wall || this.look.roof, null],
       // окна во фронтоне (gf#321): стекло чуть перед гладким многоугольником фронтона
-      [roof.windows || [], null, roof.glass, "glass"],
+      ["windows", roof.windows || [], null, roof.glass, "glass"],
       // мансардные окна (gf#456): рама и стекло на верху кровли, высоты уже с толщиной кровли
-      [roof.skylight_frames || [], null, this.look.edges],
-      [roof.skylights || [], null, roof.glass, "glass"]];
-    for (const [shapes, id, color, kind] of parts) {
+      ["skylight_frames", roof.skylight_frames || [], null, this.look.edges, null],
+      ["skylights", roof.skylights || [], null, roof.glass, "glass"],
+    ];
+    for (const [role, shapes, id, color, kind] of parts) {
       const material = this._material(THREE, { id, color, side: THREE.DoubleSide, kind });
       for (const shape of shapes) {
-        const lift = shapes === roof.faces ? roof.thickness_m : 0;  // грань ската — низ плиты (gf#447)
+        const lift = role === "faces" ? roof.thickness_m : 0;  // грань ската — низ плиты (gf#447)
         const points = shape.map(([x, y, h]) => new THREE.Vector3(x, h + lift, -y));
         let tris = fan(points.map((_, i) => i));
-        if (shapes === roof.faces) {
+        if (role === "faces") {
           // скат плоский, но после обрыва на стене соседней части не обязательно выпуклый: по плану
           const flat = shape.map(([x, y]) => new THREE.Vector2(x, y));
           tris = THREE.ShapeUtils.triangulateShape(flat, []).flat();
@@ -567,17 +590,28 @@ export class HouseStage {
         const geo = new THREE.BufferGeometry().setFromPoints(tris.map((i) => points[i]));
         geo.computeVertexNormals();
         if (id != null) this._faceUV(THREE, geo, points, tris, this.tiles.get(id)?.size_m ?? [1, 1]);
-        this.scene.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
+        const bim = this._slopeBim(role, shape, roof, bims);
+        this._addMesh(THREE, new THREE.Mesh(geo, material), geo, bim, false);
         // Низ свеса и торцы кровли — сплошным цветом без UV-рисунка (gf#447, gf#399)
         if (lift) this._slopeBody(THREE, points, tris, lift,
-          this._material(THREE, { color, side: THREE.DoubleSide }));
+          this._material(THREE, { color, side: THREE.DoubleSide }), bim);
       }
     }
   }
 
+  _slopeBim(role, shape, roof, bims) {
+    if (role === "faces") return bims?.faces ?? null;
+    if (role === "above") return bims?.above ?? null;
+    if (role === "windows") return bimRoofOpening("GableWindow", shape, roof.glass);
+    if (role === "skylights" || role === "skylight_frames") {
+      return bimRoofOpening("Skylight", shape, roof.glass);
+    }
+    return null;
+  }
+
   // Толща ската (gf#447): points — верх плиты (грань, поднятая на t), низ — грань, торцы —
   // вертикальные четырёхугольники по всем рёбрам: внутренние спрятаны под соседними скатами.
-  _slopeBody(THREE, points, tris, t, material) {
+  _slopeBody(THREE, points, tris, t, material, bim = null) {
     const down = new THREE.Vector3(0, -t, 0);
     const low = points.map((p) => p.clone().add(down));
     const pos = [];
@@ -588,7 +622,7 @@ export class HouseStage {
       add(low[i], low[j], points[j], low[i], points[j], points[i]);
     });
     const geo = this._geometry(THREE, pos);
-    this.scene.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
+    this._addMesh(THREE, new THREE.Mesh(geo, material), geo, bim, false);
   }
 
   // UV по метрам рисунка: ряды идут по скату вверх, как на фасаде листа.
@@ -636,11 +670,7 @@ export class HouseStage {
       id: `wall:${w.side}`, color: w.color, kind: this.kinds.get(w.material),
       svgMap: texture, span: [w.length_m, w.height_m],
     }));
-    wall.userData.bim = {
-      type: "IfcWall", side: w.side, length_m: +w.length_m.toFixed(2),
-      height_m: +w.height_m.toFixed(2), material: w.material,
-      kind: this.kinds.get(w.material), color: w.color,
-    };
+    wall.userData.bim = bimWall(w, this.kinds);
     const [[lx, ly], [rx, ry]] = [w.left, w.right];
     wall.position.set((lx + rx) / 2, w.height_m / 2, -(ly + ry) / 2);
     // Плоскость смотрит по +z; поворот ставит её лицом по нормали стороны, и тогда её +x идёт
@@ -657,7 +687,6 @@ export class HouseStage {
     frame.rotation.y = wall.rotation.y;
     this.scene.add(frame);
     this._wallZones(THREE, frame, w);
-    this._reveals(THREE, frame, w);
     this._openings3d(THREE, frame, w);
     this._trims3d(THREE, frame, w);
     this._relief(THREE, w, wall.rotation.y);
@@ -690,6 +719,7 @@ export class HouseStage {
       mesh.position.z = 0.004;
       mesh.visible = this.pretty;
       mesh.userData.prettyOnly = true;
+      mesh.userData.bim = bimWallZone(w.side, z);
       parent.add(mesh);
     }
   }
@@ -738,21 +768,18 @@ export class HouseStage {
   }
 
   // Откосы проёма: по каждому ребру контура — стенка от плоскости стены внутрь на reveal_m.
-  // Цвет стены, двусторонняя — видна и с улицы, и сбоку; тени ставит _style.
-  _reveals(THREE, parent, w) {
+  // Строится внутри группы проёма, чтобы клик по откосу выбирал само окно, дверь или ворота (gf#654).
+  _reveal(THREE, parent, w, o) {
+    if (o.reveal_m <= 0) return;
     const material = this._material(THREE, { color: w.color || this.look.edges, side: THREE.DoubleSide });
-    for (const o of w.openings || []) {
-      if (o.reveal_m <= 0) continue;
-      const ring = winding(o.outline, false), pos = [];
-      for (let i = 0; i < ring.length; i++) {
-        const p = ring[i], q = ring[(i + 1) % ring.length];
-        const ax = wallX(w, p[0]), ay = wallY(w, p[1]), bx = wallX(w, q[0]), by = wallY(w, q[1]);
-        pos.push(ax, ay, 0, bx, by, 0, bx, by, -o.reveal_m);
-        pos.push(ax, ay, 0, bx, by, -o.reveal_m, ax, ay, -o.reveal_m);
-      }
-      const geo = this._geometry(THREE, pos);
-      parent.add(new THREE.Mesh(geo, material));
+    const ring = winding(o.outline, false), pos = [];
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i], q = ring[(i + 1) % ring.length];
+      const ax = wallX(w, p[0]), ay = wallY(w, p[1]), bx = wallX(w, q[0]), by = wallY(w, q[1]);
+      pos.push(ax, ay, 0, bx, by, 0, bx, by, -o.reveal_m);
+      pos.push(ax, ay, 0, bx, by, -o.reveal_m, ax, ay, -o.reveal_m);
     }
+    parent.add(new THREE.Mesh(this._geometry(THREE, pos), material));
   }
 
   // Буфер геометрии из плоского списка треугольников: стенки откоса и толща ската — одно и то же.
@@ -766,13 +793,9 @@ export class HouseStage {
   _openings3d(THREE, parent, w) {
     for (const o of w.openings || []) {
       const grp = new THREE.Group();
-      grp.userData.bim = {
-        type: o.cls === "door" ? "IfcDoor" : "IfcWindow", side: w.side,
-        width_m: +(o.x1 - o.x0).toFixed(2), height_m: +(o.y1 - o.y0).toFixed(2),
-        sill_m: +o.y0.toFixed(2), reveal_m: o.reveal_m,
-        frame_color: o.frame_color, door_style: o.door_style || null,
-      };
+      grp.userData.bim = bimOpening(w.side, o);
       parent.add(grp);
+      this._reveal(THREE, grp, w, o);
       if (o.cls === "window") this._window(THREE, grp, w, o);
       else this._door(THREE, grp, w, o);
     }
@@ -894,29 +917,33 @@ export class HouseStage {
   _trims3d(THREE, parent, w) {
     for (const t of w.trims || []) {
       const material = this._material(THREE, { id: t.material, color: t.color });
-      if (t.cls === "molding") this._casing(THREE, parent, w, t, material);
-      else this._shutter(THREE, parent, w, t, material);
+      const bim = bimTrim(w.side, t, this.kinds);
+      if (t.cls === "molding") this._casing(THREE, parent, w, t, material, bim);
+      else this._shutter(THREE, parent, w, t, material, bim);
     }
   }
 
-  _casing(THREE, parent, w, t, material) {
+  _casing(THREE, parent, w, t, material, bim = null) {
+    const grp = new THREE.Group();
+    if (bim) grp.userData.bim = bim;
+    parent.add(grp);
     const z = t.project_m, wd = t.width_m, top = wd + t.rise_m;
     if (t.outer && t.outer.length >= 3 && t.hole && t.hole.length >= 3) {
       const shape = this._ccwShape(THREE, t.outer, w);
       shape.holes.push(this._cwPath(THREE, t.hole, w));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: z, bevelEnabled: false, curveSegments: 1 });
-      parent.add(new THREE.Mesh(geo, material));
+      grp.add(new THREE.Mesh(geo, material));
       return;
     }
-    this._box(THREE, parent, wallX(w, t.x0), wallX(w, t.x0 + wd), wallY(w, t.y0),
+    this._box(THREE, grp, wallX(w, t.x0), wallX(w, t.x0 + wd), wallY(w, t.y0),
       wallY(w, t.y1), 0, z, material);
-    this._box(THREE, parent, wallX(w, t.x1 - wd), wallX(w, t.x1), wallY(w, t.y0),
+    this._box(THREE, grp, wallX(w, t.x1 - wd), wallX(w, t.x1), wallY(w, t.y0),
       wallY(w, t.y1), 0, z, material);
-    this._box(THREE, parent, wallX(w, t.x0), wallX(w, t.x1), wallY(w, t.y1 - top),
+    this._box(THREE, grp, wallX(w, t.x0), wallX(w, t.x1), wallY(w, t.y1 - top),
       wallY(w, t.y1), 0, z, material);
   }
 
-  _shutter(THREE, parent, w, t, material) {
+  _shutter(THREE, parent, w, t, material, bim = null) {
     const [x0, y0, x1, y1] = [t.x0, t.y0, t.x1, t.y1];
     const z = t.project_m, f = t.face_m;
     const hingeX = wallX(w, t.side === "left" ? x1 : x0);
@@ -924,6 +951,7 @@ export class HouseStage {
     pivot.position.x = hingeX;
     pivot.userData.shutterAngle = t.side === "left" ? SHUTTER_SWING
       : t.side === "right" ? -SHUTTER_SWING : 0;
+    if (bim) pivot.userData.bim = bim;
     pivot.rotation.y = this.pretty ? pivot.userData.shutterAngle : 0;
     const leaf = new THREE.Group();
     leaf.position.x = -hingeX;
@@ -984,12 +1012,13 @@ export class HouseStage {
   _beam(THREE, parent, a, b, width, depth, material, lift = 0) {
     const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b);
     const len = from.distanceTo(to);
-    if (len < 1e-6) return;
+    if (len < 1e-6) return null;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, width, depth), material);
     mesh.position.copy(from).add(to).multiplyScalar(0.5);
     mesh.position.y += lift;
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), to.clone().sub(from).normalize());
     parent.add(mesh);
+    return mesh;
   }
 
   // Выступы стены (цоколь, карниз, подоконник, козырёк, крыльцо): форму по классу и виду строит
@@ -997,11 +1026,14 @@ export class HouseStage {
   _relief(THREE, w, turn) {
     const frame = this._wallFrame(THREE, w, turn);
     for (const r of w.relief) {
+      const grp = new THREE.Group();
+      grp.userData.bim = bimRelief(w.side, r, this.kinds);
+      frame.add(grp);
       const material = this._material(THREE, { id: r.material, color: r.color });
       for (const raw of this.relief.geometries(r, w)) {
         const geo = r.material != null
           ? this._worldUV(THREE, raw, this.tiles.get(r.material)?.size_m ?? [1, 1]) : raw;
-        this._wallMesh(THREE, frame, geo, material, w);
+        this._wallMesh(THREE, grp, geo, material, w);
       }
     }
     this.scene.add(frame);
@@ -1017,7 +1049,8 @@ export class HouseStage {
     for (const d of w.decor) {
       const shape = new THREE.Shape(d.points.map(([x, y]) => new THREE.Vector2(x, y)));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: d.depth, bevelEnabled: false });
-      this._wallMesh(THREE, frame, geo, material, w);
+      const mesh = this._wallMesh(THREE, frame, geo, material, w);
+      mesh.userData.bim = bimWallDecor(w.side, w.decor_kind, d);
     }
     this.scene.add(frame);
   }
@@ -1034,7 +1067,9 @@ export class HouseStage {
   // Меш куска в осях стены: x от левого края, y от земли; сдвиг к центру и обводка.
   _wallMesh(THREE, frame, geo, material, w) {
     geo.translate(-w.length_m / 2, 0, 0);
-    frame.add(new THREE.Mesh(geo, material), this._edges(THREE, geo));
+    const mesh = new THREE.Mesh(geo, material);
+    frame.add(mesh, this._edges(THREE, geo));
+    return mesh;
   }
 
   // UV выступа в метрах стены, делённых на ячейку рисунка: шов выступа идёт тем же шагом, что на
@@ -1432,13 +1467,7 @@ export class HouseStage {
     );
     const ray = new threeModule.Raycaster();
     ray.setFromCamera(ptr, this.camera);
-    const hits = ray.intersectObjects(this.scene.children, true);
-    let found = null;
-    for (const hit of hits) {
-      let cur = hit.object;
-      while (cur && !cur.userData?.bim) cur = cur.parent;
-      if (cur?.userData?.bim) { found = cur; break; }
-    }
+    const found = pickBim(ray.intersectObjects(this.scene.children, true));
     this.clearSelection();
     if (found) {
       this._selBox = new threeModule.BoxHelper(found, 0xa16207);
