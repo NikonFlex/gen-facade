@@ -10,6 +10,7 @@
     "genfacade/viewer/static/lab/lab.js",
     "genfacade/viewer/static/schedule.js",
     "genfacade/viewer/static/house3d.js",
+    "genfacade/viewer/static/house3d_bim.js",
     "genfacade/viewer/static/house3d_scene.js",
     "genfacade/viewer/static/restyle.js"
   ]

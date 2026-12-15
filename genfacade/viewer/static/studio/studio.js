@@ -7,15 +7,13 @@
 
 import { el, toast } from "/static/dom.js";
 import { HouseStage } from "/static/house3d.js";
+import { formatBimCard } from "/static/house3d_bim.js";
 import { api, readJson } from "/static/gen/api.js";
 import { scheduleView } from "/static/schedule.js";
 import { SvgStage } from "/static/stage.js";
 
 const PROGRESS = ["Читаем план…", "Параметры дома…", "Раскладка стен…", "Привязка и сетка…",
   "Чертёж и ведомости…"];
-const BIM_LABELS = {
-  IfcWindow: "Окно", IfcDoor: "Дверь", IfcWall: "Стена", IfcRoof: "Кровля",
-};
 const $ = (id) => document.getElementById(id);
 const state = {
   /** @type {Schemas["OptionsResponse"]} */
@@ -374,18 +372,8 @@ async function render3d() {
 function renderBimCard(bim) {
   const card = $("st-bim-card");
   if (!bim) { card.hidden = true; return; }
-  const kindLabel = (k) => (k ? (state.options.kind?.[k] ?? k) : null);
-  $("st-bim-title").textContent = `${BIM_LABELS[bim.type] ?? bim.type}${bim.side != null ? ` · сторона ${bim.side + 1}` : ""}`;
-  const rows = [];
-  if (bim.width_m != null && bim.height_m != null) rows.push(["Размер", `${bim.width_m} × ${bim.height_m} м`]);
-  if (bim.length_m != null && bim.height_m != null) rows.push(["Стена", `${bim.length_m} × ${bim.height_m} м`]);
-  if (bim.sill_m != null && bim.sill_m > 0) rows.push(["Подоконник", `+${bim.sill_m} м`]);
-  if (bim.reveal_m != null) rows.push(["Откос", `${bim.reveal_m} м`]);
-  if (bim.thickness_m != null) rows.push(["Толщина", `${bim.thickness_m} м`]);
-  if (bim.eaves_m != null) rows.push(["Карниз", `+${bim.eaves_m} м`]);
-  if (bim.kind) rows.push(["Материал", kindLabel(bim.kind)]);
-  if (bim.door_style) rows.push(["Полотно", state.options.door[bim.door_style] ?? bim.door_style]);
-  if (bim.color || bim.frame_color) rows.push(["Цвет", bim.color || bim.frame_color]);
+  const { title, rows } = formatBimCard(bim, state.options);
+  $("st-bim-title").textContent = title;
   $("st-bim-props").replaceChildren(...rows.map(([k, v]) => {
     const row = el("div", { className: "st-prop-row" });
     row.append(el("span", {}, k), el("b", {}, String(v)));
