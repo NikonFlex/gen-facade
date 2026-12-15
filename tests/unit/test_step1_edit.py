@@ -597,3 +597,19 @@ def test_exact_material_color(house, cfg):
     second = edit.apply_edit(first, Step1Response(patch=replacement), cfg).sheet
     for sheet in (first, second):
         assert next(m.color for m in sheet.spec.materials if m.id == PaletteRole.MAIN) == "#b22222"
+
+
+def test_preserve_clause(house, cfg):
+    from genfacade import local_edit
+
+    wrong = Step1Response(patch=Step1Patch(floors=3))
+    answer = local_edit.constrain("Давай крышу в красный цвет, другие цвета оставь",
+                                  house, wrong, cfg)
+    assert answer.patch == Step1Patch(materials={PaletteRole.ROOF: MaterialPatch(color="#a94a35")})
+
+
+def test_unsupported_window_color(studio_client):
+    client, _, run_id = studio_client
+    prompt = "Покрась раму второго окна слева на северном фасаде в красный"
+    payload = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt}).json()
+    assert payload["unsupported"] and not payload["changed"]
