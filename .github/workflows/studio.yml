@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: "22"
       - run: pip install -e ".[dev]" -r tools/requirements.txt
-      - run: python -m pytest -q tests/unit/test_orange.py tests/unit/test_step1_edit.py tests/unit/test_studio.py tests/unit/test_native_edit.py
+      - run: python -m pytest -q tests/unit/test_orange.py tests/unit/test_lab.py tests/unit/test_step1_edit.py tests/unit/test_studio.py tests/unit/test_native_edit.py
       - run: node --test tests/js/*.test.mjs
       - run: bash -n deploy/studio/release.sh
       - run: bash deploy/studio/test-release.sh

@@ -66,7 +66,7 @@ def _glob_roots(pattern: str) -> list[Path]:
     found: dict[str, Path] = {}
     for base in (Path.cwd(), _REPO_ROOT):
         for path in sorted(base.glob(pattern)):
-            found.setdefault(path.name, path)
+            found.setdefault(str(path.relative_to(base)), path)
     return list(found.values())
 
 
@@ -551,7 +551,7 @@ def _list_stroim_houses(samples_dir: Path) -> list[dict[str, object]]:
             "plans": len(plans),
             "marked": marked,
             "thumb_url": f"/api/lab/stroim/{folder.name}/{facades[0]}",
-            "house3d_url": f"/api/lab/stroim/{folder.name}/house3d",
+            "house3d_url": f"/api/lab/stroim/{folder.name}/house3d" if marked else "",
             "sheet_svg_url": (
                 f"/api/samples/{Source.MANUAL.value}/st-{folder.name}/sheet.svg"
                 if marked
@@ -569,11 +569,7 @@ def _stroim_house3d(cfg: Config, house_id: str) -> dict[str, object]:
     if store.path(samples_dir, Source.MANUAL, manual_id).is_file():
         sample = store.read(samples_dir, Source.MANUAL, manual_id)
         return house_3d(sample.sheet, cfg)
-    folder = _find_dir("data/stroim") / house_id
-    if not folder.is_dir():
-        raise HTTPException(404, refusal_record(Refusal.NO_RUN, house_id))
-    seed = int(house_id) % 50 if house_id.isdigit() else 0
-    return house_3d(build.sample(seed, cfg).sheet, cfg)
+    raise HTTPException(404, refusal_record(Refusal.NO_RUN, house_id))
 
 
 def _load_step1_records(cfg: Config) -> list[step1_corpus.CorpusRecord]:

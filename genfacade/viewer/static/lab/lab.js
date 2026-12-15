@@ -570,13 +570,15 @@ async function renderDatasets(seq = tabSeq) {
       if (!("marked" in it)) throw new Error("Неожиданный формат примера");
       const thumb = el("div", { className: "lab-thumb" }, el("img", { src: it.thumb_url, alt: it.id, loading: "lazy" }));
       const badge = el("span", { className: `lab-tag lab-mono ${it.marked ? "lab-tag-ok" : "lab-tag-accent"}` },
-        it.marked ? "3D · размечен" : `${it.facades}ф · 3D`);
+        it.marked ? "3D · размечен" : `Фото · без разметки`);
       grid.append(makeCard(
         `#${it.id}`,
         badge,
         [el("div", { className: "lab-card-meta lab-mono" }, `${it.facades} фасадов · ${it.plans} планов`)],
         thumb,
-        () => open3DModal(`строим.дом.рф #${it.id}`, it.house3d_url, it.sheet_svg_url || null),
+        it.marked
+          ? () => open3DModal(`строим.дом.рф #${it.id}`, it.house3d_url, it.sheet_svg_url || null)
+          : () => window.open(it.thumb_url, "_blank", "noopener"),
       ));
     }
     body.append(grid);

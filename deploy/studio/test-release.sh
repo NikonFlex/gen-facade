@@ -24,6 +24,9 @@ docker() {
 }
 curl() {
     case "${!#}" in
+        */api/lab/datasets*) if [[ "$failure" == datasets ]]; then echo "{}"; else echo '{"counts":{"synthetic":1,"step1":4800,"stroim":1,"buildingnet":1},"items":[{}]}'; fi ;;
+        */api/lab/metrics*) if [[ "$failure" == metrics ]]; then echo "{}"; else echo '{"doc_tables":[{}],"step1_tables":[{}],"loss_curves":[{}],"reference_tables":[{}]}'; fi ;;
+        */api/lab/catalog*) echo '{"sections":[{}]}' ;;
         https:*) if [[ "$failure" == auth ]]; then echo 200; else echo 401; fi ;;
         *18016*) [[ "$failure" != check ]] ;;
         *18015*) [[ "$failure" != live ]] ;;
@@ -31,7 +34,7 @@ curl() {
     esac
 }
 export -f docker curl
-for failure in check live auth; do
+for failure in check live auth datasets metrics; do
     export failure
     if bash "$dir/install" --stage "$revision"; then exit 1; fi
     grep -qx previous "$dir/live"

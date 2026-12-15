@@ -28,12 +28,12 @@ if [[ ! -d "$target" ]]; then
     else
         git clone -q --depth=1 --no-checkout --branch main "$repo" "$tmp/repo"
         [[ $(git -C "$tmp/repo" rev-parse HEAD) == "$revision" ]]
-        git -C "$tmp/repo" archive HEAD genfacade braille tools tests/fixtures pyproject.toml README.md |
+        git -C "$tmp/repo" archive HEAD genfacade braille tools tests/fixtures pyproject.toml README.md docs/metrics-results.md |
             tar -xf - -C "$tmp/app"
     fi
     mv "$tmp/app" "$target"
 fi
-mkdir -p "$target/outputs"
+mkdir -p "$target"/{outputs,data,tmp}
 image=genfacade-studio:cpu
 if [[ ! -s "$target/editor.npz" ]]; then
     scratch="$work/editor"
@@ -54,6 +54,7 @@ launch() {
         --security-opt no-new-privileges --memory=1400m --pids-limit=256 \
         --label "genfacade.revision=$revision" --log-opt max-size=10m --log-opt max-file=3 \
         -e GENFACADE_EDIT_MODEL=/app/editor.npz -e OPENBLAS_NUM_THREADS=1 \
+        -v "$PWD/lab/current/data:/app/data:ro" -v "$PWD/lab/current/tmp:/app/tmp:ro" \
         -v "$target:/app:ro" -v "$PWD/outputs:/app/outputs" "$image" \
         python -m uvicorn tools.orange:create --factory --host 127.0.0.1 --port "$2" --no-access-log
 }
@@ -62,6 +63,19 @@ probe() {
     for path in / /lab /api/runs /api/studio/plans /static/studio/studio.js; do
         curl -fsS --max-time 12 --retry 10 --retry-connrefused --retry-delay 2 "$base$path" >/dev/null || return 1
     done
+    curl -fsS --max-time 30 "$base/api/lab/datasets?limit=1" | python3 -c '
+import sys, json
+data = json.load(sys.stdin)
+counts = data.get("counts", {})
+sys.exit(not (data.get("items") and counts.get("step1", 0) > 40 and
+              all(counts.get(k) for k in ("synthetic", "stroim", "buildingnet"))))' || return 1
+    curl -fsS --max-time 15 "$base/api/lab/metrics" | python3 -c '
+import sys, json
+data = json.load(sys.stdin)
+sys.exit(not all(data.get(k) for k in ("step1_tables", "loss_curves", "reference_tables", "doc_tables")))' || return 1
+    curl -fsS --max-time 15 "$base/api/lab/catalog" | python3 -c '
+import sys, json
+sys.exit(not json.load(sys.stdin).get("sections"))' || return 1
 }
 remove_container() {
     if docker inspect "$1" >/dev/null 2>&1; then docker rm -f "$1" >/dev/null; fi
