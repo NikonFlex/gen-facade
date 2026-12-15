@@ -46,9 +46,12 @@ def evaluate(adapter: Path) -> None:
     if not state:
         raise ValueError("Для сравнения нужен дом")
     state.update(shutters=False, floors=1, roof_kind="gable", gutters=True, chimneys=0)
+    if not isinstance(state["materials"], dict):
+        raise ValueError("Дом без палитры")
     state["materials"]["roof"] = {"kind": "ondulin", "color": "#333333"}
     state["materials"]["main"] = {"kind": "plaster", "color": "#bbbbbb"}
-    items = [(p, {**state, "shutters": value is False and key == Trim.SHUTTERS})
+    items: list[tuple[str, dict[str, object] | None]] = [
+        (p, {**state, "shutters": value is False and key == Trim.SHUTTERS})
              for p, key, value in CASES]
     results = model.generate_batch(items, batch_size=4)
     correct = exact = 0
