@@ -1,0 +1,73 @@
+name: diag
+
+# Read-only снимок состояния домашней GPU-машины home-3060 через отдельный лёгкий
+# раннер home-3060-diag (метка `diag`, без `gpu`). Работает параллельно с занятым
+# GPU-раннером, без checkout и без произвольных команд из параметров (gf#656).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: home-3060-diag
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: [self-hosted, diag]
+    timeout-minutes: 2
+    steps:
+      - name: Срез состояния home-3060
+        run: |
+          set -euo pipefail
+          echo "=== UTC / UPTIME ==="
+          date -u
+          uptime
+
+          echo "=== GPU (nvidia-smi) ==="
+          if [ -x /usr/lib/wsl/lib/nvidia-smi ]; then
+            /usr/lib/wsl/lib/nvidia-smi
+          elif command -v nvidia-smi >/dev/null 2>&1; then
+            nvidia-smi
+          else
+            echo "nvidia-smi not found"
+          fi
+
+          echo "=== MEMORY / DISK ==="
+          free -h
+          df -h /home/runner
+
+          echo "=== PYTHON / RUNNER PROCESSES ==="
+          ps -eo pid,ppid,etime,pcpu,pmem,stat,args --sort=-pcpu \
+            | grep -E 'PID|native_studio|step1_lora|genfacade|Runner\.Worker' \
+            | grep -v grep | head -n 30 || true
+
+          echo "=== GENFACADE DEMO STATE ==="
+          STATE="$HOME/.local/share/genfacade-demo"
+          if [ -d "$STATE" ]; then
+            ls -lt "$STATE" | head -n 20
+            latest_edit="$(ls -1dt "$STATE"/edit-* 2>/dev/null | head -n 1 || true)"
+            if [ -n "$latest_edit" ]; then
+              echo "--- latest: $latest_edit ---"
+              ls -la "$latest_edit"
+            fi
+          fi
+
+          echo "=== ACTIVE RUNNER LOG PAGES ==="
+          PAGES="/home/runner/actions-runner/_diag/pages"
+          if [ -d "$PAGES" ]; then
+            ls -lt "$PAGES" | head -n 10
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              echo "--- tail $f (size=$(stat -c%s "$f")) ---"
+              tail -n 30 "$f" || true
+            done < <(find "$PAGES" -maxdepth 1 -type f -name '*.log' -size +0c -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 2 | awk '{print $2}')
+          fi
+
+          echo "=== LATEST WORKER DIAG ==="
+          DIAG="/home/runner/actions-runner/_diag"
+          latest_worker="$(ls -1t "$DIAG"/Worker_*.log 2>/dev/null | head -n 1 || true)"
+          if [ -n "$latest_worker" ]; then
+            echo "--- $latest_worker ---"
+            tail -n 20 "$latest_worker" || true
+          fi
