@@ -229,7 +229,16 @@ svg.st-ico {
   margin: 0; padding: 10px 12px; border-radius: 14px; font-size: 12.5px; line-height: 1.48;
   border: 1px solid var(--st-border-in); word-break: break-word;
 }
-.st-chat-user { background: var(--st-accent); color: var(--st-accent-fg); border-color: transparent; align-self: flex-end; max-width: 88%; }
+.st-chat-user {
+  background: var(--st-accent); color: var(--st-accent-fg); border-color: transparent;
+  align-self: flex-end; max-width: 88%; display: flex; flex-direction: column; gap: 6px;
+}
+.st-chat-ref-link { display: block; border-radius: 10px; overflow: hidden; line-height: 0; }
+.st-chat-ref-img {
+  display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.12);
+}
+.st-chat-text { display: block; }
 .st-chat-bot { background: var(--st-glass-subtle); align-self: flex-start; max-width: 95%; }
 .st-chat-unsupported { background: rgba(185, 28, 28, 0.09); color: var(--st-danger); border-color: rgba(185, 28, 28, 0.2); font-size: 11.5px; }
 

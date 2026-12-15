@@ -541,8 +541,29 @@ async function mountEditChat(host) {
     verBar.append(undo);
   };
 
-  const appendMessage = (prompt, reply, unsupported) => {
-    if (prompt) feed.append(el("p", { className: "st-chat-msg st-chat-user" }, prompt));
+  /**
+   * @param {string | null | undefined} prompt
+   * @param {string | null | undefined} reply
+   * @param {string[] | null | undefined} unsupported
+   * @param {string | null} [refFile]
+   */
+  const appendMessage = (prompt, reply, unsupported, refFile = null) => {
+    if (prompt || refFile) {
+      const bubble = el("div", { className: "st-chat-msg st-chat-user" });
+      if (refFile) {
+        const url = staticFile(encodeURIComponent(refFile));
+        const link = el("a", {
+          className: "st-chat-ref-link", href: url, target: "_blank", rel: "noopener",
+          title: "Открыть фотореференс в полном размере",
+        });
+        link.append(el("img", {
+          className: "st-chat-ref-img", src: url, alt: "Фотореференс", loading: "lazy",
+        }));
+        bubble.append(link);
+      }
+      if (prompt) bubble.append(el("span", { className: "st-chat-text" }, prompt));
+      feed.append(bubble);
+    }
     if (reply) feed.append(el("p", { className: "st-chat-msg st-chat-bot" }, reply));
     if (unsupported?.length) {
       feed.append(el("p", { className: "st-chat-msg st-chat-unsupported" },
@@ -554,7 +575,9 @@ async function mountEditChat(host) {
   /** @param {Schemas["EditBundleResponse"]} res */
   const applyChatResult = (label, res) => {
     input.value = "";
-    appendMessage(label, res.reply, res.unsupported);
+    const lastVer = res.versions?.[res.versions.length - 1];
+    const refFile = res.changed ? (lastVer?.reference_file ?? null) : null;
+    appendMessage(label, res.reply, res.unsupported, refFile);
     renderVersions(res.versions, res.version);
     if (res.changed) applyEditBundle(res);
   };
@@ -599,6 +622,8 @@ async function mountEditChat(host) {
     const info = await api("GET", "/api/runs/{run_id}/versions", { params: runParams() });
     const list = info.versions ?? [];
     renderVersions(list, info.current);
+    const hasVerRef = list.some((item) => Boolean(item.reference_file));
+    const fallbackRef = !hasVerRef ? (state.meta?.reference_image ?? null) : null;
     if (!list[0]?.prompt) {
       const initPrompt = state.meta?.request?.text || state.meta?.text
         || `План: ${state.meta?.plan || runName(state.runId)}`;
@@ -606,10 +631,13 @@ async function mountEditChat(host) {
       const initReply = rawReply && rawReply !== "Исходная версия дома."
         ? rawReply
         : "Готово! Дом построен по вашему описанию и плану. Напишите, что изменить — обновлю 3D и чертёж.";
-      appendMessage(initPrompt, initReply, list[0]?.unsupported);
+      appendMessage(initPrompt, initReply, list[0]?.unsupported,
+        list[0]?.reference_file ?? fallbackRef);
     }
     for (const item of list.slice(-6)) {
-      if (item.prompt) appendMessage(item.prompt, item.reply, item.unsupported);
+      if (item.prompt || item.reference_file) {
+        appendMessage(item.prompt, item.reply, item.unsupported, item.reference_file ?? null);
+      }
     }
   } catch (err) {
     toast(err.message, "error");
