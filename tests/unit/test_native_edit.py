@@ -33,3 +33,15 @@ def test_training_counts_and_failures():
     assert sum(native_data.QUOTAS.values()) == 10_000
     with pytest.raises(ValueError):
         native_data.prepare(501)
+
+
+def test_score_detects_extra_change(cfg):
+    from genfacade.train import native_corpus, native_score
+
+    row = native_corpus.exam()[100]
+    assert native_score.grade(row, row.response, cfg).exact
+    bad = row.response.model_copy(update={"patch": row.response.patch.model_copy(
+        update={"door_color": "#012345"})})
+    result = native_score.grade(row, bad, cfg)
+    assert result.target and not result.clean and not result.exact
+    assert not native_score.grade(row, None, cfg).exact
