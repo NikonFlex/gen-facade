@@ -588,3 +588,12 @@ def test_refuse_model_side_effect(studio_client, monkeypatch):
     monkeypatch.setattr(Step1Predictor, "predict", lambda *args: answer)
     result = client.post(f"/api/runs/{run_id}/edit", json={"prompt": "Какой дом?"}).json()
     assert result["version"] == 1 and not result["changed"]
+
+
+def test_exact_material_color(house, cfg):
+    patch = Step1Patch(materials={PaletteRole.MAIN: MaterialPatch(color="#b22222")})
+    first = edit.apply_edit(house, Step1Response(patch=patch), cfg).sheet
+    replacement = Step1Patch(materials={PaletteRole.MAIN: MaterialPatch(kind="brick")})
+    second = edit.apply_edit(first, Step1Response(patch=replacement), cfg).sheet
+    for sheet in (first, second):
+        assert next(m.color for m in sheet.spec.materials if m.id == PaletteRole.MAIN) == "#b22222"
