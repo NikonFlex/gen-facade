@@ -170,3 +170,15 @@ def test_lab_catalog_3d_all_sections_and_datasets(tmp_path: Path) -> None:
         assert "walls" in r.json()
 
 
+
+
+def test_unmarked_photo_has_no_invented_geometry(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "data/stroim/123"
+    folder.mkdir(parents=True)
+    (folder / "facade0.jpg").write_bytes(b"photo")
+    client, _ = _make_lab_client(tmp_path)
+    result = client.get("/api/lab/datasets?source=stroim").json()["items"][0]
+    assert not result["marked"]
+    assert client.get(result["thumb_url"]).content == b"photo"
+    assert client.get("/api/lab/stroim/123/house3d").status_code == 404
