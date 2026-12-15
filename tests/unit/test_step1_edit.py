@@ -556,3 +556,17 @@ def test_missing_address_preserves_sheet(studio_client):
     result = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt}).json()
     assert not result["changed"] and result["version"] == 1
     assert "окн" in result["reply"].lower()
+
+
+def test_one_window(studio_client, house):
+    client, folder, run_id = studio_client
+    prompt = "Добавь ставни на первое окно слева на первом этаже северного фасада"
+    result = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt}).json()
+    updated = FacadeSheet.model_validate_json((folder / pipeline.SHEET_JSON).read_text())
+    sides = [WorldSide.of(f.side.orientation) for f in updated.facades
+             for e in f.elements if e.cls is ElementClass.BLIND]
+    assert sides == [WorldSide.NORTH, WorldSide.NORTH]
+    assert _opening_boxes(updated) == _opening_boxes(house)
+    assert "остальных" not in result["reply"].lower()
+    again = client.post(f"/api/runs/{run_id}/edit", json={"prompt": prompt}).json()
+    assert not again["changed"]
