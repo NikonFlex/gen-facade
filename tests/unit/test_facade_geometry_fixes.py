@@ -62,9 +62,7 @@ def test_stepped_u_house_3d_has_closing_step_walls(cfg, simple_svg):
         assert len(xs) == 1 or len(ys) == 1  # вертикальная стена вдоль оси плана
 
 
-def test_stepped_u_house_3d_has_step_cornices_when_house_has_cornice(cfg, simple_svg):
-    """П-дом с плоской крышей и карнизом: на стенах перепада высот (`step_walls`) над
-    1-этажными крыльями тоже есть 3D-карниз на отметке верхнего этажа (`z_high - h .. z_high`)."""
+def _corniced_u_house(cfg, simple_svg):
     sheet = _stepped_u_house(cfg, simple_svg)
     corniced = [
         f.model_copy(update={"elements": [
@@ -75,13 +73,45 @@ def test_stepped_u_house_3d_has_step_cornices_when_house_has_cornice(cfg, simple
         ]})
         for f in sheet.facades
     ]
-    data = house_3d(sheet.model_copy(update={"facades": corniced}), cfg)
+    return house_3d(sheet.model_copy(update={"facades": corniced}), cfg)
+
+
+def test_stepped_u_house_3d_has_step_cornices_when_house_has_cornice(cfg, simple_svg):
+    """П-дом с плоской крышей и карнизом: карниз стен перепада высот (`step_walls`) повторяет
+    ступенчатый профиль `cornice_steps` (а не гладкий брус), а карниз на вогнутом стыке стен
+    разной высоты примыкает к углу вплотную (`flush_left=True`)."""
+    data = _corniced_u_house(cfg, simple_svg)
+    steps = cfg.drawing.house3d.cornice_steps
     step_cornices = data["roof"]["step_cornices"]
-    assert len(step_cornices) == 2
-    for c in step_cornices:
-        assert c["z0"] == pytest.approx(6.0 - 0.18)
-        assert c["z1"] == pytest.approx(6.0)
-        assert len(c["footprint"]) == 4
+    assert len(step_cornices) == 2 * len(steps)
+    zs = sorted({(round(c["z0"], 4), round(c["z1"], 4)) for c in step_cornices})
+    want_zs = sorted(
+        (round(6.0 - 0.18 + f0 * 0.18, 4),
+         round(6.0 - 0.18 + (steps[i + 1][1] if i + 1 < len(steps) else 1.0) * 0.18, 4))
+        for i, (_, f0) in enumerate(steps)
+    )
+    assert zs == want_zs
+    # Вогнутые стыки стен разной высоты не отступают от угла, иначе возникает разрыв карниза
+    concave_cornices = [
+        r for w in data["walls"] if not w["convex_left"]
+        for r in w["relief"] if r["cls"] == ElementClass.CORNICE and r["x0"] <= 0.01
+    ]
+    assert concave_cornices and all(r.get("flush_left") is True for r in concave_cornices)
+
+
+def test_stepped_u_house_3d_lower_wing_slabs_do_not_wrap_onto_higher_walls(cfg, simple_svg):
+    """Плита 1-этажного крыла не заезжает «языком» за линию примыкания к 2-этажному ядру
+    на боковые стены высокой части."""
+    data = _corniced_u_house(cfg, simple_svg)
+    slabs = data["roof"]["slabs"]
+    high = next(s for s in slabs if s["height_m"] > 5.0)
+    lows = [s for s in slabs if s["height_m"] < 5.0]
+    assert len(lows) == 2
+    out = cfg.drawing.house3d.relief_cls[ElementClass.CORNICE]
+    high_y_max = max(y for _, y in high["shape"]) - out
+    for low in lows:
+        assert len(low["shape"]) == 4
+        assert min(y for _, y in low["shape"]) >= high_y_max - EPS
 
 
 @pytest.mark.parametrize("style", ["chalet", "classic", "english"])

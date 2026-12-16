@@ -35,3 +35,11 @@ test("ступени и клин используют точки сервера 
     assert.equal(g.profile, profile);
   }
 });
+
+test("карниз с flush_left на вогнутом углу начинается ровно с x=0 без разрыва", () => {
+  const concave = { length_m: 4, convex_left: false };
+  const [plain] = relief.geometries(at("cornice", { flush_left: false }), concave);
+  const [flush] = relief.geometries(at("cornice", { flush_left: true }), concave);
+  assert.equal(plain.w, 3.5);
+  assert.equal(flush.w, 4);
+});
