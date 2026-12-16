@@ -136,7 +136,7 @@ environment = "modern_gravel"
 [styles.modern.palette]
 main = { plaster = 48, wood = 18, brick = 10, brick_long = 8, siding_wide = 8, stone = 8 }
 plinth = { concrete = 70, stone = 30 }
-accent = { wood = 50, stone = 25, metal = 15, brick_long = 10 }
+accent = { wood = 45, stone = 25, plaster = 15, metal = 10, brick_long = 5 }
 trim = { metal = 80, wood = 20 }
 roof = { metal_tile = 45, metal_roof = 25, profiled_sheet = 15, shingle_roof = 15 }
 
@@ -152,16 +152,19 @@ door = { plain = 6, modern_strip = 2, sidelights = 1 }
 name = "белый куб + чёрные рамы + планкен"
 colors = { main = "#f2f2ee", plinth = "#6e7073", accent = "#a67546", trim = "#242629", roof = "#4a4f55" }
 accent_trim = "#9c6b3b"
+kinds = { main = ["plaster"], accent = ["wood"] }
 
 [[styles.modern.theme]]
 name = "тёплый серый бетон + графит"
 colors = { main = "#c6c8c9", plinth = "#6e7073", accent = "#9c6b3b", trim = "#373d42", roof = "#373d42" }
 accent_trim = "#4c4e52"
+kinds = { main = ["plaster", "stone"], accent = ["wood"] }
 
 [[styles.modern.theme]]
 name = "монохром графит + светлая штукатурка"
 colors = { main = "#4a4f54", plinth = "#8e9194", accent = "#e8e6e0", trim = "#1f2225", roof = "#2b2e33" }
 accent_trim = "#b2814c"
+kinds = { main = ["plaster", "siding_wide"], plinth = ["concrete"], accent = ["plaster", "stone"] }
 
 [styles.scandinavian]
 source = "строим.дом.рф: Скандинавский, n=308 (7,5 %)"
@@ -211,6 +214,7 @@ accent_trim = "#e8e4da"
 name = "глухой графит + сосна"
 colors = { main = "#3d4348", plinth = "#b3b3af", accent = "#c29864", trim = "#252729", roof = "#2f3337" }
 accent_trim = "#c29864"
+kinds = { accent = ["wood", "board_batten"] }
 
 [styles.barnhouse]
 source = "строим.дом.рф: Барнхаус, n=428 (10,5 %, 3-й стиль в РФ; 98,6 % двускатная)"
@@ -252,16 +256,19 @@ door = { plain = 8, sidelights = 1 }
 name = "Nordic Black + медовая лиственница"
 colors = { main = "#2b2e33", plinth = "#8e9194", accent = "#b07c45", trim = "#1f2124", roof = "#2b2e33" }
 accent_trim = "#b07c45"
+kinds = { main = ["profiled_sheet", "metal_roof", "board_batten", "board_batten_narrow"], accent = ["wood"] }
 
 [[styles.barnhouse.theme]]
 name = "графит RAL 7016 + светлая сосна"
 colors = { main = "#383e42", plinth = "#9a9a96", accent = "#c79d68", trim = "#222426", roof = "#383e42" }
 accent_trim = "#c79d68"
+kinds = { main = ["profiled_sheet", "metal_roof", "board_batten", "board_batten_narrow"], accent = ["wood"] }
 
 [[styles.barnhouse.theme]]
 name = "профлист + тёплое дерево"
 colors = { main = "#4a5a66", plinth = "#b3b3af", accent = "#c29864", trim = "#22282d", roof = "#3a4750" }
 accent_trim = "#c29864"
+kinds = { main = ["profiled_sheet", "metal_roof"], accent = ["wood"] }
 
 [styles.chalet]
 source = "строим.дом.рф: Шале, n=57 (1,4 %; 82 % двускатная, уклон 20–22° в разметке)"
@@ -301,16 +308,19 @@ door = { plain = 5, panel6 = 3 }
 name = "классическое швейцарское шале"
 colors = { main = "#8c5e35", plinth = "#a99f8d", accent = "#e8e0cf", trim = "#5d4029", roof = "#3e3531" }
 accent_trim = "#4a3220"
+kinds = { main = ["wood", "imitation_timber", "blockhouse"], accent = ["stone", "plaster"] }
 
 [[styles.chalet.theme]]
 name = "тёмное альпийское дерево + серый сланец"
 colors = { main = "#5d4029", plinth = "#a99f8d", accent = "#e8e0cf", trim = "#4a3220", roof = "#474744" }
 accent_trim = "#8c5e35"
+kinds = { main = ["wood", "imitation_timber", "blockhouse"], accent = ["stone", "plaster"] }
 
 [[styles.chalet.theme]]
 name = "светлый планкен + каменный низ"
 colors = { main = "#a57343", plinth = "#7b756c", accent = "#e8e0cf", trim = "#5d4029", roof = "#3e3531" }
 accent_trim = "#2f3a33"
+kinds = { main = ["wood", "imitation_timber"], plinth = ["ashlar"], accent = ["stone"] }
 
 [styles.russian]
 source = "строим.дом.рф: Русский, n=68 (1,7 %) + 7 бревенчатых домов разметки markup/stroim/"
@@ -332,9 +342,9 @@ wall_decor = "none"
 environment = "russian_birch"
 
 [styles.russian.palette]
-main = { log = 30, blockhouse = 15, imitation_timber = 15, brick = 25, brick_1_5 = 15 }
+main = { log = 28, blockhouse = 14, imitation_timber = 14, brick = 24, brick_1_5 = 12, plaster = 8 }
 plinth = { stone = 45, brick = 35, concrete = 20 }
-accent = { wood = 50, stone = 30, brick = 20 }
+accent = { wood = 45, stone = 25, plaster = 15, brick = 15 }
 trim = { wood = 100 }
 roof = { metal_tile = 65, profiled_sheet = 15, shingle_roof = 12, ondulin = 8 }
 
@@ -350,16 +360,19 @@ door = { plain = 4, panel6 = 4 }
 name = "графит + тёплая штукатурка"
 colors = { main = "#e6dfd1", plinth = "#6a6762", accent = "#ede8dc", trim = "#474a51", roof = "#474a51" }
 accent_trim = "#9c6b3e"
+kinds = { main = ["plaster", "brick"], plinth = ["concrete"], accent = ["stone", "plaster"] }
 
 [[styles.russian.theme]]
 name = "баварский кирпич + шоколад"
 colors = { main = "#8a4f3d", plinth = "#8d8781", accent = "#ede8dc", trim = "#44322d", roof = "#44322d" }
 accent_trim = "#ede8dc"
+kinds = { main = ["brick", "brick_1_5"], accent = ["stone", "plaster"] }
 
 [[styles.russian.theme]]
 name = "медовый сруб + белые наличники"
 colors = { main = "#b88a54", plinth = "#6d6860", accent = "#f2efe9", trim = "#f2efe9", roof = "#44322d" }
 accent_trim = "#f2efe9"
+kinds = { main = ["log", "blockhouse", "imitation_timber"], accent = ["stone", "plaster"] }
 
 # ——— Стили gf#514: шесть новых из `docs/styles-research.md` §3.2, 3.4, 3.5, 3.10–3.12 ———
 
@@ -512,6 +525,7 @@ accent_trim = "#6e3929"
 name = "тёмно-зелёная дранка + светлый камень"
 colors = { main = "#5f6b52", plinth = "#b3ab9c", accent = "#d3c1a3", trim = "#3a2c22", roof = "#302b27" }
 accent_trim = "#3a2c22"
+kinds = { main = ["siding_narrow", "wood", "board_batten_narrow"], accent = ["stone", "plaster"] }
 
 [styles.prairie]
 source = "docs/styles-research.md §3.10: синтетика по Frank Lloyd Wright Foundation и справочникам Prairie School"
@@ -536,7 +550,7 @@ environment = "prairie_steppe"
 [styles.prairie.palette]
 main = { brick_long = 40, plaster = 30, stone = 15, ashlar = 10, wood = 5 }
 plinth = { stone = 40, brick = 30, concrete = 30 }
-accent = { brick_long = 30, wood = 40, metal = 30 }
+accent = { brick_long = 25, wood = 30, stone = 15, plaster = 15, metal = 15 }
 trim = { wood = 80, metal = 20 }
 roof = { shingle_roof = 50, metal_roof = 30, tile_roof = 20 }
 
@@ -552,16 +566,19 @@ door = { modern_strip = 4, plain = 3, sidelights = 2 }
 name = "римский кирпич + охра + тёмный шоколад"
 colors = { main = "#7a503c", plinth = "#a99f8d", accent = "#dfd2b8", trim = "#3d332f", roof = "#3d332f" }
 accent_trim = "#8b4a36"
+kinds = { main = ["brick_long"], accent = ["stone", "plaster"] }
 
 [[styles.prairie.theme]]
 name = "песчаник + терракотовый кирпич + графит"
 colors = { main = "#c8b99e", plinth = "#6d685f", accent = "#8b4a36", trim = "#4a4945", roof = "#4a4945" }
 accent_trim = "#7a503c"
+kinds = { main = ["stone", "ashlar", "plaster"], accent = ["brick_long"] }
 
 [[styles.prairie.theme]]
 name = "светлая штукатурка + римский кирпич"
 colors = { main = "#d9c7a3", plinth = "#696259", accent = "#7a503c", trim = "#3d332f", roof = "#3d332f" }
 accent_trim = "#3d332f"
+kinds = { main = ["plaster"], accent = ["brick_long"] }
 
 [styles.mediterranean]
 source = "docs/styles-research.md §3.11: синтетика по обзорам Mediterranean Revival / Spanish Colonial / Provençal"

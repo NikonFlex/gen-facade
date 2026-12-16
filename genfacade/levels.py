@@ -38,6 +38,7 @@ from typing import NamedTuple
 
 from genfacade import roof
 from genfacade.config import Checks
+from genfacade.config.styles_cfg import LIGHT_FINISH_KINDS
 from genfacade.derive import TRIM_OF, hits
 from genfacade.follow import box, follow
 from genfacade.schema import (
@@ -410,13 +411,31 @@ def _moves(before: SideFacade, after: SideFacade, spec: HouseSpec) -> list[Move]
     return [(a, b) for a, b in out if abs(a - b) > EPS and EPS < a < spec.eaves_m - EPS]
 
 
+def _is_light_wainscot(z: MaterialZone, f: SideFacade, spec: HouseSpec) -> bool:
+    """Нижняя горизонтальная юбка `ACCENT` у земли из лёгкой деревянной/сайдинговой отделки:
+    архитектурно несовместима с цокольной зоной."""
+    if z.role is not ZoneRole.ACCENT:
+        return False
+    accent_kind = next((m.kind for m in spec.materials if m.id == PaletteRole.ACCENT), "")
+    if accent_kind not in LIGHT_FINISH_KINDS:
+        return False
+    xs = [x for x, _ in z.shape]
+    ys = _ys(z)
+    width = max(xs) - min(xs)
+    first_top = spec.plinth_m + (spec.floor_heights_m[0] if spec.floor_heights_m else 2.75)
+    return (width >= 0.7 * f.side.length_m
+            and min(ys) <= spec.plinth_m + 0.15
+            and max(ys) <= first_top * 0.85)
+
+
 def _zones(f: SideFacade, moves: list[Move], house: House) -> SideFacade:
     """Цоколь стены — от земли до `plinth_m`; края остальных зон — за краями окон, дверей,
-    карниза и цоколя модели."""
+    карниза и цоколя модели. Нижняя деревянная юбка у земли отбрасывается."""
     spec, cfg = house.spec, house.cfg
     top = spec.plinth_m if house.plinth is not None else 0.0
     moves = [(max(_ys(z)), top) for z in f.zones if _low(z, spec, cfg)] + moves
-    rest = [_lifted(z, moves, top, cfg) for z in f.zones if not _low(z, spec, cfg)]
+    rest = [_lifted(z, moves, top, cfg) for z in f.zones
+            if not _low(z, spec, cfg) and not _is_light_wainscot(z, f, spec)]
     base = ([MaterialZone.rect(ZoneRole.PLINTH, house.plinth, (0.0, 0.0, f.side.length_m, top))]
             if house.plinth is not None else [])
     return f.model_copy(update={"zones": base + [z for z in rest if z is not None]})

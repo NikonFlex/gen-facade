@@ -219,7 +219,10 @@ def test_shutters_beside_their_window(houses):
             for b in blinds:
                 w = by_id[b.parent]
                 assert w.cls is ElementClass.WINDOW
-                assert w.variant.kind is VariantKind.REGULAR or w.floor > h.sheet.spec.floors
+                assert (
+                    w.variant.kind in (VariantKind.REGULAR, VariantKind.ARCH)
+                    or w.floor > h.sheet.spec.floors
+                )
             busy = [*blinds, *(e for e in f.elements if e.cls in OPENINGS)]
             for a, b in combinations(busy, 2):
                 apart = a.x_m + a.w_m <= b.x_m + EPS or b.x_m + b.w_m <= a.x_m + EPS

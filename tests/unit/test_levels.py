@@ -273,6 +273,28 @@ def test_orphan_porch_without_door_is_dropped(house, cfg):
     assert _of(got.facades[side], ElementClass.PORCH) == []
 
 
+@pytest.mark.parametrize(("accent_kind", "expect_wainscot"), [("wood", False), ("stone", True)])
+def test_wood_wainscot_accent_at_ground_is_dropped(house, cfg, accent_kind, expect_wainscot):
+    """Лёгкая деревянная отделка (`wood`) не ставится нижней юбкой у земли (`wainscot`),
+    а вертикальная вставка у входа и каменный пояс снизу сохраняются."""
+    f = house.facades[0]
+    length = f.side.length_m
+    low = house.spec.plinth_m
+    wainscot = MaterialZone.rect(ZoneRole.ACCENT, PaletteRole.ACCENT, (0.0, low, length, low + 0.9))
+    vertical = MaterialZone.rect(ZoneRole.ACCENT, PaletteRole.ACCENT,
+                                 (1.0, low, 2.5, house.spec.eaves_m))
+    mats = [m.model_copy(update={"kind": accent_kind}) if m.id == PaletteRole.ACCENT else m
+            for m in house.spec.materials]
+    spec = house.spec.model_copy(update={"materials": mats})
+    base_zones = [z for z in f.zones if z.role is not ZoneRole.ACCENT]
+    f0 = f.model_copy(update={"zones": [*base_zones, wainscot, vertical]})
+    facades = [f0, *house.facades[1:]]
+    got = snap(house.model_copy(update={"spec": spec, "facades": facades}), cfg.checks)
+    accents = [z for z in got.facades[0].zones if z.role is ZoneRole.ACCENT]
+    assert len(accents) == (2 if expect_wainscot else 1)
+    assert any(max(y for _, y in z.shape) == pytest.approx(house.spec.eaves_m) for z in accents)
+
+
 @pytest.mark.parametrize("parent", [None, "e9", "door"])
 def test_model_porch_is_not_duplicated(house, cfg, parent):
     """Крыльцо модели у двери — одно: остаётся с её x и шириной, а встаёт от земли до низа двери.
