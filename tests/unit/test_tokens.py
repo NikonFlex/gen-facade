@@ -261,8 +261,11 @@ def _with_parent(seq: list[str], number: str) -> list[str]:
     "ждали <answer>", "ждали типоразмер", "greater than 0", "greater than or equal to 1"])
 def test_broken_answer_refused_with_reason(sheets, cfg, what):
     """Ответ модели бывает негодным: разбор не чинит его молча, а называет причину."""
+    # Для порчи ссылки нужен дом с записанным родителем, он есть не у каждого seed.
+    sheet, answer = next((s, seq) for s in sheets
+                         if Mark.PARENT in (seq := tokens.answer(s, Mode.WITH_OPENINGS, cfg)))
     with pytest.raises(TokenError, match=what):
-        tokens.decode(_broken(_answer(sheets, cfg), what), tokens.bare(sheets[0]), cfg)
+        tokens.decode(_broken(answer, what), tokens.bare(sheet), cfg)
 
 
 def test_derived_element_outside_schema_is_a_broken_answer(sheets, cfg, monkeypatch):

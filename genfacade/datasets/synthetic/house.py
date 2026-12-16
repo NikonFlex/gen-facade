@@ -67,7 +67,9 @@ def house(rng: random.Random, cfg: Config, size: Sizes) -> tuple[HouseSpec, Look
     floors = rng.choices(range(1, len(styled.floors_weights) + 1), styled.floors_weights)[0]
     height = rng.choice(grid(size.floor_height_m, size.floor_height_step_m))  # одна на дом
     plinth = on_grid(rng, size.plinth_m, rules.grid_m)
-    materials, accent_trim = _palette(rng, styled, style)
+    # Число попыток подбора цветов меняется с темой и не должно менять геометрию дома.
+    palette_rng = random.Random(rng.getrandbits(128))  # noqa: S311 — не криптография
+    materials, accent_trim = _palette(palette_rng, styled, style)
     roof = _roof(rng, styled, cfg)
     trim = _trim(rng, styled.trim)
     trim = trim.model_copy(update={"canopy": canopy_for_roof(trim.canopy, roof.kind)})
