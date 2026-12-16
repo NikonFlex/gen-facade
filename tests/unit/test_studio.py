@@ -187,3 +187,34 @@ def test_pipeline_before_the_sheet_has_no_model(client):
     run = client.get("/api/runs").json()[0]
     got = client.get(f"/api/runs/{run['id']}/pipeline").json()
     assert got["spec"] is not None and got["model"] is None and got["check"] is None
+
+
+def test_create_run_directly_from_photo_reference_creates_single_v1(client):
+    """Старт с фотореференсом сразу создаёт единственную версию v1 с сохранённым фото,
+    без промежуточного прогона v1 → v2."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    img = Image.new("RGB", (64, 64), (180, 92, 62))
+    img.save(buf, format="PNG")
+    photo_b64 = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+    res = client.post("/api/runs", json={
+        "plan_run": {**PLAN_RUN, "text": ""},
+        "ref_photo_b64": photo_b64,
+        "ref_filename": "clipboard.png",
+    })
+    assert res.status_code == 200
+    run_id = res.json()["id"]
+
+    vers = client.get(f"/api/runs/{run_id}/versions").json()
+    assert vers["current"] == 1
+    assert len(vers["versions"]) == 1
+    v1 = vers["versions"][0]
+    assert v1["reference_file"] == "reference_v001.png"
+    assert "clipboard.png" in v1["prompt"]
+    img_res = client.get(f"/files/{run_id}/{v1['reference_file']}")
+    assert img_res.status_code == 200 and img_res.content.startswith(b"\x89PNG")
