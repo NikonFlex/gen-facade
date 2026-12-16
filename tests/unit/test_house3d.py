@@ -530,3 +530,42 @@ def test_sloped_window_casing_clipped_to_gable_outline(house, cfg):
     wall_poly = shapely.Polygon(wall["outline"]).buffer(1e-4)
     for x, y in casing_trim["outer"]:
         assert wall_poly.contains(shapely.Point(x, y)), (x, y)
+
+
+def test_arch_window_shutters_carry_curved_outer_contour(house, cfg):
+    """Ставни арочного окна в 3D несут дугообразный контур `outer` (у петли — пята арки,
+    у свободного края — верх арки), а у обычного прямоугольного окна `outer` отсутствует."""
+    f = house.facades[0]
+    w_arch = Element(id="w_arch", cls=ElementClass.WINDOW,
+                     x_m=2.0, y_m=1.0, w_m=1.5, h_m=1.7,
+                     floor=1, variant=OpeningVariant(kind=VariantKind.ARCH))
+    b_left = Element(id="b_left", cls=ElementClass.BLIND, parent=w_arch.id,
+                     x_m=1.25, y_m=1.0, w_m=0.75, h_m=1.7, floor=1)
+    b_right = Element(id="b_right", cls=ElementClass.BLIND, parent=w_arch.id,
+                      x_m=3.5, y_m=1.0, w_m=0.75, h_m=1.7, floor=1)
+    w_rect = Element(id="w_rect", cls=ElementClass.WINDOW,
+                     x_m=6.0, y_m=1.0, w_m=1.2, h_m=1.5,
+                     floor=1, variant=OpeningVariant(kind=VariantKind.REGULAR))
+    b_rect = Element(id="b_rect", cls=ElementClass.BLIND, parent=w_rect.id,
+                     x_m=5.4, y_m=1.0, w_m=0.6, h_m=1.5, floor=1)
+    spec = house.spec.model_copy(update={"trim": house.spec.trim.model_copy(
+        update={"shutters": "panel"})})
+    facades = list(house.facades)
+    elems = [*f.elements, w_arch, b_left, b_right, w_rect, b_rect]
+    facades[0] = f.model_copy(update={"elements": elems})
+    wall = house_3d(house.model_copy(update={"spec": spec, "facades": facades}), cfg)["walls"][0]
+    blinds = [t for t in wall["trims"] if t["cls"] is ElementClass.BLIND]
+    left_t = next(t for t in blinds if t["x0"] == pytest.approx(1.25))
+    right_t = next(t for t in blinds if t["x0"] == pytest.approx(3.5))
+    rect_t = next(t for t in blinds if t["x0"] == pytest.approx(5.4))
+
+    spring = w_arch.y_m + w_arch.h_m - min(w_arch.h_m, w_arch.w_m / 2)
+    top = w_arch.y_m + w_arch.h_m
+    assert "outer" in left_t and len(left_t["outer"]) > 4
+    assert "outer" in right_t and len(right_t["outer"]) > 4
+    assert "outer" not in rect_t
+    # У левой створки петля справа (x1=2.0, spring), у правой — слева (x0=3.5, spring).
+    assert max(y for x, y in left_t["outer"] if abs(x - 2.0) < 1e-4) == pytest.approx(spring)
+    assert max(y for x, y in left_t["outer"] if abs(x - 1.25) < 1e-4) == pytest.approx(top)
+    assert max(y for x, y in right_t["outer"] if abs(x - 3.5) < 1e-4) == pytest.approx(spring)
+    assert max(y for x, y in right_t["outer"] if abs(x - 4.25) < 1e-4) == pytest.approx(top)

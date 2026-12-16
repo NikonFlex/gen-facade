@@ -957,13 +957,14 @@ export class HouseStage {
     leaf.position.x = -hingeX;
     pivot.add(leaf);
     parent.add(pivot);
+    if (t.outer && t.outer.length >= 3) {
+      this._shapedShutter(THREE, leaf, w, t, material);
+      return;
+    }
     this._box(THREE, leaf, wallX(w, x0), wallX(w, x1), wallY(w, y0), wallY(w, y1), 0, z, material);
     this._frameBars(THREE, leaf, w, [x0, y0, x1, y1], z, z + f, f, material);
     if (t.shape === "louver") {
-      for (let y = y0 + f; y < y1 - f; y += this.trim.louver_step_m) {
-        this._box(THREE, leaf, wallX(w, x0 + f), wallX(w, x1 - f), wallY(w, y),
-          wallY(w, y + f * 0.6), z, z + f, material);
-      }
+      this._louvers(THREE, leaf, w, [x0 + f, y0 + f, x1 - f, y1 - f], z, f, material, null);
     } else if (t.shape === "board" || t.shape === "batten_z") {
       this._boards(THREE, leaf, w, [x0 + f, y0 + f, x1 - f, y1 - f], z, f, material);
       if (t.shape === "batten_z") this._battens(THREE, leaf, w, [x0, y0, x1, y1], z, f, material);
@@ -971,6 +972,62 @@ export class HouseStage {
       const ix = (x1 - x0) * this.trim.panel_inset, iy = (y1 - y0) * this.trim.panel_inset;
       this._frameBars(THREE, leaf, w, [x0 + ix, y0 + iy, x1 - ix, y1 - iy], z, z + f, f, material);
     }
+  }
+
+  _extrudeBand(THREE, leaf, w, outer, hole, z0, depth, material) {
+    const shape = this._ccwShape(THREE, outer, w);
+    if (hole) shape.holes.push(this._cwPath(THREE, hole, w));
+    const mesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 1 }),
+      material,
+    );
+    mesh.position.z = z0;
+    leaf.add(mesh);
+  }
+
+  _louvers(THREE, leaf, w, box, z, f, material, clipRing) {
+    for (let y = box[1]; y < box[3]; y += this.trim.louver_step_m) {
+      const span = clipRing ? this._ringSpanX(clipRing, y + f * 0.6) : [box[0], box[2]];
+      if (span && span[1] - span[0] > f) {
+        this._box(THREE, leaf, wallX(w, span[0]), wallX(w, span[1]), wallY(w, y),
+          wallY(w, y + f * 0.6), z, z + f, material);
+      }
+    }
+  }
+
+  _shapedShutter(THREE, leaf, w, t, material) {
+    const z = t.project_m, f = t.face_m;
+    const ring = winding(t.outer, false);
+    this._extrudeBand(THREE, leaf, w, ring, null, 0, z, material);
+    const bw = t.x1 - t.x0, bh = t.y1 - t.y0;
+    if (bw <= 4 * f || bh <= 4 * f) return;
+    const inner = offsetRing(ring, f);
+    if (inner.length < 3) return;
+    this._extrudeBand(THREE, leaf, w, ring, inner, z, f, material);
+    if (t.shape === "louver") {
+      this._louvers(THREE, leaf, w, [t.x0 + f, t.y0 + f, t.x1 - f, t.y1 - f], z, f, material, inner);
+    } else if (t.shape === "panel" || !t.shape) {
+      const pad = Math.min(bw, bh) * this.trim.panel_inset;
+      if (pad > f && bw > 2 * (pad + f) && bh > 2 * (pad + f)) {
+        const pOuter = offsetRing(ring, pad), pInner = offsetRing(ring, pad + f);
+        if (pOuter.length >= 3 && pInner.length >= 3) {
+          this._extrudeBand(THREE, leaf, w, pOuter, pInner, z, f, material);
+        }
+      }
+    }
+  }
+
+  _ringSpanX(ring, y) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length];
+      if ((ay <= y && by > y) || (by <= y && ay > y)) {
+        const x = ax + ((y - ay) / (by - ay)) * (bx - ax);
+        if (x < lo) lo = x;
+        if (x > hi) hi = x;
+      }
+    }
+    return lo < hi ? [lo, hi] : null;
   }
 
   _boards(THREE, parent, w, box, z, f, material) {

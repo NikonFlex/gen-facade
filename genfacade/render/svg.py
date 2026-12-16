@@ -983,17 +983,28 @@ def _arch_shutter(g: ElementTree.Element, e: Element, window: Element, pen: Pen,
                  pen.cfg.sheet.trim)
 
 
-def _arch_contour(e: Element, window: Element) -> tuple[str, Polygon]:
-    """Контур арочной створки: половина дуги окна, отражённая на створку (у петли — уровень
-    пяты арки, у свободного края — верх); d — путь, contour — тот же контур точками для обрезки."""
+def _arch_endpoints(e: Element, window: Element) -> tuple[float, Point, Point]:
+    """Радиус арки и верхние точки (a, b) арочной створки: у петли — пята, у края — верх."""
     r = min(window.h_m, window.w_m / 2)
     spring, top = window.y_m + window.h_m - r, window.y_m + window.h_m
     left = e.x_m + e.w_m <= window.x_m + EPS
     y0, y1 = (top, spring) if left else (spring, top)
-    x0, x1 = e.x_m, e.x_m + e.w_m
-    d = (f"M {num(x0)} {num(e.y_m)} L {num(x0)} {num(y0)} "
-         f"A {num(e.w_m)} {num(r)} 0 0 0 {num(x1)} {num(y1)} L {num(x1)} {num(e.y_m)} Z")
-    return d, shutter_contour((x0, y0), (x1, y1), e.y_m)
+    return r, (e.x_m, y0), (e.x_m + e.w_m, y1)
+
+
+def arch_shutter_contour(e: Element, window: Element) -> Polygon:
+    """Многоугольник арочной створки (как в 2D SVG, для 3D-экструзии в house3d.py)."""
+    _, a, b = _arch_endpoints(e, window)
+    return shutter_contour(a, b, e.y_m)
+
+
+def _arch_contour(e: Element, window: Element) -> tuple[str, Polygon]:
+    """Контур арочной створки: половина дуги окна, отражённая на створку (у петли — уровень
+    пяты арки, у свободного края — верх); d — путь, contour — тот же контур точками для обрезки."""
+    r, a, b = _arch_endpoints(e, window)
+    d = (f"M {num(a[0])} {num(e.y_m)} L {num(a[0])} {num(a[1])} "
+         f"A {num(e.w_m)} {num(r)} 0 0 0 {num(b[0])} {num(b[1])} L {num(b[0])} {num(e.y_m)} Z")
+    return d, shutter_contour(a, b, e.y_m)
 
 
 def shutter_contour(a: Point, b: Point, bottom: float) -> Polygon:
