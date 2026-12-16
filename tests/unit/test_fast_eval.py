@@ -185,3 +185,108 @@ def test_compare_runs_candidate_first(tmp_path: Path, monkeypatch) -> None:
     )
     native_studio.compare(src, tmp_path / "exam-2")
     assert order == ["candidate", "current", "release", "hybrid"]
+
+
+def _valid_group_scores(exact_offset: int = 0) -> dict[str, dict[str, int]]:
+    totals = {
+        "first": 100, "single": 100, "double": 100, "complex": 50,
+        "address": 50, "dialog": 50, "relative": 25, "safety": 25,
+    }
+    return {
+        g: {"total": n, "exact": n - exact_offset, "clean": n - exact_offset, "target": n}
+        for g, n in totals.items()
+    }
+
+
+def _setup_adapters(tmp_path: Path, monkeypatch):
+    from tools import native_studio
+
+    prev = tmp_path / "prev"
+    rel = tmp_path / "rel"
+    for folder, data in ((prev, b"prev-weights"), (rel, b"rel-weights")):
+        folder.mkdir()
+        (folder / "adapter_model.safetensors").write_bytes(data)
+    monkeypatch.setattr(native_studio, "STATE", tmp_path)
+    monkeypatch.setattr(native_studio, "PREVIOUS", prev)
+    monkeypatch.setattr(native_studio, "RELEASE", rel)
+    monkeypatch.setitem(
+        sys.modules,
+        "tools.train_editor",
+        SimpleNamespace(train=lambda _p: None),
+    )
+    return native_studio, prev, rel
+
+
+def test_compare_reuses_baseline_cache_and_invalidates_on_weight_change(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    native_studio, prev, _rel = _setup_adapters(tmp_path, monkeypatch)
+    calls: list[str] = []
+
+    def fake_eval(_path, folder: Path, _cfg, _legacy: bool = False):
+        calls.append(folder.name)
+        return _valid_group_scores(0 if folder.name == "candidate" else 1)
+
+    monkeypatch.setattr(native_studio.native_score, "evaluate", fake_eval)
+
+    src1 = tmp_path / "edit-1"
+    (src1 / "adapter").mkdir(parents=True)
+    (src1 / "adapter" / "adapter_model.safetensors").write_bytes(b"cand-1")
+    (src1 / "training.json").write_text(
+        json.dumps({"count": 10000, "exam": native_studio.EXAM_SHA}), encoding="utf-8",
+    )
+    native_studio.compare(src1, tmp_path / "exam-1")
+    assert calls == ["candidate", "current", "release", "hybrid"]
+
+    # Повторный прогон: candidate всегда заново, current/release/hybrid из кэша
+    calls.clear()
+    src2 = tmp_path / "edit-2"
+    (src2 / "adapter").mkdir(parents=True)
+    (src2 / "adapter" / "adapter_model.safetensors").write_bytes(b"cand-2")
+    (src2 / "training.json").write_text(
+        json.dumps({"count": 10000, "exam": native_studio.EXAM_SHA}), encoding="utf-8",
+    )
+    native_studio.compare(src2, tmp_path / "exam-2")
+    assert calls == ["candidate"]
+    scores2 = json.loads((tmp_path / "exam-2" / "scores.json").read_text(encoding="utf-8"))
+    assert set(scores2) == {"candidate", "current", "release", "hybrid"}
+
+    # При смене весов PREVIOUS кэш для current и hybrid сбрасывается, release остаётся в кэше
+    calls.clear()
+    (prev / "adapter_model.safetensors").write_bytes(b"prev-weights-v2")
+    native_studio.compare(src2, tmp_path / "exam-3")
+    assert calls == ["candidate", "current", "hybrid"]
+
+
+def test_compare_seeds_cache_from_previous_exam(tmp_path: Path, monkeypatch) -> None:
+    native_studio, _prev, _rel = _setup_adapters(tmp_path, monkeypatch)
+    calls: list[str] = []
+
+    def fake_eval(_path, folder: Path, _cfg, _legacy: bool = False):
+        calls.append(folder.name)
+        return _valid_group_scores(0)
+
+    monkeypatch.setattr(native_studio.native_score, "evaluate", fake_eval)
+
+    seed_exam = tmp_path / "exam-49772468248"
+    seed_exam.mkdir()
+    seed_scores = {
+        "candidate": _valid_group_scores(5),
+        "current": _valid_group_scores(2),
+        "release": _valid_group_scores(3),
+        "hybrid": _valid_group_scores(1),
+    }
+    (seed_exam / "scores.json").write_text(json.dumps(seed_scores), encoding="utf-8")
+
+    src = tmp_path / "edit-new"
+    (src / "adapter").mkdir(parents=True)
+    (src / "adapter" / "adapter_model.safetensors").write_bytes(b"cand-new")
+    (src / "training.json").write_text(
+        json.dumps({"count": 10000, "exam": native_studio.EXAM_SHA}), encoding="utf-8",
+    )
+    native_studio.compare(src, tmp_path / "exam-new", baseline_exam=seed_exam)
+    assert calls == ["candidate"]
+    got = json.loads((tmp_path / "exam-new" / "scores.json").read_text(encoding="utf-8"))
+    assert got["current"] == seed_scores["current"]
+    assert got["release"] == seed_scores["release"]
+    assert got["hybrid"] == seed_scores["hybrid"]
