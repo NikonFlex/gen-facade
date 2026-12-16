@@ -242,8 +242,9 @@ def _flat_plates(f: SideFacade, overhang: float, eaves: float, thickness: float)
 def _flat_plate(x0: float, x1: float, left_over: float, right_over: float,
                 eaves: float, thickness: float) -> Polygon:
     """Плита плоской кровли на виде: полоса от x0 до x1 на высоте `eaves` толщиной `thickness`."""
-    return [(x0 - left_over, eaves), (x1 + right_over, eaves),
-            (x1 + right_over, eaves + thickness), (x0 - left_over, eaves + thickness)]
+    lo = -left_over if x0 == 0.0 else x0 - left_over
+    hi = x1 + right_over
+    return [(lo, eaves), (hi, eaves), (hi, eaves + thickness), (lo, eaves + thickness)]
 
 
 def _with_skylights(out: list[Top], sheet: FacadeSheet, cfg: Config, house: roof.HouseRoof

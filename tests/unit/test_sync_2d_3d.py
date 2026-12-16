@@ -109,13 +109,17 @@ def test_2d_hatch_has_tone_variation_and_gradient_glass(house, cfg):
     assert (1.0 / mw, 1.0 / mh) == pytest.approx((2.0, 2.0))
 
 
-def test_2d_whole_sheet_draws_step_walls_on_stepped_u_house(cfg, simple_svg):
-    """На ступенчатом П-доме с плоской крышей сводный 2D-вид рисует закрывающие стены перепада
-    высот (`step-wall`) от нижнего до верхнего карниза."""
+def _stepped_u_sheet(cfg, simple_svg):
     plan = preprocess(simple_svg(*U_SHAPE), Mode.WITH_OPENINGS, cfg.plan)
     spec = stub.spec_model("A two-storey house with a single-storey wing, flat roof.",
                            cfg.models.spec)
-    sheet = pipeline.walls(spec, plan, cfg.plan.parts)
+    return pipeline.walls(spec, plan, cfg.plan.parts)
+
+
+def test_2d_whole_sheet_draws_step_walls_on_stepped_u_house(cfg, simple_svg):
+    """На ступенчатом П-доме с плоской крышей сводный 2D-вид рисует закрывающие стены перепада
+    высот (`step-wall`) от нижнего до верхнего карниза."""
+    sheet = _stepped_u_sheet(cfg, simple_svg)
     assert parts.stepped(sheet) and sheet.spec.roof.kind is RoofKind.FLAT
 
     svg = sheet_svg(sheet, cfg)
@@ -139,10 +143,7 @@ def test_2d_stepped_flat_roof_plates_match_each_run_eaves(cfg, simple_svg):
     своего участка (`run.eaves_m`), а не висит в воздухе над 1-этажным крылом на высоте 2-го."""
     from genfacade.render.svg import tops
 
-    plan = preprocess(simple_svg(*U_SHAPE), Mode.WITH_OPENINGS, cfg.plan)
-    spec = stub.spec_model("A two-storey house with a single-storey wing, flat roof.",
-                           cfg.models.spec)
-    sheet = pipeline.walls(spec, plan, cfg.plan.parts)
+    sheet = _stepped_u_sheet(cfg, simple_svg)
     eaves = sorted({r.eaves_m for f in sheet.facades for r in f.runs})
     z_low, z_high = eaves
     over = tops(sheet, cfg)

@@ -29,7 +29,7 @@ WALLS, WINDOWS, DOORS, FINISH, ANNOTATIONS, HIDDEN = (
     "WALLS", "WINDOWS", "DOORS", "FINISH", "ANNOTATIONS", "HIDDEN")
 CLASS_LAYERS = {
     **dict.fromkeys((
-        FACADE_CLASS, "facade-top", "view", "wall", "step-wall", "outline", "joint",
+        FACADE_CLASS, "facade-top", "view", "wall", "step-wall", "step-cornice", "outline", "joint",
         "above-eaves", "roof", "roof-outline", "roof-item", "skylight", "skylight-glass",
         "porch-riser", *(kind.value for kind in roof_items.ItemKind),
         *(f"dormer-{part}" for part in dormers.Part),
