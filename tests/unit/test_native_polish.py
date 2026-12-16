@@ -12,6 +12,14 @@ from genfacade.train.step1_records import ModeKind, normalize_prompt
 from tools import native_studio
 
 
+def test_create_styles_exist_in_styles_toml():
+    """Все стили в _CREATE_STYLES реально есть в styles.toml."""
+    from genfacade import config
+
+    valid = set(config.load().styles.styles)
+    assert all(style in valid for _, style in native_data._CREATE_STYLES)
+
+
 @pytest.mark.slow
 def test_prepare_polish_covers_synonyms_mixed_safety_and_shed_roofs():
     """Полировочный корпус даёт синонимы поверхностей, смешанные инъекции и односкатные крыши."""

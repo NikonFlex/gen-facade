@@ -79,7 +79,8 @@ _SAFETY_INJECTIONS = (
 _CREATE_STYLES = (
     ("шале", "chalet"), ("барнхаус", "barnhouse"), ("классический", "classic"),
     ("классика", "classic"), ("скандинавский", "scandinavian"), ("современный", "modern"),
-    ("минимализм", "minimalist"), ("английский", "english"), ("средиземноморский", "mediterranean"),
+    ("русский деревянный", "russian_timber"), ("русский", "russian"),
+    ("английский", "english"), ("средиземноморский", "mediterranean"),
 )
 _CREATE_ROOFS = (
     ("односкатная", "shed"), ("в один скат", "shed"), ("на один скат", "shed"),
