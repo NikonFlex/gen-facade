@@ -826,6 +826,19 @@ function horizonHills(THREE, { center, fieldHalf, random, snow, material, snowMa
   return group;
 }
 
+export function disposePrescene(group, materials = [], textures = []) {
+  group.removeFromParent?.();
+  const seen = new Set();
+  group.traverse((o) => {
+    if (o.isMesh && !seen.has(o.geometry)) {
+      seen.add(o.geometry);
+      o.geometry.dispose();
+    }
+  });
+  materials.forEach((material) => material.dispose());
+  textures.forEach((texture) => texture.dispose());
+}
+
 // Собрать предсцену дома: биом по стилю — земля, отмостка, дорожка, деревья, кусты, валуны,
 // холмы. Возвращает группу и уборку.
 /**
@@ -934,15 +947,7 @@ export function buildPrescene(THREE, scene) {
   return {
     group,
     dispose() {
-      const seen = new Set();
-      group.traverse((o) => {
-        if (o.isMesh && !seen.has(o.geometry)) {
-          seen.add(o.geometry);
-          o.geometry.dispose();
-        }
-      });
-      made.forEach((material) => material.dispose());
-      textures.forEach((texture) => texture.dispose());
+      disposePrescene(group, made, textures);
     },
   };
 }

@@ -122,6 +122,13 @@ class Slab(BaseModel):
     height_m: float
 
 
+class Prism(BaseModel):
+    footprint: Polygon
+    z0: float
+    z1: float
+    color: str
+
+
 class Roof3d(BaseModel):
     faces: list[Face]
     above: list[Face]
@@ -141,13 +148,7 @@ class Roof3d(BaseModel):
     ridge_h_m: float
     skylight_frames: list[Face]
     skylights: list[Face]
-
-
-class Prism(BaseModel):
-    footprint: Polygon
-    z0: float
-    z1: float
-    color: str
+    step_cornices: list[Prism] = []
 
 
 class Deck(Prism):

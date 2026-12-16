@@ -297,7 +297,8 @@ def _pushed(items: dict[str, Element], first: Element, x: float, limit: float
 def _porches(f: SideFacade, house: House) -> SideFacade:
     """Крыльцо у каждой двери первого этажа, чей низ выше земли больше `porch_min_m`: крыльцо
     модели у двери (по x, `parent` у разбора ответа бывает пустым или чужим) встаёт от земли до
-    низа двери, а если его нет — ставится новое."""
+    низа двери, а если его нет — ставится новое. Лишние крыльца без двери (например под окном)
+    удаляются."""
     raised = [d for d in f.elements if d.cls is ElementClass.DOOR and (d.floor or 1) == 1
               and d.y_m > house.cfg.porch_min_m]
     fixed: dict[str, Element] = {}
@@ -307,9 +308,11 @@ def _porches(f: SideFacade, house: House) -> SideFacade:
         fixed |= {p.id: _grounded(p, d.y_m) for p in mine}
         if not mine and (new := _porch(d, f.side.length_m, house)) is not None:
             added.append(new)
-    if not fixed and not added:
+    kept = [fixed[e.id] if e.id in fixed else e for e in f.elements
+            if e.cls is not ElementClass.PORCH or e.id in fixed]
+    if len(kept) == len(f.elements) and not fixed and not added:
         return f
-    return f.model_copy(update={"elements": [fixed.get(e.id, e) for e in f.elements] + added})
+    return f.model_copy(update={"elements": kept + added})
 
 
 def _across(porch: Element, door: Element) -> bool:

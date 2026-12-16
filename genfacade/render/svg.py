@@ -215,22 +215,35 @@ def _roof_tops(sheet: FacadeSheet, cfg: Config) -> list[Top]:
 
 
 def _flat_tops(sheet: FacadeSheet, cfg: Config) -> list[Top]:
-    """Плоская крыша: плита толщиной `roof.thickness_m` на карнизе с выносом — как в 3D; над ней
-    трубы (gf#471), если они есть."""
+    """Плоская крыша: плита толщиной `roof.thickness_m` на карнизе с выносом — как в 3D; у
+    ступенчатых стен — отдельная плита на высоте каждого участка `run.eaves_m`; над ней трубы."""
     found = roof_items.roof_items(sheet, cfg.sheet.roof_items)
     corners = plan_corners([f.side for f in sheet.facades])
     over = sheet.spec.roof.overhang_m
-    return [Top(roof=[_flat_plate(f.side.length_m, over, sheet.spec.eaves_m,
-                                  cfg.sheet.roof.thickness_m)],
+    thick = cfg.sheet.roof.thickness_m
+    return [Top(roof=_flat_plates(f, over, sheet.spec.eaves_m, thick),
                 items=roof_items.view(found, corners, k) if found.chimneys else [],
                 overhang=over)
             for k, f in enumerate(sheet.facades)]
 
 
-def _flat_plate(length: float, overhang: float, eaves: float, thickness: float) -> Polygon:
-    """Плита плоской кровли на виде: полоса от карниза до карниза плюс толщина, со свесом."""
-    return [(-overhang, eaves), (length + overhang, eaves),
-            (length + overhang, eaves + thickness), (-overhang, eaves + thickness)]
+def _flat_plates(f: SideFacade, overhang: float, eaves: float, thickness: float) -> list[Polygon]:
+    """Плиты плоской кровли стороны: по участкам `f.runs` на их высотах или одна на всю стену."""
+    if not f.runs:
+        return [_flat_plate(0.0, f.side.length_m, overhang, overhang, eaves, thickness)]
+    out: list[Polygon] = []
+    for r in f.runs:
+        lo_over = overhang if r.x0_m <= EPS else 0.0
+        hi_over = overhang if r.x1_m >= f.side.length_m - EPS else 0.0
+        out.append(_flat_plate(r.x0_m, r.x1_m, lo_over, hi_over, r.eaves_m, thickness))
+    return out
+
+
+def _flat_plate(x0: float, x1: float, left_over: float, right_over: float,
+                eaves: float, thickness: float) -> Polygon:
+    """Плита плоской кровли на виде: полоса от x0 до x1 на высоте `eaves` толщиной `thickness`."""
+    return [(x0 - left_over, eaves), (x1 + right_over, eaves),
+            (x1 + right_over, eaves + thickness), (x0 - left_over, eaves + thickness)]
 
 
 def _with_skylights(out: list[Top], sheet: FacadeSheet, cfg: Config, house: roof.HouseRoof
@@ -378,9 +391,19 @@ def _view_geometry(root: ElementTree.Element, sheet: FacadeSheet, over: list[Top
     g = ElementTree.SubElement(card, "g", {
         "class": COMMON_CLASS, "transform": f"translate({num(ox)},{num(oy)}) scale(1,-1)",
         **LINE_ATTRS})
+    cornices = [e for f in sheet.facades for e in f.elements if e.cls is ElementClass.CORNICE]
+    cornice_h = sorted(e.h_m for e in cornices)[len(cornices) // 2] if cornices else 0.0
+    cornice_fill = element_paint(cornices[0], pen) if cornices else ""
     for shape in top.step_walls:
         ElementTree.SubElement(g, "polygon", {"class": "step-wall", "points": points(shape),
                                               "fill": _main(pen)})
+        if cornice_h > EPS:
+            xs = [x for x, _ in shape]
+            z_high = max(y for _, y in shape)
+            band = [(min(xs), z_high - cornice_h), (max(xs), z_high - cornice_h),
+                    (max(xs), z_high), (min(xs), z_high)]
+            ElementTree.SubElement(g, "polygon", {"class": "step-cornice", "points": points(band),
+                                                  "fill": cornice_fill})
     _items(g, top, pen, roof_items.ItemKind.CHIMNEY)
     _awnings(g, top, pen)  # столбы и навесы — под свесом кровли: он их и закрывает
     _top_layers(g, top, pen)
@@ -412,6 +435,11 @@ def _view_top(sheet: FacadeSheet, over: list[Top], view: View, cfg: Config) -> T
               for s in skylights.find(sheet, cfg.sheet.skylight)]
     step_walls = (_view_step_walls(sheet, corners, view)
                   if house is None and parts.stepped(sheet) else [])
+    if step_walls:
+        for shape in step_walls:
+            xs = [x for x, _ in shape]
+            z_high = max(y for _, y in shape)
+            cover.append(_flat_plate(min(xs), max(xs), 0.0, 0.0, z_high, thickness))
     return Top(above, cover, seams, items=_view_items(sheet, corners, view, cfg),
                skylights=skylights.on_view(lights, view.left, view.u, cover),
                dormer=dormers.view(dormers.build(sheet, cfg), (view.left, view.u), thickness,

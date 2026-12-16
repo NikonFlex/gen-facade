@@ -3682,6 +3682,11 @@ export interface components {
              * @default []
              */
             slabs?: components["schemas"]["Slab"][];
+            /**
+             * Step Cornices
+             * @default []
+             */
+            step_cornices?: components["schemas"]["Prism"][];
             /** Thickness M */
             thickness_m: number;
             /** Wall */
