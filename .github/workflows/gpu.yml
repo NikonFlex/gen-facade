@@ -11,10 +11,14 @@ on:
       job:
         description: "probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 800 + 200, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
-        options: [studio_native_pilot, studio_native_train, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
+        options: [studio_native_pilot, studio_native_train, studio_native_resume, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
         default: probe
       edit_run:
         description: "Номер studio_train_edit на home-3060 (0 — релиз)"
+        type: number
+        default: 0
+      resume_step:
+        description: "studio_native_resume: явный шаг продолжения, если нет в checkpoint.json (0 — авто)"
         type: number
         default: 0
       houses:
@@ -152,9 +156,13 @@ jobs:
         env:
           NATIVE_JOB: ${{ inputs.job }}
           EDIT_RUN: ${{ inputs.edit_run }}
+          GENFACADE_RESUME_STEP: ${{ inputs.resume_step }}
           HF_HUB_OFFLINE: '1'
           OPENBLAS_NUM_THREADS: '2'
         run: |
+          if [ -x /usr/lib/wsl/lib/nvidia-smi ]; then
+            /usr/lib/wsl/lib/nvidia-smi
+          fi
           state="$HOME/.local/share/genfacade-demo"
           PYTHONPATH="$PWD" "$state/venv/bin/python" -u -m tools.native_studio \
             "$NATIVE_JOB" "$GITHUB_RUN_ID" "$EDIT_RUN"
@@ -179,12 +187,12 @@ jobs:
           state="$HOME/.local/share/genfacade-demo"
           "$state/venv/bin/python" -u -m genfacade.train.edit_training \
             "$state/data/models/step1-lora-v3" "$state/edit-${{ github.run_id }}"
-      - if: inputs.job == 'studio_train_edit' || inputs.job == 'studio_native_train' || inputs.job == 'studio_native_pilot'
+      - if: always() && (inputs.job == 'studio_train_edit' || inputs.job == 'studio_native_train' || inputs.job == 'studio_native_resume' || inputs.job == 'studio_native_pilot')
         uses: actions/upload-artifact@v7
         with:
           name: step1-edit-${{ github.run_id }}
           path: /home/runner/.local/share/genfacade-demo/edit-${{ github.run_id }}
-          if-no-files-found: error
+          if-no-files-found: warn
       - if: inputs.job == 'studio_prepare'
         run: bash tools/home_studio.sh prepare
       - if: inputs.job == 'studio_serve' || inputs.job == 'studio_native_serve'

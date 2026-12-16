@@ -2,9 +2,18 @@ name: diag
 
 # Read-only снимок состояния домашней GPU-машины home-3060 через отдельный лёгкий
 # раннер home-3060-diag (метка `diag`, без `gpu`). Работает параллельно с занятым
-# GPU-раннером, без checkout и без произвольных команд из параметров (gf#656).
+# GPU-раннером, без checkout и без произвольных команд из параметров (gf#656, gf#648).
 on:
   workflow_dispatch:
+    inputs:
+      edit_run:
+        description: "Номер edit-<id> для просмотра/выгрузки (0 — самый свежий)"
+        type: number
+        default: 0
+      upload_checkpoint:
+        description: "Выгрузить промежуточные веса (checkpoint/adapter-rescued/adapter + progress.json + train.log) в артефакты"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -15,9 +24,13 @@ concurrency:
 jobs:
   snapshot:
     runs-on: [self-hosted, diag]
-    timeout-minutes: 2
+    timeout-minutes: 5
     steps:
       - name: Срез состояния home-3060
+        id: snap
+        env:
+          EDIT_RUN: ${{ inputs.edit_run }}
+          UPLOAD_CKPT: ${{ inputs.upload_checkpoint }}
         run: |
           set -euo pipefail
           echo "=== UTC / UPTIME ==="
@@ -44,12 +57,55 @@ jobs:
 
           echo "=== GENFACADE DEMO STATE ==="
           STATE="$HOME/.local/share/genfacade-demo"
+          target_edit=""
           if [ -d "$STATE" ]; then
             ls -lt "$STATE" | head -n 20
-            latest_edit="$(ls -1dt "$STATE"/edit-* 2>/dev/null | head -n 1 || true)"
-            if [ -n "$latest_edit" ]; then
-              echo "--- latest: $latest_edit ---"
-              ls -la "$latest_edit"
+            if [ "${EDIT_RUN:-0}" != "0" ]; then
+              [[ "$EDIT_RUN" =~ ^[0-9]+$ ]] || { echo "Invalid edit_run"; exit 2; }
+              target_edit="$STATE/edit-$EDIT_RUN"
+            else
+              target_edit="$(ls -1dt "$STATE"/edit-* 2>/dev/null | head -n 1 || true)"
+            fi
+            if [ -n "$target_edit" ] && [ -d "$target_edit" ]; then
+              echo "--- target: $target_edit ---"
+              ls -la "$target_edit"
+              if [ -f "$target_edit/progress.json" ]; then
+                echo "--- progress.json ---"
+                cat "$target_edit/progress.json"
+              fi
+              if [ -f "$target_edit/train.log" ]; then
+                echo "--- tail -n 25 train.log ---"
+                tail -n 25 "$target_edit/train.log"
+              fi
+              for sub in adapter checkpoint adapter-rescued; do
+                if [ -d "$target_edit/$sub" ]; then
+                  echo "--- $sub/ ---"
+                  ls -lh "$target_edit/$sub"
+                  for meta in checkpoint.json rescue_info.json; do
+                    if [ -f "$target_edit/$sub/$meta" ]; then
+                      cat "$target_edit/$sub/$meta"
+                    fi
+                  done
+                fi
+              done
+              if [ "${UPLOAD_CKPT:-false}" = "true" ]; then
+                bundle="$RUNNER_TEMP/diag-ckpt"
+                rm -rf "$bundle"
+                mkdir -p "$bundle"
+                for f in progress.json train.log resume.json training.json memory.json loss.json; do
+                  [ -f "$target_edit/$f" ] && cp -p "$target_edit/$f" "$bundle/"
+                done
+                for sub in adapter checkpoint adapter-rescued; do
+                  if [ -f "$target_edit/$sub/adapter_model.safetensors" ]; then
+                    cp -a "$target_edit/$sub" "$bundle/$sub"
+                    break
+                  fi
+                done
+                echo "bundle_dir=$bundle" >> "$GITHUB_OUTPUT"
+                echo "edit_name=$(basename "$target_edit")" >> "$GITHUB_OUTPUT"
+                echo "=== STAGED FOR UPLOAD ==="
+                ls -lh "$bundle"
+              fi
             fi
           fi
 
@@ -71,3 +127,11 @@ jobs:
             echo "--- $latest_worker ---"
             tail -n 20 "$latest_worker" || true
           fi
+
+      - name: Выгрузить промежуточный чекпойнт в артефакты
+        if: inputs.upload_checkpoint && steps.snap.outputs.bundle_dir != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: diag-checkpoint-${{ steps.snap.outputs.edit_name }}-${{ github.run_id }}
+          path: ${{ steps.snap.outputs.bundle_dir }}
+          if-no-files-found: warn
