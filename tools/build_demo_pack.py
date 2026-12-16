@@ -15,9 +15,12 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import json
 import os
 import shutil
 import tempfile
+import urllib.request
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -229,6 +232,80 @@ def _build_obj_case(
         return pipeline.generate(req, generated_obj, target, cfg)
 
 
+def _post_json(url: str, payload: dict, auth_header: str | None = None) -> dict:
+    if not url.startswith(("http://", "https://")):
+        raise ValueError(f"Ожидается http(s) URL, получено: {url}")
+    headers = {"Content-Type": "application/json"}
+    if auth_header:
+        headers["Authorization"] = auth_header
+    req = urllib.request.Request(  # noqa: S310
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=300) as resp:  # noqa: S310
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def build_case_remote(
+    case: DemoCase,
+    api_url: str,
+    *,
+    auth_header: str | None = None,
+    obj_path: Path | None = None,
+    ref_photo: Path | None = None,
+) -> str:
+    """Создать демонстрационный дом через HTTP API живого Studio (например, на Orange)."""
+    base = api_url.rstrip("/")
+    if case.kind is DemoKind.OBJ3D:
+        if obj_path is not None and obj_path.is_file():
+            raw = obj_path.read_bytes()
+            name = obj_path.name
+        else:
+            with tempfile.TemporaryDirectory() as tmp:
+                generated = write_gable_obj(Path(tmp) / case.plan)
+                raw = generated.read_bytes()
+                name = generated.name
+        res = _post_json(
+            f"{base}/api/runs/upload",
+            {
+                "filename": name,
+                "content_b64": base64.b64encode(raw).decode("ascii"),
+                "text": case.text,
+                "mode": case.mode.value,
+            },
+            auth_header=auth_header,
+        )
+        return str(res["id"])
+    plan_file = PRESETS / case.plan
+    res = _post_json(
+        f"{base}/api/runs",
+        {
+            "plan_run": {
+                "plan": plan_file.name,
+                "text": case.text,
+                "mode": case.mode.value,
+            },
+            "svg": plan_file.read_text(encoding="utf-8"),
+        },
+        auth_header=auth_header,
+    )
+    run_id = str(res["id"])
+    if case.kind is DemoKind.PHOTO_REF:
+        photo_bytes, filename = _load_ref_photo(ref_photo)
+        _post_json(
+            f"{base}/api/runs/{run_id}/edit-reference",
+            {
+                "photo_b64": base64.b64encode(photo_bytes).decode("ascii"),
+                "filename": filename,
+                "prompt": case.ref_prompt,
+            },
+            auth_header=auth_header,
+        )
+    return run_id
+
+
 def select_cases(only: list[str] | None) -> list[DemoCase]:
     """Отфильтровать кейсы по подстроке `run_id` (или вернуть все 9)."""
     if not only:
@@ -240,6 +317,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Сборка 9 демонстрационных домов для Studio.")
     parser.add_argument("--out-dir", type=Path, default=None,
                         help="Папка прогонов (по умолчанию outputs/runs из конфига).")
+    parser.add_argument("--api-url", default=None,
+                        help="URL Studio (http://127.0.0.1:18015) для сборки через API.")
+    parser.add_argument("--api-user", default=None,
+                        help="Basic Auth user:pass для --api-url (если нужен).")
     parser.add_argument("--only", nargs="+", default=None,
                         help="Фильтр по части run_id (например: classic obj3d photo).")
     parser.add_argument("--obj", type=Path, default=None,
@@ -260,6 +341,21 @@ def main(argv: list[str] | None = None) -> int:
         for idx, case in enumerate(cases, start=1):
             print(f"{idx}. [{case.kind.value:9}] {case.run_id} — {case.title}")
         print(f"Всего: {len(cases)}")
+        return 0
+    if args.api_url:
+        auth = None
+        if args.api_user:
+            token = base64.b64encode(args.api_user.encode("utf-8")).decode("ascii")
+            auth = f"Basic {token}"
+        for idx, case in enumerate(cases, start=1):
+            run_id = build_case_remote(
+                case,
+                args.api_url,
+                auth_header=auth,
+                obj_path=args.obj,
+                ref_photo=args.ref_photo,
+            )
+            print(f"[{idx}/{len(cases)}] {case.run_id} -> {run_id}", flush=True)
         return 0
     if args.stub:
         os.environ[ADAPTER_ENV_VAR] = ""
