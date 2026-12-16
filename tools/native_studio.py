@@ -157,6 +157,59 @@ def train(
     (folder / "training.json").write_text(json.dumps({"count": count, "exam": EXAM_SHA}))
 
 
+def _prepare_polish_dir(folder: Path, parent: Path, count: int = 1600) -> Path:
+    meta_path = parent / "training.json"
+    if not meta_path.is_file():
+        raise FileNotFoundError(f"Нет training.json в родителе {parent}")
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if meta != {"count": 10000, "exam": EXAM_SHA}:
+        raise ValueError(
+            f"Дообучение возможно только поверх полного прогона 10000 (в родителе: {meta})"
+        )
+    adapter = parent / "adapter"
+    if not (adapter / "adapter_model.safetensors").is_file():
+        raise FileNotFoundError(f"Нет adapter_model.safetensors в {adapter}")
+    native_data.save_polish(folder, count)
+    (folder / "polish.json").write_text(
+        json.dumps({"parent": parent.name, "polish_count": count, "exam": EXAM_SHA}),
+        encoding="utf-8",
+    )
+    return adapter
+
+
+def polish(folder: Path, parent: Path, count: int = 1600) -> None:
+    import torch  # noqa: PLC0415
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("Для обучения нужна CUDA")
+    torch.cuda.reset_peak_memory_stats()
+    initial_adapter = _prepare_polish_dir(folder, parent, count)
+    limit = 2048
+    for data in ("train.jsonl", "exam.jsonl"):
+        if lengths(folder / data, RELEASE / "tokenizer.json") > limit:
+            raise ValueError("Разметка будет обрезана")
+    conf = LoraConfig(
+        initial_adapter=initial_adapter,
+        max_seq_len=limit,
+        epochs=1,
+        batch_size=1,
+        grad_accum=4,
+        lr=2e-5,
+        log_every=25,
+        save_every=400,
+        empty_cache_mb=8192,
+    )
+    adapter = train_lora(folder / "train.jsonl", folder, conf)
+    peak = {"allocated": torch.cuda.max_memory_allocated(),
+            "reserved": torch.cuda.max_memory_reserved(),
+            "device": torch.cuda.get_device_name()}
+    print("CUDA peak bytes", peak, flush=True)
+    (folder / "memory.json").write_text(json.dumps(peak))
+    if not (adapter / "adapter_model.safetensors").is_file():
+        raise FileNotFoundError("Не найдены итоговые веса")
+    (folder / "training.json").write_text(json.dumps({"count": 10000, "exam": EXAM_SHA}))
+
+
 _GROUP_TOTALS: dict[str, int] = {
     "first": 100,
     "single": 100,
@@ -292,8 +345,13 @@ def main() -> None:
             else None
         )
         compare(STATE / f"edit-{source}", STATE / f"exam-{run}", baseline_exam=base_exam)
-    elif operation in ("studio_native_pilot", "studio_native_train"):
-        train(STATE / f"edit-{run}", 500 if operation == "studio_native_pilot" else 10000)
+    elif operation == "studio_native_pilot":
+        train(STATE / f"edit-{run}", 500)
+    elif operation == "studio_native_train":
+        if int(source) > 0:
+            polish(STATE / f"edit-{run}", STATE / f"edit-{source}")
+        else:
+            train(STATE / f"edit-{run}", 10000)
     elif operation == "studio_native_resume":
         if source == "0":
             raise ValueError("Для продолжения укажите edit_run незавершённого запуска")
