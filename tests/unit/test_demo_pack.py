@@ -63,3 +63,28 @@ def test_demo_pack_builds_photo_ref(tmp_path: Path, monkeypatch) -> None:
     assert ref_file == "reference_v002.jpg"
     assert (photo_dir / ref_file).is_file()
     assert (photo_dir / "reference.jpg").is_file()
+
+
+def test_demo_pack_api_url_dispatches_all_kinds(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(build_demo_pack, "DEFAULT_REF_PHOTO", tmp_path / "missing.jpg")
+    calls: list[tuple[str, dict]] = []
+
+    def fake_post(url: str, payload: dict, auth_header: str | None = None) -> dict:
+        calls.append((url, payload))
+        return {"id": f"run-{len(calls)}"}
+
+    monkeypatch.setattr(build_demo_pack, "_post_json", fake_post)
+    rc = build_demo_pack.main([
+        "--api-url", "http://127.0.0.1:18015",
+        "--only", "classic", "obj3d", "photo",
+    ])
+    assert rc == 0
+    assert [u for u, _ in calls] == [
+        "http://127.0.0.1:18015/api/runs",
+        "http://127.0.0.1:18015/api/runs/upload",
+        "http://127.0.0.1:18015/api/runs",
+        "http://127.0.0.1:18015/api/runs/run-3/edit-reference",
+    ]
+    assert "plan_run" in calls[0][1] and "<svg" in calls[0][1]["svg"]
+    assert calls[1][1]["filename"] == "demo_house_gable.obj"
+    assert calls[3][1]["photo_b64"] and calls[3][1]["filename"] == "demo_reference.jpg"
