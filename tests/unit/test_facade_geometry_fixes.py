@@ -58,6 +58,31 @@ def test_stepped_u_house_3d_has_closing_step_walls(cfg, simple_svg):
         assert len(xs) == 1 or len(ys) == 1  # вертикальная стена вдоль оси плана
 
 
+def test_stepped_u_house_3d_has_step_cornices_when_house_has_cornice(cfg, simple_svg):
+    """П-дом с плоской крышей и карнизом: на стенах перепада высот (`step_walls`) над
+    1-этажными крыльями тоже есть 3D-карниз на отметке верхнего этажа (`z_high - h .. z_high`)."""
+    plan = preprocess(simple_svg(*U_SHAPE), Mode.WITH_OPENINGS, cfg.plan)
+    spec = stub.spec_model("A two-storey modern house with a single-storey wing and flat roof.",
+                           cfg.models.spec)
+    sheet = pipeline.walls(spec, plan, cfg.plan.parts)
+    corniced = [
+        f.model_copy(update={"elements": [
+            Element(id=f"c{j}", cls=ElementClass.CORNICE, x_m=r.x0_m,
+                    y_m=round(r.eaves_m - 0.18, 3), w_m=r.x1_m - r.x0_m, h_m=0.18,
+                    material=PaletteRole.TRIM)
+            for j, r in enumerate(f.runs)
+        ]})
+        for f in sheet.facades
+    ]
+    data = house_3d(sheet.model_copy(update={"facades": corniced}), cfg)
+    step_cornices = data["roof"]["step_cornices"]
+    assert len(step_cornices) == 2
+    for c in step_cornices:
+        assert c["z0"] == pytest.approx(6.0 - 0.18)
+        assert c["z1"] == pytest.approx(6.0)
+        assert len(c["footprint"]) == 4
+
+
 @pytest.mark.parametrize("style", ["chalet", "classic", "english"])
 def test_decor_on_gable_wall_stays_inside_silhouette(house, cfg, style):
     """Декор (`half_timber`, `quoins`, `pilasters`) на стене со щипцом обрезается по реальному

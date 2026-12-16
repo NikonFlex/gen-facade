@@ -132,3 +132,26 @@ def test_2d_whole_sheet_draws_step_walls_on_stepped_u_house(cfg, simple_svg):
         ys = [y for _, y in pts]
         assert min(ys) == pytest.approx(z_low)
         assert max(ys) == pytest.approx(z_high)
+
+
+def test_2d_stepped_flat_roof_plates_match_each_run_eaves(cfg, simple_svg):
+    """На ступенчатом П-доме с плоской крышей плита кровли каждой стены лежит на отметке
+    своего участка (`run.eaves_m`), а не висит в воздухе над 1-этажным крылом на высоте 2-го."""
+    from genfacade.render.svg import tops
+
+    plan = preprocess(simple_svg(*U_SHAPE), Mode.WITH_OPENINGS, cfg.plan)
+    spec = stub.spec_model("A two-storey house with a single-storey wing, flat roof.",
+                           cfg.models.spec)
+    sheet = pipeline.walls(spec, plan, cfg.plan.parts)
+    eaves = sorted({r.eaves_m for f in sheet.facades for r in f.runs})
+    z_low, z_high = eaves
+    over = tops(sheet, cfg)
+    low_sides = [k for k, f in enumerate(sheet.facades)
+                 if f.runs and all(abs(r.eaves_m - z_low) < 1e-4 for r in f.runs)]
+    assert low_sides
+    for k in low_sides:
+        roof_ys = [y for poly in over[k].roof for _, y in poly]
+        assert roof_ys
+        assert min(roof_ys) == pytest.approx(z_low)
+        assert max(roof_ys) == pytest.approx(z_low + cfg.sheet.roof.thickness_m)
+        assert max(roof_ys) < z_high - 1.0
