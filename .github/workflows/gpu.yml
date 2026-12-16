@@ -38,9 +38,9 @@ on:
         type: boolean
         default: false
       placement:
-        description: "train, finetune, retrain: расстановка проёмов синтетики (gf#217): rules — по правилам генератора, random — случайно в тех же пределах; random собирается в отдельную папку образцов $SAMPLES/random, собранная rules не затирается"
+        description: "train, finetune, retrain: расстановка проёмов синтетики (gf#217): rules — по правилам генератора, random — случайно в тех же пределах; random собирается в отдельную папку образцов $SAMPLES/random, собранная rules не затирается; rules-isolated — rules в отдельной папке образцов внутри WORK для train и retrain (общий $SAMPLES не трогается), для прочих заданий — rules в общем $SAMPLES"
         type: choice
-        options: [rules, random]
+        options: [rules, random, rules-isolated]
         default: rules
       finetune:
         description: "retrain: дообучить новую модель на реальных домах (ft_source: buildingnet или manual/stroim)"
@@ -381,6 +381,22 @@ jobs:
                 stages="base corpus train ${{ inputs.finetune && format('{0} finetune', inputs.ft_source) || '' }} realtest"
               fi ;;
           esac
+          # rules-isolated: для заданий с corpus (train/retrain) правила идут в свою папку
+          # внутри WORK, общий SAMPLES и собранные в нём образцы не трогаем; остальные задания
+          # работают с прежним общим SAMPLES, только с расстановкой rules.
+          if [ "$PLACEMENT" = rules-isolated ]; then
+            PLACEMENT=rules
+            export PLACEMENT
+            case " $stages " in
+              *" corpus "*)
+                mkdir -p "$WORK"
+                isolated="$(cd "$WORK" && pwd)/samples"
+                mkdir -p "$isolated"
+                SAMPLES="$isolated"
+                export SAMPLES
+                ;;
+            esac
+          fi
           mkdir -p "$GPU_STATE" "$OUT"
           ln -sfn "$PWD/$OUT" "$GPU_STATE/latest-out"
           set -o pipefail
