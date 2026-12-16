@@ -12,10 +12,16 @@ import contextlib
 import gc
 import json
 import math
+import os
 import random
+import shutil
+import signal
+import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +43,14 @@ IM_START = "<|im_start|>"
 IM_END = "<|im_end|>"
 
 
+class TrainStatus(StrEnum):
+    """Статус цикла обучения QLoRA для `progress.json`."""
+
+    RUNNING = "running"
+    INTERRUPTED = "interrupted"
+    COMPLETED = "completed"
+
+
 @dataclass(frozen=True)
 class LoraConfig:
     """Гиперпараметры QLoRA-обучения шага 1 на RTX 3060 12 ГБ."""
@@ -52,6 +66,9 @@ class LoraConfig:
     lr: float = 2e-4
     max_seq_len: int = 1024
     log_every: int = 400
+    save_every: int = 0
+    resume_step: int = 0
+    empty_cache_mb: int = 8192
     seed: int = 42
     target_modules: tuple[str, ...] = (
         "q_proj",
@@ -174,6 +191,165 @@ def train_lora(
     return adapter_dir
 
 
+def _write_json_atomic(path: Path, payload: dict[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        fh.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+
+
+def _append_log_line(out_dir: Path | None, line: str) -> None:
+    if out_dir is None:
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with (out_dir / "train.log").open("a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
+def _save_intermediate(
+    model: Any,
+    tokenizer: Any,
+    out_dir: Path,
+    meta: dict[str, object],
+) -> None:
+    tmp = out_dir / "checkpoint.tmp"
+    prev = out_dir / "checkpoint.prev"
+    target = out_dir / "checkpoint"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    model.save_pretrained(tmp)
+    if tokenizer is not None:
+        tokenizer.save_pretrained(tmp)
+    _write_json_atomic(tmp / "checkpoint.json", meta)
+    shutil.rmtree(prev, ignore_errors=True)
+    if target.exists():
+        target.rename(prev)
+    tmp.rename(target)
+    shutil.rmtree(prev, ignore_errors=True)
+
+
+def _cuda_vram_mb(torch_mod: Any, use_cuda: bool) -> tuple[int, int]:
+    if not use_cuda:
+        return 0, 0
+    alloc = int(torch_mod.cuda.memory_allocated()) // (1024 * 1024)
+    res_fn = getattr(torch_mod.cuda, "memory_reserved", None)
+    reserved = int(res_fn()) // (1024 * 1024) if callable(res_fn) else 0
+    return alloc, reserved
+
+
+def _maybe_empty_cache(torch_mod: Any, use_cuda: bool, limit_mb: int) -> None:
+    if not use_cuda or limit_mb <= 0:
+        return
+    res_fn = getattr(torch_mod.cuda, "memory_reserved", None)
+    if callable(res_fn) and int(res_fn()) >= limit_mb * 1024 * 1024:
+        torch_mod.cuda.empty_cache()
+
+
+@contextlib.contextmanager
+def _stop_signal_guard(enabled: bool) -> Generator[list[bool]]:
+    flag = [False]
+    if not enabled or threading.current_thread() is not threading.main_thread():
+        yield flag
+        return
+    prev = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT)}
+
+    def _handle(_signum: int, _frame: Any) -> None:
+        flag[0] = True
+
+    for sig in prev:
+        signal.signal(sig, _handle)
+    try:
+        yield flag
+    finally:
+        for sig, handler in prev.items():
+            signal.signal(sig, handler)
+
+
+@dataclass
+class _LoopTracker:
+    out_dir: Path | None
+    tokenizer: Any
+    total_samples: int
+    epochs: int
+    started: float
+    last_ckpt_step: int = 0
+
+    def write_progress(
+        self,
+        status: TrainStatus,
+        epoch: int,
+        sample_idx: int,
+        steps_done: int,
+        loss_sum: float,
+        vram: tuple[int, int],
+    ) -> None:
+        if self.out_dir is None:
+            return
+        elapsed = time.perf_counter() - self.started
+        sec_per = elapsed / max(steps_done, 1)
+        remaining = max(0, self.total_samples - sample_idx)
+        payload: dict[str, object] = {
+            "status": str(status),
+            "epoch": epoch,
+            "epochs": self.epochs,
+            "steps": sample_idx,
+            "total": self.total_samples,
+            "loss": round(loss_sum / max(steps_done, 1), 4),
+            "elapsed_sec": round(elapsed, 1),
+            "sec_per_sample": round(sec_per, 2),
+            "eta_sec": round(remaining * sec_per),
+            "vram_alloc_mb": vram[0],
+            "vram_reserved_mb": vram[1],
+            "last_checkpoint_step": self.last_ckpt_step,
+            "updated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+        _write_json_atomic(self.out_dir / "progress.json", payload)
+
+    def log_step(
+        self,
+        epoch: int,
+        sample_idx: int,
+        steps_done: int,
+        loss_sum: float,
+        vram: tuple[int, int],
+    ) -> None:
+        elapsed = time.perf_counter() - self.started
+        vram_s = f" vram={vram[0]}/{vram[1]}MB" if vram[0] or vram[1] else ""
+        line = (
+            f"[step1] epoch {epoch}/{self.epochs} · {sample_idx}/{self.total_samples}"
+            f" · loss={loss_sum / steps_done:.4f} · {elapsed:.0f}s{vram_s}"
+        )
+        print(line, flush=True)
+        _append_log_line(self.out_dir, line)
+        self.write_progress(
+            TrainStatus.RUNNING, epoch, sample_idx, steps_done, loss_sum, vram,
+        )
+
+    def save_ckpt(self, model: Any, epoch: int, sample_idx: int, loss_avg: float) -> None:
+        if self.out_dir is None:
+            return
+        meta: dict[str, object] = {
+            "epoch": epoch,
+            "steps": sample_idx,
+            "total": self.total_samples,
+            "loss": round(loss_avg, 4),
+            "saved_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+        _save_intermediate(model, self.tokenizer, self.out_dir, meta)
+        self.last_ckpt_step = sample_idx
+        line = (
+            f"[step1] checkpoint saved at {sample_idx}/{self.total_samples}"
+            f" (loss={meta['loss']})"
+        )
+        print(line, flush=True)
+        _append_log_line(self.out_dir, line)
+
+
 def _save_checkpoint(
     model: Any,
     tokenizer: Any,
@@ -248,6 +424,31 @@ def _step_optimizer(
     optimizer.zero_grad()
 
 
+def _train_batch(
+    model: Any,
+    batch: list[tuple[list[int], list[int]]],
+    pad_id: int,
+    device: Any,
+    cfg: LoraConfig,
+    use_cuda: bool,
+    torch_mod: Any,
+) -> float:
+    ids_t, mask_t, labels_t = _collate_batch(batch, pad_id, device)
+    amp = (
+        torch_mod.amp.autocast("cuda", dtype=torch_mod.bfloat16)
+        if use_cuda
+        else contextlib.nullcontext()
+    )
+    with amp:
+        out = model(input_ids=ids_t, attention_mask=mask_t, labels=labels_t)
+        loss = out.loss / cfg.grad_accum
+    loss.backward()
+    val = float(out.loss.detach().cpu())
+    del out, loss, ids_t, mask_t, labels_t
+    _maybe_empty_cache(torch_mod, use_cuda, cfg.empty_cache_mb)
+    return val
+
+
 def _run_sft_loop(
     model: Any,
     samples: list[tuple[list[int], list[int]]],
@@ -267,54 +468,73 @@ def _run_sft_loop(
     model.train()
     history: list[dict[str, object]] = []
     started = time.perf_counter()
+    tracker = _LoopTracker(out_dir, tokenizer, len(samples), cfg.epochs, started)
     batches_per_epoch = max(1, math.ceil(len(samples) / cfg.batch_size))
     total_opt_steps = max(1, cfg.epochs * math.ceil(batches_per_epoch / cfg.grad_accum))
     opt_step = 0
-    for epoch in range(1, cfg.epochs + 1):
-        epoch_samples = list(samples)
-        random.Random(cfg.seed + epoch).shuffle(epoch_samples)  # noqa: S311
-        loss_sum = 0.0
-        steps = 0
-        optimizer.zero_grad()
-        for start in range(0, len(epoch_samples), cfg.batch_size):
-            batch = epoch_samples[start:start + cfg.batch_size]
-            ids_t, mask_t, labels_t = _collate_batch(batch, pad_id, device)
-            amp = (
-                torch.amp.autocast("cuda", dtype=torch.bfloat16)
-                if use_cuda
-                else contextlib.nullcontext()
-            )
-            with amp:
-                out = model(input_ids=ids_t, attention_mask=mask_t, labels=labels_t)
-                loss = out.loss / cfg.grad_accum
-            loss.backward()
-            loss_sum += float(out.loss.detach().cpu())
-            steps += 1
-            if steps % cfg.grad_accum == 0 or start + cfg.batch_size >= len(epoch_samples):
-                _step_optimizer(optimizer, params, cfg.lr, opt_step, total_opt_steps, torch)
-                opt_step += 1
-            if cfg.log_every > 0 and steps % cfg.log_every == 0:
-                elapsed = time.perf_counter() - started
-                mb = torch.cuda.memory_allocated() // (1024 * 1024) if use_cuda else 0
-                vram = f" vram={mb}MB" if use_cuda else ""
-                print(
-                    f"[step1] epoch {epoch}/{cfg.epochs} · "
-                    f"{start + len(batch)}/{len(epoch_samples)}"
-                    f" · loss={loss_sum / steps:.4f} · {elapsed:.0f}s{vram}",
-                    flush=True,
+    with _stop_signal_guard(out_dir is not None) as stop_flag:
+        for epoch in range(1, cfg.epochs + 1):
+            epoch_samples = list(samples)
+            random.Random(cfg.seed + epoch).shuffle(epoch_samples)  # noqa: S311
+            start_offset = cfg.resume_step if epoch == 1 and cfg.resume_step > 0 else 0
+            if start_offset >= len(epoch_samples):
+                continue
+            if epoch == 1 and start_offset > 0:
+                opt_step = start_offset // (cfg.batch_size * cfg.grad_accum)
+            loss_sum = 0.0
+            steps = 0
+            sample_idx = start_offset
+            optimizer.zero_grad()
+            for start in range(start_offset, len(epoch_samples), cfg.batch_size):
+                prev_idx = sample_idx
+                batch = epoch_samples[start:start + cfg.batch_size]
+                loss_sum += _train_batch(model, batch, pad_id, device, cfg, use_cuda, torch)
+                steps += 1
+                sample_idx = start + len(batch)
+                if steps % cfg.grad_accum == 0 or sample_idx >= len(epoch_samples):
+                    _step_optimizer(optimizer, params, cfg.lr, opt_step, total_opt_steps, torch)
+                    opt_step += 1
+                vram = _cuda_vram_mb(torch, use_cuda)
+                if cfg.log_every > 0 and steps % cfg.log_every == 0:
+                    tracker.log_step(epoch, sample_idx, steps, loss_sum, vram)
+                crossed = cfg.save_every > 0 and (
+                    sample_idx // cfg.save_every > prev_idx // cfg.save_every
                 )
-        epoch_rec: dict[str, object] = {
-            "epoch": epoch,
-            "loss": round(loss_sum / max(steps, 1), 4),
-        }
-        history.append(epoch_rec)
-        print(
-            f"[step1] epoch {epoch}/{cfg.epochs} done: loss={epoch_rec['loss']}"
-            f" ({time.perf_counter() - started:.0f}s)",
-            flush=True,
-        )
-        if save_dir is not None and out_dir is not None:
-            _save_checkpoint(model, tokenizer, save_dir, out_dir, history)
+                if crossed:
+                    tracker.save_ckpt(model, epoch, sample_idx, loss_sum / steps)
+                    tracker.write_progress(
+                        TrainStatus.RUNNING, epoch, sample_idx, steps, loss_sum, vram,
+                    )
+                if stop_flag[0]:
+                    tracker.save_ckpt(model, epoch, sample_idx, loss_sum / steps)
+                    tracker.write_progress(
+                        TrainStatus.INTERRUPTED, epoch, sample_idx, steps, loss_sum, vram,
+                    )
+                    msg = f"[step1] interrupted at {sample_idx}/{len(epoch_samples)}"
+                    print(msg, flush=True)
+                    _append_log_line(out_dir, msg)
+                    raise KeyboardInterrupt(msg)
+            epoch_rec: dict[str, object] = {
+                "epoch": epoch,
+                "loss": round(loss_sum / max(steps, 1), 4),
+            }
+            history.append(epoch_rec)
+            done_line = (
+                f"[step1] epoch {epoch}/{cfg.epochs} done: loss={epoch_rec['loss']}"
+                f" ({time.perf_counter() - started:.0f}s)"
+            )
+            print(done_line, flush=True)
+            _append_log_line(out_dir, done_line)
+            if save_dir is not None and out_dir is not None:
+                _save_checkpoint(model, tokenizer, save_dir, out_dir, history)
+            tracker.write_progress(
+                TrainStatus.COMPLETED if epoch == cfg.epochs else TrainStatus.RUNNING,
+                epoch,
+                sample_idx,
+                steps,
+                loss_sum,
+                _cuda_vram_mb(torch, use_cuda),
+            )
     del optimizer
     return history
 

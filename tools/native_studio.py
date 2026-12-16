@@ -2,13 +2,14 @@
 
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
 from genfacade import config
 from genfacade.models.step1_schema import Step1Response
 from genfacade.train import native_data, native_score
-from genfacade.train.native_corpus import EXAM_SHA, record
+from genfacade.train.native_corpus import EXAM_SHA, digest, record
 from genfacade.train.step1_lora import LoraConfig, split_prompt_and_target, train_lora
 from genfacade.train.step1_records import CorpusRecord, LangKind, ModeKind, read_jsonl
 
@@ -62,19 +63,86 @@ def pilot(adapter: Path, folder: Path) -> None:
     print("Pilot", native_score.report(results), flush=True)
 
 
-def train(folder: Path, count: int) -> None:
+def resolve_resume(
+    resume_from: Path,
+    count: int,
+    step_override: int | None,
+) -> tuple[Path, int]:
+    """Проверить незавершённый запуск и вернуть `(папка_адаптера, шаг_продолжения)`."""
+    if (resume_from / "training.json").is_file():
+        raise ValueError(f"Запуск {resume_from.name} уже завершён")
+    for name in ("train.jsonl", "exam.jsonl"):
+        if not (resume_from / name).is_file():
+            raise FileNotFoundError(f"Нет файла {name} в {resume_from}")
+    ckpt_dir: Path | None = None
+    meta_name = ""
+    for dirname, info_file in (("checkpoint", "checkpoint.json"),
+                               ("adapter-rescued", "rescue_info.json")):
+        cand = resume_from / dirname
+        if (cand / "adapter_model.safetensors").is_file():
+            ckpt_dir = cand
+            meta_name = info_file
+            break
+    if ckpt_dir is None:
+        raise FileNotFoundError(f"Не найден промежуточный адаптер в {resume_from}")
+    step: object = step_override if step_override is not None and step_override > 0 else None
+    if step is None and (ckpt_dir / meta_name).is_file():
+        step = json.loads((ckpt_dir / meta_name).read_text(encoding="utf-8")).get("steps")
+    if not isinstance(step, int) or isinstance(step, bool) or not (0 < step < count):
+        raise ValueError(f"Некорректный шаг продолжения обучения: {step!r}")
+    return ckpt_dir, step
+
+
+def _prepare_train_dir(
+    folder: Path,
+    count: int,
+    resume_from: Path | None,
+    resume_step: int | None,
+) -> tuple[Path, int]:
+    if resume_from is None:
+        native_data.save(folder, count)
+        return PREVIOUS, 0
+    initial_adapter, step = resolve_resume(resume_from, count, resume_step)
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in ("train.jsonl", "exam.jsonl"):
+        shutil.copy2(resume_from / name, folder / name)
+    if digest(read_jsonl(folder / "exam.jsonl")) != EXAM_SHA:
+        raise ValueError("Контрольный набор изменился")
+    (folder / "resume.json").write_text(
+        json.dumps({"from": resume_from.name, "adapter": initial_adapter.name, "step": step}),
+        encoding="utf-8",
+    )
+    return initial_adapter, step
+
+
+def train(
+    folder: Path,
+    count: int,
+    resume_from: Path | None = None,
+    resume_step: int | None = None,
+) -> None:
     import torch  # noqa: PLC0415
 
     if not torch.cuda.is_available():
         raise RuntimeError("Для обучения нужна CUDA")
     torch.cuda.reset_peak_memory_stats()
-    native_data.save(folder, count)
+    initial_adapter, step = _prepare_train_dir(folder, count, resume_from, resume_step)
     limit = 2048
     for data in ("train.jsonl", "exam.jsonl"):
         if lengths(folder / data, RELEASE / "tokenizer.json") > limit:
             raise ValueError("Разметка будет обрезана")
-    conf = LoraConfig(initial_adapter=PREVIOUS, max_seq_len=limit, epochs=1,
-                      batch_size=1, grad_accum=4, lr=1e-5, log_every=25)
+    conf = LoraConfig(
+        initial_adapter=initial_adapter,
+        max_seq_len=limit,
+        epochs=1,
+        batch_size=1,
+        grad_accum=4,
+        lr=1e-5,
+        log_every=25,
+        save_every=500 if count > 500 else 250,
+        resume_step=step,
+        empty_cache_mb=8192,
+    )
     adapter = train_lora(folder / "train.jsonl", folder, conf)
     peak = {"allocated": torch.cuda.max_memory_allocated(),
             "reserved": torch.cuda.max_memory_reserved(),
@@ -130,6 +198,13 @@ def main() -> None:
         compare(STATE / f"edit-{source}", STATE / f"exam-{run}")
     elif operation in ("studio_native_pilot", "studio_native_train"):
         train(STATE / f"edit-{run}", 500 if operation == "studio_native_pilot" else 10000)
+    elif operation == "studio_native_resume":
+        if source == "0":
+            raise ValueError("Для продолжения укажите edit_run незавершённого запуска")
+        raw_step = os.environ.get("GENFACADE_RESUME_STEP", "").strip()
+        step_override = int(raw_step) if raw_step.isdecimal() and int(raw_step) > 0 else None
+        train(STATE / f"edit-{run}", 10000,
+              resume_from=STATE / f"edit-{source}", resume_step=step_override)
     else:
         raise ValueError("Неизвестный режим")
 
