@@ -119,6 +119,32 @@ def test_style_sets_the_material_kinds(house, cfg, style):
         assert material.kind in palette[PaletteRole(material.id)], material.id
 
 
+def test_modern_theme_restricts_compatible_material_kinds(house, cfg):
+    """Тема «монохром графит + светлая штукатурка» не получает дерево на акцент, а «белый куб +
+    планкен» всегда получает дерево на акцент (совместимость темы и материала)."""
+    themes = cfg.styles.styles["modern"].theme
+    monochrome = next(t for t in themes if "светлая штукатурка" in t.name)
+    planken = next(t for t in themes if "планкен" in t.name)
+    assert monochrome.kinds[PaletteRole.ACCENT] == ["plaster", "stone"]
+    assert planken.kinds[PaletteRole.ACCENT] == ["wood"]
+
+    seen_mono, seen_plank = False, False
+    for seed in range(60):
+        new, _ = restyle.restyle_sheet(house, cfg, style="modern", palette_seed=seed)
+        mats = {PaletteRole(m.id): m for m in new.spec.materials}
+        main_hex = (mats[PaletteRole.MAIN].color or "").lstrip("#")
+        acc_hex = (mats[PaletteRole.ACCENT].color or "").lstrip("#")
+        main_l = sum(int(main_hex[i:i + 2], 16) for i in (0, 2, 4)) / 3
+        acc_l = sum(int(acc_hex[i:i + 2], 16) for i in (0, 2, 4)) / 3
+        if main_l < 110 and acc_l > 200:
+            seen_mono = True
+            assert mats[PaletteRole.ACCENT].kind in {"plaster", "stone"}
+        if main_l > 215 and acc_l < 160:
+            seen_plank = True
+            assert mats[PaletteRole.ACCENT].kind == "wood"
+    assert seen_mono and seen_plank
+
+
 def _with_kind(sheet, kind: str):
     """Дом с заданным видом основного материала — как после генерации с другим стилем."""
     spec = sheet.spec.model_copy(update={"materials": [
