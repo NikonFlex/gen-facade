@@ -109,10 +109,6 @@ on:
         description: "genbase: какие диффузионные режимы гнать через пробел (cnet, sdxl или «sdxl cnet»)"
         type: string
         default: "cnet"
-      eval_run:
-        description: "visual: номер запуска eval, чьи листы считать (артефакт eval-<номер>)"
-        type: string
-        default: "38811282415"
       runner:
         description: "На какой GPU-раннер отправить запуск (gpu — общий/home-3060, mom-gpu — ноут RTX 4060)"
         type: choice
@@ -588,9 +584,9 @@ jobs:
         if: inputs.job == 'visual'
         uses: actions/download-artifact@v8
         with:
-          name: eval-${{ inputs.eval_run }}
+          name: eval-${{ inputs.model_run }}
           path: eval
-          run-id: ${{ inputs.eval_run }}
+          run-id: ${{ inputs.model_run }}
           github-token: ${{ github.token }}
 
       - name: Метрики с FID и KID
