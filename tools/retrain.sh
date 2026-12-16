@@ -126,7 +126,7 @@ stage_corpus() {
 }
 
 stage_train() {
-    cfg=$(printf '[fit]\nepochs = %s\n' "${EPOCHS:-10}" | stage_config train train.toml)
+    cfg=$(printf '[fit]\nepochs = %s\nsave_every = %s\n' "${EPOCHS:-10}" "${SAVE_EVERY:-4}" | stage_config train train.toml)
     gf -c "$cfg" train -o "$WORK/train"
 }
 

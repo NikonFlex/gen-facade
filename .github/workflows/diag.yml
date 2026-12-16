@@ -7,6 +7,11 @@ name: diag
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Какой диагностический раннер опросить (diag — home-3060-diag, mom-gpu-diag — ноут)"
+        type: choice
+        options: [diag, mom-gpu-diag]
+        default: diag
       edit_run:
         description: "Номер edit-<id> для просмотра/выгрузки (0 — самый свежий)"
         type: number
@@ -19,15 +24,15 @@ on:
 permissions: {}
 
 concurrency:
-  group: home-3060-diag
+  group: diag-${{ inputs.target }}
   cancel-in-progress: false
 
 jobs:
   snapshot:
-    runs-on: [self-hosted, diag]
+    runs-on: [self-hosted, "${{ inputs.target }}"]
     timeout-minutes: 2
     steps:
-      - name: Срез состояния home-3060
+      - name: Срез состояния ${{ inputs.target }}
         env:
           EDIT_RUN: ${{ inputs.edit_run }}
         run: |
@@ -47,7 +52,7 @@ jobs:
 
           echo "=== MEMORY / DISK ==="
           free -h
-          df -h /home/runner
+          df -h "$HOME"
 
           echo "=== PYTHON / RUNNER PROCESSES ==="
           ps -eo pid,ppid,etime,pcpu,pmem,stat,args --sort=-pcpu \
@@ -110,8 +115,35 @@ jobs:
             fi
           fi
 
+          echo "=== STEP 4 GPT TRAINING STATUS ==="
+          GPU_STATE="$HOME/.local/share/genfacade-gpu"
+          if [ -d "$GPU_STATE" ]; then
+            ls -la "$GPU_STATE" || true
+            if [ -d "$GPU_STATE/latest-out" ]; then
+              echo "--- latest-out -> $(readlink -f "$GPU_STATE/latest-out" || true) ---"
+              for stage in train finetune; do
+                stage_dir="$GPU_STATE/latest-out/$stage"
+                if [ -d "$stage_dir" ]; then
+                  echo "--- $stage/ ---"
+                  if [ -f "$stage_dir/progress.json" ]; then
+                    echo "--- $stage/progress.json ---"
+                    cat "$stage_dir/progress.json"
+                  fi
+                  if compgen -G "$stage_dir/model*.pt" >/dev/null; then
+                    echo "--- $stage/model*.pt ---"
+                    ls -lh "$stage_dir"/model*.pt
+                  fi
+                fi
+              done
+            fi
+            if [ -f "$GPU_STATE/latest.log" ]; then
+              echo "--- tail -n 25 latest.log ---"
+              tail -n 25 "$GPU_STATE/latest.log" || true
+            fi
+          fi
+
           echo "=== ACTIVE RUNNER LOG PAGES ==="
-          PAGES="/home/runner/actions-runner/_diag/pages"
+          PAGES="$HOME/actions-runner/_diag/pages"
           if [ -d "$PAGES" ]; then
             ls -lt "$PAGES" | head -n 10
             while IFS= read -r f; do
@@ -122,7 +154,7 @@ jobs:
           fi
 
           echo "=== LATEST WORKER DIAG ==="
-          DIAG="/home/runner/actions-runner/_diag"
+          DIAG="$HOME/actions-runner/_diag"
           latest_worker="$(ls -1t "$DIAG"/Worker_*.log 2>/dev/null | head -n 1 || true)"
           if [ -n "$latest_worker" ]; then
             echo "--- $latest_worker ---"
@@ -131,7 +163,7 @@ jobs:
 
   upload_checkpoint:
     if: inputs.upload_checkpoint
-    runs-on: [self-hosted, diag]
+    runs-on: [self-hosted, "${{ inputs.target }}"]
     timeout-minutes: 5
     steps:
       - name: Подготовить read-only копию чекпойнта
