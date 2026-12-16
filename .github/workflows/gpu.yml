@@ -157,6 +157,7 @@ jobs:
           NATIVE_JOB: ${{ inputs.job }}
           EDIT_RUN: ${{ inputs.edit_run }}
           GENFACADE_RESUME_STEP: ${{ inputs.resume_step }}
+          GENFACADE_BASELINE_EXAM: ${{ inputs.model_run }}
           HF_HUB_OFFLINE: '1'
           OPENBLAS_NUM_THREADS: '2'
         run: |

@@ -1,5 +1,6 @@
 """Явные запуски на домашней GPU без смены активных весов в процессе оценки."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -156,7 +157,81 @@ def train(
     (folder / "training.json").write_text(json.dumps({"count": count, "exam": EXAM_SHA}))
 
 
-def compare(source: Path, folder: Path) -> None:
+_GROUP_TOTALS: dict[str, int] = {
+    "first": 100,
+    "single": 100,
+    "double": 100,
+    "complex": 50,
+    "address": 50,
+    "dialog": 50,
+    "relative": 25,
+    "safety": 25,
+}
+
+
+def _adapter_sha256(adapter: Path) -> str:
+    weights = adapter / "adapter_model.safetensors"
+    h = hashlib.sha256()
+    with weights.open("rb") as fh:
+        while chunk := fh.read(1024 * 1024):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _valid_scores_shape(scores: object) -> bool:
+    if not isinstance(scores, dict):
+        return False
+    for group, total in _GROUP_TOTALS.items():
+        row = scores.get(group)
+        if not isinstance(row, dict) or row.get("total") != total:
+            return False
+        if not all(isinstance(row.get(k), int) and 0 <= row[k] <= total
+                   for k in ("exact", "clean", "target")):
+            return False
+    return True
+
+
+def _cache_file(name: str, adapter_sha: str) -> Path:
+    return STATE / "exam-cache" / f"{name}-{EXAM_SHA[:12]}-{adapter_sha[:12]}.json"
+
+
+def _save_baseline_cache(name: str, adapter_sha: str, scores: dict) -> None:
+    if not _valid_scores_shape(scores):
+        return
+    path = _cache_file(name, adapter_sha)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "exam": EXAM_SHA,
+        "name": name,
+        "adapter_sha256": adapter_sha,
+        "scores": scores,
+    }
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def _load_baseline_cache(
+    name: str,
+    adapter: Path,
+    baseline_exam: Path | None,
+) -> tuple[dict | None, str | None]:
+    if not (adapter / "adapter_model.safetensors").is_file():
+        return None, None
+    sha = _adapter_sha256(adapter)
+    cached = _cache_file(name, sha)
+    if cached.is_file():
+        rec = json.loads(cached.read_text(encoding="utf-8"))
+        if (rec.get("exam") == EXAM_SHA and rec.get("adapter_sha256") == sha
+                and rec.get("name") == name and _valid_scores_shape(rec.get("scores"))):
+            return rec["scores"], sha
+    if baseline_exam is not None and (baseline_exam / "scores.json").is_file():
+        seeded = json.loads((baseline_exam / "scores.json").read_text(encoding="utf-8")).get(name)
+        if _valid_scores_shape(seeded):
+            _save_baseline_cache(name, sha, seeded)
+            return seeded, sha
+    return None, sha
+
+
+def compare(source: Path, folder: Path, baseline_exam: Path | None = None) -> None:
     from tools import train_editor
 
     meta = json.loads((source / "training.json").read_text())
@@ -169,7 +244,22 @@ def compare(source: Path, folder: Path) -> None:
     scores = {}
     for name, path in (("candidate", source / "adapter"), ("current", PREVIOUS),
                        ("release", RELEASE), ("hybrid", PREVIOUS)):
-        scores[name] = native_score.evaluate(path, folder / name, cfg, name == "hybrid")
+        if name == "candidate":
+            scores[name] = native_score.evaluate(path, folder / name, cfg, False)
+            continue
+        cached, sha = _load_baseline_cache(name, path, baseline_exam)
+        if cached is not None:
+            (folder / name).mkdir(parents=True, exist_ok=True)
+            (folder / name / "summary.json").write_text(
+                json.dumps(cached, indent=2), encoding="utf-8",
+            )
+            print(f"{name} CACHED (exam={EXAM_SHA[:12]})", flush=True)
+            scores[name] = cached
+            continue
+        got = native_score.evaluate(path, folder / name, cfg, name == "hybrid")
+        if sha is not None:
+            _save_baseline_cache(name, sha, got)
+        scores[name] = got
     passed = meta["count"] == 10000 and native_score.accepted(
         scores["current"], scores["candidate"])
     (folder / "scores.json").write_text(json.dumps(scores, indent=2))
@@ -195,7 +285,13 @@ def main() -> None:
     if operation == "verify":
         verify(STATE / f"edit-{source}")
     elif operation == "studio_native_eval":
-        compare(STATE / f"edit-{source}", STATE / f"exam-{run}")
+        raw_base = os.environ.get("GENFACADE_BASELINE_EXAM", "").strip()
+        base_exam = (
+            STATE / f"exam-{raw_base}"
+            if raw_base.isdecimal() and int(raw_base) > 0
+            else None
+        )
+        compare(STATE / f"edit-{source}", STATE / f"exam-{run}", baseline_exam=base_exam)
     elif operation in ("studio_native_pilot", "studio_native_train"):
         train(STATE / f"edit-{run}", 500 if operation == "studio_native_pilot" else 10000)
     elif operation == "studio_native_resume":
