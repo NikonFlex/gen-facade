@@ -28,7 +28,6 @@ from genfacade.schema import (
     MaterialZone,
     Opening,
     OpeningKind,
-    PaletteRole,
     Plan,
     Point,
     Polygon,
@@ -298,12 +297,13 @@ def merge(sheet: FacadeSheet, answers: dict[int, FacadeSheet],
     return _harmonize_part_zones(sheet.model_copy(update={"facades": facades}), answers, items)
 
 
-def _wainscot_band(sheet: FacadeSheet, sub: FacadeSheet) -> tuple[float, float] | None:
+def _wainscot_band(sheet: FacadeSheet, sub: FacadeSheet) -> tuple[float, float, str] | None:
     """Если на стенах корпуса есть нижний горизонтальный пояс `ACCENT` (`wainscot`),
-    вернуть его `(y0, y1)`; иначе None."""
+    вернуть его `(y0, y1, material)`; материал — самый частый среди совпавших поясов,
+    при равенстве — лексикографически меньший; иначе None."""
     low = sheet.spec.plinth_m
     first_top = low + (sheet.spec.floor_heights_m[0] if sheet.spec.floor_heights_m else 2.75)
-    bands: list[tuple[float, float]] = []
+    bands: list[tuple[float, float, str]] = []
     for f in sub.facades:
         for z in f.zones:
             if z.role is not ZoneRole.ACCENT:
@@ -312,26 +312,28 @@ def _wainscot_band(sheet: FacadeSheet, sub: FacadeSheet) -> tuple[float, float] 
             ys = [y for _, y in z.shape]
             if (max(xs) - min(xs) >= 0.7 * f.side.length_m
                     and min(ys) <= low + 0.15 and max(ys) <= first_top * 0.85):
-                bands.append((min(ys), max(ys)))
+                bands.append((min(ys), max(ys), z.material))
     if not bands:
         return None
     y0 = sorted(b[0] for b in bands)[len(bands) // 2]
     y1 = sorted(b[1] for b in bands)[len(bands) // 2]
-    return y0, y1
+    materials = [b[2] for b in bands]
+    material = sorted(set(materials), key=lambda m: (-materials.count(m), m))[0]
+    return y0, y1, material
 
 
 def _sync_side_zones(f: SideFacade, w_runs: list[WallRun],
-                     main_band: tuple[float, float] | None) -> SideFacade:
+                     main_band: tuple[float, float, str] | None) -> SideFacade:
     if not w_runs:
         return f
     kept = [z for z in f.zones if z.role is not ZoneRole.ACCENT or not _in_runs(z, w_runs)]
     if main_band is not None:
-        y0, y1 = main_band
+        y0, y1, material = main_band
         for r in w_runs:
             top = min(y1, r.eaves_m - 0.5)
             if top > y0 + EPS:
                 kept.append(MaterialZone.rect(
-                    ZoneRole.ACCENT, PaletteRole.ACCENT, (r.x0_m, y0, r.x1_m, top)))
+                    ZoneRole.ACCENT, material, (r.x0_m, y0, r.x1_m, top)))
     return f.model_copy(update={"zones": kept})
 
 

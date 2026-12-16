@@ -3,7 +3,7 @@
 
 import pytest
 
-from genfacade import entrance_gable, roof
+from genfacade import color_harmony, entrance_gable, roof
 from genfacade.config import Config
 from genfacade.datasets.synthetic import build
 from genfacade.part_roofs import wing_eaves
@@ -172,3 +172,20 @@ def test_annex_house_is_built_in_steps_with_lower_wing(cfg):
                            if run.x0_m - 1e-6 <= e.x_m and e.x_m + e.w_m <= run.x1_m + 1e-6
                            and e.cls is ElementClass.WINDOW), default=0.0)
                 assert top <= run.eaves_m + 1e-6
+
+
+def test_palette_draws_do_not_change_roofs(monkeypatch, cfg):
+    """Дополнительный жребий цвета не должен менять крышу того же дома (gf#536)."""
+    original = color_harmony.varied_palette
+
+    def extra_draw(rng, *args):
+        colors = original(rng, *args)
+        rng.random()
+        return colors
+
+    def roofs():
+        return [s.spec.roof for s in (build.sample(seed, cfg).sheet for seed in range(10))]
+
+    expected = roofs()
+    monkeypatch.setattr(color_harmony, "varied_palette", extra_draw)
+    assert roofs() == expected
