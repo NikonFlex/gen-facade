@@ -467,7 +467,10 @@ def test_downspouts_never_overlap_openings_and_flip_or_shift():
         assert _pipe_overlaps_facade(sheet) == [], f"seed={seed}"
 
     # 2. Конфликт на обоих углах карнизной стены → труба уходит в свободный простенок по центру
-    base = build.sample(0, CFG).sheet
+    base = next(
+        s for seed in range(20)
+        if roof.builds(s := build.sample(seed, CFG).sheet)
+    )
     spec = base.spec.model_copy(update={"gutters": True})
     base = base.model_copy(update={"spec": spec})
     items0 = roof_items.roof_items(base, LOOK)

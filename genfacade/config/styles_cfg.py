@@ -40,19 +40,6 @@ class PaletteTheme(Section):
             return weights
         return {k: weights[k] for k in allowed if k in weights} or weights
 
-
-def pick_role_kinds(rng, palette: dict[PaletteRole, dict[str, float]],
-                    theme: PaletteTheme | None = None) -> dict[PaletteRole, str]:
-    """Выбрать совместимый вид материала для каждой роли палитры с учётом темы (`theme.kinds`)."""
-    kinds: dict[PaletteRole, str] = {}
-    for role, weights in palette.items():
-        base = theme.pool(role, weights) if theme is not None else weights
-        pool = base if role is PaletteRole.ROOF else (
-            {k: w for k, w in base.items() if k not in kinds.values()} or base)
-        names, values = list(pool), list(pool.values())
-        kinds[role] = rng.choices(names, weights=values, k=1)[0]
-    return kinds
-
     @model_validator(mode="after")
     def _complete(self) -> Self:
         if set(self.colors) != set(PaletteRole):
@@ -63,6 +50,25 @@ def pick_role_kinds(rng, palette: dict[PaletteRole, dict[str, float]],
         if bad:
             raise ValueError(f"тема {self.name}: цвета не #rrggbb — {bad}")
         return self
+
+
+def pick_role_kinds(rng, palette: dict[PaletteRole, dict[str, float]],
+                    theme: PaletteTheme | None = None) -> dict[PaletteRole, str]:
+    """Выбрать совместимый вид материала для каждой роли палитры с учётом темы (`theme.kinds`)."""
+    kinds: dict[PaletteRole, str] = {}
+    for role, weights in palette.items():
+        base = theme.pool(role, weights) if theme is not None else weights
+        if role is PaletteRole.ROOF:
+            pool = base
+        else:
+            pool = (
+                {k: w for k, w in base.items() if k not in kinds.values()}
+                or {k: w for k, w in weights.items() if k not in kinds.values()}
+                or base
+            )
+        names, values = list(pool), list(pool.values())
+        kinds[role] = rng.choices(names, weights=values, k=1)[0]
+    return kinds
 
 
 class PorchStyle(NamedTuple):
