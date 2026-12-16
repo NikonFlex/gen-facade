@@ -78,6 +78,7 @@ class Relief(Finish):
     role: ZoneRole | None
     steps: int | None
     foot: float | None
+    flush_left: bool = False
 
 
 class WallZone(BaseModel):

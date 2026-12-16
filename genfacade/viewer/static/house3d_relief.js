@@ -38,6 +38,7 @@ export class Relief {
   // вогнутом левая стена не доходит до соседней на тот же `reach`.
   _start(r, w, reach) {
     if (r.x0 > EDGE) return r.x0;
+    if (r.flush_left) return 0;
     return w.convex_left ? -reach : reach;
   }
 

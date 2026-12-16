@@ -96,7 +96,7 @@ def house_3d(sheet: FacadeSheet, cfg: Config) -> dict:
         # Зоны второй отделки (акцент, пояс) для PBR в «Презентации» (gf#563).
         "zones": _wall_zones(f, whole.get(k), pen, look, sheet.spec.eaves_m),
         "svg": _wall_svg(f, whole.get(k), pen, look),
-        "relief": _relief(f, pen, look),
+        "relief": _relief(f, pen, look, _concave_adj_eaves(sheet, corners, k)),
         # Остекление окон и остеклённых дверей (gf#529): по этим многоугольникам режим
         # «Презентация» строит 3D-стёкла — бликуют окна, а не стена.
         "glazing": _glazing(f, whole.get(k), pen, look, cfg, sheet.spec.eaves_m),
@@ -510,32 +510,70 @@ def _skylights(sheet: FacadeSheet, cfg: Config) -> dict:
             "skylights": [skylights.raised(s, thick + 2 * look.lift_m).inner for s in found]}
 
 
+def _shared_segments(geom: shapely.Geometry) -> list[tuple[Point, Point]]:
+    """Отрезки общей границы между частями дома (без вырожденных)."""
+    if geom.is_empty:
+        return []
+    if isinstance(geom, shapely.LineString):
+        coords = list(geom.coords)
+        return [((a[0], a[1]), (b[0], b[1])) for a, b in zip(coords, coords[1:], strict=False)
+                if math.hypot(b[0] - a[0], b[1] - a[1]) > EPS]
+    if hasattr(geom, "geoms"):
+        return [seg for part in geom.geoms for seg in _shared_segments(part)]
+    return []
+
+
+def _clip_shared_edges(poly: shapely.Polygon, expanded: shapely.Geometry,
+                       hi_union: shapely.Geometry) -> shapely.Geometry:
+    """Обрезать расширенную плиту по полуплоскостям общих рёбер с более высокими частями,
+    чтобы свес низкого крыла не заезжал «языком» за угол на боковую стену высокого объёма."""
+    span = 1e4
+    for (ax, ay), (bx, by) in _shared_segments(poly.boundary.intersection(hi_union.boundary)):
+        length = math.hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / length, (by - ay) / length
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        probe = min(0.05, length / 4)
+        nx, ny = (-uy, ux) if poly.contains(shapely.Point(mx - uy * probe, my + ux * probe)) else (
+            uy, -ux)
+        half = shapely.Polygon([
+            (ax - ux * span, ay - uy * span),
+            (bx + ux * span, by + uy * span),
+            (bx + ux * span + nx * span, by + uy * span + ny * span),
+            (ax - ux * span + nx * span, ay - uy * span + ny * span),
+        ])
+        expanded = expanded.intersection(half)
+    return expanded
+
+
 def _stepped_slabs(part_slabs: list[tuple[Polygon, float]],
                    out: float) -> list[tuple[Polygon, float]]:
     """Плиты ступенчатой плоской кровли: при наличии карниза расширяются на `out`, не залезая
-    внутрь стен более высоких частей дома."""
+    внутрь стен более высоких частей дома и не выходя за линию их примыкания."""
     if out <= EPS:
         return part_slabs
     polys = [(shapely.Polygon(shape), h) for shape, h in part_slabs]
     grown: list[tuple[Polygon, float]] = []
     for poly, h in polys:
-        expanded = poly.buffer(out, join_style="mitre")
+        expanded: shapely.Geometry = poly.buffer(out, join_style="mitre")
         higher = [p for p, hh in polys if hh > h + EPS]
         if higher:
-            expanded = expanded.difference(shapely.unary_union(higher))
-        ring = _largest_ring(expanded)
+            hi_union = shapely.unary_union(higher)
+            expanded = _clip_shared_edges(poly, expanded, hi_union).difference(hi_union)
+        ring = _largest_ring(expanded.simplify(EPS, preserve_topology=True))
         grown.append((ring or list(poly.exterior.coords)[:-1], h))
     return grown
 
 
 def _step_cornices(part_slabs: list[tuple[Polygon, float]], cornices: list[Element],
-                   pen: Pen, out: float) -> list[dict]:
-    """3D-карнизы стен перепада высот (`step_walls`): продолжают карниз верхнего этажа над
-    пристроенными низкими крыльями, чтобы карниз опоясывал весь верхний объём."""
+                   pen: Pen, out: float, look: House3d) -> list[dict]:
+    """3D-карнизы стен перепада высот (`step_walls`): повторяют ступенчатый профиль
+    `look.cornice_steps` (как `house3d_relief.js`), чтобы карниз опоясывал весь верхний объём
+    без гладких брусов и переломов на углах."""
     if not cornices or out <= EPS:
         return []
     h = sorted(e.h_m for e in cornices)[len(cornices) // 2]
     color = element_fill(cornices[0], pen)
+    steps = look.cornice_steps or [(1.0, 0.0)]
     union = shapely.unary_union([shapely.Polygon(shape) for shape, _ in part_slabs])
     res: list[dict] = []
     for w in parts.step_wall_segments(part_slabs):
@@ -545,14 +583,22 @@ def _step_cornices(part_slabs: list[tuple[Polygon, float]], cornices: list[Eleme
             continue
         ux, uy = dx / length, dy / length
         nx, ny = w.normal
-        # Если конец отрезка выходит на внешний угол дома — выдвигаем на `out` для стыка с боковым.
+        # Если конец отрезка выходит на внешний угол дома — выдвигаем на вынос ступени `d`.
         a_out = not union.covers(shapely.Point(w.a[0] - ux * 0.05, w.a[1] - uy * 0.05))
         b_out = not union.covers(shapely.Point(w.b[0] + ux * 0.05, w.b[1] + uy * 0.05))
-        ax, ay = (w.a[0] - ux * out, w.a[1] - uy * out) if a_out else w.a
-        bx, by = (w.b[0] + ux * out, w.b[1] + uy * out) if b_out else w.b
-        footprint = [(ax, ay), (bx, by), (bx + nx * out, by + ny * out),
-                     (ax + nx * out, ay + ny * out)]
-        res.append({"footprint": footprint, "z0": w.z_high - h, "z1": w.z_high, "color": color})
+        for i, (reach, from_f) in enumerate(steps):
+            to_f = steps[i + 1][1] if i + 1 < len(steps) else 1.0
+            d = reach * out
+            ax, ay = (w.a[0] - ux * d, w.a[1] - uy * d) if a_out else w.a
+            bx, by = (w.b[0] + ux * d, w.b[1] + uy * d) if b_out else w.b
+            footprint = [(ax, ay), (bx, by), (bx + nx * d, by + ny * d),
+                         (ax + nx * d, ay + ny * d)]
+            res.append({
+                "footprint": footprint,
+                "z0": w.z_high - h + from_f * h,
+                "z1": w.z_high - h + to_f * h,
+                "color": color,
+            })
     return res
 
 
@@ -567,7 +613,7 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
         slabs = [{"shape": shape, "height_m": h}
                  for shape, h in _stepped_slabs(part_slabs, out)]
         return {"faces": [], "above": parts.step_walls(part_slabs),
-                "step_cornices": _step_cornices(part_slabs, cornices, pen, out),
+                "step_cornices": _step_cornices(part_slabs, cornices, pen, out, look),
                 "color": pen.colors.get(pen.roof or ""),
                 "wall": pen.colors.get(PaletteRole.MAIN), "flat": None, "slabs": slabs,
                 "material": material, "wall_material": wall_material}
@@ -654,13 +700,22 @@ def _flat(f: SideFacade, look: House3d) -> SideFacade:
                      if not _is_relief(e, look) and e.cls not in BUILT_TRIMS]})
 
 
-def _relief(f: SideFacade, pen: Pen, look: House3d) -> list[dict]:
+def _concave_adj_eaves(sheet: FacadeSheet, corners: list[Point], k: int) -> float | None:
+    """Отметка карниза соседней стены у вогнутого левого угла стены `k` (или None на выпуклом)."""
+    if _convex(corners, (k + 1) % len(corners)):
+        return None
+    adj = sheet.facades[(k + 1) % len(sheet.facades)]
+    return adj.runs[-1].eaves_m if adj.runs else sheet.spec.eaves_m
+
+
+def _relief(f: SideFacade, pen: Pen, look: House3d,
+            concave_adj_eaves: float | None = None) -> list[dict]:
     """Выступы стены — зоны ролей `relief_role` (цоколь) и элементы классов `relief_cls`
     (карниз, подоконник, козырёк, крыльцо): рамка в метрах фасада, глубина, цвет листа, класс
     и вид — форму по ним строит просмотр."""
     return ([_zone_relief(z, pen, look) for z in f.zones if _is_relief(z, look)]
-            + [_element_relief(e, pen, look, foot_of(e, f.elements)) for e in f.elements
-               if _is_relief(e, look)])
+            + [_element_relief(e, pen, look, foot_of(e, f.elements), concave_adj_eaves)
+               for e in f.elements if _is_relief(e, look)])
 
 
 def _frame(shape: list[Point], depth: float, color: str, material: str | None) -> dict:
@@ -675,16 +730,23 @@ def _zone_relief(z: MaterialZone, pen: Pen, look: House3d) -> dict:
         "role": z.role, "cls": None, "shape": None, "steps": None, "foot": None}
 
 
-def _element_relief(e: Element, pen: Pen, look: House3d, foot: float) -> dict:
+def _element_relief(e: Element, pen: Pen, look: House3d, foot: float,
+                    concave_adj_eaves: float | None = None) -> dict:
     """Форма — козырька и подоконника по виду дома (`HouseSpec.trim`, запись derive.toml: форму
     строит просмотр по её имени), число ступеней — у крыльца."""
     shape = [(e.x_m, e.y_m), (e.x_m + e.w_m, e.y_m + e.h_m)]
     trim = TRIM_OF.get(e.cls)
     form = pen.cfg.derive.find(trim, pen.trim.kind(trim)) if trim is not None else None
+    flush_left = (
+        e.cls is ElementClass.CORNICE
+        and concave_adj_eaves is not None
+        and e.x_m <= 0.01
+        and abs((e.y_m + e.h_m) - concave_adj_eaves) > EPS
+    )
     record = _frame(shape, look.relief_cls[e.cls], element_fill(e, pen),
                     element_material(e, pen)) | {
         "role": None, "cls": e.cls, "id": e.id, "shape": form.shape if form else None,
-        "steps": _steps(e, look), "foot": foot}
+        "steps": _steps(e, look), "foot": foot, "flush_left": flush_left}
     return record | {"profile": shapes.profile(record, look)}
 
 
