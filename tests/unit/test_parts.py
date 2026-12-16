@@ -832,42 +832,49 @@ def test_roof_of_parts_of_different_height_is_as_before_ranking(text, faces, are
     assert sum(z for f in found for _, _, z in f) == pytest.approx(heights, abs=1e-3)
 
 
-def test_parts_merge_harmonizes_accent_zones_across_wings_and_main():
+def _part_answers(subs, low, accent_floors, band_material):
+    res = {}
+    for floors, (sub, _) in subs.items():
+        walls = []
+        for w in sub.facades:
+            zones = [MaterialZone.rect(ZoneRole.MAIN, PaletteRole.MAIN,
+                                       (0.0, low, w.side.length_m, sub.spec.eaves_m))]
+            if floors == accent_floors:
+                zones.append(MaterialZone.rect(ZoneRole.ACCENT, band_material,
+                                               (0.0, low, w.side.length_m, low + 0.9)))
+            walls.append(w.model_copy(update={"zones": zones}))
+        res[floors] = sub.model_copy(update={"facades": walls})
+    return res
+
+
+def _band_zones(sheet, k, run):
+    return [z for z in sheet.facades[k].zones
+            if z.role is ZoneRole.ACCENT
+            and min(x for x, _ in z.shape) <= run.x0_m + 1e-4
+            and max(x for x, _ in z.shape) >= run.x1_m - 1e-4]
+
+
+@pytest.mark.parametrize("band_material", [PaletteRole.ACCENT, PaletteRole.PLINTH])
+def test_parts_merge_harmonizes_accent_zones_across_wings_and_main(band_material):
     """На ступенчатом доме `parts.merge` согласует акцентную отделку крыльев с главным корпусом:
     если главный корпус без акцентов — акценты на одних крыльях убираются; если у главного есть
-    нижний пояс `wainscot` — он протягивается и на крылья на ту же высоту."""
+    нижний пояс `wainscot` — он протягивается и на крылья на ту же высоту и материал."""
     sheet = bare(TWO_PARTS)
+    if band_material is PaletteRole.PLINTH:
+        mats = [m for m in sheet.spec.materials if m.id != PaletteRole.ACCENT]
+        spec = sheet.spec.model_copy(update={"materials": mats})
+        sheet = sheet.model_copy(update={"spec": spec})
     subs = parts.sub_sheets(sheet)
     items = {floors: pcs for floors, (_, pcs) in subs.items()}
     low = sheet.spec.plinth_m
-
-    def _build_answers(accent_floors: int):
-        res = {}
-        for floors, (sub, _) in subs.items():
-            walls = []
-            for w in sub.facades:
-                zs = [MaterialZone.rect(ZoneRole.MAIN, PaletteRole.MAIN,
-                                        (0.0, low, w.side.length_m, sub.spec.eaves_m))]
-                if floors == accent_floors:
-                    zs.append(MaterialZone.rect(ZoneRole.ACCENT, PaletteRole.ACCENT,
-                                                (0.0, low, w.side.length_m, low + 0.9)))
-                walls.append(w.model_copy(update={"zones": zs}))
-            res[floors] = sub.model_copy(update={"facades": walls})
-        return res
-
-    # Случай 1: 2-этажный главный корпус без акцентов, 1-этажное крыло с акцентом снизу.
-    merged_plain = parts.merge(sheet, _build_answers(accent_floors=1), items)
-    assert not [z for f in merged_plain.facades for z in f.zones if z.role is ZoneRole.ACCENT]
-
-    # Случай 2: 2-этажный главный корпус с поясом `wainscot` (low..low+0.9), крыло без него.
-    merged_band = parts.merge(sheet, _build_answers(accent_floors=2), items)
-    wing_runs = [(k, r) for k, f in enumerate(merged_band.facades)
-                 for r in f.runs if r.floors == 1]
+    plain = parts.merge(sheet, _part_answers(subs, low, 1, band_material), items)
+    assert not [z for f in plain.facades for z in f.zones if z.role is ZoneRole.ACCENT]
+    band = parts.merge(sheet, _part_answers(subs, low, 2, band_material), items)
+    band = FacadeSheet.model_validate_json(band.model_dump_json())
+    wing_runs = [(k, r) for k, f in enumerate(band.facades) for r in f.runs if r.floors == 1]
     assert wing_runs
     for k, r in wing_runs:
-        found = [z for z in merged_band.facades[k].zones
-                 if z.role is ZoneRole.ACCENT
-                 and min(x for x, _ in z.shape) <= r.x0_m + 1e-4
-                 and max(x for x, _ in z.shape) >= r.x1_m - 1e-4]
+        found = _band_zones(band, k, r)
         assert found, f"нет пояса на крыле стороны {k}"
+        assert all(z.material == band_material for z in found)
         assert max(y for _, y in found[0].shape) == pytest.approx(low + 0.9)
