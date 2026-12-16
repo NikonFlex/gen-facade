@@ -1,6 +1,8 @@
 """Сверка фактического результата с эталоном и сравнение четырёх вариантов."""
 
 import json
+import os
+import time
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -108,7 +110,7 @@ def _legacy_answer(row: CorpusRecord, prompt: str, raw: Step1Response | None,
 
 def measure(model: Step1Predictor, rows: list[CorpusRecord], cfg: Config, legacy: bool) -> list:
     items = [_legacy_input(r) if legacy else (r.prompt, r.state) for r in rows]
-    predictions = model.generate_batch(items, batch_size=2)
+    predictions = model.generate_batch(items, batch_size=8)
     results = []
     for row, item, (text, ms) in zip(rows, items, predictions, strict=True):
         answer = parse_step1_json(text) if legacy else _validated(text)
@@ -117,6 +119,13 @@ def measure(model: Step1Predictor, rows: list[CorpusRecord], cfg: Config, legacy
         score = grade(row, answer, cfg, legacy)
         results.append(dict(id=row.id, raw=text, ms=ms, **asdict(score)))
     return results
+
+
+def _append_exam_log(path: Path, line: str) -> None:
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
 
 
 def report(results: list[dict]) -> dict:
@@ -133,19 +142,29 @@ def evaluate(adapter: Path, folder: Path, cfg: Config, legacy: bool = False) -> 
     if digest(rows) != EXAM_SHA:
         raise ValueError("Нарушена фиксация экзамена")
     model = Step1Predictor(adapter)
+    model.lazy_grammar = True
     results = []
     folder.mkdir(parents=True, exist_ok=False)
+    log_path = folder.parent / "exam.log"
+    started = time.perf_counter()
     try:
-        for i in range(0, len(rows), 20):
-            part = measure(model, rows[i:i + 20], cfg, legacy)
+        for i in range(0, len(rows), 40):
+            part = measure(model, rows[i:i + 40], cfg, legacy)
             results.extend(part)
             (folder / f"{i}.json").write_text(json.dumps(part, ensure_ascii=False))
-            print(folder.name, len(results), flush=True)
+            line = (
+                f"{folder.name} {len(results)}/{len(rows)}"
+                f" ({time.perf_counter() - started:.0f}s)"
+            )
+            print(line, flush=True)
+            _append_exam_log(log_path, line)
     finally:
         model.unload()
     scores = report(results)
     (folder / "summary.json").write_text(json.dumps(scores, indent=2))
-    print(folder.name, scores, flush=True)
+    done_line = f"{folder.name} DONE ({time.perf_counter() - started:.0f}s) {scores}"
+    print(done_line, flush=True)
+    _append_exam_log(log_path, done_line)
     return scores
 
 

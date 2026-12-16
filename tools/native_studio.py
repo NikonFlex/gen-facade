@@ -167,7 +167,7 @@ def compare(source: Path, folder: Path) -> None:
     train_editor.train(folder / "classifier")
     os.environ["GENFACADE_EDIT_MODEL"] = str(folder / "classifier/editor.npz")
     scores = {}
-    for name, path in (("current", PREVIOUS), ("candidate", source / "adapter"),
+    for name, path in (("candidate", source / "adapter"), ("current", PREVIOUS),
                        ("release", RELEASE), ("hybrid", PREVIOUS)):
         scores[name] = native_score.evaluate(path, folder / name, cfg, name == "hybrid")
     passed = meta["count"] == 10000 and native_score.accepted(

@@ -122,6 +122,18 @@ def _validated(raw: str) -> Step1Response | None:
     return None
 
 
+def _strict_schema_valid(raw: str) -> bool:
+    """True, если сырой greedy-вывод строго валиден по Step1Response JSON (эквивалентно LMFE)."""
+    text = raw.strip()
+    if not text.startswith("{") or not text.endswith("}"):
+        return False
+    try:
+        Step1Response.model_validate_json(text)
+    except ValidationError:
+        return False
+    return True
+
+
 def _constrained(raw: str) -> str:
     parsed = _validated(raw)
     # Оценка должна видеть срыв, а не засчитывать пустой ответ.
@@ -142,6 +154,7 @@ class Step1Predictor:
         self.base_model = base_model
         self.allow_base_only = False
         self.fallback_to_stub = True
+        self.lazy_grammar = False
         self.invalid_json = False
         self.max_retries = max(1, max_retries)
         self.max_new_tokens = max_new_tokens
@@ -224,14 +237,42 @@ class Step1Predictor:
         messages = format_step1_messages(prompt, state)
         return _constrained(self._generate_raw(messages, attempt))
 
+    def _run_chunk(
+        self,
+        model: Any,
+        tokenizer: Any,
+        prompts: list[str],
+        *,
+        constrained: bool,
+        device: Any,
+        amp: Any,
+        torch_mod: Any,
+    ) -> tuple[list[str], float]:
+        import time  # noqa: PLC0415
+
+        t0 = time.perf_counter()
+        inputs = tokenizer(prompts, return_tensors="pt", padding=True)
+        inputs = {k: v.to(device) if hasattr(v, "to") else v for k, v in inputs.items()}
+        prompt_len = inputs["input_ids"].shape[1]
+        gen_kw: dict[str, Any] = {
+            "max_new_tokens": self.max_new_tokens,
+            "do_sample": False,
+            "pad_token_id": tokenizer.pad_token_id,
+        }
+        if constrained:
+            gen_kw["prefix_allowed_tokens_fn"] = self._grammar(tokenizer)
+        with torch_mod.no_grad(), amp:
+            gen = model.generate(**inputs, **gen_kw)
+        per_ms = (time.perf_counter() - t0) * 1000.0 / max(len(prompts), 1)
+        texts = [str(tokenizer.decode(row[prompt_len:], skip_special_tokens=True)) for row in gen]
+        return texts, per_ms
+
     def generate_batch(
         self,
         items: list[tuple[str, dict[str, object] | None]],
         batch_size: int = 8,
     ) -> list[tuple[str, float]]:
-        """Батчевая генерация с left-padding для быстрой оценки на GPU (5–6× быстрее)."""
-        import time  # noqa: PLC0415
-
+        """Батчевая генерация с left-padding и сортировкой по длине для быстрой оценки на GPU."""
         import torch  # noqa: PLC0415
 
         model, tokenizer = self._ensure_loaded()
@@ -239,34 +280,44 @@ class Step1Predictor:
         tokenizer.padding_side = "left"
         device = next(model.parameters()).device
         amp = _amp_ctx(torch)
-        out: list[tuple[str, float]] = []
+        prompts_all = [
+            tokenizer.apply_chat_template(
+                format_step1_messages(p, s), tokenize=False, add_generation_prompt=True,
+            )
+            for p, s in items
+        ]
+        order = sorted(range(len(items)), key=lambda i: len(prompts_all[i]))
+        out: list[tuple[str, float]] = [("", 0.0)] * len(items)
         try:
-            for start in range(0, len(items), batch_size):
-                chunk = items[start:start + batch_size]
-                prompts = [
-                    tokenizer.apply_chat_template(
-                        format_step1_messages(p, s),
-                        tokenize=False,
-                        add_generation_prompt=True,
-                    )
-                    for p, s in chunk
-                ]
-                t0 = time.perf_counter()
-                inputs = tokenizer(prompts, return_tensors="pt", padding=True)
-                inputs = {k: v.to(device) for k, v in inputs.items()}
-                prompt_len = inputs["input_ids"].shape[1]
-                with torch.no_grad(), amp:
-                    gen = model.generate(
-                        **inputs,
-                        max_new_tokens=self.max_new_tokens,
-                        do_sample=False,
-                        prefix_allowed_tokens_fn=self._grammar(tokenizer),
-                        pad_token_id=tokenizer.pad_token_id,
-                    )
-                per_ms = (time.perf_counter() - t0) * 1000.0 / max(len(chunk), 1)
-                for row in gen:
-                    text = str(tokenizer.decode(row[prompt_len:], skip_special_tokens=True))
-                    out.append((_constrained(text), per_ms))
+            for start in range(0, len(order), batch_size):
+                idxs = order[start:start + batch_size]
+                chunk_prompts = [prompts_all[i] for i in idxs]
+                raws, per_ms = self._run_chunk(
+                    model,
+                    tokenizer,
+                    chunk_prompts,
+                    constrained=not self.lazy_grammar,
+                    device=device,
+                    amp=amp,
+                    torch_mod=torch,
+                )
+                if self.lazy_grammar:
+                    bad = [pos for pos, txt in enumerate(raws) if not _strict_schema_valid(txt)]
+                    if bad:
+                        fixed, retry_ms = self._run_chunk(
+                            model,
+                            tokenizer,
+                            [chunk_prompts[pos] for pos in bad],
+                            constrained=True,
+                            device=device,
+                            amp=amp,
+                            torch_mod=torch,
+                        )
+                        for pos, txt in zip(bad, fixed, strict=True):
+                            raws[pos] = txt
+                        per_ms += retry_ms * len(bad) / max(len(idxs), 1)
+                for i, txt in zip(idxs, raws, strict=True):
+                    out[i] = (_constrained(txt), per_ms)
         finally:
             tokenizer.padding_side = prev_side
         return out
