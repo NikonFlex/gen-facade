@@ -3450,6 +3450,11 @@ export interface components {
             color: string;
             /** Depth */
             depth: number;
+            /**
+             * Flush Left
+             * @default false
+             */
+            flush_left?: boolean;
             /** Foot */
             foot: number | null;
             /** Id */
