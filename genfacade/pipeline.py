@@ -145,12 +145,13 @@ def generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, *,
     return out
 
 
-def _save_initial_ref(out: Path, photo_bytes: bytes, filename: str) -> str:
-    """Сохранить стартовый фото-референс как `reference_v001.<ext>` и `reference.<ext>`."""
+def save_reference_photo(out: Path, photo_bytes: bytes, filename: str,
+                         version_num: int = 1) -> str:
+    """Сохранить фото-референс под версионным именем и продублировать в `reference.<ext>`."""
     ext = Path(filename).suffix.lower()
     if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
         ext = ".jpg"
-    versioned = f"reference_v001{ext}"
+    versioned = f"reference_v{version_num:03d}{ext}"
     (out / versioned).write_bytes(photo_bytes)
     (out / f"reference{ext}").write_bytes(photo_bytes)
     return versioned
@@ -189,7 +190,7 @@ def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict
     ref_file = None
     if ref_photo is not None:
         photo_bytes, filename = ref_photo
-        ref_file = _save_initial_ref(out, photo_bytes, filename)
+        ref_file = save_reference_photo(out, photo_bytes, filename, version_num=1)
         base["reference_image"] = ref_file
         prompt_label = f"📷 {filename}" + (f": {req.text.strip()}" if req.text.strip() else "")
     message = revisions.entry(prompt_label, reply,

@@ -156,14 +156,8 @@ def _model_edit(folder: Path, cfg: Config, sheet: FacadeSheet, prompt: str) -> d
 
 def _save_reference_photo(folder: Path, photo_bytes: bytes, filename: str) -> str:
     """Сохранить фото-референс под версионным именем и продублировать в reference.<ext>."""
-    ext = Path(filename).suffix.lower()
-    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
-        ext = ".jpg"
     next_ver = len(revisions.history(folder)["versions"]) + 1
-    versioned = f"reference_v{next_ver:03d}{ext}"
-    (folder / versioned).write_bytes(photo_bytes)
-    (folder / f"reference{ext}").write_bytes(photo_bytes)
-    return versioned
+    return pipeline.save_reference_photo(folder, photo_bytes, filename, version_num=next_ver)
 
 
 def _handle_reference_edit(
