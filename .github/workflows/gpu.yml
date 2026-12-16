@@ -198,6 +198,14 @@ jobs:
           ref: 750d81df0a3d020b1ae444896bced0d5fb4fc241
           path: validated
           persist-credentials: false
+      - name: Скачать модель шага 4 для показа
+        if: (inputs.job == 'studio_serve' || inputs.job == 'studio_native_serve') && inputs.model_run != '' && inputs.model_run != '39586817099'
+        uses: actions/download-artifact@v8
+        with:
+          name: train-${{ inputs.model_run }}
+          path: model/layout
+          run-id: ${{ inputs.model_run }}
+          github-token: ${{ github.token }}
       - if: inputs.job == 'studio_serve' || inputs.job == 'studio_native_serve'
         env:
           GENFACADE_QWEN_ONLY: ${{ inputs.job == 'studio_native_serve' && '1' || '0' }}

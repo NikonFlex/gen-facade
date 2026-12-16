@@ -21,6 +21,14 @@ case "${1:-}" in
   serve)
     : "${STUDIO_HOST:?}" "${STUDIO_HOST_KEY:?}"
     printf '%s %s\n' "$STUDIO_HOST" "$STUDIO_HOST_KEY" > "$state/known_hosts"
+    if [[ -s model/layout/model.pt ]]; then
+      mkdir -p "$state/data/models/layout"
+      if [[ -s "$state/data/models/layout/model.pt" && ! -s "$state/data/models/layout/model.pt.v1.bak" ]]; then
+        cp -p "$state/data/models/layout/model.pt" "$state/data/models/layout/model.pt.v1.bak"
+      fi
+      cp -f model/layout/model.pt "$state/data/models/layout/model.pt"
+      echo "Installed updated layout model.pt ($(stat -c%s "$state/data/models/layout/model.pt") bytes)"
+    fi
     # Отдельный checkout исходников, на которых прошёл экзамен модели.
     cp tools/studio_worker.py validated/tools/
     cp genfacade/models/bridge.py validated/genfacade/models/
