@@ -957,6 +957,10 @@ export class HouseStage {
     leaf.position.x = -hingeX;
     pivot.add(leaf);
     parent.add(pivot);
+    if (t.outer && t.outer.length >= 3) {
+      this._shapedShutter(THREE, leaf, w, t, material);
+      return;
+    }
     this._box(THREE, leaf, wallX(w, x0), wallX(w, x1), wallY(w, y0), wallY(w, y1), 0, z, material);
     this._frameBars(THREE, leaf, w, [x0, y0, x1, y1], z, z + f, f, material);
     if (t.shape === "louver") {
@@ -971,6 +975,67 @@ export class HouseStage {
       const ix = (x1 - x0) * this.trim.panel_inset, iy = (y1 - y0) * this.trim.panel_inset;
       this._frameBars(THREE, leaf, w, [x0 + ix, y0 + iy, x1 - ix, y1 - iy], z, z + f, f, material);
     }
+  }
+
+  _shapedShutter(THREE, leaf, w, t, material) {
+    const [x0, y0, x1, y1] = [t.x0, t.y0, t.x1, t.y1];
+    const z = t.project_m, f = t.face_m;
+    const ring = winding(t.outer, false);
+    const base = this._ccwShape(THREE, ring, w);
+    leaf.add(new THREE.Mesh(
+      new THREE.ExtrudeGeometry(base, { depth: z, bevelEnabled: false, curveSegments: 1 }),
+      material,
+    ));
+    const bw = x1 - x0, bh = y1 - y0;
+    if (bw <= 4 * f || bh <= 4 * f) return;
+    const inner = offsetRing(ring, f);
+    if (inner.length < 3) return;
+    const frame = this._ccwShape(THREE, ring, w);
+    frame.holes.push(this._cwPath(THREE, inner, w));
+    const frameMesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(frame, { depth: f, bevelEnabled: false, curveSegments: 1 }),
+      material,
+    );
+    frameMesh.position.z = z;
+    leaf.add(frameMesh);
+    if (t.shape === "louver") {
+      for (let y = y0 + f; y < y1 - f; y += this.trim.louver_step_m) {
+        const span = this._ringSpanX(inner, y + f * 0.6);
+        if (span && span[1] - span[0] > f) {
+          this._box(THREE, leaf, wallX(w, span[0]), wallX(w, span[1]), wallY(w, y),
+            wallY(w, y + f * 0.6), z, z + f, material);
+        }
+      }
+    } else if (t.shape === "panel" || !t.shape) {
+      const pad = Math.min(bw, bh) * this.trim.panel_inset;
+      if (pad > f && bw > 2 * (pad + f) && bh > 2 * (pad + f)) {
+        const pOuter = offsetRing(ring, pad);
+        const pInner = offsetRing(ring, pad + f);
+        if (pOuter.length >= 3 && pInner.length >= 3) {
+          const panel = this._ccwShape(THREE, pOuter, w);
+          panel.holes.push(this._cwPath(THREE, pInner, w));
+          const panelMesh = new THREE.Mesh(
+            new THREE.ExtrudeGeometry(panel, { depth: f, bevelEnabled: false, curveSegments: 1 }),
+            material,
+          );
+          panelMesh.position.z = z;
+          leaf.add(panelMesh);
+        }
+      }
+    }
+  }
+
+  _ringSpanX(ring, y) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length];
+      if ((ay <= y && by > y) || (by <= y && ay > y)) {
+        const x = ax + ((y - ay) / (by - ay)) * (bx - ax);
+        if (x < lo) lo = x;
+        if (x > hi) hi = x;
+      }
+    }
+    return lo < hi ? [lo, hi] : null;
   }
 
   _boards(THREE, parent, w, box, z, f, material) {

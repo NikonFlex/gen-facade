@@ -24,6 +24,7 @@ from genfacade.render.decor import wall_decor
 from genfacade.render.svg import (
     Pen,
     Top,
+    arch_shutter_contour,
     deck_fill,
     decor_fill,
     door_glass,
@@ -49,6 +50,7 @@ from genfacade.schema import (
     Point,
     Polygon,
     SideFacade,
+    VariantKind,
     ZoneRole,
     signed_area,
 )
@@ -315,11 +317,26 @@ def _casing_ring(parent: Element | None, e: Element, gable: window_shape.Gable |
     return {"outer": outer, "hole": hole} if outer and hole else {}
 
 
+def _shutter_ring(parent: Element | None, e: Element, wall_poly: shapely.Polygon) -> dict:
+    """Фигурный контур 3D-ставни (`outer`, gf#660): у арочного окна верх створки повторяет
+    половину дуги арки (как в 2D `svg.py`), обрезанную по силуэту стены."""
+    if (
+        parent is None
+        or parent.cls is not ElementClass.WINDOW
+        or parent.variant is None
+        or parent.variant.kind is not VariantKind.ARCH
+    ):
+        return {}
+    raw = shapely.Polygon(arch_shutter_contour(e, parent)).intersection(wall_poly)
+    outer = _largest_ring(raw)
+    return {"outer": outer} if outer else {}
+
+
 def _trims(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
            eaves: float) -> list[dict]:
     """Наличники и ставни стены (gf#534): рамка элемента, вид из derive.toml, цвет листа и вынос
     наружу — форму по ним строит просмотр; непрямоугольный или обрезанный фронтоном наличник
-    несёт контур `outer`/`hole` (gf#587)."""
+    несёт контур `outer`/`hole` (gf#587), а арочная ставня — контур `outer` (gf#660)."""
     by_id = {e.id: e for e in f.elements}
     face = whole.facade if whole is not None else f
     wall_poly = shapely.Polygon(face.silhouette or [
@@ -342,9 +359,11 @@ def _trims(f: SideFacade, whole: Whole | None, pen: Pen, look: House3d,
             "face_m": look.shutter_face_m,
             "side": _shutter_side(e, by_id),
         }
+        parent = by_id.get(e.parent) if e.parent is not None else None
         if e.cls is ElementClass.MOLDING:
-            parent = by_id.get(e.parent) if e.parent is not None else None
             item |= _casing_ring(parent, e, gable, wall_poly)
+        else:
+            item |= _shutter_ring(parent, e, wall_poly)
         out.append(item)
     return out
 
