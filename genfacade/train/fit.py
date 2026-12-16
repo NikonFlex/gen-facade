@@ -28,6 +28,7 @@ from genfacade.pipeline import git_sha
 from genfacade.schema import Device, Mode, Source, Split
 from genfacade.train import corpus, plot, sampling, tokens
 from genfacade.train.gpt import IGNORE
+from genfacade.train.progress import EpochTracker
 from genfacade.train.tokens import Mark, TokenError
 
 MODEL, SETTINGS, SAMPLES = "model.pt", "model.json", "samples.json"
@@ -239,6 +240,8 @@ def run(source: Source, cfg: Config, out: Path) -> Path:
     data, dropped = fitted(mixed(source, cfg), checkpoint(fit), fit)
     trainer = Trainer(data, cfg)
     out.mkdir(parents=True, exist_ok=True)
+    tracker = EpochTracker(out, fit.epochs, str(source))
+    tracker.start()
     probe = _probe(data, source, cfg)
     history = []
     for epoch in range(1, fit.epochs + 1):
@@ -246,9 +249,11 @@ def run(source: Source, cfg: Config, out: Path) -> Path:
         if probe and (epoch % cfg.train.probe.every == 0 or epoch == fit.epochs):
             history[-1]["probe"] = probe.measure(trainer.sampler)
         print(json.dumps(history[-1]), flush=True)
+        tracker.record(history[-1])
         if fit.save_every and epoch % fit.save_every == 0 and epoch < fit.epochs:
             _save(trainer, data, out / f"model-e{epoch}.pt")
     _save(trainer, data, out / MODEL)
+    tracker.finish(history[-1] if history else None)
     plot.losses(history, out)
     samples = sample(trainer, source, cfg, rng)
     (out / SAMPLES).write_text(json.dumps(samples, ensure_ascii=False, indent=1))
