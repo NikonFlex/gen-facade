@@ -15,16 +15,43 @@ from genfacade.schema import (
     WindowGrid,
 )
 
+# Деревянные и сайдинговые виды отделки: не ставятся нижней юбкой у земли (`wainscot`).
+LIGHT_FINISH_KINDS: frozenset[str] = frozenset({
+    "wood", "siding", "siding_narrow", "siding_wide", "siding_dutch",
+    "board_batten", "board_batten_narrow", "imitation_timber", "log", "blockhouse",
+})
+
 
 class PaletteTheme(Section):
     """Тема-якорь палитры стиля 60-30-10 (config/styles.toml, gf#510): цвета пяти ролей палитры и
     акцент обрамления. 60 % — main, 30 % — roof/plinth/accent/trim, 10 % — accent_trim (ставни и
-    входная дверь). Синтетика берёт тему целиком и варьирует её в OKLCH, отбирая вариант по
-    `color_harmony.score`."""
+    входная дверь). Поле `kinds` (опционально) сужает допустимые виды материалов роли под тему,
+    чтобы цветовая схема и фактура не противоречили друг другу."""
 
     name: str
     colors: dict[PaletteRole, str]
     accent_trim: str
+    kinds: dict[PaletteRole, list[str]] = Field(default_factory=dict)
+
+    def pool(self, role: PaletteRole, weights: dict[str, float]) -> dict[str, float]:
+        """Веса видов роли, суженные до совместимых с темой (если у темы задано `kinds`)."""
+        allowed = self.kinds.get(role)
+        if not allowed:
+            return weights
+        return {k: weights[k] for k in allowed if k in weights} or weights
+
+
+def pick_role_kinds(rng, palette: dict[PaletteRole, dict[str, float]],
+                    theme: PaletteTheme | None = None) -> dict[PaletteRole, str]:
+    """Выбрать совместимый вид материала для каждой роли палитры с учётом темы (`theme.kinds`)."""
+    kinds: dict[PaletteRole, str] = {}
+    for role, weights in palette.items():
+        base = theme.pool(role, weights) if theme is not None else weights
+        pool = base if role is PaletteRole.ROOF else (
+            {k: w for k, w in base.items() if k not in kinds.values()} or base)
+        names, values = list(pool), list(pool.values())
+        kinds[role] = rng.choices(names, weights=values, k=1)[0]
+    return kinds
 
     @model_validator(mode="after")
     def _complete(self) -> Self:
@@ -126,6 +153,13 @@ class StyleRule(Section):
                              f"нужны {sorted(PaletteRole)}")
         if bad := [g.value for g, w in self.window_grid.items() if w <= 0]:
             raise ValueError(f"стиль: вес схемы переплёта не больше нуля — {bad}")
+        for theme in self.theme:
+            for role, allowed in theme.kinds.items():
+                unknown = [k for k in allowed if k not in self.palette[role]]
+                if unknown:
+                    raise ValueError(
+                        f"тема {theme.name}: виды {unknown} роли {role.value} нет в палитре стиля"
+                    )
         return self
 
 

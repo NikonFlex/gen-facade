@@ -28,6 +28,7 @@ from genfacade.schema import (
     MaterialZone,
     Opening,
     OpeningKind,
+    PaletteRole,
     Plan,
     Point,
     Polygon,
@@ -39,6 +40,7 @@ from genfacade.schema import (
     Side,
     SideFacade,
     WallRun,
+    ZoneRole,
 )
 from genfacade.unfold import unfold
 
@@ -280,7 +282,8 @@ def _run_side(side: Side, run: WallRun, runs: list[WallRun], index: int) -> Side
 def merge(sheet: FacadeSheet, answers: dict[int, FacadeSheet],
           items: dict[int, list[Piece]]) -> FacadeSheet:
     """Ответы по частям (этажность → «дом» из участков) — на стены дома: элементы и зоны участков
-    сдвинуты на его x0; если участков у стороны несколько, id элементов получают номер участка."""
+    сдвинуты на его x0; если участков у стороны несколько, id элементов получают номер участка.
+    Акцентные зоны крыльев согласуются с главным корпусом."""
     elements: dict[int, list[Element]] = {}
     zones: dict[int, list[MaterialZone]] = {}
     for floors, pcs in items.items():
@@ -292,7 +295,71 @@ def merge(sheet: FacadeSheet, answers: dict[int, FacadeSheet],
     facades = [f.model_copy(update={"elements": sorted(elements.get(k, []), key=_order),
                                     "zones": zones.get(k, [])})
                for k, f in enumerate(sheet.facades)]
+    return _harmonize_part_zones(sheet.model_copy(update={"facades": facades}), answers, items)
+
+
+def _wainscot_band(sheet: FacadeSheet, sub: FacadeSheet) -> tuple[float, float] | None:
+    """Если на стенах корпуса есть нижний горизонтальный пояс `ACCENT` (`wainscot`),
+    вернуть его `(y0, y1)`; иначе None."""
+    low = sheet.spec.plinth_m
+    first_top = low + (sheet.spec.floor_heights_m[0] if sheet.spec.floor_heights_m else 2.75)
+    bands: list[tuple[float, float]] = []
+    for f in sub.facades:
+        for z in f.zones:
+            if z.role is not ZoneRole.ACCENT:
+                continue
+            xs = [x for x, _ in z.shape]
+            ys = [y for _, y in z.shape]
+            if (max(xs) - min(xs) >= 0.7 * f.side.length_m
+                    and min(ys) <= low + 0.15 and max(ys) <= first_top * 0.85):
+                bands.append((min(ys), max(ys)))
+    if not bands:
+        return None
+    y0 = sorted(b[0] for b in bands)[len(bands) // 2]
+    y1 = sorted(b[1] for b in bands)[len(bands) // 2]
+    return y0, y1
+
+
+def _sync_side_zones(f: SideFacade, w_runs: list[WallRun],
+                     main_band: tuple[float, float] | None) -> SideFacade:
+    if not w_runs:
+        return f
+    kept = [z for z in f.zones if z.role is not ZoneRole.ACCENT or not _in_runs(z, w_runs)]
+    if main_band is not None:
+        y0, y1 = main_band
+        for r in w_runs:
+            top = min(y1, r.eaves_m - 0.5)
+            if top > y0 + EPS:
+                kept.append(MaterialZone.rect(
+                    ZoneRole.ACCENT, PaletteRole.ACCENT, (r.x0_m, y0, r.x1_m, top)))
+    return f.model_copy(update={"zones": kept})
+
+
+def _harmonize_part_zones(sheet: FacadeSheet, answers: dict[int, FacadeSheet],
+                          items: dict[int, list[Piece]]) -> FacadeSheet:
+    """Согласовать акцентные зоны низких крыльев с главным корпусом (`floors == spec.floors`)."""
+    main_floors = sheet.spec.floors
+    if main_floors not in answers or len(answers) < 2:
+        return sheet
+    main_sub = answers[main_floors]
+    main_has_accent = any(z.role is ZoneRole.ACCENT for f in main_sub.facades for z in f.zones)
+    main_band = _wainscot_band(sheet, main_sub)
+    if main_has_accent and main_band is None:
+        return sheet
+    wing_runs: dict[int, list[WallRun]] = {}
+    for floors, pcs in items.items():
+        if floors != main_floors:
+            for p in pcs:
+                wing_runs.setdefault(p.k, []).append(p.run)
+    facades = [_sync_side_zones(f, wing_runs.get(k, []), main_band)
+               for k, f in enumerate(sheet.facades)]
     return sheet.model_copy(update={"facades": facades})
+
+
+def _in_runs(z: MaterialZone, runs: list[WallRun]) -> bool:
+    xs = [x for x, _ in z.shape]
+    mid = (min(xs) + max(xs)) / 2
+    return any(r.x0_m - EPS <= mid <= r.x1_m + EPS for r in runs)
 
 
 def _order(e: Element) -> tuple[float, str]:

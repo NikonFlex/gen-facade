@@ -764,10 +764,13 @@ def _next_style_palette(
         if theme.colors.get(PaletteRole.MAIN, "").lower() == cur_main:
             chosen = themes[(idx + 1) % len(themes)]
             break
-    materials = {
-        role: MaterialPatch(color=hex_color)
-        for role, hex_color in chosen.colors.items()
-    }
+    materials = {}
+    for role, hex_color in chosen.colors.items():
+        allowed = chosen.kinds.get(role)
+        cur_kind = cur_colors.get(role.value, {}).get("kind") if isinstance(
+            cur_colors.get(role.value), dict) else None
+        kind = allowed[0] if (allowed and cur_kind not in allowed) else None
+        materials[role] = MaterialPatch(kind=kind, color=hex_color)
     return materials, chosen.accent_trim
 
 

@@ -12,6 +12,7 @@ import random
 
 from genfacade import color_harmony, derive, part_roofs
 from genfacade.config import Config, StyleRule, TrimWeights
+from genfacade.config.styles_cfg import PaletteTheme, pick_role_kinds
 from genfacade.derive import Wall
 from genfacade.schema import (
     Element,
@@ -85,13 +86,10 @@ def _style(cfg: Config, name: str) -> StyleRule:
 
 def _palette(rng: random.Random, styled: StyleRule,
              spec: HouseSpec) -> tuple[list[Material], str | None, float]:
-    """Материалы стиля: цвет — тема-якорь, вид (`kind`) — веса палитры ролей (gf#541).
-
-    Вид материала меняется вместе со стилем всегда, даже если темы нет: по нему 3D выбирает
-    глубину откоса и фактуру (gf#534), а лист — название в ведомости отделки.
-    """
-    colors, harmony, accent_trim = _theme(rng, styled, spec)
-    kinds = _kinds(rng, styled)
+    """Материалы стиля: цвет — тема-якорь, вид (`kind`) — веса палитры ролей (gf#541) с учётом
+    ограничений совместимости темы (`theme.kinds`)."""
+    theme, colors, harmony, accent_trim = _theme(rng, styled, spec)
+    kinds = _kinds(rng, styled, theme)
     by_role = {role.value: color for role, color in colors.items()}
     materials = [m.model_copy(update={"color": by_role.get(m.id, m.color),
                                       "kind": kinds.get(m.id, m.kind)})
@@ -99,32 +97,21 @@ def _palette(rng: random.Random, styled: StyleRule,
     return materials, accent_trim, harmony
 
 
-def _theme(rng: random.Random, styled: StyleRule,
-           spec: HouseSpec) -> tuple[dict[PaletteRole, str], float, str | None]:
-    """Цвета ролей темы-якоря с баллом гармонии; темы нет — прежние цвета листа как есть."""
+def _theme(
+    rng: random.Random, styled: StyleRule, spec: HouseSpec,
+) -> tuple[PaletteTheme | None, dict[PaletteRole, str], float, str | None]:
+    """Тема и цвета ролей темы-якоря с баллом гармонии; темы нет — прежние цвета листа."""
     if not styled.theme:
         palette = {PaletteRole(m.id): m.color for m in spec.materials if m.color}
-        return palette, color_harmony.score(palette), spec.accent_trim
+        return None, palette, color_harmony.score(palette), spec.accent_trim
     theme, colors, harmony = _best_theme(rng, styled, spec.style)
-    return colors, harmony, theme.accent_trim
+    return theme, colors, harmony, theme.accent_trim
 
 
-def _kinds(rng: random.Random, styled: StyleRule) -> dict[str, str]:
-    """Вид материала каждой роли — по весам палитры стиля (`styles.toml`).
-
-    Цоколь, акцент и карниз берутся не того же вида, что уже выбранные выше, пока виды не
-    кончились: иначе строки ведомости «цоколь» и «акцент» выходили бы одним материалом.
-    """
-    kinds: dict[str, str] = {}
-    for role, weights in styled.palette.items():
-        pool = weights if role is PaletteRole.ROOF else _free(weights, kinds.values())
-        kinds[role.value] = _pick(rng, pool)
-    return kinds
-
-
-def _free(weights: dict[str, float], taken) -> dict[str, float]:
-    """Веса без уже выбранных видов; все виды заняты — исходные веса, а не пустой выбор."""
-    return {kind: w for kind, w in weights.items() if kind not in taken} or weights
+def _kinds(rng: random.Random, styled: StyleRule,
+           theme: PaletteTheme | None = None) -> dict[str, str]:
+    """Вид материала каждой роли — по весам палитры стиля с учётом темы (`theme.kinds`)."""
+    return {role.value: kind for role, kind in pick_role_kinds(rng, styled.palette, theme).items()}
 
 
 def _best_theme(rng: random.Random, styled: StyleRule, style: str):

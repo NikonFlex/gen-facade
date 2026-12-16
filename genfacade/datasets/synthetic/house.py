@@ -6,6 +6,7 @@ from enum import Enum
 
 from genfacade import color_harmony
 from genfacade.config import Config, Sizes, StyleRule, TrimWeights, Windows, param_number
+from genfacade.config.styles_cfg import LIGHT_FINISH_KINDS, PaletteTheme, pick_role_kinds
 from genfacade.datasets.synthetic.plan import on_grid
 from genfacade.datasets.synthetic.sizes import grid
 from genfacade.derive import canopy_for_roof
@@ -102,48 +103,40 @@ def _trim(rng: random.Random, weights: TrimWeights) -> HouseTrim:
 
 def _palette(rng: random.Random, styled: StyleRule,
              style: str) -> tuple[list[Material], str | None]:
-    """Материалы палитры дома и акцент обрамления: виды — по весам стиля, цвета — из темы-якоря
-    (gf#510). Темы нет — цвета не заданы, действует цвет вида из библиотеки, как до gf#510."""
-    kinds = _kinds(rng, styled)
-    colors, accent_trim = _theme_colors(rng, styled, style)
+    """Материалы палитры дома и акцент обрамления: виды — по весам стиля с учётом темы
+    (`theme.kinds`), цвета — из темы-якоря (gf#510)."""
+    theme, colors, accent_trim = _theme_colors(rng, styled, style)
+    kinds = pick_role_kinds(rng, styled.palette, theme)
     return ([Material(id=role, kind=kind, color=colors.get(role)) for role, kind in kinds.items()],
             accent_trim)
 
 
-def _kinds(rng: random.Random, styled: StyleRule) -> dict[PaletteRole, str]:
-    """Вид материала каждой роли — по весам стиля; роли стен, цоколя и акцента выбираются из разных
-    видов, пока их хватает, чтобы цоколь и акцент не сливались со стеной. Кровля может совпадать
-    со стеной (барнхаус: профлист или фальц на стенах и кровле)."""
-    kinds: dict[PaletteRole, str] = {}
-    for role, weights in styled.palette.items():
-        pool = weights if role is PaletteRole.ROOF else (
-            {k: w for k, w in weights.items() if k not in kinds.values()} or weights)
-        kinds[role] = _weighted(rng, pool)
-    return kinds
-
-
-def _theme_colors(rng: random.Random, styled: StyleRule,
-                  style: str) -> tuple[dict[PaletteRole, str], str | None]:
-    """Цвета ролей темы-якоря с контролируемой вариацией в OKLCH; варианты, не прошедшие
-    `color_harmony.score`, отбрасываются, а после попыток берётся тема без изменений (gf#510)."""
+def _theme_colors(
+    rng: random.Random, styled: StyleRule, style: str,
+) -> tuple[PaletteTheme | None, dict[PaletteRole, str], str | None]:
+    """Тема и цвета ролей темы-якоря с контролируемой вариацией в OKLCH."""
     if not styled.theme:
-        return {}, None
+        return None, {}, None
     theme = rng.choice(styled.theme)
     colors, _ = color_harmony.varied_palette(rng, theme.colors, style, PALETTE_ATTEMPTS)
-    return colors, theme.accent_trim
+    return theme, colors, theme.accent_trim
 
 
 def _look(rng: random.Random, spec: HouseSpec, cfg: Config, styled: StyleRule) -> Look:
     syn = cfg.synthetic
     windows, finish, entry = syn.facade.windows, syn.facade.finish, syn.facade.entry
     head, cornice = _head(on_grid(rng, windows.head_m, syn.spec.grid_m), spec, cfg)
+    accent_kind = next((m.kind for m in spec.materials if m.id == PaletteRole.ACCENT), "")
+    weights = styled.finish_weights
+    if accent_kind in LIGHT_FINISH_KINDS:
+        weights = {k: v for k, v in weights.items() if k != Scheme.WAINSCOT} or weights
     return Look(
         head_m=head,
         cornice_m=cornice,
         window_h_m=rng.choice(_heights(head, windows)),
         narrow_h_m=rng.choice(windows.narrow_heights_m),
         wide_to_floor=rng.random() < styled.wide_floor_p,
-        scheme=Scheme(_weighted(rng, styled.finish_weights)),
+        scheme=Scheme(_weighted(rng, weights)),
         wainscot_m=on_grid(rng, finish.wainscot_m, syn.spec.grid_m),
         porch=rng.random() < entry.porch_p,
         door=_door_kind(_weighted(rng, syn.facade.door.weights)),

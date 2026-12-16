@@ -841,34 +841,26 @@ def test_parts_merge_harmonizes_accent_zones_across_wings_and_main():
     items = {floors: pcs for floors, (_, pcs) in subs.items()}
     low = sheet.spec.plinth_m
 
+    def _build_answers(accent_floors: int):
+        res = {}
+        for floors, (sub, _) in subs.items():
+            walls = []
+            for w in sub.facades:
+                zs = [MaterialZone.rect(ZoneRole.MAIN, PaletteRole.MAIN,
+                                        (0.0, low, w.side.length_m, sub.spec.eaves_m))]
+                if floors == accent_floors:
+                    zs.append(MaterialZone.rect(ZoneRole.ACCENT, PaletteRole.ACCENT,
+                                                (0.0, low, w.side.length_m, low + 0.9)))
+                walls.append(w.model_copy(update={"zones": zs}))
+            res[floors] = sub.model_copy(update={"facades": walls})
+        return res
+
     # Случай 1: 2-этажный главный корпус без акцентов, 1-этажное крыло с акцентом снизу.
-    wing_only = {}
-    for floors, (sub, _) in subs.items():
-        walls = []
-        for w in sub.facades:
-            zs = [MaterialZone.rect(ZoneRole.MAIN, PaletteRole.MAIN,
-                                    (0.0, low, w.side.length_m, sub.spec.eaves_m))]
-            if floors == 1:
-                zs.append(MaterialZone.rect(ZoneRole.ACCENT, PaletteRole.ACCENT,
-                                            (0.0, low, w.side.length_m, low + 0.9)))
-            walls.append(w.model_copy(update={"zones": zs}))
-        wing_only[floors] = sub.model_copy(update={"facades": walls})
-    merged_plain = parts.merge(sheet, wing_only, items)
+    merged_plain = parts.merge(sheet, _build_answers(accent_floors=1), items)
     assert not [z for f in merged_plain.facades for z in f.zones if z.role is ZoneRole.ACCENT]
 
     # Случай 2: 2-этажный главный корпус с поясом `wainscot` (low..low+0.9), крыло без него.
-    main_band = {}
-    for floors, (sub, _) in subs.items():
-        walls = []
-        for w in sub.facades:
-            zs = [MaterialZone.rect(ZoneRole.MAIN, PaletteRole.MAIN,
-                                    (0.0, low, w.side.length_m, sub.spec.eaves_m))]
-            if floors == 2:
-                zs.append(MaterialZone.rect(ZoneRole.ACCENT, PaletteRole.ACCENT,
-                                            (0.0, low, w.side.length_m, low + 0.9)))
-            walls.append(w.model_copy(update={"zones": zs}))
-        main_band[floors] = sub.model_copy(update={"facades": walls})
-    merged_band = parts.merge(sheet, main_band, items)
+    merged_band = parts.merge(sheet, _build_answers(accent_floors=2), items)
     wing_runs = [(k, r) for k, f in enumerate(merged_band.facades)
                  for r in f.runs if r.floors == 1]
     assert wing_runs
