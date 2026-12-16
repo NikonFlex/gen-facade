@@ -43,6 +43,8 @@ class UploadPlanRequest(BaseModel):
     content_b64: str
     text: str = ""
     mode: Mode = Mode.WITH_OPENINGS
+    ref_photo_b64: str | None = None
+    ref_filename: str = "reference.png"
 
 
 def studio_plans(cfg: Config) -> dict[str, Path]:
@@ -91,27 +93,39 @@ def _convert_via_temp[T](safe_name: str, raw: bytes, fn: Callable[[Path], T]) ->
             ) from exc
 
 
+def decode_optional_ref(photo_b64: str | None, filename: str) -> tuple[bytes, str] | None:
+    """Декодировать необязательный стартовый фото-референс или вернуть None."""
+    if not photo_b64:
+        return None
+    raw = decode_upload_b64(photo_b64)
+    if not raw:
+        raise HTTPException(422, refusal_record(Refusal.INVALID_REQUEST, "пустой фото-референс"))
+    return raw, Path(filename).name or "reference.png"
+
+
 def start_uploaded_run(req: UploadPlanRequest, cfg: Config) -> Path:
     """Создать прогон из загруженного SVG, растрового PNG/JPG плана или 3D OBJ-модели."""
     raw = decode_upload_b64(req.content_b64)
+    ref_photo = decode_optional_ref(req.ref_photo_b64, req.ref_filename)
     safe_name = Path(req.filename).name or "plan.svg"
     ext = Path(safe_name).suffix.lower()
-    text = req.text.strip() or "двухэтажный загородный дом"
+    text = req.text.strip() or ("" if ref_photo else "двухэтажный загородный дом")
 
     if ext == ".svg":
         svg_text = raw.decode("utf-8", errors="replace")
-        return _run_upload(safe_name, svg_text, text, req.mode, cfg, {})
+        return _run_upload(safe_name, svg_text, text, req.mode, cfg, {}, ref_photo=ref_photo)
 
     if ext in pipeline.RASTER_SUFFIXES:
         svg_text = _convert_via_temp(safe_name, raw, raster_to_svg)
         saved_name = f"input_plan{ext}"
-        out = _run_upload(safe_name, svg_text, text, req.mode, cfg, {"plan_input": saved_name})
+        out = _run_upload(safe_name, svg_text, text, req.mode, cfg,
+                          {"plan_input": saved_name}, ref_photo=ref_photo)
         (out / saved_name).write_bytes(raw)
         return out
 
     if ext == ".obj":
         return _convert_via_temp(safe_name, raw, lambda path: _run_upload(
-            safe_name, path, text, Mode.BLIND, cfg, {}))
+            safe_name, path, text, Mode.BLIND, cfg, {}, ref_photo=ref_photo))
 
     msg = f"Неподдерживаемый формат: {ext or 'без расширения'}"
     raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, msg))
@@ -138,10 +152,13 @@ def _run_upload(
     mode: Mode,
     cfg: Config,
     extra_meta: dict[str, object],
+    *,
+    ref_photo: tuple[bytes, str] | None = None,
 ) -> Path:
     run = pipeline.PlanRun(plan=plan_name, text=text, mode=mode)
     out = pipeline.new_run_dir(cfg.viewer.paths.runs_dir, Path(plan_name).stem)
     try:
-        return pipeline.generate(run, svg_text, out, cfg, extra_meta=extra_meta)
+        return pipeline.generate(run, svg_text, out, cfg, extra_meta=extra_meta,
+                                 ref_photo=ref_photo)
     except pipeline.REFUSALS as exc:
         raise HTTPException(400, exc.record()) from exc

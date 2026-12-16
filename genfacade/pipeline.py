@@ -6,6 +6,7 @@
 отказом (план отклонён, модель не ответила), тоже пишет `meta.json`: шаги до отказа и причину.
 """
 
+import base64
 import json
 import math
 import os
@@ -35,7 +36,7 @@ from genfacade import (
 )
 from genfacade.config import Config, LayoutModel, Parts
 from genfacade.metrics import blind_density, realism
-from genfacade.models import bridge, step1_lora, stub
+from genfacade.models import bridge, step1_lora, step1_reference, stub
 from genfacade.models.step1_schema import Step1Patch, Step1Response
 from genfacade.models.stub import ModelError
 from genfacade.plan import mesh3d
@@ -125,13 +126,15 @@ def new_run_dir(runs_dir: Path, name: str) -> Path:
 
 
 def generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, *,
-             extra_meta: dict | None = None) -> Path:
-    """Вход — текст SVG или путь к OBJ. Новая генерация заменяет трассу и историю."""
+             extra_meta: dict | None = None,
+             ref_photo: tuple[bytes, str] | None = None) -> Path:
+    """Вход — текст SVG или путь к OBJ (и опциональный фото-референс).
+    Новая генерация заменяет трассу и историю."""
     out.mkdir(parents=True, exist_ok=True)
     with revisions.locked(out):
         with revisions.staging(out, _trace_files(out)) as stage:
             try:
-                _generate(req, svg, stage, cfg, extra_meta or {})
+                _generate(req, svg, stage, cfg, extra_meta or {}, ref_photo=ref_photo)
             except REFUSALS as exc:
                 # Отказ тоже публикует свою трассу, без листа предыдущего поколения.
                 refusal = exc
@@ -142,7 +145,19 @@ def generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, *,
     return out
 
 
-def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict) -> None:
+def _save_initial_ref(out: Path, photo_bytes: bytes, filename: str) -> str:
+    """Сохранить стартовый фото-референс как `reference_v001.<ext>` и `reference.<ext>`."""
+    ext = Path(filename).suffix.lower()
+    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+        ext = ".jpg"
+    versioned = f"reference_v001{ext}"
+    (out / versioned).write_bytes(photo_bytes)
+    (out / f"reference{ext}").write_bytes(photo_bytes)
+    return versioned
+
+
+def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict, *,
+              ref_photo: tuple[bytes, str] | None = None) -> None:
     if isinstance(svg, Path):
         req = req.model_copy(update={"mode": Mode.BLIND})
         shutil.copyfile(svg, out / INPUT_OBJ)
@@ -154,7 +169,7 @@ def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict
             "request": req.model_dump(), **extra}
     done: list[int] = []
     try:
-        bare, response = _prepare(req, svg, out, cfg, done)
+        bare, response = _prepare(req, svg, out, cfg, done, ref_photo=ref_photo)
         fallback = response is not None and response.fallback
         label = os.environ.get("GENFACADE_STEP1_LABEL", "qlora-v3")
         if session := bridge.current.get():
@@ -170,8 +185,17 @@ def _generate(req: PlanRun, svg: str | Path, out: Path, cfg: Config, extra: dict
     _write(out, 4, raw, sheet_svg(raw, cfg, violations=[], annotations=False))
     _write(out, 5, sheet, sheet_svg(sheet, cfg, violations=violations, annotations=False))
     reply = edit_summary.created(sheet, cfg) if response else "Исходная версия дома."
-    message = revisions.entry(req.text, reply,
+    prompt_label = req.text
+    ref_file = None
+    if ref_photo is not None:
+        photo_bytes, filename = ref_photo
+        ref_file = _save_initial_ref(out, photo_bytes, filename)
+        base["reference_image"] = ref_file
+        prompt_label = f"📷 {filename}" + (f": {req.text.strip()}" if req.text.strip() else "")
+    message = revisions.entry(prompt_label, reply,
                               response.unsupported if response else [])
+    if ref_file:
+        message["reference_file"] = ref_file
     history = revisions.initial(message)
     base.update(steps=_steps([*done, 4, 5, 6]), layout=trace,
                 **_validation(out, violations), **_identity(history))
@@ -463,23 +487,51 @@ def _mesh_input(out: Path, spec: HouseSpec, cfg: Config) -> tuple[Plan, HouseSpe
                                         "floor_heights_m": heights})
 
 
-def _prepare(req: PlanRun, svg: str | Path, out: Path, cfg: Config,
-             done: list[int]) -> tuple[FacadeSheet, Step1Response | None]:
-    """Модель отвечает в режиме создания, до развёртки и раскладки."""
+def _step1_from_photo(photo_bytes: bytes, prompt: str, cfg: Config) -> Step1Response:
+    """Шаг 1 напрямую по стартовому фото-референсу (через GPU-туннель или локально)."""
+    try:
+        if session := bridge.current.get():
+            payload = session.request("/reference", prompt=prompt, state=None,
+                                      photo=base64.b64encode(photo_bytes).decode())
+            return Step1Response.model_validate(payload["answer"])
+        response, _ = step1_reference.reference_predictor_from_env().predict(
+            photo_bytes, prompt, None, cfg
+        )
+        return response
+    except OSError as exc:
+        raise ModelError(Refusal.INVALID_REQUEST, str(exc)) from exc
+
+
+def _step1_response(req: PlanRun, cfg: Config,
+                    ref_photo: tuple[bytes, str] | None) -> Step1Response | None:
+    """Ответ шага 1 в режиме создания: по фото-референсу либо через QLoRA по тексту."""
     guarded = edit.guard_prompt(req.text)
     if guarded and "prompt_injection" in guarded.unsupported:
         raise ModelError(Refusal.INVALID_REQUEST, guarded.reply)
-    predictor = step1_lora.predictor_from_env()
-    if native_edit.enabled() and req.text.strip():
-        response = predictor.infer_only(req.text, None)
-        if response.unsupported or response.patch.is_empty():
-            raise ModelError(Refusal.INVALID_REQUEST, "Нужно уточнить описание дома.")
+    if ref_photo is not None:
+        response: Step1Response | None = _step1_from_photo(ref_photo[0], req.text, cfg)
     else:
-        active = predictor.has_adapter() and req.text.strip()
-        response = predictor.predict(req.text, None, cfg) if active else None
+        predictor = step1_lora.predictor_from_env()
+        if native_edit.enabled() and req.text.strip():
+            response = predictor.infer_only(req.text, None)
+            if response.unsupported or response.patch.is_empty():
+                raise ModelError(Refusal.INVALID_REQUEST, "Нужно уточнить описание дома.")
+        else:
+            active = predictor.has_adapter() and req.text.strip()
+            response = predictor.predict(req.text, None, cfg) if active else None
     if response and "prompt_injection" in response.unsupported:
         raise ModelError(Refusal.INVALID_REQUEST, "Запрос отклонён.")
-    spec = stub.spec_model("" if native_edit.enabled() else req.text, cfg.models.spec)
+    return response
+
+
+def _prepare(
+    req: PlanRun, svg: str | Path, out: Path, cfg: Config, done: list[int], *,
+    ref_photo: tuple[bytes, str] | None = None,
+) -> tuple[FacadeSheet, Step1Response | None]:
+    """Модель отвечает в режиме создания, до развёртки и раскладки."""
+    response = _step1_response(req, cfg, ref_photo)
+    spec = stub.spec_model("" if (native_edit.enabled() or ref_photo is not None) else req.text,
+                           cfg.models.spec)
     if response:
         # Направление дормеров и сторона террасы требуют плана. Остальное известно сразу.
         patch = response.patch.model_copy(update={"dormers": None, "porch_roof": None})

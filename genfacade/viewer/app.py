@@ -78,10 +78,13 @@ braille = _load_braille()
 
 
 class RunRequest(BaseModel):
-    """План с описанием (plan_run): план — из списка по имени или присланный SVG (svg)."""
+    """План с описанием (plan_run): план — из списка по имени или присланный SVG (svg),
+    плюс опциональный стартовый фото-референс (ref_photo_b64) для прямой генерации v1."""
 
     plan_run: pipeline.PlanRun
     svg: str | None = None
+    ref_photo_b64: str | None = None
+    ref_filename: str = "reference.png"
 
 
 def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = None,
@@ -258,7 +261,8 @@ def _api(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
 
     @app.post("/api/runs", response_model=responses.Identifier, response_model_exclude_unset=True)
     def start(req: RunRequest):
-        return {"id": _start_plan(req.plan_run, req.svg, cfg).name}
+        ref = presets.decode_optional_ref(req.ref_photo_b64, req.ref_filename)
+        return {"id": _start_plan(req.plan_run, req.svg, cfg, ref_photo=ref).name}
 
 
 def _model_exports(app: FastAPI, cfg: Config, runs_dir: Path) -> None:
@@ -489,7 +493,8 @@ def _plans(cfg: Config) -> dict[str, Path]:
     return found
 
 
-def _start_plan(run: pipeline.PlanRun, svg: str | None, cfg: Config) -> Path:
+def _start_plan(run: pipeline.PlanRun, svg: str | None, cfg: Config, *,
+                ref_photo: tuple[bytes, str] | None = None) -> Path:
     """План из списка по имени или присланный SVG; отказ — 400 с причиной, а трасса до отказа
     с meta.json остаётся в списке прогонов."""
     plans = presets.studio_plans(cfg)
@@ -498,7 +503,7 @@ def _start_plan(run: pipeline.PlanRun, svg: str | None, cfg: Config) -> Path:
     text = svg if svg is not None else plans[run.plan].read_text()
     out = pipeline.new_run_dir(cfg.viewer.paths.runs_dir, Path(run.plan).stem)
     try:
-        folder = pipeline.generate(run, text, out, cfg)
+        folder = pipeline.generate(run, text, out, cfg, ref_photo=ref_photo)
     except pipeline.REFUSALS as e:
         raise HTTPException(400, e.record()) from e
     return folder

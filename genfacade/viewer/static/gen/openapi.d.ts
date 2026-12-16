@@ -3795,10 +3795,18 @@ export interface components {
         RunOutcome: "clean" | "defect" | "refused" | "unchecked";
         /**
          * RunRequest
-         * @description План с описанием (plan_run): план — из списка по имени или присланный SVG (svg).
+         * @description План с описанием (plan_run): план — из списка по имени или присланный SVG (svg),
+         *     плюс опциональный стартовый фото-референс (ref_photo_b64) для прямой генерации v1.
          */
         RunRequest: {
             plan_run: components["schemas"]["PlanRun"];
+            /**
+             * Ref Filename
+             * @default reference.png
+             */
+            ref_filename?: string;
+            /** Ref Photo B64 */
+            ref_photo_b64?: string | null;
             /** Svg */
             svg?: string | null;
         };
@@ -4363,6 +4371,13 @@ export interface components {
             filename: string;
             /** @default with_openings */
             mode?: components["schemas"]["Mode"];
+            /**
+             * Ref Filename
+             * @default reference.png
+             */
+            ref_filename?: string;
+            /** Ref Photo B64 */
+            ref_photo_b64?: string | null;
             /**
              * Text
              * @default

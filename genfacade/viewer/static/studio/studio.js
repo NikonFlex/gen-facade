@@ -24,6 +24,12 @@ const state = {
   meta: null, runId: null, tab: "3d", light: "day",
   stage: null, latestEdit: null, progress: null, arSvg: false, snapBtn: null,
   uploadedSvg: null, uploadedName: null,
+  /** @type {{filename: string, content_b64: string} | null} */
+  uploadedFile: null,
+  /** @type {{filename: string, photo_b64: string} | null} */
+  startRefPhoto: null,
+  /** @type {((file: File) => Promise<void>) | null} */
+  pasteChatRef: null,
   /** @type {Schemas["Version"][]} */
   versions: [], currentVer: 1,
 };
@@ -215,14 +221,18 @@ async function generate() {
     /** @type {HTMLTextAreaElement} */ ($("st-text")).focus();
     return;
   }
-  const text = rawText || "двухэтажный загородный дом";
+  const text = rawText || (hasRef ? "" : "двухэтажный загородный дом");
   const selected = /** @type {HTMLInputElement} */ (document.querySelector('input[name="st-mode"]:checked'));
   const mode = state.options.modes.find((m) => m.value === selected?.value)?.value;
   const plan = /** @type {HTMLInputElement} */ ($("st-plans")).value;
   const button = /** @type {HTMLButtonElement} */ ($("st-go"));
   button.disabled = true;
   startProgress();
+  if (hasRef) $("st-progress-text").textContent = "Снимаем стиль и палитру с фото-референса…";
   try {
+    const refFields = state.startRefPhoto
+      ? { ref_photo_b64: state.startRefPhoto.photo_b64, ref_filename: state.startRefPhoto.filename }
+      : {};
     let runId;
     if (state.uploadedFile) {
       const { id } = await api("POST", "/api/runs/upload", { body: {
@@ -230,26 +240,21 @@ async function generate() {
         content_b64: state.uploadedFile.content_b64,
         text,
         mode,
+        ...refFields,
       } });
       runId = id;
     } else {
-      const payload = { plan_run: { plan, text, mode } };
+      /** @type {Schemas["RunRequest"]} */
+      const payload = { plan_run: { plan, text, mode }, ...refFields };
       if (state.uploadedSvg) payload.svg = state.uploadedSvg;
       const { id } = await api("POST", "/api/runs", { body: payload });
       runId = id;
-    }
-    if (state.startRefPhoto) {
-      $("st-progress-text").textContent = "Снимаем стиль и палитру с фото-референса…";
-      await api("POST", "/api/runs/{run_id}/edit-reference", { params: { run_id: runId }, body: {
-        photo_b64: state.startRefPhoto.photo_b64,
-        filename: state.startRefPhoto.filename,
-        prompt: rawText,
-      } });
     }
     state.uploadedSvg = state.uploadedName = state.uploadedFile = state.startRefPhoto = null;
     $("st-upload-name").textContent = "SVG · PNG · OBJ";
     const refLabel = $("st-ref-name");
     if (refLabel) refLabel.textContent = "Фото-референс";
+    $("st-ref-label")?.classList.remove("active");
     await openProject(runId, "3d");
     toast(`Готово: ${runName(runId)}`);
   } catch (err) {
@@ -582,24 +587,28 @@ async function mountEditChat(host) {
     if (res.changed) applyEditBundle(res);
   };
 
-  refBtn.addEventListener("click", () => refInput.click());
-  refInput.addEventListener("change", async () => {
-    const file = refInput.files?.[0];
-    if (!file) return;
+  const sendChatRef = async (file) => {
     const note = input.value.trim();
     input.disabled = submit.disabled = refBtn.disabled = true;
     try {
       const photoB64 = await readFileAsDataUrl(file);
       const res = await api("POST", "/api/runs/{run_id}/edit-reference", { params: runParams(), body: {
-        photo_b64: photoB64, filename: file.name, prompt: note,
+        photo_b64: photoB64, filename: file.name || "clipboard.png", prompt: note,
       } });
-      applyChatResult(`📷 ${file.name}${note ? `: ${note}` : ""}`, res);
+      applyChatResult(`📷 ${file.name || "clipboard.png"}${note ? `: ${note}` : ""}`, res);
     } catch (err) {
       toast(err.message, "error");
     } finally {
       refInput.value = "";
       input.disabled = submit.disabled = refBtn.disabled = false;
     }
+  };
+  state.pasteChatRef = sendChatRef;
+
+  refBtn.addEventListener("click", () => refInput.click());
+  refInput.addEventListener("change", async () => {
+    const file = refInput.files?.[0];
+    if (file) await sendChatRef(file);
   });
 
   form.addEventListener("submit", async (event) => {
@@ -722,10 +731,29 @@ function bindEvents() {
       state.uploadedFile = { filename: file.name, content_b64: await readFileAsDataUrl(file) };
     }
   });
-  onPick("st-ref-file", async (file) => {
+  const attachStartRef = async (file, fromClipboard = false) => {
+    const ext = (file.type?.split("/")[1] || "png").replace("jpeg", "jpg");
+    const name = file.name && file.name !== "image.png" ? file.name : `clipboard.${ext}`;
     const refName = $("st-ref-name");
-    if (refName) refName.textContent = file.name;
-    state.startRefPhoto = { filename: file.name, photo_b64: await readFileAsDataUrl(file) };
+    if (refName) refName.textContent = name;
+    $("st-ref-label")?.classList.add("active");
+    state.startRefPhoto = { filename: name, photo_b64: await readFileAsDataUrl(file) };
+    if (fromClipboard) toast(`Фото-референс вставлен: ${name}`);
+  };
+  onPick("st-ref-file", (file) => attachStartRef(file, false));
+  document.addEventListener("paste", (event) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    const imgItem = [...items].find((item) => item.type.startsWith("image/"));
+    const file = imgItem?.getAsFile();
+    if (!file) return;
+    event.preventDefault();
+    if (!$("st-landing").hidden) {
+      attachStartRef(file, true).catch((err) => toast(err.message, "error"));
+    } else if (!$("st-project").hidden && state.runId && state.pasteChatRef) {
+      toast("Применяем фото-референс из буфера…");
+      state.pasteChatRef(file).catch((err) => toast(err.message, "error"));
+    }
   });
   const goHome = () => {
     history.pushState(null, "", "#/");
