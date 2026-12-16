@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { biomePlan, groundRecipe, surfaceRecipe, treeParts } from "../../genfacade/viewer/static/house3d_scene.js";
+import { biomePlan, disposePrescene, groundRecipe, surfaceRecipe, treeParts } from "../../genfacade/viewer/static/house3d_scene.js";
 
 const BIOMES = {
   alpine: { ground_kind: "snow", path_kind: "flagstone", apron_kind: "concrete",
@@ -87,4 +87,22 @@ test("surfaceRecipe: газоны, снег, луг, гравий, плиты, �
   assert.ok(surfaceRecipe("terracotta").warm);
   assert.ok(surfaceRecipe("concrete").slab > 0);
   assert.ok(surfaceRecipe("paving").joint > 0 && surfaceRecipe("brick").joint > 0);
+});
+
+test("disposePrescene: удаляет группу ландшафта из сцены и освобождает ресурсы", () => {
+  let removed = false, geoDisposed = 0, matDisposed = 0, texDisposed = 0;
+  const sharedGeo = { dispose() { geoDisposed += 1; } };
+  const children = [
+    { isMesh: true, geometry: sharedGeo },
+    { isMesh: true, geometry: sharedGeo },
+  ];
+  const group = {
+    removeFromParent() { removed = true; },
+    traverse(fn) { children.forEach(fn); },
+  };
+  disposePrescene(group, [{ dispose() { matDisposed += 1; } }], [{ dispose() { texDisposed += 1; } }]);
+  assert.equal(removed, true);
+  assert.equal(geoDisposed, 1);
+  assert.equal(matDisposed, 1);
+  assert.equal(texDisposed, 1);
 });

@@ -510,14 +510,64 @@ def _skylights(sheet: FacadeSheet, cfg: Config) -> dict:
             "skylights": [skylights.raised(s, thick + 2 * look.lift_m).inner for s in found]}
 
 
+def _stepped_slabs(part_slabs: list[tuple[Polygon, float]],
+                   out: float) -> list[tuple[Polygon, float]]:
+    """Плиты ступенчатой плоской кровли: при наличии карниза расширяются на `out`, не залезая
+    внутрь стен более высоких частей дома."""
+    if out <= EPS:
+        return part_slabs
+    polys = [(shapely.Polygon(shape), h) for shape, h in part_slabs]
+    grown: list[tuple[Polygon, float]] = []
+    for poly, h in polys:
+        expanded = poly.buffer(out, join_style="mitre")
+        higher = [p for p, hh in polys if hh > h + EPS]
+        if higher:
+            expanded = expanded.difference(shapely.unary_union(higher))
+        ring = _largest_ring(expanded)
+        grown.append((ring or list(poly.exterior.coords)[:-1], h))
+    return grown
+
+
+def _step_cornices(part_slabs: list[tuple[Polygon, float]], cornices: list[Element],
+                   pen: Pen, out: float) -> list[dict]:
+    """3D-карнизы стен перепада высот (`step_walls`): продолжают карниз верхнего этажа над
+    пристроенными низкими крыльями, чтобы карниз опоясывал весь верхний объём."""
+    if not cornices or out <= EPS:
+        return []
+    h = sorted(e.h_m for e in cornices)[len(cornices) // 2]
+    color = element_fill(cornices[0], pen)
+    union = shapely.unary_union([shapely.Polygon(shape) for shape, _ in part_slabs])
+    res: list[dict] = []
+    for w in parts.step_wall_segments(part_slabs):
+        dx, dy = w.b[0] - w.a[0], w.b[1] - w.a[1]
+        length = math.hypot(dx, dy)
+        if length <= EPS:
+            continue
+        ux, uy = dx / length, dy / length
+        nx, ny = w.normal
+        # Если конец отрезка выходит на внешний угол дома — выдвигаем на `out` для стыка с боковым.
+        a_out = not union.covers(shapely.Point(w.a[0] - ux * 0.05, w.a[1] - uy * 0.05))
+        b_out = not union.covers(shapely.Point(w.b[0] + ux * 0.05, w.b[1] + uy * 0.05))
+        ax, ay = (w.a[0] - ux * out, w.a[1] - uy * out) if a_out else w.a
+        bx, by = (w.b[0] + ux * out, w.b[1] + uy * out) if b_out else w.b
+        footprint = [(ax, ay), (bx, by), (bx + nx * out, by + ny * out),
+                     (ax + nx * out, ay + ny * out)]
+        res.append({"footprint": footprint, "z0": w.z_high - h, "z1": w.z_high, "color": color})
+    return res
+
+
 def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3d) -> dict:
     house = roof.roofs(sheet)
     material = pen.roof if pen.roof in pen.colors else None
     wall_material = PaletteRole.MAIN if PaletteRole.MAIN in pen.colors else None
     if house is None and parts.stepped(sheet):
         part_slabs = parts.slabs(sheet, corners)
-        slabs = [{"shape": shape, "height_m": h} for shape, h in part_slabs]
+        cornices = [e for f in sheet.facades for e in f.elements if e.cls is ElementClass.CORNICE]
+        out = look.relief_cls.get(ElementClass.CORNICE, 0.0) if cornices else 0.0
+        slabs = [{"shape": shape, "height_m": h}
+                 for shape, h in _stepped_slabs(part_slabs, out)]
         return {"faces": [], "above": parts.step_walls(part_slabs),
+                "step_cornices": _step_cornices(part_slabs, cornices, pen, out),
                 "color": pen.colors.get(pen.roof or ""),
                 "wall": pen.colors.get(PaletteRole.MAIN), "flat": None, "slabs": slabs,
                 "material": material, "wall_material": wall_material}

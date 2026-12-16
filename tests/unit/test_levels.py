@@ -261,6 +261,18 @@ def test_door_on_the_ground_has_no_porch(house, cfg, plinth_m):
     assert _porches(_raised(house, plinth_m), cfg) == []
 
 
+def test_orphan_porch_without_door_is_dropped(house, cfg):
+    """Крыльцо модели под окном или на стене без двери первого этажа удаляется в `snap`."""
+    side = (DOOR_SIDE + 1) % len(house.facades)
+    f = house.facades[side]
+    assert not _of(f, ElementClass.DOOR)
+    orphan = Element(id="p_orphan", cls=ElementClass.PORCH, x_m=1.0, y_m=0.0, w_m=1.6, h_m=0.5,
+                     floor=1, material=PaletteRole.PLINTH)
+    sheet = with_side(house, side, elements=[*f.elements, orphan])
+    got = snap(sheet, cfg.checks)
+    assert _of(got.facades[side], ElementClass.PORCH) == []
+
+
 @pytest.mark.parametrize("parent", [None, "e9", "door"])
 def test_model_porch_is_not_duplicated(house, cfg, parent):
     """Крыльцо модели у двери — одно: остаётся с её x и шириной, а встаёт от земли до низа двери.

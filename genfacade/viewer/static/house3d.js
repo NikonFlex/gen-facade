@@ -269,6 +269,11 @@ export class HouseStage {
       // перепада высот (gf#562) между соседними частями.
       const slabs = data.roof.slabs || [{ shape: data.roof.flat, height_m: data.eaves_m }];
       for (const { shape, height_m } of slabs) this._slab(THREE, shape, height_m, data.roof, roofBim);
+      for (const c of data.roof.step_cornices || []) {
+        this._prism(THREE, c, bimRelief(-1, {
+          cls: "cornice", x0: 0, x1: 0, y0: c.z0, y1: c.z1, depth: 0, color: c.color,
+        }, this.kinds));
+      }
       if (data.roof.above?.length) {
         this._slopes(THREE, { ...data.roof, faces: [], windows: [], skylight_frames: [], skylights: [] },
           { above: gableBim });

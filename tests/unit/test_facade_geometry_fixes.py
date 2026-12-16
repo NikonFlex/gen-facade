@@ -39,13 +39,17 @@ def _gable_house_of(length: float, width: float = 6.0) -> roof.HouseRoof:
     return roof.HouseRoof(corners, [line], [[Span(0.0, length, 0)] for _ in corners])
 
 
-def test_stepped_u_house_3d_has_closing_step_walls(cfg, simple_svg):
-    """П-дом (2-этажное ядро 6,0 м + 1-этажные крылья 3,25 м, плоская крыша): в 3D есть две
-    вертикальные закрывающие стены перепада от 3,25 до 6,0 м в основном материале стены."""
+def _stepped_u_house(cfg, simple_svg):
     plan = preprocess(simple_svg(*U_SHAPE), Mode.WITH_OPENINGS, cfg.plan)
     spec = stub.spec_model("A two-storey modern house with a single-storey wing and flat roof.",
                            cfg.models.spec)
-    sheet = pipeline.walls(spec, plan, cfg.plan.parts)
+    return pipeline.walls(spec, plan, cfg.plan.parts)
+
+
+def test_stepped_u_house_3d_has_closing_step_walls(cfg, simple_svg):
+    """П-дом (2-этажное ядро 6,0 м + 1-этажные крылья 3,25 м, плоская крыша): в 3D есть две
+    вертикальные закрывающие стены перепада от 3,25 до 6,0 м в основном материале стены."""
+    sheet = _stepped_u_house(cfg, simple_svg)
     data = house_3d(sheet, cfg)
     above = data["roof"]["above"]
     assert len(above) == 2
@@ -56,6 +60,28 @@ def test_stepped_u_house_3d_has_closing_step_walls(cfg, simple_svg):
         xs = {round(x, 3) for x, _, _ in poly}
         ys = {round(y, 3) for _, y, _ in poly}
         assert len(xs) == 1 or len(ys) == 1  # вертикальная стена вдоль оси плана
+
+
+def test_stepped_u_house_3d_has_step_cornices_when_house_has_cornice(cfg, simple_svg):
+    """П-дом с плоской крышей и карнизом: на стенах перепада высот (`step_walls`) над
+    1-этажными крыльями тоже есть 3D-карниз на отметке верхнего этажа (`z_high - h .. z_high`)."""
+    sheet = _stepped_u_house(cfg, simple_svg)
+    corniced = [
+        f.model_copy(update={"elements": [
+            Element(id=f"c{j}", cls=ElementClass.CORNICE, x_m=r.x0_m,
+                    y_m=round(r.eaves_m - 0.18, 3), w_m=r.x1_m - r.x0_m, h_m=0.18,
+                    material=PaletteRole.TRIM)
+            for j, r in enumerate(f.runs)
+        ]})
+        for f in sheet.facades
+    ]
+    data = house_3d(sheet.model_copy(update={"facades": corniced}), cfg)
+    step_cornices = data["roof"]["step_cornices"]
+    assert len(step_cornices) == 2
+    for c in step_cornices:
+        assert c["z0"] == pytest.approx(6.0 - 0.18)
+        assert c["z1"] == pytest.approx(6.0)
+        assert len(c["footprint"]) == 4
 
 
 @pytest.mark.parametrize("style", ["chalet", "classic", "english"])
