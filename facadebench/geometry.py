@@ -107,19 +107,10 @@ def _top_gap(lines, left, right_edge, upper):
     return max(min(m * x + b for m, b in gaps) for x in xs)
 
 
-def _shape(ctx, wall, polygon, e):
-    frame = box(e.x, e.y, right(e), top(e))
-    if (
-        ctx.slope_windows
-        and ctx.house.unit == "m"
-        and e.type == "window"
-        and e.variant == "slope"
-        and e.x >= -EPS
-        and right(e) <= wall.width + EPS
-        and e.y >= -EPS
-    ):
-        return _slope_shape(frame, polygon, wall.height)
-    return frame
+def _shape(ctx: Context, e: Element):
+    if ctx.slope_windows and e.outline is not None:
+        return Polygon(e.outline)
+    return box(e.x, e.y, right(e), top(e))
 
 
 def _bounds(ctx: Context, kinds: set[str]) -> Outcome:
@@ -132,7 +123,12 @@ def _bounds(ctx: Context, kinds: set[str]) -> Outcome:
             continue
         surface = polygon.buffer(EPS)
         for e in items:
-            if not surface.covers(_shape(ctx, wall, polygon, e)):
+            shape = _shape(ctx, e)
+            if not shape.is_valid or shape.area <= 0:
+                findings.problems.append(
+                    Issue("Некорректный многоугольник элемента", wall.id, (e.id,))
+                )
+            elif not surface.covers(shape):
                 if _uncertain_top(wall, e):
                     findings.unknown.append(Issue("Неясный контур фронтона", wall.id, (e.id,)))
                 else:
@@ -221,6 +217,7 @@ CHECKS = (
         "шт",
         partial(_bounds, kinds=OPENINGS),
         hard=True,
+        version="2",
     ),
     Check("opening_overlap", "geometry", "Пересечения проёмов", "пар", _openings, hard=True),
     Check(

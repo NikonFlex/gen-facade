@@ -155,3 +155,61 @@ def test_slope_contour_and_clearance():
     peak = _slope_shape(box(2, 4, 6, 7), wall, 4)
     expected = Polygon([(2, 4), (6, 4), (6, 5), (4, 7), (2, 5)])
     assert peak.symmetric_difference(expected).area < 1e-8
+
+
+def test_slope_tag_without_outline_is_rejected():
+    from facadebench import evaluate
+
+    gable = [(0, 0), (8, 0), (8, 4), (4, 8), (0, 4)]
+    protruding = dict(id="w", type="window", x=1, y=4, width=2, height=2, variant="slope")
+    wall = dict(id="front", width=8, height=4, outline=gable, elements=[protruding])
+
+    no_outline = evaluate(wall)
+    assert no_outline.to_dict()["checks"]["wall_bounds"]["version"] == "2"
+    assert no_outline.checks["wall_bounds"].status == Status.FAIL
+
+    unclipped = dict(protruding, outline=[(1, 4), (3, 4), (3, 6), (1, 6)])
+    assert evaluate(dict(wall, elements=[unclipped])).checks["wall_bounds"].status == Status.FAIL
+
+    clipped = dict(protruding, outline=[(1, 4), (3, 4), (3, 6), (2.28, 6), (1, 4.72)])
+    assert evaluate(dict(wall, elements=[clipped])).checks["wall_bounds"].status == Status.PASS
+    assert evaluate(dict(wall, elements=[clipped]), profile="0.2.0").checks[
+        "wall_bounds"
+    ].status == Status.FAIL
+
+    bowtie = dict(protruding, outline=[(1, 4), (3, 6), (3, 4), (1, 6)])
+    assert evaluate(dict(wall, elements=[bowtie])).checks["wall_bounds"].status == Status.FAIL
+
+
+def test_profile_composition_16_hard_6_soft_25_info():
+    from facadebench import evaluate
+
+    wall = Wall(
+        id="front",
+        width=8,
+        height=4,
+        elements=[
+            WINDOW.model_copy(update={"floor": 1}),
+            DOOR.model_copy(update={"floor": 1}),
+            CANOPY.model_copy(update={"y": 2.0}),  # soft entry_fit FAIL
+        ],
+    )
+    house = House(walls=[wall], floors=1, roof="gable", pitch=30)
+    task = Task(min_windows=1, window_floors=[1], floor_edges=[0.0, 4.0])
+    rep = evaluate(house, task=task, profile="0.2.1")
+    assert len(rep.definitions) == 47
+    hard_ids = {c.id for c in rep.definitions if c.hard}
+    soft_ids = {
+        "detail_bounds",
+        "detail_overlap",
+        "detail_fit",
+        "entry_fit",
+        "entry_obstacles",
+        "roof_pitch",
+    }
+    info_ids = {c.id for c in rep.definitions if c.id not in hard_ids and c.id not in soft_ids}
+    assert len(hard_ids) == 16
+    assert len(soft_ids) == 6
+    assert len(info_ids) == 25
+    assert rep.checks["entry_fit"].status == Status.FAIL
+    assert rep.status == Status.PASS
