@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 import pytest
 from repair_helpers import assert_clean, hard_errors, with_layout
 
-from genfacade import pipeline, schema
+from genfacade import parts, pipeline, schema
 from genfacade.models import stub
 from genfacade.models.stub import ModelError
 from genfacade.render.svg import sheet_svg
@@ -187,7 +187,10 @@ def test_pipeline_layout_parts_repairs_once_and_records_trace(cfg):
     assert len(calls) == 1 and not errors(made.violations)
     assert_clean(made.sheet, enabled)
     _assert_changes(initial, made.sheet, EXPECTED)
-    assert made.raw == raw
+    # Checked.raw должен по-прежнему описывать весь дом, даже при одной группе этажности.
+    floors, (_, pcs) = next(iter(parts.sub_sheets(bare).items()))
+    assert made.raw == parts.merge(bare, {floors: raw}, {floors: pcs})
+    assert _element(made.raw, "r0_d").h_m == _element(initial, "r0_d").h_m
     attempts = made.layout["attempts"]
     assert len(attempts) == 1 and attempts[0]["seed"] == 7
     _applied(attempts[0]["run_opening_repair"])
@@ -334,3 +337,60 @@ def test_candidate_with_new_hard_error_rolls_back_whole_sheet(cfg):
     assert {v.rule for v in hard_errors(moved, cfg)} == {schema.Rule.OVERLAP}
     result, trace = _repair(sheet, enabled)
     _rolled_back(result, trace, sheet, [schema.Rule.OUTSIDE])
+
+
+@pytest.mark.parametrize("changes", [
+    {"r0_w": {"h_m": 2.005}, "r0_d": {"h_m": 2.0}},
+    {"r0_w": {"y_m": 0.9}, "r0_s_w": {"y_m": 0.84}, "r0_d": {"y_m": 0.805}},
+])
+def test_floor_and_door_minimum_cannot_be_undercut_by_five_mm(cfg, changes):
+    """Допуск к совпадению разметки не разрешает строить новый объект ниже предела."""
+    _, _, initial = _case(cfg)
+    sheet = _replace(initial, changes)
+    rules = [schema.Rule.OUTSIDE]
+    _assert_initial(sheet, cfg, rules)
+    result, trace = _repair(sheet, _enabled(cfg))
+    _rolled_back(result, trace, sheet, rules)
+
+
+def test_door_from_plan_and_its_canopy_follow_the_local_top(cfg):
+    _, _, initial = _case(cfg)
+    door = schema.Opening(kind=schema.OpeningKind.DOOR, x_m=3.0, width_m=0.9)
+    sheet = _with_side(initial, openings=[door, *initial.facades[0].side.openings])
+    sheet = _replace(sheet, {"r0_d": {"fixed": [schema.FixedField.X, schema.FixedField.W]},
+                             "r0_w": {"y_m": 0.9}, "r0_s_w": {"y_m": 0.84}})
+    canopy = schema.Element(id="cap", cls=schema.ElementClass.CANOPY, parent="r0_d", floor=1,
+                            x_m=2.95, y_m=2.7, h_m=0.1, w_m=1.0)
+    sheet.facades[0].elements.append(canopy)
+    _assert_initial(sheet, cfg, OUTSIDE)
+    result, trace = _repair(sheet, _enabled(cfg))
+    _applied(trace)
+    _assert_changes(sheet, result, {"r0_d": {"h_m": 1.9}, "cap": {"y_m": 2.5}})
+    assert_clean(result, cfg)
+
+
+def test_window_in_plan_stays_put_without_fixed_fields(cfg):
+    _, _, initial = _case(cfg)
+    sheet = _replace(_plan_window(initial), {"r0_w": {"fixed": []}})
+    result, trace = _repair(sheet, _enabled(cfg))
+    _rolled_back(result, trace, sheet, [schema.Rule.OUTSIDE])
+
+
+def test_free_window_above_a_plan_window_can_move(cfg):
+    _, _, initial = _case(cfg)
+    sheet = _replace(_plan_window(initial), {
+        "r0_w": {"floor": 2, "y_m": 1.65, "h_m": 1.1, "fixed": []},
+        "r0_s_w": {"floor": 2, "y_m": 1.59},
+    })
+    sheet = sheet.model_copy(update={"spec": sheet.spec.model_copy(update={
+        "floors": 2, "floor_heights_m": [0.85, 2.25]})})
+    for f in sheet.facades:
+        f.runs[:] = [r.model_copy(update={"floors": 2}) for r in f.runs]
+    ground = schema.Element(id="ground", cls=schema.ElementClass.WINDOW,
+                            x_m=1., y_m=0.65, w_m=1., h_m=0.7, floor=1)
+    sheet.facades[0].elements.append(ground)
+    _assert_initial(sheet, cfg, [schema.Rule.OUTSIDE])
+    result, trace = _repair(sheet, _enabled(cfg))
+    assert trace["applied"]
+    _assert_changes(sheet, result, {"r0_w": {"y_m": 1.5}, "r0_s_w": {"y_m": 1.44}})
+    assert_clean(result, cfg)
