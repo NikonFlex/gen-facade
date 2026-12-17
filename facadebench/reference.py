@@ -3,9 +3,10 @@
 from bisect import bisect_left, bisect_right
 from functools import partial
 
+from . import appearance, distribution, layout
 from .adapters import load
 from .core import Check, Context, Issue, Outcome, Status, Task
-from .layout import CHECKS
+from .report import CURRENT, LEGACY, validate_profile
 
 
 def _rank(context, check, values):
@@ -19,21 +20,25 @@ def _rank(context, check, values):
     return Outcome(Status.INFO, rank)
 
 
-def reference_checks(sources, *, name: str) -> tuple[Check, ...]:
+def reference_checks(sources, *, name: str, profile=CURRENT) -> tuple[Check, ...]:
     """Fit mid-rank percentiles. Pass only independent training examples."""
-    distributions = {c.id: [] for c in CHECKS}
+    validate_profile(profile, Task())
+    metrics = layout.CHECKS
+    if profile != LEGACY:
+        metrics += distribution.CHECKS + appearance.CHECKS
+    distributions = {c.id: [] for c in metrics}
     count = 0
     for source in sources:
         ctx = Context(load(source), Task())
         count += 1
-        for c in CHECKS:
+        for c in metrics:
             item = c.compute(ctx)
             if item.status == Status.INFO:
                 distributions[c.id].append(item.value)
     if not count:
         raise ValueError("Нужен непустой набор сравнения")
     checks = []
-    for c in CHECKS:
+    for c in metrics:
         values = sorted(distributions[c.id])
         checks.append(
             Check(
