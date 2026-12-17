@@ -19,10 +19,6 @@ GOOD_WORDS = (*WORDS, "ok")
 class Fake(QueueModel):
     path = Path("fake-measure")
 
-    def answers(self, prompt, bare, seed, cfg, n):
-        self.calls += 1
-        return [self._next() for _ in range(n)]
-
 
 def _cfg(cfg, measure, **options):
     return with_layout(cfg, attempts=2, measure_layout=measure, **options)
