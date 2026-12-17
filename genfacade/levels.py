@@ -36,7 +36,7 @@ from collections import Counter
 from statistics import median
 from typing import NamedTuple
 
-from genfacade import roof
+from genfacade import parts, roof
 from genfacade.config import Checks
 from genfacade.config.styles_cfg import LIGHT_FINISH_KINDS
 from genfacade.derive import TRIM_OF, hits
@@ -51,8 +51,10 @@ from genfacade.schema import (
     HouseSpec,
     MaterialZone,
     PaletteRole,
+    Polygon,
     SideFacade,
     VariantKind,
+    WallRun,
     ZoneRole,
 )
 
@@ -72,10 +74,65 @@ class House(NamedTuple):
 
 
 def levels(sheet: FacadeSheet, cfg: Checks) -> FacadeSheet:
-    house = House(sheet.spec, _plinth_material(sheet, cfg), _heads(sheet), roof.eave_walls(sheet),
-                  cfg, _door_heights(sheet, cfg))
+    house = _house(sheet, cfg)
     return sheet.model_copy(update={"facades": [_wall(k, f, house)
                                                 for k, f in enumerate(sheet.facades)]})
+
+
+def _house(sheet: FacadeSheet, cfg: Checks) -> House:
+    return House(sheet.spec, _plinth_material(sheet, cfg), _heads(sheet), roof.eave_walls(sheet),
+                 cfg, _door_heights(sheet, cfg))
+
+
+def run_levels(sheet: FacadeSheet, cfg: Checks) -> FacadeSheet:
+    """Собранный лист ступенчатого дома (gf#678): карниз и верх зон — по фактическому карнизу
+    участка (`WallRun.eaves_m`), без повторной привязки проёмов."""
+    if not any(f.runs for f in sheet.facades):
+        return sheet
+    house = _house(sheet, cfg)
+    return sheet.model_copy(update={"facades": [
+        _run_wall(f, house) if f.runs else f for f in sheet.facades]})
+
+
+def _run_wall(f: SideFacade, house: House) -> SideFacade:
+    after = _cornice(f, house)
+    zones = []
+    for z in f.zones:
+        xs = [x for x, _ in z.shape]
+        mid = (min(xs) + max(xs)) / 2
+        run = next((r for r in f.runs if r.x0_m <= mid < r.x1_m), None)
+        if run is None:
+            zones.append(z)
+            continue
+        moves = _run_moves(f, after, run)
+        if z.role is ZoneRole.MAIN:
+            moves.append((parts.level(house.spec, run.floors).eaves_m, run.eaves_m))
+        if (kept := _run_zone(z, moves, run.eaves_m, house.cfg)) is not None:
+            zones.append(kept)
+    return after.model_copy(update={"zones": zones})
+
+
+def _run_moves(before: SideFacade, after: SideFacade, run: WallRun) -> list[Move]:
+    """Движение краёв карниза только своего участка."""
+    def inside(f: SideFacade) -> list[Element]:
+        return [c for c in _cornices(f) if run.x0_m <= c.x_m + c.w_m / 2 < run.x1_m]
+
+    return [(a, b) for c in inside(before) for one in inside(after)
+            for a, b in zip(_edges(c), _edges(one), strict=True)
+            if abs(a - b) > EPS and EPS < a]
+
+
+def _run_zone(z: MaterialZone, moves: list[Move], ceiling: float,
+              cfg: Checks) -> MaterialZone | None:
+    """Верх зоны участка — по его карнизу: выше `ceiling` срезан; сжатая в полосу зона пропадает."""
+    shape = [(x, min(_moved_y(y, moves, cfg.eps_m), ceiling)) for x, y in z.shape]
+    return _reshaped(z, shape, cfg)
+
+
+def _reshaped(z: MaterialZone, shape: Polygon, cfg: Checks) -> MaterialZone | None:
+    if max(y for _, y in shape) - min(y for _, y in shape) <= cfg.eps_m:
+        return None
+    return z.model_copy(update={"shape": shape})
 
 
 def _wall(k: int, f: SideFacade, house: House) -> SideFacade:
@@ -441,16 +498,14 @@ def _zones(f: SideFacade, moves: list[Move], house: House) -> SideFacade:
     return f.model_copy(update={"zones": base + [z for z in rest if z is not None]})
 
 
+def _moved_y(y: float, moves: list[Move], eps: float) -> float:
+    return next((b for a, b in moves if abs(y - a) <= eps), y)
+
+
 def _lifted(z: MaterialZone, moves: list[Move], top: float, cfg: Checks) -> MaterialZone | None:
     """Точки зоны на прежнем краю — на новый, ниже верха цоколя — на верх. Зона, сжатая в
     полосу, пропадает. Зоны модели — прямоугольники (`constraints.ZONE_RECT`), так что сдвиг
     точек по высоте не искажает форму."""
-    def moved(y: float) -> float:
-        y = next((b for a, b in moves if abs(y - a) <= cfg.eps_m), y)
-        return max(y, top)
-
-    shape = [(x, moved(y)) for x, y in z.shape]
-    if max(y for _, y in shape) - min(y for _, y in shape) <= cfg.eps_m:
-        return None
+    shape = [(x, max(_moved_y(y, moves, cfg.eps_m), top)) for x, y in z.shape]
     role = ZoneRole.MAIN if z.role is ZoneRole.PLINTH else z.role  # «цоколь» до карниза
-    return z.model_copy(update={"shape": shape, "role": role})
+    return _reshaped(z.model_copy(update={"role": role}), shape, cfg)

@@ -13,7 +13,7 @@ import os
 import re
 import shutil
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from importlib.metadata import version
 from itertools import islice
@@ -28,6 +28,7 @@ from genfacade import (
     edit,
     edit_summary,
     entrance_gable,
+    levels,
     native_edit,
     part_roofs,
     parts,
@@ -265,15 +266,24 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None, *,
         result = bridge.LayoutResult.model_validate(session.request(
             "/layout", bare=bare.model_dump(mode="json"), request=req.model_dump(mode="json")))
         return Checked(result.raw, result.sheet, result.violations, result.layout)
-    if parts.stepped(bare):
-        return _layout_parts(bare, req, cfg, model, mesh)
     settings = cfg.models.layout
     label = str(settings.checkpoint) if model is None else str(model.path)
     model = trained_model(settings) if model is None else model
-    if model is None:
-        context = stub.LayoutContext(bare.spec, req.mode, req.text)
-        raw = stub.mesh_layout(bare) if mesh else stub.layout_all(bare, context)
-        return _check(raw, cfg, {"model": "stub", "attempts": []})
+
+    def one(sheet: FacadeSheet) -> Checked:
+        if model is None:
+            context = stub.LayoutContext(sheet.spec, req.mode, req.text)
+            raw = stub.mesh_layout(sheet) if mesh else stub.layout_all(sheet, context)
+            return _check(raw, cfg, {"model": "stub", "attempts": []})
+        return _model_layout(sheet, req, cfg, model, label)
+
+    if parts.stepped(bare):
+        return _layout_parts(bare, cfg, one, from_stub=model is None)
+    return one(bare)
+
+
+def _model_layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model, label: str) -> Checked:
+    settings = cfg.models.layout
     trace = {"model": label, "attempts": []}
     good = list(islice(_good(model, model.prompt(bare, req.mode, cfg), bare, cfg, trace),
                        settings.best_of))
@@ -284,20 +294,27 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None, *,
     return good[0] if len(good) == 1 else _likeliest(good, Path(req.plan).stem, cfg, req.mode)
 
 
-def _layout_parts(bare: FacadeSheet, req: PlanRun, cfg: Config, model,
-                  mesh: bool) -> Checked:
+def _layout_parts(bare: FacadeSheet, cfg: Config, one: Callable[[FacadeSheet], Checked],
+                  *, from_stub: bool) -> Checked:
     """Шаги 4–5 для дома из частей разной высоты (gf#322): участки части одной этажности — «дом»
     для модели (она видит стены с параметрами своей части, как прямоугольный дом), ответы
     собираются на стены дома, привязка и валидатор — по сборке."""
     subs = parts.sub_sheets(bare)
-    done = {floors: layout(sub, req, cfg, model, mesh=mesh) for floors, (sub, _) in subs.items()}
+    done = {floors: one(sub) for floors, (sub, _) in subs.items()}
     items = {floors: pcs for floors, (_, pcs) in subs.items()}
     raw = parts.merge(bare, {n: c.raw for n, c in done.items()}, items)
-    sheet = parts.merge(bare, {n: c.sheet for n, c in done.items()}, items)
+    sheet = levels.run_levels(parts.merge(bare, {n: c.sheet for n, c in done.items()}, items),
+                              cfg.checks)
     trace = {"model": next(iter(done.values())).layout["model"],
              "attempts": [a for c in done.values() for a in c.layout["attempts"]],
              "parts": {str(n): c.layout for n, c in done.items()}}
-    return Checked(raw, sheet, validate(sheet, cfg.checks), trace)
+    violations = validate(sheet, cfg.checks)
+    bad = errors(violations)
+    if bad and not from_stub:
+        trace["attempts"].append({"error": _rejected(bad)})
+        raise ModelError(Refusal.MODEL_NO_ANSWER,
+                         f"после сборки частей остался брак: {_rejected(bad)}", trace["attempts"])
+    return Checked(raw, sheet, violations, trace)
 
 
 def _good(model, prompt, bare: FacadeSheet, cfg: Config, trace: dict) -> Iterator[Checked]:
