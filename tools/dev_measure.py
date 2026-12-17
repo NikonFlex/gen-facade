@@ -26,7 +26,7 @@ def score(ref, answer, brief):
     tp, fp, fn = cells[ElementClass.WINDOW][opening_matches.Threshold.LOOSE]
     passed = False
     if answer is not None:
-        report = facadebench.evaluate(answer.model_dump(mode="json"), task=brief, profile="0.2.0")
+        report = facadebench.evaluate(answer.model_dump(mode="json"), task=brief, profile="0.2.1")
         passed = report.status is facadebench.Status.PASS
     return dict(tp=tp, fp=fp, fn=fn, passed=passed, refused=answer is None)
 

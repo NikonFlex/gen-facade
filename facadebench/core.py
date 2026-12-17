@@ -34,6 +34,7 @@ class Element(Record):
     material: Name | None = None
     color: Color | None = None
     variant: Name | None = None
+    outline: Polygon | None = None
 
 
 class Zone(Record):

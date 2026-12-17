@@ -16,6 +16,8 @@ from shapely import Polygon, box, union_all
 from shapely.errors import GEOSException
 
 from .core import Element, House, Opening, Task, Wall, Zone
+from .geometry import _slope_shape
+from .relations import EPS
 
 
 def _object(source):
@@ -194,7 +196,23 @@ def _outline(face, sheet, profiles):
     return list(outline.exterior.coords)[:-1], complete
 
 
-def _element(raw, spec, materials):
+def _native_outline(raw, wall_polygon, width, eaves):
+    variant = (raw.get("variant") or {}).get("kind")
+    if (
+        not wall_polygon.is_valid
+        or raw["cls"] != "window"
+        or variant != "slope"
+    ):
+        return None
+    x, y, w, h = raw["x_m"], raw["y_m"], raw["w_m"], raw["h_m"]
+    if x < -EPS or x + w > width + EPS or y < -EPS:
+        return None
+    frame = box(x, y, x + w, y + h)
+    cut = _slope_shape(frame, wall_polygon, eaves)
+    return None if cut.equals(frame) else list(cut.exterior.coords)[:-1]
+
+
+def _element(raw, spec, materials, outline=None):
     kind, ref = raw["cls"], raw.get("material")
     mat = materials.get(ref, {})
     color = mat.get("color")
@@ -204,7 +222,7 @@ def _element(raw, spec, materials):
     return Element(id=raw["id"], type=kind, x=raw["x_m"], y=raw["y_m"], width=raw["w_m"],
                    height=raw["h_m"], floor=raw.get("floor"), parent=raw.get("parent"),
                    material=mat.get("kind", ref), color=color,
-                   variant=(raw.get("variant") or {}).get("kind"))
+                   variant=(raw.get("variant") or {}).get("kind"), outline=outline)
 
 
 def _zone(raw, materials):
@@ -219,11 +237,14 @@ def _wall(face, sheet, materials, profiles):
     elements = face.get("elements")
     zones = face.get("zones")
     outline, complete = _outline(face, sheet, profiles)
-    return Wall(id=str(side["index"]), width=side["length_m"], height=spec["eaves_m"],
+    wall_polygon = Polygon(outline)
+    width, eaves = side["length_m"], spec["eaves_m"]
+    return Wall(id=str(side["index"]), width=width, height=eaves,
                 role="front" if side.get("has_entrance") else None,
                 outline=outline, outline_complete=complete,
                 elements=None if elements is None else [
-                    _element(e, spec, materials) for e in elements],
+                    _element(e, spec, materials, _native_outline(e, wall_polygon, width, eaves))
+                    for e in elements],
                 zones=None if zones is None else [_zone(z, materials) for z in zones])
 
 
