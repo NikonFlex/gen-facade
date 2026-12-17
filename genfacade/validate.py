@@ -242,7 +242,7 @@ def _cornice(f: SideFacade, cfg: Checks) -> list[Violation]:
 def _finish(f: SideFacade, spec: HouseSpec, cfg: Checks) -> list[Violation]:
     """Отделка без обрывов (gf#242): стена покрыта зонами — дыра шире допуска на чертеже белая;
     цоколь, основная и пояс — во всю длину; остальные зоны доходят до края, отметки или проёма
-    (`_anchored`)."""
+    (`anchored`)."""
     wall = shapely.Polygon(f.silhouette or [])
     drawn = [shapely.Polygon(z.shape) for z in f.zones]
     # контур, пересекающий сам себя, — брак ответа; GEOS на нём падает, поэтому площадь — по
@@ -257,7 +257,7 @@ def _finish(f: SideFacade, spec: HouseSpec, cfg: Checks) -> list[Violation]:
         box = shape.bounds
         lo, hi = _part_span(f, box)
         whole = box[0] <= lo + cfg.eps_m and box[2] >= hi - cfg.eps_m
-        if not (whole if z.role in FULL_LENGTH else _anchored(box, f, spec, cfg)):
+        if not (whole if z.role in FULL_LENGTH else anchored(box, f, spec, cfg)):
             out.append(_v(f, Rule.FINISH, None, f"зона {z.role} {_span(box)} обрывается "
                                                 "посреди стены"))
     return out
@@ -276,18 +276,18 @@ def _span(box: tuple[float, ...]) -> str:
     return f"{x0:.2f}–{x1:.2f} × {y0:.2f}–{y1:.2f} м"
 
 
-def _anchored(box: tuple[float, ...], f: SideFacade, spec: HouseSpec, cfg: Checks) -> bool:
+def anchored(box: tuple[float, ...], f: SideFacade, spec: HouseSpec, cfg: Checks) -> bool:
     """Зона упирается по ширине (оба края) или по высоте (низ и верх) в опоры: края стены,
     отметки дома, края проёмов и зон во всю длину — полоса у входа, на углу, вставка в простенке,
     панель по низу. Допуск — snap_m, как у привязки: края зоны модели — на сетке токенов, а
     проёмы привязка двигает к плану и к общей оси."""
     x0, y0, x1, y1 = box
-    xs, ys = _supports(f, spec)
+    xs, ys = supports(f, spec)
     on = lambda v, at: any(abs(v - s) <= cfg.snap_m for s in at)  # noqa: E731
     return (on(x0, xs) and on(x1, xs)) or (on(y0, ys) and on(y1, ys))
 
 
-def _supports(f: SideFacade, spec: HouseSpec) -> tuple[set[float], set[float]]:
+def supports(f: SideFacade, spec: HouseSpec) -> tuple[set[float], set[float]]:
     """Опоры зоны по x и по y."""
     ops = [e for e in f.elements if e.cls in OPENINGS]
     bands = [_bounds(z) for z in f.zones if z.role in FULL_LENGTH]

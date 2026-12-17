@@ -1,9 +1,8 @@
 import pytest
-from repair_helpers import with_layout
+from repair_helpers import assert_clean, hard_errors, with_layout
 
 from genfacade import pipeline
 from genfacade.models.stub import ModelError
-from genfacade.render.svg import sheet_svg
 from genfacade.schema import (
     EPS,
     BuildingType,
@@ -28,7 +27,6 @@ from genfacade.schema import (
 )
 from genfacade.token_error import TokenError
 from genfacade.train.tokens import Answer
-from genfacade.validate import errors, validate, validate_svg
 
 EAVES, WIDTH = 3.25, 5.0
 TRACE_KEYS = {"enabled", "initial_errors", "final_errors", "accepted_steps",
@@ -61,16 +59,6 @@ def _sheet(elements, *, length=10.0, openings=(), forbidden=()):
     return FacadeSheet(spec=spec, facades=facades)
 
 
-def _hard(sheet, cfg):
-    return errors(validate(sheet, cfg.checks))
-
-
-def _assert_clean(sheet, cfg):
-    assert _hard(sheet, cfg) == []
-    svg = sheet_svg(sheet, cfg, annotations=False)
-    assert errors(validate_svg(svg, sheet, cfg.checks)) == []
-
-
 def _enabled(cfg, max_candidates=8, **layout):
     return with_layout(
         cfg, window_repair=True, window_repair_max_candidates=max_candidates, **layout)
@@ -92,7 +80,7 @@ def _assert_trace(trace):
 def _repaired(sheet, cfg):
     result, trace = _repair(sheet, cfg)
     _assert_trace(trace)
-    _assert_clean(result, cfg)
+    assert_clean(result, cfg)
     return result, trace
 
 
@@ -115,7 +103,7 @@ def test_disabled_by_default_keeps_sheet_and_refuses(cfg):
     assert cfg.models.layout.window_repair is False
     assert cfg.models.layout.window_repair_max_candidates == 8
     bad = _sheet([_win("f", 2.0, fixed=[FixedField.X, FixedField.W]), _win("w", 2.6)])
-    assert any(v.rule is Rule.OVERLAP for v in _hard(bad, cfg))
+    assert any(v.rule is Rule.OVERLAP for v in hard_errors(bad, cfg))
     fixed_cfg = with_layout(cfg, attempts=1)
     result, trace = _repair(bad, fixed_cfg)
     _assert_trace(trace)
@@ -127,7 +115,7 @@ def test_disabled_by_default_keeps_sheet_and_refuses(cfg):
     attempt = refused.value.attempts[0]
     assert model.calls == 1 and "ошибок валидатора" in attempt["error"] and "repair" not in attempt
     good = _sheet([_win("a", 1.0), _win("b", 4.0)])
-    _assert_clean(good, _enabled(cfg))
+    assert_clean(good, _enabled(cfg))
     result, trace = _repair(good, _enabled(cfg))
     _assert_trace(trace)
     assert result == good and trace["enabled"] is True and trace["reverted"] is False
@@ -143,7 +131,7 @@ def test_nearest_x_with_child_and_tie_break(cfg):
                    floor=1, parent="w")
     sheet = _sheet([fixed, free, sill],
                    openings=[Opening(kind=OpeningKind.WINDOW, x_m=2.0, width_m=1.0)])
-    assert [v.rule for v in _hard(sheet, enabled)] == [Rule.OVERLAP]
+    assert [v.rule for v in hard_errors(sheet, enabled)] == [Rule.OVERLAP]
     result, trace = _repaired(sheet, enabled)
     assert trace["enabled"] is True and (trace["initial_errors"], trace["final_errors"]) == (1, 0)
     assert trace["accepted_steps"] == 1 and 1 <= trace["checked_candidates"] <= 8
@@ -156,7 +144,7 @@ def test_nearest_x_with_child_and_tie_break(cfg):
     assert front.zones == sheet.facades[0].zones
     assert result.facades[1:] == sheet.facades[1:] and result.spec == sheet.spec
     tie = _sheet([fixed, _win("w", 2.0)])
-    assert [v.rule for v in _hard(tie, enabled)] == [Rule.OVERLAP]
+    assert [v.rule for v in hard_errors(tie, enabled)] == [Rule.OVERLAP]
     _, tie_trace = _repaired(tie, enabled)
     tie_move = tie_trace["moves"][0]
     assert tie_move["element"] == "w" and tie_move["to_x_m"] == pytest.approx(1.0)
@@ -164,7 +152,7 @@ def test_nearest_x_with_child_and_tie_break(cfg):
     a = _win("a", 2.0, fixed=[FixedField.X, FixedField.W])
     b = _win("b", 3.5, fixed=[FixedField.X, FixedField.W])
     third = _sheet([a, b, _win("c", 2.6)])
-    assert [v.rule for v in _hard(third, enabled)] == [Rule.OVERLAP] * 2
+    assert [v.rule for v in hard_errors(third, enabled)] == [Rule.OVERLAP] * 2
     result, trace = _repaired(third, enabled)
     assert trace["accepted_steps"] == 1
     move = trace["moves"][0]
@@ -192,11 +180,11 @@ def test_fixed_immovable_and_forbidden_not_moved(cfg, rule, length, forbidden, e
     elements = ([_win("f", 2.0, fixed=[FixedField.X, FixedField.W]), free]
                 if rule is Rule.OVERLAP else [free])
     sheet = _sheet(elements, length=length, openings=openings, forbidden=forbidden)
-    assert any(v.rule is rule for v in _hard(sheet, enabled))
+    assert any(v.rule is rule for v in hard_errors(sheet, enabled))
     result, trace = _repair(sheet, enabled)
     _assert_trace(trace)
     assert result == sheet and trace["accepted_steps"] == 0 and trace["moves"] == []
-    assert trace["final_errors"] == len(_hard(sheet, enabled)) == trace["initial_errors"]
+    assert trace["final_errors"] == len(hard_errors(sheet, enabled)) == trace["initial_errors"]
 
 
 @pytest.mark.parametrize(("limit", "fully_fixed"), [(1, False), (8, True)])
@@ -205,7 +193,7 @@ def test_multiple_conflicts_respect_candidate_limit(cfg, limit, fully_fixed):
     sheet = _sheet([
         _win("f1", 1.0, fixed=[FixedField.X, FixedField.W]), _win("w1", 1.6),
         _win("f2", 6.0, fixed=[FixedField.X, FixedField.W]), _win("w2", 6.6)])
-    before = _hard(sheet, enabled)
+    before = hard_errors(sheet, enabled)
     assert len(before) == 2 and all(v.rule is Rule.OVERLAP for v in before)
     result, trace = _repair(sheet, enabled)
     _assert_trace(trace)
@@ -213,7 +201,7 @@ def test_multiple_conflicts_respect_candidate_limit(cfg, limit, fully_fixed):
     if not fully_fixed:
         assert result == sheet and trace["final_errors"] == 2
         return
-    _assert_clean(result, enabled)
+    assert_clean(result, enabled)
     assert trace["final_errors"] == 0 and trace["accepted_steps"] == 2
     moves = {m["element"]: m["to_x_m"] for m in trace["moves"]}
     assert moves["w1"] == pytest.approx(2.0) and moves["w2"] == pytest.approx(7.0)
@@ -222,11 +210,11 @@ def test_multiple_conflicts_respect_candidate_limit(cfg, limit, fully_fixed):
 def test_pipeline_repair_and_token_error_calls(cfg):
     enabled = _enabled(cfg, attempts=3)
     bad = _sheet([_win("f", 2.0, fixed=[FixedField.X, FixedField.W]), _win("w", 2.6)])
-    assert any(v.rule is Rule.OVERLAP for v in _hard(bad, enabled))
+    assert any(v.rule is Rule.OVERLAP for v in hard_errors(bad, enabled))
     model = _Fake(bad, bad, bad)
     result = pipeline.layout(_sheet([]), RUN, enabled, model)
     assert model.calls == 1 and result.raw == bad
-    _assert_clean(result.sheet, enabled)
+    assert_clean(result.sheet, enabled)
     assert result.sheet.facades[0].elements[1].x_m == pytest.approx(3.0)
     attempt = result.layout["attempts"][0]
     assert len(result.layout["attempts"]) == 1 and attempt["error"] is None
@@ -236,7 +224,7 @@ def test_pipeline_repair_and_token_error_calls(cfg):
     model = _Fake(TokenError("последовательность оборвалась"), good)
     result = pipeline.layout(_sheet([]), RUN, _enabled(cfg, attempts=2), model)
     assert model.calls == 2
-    _assert_clean(result.sheet, enabled)
+    assert_clean(result.sheet, enabled)
     first, second = result.layout["attempts"]
     assert first["error"] == "ответ не разобран: последовательность оборвалась"
     assert "repair" not in first and "repair" not in second
@@ -245,7 +233,7 @@ def test_pipeline_repair_and_token_error_calls(cfg):
 def test_conflict_with_zone_moves_to_boundary_and_preserves_other_window(cfg):
     free, other = _win("w", 3.8), _win("q", 8.0)
     sheet = _sheet([free, other], forbidden=[ForbiddenZone(x0_m=2.0, x1_m=4.0)])
-    assert [v.rule for v in _hard(sheet, cfg)] == [Rule.FORBIDDEN]
+    assert [v.rule for v in hard_errors(sheet, cfg)] == [Rule.FORBIDDEN]
     result, trace = _repaired(sheet, _enabled(cfg))
     assert trace["moves"][0]["to_x_m"] == pytest.approx(4.0)
     assert result.facades[0].elements[1] == other

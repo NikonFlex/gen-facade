@@ -24,6 +24,7 @@ import numpy
 from pydantic import BaseModel
 
 from genfacade import (
+    accent_repair,
     dormers,
     edit,
     edit_summary,
@@ -278,7 +279,7 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None, *,
             raw = stub.mesh_layout(sheet) if mesh else stub.layout_all(sheet, context)
             return _check(raw, cfg, {"model": "stub", "attempts": []})
         trace = {"model": label, "attempts": []}
-        if settings.window_repair and parts.stepped(bare):
+        if (settings.window_repair or settings.accent_repair) and parts.stepped(bare):
             trace["part"] = True
         return _model_layout(sheet, req, cfg, model, trace)
 
@@ -381,9 +382,13 @@ def _attempt(answer, attempt: dict, cfg: Config,
         return None, []
     result = _check(answer.sheet, cfg, trace)
     bad = errors(result.violations)
-    if bad and cfg.models.layout.window_repair:
-        sheet, attempt["repair"] = window_repair.repair(
-            result.sheet, cfg, part=trace.get("part", False))
+    settings = cfg.models.layout
+    repairs = ((settings.window_repair and bool(bad), "repair", window_repair.repair),
+               (settings.accent_repair, "accent_repair", accent_repair.repair))
+    for enabled, key, correct in repairs:
+        if not enabled:
+            continue
+        sheet, attempt[key] = correct(result.sheet, cfg, part=trace.get("part", False))
         if sheet is not result.sheet:
             result = result._replace(sheet=sheet, violations=validate(sheet, cfg.checks))
             bad = errors(result.violations)
