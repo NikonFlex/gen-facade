@@ -15,8 +15,7 @@ from enum import StrEnum
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT))
 
 import facadebench  # noqa: E402
 from facadebench import Status  # noqa: E402
@@ -85,26 +84,36 @@ def _find_free_x(face: dict, width: float, y0: float, y1: float) -> float | None
     return None
 
 
-def _inject_shift(data: dict) -> bool:
-    for face in data["facades"]:
-        for elem in face.get("elements") or []:
-            if elem["cls"] == ElementClass.WINDOW.value:
-                elem["x_m"] = -0.5
-                return True
-    return False
-
-
-def _inject_overlap(data: dict) -> bool:
+def _first_window(data: dict, *, require_floor: bool = False) -> tuple[list[dict], dict] | None:
     for face in data["facades"]:
         elems = face.get("elements") or []
         for elem in elems:
-            if elem["cls"] == ElementClass.WINDOW.value:
-                dup = copy.deepcopy(elem)
-                dup["id"] = "defect_overlap"
-                dup["x_m"] = elem["x_m"] + min(0.2, elem["w_m"] / 2)
-                elems.append(dup)
-                return True
-    return False
+            if elem["cls"] != ElementClass.WINDOW.value:
+                continue
+            if require_floor and elem.get("floor") is None:
+                continue
+            return elems, elem
+    return None
+
+
+def _inject_shift(data: dict) -> bool:
+    found = _first_window(data)
+    if found is None:
+        return False
+    found[1]["x_m"] = -0.5
+    return True
+
+
+def _inject_overlap(data: dict) -> bool:
+    found = _first_window(data)
+    if found is None:
+        return False
+    elems, elem = found
+    dup = copy.deepcopy(elem)
+    dup["id"] = "defect_overlap"
+    dup["x_m"] = elem["x_m"] + min(0.2, elem["w_m"] / 2)
+    elems.append(dup)
+    return True
 
 
 def _inject_drop_plan(data: dict) -> bool:
@@ -121,33 +130,32 @@ def _inject_drop_plan(data: dict) -> bool:
 
 
 def _inject_wrong_floor(data: dict) -> bool:
-    for face in data["facades"]:
-        for elem in face.get("elements") or []:
-            if elem["cls"] == ElementClass.WINDOW.value and elem.get("floor") is not None:
-                elem["floor"] = 2 if elem["floor"] == 1 else 1
-                return True
-    return False
+    found = _first_window(data, require_floor=True)
+    if found is None:
+        return False
+    elem = found[1]
+    elem["floor"] = 2 if elem["floor"] == 1 else 1
+    return True
 
 
 def _inject_detach_sill(data: dict) -> bool:
-    for face in data["facades"]:
-        elems = face.get("elements") or []
-        for elem in elems:
-            if elem["cls"] == ElementClass.WINDOW.value:
-                elems.append(
-                    {
-                        "id": "defect_sill",
-                        "cls": ElementClass.SILL.value,
-                        "x_m": elem["x_m"],
-                        "y_m": round(max(0.0, elem["y_m"] - 0.5), 3),
-                        "w_m": elem["w_m"],
-                        "h_m": 0.08,
-                        "floor": elem.get("floor"),
-                        "parent": elem["id"],
-                    }
-                )
-                return True
-    return False
+    found = _first_window(data)
+    if found is None:
+        return False
+    elems, elem = found
+    elems.append(
+        {
+            "id": "defect_sill",
+            "cls": ElementClass.SILL.value,
+            "x_m": elem["x_m"],
+            "y_m": round(max(0.0, elem["y_m"] - 0.5), 3),
+            "w_m": elem["w_m"],
+            "h_m": 0.08,
+            "floor": elem.get("floor"),
+            "parent": elem["id"],
+        }
+    )
+    return True
 
 
 def _inject_micro_window(data: dict) -> bool:
