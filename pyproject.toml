@@ -106,7 +106,7 @@ rules = { import-not-found = "error" }
 # --- зависимости (deptry) -----------------------------------------------------------------
 [tool.deptry]
 package_module_name_map = {"lm-format-enforcer" = "lmformatenforcer"}
-known_first_party = ["genfacade", "braille"]
+known_first_party = ["genfacade", "braille", "facadebench"]
 ignore_notebooks = true
 
 [tool.deptry.per_rule_ignores]
