@@ -7,21 +7,18 @@ from pathlib import Path
 import pytest
 
 from genfacade import parts, validate
-from genfacade.datasets import manual
 from genfacade.schema import OPENINGS, Mode, Split
 from genfacade.snap import snap
 from genfacade.train import tokens
-from tools import manual_training, pilot_corrections
+from tools import manual_training
 
 
 def _home(name, cfg):
     with Path("docs/data/dev82-v1.csv").open() as source:
         split = next(Split(r["split"]) for r in csv.DictReader(source) if r["id"] == name)
-    path = Path("markup/stroim") / f"{name}.toml"
-    sample, _ = manual.house(manual.read(path), cfg.data.manual)
-    sample = sample.model_copy(update={"split": split})
-    if name in pilot_corrections.RECIPES:
-        _, sample, _ = pilot_corrections.build(sample, path, cfg)
+    from tools import dev_targets
+
+    sample = dev_targets.read_home(name, split, cfg)
     return manual_training.link(sample)[0]
 
 

@@ -10,8 +10,6 @@ from statistics import mean
 from tempfile import TemporaryDirectory
 from typing import NamedTuple
 
-import shapely
-
 from genfacade import config, parts, validate
 from genfacade.datasets import manual, store
 from genfacade.schema import OPENINGS, Mode, Rule, Sample, Source, Split
@@ -122,18 +120,20 @@ def _original(unit, mode, cfg):
 def from_markup(cfg):
     """Фиксированный список разработки. Даже пути к разметкам test не перечисляются."""
     for name, split in _groups().items():
-        path = cfg.data.manual.paths.markup_dir / "stroim" / f"{name}.toml"
-        sample, _ = manual.house(manual.read(path), cfg.data.manual)
-        if sample.id != name:
-            raise ValueError(f"{name}: чужой дом")
-        sample = sample.model_copy(update={"split": split})
-        if name in pilot_corrections.RECIPES:
-            _, sample, _ = pilot_corrections.build(sample, path, cfg)
-        yield sample
+        yield read_home(name, split, cfg)
 
 
-def _box(e):
-    return shapely.box(e.x_m, e.y_m, e.x_m + e.w_m, e.y_m + e.h_m)
+def read_home(name, split, cfg):
+    if split is Split.TEST:
+        raise ValueError(f"{name}: тест запрещён")
+    path = cfg.data.manual.paths.markup_dir / "stroim" / f"{name}.toml"
+    sample, _ = manual.house(manual.read(path), cfg.data.manual)
+    if sample.id != name:
+        raise ValueError(f"{name}: чужой дом")
+    sample = sample.model_copy(update={"split": split})
+    if name in pilot_corrections.RECIPES:
+        _, sample, _ = pilot_corrections.build(sample, path, cfg)
+    return sample
 
 
 def _ious(unit, mode, restored, cfg):
@@ -146,7 +146,7 @@ def _ious(unit, mode, restored, cfg):
             other = by_id[tokens.name(index)]
             if other.cls is not element.cls:
                 raise ValueError("подмена класса проёма")
-            a, b = _box(element), _box(other)
+            a, b = validate._box(element), validate._box(other)
             yield a.intersection(b).area / a.union(b).area
 
 
