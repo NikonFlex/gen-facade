@@ -2,9 +2,10 @@
 
 from dataclasses import dataclass, field
 from functools import partial
-from itertools import combinations, product
+from itertools import combinations, pairwise, product
+from math import hypot
 
-from shapely import Polygon, box
+from shapely import LineString, Polygon, box, union_all
 
 from .core import Check, Context, Element, Issue, Outcome, Status, Wall
 from .relations import (
@@ -22,6 +23,8 @@ from .relations import (
     top,
 )
 
+OFFSET = 0.20
+MIN_SHARE = 0.50
 DETAILS = TRIM | {"canopy", "cornice"}
 
 
@@ -57,6 +60,68 @@ def _uncertain_top(wall: Wall, e: Element):
     )
 
 
+def _slope_shape(frame, polygon, eaves):
+    """GenFacade slope — сдвиг скатов до касания верха рамки, минимум на 20 см."""
+    left, _, right_edge, upper = frame.bounds
+    edges = [
+        sorted((a, b))
+        for a, b in pairwise(polygon.exterior.coords)
+        if max(a[1], b[1]) > eaves + EPS and abs(a[1] - b[1]) > EPS and abs(a[0] - b[0]) > EPS
+    ]
+    lines = []
+    for (x, y), (u, v) in edges:
+        if x < right_edge and u > left:
+            slope = (v - y) / (u - x)
+            lines.append((slope, y - slope * x, hypot(1, slope)))
+    if all(
+        min(m * left, m * right_edge) + b - upper >= (OFFSET - EPS) * norm for m, b, norm in lines
+    ):
+        return frame
+    band = union_all([LineString(edge).buffer(OFFSET, cap_style="flat") for edge in edges])
+    room = polygon.difference(band).intersection(frame)
+    if room.geom_type != "Polygon" or room.area < frame.area * (MIN_SHARE - EPS):
+        return frame
+    return _clip_frame(frame, lines)
+
+
+def _clip_frame(frame, lines):
+    left, bottom, right_edge, upper = frame.bounds
+    shift = max(OFFSET, _top_gap(lines, left, right_edge, upper))
+    cut = frame
+    for slope, intercept, norm in lines:
+        y0, y1 = [slope * x + intercept - norm * shift for x in (left, right_edge)]
+        low = min(bottom, y0, y1) - 1
+        cut = cut.intersection(
+            Polygon([(left, low), (right_edge, low), (right_edge, y1), (left, y0)])
+        )
+    return cut if cut.area > 0 else frame
+
+
+def _top_gap(lines, left, right_edge, upper):
+    # Максимум минимального расстояния до прямых — на краю или на биссектрисе.
+    gaps = [(m / norm, (b - upper) / norm) for m, b, norm in lines]
+    xs = [left, right_edge]
+    for (a, b), (c, d) in combinations(gaps, 2):
+        if abs(a - c) > EPS and left < (x := (d - b) / (a - c)) < right_edge:
+            xs.append(x)
+    return max(min(m * x + b for m, b in gaps) for x in xs)
+
+
+def _shape(ctx, wall, polygon, e):
+    frame = box(e.x, e.y, right(e), top(e))
+    if (
+        ctx.slope_windows
+        and ctx.house.unit == "m"
+        and e.type == "window"
+        and e.variant == "slope"
+        and e.x >= -EPS
+        and right(e) <= wall.width + EPS
+        and e.y >= -EPS
+    ):
+        return _slope_shape(frame, polygon, wall.height)
+    return frame
+
+
 def _bounds(ctx: Context, kinds: set[str]) -> Outcome:
     findings = _Findings()
     for wall in ctx.house.walls:
@@ -67,7 +132,7 @@ def _bounds(ctx: Context, kinds: set[str]) -> Outcome:
             continue
         surface = polygon.buffer(EPS)
         for e in items:
-            if not surface.covers(box(e.x, e.y, right(e), top(e))):
+            if not surface.covers(_shape(ctx, wall, polygon, e)):
                 if _uncertain_top(wall, e):
                     findings.unknown.append(Issue("Неясный контур фронтона", wall.id, (e.id,)))
                 else:
