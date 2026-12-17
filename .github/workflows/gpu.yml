@@ -11,7 +11,7 @@ on:
       job:
         description: "photo_dev — рендер трёх домов dev, photo_scores — пересчёт PNG из photo_dev (model_run), dev_pair — парное обучение gf#717 только на home-3060 (параметры фиксированы); probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 800 + 200, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
-        options: [photo_dev, photo_scores, dev_pair, studio_native_pilot, studio_native_train, studio_native_resume, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, rest_em, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
+        options: [photo_dev, photo_scores, dev_pair, e2e_pilot, studio_native_pilot, studio_native_train, studio_native_resume, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, rest_em, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
         default: probe
       edit_run:
         description: "Номер studio_train_edit на home-3060 (0 — релиз)"
@@ -739,9 +739,10 @@ jobs:
 
       - name: Зависимости Qwen3 и SigLIP 2
         if: >-
-          inputs.job == 'train_step1' || inputs.job == 'eval_step1' || inputs.job == 'eval_ref' ||
-          inputs.job == 'step4_qlora_full' || inputs.job == 'step4_qlora_vs_gpt' ||
-          inputs.job == 'eval_prompt_visual' || inputs.job == 'smoke_studio_gpu'
+          inputs.job == 'e2e_pilot' || inputs.job == 'train_step1' || inputs.job == 'eval_step1' ||
+          inputs.job == 'eval_ref' || inputs.job == 'step4_qlora_full' ||
+          inputs.job == 'step4_qlora_vs_gpt' || inputs.job == 'eval_prompt_visual' ||
+          inputs.job == 'smoke_studio_gpu'
         env:
           GPU_JOB: ${{ inputs.job }}
         run: |
@@ -991,4 +992,29 @@ jobs:
         with:
           name: step4-qlora-full-${{ github.run_id }}
           path: ${{ env.OUT }}/step4-qlora-full
+          if-no-files-found: ignore
+
+      - name: Сквозной пилот Шаг 1 → Шаг 6 на независимых входах (gf#732)
+        if: inputs.job == 'e2e_pilot'
+        run: |
+          mkdir -p "$OUT/e2e-pilot" cfg
+          python tools/download_models.py
+          ADAPTER="$PWD/data/models/step1-lora-v3"
+          if [ ! -d "$ADAPTER" ] && [ -d "$STEP1_LATEST/adapter" ]; then
+            ADAPTER="$STEP1_LATEST/adapter"
+          fi
+          printf '[layout]\ncheckpoint = "%s"\n' "$PWD/data/models/layout/model.pt" > cfg/models.toml
+          GENFACADE_STEP1_ADAPTER="$ADAPTER" \
+          PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+          python -m tools.e2e_pilot \
+            --config cfg \
+            --mode with_openings \
+            --out "$OUT/e2e-pilot"
+
+      - name: Артефакт сквозного пилота (gf#732)
+        if: always() && inputs.job == 'e2e_pilot'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-pilot-${{ github.run_id }}
+          path: ${{ env.OUT }}/e2e-pilot
           if-no-files-found: ignore
