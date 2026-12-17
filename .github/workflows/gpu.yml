@@ -669,7 +669,15 @@ jobs:
           inputs.job == 'train_step1' || inputs.job == 'eval_step1' || inputs.job == 'eval_ref' ||
           inputs.job == 'step4_qlora_full' || inputs.job == 'step4_qlora_vs_gpt' ||
           inputs.job == 'eval_prompt_visual' || inputs.job == 'smoke_studio_gpu'
-        run: '"$VENV/bin/pip" install -q --upgrade "transformers>=4.51" peft bitsandbytes accelerate'
+        env:
+          GPU_JOB: ${{ inputs.job }}
+        run: |
+          if [ "$GPU_JOB" = eval_step1 ]; then
+            # Версии для адаптера из релиза заданы в pyproject.toml (gf#617).
+            "$VENV/bin/pip" install -q -e ".[models-cuda]"
+          else
+            "$VENV/bin/pip" install -q --upgrade "transformers>=4.51" peft bitsandbytes accelerate
+          fi
 
       - name: Корпус, обучение QLoRA и оценка шага 1
         # gf#575: корпус 4 800 train + 200 test → 4-bit QLoRA Qwen3-4B-Instruct-2507 → оценка stub/zero_shot/qlora.
