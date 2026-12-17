@@ -272,19 +272,15 @@ def selftest() -> int:
     )
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--selftest", action="store_true", help="запустить самопроверку")
-    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--out", type=Path, default=Path("outputs/e2e-pilot"))
-    parser.add_argument("--mode", choices=[m.value for m in Mode], default=Mode.WITH_OPENINGS.value)
-    parser.add_argument("--config", type=Path, default=None, help="папка переопределения конфига")
-    parser.add_argument("--limit", type=int, default=0, help="ограничить число кейсов (0 — все)")
-    return parser
-
-
 def main(argv: list[str] | None = None) -> int:
-    opts = _build_parser().parse_args(argv)
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--selftest", action="store_true", help="самопроверка пилота")
+    cli.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    cli.add_argument("--out", type=Path, default=Path("outputs/e2e-pilot"))
+    cli.add_argument("--mode", choices=[m.value for m in Mode], default=Mode.WITH_OPENINGS.value)
+    cli.add_argument("--config", type=Path, default=None, help="папка переопределения конфига")
+    cli.add_argument("--limit", type=int, default=0, help="ограничить число кейсов (0 — все)")
+    opts = cli.parse_args(argv)
     if opts.selftest:
         return selftest()
     cases = load_cases(opts.manifest)

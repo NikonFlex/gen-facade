@@ -27,9 +27,8 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(REPO_ROOT)]
 
 from genfacade import config  # noqa: E402
 from genfacade.config import Manual  # noqa: E402
@@ -107,11 +106,8 @@ class IaaReport:
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
 def _quotas(by_source: dict[str, list[SelectedHouse]], count: int) -> dict[str, int]:
@@ -420,41 +416,41 @@ def selftest() -> int:
     return script_common.report(bad, "iaa_pack проверен (kappa, отбор 18 домов, слепой экспорт)")
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--selftest", action="store_true", help="запустить самопроверку")
-    sub = parser.add_subparsers(dest="cmd")
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--selftest", action="store_true", help="самопроверка модуля IAA")
+    commands = cli.add_subparsers(dest="cmd")
 
-    sel = sub.add_parser(Command.SELECT.value, help="показать стратифицированную выборку")
+    sel = commands.add_parser(Command.SELECT.value, help="показать стратифицированную выборку")
     sel.add_argument("--count", type=int, default=DEFAULT_COUNT)
     sel.add_argument("--seed", type=int, default=DEFAULT_SEED)
 
-    exp = sub.add_parser(Command.EXPORT.value, help="выгрузить слепой пакет (PDF + шаблоны)")
+    exp = commands.add_parser(Command.EXPORT.value, help="выгрузить слепой пакет (PDF + шаблоны)")
     exp.add_argument("--out", type=Path, required=True)
     exp.add_argument("--count", type=int, default=DEFAULT_COUNT)
     exp.add_argument("--seed", type=int, default=DEFAULT_SEED)
     exp.add_argument("--strict", action="store_true", help="падать при отсутствии PDF")
 
-    sc = sub.add_parser(Command.SCORE.value, help="посчитать IAA между эталоном и разметкой")
+    sc = commands.add_parser(Command.SCORE.value, help="посчитать IAA между эталоном и разметкой")
     sc.add_argument("--ref", type=Path, required=True)
     sc.add_argument("--ann", type=Path, required=True)
     sc.add_argument("--iou-min", type=float, default=0.5)
     sc.add_argument("-o", "--out", type=Path, default=None)
     sc.add_argument("--json", action="store_true", dest="as_json")
-    return parser
+    return cli.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
-    opts = _build_parser().parse_args(argv)
-    if opts.selftest:
+    args = _parse_args(argv)
+    if args.selftest:
         return selftest()
-    if not opts.cmd:
+    if not args.cmd:
         return 1
-    cmd = Command(opts.cmd)
+    cmd = Command(args.cmd)
     cfg = config.load()
     if cmd is Command.SELECT:
         items = select_houses(
-            cfg.data.manual.paths.markup_dir, cfg.data.manual, opts.count, opts.seed
+            cfg.data.manual.paths.markup_dir, cfg.data.manual, args.count, args.seed
         )
         for idx, item in enumerate(items, start=1):
             print(
@@ -464,26 +460,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if cmd is Command.EXPORT:
         items = select_houses(
-            cfg.data.manual.paths.markup_dir, cfg.data.manual, opts.count, opts.seed
+            cfg.data.manual.paths.markup_dir, cfg.data.manual, args.count, args.seed
         )
-        manifest = export_pack(items, opts.out, _pdf_dirs_map(cfg), strict=opts.strict)
+        manifest = export_pack(items, args.out, _pdf_dirs_map(cfg), strict=args.strict)
         raw_houses = manifest["houses"]
         houses = raw_houses if isinstance(raw_houses, list) else []
         copied = sum(1 for h in houses if h["pdf_status"] == PdfStatus.COPIED.value)
         print(
-            f"Слепой пакет готов: {opts.out} "
+            f"Слепой пакет готов: {args.out} "
             f"(домов={manifest['count']}, PDF скопировано={copied})"
         )
         return 0
     if cmd is Command.SCORE:
-        res = score_directories(opts.ref, opts.ann, iou_min=opts.iou_min)
+        res = score_directories(args.ref, args.ann, iou_min=args.iou_min)
         text = (
             json.dumps(asdict(res), ensure_ascii=False, indent=2)
-            if opts.as_json
+            if args.as_json
             else render_score_markdown(res)
         )
-        if opts.out:
-            opts.out.write_text(text, encoding="utf-8")
+        if args.out:
+            args.out.write_text(text, encoding="utf-8")
         else:
             print(text)
         return 0
