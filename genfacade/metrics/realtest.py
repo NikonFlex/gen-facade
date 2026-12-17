@@ -19,6 +19,7 @@ config/models.toml, строка `model`; с ними — `model-<имя>` на 
 
 import json
 import shutil
+import time
 from pathlib import Path
 from typing import NamedTuple
 
@@ -41,7 +42,7 @@ from genfacade.schema import (
 )
 from genfacade.snap import PLAN_CLASS, snap
 from genfacade.train import tokens
-from genfacade.train.tokens import bare, given_sides
+from genfacade.train.tokens import Answer, TokenError, bare, given_sides
 
 HALVES = ("half-a", "half-b")
 REFUSED = "refusal"  # ключ ответа-отказа модели в <дом>.json строки модели: Refused.record()
@@ -314,18 +315,72 @@ def good(row: dict) -> str:
     return f"{good_count(row)}/{row['count']}"
 
 
+class _Measured:
+    """Считаем вызовы на границе модели, включая уже готовые части при отказе следующей.
+
+    Слова — длина возвращённой последовательности, включая контекст в ответе redo.
+    Вызов answers с пачкой считается один раз. Внешние запросы поставщика не измеряются.
+    """
+
+    def __init__(self, model):
+        self.model = model
+        self.path, self.prompt = model.path, model.prompt
+        self.batches = 0
+        self.retries = 0
+        self.raw: list[Answer | TokenError] = []
+
+    def answers(self, *args):
+        self.batches += 1
+        batch = self.model.answers(*args)
+        self.raw.extend(batch)
+        return batch
+
+    def redo(self, *args):
+        self.retries += 1
+        try:
+            answer = self.model.redo(*args)
+        except TokenError as exc:
+            self.raw.append(exc)
+            raise
+        self.raw.append(answer)
+        return answer
+
+    def report(self, elapsed: float, attempts: list[dict]) -> dict:
+        return {"elapsed_s": elapsed, "calls": self.batches + self.retries,
+                "batches": self.batches, "wall_retries": self.retries,
+                "tokens": sum(len(a.words) for a in self.raw), "attempts": attempts,
+                "raw": [None if isinstance(a, TokenError) else a.sheet.model_dump(mode="json")
+                        for a in self.raw]}
+
+
 def answers(given: dict[str, FacadeSheet], mode: Mode, cfg: Config, out: Path,
             model=None) -> Path:
     """Ответ модели на каждый дом: лист после шагов 4–5 или {"refusal": …, "attempts": …} — брак
     после попыток; у неразобранной попытки — её слова (датчик обрыва gf#257). model — не
     чекпойнт cfg, а своя модель того же интерфейса (LLM базового подхода, `genfacade/llm.py`)."""
     out.mkdir(parents=True, exist_ok=True)
+    measure = cfg.models.layout.measure_layout
+    if measure and model is None:
+        model = pipeline.trained_model(cfg.models.layout)
+    reports = {}
     for name, sheet in given.items():
+        meter = _Measured(model) if measure and model is not None else None
+        req = pipeline.PlanRun(plan=name, text="", mode=mode)
+        walls = bare(sheet)
+        start = time.perf_counter()
         try:
-            got = pipeline.layout(bare(sheet), pipeline.PlanRun(plan=name, text="", mode=mode), cfg,
-                                  model)
+            got = pipeline.layout(walls, req, cfg, meter or model)
+            elapsed = time.perf_counter() - start
+            attempts = got.layout["attempts"] if meter else []
             text = got.sheet.model_dump_json()
         except ModelError as e:
-            text = json.dumps({REFUSED: e.record(), "attempts": e.attempts}, ensure_ascii=False)
+            elapsed = time.perf_counter() - start
+            attempts = e.attempts
+            text = json.dumps({REFUSED: e.record(), "attempts": attempts}, ensure_ascii=False)
+        if meter is not None:
+            reports[name] = meter.report(elapsed, attempts)
         (out / f"{name}.json").write_text(text)
+    if reports:
+        target = out.parent / f"{out.name}.measure.json"
+        target.write_text(json.dumps(reports, ensure_ascii=False))
     return out

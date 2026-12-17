@@ -22,6 +22,9 @@ class LayoutModel(Sampling):
     attempts: int
     best_of: int = Field(ge=1)
     wall_retry: bool
+    window_repair: bool = False
+    window_repair_max_candidates: int = Field(default=8, ge=1)
+    measure_layout: bool = False
     seed: int
     device: Device
     bf16: bool
