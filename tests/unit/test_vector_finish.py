@@ -531,3 +531,28 @@ def test_refusals(svg_variants, tmp_path, variant, args, names):
     result = run_cli(tmp_path, svg_variants[variant], args,
                      names or ("out.svg", "report.json"))
     assert_refused(result)
+
+
+def test_repeated_side_has_no_unambiguous_target(svg_variants, tmp_path):
+    root = ElementTree.fromstring(svg_variants["base"])
+    root.append(_facade(root, 0))
+    assert_refused(run_cli(tmp_path, ElementTree.tostring(root, encoding="unicode"),
+                           flags(HEX_FLAGS)))
+
+
+def test_same_input_via_another_name_is_untouched(svg_variants, tmp_path):
+    source = tmp_path / "sheet.svg"
+    source.write_text(svg_variants["base"])
+    (tmp_path / "out.svg").hardlink_to(source)
+    result = run_cli(tmp_path, svg_variants["base"], flags(DOOR_FLAGS))
+    assert result.input_path.read_bytes() == result.before
+    assert result.code and result.stderr.strip()
+    assert not result.report_path.exists()
+
+
+def test_directory_as_report_rejected_before_output(svg_variants, tmp_path):
+    (tmp_path / "report.json").mkdir()
+    result = run_cli(tmp_path, svg_variants["base"], flags(HEX_FLAGS))
+    assert result.code and result.stderr.strip()
+    assert result.input_path.read_bytes() == result.before
+    assert not result.output_path.exists()
