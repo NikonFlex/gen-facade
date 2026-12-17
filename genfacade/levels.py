@@ -51,6 +51,7 @@ from genfacade.schema import (
     HouseSpec,
     MaterialZone,
     PaletteRole,
+    Polygon,
     SideFacade,
     VariantKind,
     WallRun,
@@ -125,6 +126,10 @@ def _run_zone(z: MaterialZone, moves: list[Move], ceiling: float,
               cfg: Checks) -> MaterialZone | None:
     """Верх зоны участка — по его карнизу: выше `ceiling` срезан; сжатая в полосу зона пропадает."""
     shape = [(x, min(_moved_y(y, moves, cfg.eps_m), ceiling)) for x, y in z.shape]
+    return _reshaped(z, shape, cfg)
+
+
+def _reshaped(z: MaterialZone, shape: Polygon, cfg: Checks) -> MaterialZone | None:
     if max(y for _, y in shape) - min(y for _, y in shape) <= cfg.eps_m:
         return None
     return z.model_copy(update={"shape": shape})
@@ -502,7 +507,5 @@ def _lifted(z: MaterialZone, moves: list[Move], top: float, cfg: Checks) -> Mate
     полосу, пропадает. Зоны модели — прямоугольники (`constraints.ZONE_RECT`), так что сдвиг
     точек по высоте не искажает форму."""
     shape = [(x, max(_moved_y(y, moves, cfg.eps_m), top)) for x, y in z.shape]
-    if max(y for _, y in shape) - min(y for _, y in shape) <= cfg.eps_m:
-        return None
     role = ZoneRole.MAIN if z.role is ZoneRole.PLINTH else z.role  # «цоколь» до карниза
-    return z.model_copy(update={"shape": shape, "role": role})
+    return _reshaped(z.model_copy(update={"role": role}), shape, cfg)

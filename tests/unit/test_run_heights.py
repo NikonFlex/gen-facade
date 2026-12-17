@@ -82,9 +82,10 @@ class Fake:
         self.calls, self.tall = 0, tall
 
     def prompt(self, bare, mode, cfg):
-        return mode
+        return bare
 
     def answers(self, prompt, bare, seed, cfg, n):
+        assert prompt is bare and not any(w.runs for w in bare.facades)
         self.calls += n
         return [Answer([], _model_sheet(bare, self.tall)) for _ in range(n)]
 
