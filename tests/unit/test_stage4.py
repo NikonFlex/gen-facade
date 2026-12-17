@@ -53,7 +53,8 @@ def answer(show, slot):
     anchor = Choice.LEFT if show.anchor_left else Choice.RIGHT
     other = Choice.RIGHT if show.anchor_left else Choice.LEFT
     if show.kind is PairKind.ATTENTION:
-        return human_study.Response(choice=anchor, left_good=True, right_good=False)
+        return human_study.Response(choice=anchor, left_good=show.anchor_left,
+                                    right_good=not show.anchor_left)
     i = show.index
     j = human_study.METHODS.index(show.sheets[1][2]) - 1
     pick = (other, anchor, Choice.TIE, other, anchor, other, other)[(i + j + slot % 3) % 7]
@@ -132,8 +133,8 @@ def test_admission():
     votes[3][pos] = human_study.Skip.REFUSED
     reports.pop(next(iter(reports)))
     result = human_study.analyze_panel(panel, votes, reports, 50)
-    assert result["accepted"] == 14
-    assert result["quality"][1]["accepted"]
+    assert result["accepted"] == 13
+    assert not result["quality"][1]["accepted"]
     assert result["quality"][3]["refused"] == 1
     assert result["quality"][1]["repeat_agreement"] == 1
     for mode in result["modes"].values():
@@ -281,3 +282,33 @@ def test_small_panel(size, houses):
         assert mode["nu"] > 0 and len(mode["sensitivity"]) == size // 3
         assert mode["alpha"]["good"] == 1 and mode["alpha"]["choices"] is not None
         assert len(mode["roles"]) == 3 and mode["groups"]["windows"]
+
+
+def test_separation_and_refusal():
+    panel, votes, reports = synthetic(12)
+    for slot, shows in panel.items():
+        for show, vote in zip(shows, votes[slot], strict=True):
+            if show.kind is PairKind.BASE and show.sheets[1][2] == "raster":
+                vote.choice = show.anchor
+    key = next(x.sheets[1] for x in panel[0] if x.condition == 0)
+    result = human_study.analyze_panel(panel, votes, reports, 10,
+                                       unavailable={key: human_study.Skip.REFUSED})
+    mode = result["modes"][key[1]]
+    assert 0 < mode["strengths"]["raster"]["estimate"] < 1
+    assert all(r["strength_ranks"] and r["holm"] is None for r in mode["method_ranks"].values())
+    assert mode["method_ranks"]["window_count"]["p"] is not None
+    assert mode["non-raster"]["n_auc"] == 95
+    assert mode["within_method"]["raster"]["n_auc"] == 32
+    assert mode["overall"]["n_auc"] == 127
+    assert sum(mode["conditional"]["gpt"].values()) == 93
+    assert mode["itt"]["gpt"]["losses"] == mode["conditional"]["gpt"]["losses"] + 3
+    json.dumps(result, allow_nan=False)
+
+
+def test_control_verdicts():
+    panel, votes, reports = synthetic(9)
+    for slot, field in enumerate(("left_good", "right_good")):
+        i = next(i for i, x in enumerate(panel[slot]) if x.kind is PairKind.ATTENTION)
+        answer = votes[slot][i]
+        setattr(answer, field, not getattr(answer, field))
+    assert human_study.analyze_panel(panel, votes, reports, 2)["accepted"] == 7

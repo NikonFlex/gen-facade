@@ -16,6 +16,7 @@ class Card(BaseModel):
     task: str = Field(min_length=1)
     plan: str
     sheets: dict[str, str]
+    unavailable: dict[str, human_study.Skip] = Field(default_factory=dict)
     reports: dict[str, dict] = Field(default_factory=dict)
 
 
@@ -53,13 +54,19 @@ class Material:
         self.schedule = human_study.panel(manifest.houses, manifest.size)
         self.reports = {}
         self.cards = {}
+        self.unavailable = {}
+        self.skips = {}
         images = {}
         for shows in self.schedule.values():
             for show in shows:
                 key = (show.house, show.condition)
-                if key not in self.cards:
+                if key not in self.cards and key not in self.skips:
                     card, names = self._lookup(manifest, show)
-                    self.cards[key] = _load(root, images, card, names)
+                    if names:
+                        self.cards[key] = _load(root, images, card, names)
+                    else:
+                        self.skips[key] = next(self.unavailable[k] for k in show.sheets
+                                               if k in self.unavailable)
         digest = hashlib.sha256(raw)
         for name in sorted(images):
             digest.update(images[name][1].encode())
@@ -75,10 +82,13 @@ class Material:
         names = []
         for key in show.sheets:
             method = key[2]
+            if method in card.unavailable:
+                self.unavailable[key] = card.unavailable[method]
+                continue
             names.append(card.sheets[method])
             if method in card.reports:
                 self.reports[key] = card.reports[method]
-        return card, names
+        return card, names if len(names) == 2 else []
 
     def display(self, show):
         task, plan, first, second = self.cards[show.house, show.condition]

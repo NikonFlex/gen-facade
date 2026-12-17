@@ -38,9 +38,12 @@ def davidson(counts):
     """MLE для звезды. По каждому ребру ожидаемые очки равны наблюдаемым.
     При z=1/ν ожидаемое число ничьих t удовлетворяет
     (a-t/2)(b-t/2) = z²t², где a,b — очки сторон. Общее ν подбираем
-    по сумме ничьих. На границе разделения конечной оценки нет.
+    по сумме ничьих. На разделённом ребре добавляем по полпобеды обеим сторонам.
     """
     wins, ties, losses = counts.astype(float).transpose(2, 0, 1)
+    separated = (ties == 0) & ((wins == 0) ^ (losses == 0))
+    wins += separated * 0.5
+    losses += separated * 0.5
     a, b = wins + ties / 2, losses + ties / 2
     total = ties.sum(axis=1)
     lo, hi = numpy.zeros_like(total), numpy.full_like(total, 1e6)

@@ -11,7 +11,7 @@ INK = "#263b49"
 WALLS = ("#ead2ab", "#e7b796", "#e9e5d8", "#cedcc9", "#d0dae7")
 
 
-def _wall(draw, origin, style, entrance):
+def _wall(draw, origin, style, entrance, broken=False):
     x, y = origin
     draw.rectangle((x, y, x + 420, y + 180), WALLS[style], INK, 3)
     draw.polygon([(x - 10, y), (x + 62, y - 53), (x + 358, y - 53),
@@ -19,7 +19,7 @@ def _wall(draw, origin, style, entrance):
     for dy in (12, 100):
         for step in range(5):
             a = x + 22 + step * 80
-            if style == -1 and step == 1:
+            if broken and step == 1:
                 a -= 50
             b = y + dy
             if entrance and dy == 100 and step == 2:
@@ -31,12 +31,12 @@ def _wall(draw, origin, style, entrance):
     draw.line((x - 18, y + 180, x + 438, y + 180), INK, 4)
 
 
-def _sheet(root, style):
+def _sheet(root, style, broken=False):
     image = Image.new("RGB", (1000, 600), "white")
     draw = ImageDraw.Draw(image)
     for i in range(4):
-        _wall(draw, (40 + 500 * (i % 2), 86 + 300 * (i // 2)), style, i == 0)
-    name = f"sample-{style}.png"
+        _wall(draw, (40 + 500 * (i % 2), 86 + 300 * (i // 2)), style, i == 0, broken)
+    name = f"sample-{style}-{broken}.png"
     image.save(root / name)
     return name
 
@@ -59,11 +59,17 @@ def _plan(root, mode):
     return name
 
 
+def controls(root):
+    plan = _plan(root, Mode.BLIND)
+    return [dict(plan=plan, task="Два этажа, вход на первом фасаде. Проёмы не пересекаются.",
+                 sheets=dict(intact=_sheet(root, i), broken=_sheet(root, i, True)))
+            for i in range(4)]
+
+
 def build(root, size):
     design = human_study.DESIGNS[size]
     plans = {mode: _plan(root, mode) for mode in human_study.MODES}
     sheets = [_sheet(root, i) for i in range(len(design.methods))]
-    broken = _sheet(root, -1)
 
     def card(mode, pair):
         return dict(task="Двухэтажный дом с вальмовой крышей. Вход на первом фасаде.",
@@ -74,6 +80,5 @@ def build(root, size):
         variants = sheets[i % len(sheets):] + sheets[:i % len(sheets)]
         pair = dict(zip(design.methods, variants, strict=True))
         houses[f"demo-{i}"] = {mode: card(mode, pair) for mode in plans}
-    controls = [card(Mode.BLIND, dict(intact=name, broken=broken)) for name in sheets[:4]]
     (root / "manifest.json").write_text(json.dumps(dict(size=size, houses=houses,
-                                                      controls=controls)))
+                                                      controls=controls(root))))
