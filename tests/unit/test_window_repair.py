@@ -1,13 +1,30 @@
-# ruff: noqa: I001
 import pytest
+from repair_helpers import with_layout
 
 from genfacade import pipeline
 from genfacade.models.stub import ModelError
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import (
-    EPS, BuildingType, Element, ElementClass, FacadeSheet, FixedField, ForbiddenZone, HouseSpec,
-    Material, MaterialZone, Opening, OpeningKind, OpeningVariant, Roof, RoofKind, Rule, Side,
-    SideFacade, VariantKind, ZoneRole,
+    EPS,
+    BuildingType,
+    Element,
+    ElementClass,
+    FacadeSheet,
+    FixedField,
+    ForbiddenZone,
+    HouseSpec,
+    Material,
+    MaterialZone,
+    Opening,
+    OpeningKind,
+    OpeningVariant,
+    Roof,
+    RoofKind,
+    Rule,
+    Side,
+    SideFacade,
+    VariantKind,
+    ZoneRole,
 )
 from genfacade.token_error import TokenError
 from genfacade.train.tokens import Answer
@@ -54,13 +71,9 @@ def _assert_clean(sheet, cfg):
     assert errors(validate_svg(svg, sheet, cfg.checks)) == []
 
 
-def _tuned(cfg, **layout):
-    settings = cfg.models.layout.model_copy(update=layout)
-    return cfg.model_copy(update={"models": cfg.models.model_copy(update={"layout": settings})})
-
-
 def _enabled(cfg, max_candidates=8, **layout):
-    return _tuned(cfg, window_repair=True, window_repair_max_candidates=max_candidates, **layout)
+    return with_layout(
+        cfg, window_repair=True, window_repair_max_candidates=max_candidates, **layout)
 
 
 def _repair(sheet, cfg):
@@ -103,7 +116,7 @@ def test_disabled_by_default_keeps_sheet_and_refuses(cfg):
     assert cfg.models.layout.window_repair_max_candidates == 8
     bad = _sheet([_win("f", 2.0, fixed=[FixedField.X, FixedField.W]), _win("w", 2.6)])
     assert any(v.rule is Rule.OVERLAP for v in _hard(bad, cfg))
-    fixed_cfg = _tuned(cfg, attempts=1)
+    fixed_cfg = with_layout(cfg, attempts=1)
     result, trace = _repair(bad, fixed_cfg)
     _assert_trace(trace)
     assert trace["enabled"] is False and result == bad

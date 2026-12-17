@@ -4,6 +4,8 @@
 import json
 from pathlib import Path
 
+from repair_helpers import QueueModel, with_layout
+
 from genfacade.metrics import realtest
 from genfacade.models import stub
 from genfacade.schema import Mode, Refusal
@@ -14,31 +16,16 @@ WORDS = ("<answer>", "<wall>")
 GOOD_WORDS = (*WORDS, "ok")
 
 
-class Fake:
+class Fake(QueueModel):
     path = Path("fake-measure")
-
-    def __init__(self, *answers):
-        self.queue, self.calls = list(answers), 0
-
-    def prompt(self, bare, mode, cfg):
-        return mode
 
     def answers(self, prompt, bare, seed, cfg, n):
         self.calls += 1
         return [self._next() for _ in range(n)]
 
-    def redo(self, prompt, bare, old, wall, seed, cfg):
-        self.calls += 1
-        return self._next()
-
-    def _next(self):
-        return self.queue.pop(0)
-
 
 def _cfg(cfg, measure, **options):
-    opts = {"attempts": 2, "measure_layout": measure, **options}
-    layout = cfg.models.layout.model_copy(update=opts)
-    return cfg.model_copy(update={"models": cfg.models.model_copy(update={"layout": layout})})
+    return with_layout(cfg, attempts=2, measure_layout=measure, **options)
 
 
 def _queue(sheet):

@@ -195,6 +195,15 @@ class Collision(Fake):
 def test_repaired_part_rechecks_assembled_svg(cfg, stepped, monkeypatch):
     cfg = _experiment(cfg)
     req = pipeline.PlanRun(plan="assembly", text="")
+    # Исходная фикстура проверяет только уровни и не образует замкнутого обхода.
+    with pytest.raises(ModelError) as malformed:
+        pipeline.layout(stepped, req, cfg, Collision())
+    assert schema.Rule.SVG_PARSE.value in str(malformed.value.attempts[-1])
+    east, west = stepped.facades[1], stepped.facades[3]
+    east.side = _side(1, 8.0, (-1, 0))
+    west.side = _side(3, 8.0, (1, 0))
+    west.runs = [_run(0, 8.0, 1, LOW)]
+    stepped = unfold(stepped)
     ok = pipeline.layout(stepped, req, cfg, Collision())
     assert ok.layout["attempts"][0]["repair"]["accepted_steps"] == 1
     monkeypatch.setattr(pipeline, "sheet_svg", lambda *args, **kwargs: "<broken")
