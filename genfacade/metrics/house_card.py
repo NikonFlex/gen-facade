@@ -83,8 +83,7 @@ class CardRule(StrEnum):
     SVG_RENDER = "svg_render"
 
 
-PLAN_RULES = frozenset({Rule.PLAN_OPENING, Rule.FORBIDDEN, Rule.CORNER})
-PLAN_RULE_VALUES = frozenset(rule.value for rule in PLAN_RULES)
+PLAN_RULES = frozenset({Rule.PLAN_OPENING.value, Rule.FORBIDDEN.value, Rule.CORNER.value})
 
 
 class CheckOutcome(NamedTuple):
@@ -153,12 +152,6 @@ def _empty_check(issues: list[dict] | None = None) -> CheckOutcome:
     return CheckOutcome(None, False, None, None, [] if issues is None else issues)
 
 
-def _plan_context(ctx: CardContext) -> PlanReport | None:
-    if ctx.reference is None or ctx.plan is None:
-        return None
-    return ctx.plan
-
-
 def _plan_side_issues(plan: PlanReport) -> list[dict]:
     return [issue for issue in plan.plan_issues if issue["rule"] != Rule.PLAN_OPENING.value]
 
@@ -169,12 +162,12 @@ def _plan_opening_issues(plan: PlanReport) -> list[dict]:
 
 def _plan_rule_issues(violations: list[dict]) -> list[dict]:
     return [issue for issue in _error_issues(violations)
-            if issue["rule"] in PLAN_RULE_VALUES
+            if issue["rule"] in PLAN_RULES
             and issue["rule"] != Rule.PLAN_OPENING.value]
 
 
 def _sides_check(ctx: CardContext) -> CheckOutcome:
-    plan = _plan_context(ctx)
+    plan = ctx.plan
     if plan is None:
         return _empty_check()
     issues = [*plan.bundle_issues, *_plan_side_issues(plan)]
@@ -185,7 +178,7 @@ def _sides_check(ctx: CardContext) -> CheckOutcome:
 
 
 def _openings_check(ctx: CardContext) -> CheckOutcome:
-    plan = _plan_context(ctx)
+    plan = ctx.plan
     if plan is None or plan.openings_total == 0:
         return _empty_check()
     issues = [*_plan_opening_issues(plan), *_plan_rule_issues(ctx.json_issues)]
@@ -426,31 +419,17 @@ def _answer_issues(answer: FacadeSheet, trusted: FacadeSheet, reference: FacadeS
     return _merge_issues(*groups)
 
 
-def _plan_failed(ctx: CardContext) -> bool:
-    if ctx.reference is None or ctx.plan is None:
-        return False
-    plan = ctx.plan
-    if plan.plan_issues or plan.openings_matched < plan.openings_total:
-        return True
-    return bool(_plan_rule_issues(ctx.json_issues)) or any(
-        issue["rule"] in PLAN_RULE_VALUES for issue in _error_issues(ctx.json_issues))
-
-
-def _geometry_failed(ctx: CardContext) -> bool:
-    found = _error_issues(ctx.json_issues)
-    if any(issue["rule"] not in PLAN_RULE_VALUES for issue in found):
-        return True
-    return ctx.reference is None and bool(found)
-
-
 def _status(ctx: CardContext) -> CardStatus:
-    if ctx.reference is not None and ctx.plan is not None:
-        plan = ctx.plan
+    bad = _error_issues(ctx.json_issues)
+    plan = ctx.plan
+    if plan is not None:
         if plan.bundle_issues or plan.sides_matched < plan.sides_total:
             return CardStatus.INCOMPLETE
-        if _plan_failed(ctx):
+        if plan.plan_issues or plan.openings_matched < plan.openings_total:
             return CardStatus.PLAN_ERROR
-    if _geometry_failed(ctx):
+        if any(issue["rule"] in PLAN_RULES for issue in bad):
+            return CardStatus.PLAN_ERROR
+    if bad:
         return CardStatus.GEOMETRY_ERROR
     if _error_issues(ctx.svg_issues):
         return CardStatus.SVG_ERROR
@@ -495,6 +474,10 @@ def evaluate_card(request: CardRequest) -> dict:
         return _card(request, CardStatus.UNREADABLE, empty, request.reference_error)
     answer = request.answer
     if request.reference is not None:
+        ids = [f.side.index for f in request.reference.facades]
+        if not ids or len(ids) != len(set(ids)):
+            reason = "вход без сторон или с повторяющимися номерами сторон"
+            return _card(request, CardStatus.UNREADABLE, empty, reason)
         plan = verify_plan(answer, request.reference, request.mode, request.cfg.checks)
         trusted = plan.trusted
     else:
