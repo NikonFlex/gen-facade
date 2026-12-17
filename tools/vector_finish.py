@@ -100,6 +100,8 @@ def _parse_argv(argv: list[str]) -> dict:
 
 
 def _same_path(left: Path, right: Path) -> bool:
+    if left.exists() and right.exists():
+        return left.samefile(right)
     return left.resolve() == right.resolve()
 
 
@@ -117,8 +119,12 @@ def _paths(values: dict) -> tuple[Path, Path, Path | None]:
     if report is not None and _same_path(output, report):
         raise Refusal("--report совпадает с --output")
     for path in (output, report):
-        if path is not None and not path.parent.exists():
+        if path is None:
+            continue
+        if not path.parent.is_dir():
             raise Refusal(f"нет папки для записи: {path.parent}")
+        if path.exists() and not path.is_file():
+            raise Refusal(f"ожидался путь файла: {path}")
     return source, output, report
 
 
@@ -177,6 +183,8 @@ def _validate_hex_params(params: HexParams) -> None:
         raise Refusal("шов шестиугольника должен быть положительным")
     if params.seam >= params.edge * math.sqrt(3):
         raise Refusal("шов не меньше ширины ячейки (ребро * sqrt(3))")
+    if not math.isfinite(3 * params.edge):
+        raise Refusal("период узора вне числового диапазона")
     if not COLOR_RE.fullmatch(params.color):
         raise Refusal(f"цвет должен быть #rrggbb: {params.color}")
     if params.index is not None and params.index < 0:
@@ -191,7 +199,7 @@ def _read_sheet(source: Path) -> tuple[bytes, str, ElementTree.Element, dict]:
         raise Refusal(f"не читается входной SVG: {exc}") from exc
     try:
         root = ElementTree.fromstring(text)  # noqa: S314 — свой лист SVG, как в render/parse.py
-        parsed = parse_sheet_svg(text)
+        parsed = parse_sheet_svg(text, unique_sides=True)
     except (ElementTree.ParseError, ValueError, KeyError) as exc:
         raise Refusal(f"нечитаемый лист SVG: {exc}") from exc
     if not parsed:
@@ -200,11 +208,11 @@ def _read_sheet(source: Path) -> tuple[bytes, str, ElementTree.Element, dict]:
 
 
 def _facade_group(root: ElementTree.Element, side: int) -> ElementTree.Element:
-    for group in root.iter(TAG["g"]):
-        if (group.get("class") == sheet_format.FACADE_CLASS
-                and group.get(sheet_format.SIDE) == str(side)):
-            return group
-    raise Refusal(f"на листе нет стороны {side}")
+    path = f".//{TAG['g']}[@class='{sheet_format.FACADE_CLASS}'][@{sheet_format.SIDE}='{side}']"
+    group = root.find(path)
+    if group is None:
+        raise Refusal(f"на листе нет стороны {side}")
+    return group
 
 
 def _zone_polygons(group: ElementTree.Element, role: ZoneRole) -> list[ElementTree.Element]:
@@ -463,7 +471,8 @@ def _pattern_geometry(pattern: ElementTree.Element) -> dict:
     tx, ty = re.split(r"[,\s]+", match.group(1).strip())
     angle = float(match.group(2).split()[0].rstrip(","))
     return {
-        "edge_m": edge, "seam_m": seam, "tile_w_m": tile_w, "tile_h_m": tile_h,
+        "edge_m": edge, "painted_edge_m": radius, "seam_m": seam,
+        "tile_w_m": tile_w, "tile_h_m": tile_h,
         "phase_x_m": float(tx), "phase_y_m": float(ty), "angle_deg": angle,
         "closed_shapes_count": len(polygons),
         "color": polygons[0].get("fill"),
@@ -547,7 +556,7 @@ def _run(argv: list[str]) -> None:
         _apply_hex(root, hex_params)
     output_text = _serialize(root)
     output_root = ElementTree.fromstring(output_text)  # noqa: S314 — вывод этого же модуля
-    after_parsed = parse_sheet_svg(output_text)
+    after_parsed = parse_sheet_svg(output_text, unique_sides=True)
     targets = {p.side for p in (door_params, hex_params) if p is not None}
     report = _base_report(original_root, output_root, (before_parsed, after_parsed), targets)
     if door_params is not None:
@@ -561,10 +570,15 @@ def _run(argv: list[str]) -> None:
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str] | None = None) -> int:
     try:
-        _run(argv)
-    except Refusal as exc:
+        _run(sys.argv[1:] if argv is None else argv)
+    except (Refusal, OSError) as exc:
         print(f"отказ: {exc}", file=sys.stderr)
         return 1
-    return 0
+    else:
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
