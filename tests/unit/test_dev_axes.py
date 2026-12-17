@@ -31,3 +31,19 @@ def test_free_slot():
     assert len({e.x_m for e in options}) > 1
     assert len({e.w_m for e in options}) > 1
     assert dev_axes.choose(options, lambda e: e == options[-1], False) == options[-1]
+
+
+def test_unanchored_accent(cfg):
+    from genfacade.schema import MaterialZone, ZoneRole
+    from tools import dev_targets
+
+    name, split = next(iter(dev_targets._groups().items()))
+    sheet = dev_targets.read_home(name, split, cfg).sheet
+    wall = max(sheet.facades, key=lambda w: w.side.length_m).model_copy(deep=True)
+    wall.elements = []
+    accent = MaterialZone(shape=[(0.7, 0.8), (1.1, 0.8), (1.1, 1.1), (0.7, 1.1)],
+                          role=ZoneRole.ACCENT, material="accent")
+    wall.zones = [accent]
+    assert dev_axes.supported(wall, sheet.spec, cfg) == []
+    wall.elements = [window().model_copy(update={"x_m": 0.7, "w_m": 0.4})]
+    assert dev_axes.supported(wall, sheet.spec, cfg) == [accent]
