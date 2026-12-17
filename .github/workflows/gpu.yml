@@ -11,7 +11,7 @@ on:
       job:
         description: "dev_pair — парное обучение gf#717 только на home-3060 (параметры фиксированы); probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 800 + 200, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
-        options: [dev_pair, studio_native_pilot, studio_native_train, studio_native_resume, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, rest_em, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
+        options: [photo_dev, dev_pair, studio_native_pilot, studio_native_train, studio_native_resume, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, rest_em, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
         default: probe
       edit_run:
         description: "Номер studio_train_edit на home-3060 (0 — релиз)"
@@ -135,6 +135,37 @@ env:
   MODEL_DIR: ${{ (inputs.job == 'retrain' && inputs.mixture) && 'mixfit' || ((inputs.job == 'finetune' || (inputs.job == 'retrain' && inputs.finetune)) && 'finetune' || 'train') }}
 
 jobs:
+  photo:
+    if: inputs.job == 'photo_dev'
+    runs-on: [self-hosted, gpu, home-3060]
+    timeout-minutes: 50
+    env:
+      HF_HUB_DOWNLOAD_TIMEOUT: 120
+      OMP_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: train-49796572411
+          path: photo-model
+          run-id: 49796572411
+          github-token: ${{ github.token }}
+      - name: Три дома dev, без обучения
+        run: |
+          source "$HOME/venvs/genfacade/bin/activate"
+          deps="$RUNNER_TEMP/photo-$GITHUB_RUN_ID"
+          python -m pip install -q --target "$deps" --no-deps "diffusers==0.31.0" "transformers==4.46.3" "tokenizers==0.20.3" "huggingface_hub==0.36.0" "open_clip_torch==2.32.0" ftfy timm "accelerate==1.10.1" scipy regex safetensors einops
+          export PYTHONPATH="$PWD:$deps"
+          python -u -m tools.photo_dev "$(find photo-model -name model.pt -print -quit)" "$OUT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: photo-dev-${{ github.run_id }}
+          retention-days: 7
+          path: ${{ env.OUT }}
+
   studio:
     if: startsWith(inputs.job, 'studio_')
     runs-on: [self-hosted, "${{ inputs.runner }}"]
@@ -242,7 +273,7 @@ jobs:
             ${{ env.OUT }}/*/*/progress.json
 
   gpu:
-    if: "!startsWith(inputs.job, 'studio_') && inputs.job != 'dev_pair'"
+    if: "!startsWith(inputs.job, 'studio_') && inputs.job != 'dev_pair' && inputs.job != 'photo_dev'"
     runs-on: [self-hosted, "${{ inputs.runner }}"]
     # 24 эпохи на 10 000 домах в 1–3 этажа — около часа (gf#186); оценка и метрики — до часа;
     # finetune в первый раз качает и извлекает BuildingNet — часа два до обучения; retrain на
