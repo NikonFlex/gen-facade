@@ -324,7 +324,9 @@ def test_absent_single_answer_counts_all_reference_objects(tmp_path):
     assert not absent.exists()
     report = _run_ok(tmp_path, refs, absent)
     assert report["summary"]["by_status"] == {"missing": 1}
-    _assert_counts(_house_counts(report), window=(0, 0, 1), door=(0, 0, 0))
+    assert report["houses"][0]["status"] == "missing"
+    for row in (report["houses"][0], report["summary"]):
+        _assert_counts(row["counts"], window=(0, 0, 1), door=(0, 0, 0))
 
 
 def test_single_entry_directory_cannot_match_unrelated_file(tmp_path):
@@ -341,4 +343,6 @@ def test_empty_list_of_sides_is_not_a_reference_or_readable_answer(tmp_path):
     assert _call(_argv(empty, ref, tmp_path / "invalid.json")) != 0
     report = _run_ok(tmp_path, ref, empty)
     assert report["summary"]["by_status"] == {"unreadable": 1}
-    _assert_counts(_house_counts(report), window=(0, 0, 1), door=(0, 0, 0))
+    assert report["houses"][0]["status"] == "unreadable"
+    for row in (report["houses"][0], report["summary"]):
+        _assert_counts(row["counts"], window=(0, 0, 1), door=(0, 0, 0))
