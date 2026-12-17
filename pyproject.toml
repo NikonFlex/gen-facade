@@ -16,6 +16,7 @@ genfacade = "genfacade.cli:main"
 [project.optional-dependencies]
 # pyyaml — для tools/spec_check.py, он проверяет входящие и в пакет не входит
 dev = [
+    "defusedxml>=0.7.1",
     "pymorphy3>=2.0",
     "polyfactory>=3.5",
     "datamodel-code-generator>=0.112",
@@ -113,6 +114,7 @@ ignore_notebooks = true
 DEP001 = ["anthropic", "openai", "t2v_metrics"]
 # dev-инструменты и опциональные extras: код ядра их не импортирует напрямую
 DEP002 = [
+    "defusedxml",  # Только тесты отдельного пакета facadebench (deptry проверяет genfacade).
     "accelerate", "datamodel-code-generator",
     "hypothesis", "vulture", "deptry", "diff-cover", "genfacade", "httpx2", "import-linter", "matplotlib",
     "pdfplumber", "polyfactory", "pytest", "pytest-cov", "pytest-testmon", "pytest-xdist", "pyyaml",
