@@ -346,3 +346,23 @@ def test_pipeline_token_error_is_not_repaired_and_good_attempt_has_zero_trace(cf
     _assert_trace(trace, enabled=True)
     assert trace["checked_candidates"] == 0 and trace["applied"] is False
     assert trace["reverted"] is False and result.sheet == good
+
+
+def test_accent_limit_independent_of_window_threshold(cfg):
+    enabled = _enabled(cfg)
+    # Настройка вертикального скачка окон не должна расширять область поиска отделки.
+    larger = enabled.checks.model_copy(update={"window_jump_m": 1.0})
+    adjusted = enabled.model_copy(update={"checks": larger})
+    sheet = _sheet([_win()], accent=(0.0, 0.8, 1.6, 2.0))
+    assert [v.rule for v in _hard(sheet, adjusted)] == [Rule.FINISH]
+    result, trace = _repair(sheet, adjusted)
+    assert result == sheet
+    assert trace["applied"] is False
+
+
+def test_accent_configuration_cannot_exceed_budget(cfg):
+    from pydantic import ValidationError
+
+    settings = cfg.models.layout
+    with pytest.raises(ValidationError, match="accent_repair_max_candidates"):
+        type(settings).model_validate({**settings.model_dump(), "accent_repair_max_candidates": 9})
