@@ -9,13 +9,11 @@
 from enum import StrEnum
 from itertools import product
 from typing import NamedTuple
-from xml.etree import ElementTree
 
 import shapely
 
 from genfacade import validate
 from genfacade.config import Config
-from genfacade.render.svg import sheet_svg
 from genfacade.schema import (
     EPS,
     FacadeSheet,
@@ -24,7 +22,7 @@ from genfacade.schema import (
     SideFacade,
     ZoneRole,
 )
-from genfacade.validate import errors, validate_svg
+from genfacade.validate import errors
 
 Box = tuple[float, float, float, float]
 
@@ -151,16 +149,6 @@ def _apply(sheet: FacadeSheet, cand: Candidate) -> FacadeSheet:
     return sheet.model_copy(update={"facades": facades})
 
 
-def _clean(sheet: FacadeSheet, cfg: Config) -> bool:
-    if errors(validate.validate(sheet, cfg.checks)):
-        return False
-    try:
-        svg = sheet_svg(sheet, cfg, annotations=False)
-    except (ElementTree.ParseError, KeyError, ValueError):
-        return False
-    return not errors(validate_svg(svg, sheet, cfg.checks))
-
-
 def _area(box: Box) -> float:
     return (box[2] - box[0]) * (box[3] - box[1])
 
@@ -183,7 +171,7 @@ def _search(sheet: FacadeSheet, cfg: Config, target: Target, trace: dict) -> Fac
         result = _apply(sheet, cand)
         if _uncovered(result.facades[cand.k]) > before + EPS:
             continue
-        if _clean(result, cfg):
+        if validate.clean_candidate(result, cfg):
             _record(trace, target, cand, result)
             return result
     trace["reverted"] = True

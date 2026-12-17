@@ -35,6 +35,7 @@ from genfacade import (
     parts,
     revisions,
     roof,
+    run_opening_repair,
     window_repair,
 )
 from genfacade.config import Config, LayoutModel, Parts
@@ -322,6 +323,13 @@ def _layout_parts(bare: FacadeSheet, cfg: Config, one: Callable[[FacadeSheet], C
              "parts": {str(n): c.layout for n, c in done.items()}}
     violations = validate(sheet, cfg.checks)
     bad = errors(violations)
+    if bad and not from_stub and cfg.models.layout.run_opening_repair:
+        sheet, opening_trace = run_opening_repair.repair(sheet, cfg)
+        if trace["attempts"]:
+            trace["attempts"][-1]["run_opening_repair"] = opening_trace
+        if opening_trace["applied"]:
+            violations = validate(sheet, cfg.checks)
+            bad = errors(violations)
     if not bad and any(a.get("repair", {}).get("accepted_steps") for a in trace["attempts"]):
         bad = _assembled_svg_errors(sheet, cfg)
     if bad and not from_stub:
