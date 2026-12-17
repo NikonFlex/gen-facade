@@ -14,7 +14,6 @@ from genfacade.metrics.house_plan import maximum_matching
 from genfacade.schema import Element, ElementClass, FacadeSheet
 
 MATCH_CLASSES = (ElementClass.WINDOW, ElementClass.DOOR)
-THRESHOLD_EPS = 1e-12
 
 
 class MatchStatus(StrEnum):
@@ -64,7 +63,7 @@ def _edge(reference: tuple[int, Element], answer: tuple[int, Element],
     ref_side, ref_element = reference
     ans_side, ans_element = answer
     return (ref_side == ans_side and ref_element.floor == ans_element.floor
-            and damage.iou(ref_element, ans_element) >= threshold - THRESHOLD_EPS)
+            and damage.iou(ref_element, ans_element) >= threshold)
 
 
 def _candidates(reference: list[tuple[int, Element]],

@@ -316,6 +316,13 @@ def test_named_file_pair_can_save_report_alongside_inputs(tmp_path):
     _assert_counts(_house_counts(report), window=(1, 2, 0), door=(0, 1, 0))
 
 
+def _assert_single_miss(report: dict, status: str) -> None:
+    assert report["summary"]["by_status"] == {status: 1}
+    assert report["houses"][0]["status"] == status
+    for row in (report["houses"][0], report["summary"]):
+        _assert_counts(row["counts"], window=(0, 0, 1), door=(0, 0, 0))
+
+
 def test_absent_single_answer_counts_all_reference_objects(tmp_path):
     reference, _ = _boundary_case()
     refs = _dump(tmp_path / "refs" / "house.json", reference)
@@ -323,10 +330,7 @@ def test_absent_single_answer_counts_all_reference_objects(tmp_path):
     assert _call(_argv(refs, absent, absent)) != 0
     assert not absent.exists()
     report = _run_ok(tmp_path, refs, absent)
-    assert report["summary"]["by_status"] == {"missing": 1}
-    assert report["houses"][0]["status"] == "missing"
-    for row in (report["houses"][0], report["summary"]):
-        _assert_counts(row["counts"], window=(0, 0, 1), door=(0, 0, 0))
+    _assert_single_miss(report, "missing")
 
 
 def test_single_entry_directory_cannot_match_unrelated_file(tmp_path):
@@ -342,10 +346,7 @@ def test_empty_list_of_sides_is_not_a_reference_or_readable_answer(tmp_path):
     empty = _dump(tmp_path / "answers" / "house.json", _sheet({}))
     assert _call(_argv(empty, ref, tmp_path / "invalid.json")) != 0
     report = _run_ok(tmp_path, ref, empty)
-    assert report["summary"]["by_status"] == {"unreadable": 1}
-    assert report["houses"][0]["status"] == "unreadable"
-    for row in (report["houses"][0], report["summary"]):
-        _assert_counts(row["counts"], window=(0, 0, 1), door=(0, 0, 0))
+    _assert_single_miss(report, "unreadable")
 
 
 def test_positive_shortfall_at_boundary_cannot_be_rounded_up(tmp_path):

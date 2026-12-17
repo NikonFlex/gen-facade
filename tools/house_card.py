@@ -155,7 +155,7 @@ def _read_svg(answer_path: Path | None) -> tuple[str | None, str | None]:
         return None, str(error)
 
 
-def _write(path: Path, report: dict) -> bool:
+def write_report(path: Path, report: dict) -> bool:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
@@ -202,7 +202,7 @@ def main(argv: list[str]) -> int:
     cards = [_evaluate(task_id, answer_map.get(task_id), input_map.get(task_id), args)
              for task_id in task_ids]
     profile, mode = Profile(args.profile), Mode(args.mode)
-    return 0 if _write(args.out, build_report(cards, profile, mode)) else 1
+    return 0 if write_report(args.out, build_report(cards, profile, mode)) else 1
 
 
 if __name__ == "__main__":

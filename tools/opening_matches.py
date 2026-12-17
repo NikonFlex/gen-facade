@@ -7,7 +7,6 @@
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -20,7 +19,7 @@ from genfacade.metrics.opening_matches import (
     house_counts,
 )
 from genfacade.schema import FacadeSheet
-from tools.house_card import dir_files, read_answer, read_reference
+from tools.house_card import dir_files, read_answer, read_reference, write_report
 
 _STATUS = {
     CardStatus.MISSING: MatchStatus.MISSING,
@@ -86,23 +85,11 @@ def _evaluate_house(house_id: str, reference: FacadeSheet,
     return HouseResult(house_id, MatchStatus.READABLE, house_counts(reference, answer.sheet))
 
 
-def _write(path: Path, report: dict) -> int:
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False),
-            encoding="utf-8",
-        )
-    except (OSError, ValueError) as error:
-        return _fail(f"не записать отчёт {path}: {error}")
-    return 0
-
-
 def main(argv: list[str]) -> int:
     try:
         args = _parse(argv)
     except SystemExit as error:
-        return int(error.code) if isinstance(error.code, int) else 1
+        return 0 if error.code == 0 else 2
     if args.references.is_dir() and args.answers.is_dir():
         reference_map = dir_files(args.references)
         answer_map = dir_files(args.answers)
@@ -124,7 +111,7 @@ def main(argv: list[str]) -> int:
         return _fail(error)
     results = [_evaluate_house(house_id, sheet, answer_map.get(house_id))
                for house_id, sheet in sorted(references.items())]
-    return _write(args.out, build_report(results))
+    return 0 if write_report(args.out, build_report(results)) else 1
 
 
 if __name__ == "__main__":
