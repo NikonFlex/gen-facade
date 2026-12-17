@@ -123,3 +123,35 @@ def test_missing_side_does_not_hide_measured_conflict():
 def test_wrong_category_of_explicit_parent_with_partial_data():
     checks = report([DOOR, SHUTTER.model_copy(update={"parent": "d"})], known=["door"])
     assert checks["detail_fit"].status == Status.FAIL
+
+
+def test_slope_bounds():
+    from facadebench import evaluate
+
+    window = dict(id="w", cls="window", x_m=1, y_m=4, w_m=2, h_m=2, variant={"kind": "slope"})
+    normals = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+    faces = [dict(side=dict(index=i, length_m=8, orientation=n), elements=[])
+             for i, n in enumerate(normals)]
+    face = faces[1]
+    face["elements"] = [window]
+    sheet = dict(spec=dict(eaves_m=4, roof=dict(kind="gable", pitch_deg=45)), facades=faces)
+    assert evaluate(sheet, profile="0.2.0").checks["wall_bounds"].status == Status.FAIL
+    result = evaluate(sheet)
+    assert len(result.checks) == 47
+    assert result.checks["wall_bounds"].status == Status.PASS
+    for change in (dict(variant=None), dict(y_m=7), dict(y_m=5.5), dict(x_m=-0.1)):
+        face["elements"] = [window | change]
+        assert evaluate(sheet).checks["wall_bounds"].status == Status.FAIL
+
+
+def test_slope_contour_and_clearance():
+    from shapely import Polygon, box
+
+    from facadebench.geometry import _slope_shape
+
+    wall = Polygon([(0, 0), (8, 0), (8, 4), (4, 8), (0, 4)])
+    clear = box(2, 4, 4, 5)
+    assert _slope_shape(clear, wall, 4).equals(clear)
+    peak = _slope_shape(box(2, 4, 6, 7), wall, 4)
+    expected = Polygon([(2, 4), (6, 4), (6, 5), (4, 7), (2, 5)])
+    assert peak.symmetric_difference(expected).area < 1e-8

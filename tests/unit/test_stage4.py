@@ -55,7 +55,7 @@ def answer(show, slot):
     if show.kind is PairKind.ATTENTION:
         return human_study.Response(choice=anchor, left_good=True, right_good=False)
     i = show.index
-    j = show.condition % 4
+    j = human_study.METHODS.index(show.sheets[1][2]) - 1
     pick = (other, anchor, Choice.TIE, other, anchor, other, other)[(i + j + slot % 3) % 7]
     good = [i % 2 == 0, (i + j + 1) % 2 == 0]
     left, right = good if show.anchor_left else good[::-1]
@@ -64,9 +64,8 @@ def answer(show, slot):
 
 def profiles(panel):
     reports = {}
-    for show in panel[0]:
-        if show.kind is not PairKind.BASE:
-            continue
+    base = (x for shows in panel.values() for x in shows if x.kind is PairKind.BASE)
+    for show in {x.house: x for x in base}.values():
         for mode in human_study.MODES:
             for k, method in enumerate(human_study.METHODS):
                 good = (show.index + k) % 2 == 0
@@ -82,7 +81,7 @@ def profiles(panel):
                 checks["window_floor_coverage"] = dict(status=status, value=float(not good))
                 checks["task_sides"] = dict(status=Status.UNKNOWN)
                 reports[show.house, mode, method] = dict(
-                    profile="facadebench/0.2.0", status=status, checks=checks
+                    profile="facadebench/0.2.1", status=status, checks=checks
                 )
     return reports
 
@@ -173,6 +172,10 @@ def test_unavailable_and_repeats():
 
 
 def test_empty_and_invalid_input():
+    with pytest.raises(human_study.StudyError):
+        human_study.panel(HOUSES, 10)
+    with pytest.raises(human_study.StudyError):
+        human_study.analyze_panel({}, {}, {}, 5)
     schedule = human_study.panel(HOUSES)
     result = human_study.analyze_panel(schedule, {}, {}, 5)
     for mode in result["modes"].values():
@@ -241,3 +244,40 @@ def test_null_with_no_exchangeable_targets():
 
     assert panel_agreement._permutations((0, 0, 1, 1), (1.0, 1.0, 2.0, 2.0), 50) is None
     assert human_study.krippendorff_alpha({0: {0: True, 1: True}}, constant=None) is None
+
+
+@pytest.mark.parametrize(("size", "houses"), [(9, 24), (12, 32)])
+def test_small_panel(size, houses):
+    with pytest.raises(human_study.StudyError):
+        human_study.panel(HOUSES[:houses - 1], size)
+    schedule, votes, reports = synthetic(size)
+    assert schedule == human_study.panel(HOUSES[::-1], size)
+    pairs, sheets = Counter(), Counter()
+    for slot, shows in schedule.items():
+        assert len(shows) == 54
+        assert sum(x.kind is PairKind.ATTENTION for x in shows) == 4
+        assert sum(x.kind is PairKind.REPEAT for x in shows[27:]) == 2
+        base = [x for x in shows if x.kind is PairKind.BASE]
+        assert Counter((x.condition, x.anchor_left) for x in base) == {
+            (j, side): 4 for j in range(6) for side in (True, False)
+        }
+        for x in base:
+            assert (x.index + x.condition) % (size // 3) == slot // 3
+            pairs[tuple(x.sheets)] += 1
+        sheets.update({sheet for x in base for sheet in x.sheets})
+    assert len(pairs) == houses * 6 and set(pairs.values()) == {3}
+    assert len(sheets) == houses * 8 and min(sheets.values()) == 3
+    result = human_study.analyze_panel(schedule, votes, reports)
+    json.dumps(result, allow_nan=False)
+    assert result["accepted"] == size and len(result["modes"]) == 2
+    for mode in result["modes"].values():
+        assert mode["overall"]["n_auc"] == houses * 4
+        assert mode["overall"]["auc"]["ci"] == [1, 1]
+        assert len(mode["rows"]) == len(mode["method_ranks"]) == 47
+        assert mode["method_ranks"]["window_count"]["n"] == houses
+        assert mode["rows"]["min_windows"]["n_auc"] == houses * 4
+        assert set(mode["strengths"]) == {"anchor", "gpt", "manual", "raster"}
+        assert all(row["ci"] for row in mode["strengths"].values())
+        assert mode["nu"] > 0 and len(mode["sensitivity"]) == size // 3
+        assert mode["alpha"]["good"] == 1 and mode["alpha"]["choices"] is not None
+        assert len(mode["roles"]) == 3 and mode["groups"]["windows"]

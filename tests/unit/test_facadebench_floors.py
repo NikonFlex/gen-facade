@@ -101,7 +101,7 @@ def test_old_profile_and_batch(tmp_path):
     with pytest.raises(ValueError):
         evaluate(house(), profile="0.9.9")
     new = compare([answers], tasks)
-    assert new["profile"] == "facadebench/0.2.0"
+    assert new["profile"] == "facadebench/0.2.1"
     assert new["methods"]["a"]["counts"] == {"PASS": 1, "FAIL": 1}
     html = tmp_path / "page.html"
     main(["evaluate", str(answers / "1.json"), "--profile", OLD, "--html", str(html)])
