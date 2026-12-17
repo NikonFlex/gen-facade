@@ -73,6 +73,9 @@ def operations(sample: Sample, cfg: Config) -> list[dict]:
     variant.cols, variant.rows = 2, 3
     text = (f"На стороне {path[1]} у окна в проёме №{index + 1} сделай колониальный "
             "переплёт в два столбца и три ряда. Больше ничего не меняй.")
+    decor = ("Измени только рисунок дверных полотен. Хочу шесть филёнок.", DoorKind.PANEL6)
+    if sample.sheet.spec.trim.door == DoorKind.PANEL6:
+        decor = ("Сделай дверные полотна гладкими, без филёнок.", DoorKind.PLAIN)
     colors = cfg.models.spec.colors
     material = ("Отделай основные стены кирпичом, сохрани цвет.", "brick")
     if _field(data, [*main, "kind"]) == material[1]:
@@ -84,8 +87,7 @@ def operations(sample: Sample, cfg: Config) -> list[dict]:
         _change(data, Change.MATERIAL, [*main, "kind"], material),
         _change(data, Change.COLOR, [*main, "color"],
                 ("Сделай основные стены зелёными. Не меняй материал.", colors["green"].hex)),
-        _change(data, Change.DECOR, ["spec", "trim", "door"],
-                ("Измени только рисунок дверных полотен. Хочу шесть филёнок.", DoorKind.PANEL6)),
+        _change(data, Change.DECOR, ["spec", "trim", "door"], decor),
     ]
 
 

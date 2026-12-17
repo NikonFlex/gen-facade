@@ -126,3 +126,91 @@ def test_reject_bad_correction(cfg, monkeypatch):
     monkeypatch.setitem(recipe, "lower", recipe["lower"][:1])
     with pytest.raises(ValueError, match="остались ошибки"):
         manual_review.inspect_house(sample, path, None, cfg)
+
+
+@pytest.mark.parametrize("number", [22175, 22269, 34082, 34988, 36813, 54651, 54687, 54738,
+                                    55357, 55417, 55437])
+def test_extended_review(number, cfg):
+    from tools import manual_review
+
+    path, sample = original(number, cfg)
+    row = manual_review.inspect_house(sample, path, None, cfg)
+    candidate = row["candidate"]
+    assert row["original"]["review"] and not candidate["checks"]["review"]
+    assert candidate["checks"]["openings"] == row["original"]["openings"]
+    result = Sample.model_validate(candidate["sample"])
+    assert result.plan == sample.plan
+    assert [f.side for f in result.sheet.facades] == [f.side for f in sample.sheet.facades]
+    if number == 55417:
+        assert candidate["set_aside"][0]["box"] == row["original"]["lost_zones"][0]["box"]
+    if number == 34988:
+        assert len(result.sheet.facades[0].zones[-1].shape) == 6
+
+
+def test_profile_scope(cfg):
+    from tools import synthetic_profile
+
+    _, home = original(55437, cfg)
+    before = cfg.model_dump_json()
+    profile = synthetic_profile.fit([home], cfg)
+    assert profile == synthetic_profile.fit([home], cfg)
+    assert before == cfg.model_dump_json()
+    for name, style in profile.styles.styles.items():
+        prev = cfg.styles.styles[name]
+        assert style.floors_weights[0] / sum(style.floors_weights) >= (
+            prev.floors_weights[0] / sum(prev.floors_weights) - 1e-8)
+        assert all(w > 0 for w, old in zip(style.floors_weights, prev.floors_weights, strict=True)
+                   if old > 0)
+    for invalid in [[], [home, home], [home.model_copy(update={"split": Split.VAL})],
+                    [home.model_copy(update={"split": Split.TEST})]]:
+        with pytest.raises(ValueError):
+            synthetic_profile.fit(invalid, cfg)
+
+
+def test_extension_scope(cfg):
+    from tools import development_set
+
+    _, home = original(53372, cfg)
+    paired = development_set.prepare(home, cfg)
+    assert len(paired["tasks"]) == 3 and len(paired["edits"]) == 5
+    with pytest.raises(ValueError):
+        development_set.prepare(home.model_copy(update={"split": Split.TEST}), cfg)
+    _, garage = original(34833, cfg)
+    match, = development_set.prepare(garage, cfg)["unmatched"]
+    assert match["actual"] == "garage_door" and match["width_m"] > 0
+
+
+
+def test_existing_six_panels(cfg):
+    from tools import pilot_edits
+
+    _, home = original(22175, cfg)
+    edit = pilot_edits.operations(home, cfg)[-1]
+    assert edit["before"] != edit["value"]
+    assert pilot_edits.apply(home.sheet, edit) != home.sheet
+
+
+def test_paired_generation(tmp_path, cfg, monkeypatch):
+    from genfacade.datasets import store
+    from genfacade.schema import Source
+    from tools import synthetic_profile
+
+    _, home = original(55437, cfg)
+    out = tmp_path / "synthetic-pair"
+    with pytest.raises(ValueError):
+        synthetic_profile.compare([home], cfg, [3, 3], out)
+    assert not out.exists()
+    first = synthetic_profile.compare([home], cfg, [850004], out)
+    again = synthetic_profile.compare([home], cfg, [850004], tmp_path / "again")
+    assert first == again
+    assert first["profile"]["count"] == first["default"]["count"] == 1
+    sample = store.read(out, Source.SYNTHETIC, synthetic_profile.build.sample_id(850004))
+    assert sample.split is synthetic_profile.build.split(850004, cfg.synthetic)
+    with pytest.raises(ValueError):
+        synthetic_profile.fit([sample], cfg)
+    with pytest.raises(FileExistsError):
+        synthetic_profile.compare([home], cfg, [3], out)
+    monkeypatch.setattr(synthetic_profile.pilot_review, "_geometry",
+                        lambda *args: [{"rule": "overlap"}])
+    bad = synthetic_profile.compare([home], cfg, [3], tmp_path / "bad")
+    assert 3 in bad["rejected"] and bad["profile"]["count"] == 0

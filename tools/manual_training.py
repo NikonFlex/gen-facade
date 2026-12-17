@@ -7,11 +7,16 @@ from genfacade.snap import PLAN_CLASS, snap
 from genfacade.train import tokens
 
 
+def _aligned(element, opening):
+    return (element.floor == 1 and abs(element.x_m - opening.x_m) < EPS
+            and abs(element.w_m - opening.width_m) < EPS)
+
+
 def _pairs(facade):
     """Только взаимно однозначное совпадение. Гаражные ворота не заменять дверью."""
     for i, opening in enumerate(facade.side.openings):
-        hits = [e for e in facade.elements if e.floor == 1 and e.cls is PLAN_CLASS[opening.kind]
-                and abs(e.x_m - opening.x_m) < EPS and abs(e.w_m - opening.width_m) < EPS]
+        hits = [e for e in facade.elements if _aligned(e, opening)
+                and e.cls is PLAN_CLASS[opening.kind]]
         yield i, hits[0] if len(hits) == 1 else None
 
 
@@ -25,7 +30,12 @@ def link(sample: Sample) -> tuple[Sample, list[dict]]:
         ids = [e.id for _, e in pairs if e is not None]
         for i, obj in pairs:
             if obj is None or ids.count(obj.id) != 1:
-                missed.append(dict(side=facade.side.index, opening_index=i))
+                opening = facade.side.openings[i]
+                same = [e for e in facade.elements if _aligned(e, opening)]
+                missed.append(dict(side=facade.side.index, opening_index=i, kind=opening.kind,
+                                   x_m=opening.x_m, width_m=opening.width_m,
+                                   actual=same[0].cls if len(same) == 1 else None,
+                                   element=same[0].id if len(same) == 1 else None))
             else:
                 obj.fixed = [FixedField.X, FixedField.W]
     return paired, missed
