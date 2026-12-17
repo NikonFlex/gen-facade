@@ -20,9 +20,10 @@ from xml.etree import ElementTree
 import shapely
 
 from genfacade import parts, roof, window_shape
-from genfacade.config import Checks
+from genfacade.config import Checks, Config
 from genfacade.derive import TRIM_OF
 from genfacade.render.parse import parse_sheet_svg
+from genfacade.render.svg import sheet_svg
 from genfacade.schema import (
     EPS,
     OPENINGS,
@@ -98,6 +99,17 @@ def validate_svg(text: str, sheet: FacadeSheet, cfg: Checks) -> list[Violation]:
         return [Violation(rule=Rule.SVG_PARSE, severity=Severity.ERROR,
                           message=f"SVG не разбирается: {e}")]
     return validate(drawn, cfg)
+
+
+def clean_candidate(sheet: FacadeSheet, cfg: Config) -> bool:
+    """Проверка локальной правки целого листа. Нужен также читаемый и годный чертёж."""
+    if errors(validate(sheet, cfg.checks)):
+        return False
+    try:
+        svg = sheet_svg(sheet, cfg, annotations=False)
+    except (ElementTree.ParseError, KeyError, ValueError):
+        return False
+    return not errors(validate_svg(svg, sheet, cfg.checks))
 
 
 def errors(violations: list[Violation]) -> list[Violation]:

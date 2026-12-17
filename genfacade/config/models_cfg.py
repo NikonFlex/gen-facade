@@ -27,6 +27,7 @@ class LayoutModel(Sampling):
     accent_repair: bool = False
     accent_repair_max_candidates: int = Field(default=8, ge=1, le=8)
     accent_repair_max_shift_m: float = Field(default=0.30, gt=0, le=0.30)
+    run_opening_repair: bool = False
     measure_layout: bool = False
     seed: int
     device: Device

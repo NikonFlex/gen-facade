@@ -725,6 +725,8 @@ window_repair_max_candidates = 8
 accent_repair = false
 accent_repair_max_candidates = 8
 accent_repair_max_shift_m = 0.30
+# Опыт gf#695. Правка проёма под местным карнизом на собранном ступенчатом листе.
+run_opening_repair = false
 # Собирать в realtest время, вызовы, ответы до привязки и трассу отдельно от листов.
 measure_layout = false
 seed = 0             # раунд k сэмплирует с seed + k: прогон повторяется

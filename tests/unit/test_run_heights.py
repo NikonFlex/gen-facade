@@ -233,3 +233,56 @@ def test_failure_of_later_part_keeps_earlier_attempts(cfg, stepped, monkeypatch,
     assert stats["calls"] == len(stats["attempts"]) == 2
     assert stats["attempts"][0]["repair"]["accepted_steps"] == 1
     assert "обрыв второй части" in stats["attempts"][1]["error"]
+
+
+OPENING_LOW, OPENING_HIGH, OPENING_SPLIT, OPENING_TOTAL = 2.6, 3.7, 4.70, 15.02
+OPENING_RUN = 8.0
+
+
+def _opening_bare(cfg):
+    spec = stub.spec_model("", cfg.models.spec).model_copy(update={
+        "floors": 1, "floor_heights_m": [3.1], "plinth_m": 0.6, "eaves_m": OPENING_HIGH})
+    high = OPENING_TOTAL - OPENING_SPLIT
+    plan = schema.Opening(kind=schema.OpeningKind.WINDOW, x_m=6.0, width_m=1.0)
+    facades = [
+        schema.SideFacade(
+            side=_side(0, OPENING_TOTAL, (0, -1), [plan]),
+            runs=[_run(0, OPENING_SPLIT, 1, OPENING_LOW),
+                  _run(OPENING_SPLIT, OPENING_TOTAL, 0, OPENING_HIGH)]),
+        schema.SideFacade(side=_side(1, OPENING_RUN, (-1, 0)),
+                          runs=[_run(0, OPENING_RUN, 0, OPENING_HIGH)]),
+        schema.SideFacade(
+            side=_side(2, OPENING_TOTAL, (0, 1)),
+            runs=[_run(0, high, 0, OPENING_HIGH), _run(high, OPENING_TOTAL, 1, OPENING_LOW)]),
+        schema.SideFacade(side=_side(3, OPENING_RUN, (1, 0)),
+                          runs=[_run(0, OPENING_RUN, 1, OPENING_LOW)]),
+    ]
+    return unfold(schema.FacadeSheet(spec=spec, facades=facades))
+
+
+def opening_model(sub):
+    """Ответ модели по частям: окно 1,10–2,80 с подоконником и дверь 0,60–2,70 в низком участке."""
+    base = _model_sheet(sub)
+    first = base.facades[0]
+    extra = [
+        schema.Element(id="w", cls=schema.ElementClass.WINDOW, x_m=1.0, y_m=1.10,
+                       w_m=1.0, h_m=1.70, floor=1),
+        schema.Element(id="s_w", cls=schema.ElementClass.SILL, x_m=0.95, y_m=1.04,
+                       w_m=1.10, h_m=0.06, floor=1, parent="w"),
+        schema.Element(id="d", cls=schema.ElementClass.DOOR, x_m=3.0, y_m=0.60,
+                       w_m=0.90, h_m=2.10, floor=1),
+    ]
+    walls = [first.model_copy(update={"elements": [*first.elements, *extra]}),
+             *base.facades[1:]]
+    return base.model_copy(update={"facades": walls})
+
+
+def opening_case(cfg):
+    """Ступенчатый дом 2,60/3,70 м: ответ модели по частям и собранный лист после уровней."""
+    from genfacade import levels, parts
+
+    bare = _opening_bare(cfg)
+    floors, (sub, pcs) = next(iter(parts.sub_sheets(bare).items()))
+    raw = opening_model(sub)
+    assembled = levels.run_levels(parts.merge(bare, {floors: raw}, {floors: pcs}), cfg.checks)
+    return bare, raw, assembled

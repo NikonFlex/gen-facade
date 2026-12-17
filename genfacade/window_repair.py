@@ -77,7 +77,7 @@ def _check(sheet: FacadeSheet, cfg: Config, part: bool) -> Defects:
     return Defects(current, _keys(drawn, cfg.checks))
 
 
-def _locked(f: SideFacade, cfg: Checks) -> set[str]:
+def locked_windows(f: SideFacade, cfg: Checks) -> set[str]:
     """Явная фиксация имеет приоритет, даже когда свободное окно точно совпало с заданным."""
     locked = {e.id for e in f.elements if e.fixed}
     taken: set[str] = set()
@@ -154,7 +154,7 @@ def _moves(sheet: FacadeSheet, bad: Defects, cfg: Checks) -> Iterator[Move]:
         owner = opening_owners(f)
         involved = {owner[e] for _, side, a, b in bad.sheet | bad.svg if side == f.side.index
                     for e in (a, b) if isinstance(e, str) and e in owner}
-        locked = _locked(f, cfg)
+        locked = locked_windows(f, cfg)
         for w in f.elements:
             if w.cls is not ElementClass.WINDOW or w.id not in involved or w.id in locked:
                 continue
