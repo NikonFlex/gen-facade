@@ -31,7 +31,7 @@ TRANSITIONS = {Stage.SHOW: {Stage.SHOW, Stage.BREAK, Stage.DONE},
 class Progress(BaseModel):
     stage: Stage = Stage.SHOW
     index: int = 0
-    votes: list[human_study.Response] = Field(default_factory=list)
+    votes: list[human_study.Response | human_study.Skip] = Field(default_factory=list)
 
 
 def _write(path, content):
@@ -68,11 +68,13 @@ class Study(panel_material.Material):
             if not path.exists():
                 keys = [secrets.token_urlsafe(24) for _ in self.schedule]
                 for slot in self.schedule:
+                    initial = Progress()
+                    self._skip(slot, initial)
                     if self._path(slot).exists():
-                        if self._read(slot) != Progress():
+                        if self._read(slot) != initial:
                             raise ValueError("Есть ответы без файла ссылок")
                     else:
-                        _write(self._path(slot), Progress().model_dump_json())
+                        _write(self._path(slot), initial.model_dump_json())
                 _write(path, json.dumps(dict(signature=self.signature, keys=keys)))
             data = json.loads(path.read_text())
             if data["signature"] != self.signature:
@@ -80,6 +82,14 @@ class Study(panel_material.Material):
             self.keys = data["keys"]
             if len(self.keys) != len(self.schedule) or len(set(self.keys)) != len(self.keys):
                 raise ValueError("Нужно по одной уникальной ссылке на место")
+
+    def _skip(self, slot, progress):
+        while progress.stage is Stage.SHOW:
+            show = self.schedule[slot][progress.index]
+            reason = self.skips.get((show.house, show.condition))
+            if reason is None:
+                break
+            _advance(progress, progress.index, reason)
 
     def _path(self, slot):
         return self.root / f"slot-{slot}.json"
@@ -114,12 +124,14 @@ class Study(panel_material.Material):
         with review.locked(self.root, human_study.VOTE_LOCK):
             progress = self._read(slot)
             _advance(progress, index, answer)
+            self._skip(slot, progress)
             _write(self._path(slot), progress.model_dump_json())
 
     def analyze(self, iterations=human_study.ITERATIONS):
         with review.locked(self.root, human_study.VOTE_LOCK):
             votes = {slot: self._read(slot).votes for slot in self.schedule}
-        return human_study.analyze_panel(self.schedule, votes, self.reports, iterations)
+        return human_study.analyze_panel(self.schedule, votes, self.reports, iterations,
+                                         unavailable=self.unavailable)
 
 
 def create_app(study):

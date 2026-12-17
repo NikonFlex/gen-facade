@@ -926,14 +926,15 @@ def _screen(shows, answers):
         if isinstance(answer, Skip):
             skips[answer] += 1
         elif show.kind is PairKind.ATTENTION:
-            controls += answer.choice is show.anchor
+            controls += (answer.choice is show.anchor and answer.left_good == show.anchor_left
+                         and answer.right_good != show.anchor_left)
         elif show.kind is PairKind.REPEAT:
             original = answers[show.original]
             if isinstance(original, Response):
                 repeats.append(_consistent(original.choice, answer.choice))
     complete = len(answers) == 2 * BLOCK
     return dict(
-        accepted=complete and controls >= 3,
+        accepted=complete and controls == 4,
         role=shows[0].role,
         complete=complete,
         controls=controls,
@@ -948,12 +949,16 @@ def _record(show, answer, slot, data):
     for sheet in show.sheets:
         data["coverage"][sheet[2]]["assigned"] += 1
     missing = [key for key in show.sheets if key in data["unavailable"]]
+    i, j = show.index, show.condition % show.design.rivals
     if missing or isinstance(answer, Skip):
+        if len(missing) == 1 and data["unavailable"][missing[0]] is Skip.REFUSED:
+            # Отказ системы известен даже без голоса. Считаем только допущенные места.
+            if slot in data["accepted"]:
+                data["forfeits"][i, j, 2 * show.sheets.index(missing[0])] += 1
         for sheet in show.sheets:
             reason = data["unavailable"].get(sheet, "partner_missing") if missing else answer
             data["coverage"][sheet[2]][reason] += 1
         return
-    i, j = show.index, show.condition % show.design.rivals
     pick = 1 if answer.choice is Choice.TIE else 2 if answer.choice is show.anchor else 0
     data["choices"][i, j][slot] = pick
     data["counts"][i, j, pick] += 1
@@ -972,6 +977,8 @@ def _units(schedule, votes, quality, unavailable):
         mode: dict(
             design=design,
             counts=numpy.zeros(shape, int),
+            forfeits=numpy.zeros(shape, int),
+            accepted={s for s, q in quality.items() if q["accepted"]},
             choices=defaultdict(dict),
             good=defaultdict(dict),
             coverage=defaultdict(Counter),
@@ -1004,7 +1011,10 @@ def _mode_table(data, reports, samples, offset):
     roles = {r: panel_stats.method_table(c, samples[:1]) for r, c in data["by_role"].items()}
     targets = (rates, labels, panel_stats.preference(data["counts"]))
     agreement = panel_agreement.tables(reports, targets, methods["strengths"], samples)
-    return dict(**methods, **agreement, alpha=alpha, roles=roles, coverage=data["coverage"])
+    conditional = {key: methods[key] for key in ("gpt", "effect", "strengths", "nu")}
+    itt = panel_stats.method_table(data["counts"] + data["forfeits"], samples)
+    return dict(**methods, **agreement, alpha=alpha, roles=roles, coverage=data["coverage"],
+                conditional=conditional, itt=itt)
 
 
 def analyze_panel(schedule, votes, reports, iterations=ITERATIONS, *, unavailable=None):

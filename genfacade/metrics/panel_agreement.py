@@ -183,8 +183,16 @@ def tables(grid, targets, strengths, samples):
             numpy.where(numpy.isfinite(targets[0]), x, numpy.nan), strengths
         )
         columns[check.group][check.id] = (x, numeric)
-    tests = [*rows.values(), *ranks.values()]
+    tests = list(rows.values())
     for group, values in columns.items():
         groups[group], group_tests = _group(values, preferences, permute)
         tests.extend(group_tests)
-    return dict(overall=overall, rows=rows, method_ranks=ranks, groups=groups, tests=tests)
+    methods = list(strengths)
+    keep = [i for i, method in enumerate(methods) if method != "raster"]
+    result = dict(overall=overall, rows=rows, method_ranks=ranks, groups=groups, tests=tests)
+    result["non-raster"] = panel_stats.overall_auc(scores[:, keep], labels[:, keep], samples)
+    result["within_method"] = {
+        method: panel_stats.overall_auc(scores[:, [i]], labels[:, [i]], samples)
+        for i, method in enumerate(methods)
+    }
+    return result

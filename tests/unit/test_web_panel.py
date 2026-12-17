@@ -64,8 +64,11 @@ def test_complete(study, tmp_path):
         if show.original is not None:
             original = views[show.original]
             assert (page["left"], page["right"]) == (original["right"], original["left"])
-        choice = show.anchor if show.kind is human_study.PairKind.ATTENTION else ANSWER["choice"]
-        assert client.post(f"/answer/{i}", json=dict(ANSWER, choice=choice)).is_success
+        body = ANSWER
+        if show.kind is human_study.PairKind.ATTENTION:
+            body = dict(choice=show.anchor, left_good=show.anchor_left,
+                        right_good=not show.anchor_left)
+        assert client.post(f"/answer/{i}", json=body).is_success
         assert client.post(f"/answer/{i}", json=ANSWER).status_code == 409
     assert client.get("/current").json()["index"] == 54
     assert participant(study, 1).get("/current").json()["index"] == 0
@@ -122,3 +125,68 @@ def test_cli(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", [*arguments, "--analyze", "--iterations", "2"])
     web_panel.main()
     assert json.loads(capsys.readouterr().out)["accepted"] == 0
+
+
+def test_missing_triplet(tmp_path):
+    panel_demo.build(tmp_path, 9)
+    path = tmp_path / "manifest.json"
+    manifest = json.loads(path.read_text())
+    schedule = human_study.panel(manifest["houses"], 9)
+    show = schedule[0][0]
+    house, mode, method = show.sheets[1]
+    card = manifest["houses"][house][mode]
+    card["unavailable"] = {method: "refused"}
+    card["sheets"].pop(method)
+    path.write_text(json.dumps(manifest))
+    study = web_panel.Study(tmp_path)
+    for slot in range(3):
+        client = participant(study, slot)
+        i = next(i for i, x in enumerate(schedule[slot]) if x.sheets == show.sheets)
+        for j in range(i):
+            if j == 27:
+                client.post("/resume")
+            assert client.post(f"/answer/{j}", json=ANSWER).is_success
+        assert client.get("/current").json()["index"] == i + 1
+        assert client.post(f"/answer/{i}", json=ANSWER).status_code == 409
+        assert web_panel.Study(tmp_path)._read(slot).votes[i] is human_study.Skip.REFUSED
+
+
+def test_build_frozen_pair(tmp_path, house, monkeypatch):
+    from PIL import Image
+
+    from genfacade.schema import OPENINGS
+    from genfacade.viewer import panel_build
+
+    def png(svg, path, width):
+        assert "<svg" in svg.read_text()
+        Image.new("RGB", (10, 10)).save(path)
+        return True
+
+    monkeypatch.setattr(panel_build.preview, "to_png", png)
+    monkeypatch.setitem(panel_build.PANELS, 1, 9)
+    rows = []
+    for mode in human_study.MODES:
+        for method in ("input", "anchor", "gpt", "manual", "raster"):
+            path = tmp_path / mode / method / "one.json"
+            path.parent.mkdir(parents=True)
+            available = method != "gpt"
+            path.write_text(house.model_dump_json() if available else '{"refusal":{}}')
+            if method not in ("input", "anchor"):
+                rows.append(dict(mode=mode, id="one", challenger=method, available=available))
+            if available:
+                name = "owl-snap" if method == "raster" else method
+                report = tmp_path / "reports" / mode / name / path.name
+                report.parent.mkdir(parents=True)
+                report.write_text("{}")
+    (tmp_path / "panel1.json").write_text(json.dumps(rows))
+    out = tmp_path / "study"
+    panel_build.build(tmp_path, out, 1)
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert len(manifest["controls"]) == 4
+    for card in manifest["houses"]["one"].values():
+        assert card["unavailable"] == {"gpt": "refused"}
+        assert (out / card["plan"]).exists()
+        drawings = {(out / p).with_suffix(".svg").read_text() for p in card["sheets"].values()}
+        assert len(drawings) == 1
+    clean = panel_build.neutral(house, house)
+    assert all(e.cls in OPENINGS for wall in clean.facades for e in wall.elements)
