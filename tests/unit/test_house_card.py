@@ -592,3 +592,20 @@ def test_blind_without_reference_hides_windows_in_svg_too(tmp_path, house):
     assert card["status"] == "unverified"
     _assert_unapplicable(card["checks"]["openings"])
     assert not [item for item in card["checks"]["svg"]["issues"] if item["severity"] == "error"]
+
+
+@pytest.mark.parametrize("repeat", [False, True], ids=["empty", "duplicated_side"])
+def test_broken_task_does_not_blame_the_answer(tmp_path, house, repeat):
+    sides = [*house.facades, house.facades[0]] if repeat else []
+    bad_input = house.model_copy(update={"facades": sides})
+    report, card = _task(tmp_path, sheet=house, input_sheet=bad_input)
+    assert card["status"] == "unreadable"
+    assert "вход" in card["reason"]
+    assert report["summary"]["total"] == 1
+
+
+def test_empty_answer_lacks_all_sides(tmp_path, house):
+    empty = house.model_copy(update={"facades": []})
+    _, card = _task(tmp_path, sheet=empty, input_sheet=house)
+    assert card["status"] == "incomplete"
+    _assert_share(card["checks"]["sides"], 0, len(house.facades))
