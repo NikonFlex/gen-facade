@@ -346,3 +346,13 @@ def test_empty_list_of_sides_is_not_a_reference_or_readable_answer(tmp_path):
     assert report["houses"][0]["status"] == "unreadable"
     for row in (report["houses"][0], report["summary"]):
         _assert_counts(row["counts"], window=(0, 0, 1), door=(0, 0, 0))
+
+
+def test_positive_shortfall_at_boundary_cannot_be_rounded_up(tmp_path):
+    kind = ElementClass.WINDOW
+    reference = _sheet({0: [_opening(kind, 0.0), _opening(kind, 2.0)]})
+    answer = _sheet({0: [_opening(kind, 0.0, w=0.5 - 1e-13),
+                         _opening(kind, 2.0, w=0.75 - 1e-13)]})
+    counts = _house_counts(_single_report(tmp_path, reference, answer))
+    _assert_cell(counts["window"]["0.50"], 1, 1, 1)
+    _assert_cell(counts["window"]["0.75"], 0, 2, 2)
