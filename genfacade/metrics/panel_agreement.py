@@ -9,8 +9,8 @@ from facadebench import CHECKS, Status, floors, geometry, requirements
 from facadebench.report import PROFILE
 from genfacade.metrics import human_study, panel_stats
 
-FROZEN = "facadebench/0.2.0"
-# В 0.2.0 уклон и покрытие этажей всегда численные, даже при FAIL.
+FROZEN = "facadebench/0.2.1"
+# В 0.2.1 уклон и покрытие этажей всегда численные, даже при FAIL.
 VERDICTS = {c.id for c in (*requirements.CHECKS, *geometry.CHECKS, floors.POSITIONS)}
 VERDICTS.add("zone_geometry")
 BINARY = {Status.PASS: 1.0, Status.FAIL: 0.0}
@@ -162,7 +162,7 @@ def tables(grid, targets, strengths, samples):
         or len(CHECKS) != 47
         or any(r is not None and r["profile"] != PROFILE for line in grid for r in line)
     ):
-        raise human_study.StudyError("Нужен профиль FacadeBench 0.2.0")
+        raise human_study.StudyError("Нужен профиль FacadeBench 0.2.1")
 
     @lru_cache(maxsize=2)
     def permute(columns, values):

@@ -143,6 +143,7 @@ class Task(Record):
 class Context:
     house: House
     task: Task
+    slope_windows: bool = True
 
 
 class Status(StrEnum):

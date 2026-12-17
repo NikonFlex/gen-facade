@@ -8,8 +8,8 @@ from . import floors, requirements
 from .core import Check, Context, Outcome, Status
 
 LEGACY = "0.1.0"
-CURRENT = "0.2.0"
-VERSIONS = (LEGACY, CURRENT)
+CURRENT = "0.2.1"
+VERSIONS = (LEGACY, "0.2.0", CURRENT)
 PROFILE = f"facadebench/{CURRENT}"
 
 
@@ -17,7 +17,7 @@ def validate_profile(profile, task):
     if profile not in VERSIONS:
         raise ValueError(f"Нет профиля {profile}")
     if profile == LEGACY and (task.window_floors or task.floor_edges):
-        raise ValueError("Для условий по этажам нужен профиль 0.2.0")
+        raise ValueError("Для условий по этажам нужен профиль 0.2.0 или новее")
 
 
 @dataclass(frozen=True)

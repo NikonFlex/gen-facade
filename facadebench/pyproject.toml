@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "genfacade-bench"
-version = "0.2.0"
+version = "0.2.1"
 description = "Independent structural and contextual diagnostics for annotated building elevations"
 license = "MIT"
 license-files = ["LICENSE"]

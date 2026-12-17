@@ -38,7 +38,11 @@ CHECKS = _checks(Task())
 
 def evaluate(source, *, task=None, metrics=None, extra=(), profile=CURRENT) -> Report:
     """Evaluate one annotated building. Selector names are metric IDs or group names."""
-    ctx = Context(load(source), Task.model_validate({} if task is None else task))
+    ctx = Context(
+        load(source),
+        Task.model_validate({} if task is None else task),
+        slope_windows=profile == CURRENT,
+    )
     validate_profile(profile, ctx.task)
     base = LEGACY_CHECKS if profile == LEGACY else _checks(ctx.task)
     definitions = (*base, *extra)
