@@ -174,3 +174,62 @@ def test_higher_run_without_cornice_extends_main_only(cfg, stepped):
     assert max(y for _, y in main.shape) == pytest.approx(4.2)
     assert changed.zones[::2] == wall.zones[::2]
     assert result.facades[3].side == original.facades[3].side
+
+
+def _experiment(cfg):
+    opts = {"window_repair": True, "measure_layout": True, "attempts": 1}
+    layout = cfg.models.layout.model_copy(update=opts)
+    return cfg.model_copy(update={"models": cfg.models.model_copy(update={"layout": layout})})
+
+
+class Collision(Fake):
+    def answers(self, prompt, bare, seed, cfg, n):
+        answers = super().answers(prompt, bare, seed, cfg, n)
+        for answer in answers:
+            answer.sheet.facades[0].elements.append(schema.Element(
+                id="free", cls=schema.ElementClass.WINDOW, x_m=2.2, w_m=1.0,
+                y_m=1.35, h_m=1.0, floor=1))
+        return answers
+
+
+def test_repaired_part_rechecks_assembled_svg(cfg, stepped, monkeypatch):
+    cfg = _experiment(cfg)
+    req = pipeline.PlanRun(plan="assembly", text="")
+    # Исходная фикстура проверяет только уровни и не образует замкнутого обхода.
+    with pytest.raises(ModelError) as malformed:
+        pipeline.layout(stepped, req, cfg, Collision())
+    assert schema.Rule.SVG_PARSE.value in str(malformed.value.attempts[-1])
+    east, west = stepped.facades[1], stepped.facades[3]
+    east.side = _side(1, 8.0, (-1, 0))
+    west.side = _side(3, 8.0, (1, 0))
+    west.runs = [_run(0, 8.0, 1, LOW)]
+    stepped = unfold(stepped)
+    ok = pipeline.layout(stepped, req, cfg, Collision())
+    assert ok.layout["attempts"][0]["repair"]["accepted_steps"] == 1
+    monkeypatch.setattr(pipeline, "sheet_svg", lambda *args, **kwargs: "<broken")
+    model = Collision()
+    with pytest.raises(ModelError) as caught:
+        pipeline.layout(stepped, req, cfg, model)
+    assert model.calls == 1
+    assert schema.Rule.SVG_PARSE.value in str(caught.value.attempts[-1])
+
+
+def test_failure_of_later_part_keeps_earlier_attempts(cfg, stepped, monkeypatch, tmp_path):
+    from genfacade import parts
+    from genfacade.token_error import TokenError
+
+    groups = parts.sub_sheets(stepped)
+    monkeypatch.setattr(parts, "sub_sheets", lambda _: {**groups, 2: groups[1]})
+
+    class Partial(Collision):
+        def answers(self, *args):
+            if self.calls:
+                return [TokenError("обрыв второй части")]
+            return super().answers(*args)
+
+    realtest.answers({"parts": stepped}, schema.Mode.WITH_OPENINGS, _experiment(cfg),
+                     tmp_path / "answers", Partial())
+    stats = json.loads((tmp_path / "answers.measure.json").read_text())["parts"]
+    assert stats["calls"] == len(stats["attempts"]) == 2
+    assert stats["attempts"][0]["repair"]["accepted_steps"] == 1
+    assert "обрыв второй части" in stats["attempts"][1]["error"]

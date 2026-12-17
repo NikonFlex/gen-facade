@@ -81,17 +81,23 @@ def defects(sheet: FacadeSheet, cfg: Checks) -> dict[Rule, list[Violation]]:
     return {rule: [v for v in found if v.rule is rule] for rule in DEFECTS}
 
 
+def svg_sheet(text: str, sheet: FacadeSheet) -> FacadeSheet:
+    """Стороны и силуэты листа с элементами и зонами, прочитанными из SVG."""
+    parsed = parse_sheet_svg(text)
+    facades = [f.model_copy(update=dict(zip(("elements", "zones"), parsed[f.side.index],
+                                            strict=True)))
+               for f in sheet.facades]
+    return sheet.model_copy(update={"facades": facades})
+
+
 def validate_svg(text: str, sheet: FacadeSheet, cfg: Checks) -> list[Violation]:
     """Элементы и зоны — из SVG, стороны и силуэты — из листа: проверяется то, что на чертеже."""
     try:
-        parsed = parse_sheet_svg(text)
-        facades = [f.model_copy(update=dict(zip(("elements", "zones"), parsed[f.side.index],
-                                                strict=True)))
-                   for f in sheet.facades]
+        drawn = svg_sheet(text, sheet)
     except (ElementTree.ParseError, KeyError, ValueError) as e:
         return [Violation(rule=Rule.SVG_PARSE, severity=Severity.ERROR,
                           message=f"SVG не разбирается: {e}")]
-    return validate(sheet.model_copy(update={"facades": facades}), cfg)
+    return validate(drawn, cfg)
 
 
 def errors(violations: list[Violation]) -> list[Violation]:
@@ -112,7 +118,7 @@ def _hits(a: Element, b: Element, cfg: Checks) -> bool:
     return _box(a).intersection(_box(b)).area > cfg.eps_m ** 2
 
 
-def _owners(f: SideFacade) -> dict[str, str]:
+def opening_owners(f: SideFacade) -> dict[str, str]:
     """Проём и его выводимые элементы (ребёнок проёма класса из derive.TRIM_OF) → имя проёма."""
     openings = {e.id for e in f.elements if e.cls in OPENINGS}
     owners: dict[str, str] = {}
@@ -178,16 +184,22 @@ def _slope(f: SideFacade, above: Polygon | None, spec: HouseSpec,
                   if all(v.element != e.id for v in out)]
 
 
+def overlap_pairs(f: SideFacade, owner: dict[str, str],
+                  cfg: Checks) -> list[tuple[Element, Element]]:
+    """Обе стороны конфликта для валидатора и локального исправления."""
+    items = [e for e in f.elements if e.id in owner]
+    return [(a, b) for a, b in combinations(items, 2)
+            if owner[a.id] != owner[b.id] and _hits(a, b, cfg)]
+
+
 def _overlaps(f: SideFacade, cfg: Checks) -> list[Violation]:
     """Проёмы и выводимые элементы разных проёмов не налезают друг на друга: ставни окна на
     соседнем окне, козырёк двери на окне — брак (gf#242); свои подоконник и наличник — нет."""
-    owner = _owners(f)
-    items = [e for e in f.elements if e.id in owner]
+    owner = opening_owners(f)
     return [_v(f, Rule.OVERLAP, a, f"проёмы {a.id} и {b.id} пересекаются"
                if a.id == owner[a.id] and b.id == owner[b.id]
                else f"{a.cls} {a.id} и {b.cls} {b.id} разных проёмов пересекаются")
-            for a, b in combinations(items, 2)
-            if owner[a.id] != owner[b.id] and _hits(a, b, cfg)]
+            for a, b in overlap_pairs(f, owner, cfg)]
 
 
 def door_min_m(norm: Mapping, spec: HouseSpec, door: Element) -> float:
@@ -221,7 +233,7 @@ def _panes(f: SideFacade, cfg: Checks) -> list[Violation]:
 
 def _cornice(f: SideFacade, cfg: Checks) -> list[Violation]:
     """Карниз не заходит на проём и на его выводимые элементы: окно под карнизом — брак (gf#242)."""
-    owner = _owners(f)
+    owner = opening_owners(f)
     return [_v(f, Rule.CORNICE, e, f"карниз {c.id} заходит на {e.cls} {e.id}")
             for c in f.elements if c.cls is ElementClass.CORNICE
             for e in f.elements if e.id in owner and _hits(c, e, cfg)]
@@ -302,10 +314,10 @@ def _forbidden(f: SideFacade, cfg: Checks) -> list[Violation]:
     return [_v(f, Rule.PLAN_FORBIDDEN if FixedField.X in e.fixed else Rule.FORBIDDEN, e,
                f"окно {'плана ' if FixedField.X in e.fixed else ''}{e.id} в запретной зоне "
                f"{z.x0_m:.2f}–{z.x1_m:.2f} м" + _under_roof(z))
-            for e in windows for z in f.side.forbidden if _in_zone(e, z, cfg)]
+            for e in windows for z in f.side.forbidden if in_zone(e, z, cfg)]
 
 
-def _in_zone(e: Element, z: ForbiddenZone, cfg: Checks) -> bool:
+def in_zone(e: Element, z: ForbiddenZone, cfg: Checks) -> bool:
     """Окно в зоне: у зоны плана рамка заходит на неё по x на первом этаже; у зоны под кровлей —
     кровля закрывает больше `slope_share` площади рамки."""
     along = min(e.x_m + e.w_m, z.x1_m) - max(e.x_m, z.x0_m)

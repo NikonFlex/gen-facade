@@ -34,6 +34,7 @@ from genfacade import (
     parts,
     revisions,
     roof,
+    window_repair,
 )
 from genfacade.config import Config, LayoutModel, Parts
 from genfacade.metrics import blind_density, realism
@@ -56,13 +57,14 @@ from genfacade.schema import (
     Plan,
     Refusal,
     Rule,
+    Severity,
     SideFacade,
     Violation,
 )
 from genfacade.snap import snap
 from genfacade.token_error import TokenError
 from genfacade.unfold import unfold
-from genfacade.validate import errors, validate
+from genfacade.validate import errors, validate, validate_svg
 
 SPEC, PLAN_SVG, UNFOLD, LAYOUT, SNAPPED, SHEET = (
     "01_spec.json", "02_plan.svg", "03_unfold.svg", "04_layout.svg", "05_snapped.svg",
@@ -275,16 +277,18 @@ def layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model=None, *,
             context = stub.LayoutContext(sheet.spec, req.mode, req.text)
             raw = stub.mesh_layout(sheet) if mesh else stub.layout_all(sheet, context)
             return _check(raw, cfg, {"model": "stub", "attempts": []})
-        return _model_layout(sheet, req, cfg, model, label)
+        trace = {"model": label, "attempts": []}
+        if settings.window_repair and parts.stepped(bare):
+            trace["part"] = True
+        return _model_layout(sheet, req, cfg, model, trace)
 
     if parts.stepped(bare):
         return _layout_parts(bare, cfg, one, from_stub=model is None)
     return one(bare)
 
 
-def _model_layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model, label: str) -> Checked:
+def _model_layout(bare: FacadeSheet, req: PlanRun, cfg: Config, model, trace: dict) -> Checked:
     settings = cfg.models.layout
-    trace = {"model": label, "attempts": []}
     good = list(islice(_good(model, model.prompt(bare, req.mode, cfg), bare, cfg, trace),
                        settings.best_of))
     if not good:
@@ -300,7 +304,14 @@ def _layout_parts(bare: FacadeSheet, cfg: Config, one: Callable[[FacadeSheet], C
     для модели (она видит стены с параметрами своей части, как прямоугольный дом), ответы
     собираются на стены дома, привязка и валидатор — по сборке."""
     subs = parts.sub_sheets(bare)
-    done = {floors: one(sub) for floors, (sub, _) in subs.items()}
+    done: dict[int, Checked] = {}
+    try:
+        for floors, (sub, _) in subs.items():
+            done[floors] = one(sub)
+    except ModelError as exc:
+        if cfg.models.layout.measure_layout:
+            exc.attempts[:0] = [a for c in done.values() for a in c.layout["attempts"]]
+        raise
     items = {floors: pcs for floors, (_, pcs) in subs.items()}
     raw = parts.merge(bare, {n: c.raw for n, c in done.items()}, items)
     sheet = levels.run_levels(parts.merge(bare, {n: c.sheet for n, c in done.items()}, items),
@@ -310,11 +321,22 @@ def _layout_parts(bare: FacadeSheet, cfg: Config, one: Callable[[FacadeSheet], C
              "parts": {str(n): c.layout for n, c in done.items()}}
     violations = validate(sheet, cfg.checks)
     bad = errors(violations)
+    if not bad and any(a.get("repair", {}).get("accepted_steps") for a in trace["attempts"]):
+        bad = _assembled_svg_errors(sheet, cfg)
     if bad and not from_stub:
         trace["attempts"].append({"error": _rejected(bad)})
         raise ModelError(Refusal.MODEL_NO_ANSWER,
                          f"после сборки частей остался брак: {_rejected(bad)}", trace["attempts"])
     return Checked(raw, sheet, violations, trace)
+
+
+def _assembled_svg_errors(sheet: FacadeSheet, cfg: Config) -> list[Violation]:
+    try:
+        svg = sheet_svg(sheet, cfg, annotations=False)
+    except (ValueError, KeyError) as exc:
+        return [Violation(rule=Rule.SVG_PARSE, severity=Severity.ERROR,
+                          message=f"не построен SVG сборки: {exc}")]
+    return errors(validate_svg(svg, sheet, cfg.checks))
 
 
 def _good(model, prompt, bare: FacadeSheet, cfg: Config, trace: dict) -> Iterator[Checked]:
@@ -359,6 +381,12 @@ def _attempt(answer, attempt: dict, cfg: Config,
         return None, []
     result = _check(answer.sheet, cfg, trace)
     bad = errors(result.violations)
+    if bad and cfg.models.layout.window_repair:
+        sheet, attempt["repair"] = window_repair.repair(
+            result.sheet, cfg, part=trace.get("part", False))
+        if sheet is not result.sheet:
+            result = result._replace(sheet=sheet, violations=validate(sheet, cfg.checks))
+            bad = errors(result.violations)
     attempt["error"] = _rejected(bad) if bad else None
     _name_wall(attempt, answer, bad)
     return result, bad
