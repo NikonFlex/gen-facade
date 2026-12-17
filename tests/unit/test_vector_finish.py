@@ -394,6 +394,7 @@ def test_hex_pattern_geometry_and_isolated_zone(svg_variants, tmp_path):
     report = assert_preserved(result, original)
     assert HEX_KEYS <= report.keys()
     assert report["edge_m"] == pytest.approx(EDGE)
+    assert report["painted_edge_m"] == pytest.approx(EDGE - SEAM / math.sqrt(3))
     assert report["seam_m"] == pytest.approx(SEAM)
     assert report["tile_w_m"] == pytest.approx(3 * EDGE)
     assert report["tile_h_m"] == pytest.approx(math.sqrt(3) * EDGE)
@@ -506,6 +507,8 @@ REFUSALS = [
                  id="zone-missing"),
     pytest.param("ambiguous", flags(HEX_FLAGS), None,
                  id="zone-ambiguous"),
+    pytest.param("base", flags({**HEX_FLAGS, "--hex-edge-m": 1e308}), None,
+                 id="hex-period-overflow"),
     pytest.param("base", flags({**HEX_FLAGS, "--hex-edge-m": 0}), None,
                  id="hex-edge"),
     pytest.param("base", flags({**HEX_FLAGS, "--hex-seam-m": 0}), None,
