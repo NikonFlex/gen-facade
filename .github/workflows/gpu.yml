@@ -228,7 +228,7 @@ jobs:
         run: |
           source "$HOME/venvs/genfacade/bin/activate"
           python -m pip install -q "$TORCH" --index-url "$TORCH_INDEX"
-          python -m pip install -q -e ".[train]"
+          python -m pip install -q defusedxml -e ".[train]"
           python -c "import torch; print(torch.cuda.get_device_name())"
           python -u -m tools.dev_pair "$OUT"
       - uses: actions/upload-artifact@v7
