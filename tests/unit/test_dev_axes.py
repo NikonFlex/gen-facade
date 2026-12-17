@@ -47,3 +47,27 @@ def test_unanchored_accent(cfg):
     assert dev_axes.supported(wall, sheet.spec, cfg) == []
     wall.elements = [window().model_copy(update={"x_m": 0.7, "w_m": 0.4})]
     assert dev_axes.supported(wall, sheet.spec, cfg) == [accent]
+
+
+def test_preserve_first_floor(cfg):
+    from genfacade import baselines
+    from genfacade.schema import Mode
+    from genfacade.train import tokens
+    from tools import dev_measure, dev_targets, manual_training
+
+    name, split = next(iter(dev_targets._groups().items()))
+    sample = manual_training.link(dev_targets.read_home(name, split, cfg))[0]
+    mode = Mode.WITH_OPENINGS
+    walls = tokens.bare(tokens.given_sides(sample.sheet, mode))
+    plan = baselines.genplan(walls, cfg)
+    answer = dev_axes.select(plan, mode, plan, cfg)
+
+    def projections(sheet):
+        return [(w.side.index, e.cls, e.x_m, e.w_m) for w in sheet.facades
+                for e in w.elements if e.floor == 1]
+
+    assert projections(plan)
+    assert projections(answer) == projections(plan)
+    task = dev_measure.task(walls, mode)
+    assert dev_measure.score(sample.sheet, answer, task)["passed"]
+    assert dev_measure.score(sample.sheet, None, task)["fn"] > 0
