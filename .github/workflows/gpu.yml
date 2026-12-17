@@ -221,25 +221,22 @@ jobs:
     steps:
       - name: Проверить имя до checkout
         run: test "$RUNNER_NAME" = home-3060
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Два профиля на одинаковых seed и целях dev82-v2
+      - name: Сохранить только четыре результата без очистки каталога
         run: |
-          source "$HOME/venvs/genfacade/bin/activate"
-          python -m pip install -q "$TORCH" --index-url "$TORCH_INDEX"
-          python -m pip install -q defusedxml -e ".[train]"
-          python -c "import torch; print(torch.cuda.get_device_name())"
-          python -u -m tools.dev_pair "$OUT"
+          dest="$HOME/.local/share/genfacade-gpu/thr_3aktbbwpbw/50076322086"
+          mkdir -p "$dest"
+          cd outputs/train/gpu-50076322086
+          cp --parents {default,profile}/{pre,post}/{model.pt,model.json,progress.json} "$dest"
+          cd "$dest"
+          sha256sum */*/model.pt
+          echo "RESULT=$dest" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
-        if: always()
         with:
-          name: dev-pair-${{ github.run_id }}
+          name: dev-pair-50076322086
+          compression-level: 0
           retention-days: 3
-          path: |
-            ${{ env.OUT }}/*/*/model.pt
-            ${{ env.OUT }}/*/*/model.json
-            ${{ env.OUT }}/*/*/progress.json
+          path: ${{ env.RESULT }}
+          if-no-files-found: error
 
   gpu:
     if: "!startsWith(inputs.job, 'studio_') && inputs.job != 'dev_pair'"
