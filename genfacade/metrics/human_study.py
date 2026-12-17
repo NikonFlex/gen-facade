@@ -1,4 +1,5 @@
-"""Опыт с оценками людей (gf#389): слепой набор листов, попарные 2AFC-голоса и сведение
+"""Этап 4 (gf#718): panel → Response или Skip → analyze_panel, бутстрэп домов.
+Пилотный опыт (gf#389): слепой набор листов, попарные 2AFC-голоса и сведение
 человеческого рейтинга с автоматическими метриками.
 
 Папка опыта:
@@ -30,15 +31,18 @@ import itertools
 import json
 import math
 import re
+from collections import Counter, defaultdict
 from collections.abc import Iterator
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
 import numpy
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool, TypeAdapter
 
 from genfacade.config import Config
-from genfacade.metrics import calibrate, realtest
+from genfacade.metrics import calibrate, panel_stats, realtest
+from genfacade.metrics.panel_stats import GROUPS, HOUSES, ITERATIONS, METHODS, SEED
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import CalibrationRow, FacadeSheet, Mode
 
@@ -609,16 +613,16 @@ def spearman(first, second) -> tuple[float | None, float | None]:
     if len(left) < MIN_POINTS:
         return None, None
     ranks_left = _ranks(left)
-    observed = _pearson(ranks_left, _ranks(right))
+    ranks_right = _ranks(right)
+    observed = _pearson(ranks_left, ranks_right)
     if math.isnan(observed):
         return None, None
     tail = abs(observed) - 1e-12
     if len(left) <= EXACT_PERMUTATIONS:
-        hits, total = 0, 0
-        for order in itertools.permutations(range(len(left))):
-            hits += abs(_pearson(ranks_left, _ranks(right[list(order)]))) >= tail
-            total += 1
-        return observed, hits / total
+        orders = list(itertools.permutations(range(len(left))))
+        x, y = ranks_left - ranks_left.mean(), ranks_right - ranks_right.mean()
+        null = y[orders] @ x / (numpy.linalg.norm(x)*numpy.linalg.norm(y))
+        return observed, float((abs(null) >= tail).mean())
     rng = numpy.random.default_rng(EXACT_PERMUTATIONS)
     hits = sum(abs(_pearson(ranks_left, _ranks(right[rng.permutation(len(right))]))) >= tail
                for _ in range(SHUFFLES))
@@ -636,7 +640,7 @@ def roc_auc(scores, labels) -> float | None:
     return float((ranks[mask].sum() - positive * (positive + 1) / 2) / (positive * negative))
 
 
-def krippendorff_alpha(units: dict[str, dict[str, object]]) -> float | None:
+def krippendorff_alpha(units: dict, *, constant=1.) -> float | None:
     """α Криппендорфа для номинальных ответов: единицы × оценщики, пропуски допустимы."""
     coincidence: dict[tuple[object, object], float] = {}
     for ratings in units.values():
@@ -656,9 +660,9 @@ def krippendorff_alpha(units: dict[str, dict[str, object]]) -> float | None:
     for (first, _), count in coincidence.items():
         marginals[first] = marginals.get(first, 0) + count
     expected = sum(marginals[first] * marginals[second]
-                   for first, second in coincidence if first != second)
+                   for first in marginals for second in marginals if first != second)
     if expected == 0:
-        return 1.0 if observed == 0 else 0.0
+        return constant
     return 1 - observed / total / (expected / (total * (total - 1)))
 
 
@@ -807,3 +811,198 @@ def analyze_study(study: Path, cfg: Config, metrics: Path | None = None,
     (study / REPORT).write_text(json.dumps(report, ensure_ascii=False, indent=2))
     (study / SUMMARY).write_text(summary(report))
     return report
+
+
+# Этап 4. Пилотные Vote без двух вердиктов сюда не попадают.
+MODES = (Mode.BLIND, Mode.WITH_OPENINGS)
+BLOCK = 27
+RIVALS = len(METHODS) - 1
+
+
+class Role(StrEnum):
+    ARCHITECT = "architect"
+    STUDENT = "student"
+    LAY = "lay"
+
+
+class Skip(StrEnum):
+    REFUSED = "refused"
+    UNREADABLE = "unreadable"
+    ABSENT = "absent"
+
+
+class Response(BaseModel, extra="forbid"):
+    choice: Choice
+    left_good: StrictBool
+    right_good: StrictBool
+
+
+@dataclass(frozen=True)
+class Show:
+    """Закрытое расписание. На учебной паре якорь — целый лист."""
+
+    kind: PairKind
+    index: int
+    house: str
+    condition: int
+    anchor_left: bool
+    role: Role
+    original: int | None = None
+
+    @property
+    def anchor(self):
+        return Choice.LEFT if self.anchor_left else Choice.RIGHT
+
+    @property
+    def sheets(self):
+        mode, rival = divmod(self.condition, RIVALS)
+        return [(self.house, MODES[mode], METHODS[k]) for k in (0, rival + 1)]
+
+
+def _schedule(names, group, slot):
+    role = list(Role)[slot % len(Role)]
+    rng = numpy.random.default_rng(SEED + slot)
+    shows = []
+    for j in range(len(MODES) * RIVALS):
+        indices = range((group - j) % GROUPS, HOUSES, GROUPS)
+        for k, i in enumerate(rng.permutation(list(indices))):
+            shows.append(Show(PairKind.BASE, int(i), names[i], j, k < len(indices) // 2, role))
+    rng.shuffle(shows)
+    controls = [
+        Show(PairKind.ATTENTION, i, f"training-{i}", -1, bool(rng.integers(2)), role)
+        for i in range(4)
+    ]
+    first = shows[: BLOCK - 2] + controls[:2]
+    rng.shuffle(first)
+    second = shows[BLOCK - 2 :] + controls[2:]
+    candidates = [i for i, x in enumerate(first) if x.kind is PairKind.BASE]
+    for i in rng.choice(candidates, 2, replace=False):
+        second.append(
+            replace(
+                first[i],
+                kind=PairKind.REPEAT,
+                anchor_left=not first[i].anchor_left,
+                original=int(i),
+            )
+        )
+    rng.shuffle(second)
+    return first + second
+
+
+def panel(houses, size=24):
+    """Номер места от нуля. Замена участника сохраняет номер и расписание."""
+    names = sorted(set(houses), key=lambda h: hashlib.sha256(f"{SEED}:{h}".encode()).digest())
+    if size not in (16, 24) or len(names) < HOUSES:
+        raise StudyError("Нужны 16 или 24 места и не менее 48 разных домов")
+    return {slot: _schedule(names, slot // (size // GROUPS), slot) for slot in range(size)}
+
+
+def _screen(shows, answers):
+    controls = 0
+    repeats = []
+    skips = Counter()
+    for show, answer in zip(shows, answers, strict=False):
+        if isinstance(answer, Skip):
+            skips[answer] += 1
+        elif show.kind is PairKind.ATTENTION:
+            controls += answer.choice is show.anchor
+        elif show.kind is PairKind.REPEAT:
+            original = answers[show.original]
+            if isinstance(original, Response):
+                repeats.append(_consistent(original.choice, answer.choice))
+    complete = len(answers) == 2 * BLOCK
+    return dict(
+        accepted=complete and controls >= 3,
+        role=shows[0].role,
+        complete=complete,
+        controls=controls,
+        repeats=len(repeats),
+        refused=skips[Skip.REFUSED],
+        skips=dict(skips),
+        repeat_agreement=sum(repeats) / len(repeats) if repeats else None,
+    )
+
+
+def _record(show, answer, slot, data):
+    for sheet in show.sheets:
+        data["coverage"][sheet[2]]["assigned"] += 1
+    missing = [key for key in show.sheets if key in data["unavailable"]]
+    if missing or isinstance(answer, Skip):
+        for sheet in show.sheets:
+            reason = data["unavailable"].get(sheet, "partner_missing") if missing else answer
+            data["coverage"][sheet[2]][reason] += 1
+        return
+    i, j = show.index, show.condition % RIVALS
+    pick = 1 if answer.choice is Choice.TIE else 2 if answer.choice is show.anchor else 0
+    data["choices"][i, j][slot] = pick
+    data["counts"][i, j, pick] += 1
+    data["by_role"][data["roles"][slot]][i, j, pick] += 1
+    verdicts = (answer.left_good, answer.right_good)
+    for k, good in zip((0, j + 1), verdicts if show.anchor_left else verdicts[::-1], strict=True):
+        data["good"][i, k][slot] = good
+        data["coverage"][METHODS[k]]["answered"] += 1
+
+
+def _units(schedule, votes, quality, unavailable):
+    shape = (HOUSES, RIVALS, 3)
+    roles = {s: q["role"] for s, q in quality.items()}
+    units = {
+        mode: dict(
+            counts=numpy.zeros(shape, int),
+            choices=defaultdict(dict),
+            good=defaultdict(dict),
+            coverage=defaultdict(Counter),
+            roles=roles,
+            unavailable=unavailable,
+            by_role={r: numpy.zeros(shape, int) for r in Role},
+        )
+        for mode in MODES
+    }
+    for slot, shows in schedule.items():
+        answers = votes[slot] if quality[slot]["accepted"] else [Skip.ABSENT] * len(shows)
+        for show, answer in zip(shows, answers, strict=True):
+            if show.kind is PairKind.BASE:
+                _record(show, answer, slot, units[MODES[show.condition // RIVALS]])
+    return units
+
+
+def _mode_table(data, reports, samples, offset):
+    from genfacade.metrics import panel_agreement
+
+    rates = numpy.full((HOUSES, len(METHODS)), numpy.nan)
+    labels = numpy.full_like(rates, numpy.nan)
+    for unit, answers in data["good"].items():
+        rates[unit] = sum(answers.values()) / len(answers)
+        if len(answers) >= 3 and rates[unit] != 0.5:
+            labels[unit] = rates[unit] > 0.5
+    methods = panel_stats.comparisons(data["counts"], samples, offset)
+    alpha = {key: krippendorff_alpha(data[key], constant=None) for key in ("good", "choices")}
+    roles = {r: panel_stats.method_table(c, samples[:1]) for r, c in data["by_role"].items()}
+    targets = (rates, labels, panel_stats.preference(data["counts"]))
+    agreement = panel_agreement.tables(reports, targets, methods["strengths"], samples)
+    return dict(**methods, **agreement, alpha=alpha, roles=roles, coverage=data["coverage"])
+
+
+def analyze_panel(schedule, votes, reports, iterations=ITERATIONS, *, unavailable=None):
+    """Ответы по месту и позиции. Отсутствие изображения задаётся сразу для всех мест.
+    Профили Report.to_dict() и причины недоступности индексируются Show.sheets.
+    """
+    if iterations < 1 or votes.keys() - schedule.keys():
+        raise StudyError("Нужны положительное число выборок и ответы по назначенным местам")
+    votes = TypeAdapter(dict[int, list[Response | Skip]]).validate_python(votes)
+    quality = {s: _screen(shows, votes.get(s, [])) for s, shows in schedule.items()}
+    units = _units(schedule, votes, quality, unavailable or {})
+    names = sorted((x for x in schedule[0] if x.kind is PairKind.BASE), key=lambda x: x.index)
+    samples = panel_stats.weights(iterations)
+    modes = {}
+    for i, mode in enumerate(MODES):
+        grid = [[reports.get((x.house, mode, m)) for m in METHODS] for x in names]
+        modes[mode] = _mode_table(units[mode], grid, samples, i * RIVALS)
+    panel_stats.holm(row for table in modes.values() for row in table.pop("tests"))
+    return dict(
+        iterations=iterations,
+        seed=SEED,
+        quality=quality,
+        modes=modes,
+        accepted=sum(q["accepted"] for q in quality.values()),
+    )
