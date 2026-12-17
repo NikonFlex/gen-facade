@@ -1,0 +1,72 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Разметка фасадов</title>
+<style>
+body{font:17px system-ui;margin:2em auto;max-width:1050px;background:#17212b;color:#eff4ff}
+button,select{font:inherit;padding:.45em;margin:.2em;border-radius:.4em;border:0}
+canvas:not([hidden]){display:block;max-width:100%;margin:1em auto;cursor:crosshair;touch-action:none}
+</style>
+<h1>Окна и двери</h1>
+<p>Обведите мышью каждый видимый проём по внешнему краю рамы. Створки одного окна
+считайте вместе. Не включайте ставни, тени и декор. Не достраивайте скрытую часть.
+Закончив стену, нажмите «Подтвердить», даже если проёмов нет.</p>
+<select id="files"></select>
+<select id="kind"><option value="window">Окно</option><option value="door">Дверь</option></select>
+<button id="undo">Отменить рамку</button><button id="done">Подтвердить</button>
+<canvas></canvas>
+<p id="progress"></p><button id="save">Скачать manual.json</button>
+<p>В файл попадут только подтверждённые стены. Скачайте его до закрытия страницы. Для продолжения загрузите его здесь.
+<input type="file" id="resume" accept=".json"></p>
+<script>
+const labels=__FILES__, names=Object.keys(labels), canvas=document.querySelector('canvas'),
+ctx=canvas.getContext('2d'), img=new Image(), files=document.querySelector('#files');
+const drafts={};
+let start=null, boxes=[];
+for(const name of names)files.add(new Option(name,name));
+function paint(temp=[]){
+ ctx.drawImage(img,0,0);
+ for(const [type,l,t,r,b] of boxes.concat(temp)){
+  ctx.strokeStyle=type==='window'?'cyan':'orange';ctx.lineWidth=3;ctx.strokeRect(l,t,r-l,b-t)
+ }
+ document.querySelector('#progress').textContent=
+  'Подтверждено '+Object.values(labels).filter(Array.isArray).length+' из '+names.length+
+  ' · Рамок на стене '+boxes.length+(labels[files.value]===null?' · Не подтверждена':' · Подтверждена')
+}
+function load(){
+ start=null;boxes=drafts[files.value]??=labels[files.value]||[];canvas.hidden=true;
+ img.onload=()=>{canvas.width=img.width;canvas.height=img.height;canvas.hidden=false;paint()};
+ img.src=files.value
+}
+files.onchange=load;load();
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return [Math.max(0,Math.min(canvas.width,Math.round((e.clientX-r.left)*canvas.width/r.width))),
+         Math.max(0,Math.min(canvas.height,Math.round((e.clientY-r.top)*canvas.height/r.height)))]
+}
+function box(e){
+ const [x,y]=point(e),[a,b]=start;
+ return [document.querySelector('#kind').value,Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)]
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);start=point(e)};
+canvas.onpointermove=e=>{if(start)paint([box(e)])};
+canvas.onpointerup=e=>{
+ if(!start)return;
+ const rect=box(e);start=null;
+ if(rect[3]>rect[1]&&rect[4]>rect[2]){boxes.push(rect);labels[files.value]=null}
+ paint()
+};
+document.querySelector('#undo').onclick=()=>{boxes.pop();labels[files.value]=null;paint()};
+document.querySelector('#done').onclick=()=>{
+ labels[files.value]=boxes;
+ if(files.selectedIndex+1<names.length){files.selectedIndex++;load()}else paint()
+};
+document.querySelector('#save').onclick=()=>{
+ const link=document.createElement('a');
+ link.download='manual.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(labels)]));link.click()
+};
+document.querySelector('#resume').onchange=async e=>{
+ const data=JSON.parse(await e.target.files[0].text());
+ if(!names.every(n=>n in data))return alert('Другой набор стен');
+ for(const n of names){labels[n]=data[n];delete drafts[n]}load()
+};
+</script></html>
