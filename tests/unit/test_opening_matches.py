@@ -305,3 +305,40 @@ def test_output_cannot_alias_input(tmp_path, capsys, source, alias):
     assert _call(_argv(refs, answers, out)) != 0
     assert capsys.readouterr().err.strip()
     assert (refs.read_bytes(), answers.read_bytes()) == before
+
+
+def test_named_file_pair_can_save_report_alongside_inputs(tmp_path):
+    reference, answer = _boundary_case()
+    refs = _dump(tmp_path / "source.json", reference)
+    answers = _dump(tmp_path / "generated.json", answer)
+    report = _run_ok(tmp_path, refs, answers)
+    assert report["houses"][0]["id"] == "source"
+    _assert_counts(_house_counts(report), window=(1, 2, 0), door=(0, 1, 0))
+
+
+def test_absent_single_answer_counts_all_reference_objects(tmp_path):
+    reference, _ = _boundary_case()
+    refs = _dump(tmp_path / "refs" / "house.json", reference)
+    absent = tmp_path / "missing.json"
+    assert _call(_argv(refs, absent, absent)) != 0
+    assert not absent.exists()
+    report = _run_ok(tmp_path, refs, absent)
+    assert report["summary"]["by_status"] == {"missing": 1}
+    _assert_counts(_house_counts(report), window=(0, 0, 1), door=(0, 0, 0))
+
+
+def test_single_entry_directory_cannot_match_unrelated_file(tmp_path):
+    reference, _ = _boundary_case()
+    ref = _dump(tmp_path / "refs" / "house.json", reference)
+    other = _dump(tmp_path / "answers" / "another.json", reference)
+    assert _call(_argv(ref.parent, other, tmp_path / "result.json")) != 0
+
+
+def test_empty_list_of_sides_is_not_a_reference_or_readable_answer(tmp_path):
+    reference, _ = _boundary_case()
+    ref = _dump(tmp_path / "refs" / "house.json", reference)
+    empty = _dump(tmp_path / "answers" / "house.json", _sheet({}))
+    assert _call(_argv(empty, ref, tmp_path / "invalid.json")) != 0
+    report = _run_ok(tmp_path, ref, empty)
+    assert report["summary"]["by_status"] == {"unreadable": 1}
+    _assert_counts(_house_counts(report), window=(0, 0, 1), door=(0, 0, 0))
