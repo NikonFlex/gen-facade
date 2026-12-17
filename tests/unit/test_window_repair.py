@@ -227,3 +227,12 @@ def test_pipeline_repair_and_token_error_calls(cfg):
     first, second = result.layout["attempts"]
     assert first["error"] == "ответ не разобран: последовательность оборвалась"
     assert "repair" not in first and "repair" not in second
+
+
+def test_conflict_with_zone_moves_to_boundary_and_preserves_other_window(cfg):
+    free, other = _win("w", 3.8), _win("q", 8.0)
+    sheet = _sheet([free, other], forbidden=[ForbiddenZone(x0_m=2.0, x1_m=4.0)])
+    assert [v.rule for v in _hard(sheet, cfg)] == [Rule.FORBIDDEN]
+    result, trace = _repaired(sheet, _enabled(cfg))
+    assert trace["moves"][0]["to_x_m"] == pytest.approx(4.0)
+    assert result.facades[0].elements[1] == other

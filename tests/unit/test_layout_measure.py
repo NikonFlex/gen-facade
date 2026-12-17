@@ -35,8 +35,9 @@ class Fake:
         return self.queue.pop(0)
 
 
-def _cfg(cfg, measure):
-    layout = cfg.models.layout.model_copy(update={"attempts": 2, "measure_layout": measure})
+def _cfg(cfg, measure, **options):
+    opts = {"attempts": 2, "measure_layout": measure, **options}
+    layout = cfg.models.layout.model_copy(update=opts)
     return cfg.model_copy(update={"models": cfg.models.model_copy(update={"layout": layout})})
 
 
@@ -88,3 +89,18 @@ def test_answers_write_common_measure_only_when_enabled(house, cfg, tmp_path):
     assert refused[realtest.REFUSED]["code"] == Refusal.MODEL_NO_ANSWER
     assert cut["attempts"] == refused["attempts"]
     assert all(a["error"].startswith("ответ не разобран:") for a in cut["attempts"])
+
+
+def test_measure_redo_error(house, cfg, tmp_path):
+    class Incomplete(Fake):
+        def redo(self, *args):
+            raise TokenError("стена оборвалась", list(GOOD_WORDS), wall=0)
+
+    cfg = _cfg(cfg, True, wall_retry=True)
+    model = Incomplete(TokenError("обрыв", list(WORDS), wall=0))
+    realtest.answers({"cut": given_sides(house, MODE)}, MODE, cfg, tmp_path / "walls", model)
+    stats = json.loads((tmp_path / "walls.measure.json").read_text())["cut"]
+    assert stats["batches"] == stats["wall_retries"] == 1
+    assert stats["calls"] == 2
+    assert stats["raw"] == [None, None]
+    assert stats["tokens"] == len(WORDS) + len(GOOD_WORDS)
