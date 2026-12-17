@@ -32,6 +32,7 @@ from genfacade.schema import (
 )
 from genfacade.token_error import TokenError
 from genfacade.train.tokens import Answer
+from genfacade.unfold import plan_corners
 from genfacade.validate import errors, validate, validate_svg
 
 EAVES, WALL = 3.0, 10.0
@@ -68,7 +69,7 @@ def _sheet(windows=(), *, accent=None, shape=None, extra_zones=(), length=WALL, 
         materials=[Material(id=i, kind="plaster") for i in ("main", "plinth", "accent")])
     facades = []
     for k, orientation in enumerate(ORIENTATIONS):
-        size = length if k == side else 5.0
+        size = length if k % 2 == side % 2 else 5.0
         zones = _base_zones(size, eaves, plinth, with_plinth)
         elements, fz, rs = [], [], []
         if k == side:
@@ -82,6 +83,7 @@ def _sheet(windows=(), *, accent=None, shape=None, extra_zones=(), length=WALL, 
             side=Side(index=k, length_m=size, orientation=orientation, forbidden=fz),
             elements=elements, zones=zones, runs=rs,
             silhouette=[(0.0, 0.0), (size, 0.0), (size, eaves), (0.0, eaves)]))
+    plan_corners([f.side for f in facades])
     return FacadeSheet(spec=spec, facades=facades)
 
 
