@@ -163,3 +163,24 @@ def house_scores(house: numpy.ndarray, ref: numpy.ndarray,
     """Обе оценки одного дома против эталона; дом из эталона убирает вызывающий."""
     return {HouseScore.DENSITY: house_density(house, ref, cfg.k),
             HouseScore.MARGINAL: house_marginal(house, ref, cfg.marginal_window)}
+
+
+def group_hits(ours: numpy.ndarray, ref: numpy.ndarray, houses: numpy.ndarray,
+               reference: numpy.ndarray, *, pooled: bool = False) -> numpy.ndarray:
+    """Ожидаемые попадания 1-NN при равномерной ничьей, без всех стен того же дома."""
+    if pooled:
+        # Анализ чувствительности gf#730: общий масштаб двух классов из кросс-ревью.
+        data = numpy.vstack((ours, ref))
+        scale = data.std(axis=0)
+        both = (data - data.mean(axis=0)) / numpy.where(scale == 0, 1, scale)
+    else:
+        both = numpy.vstack(standardized(ours, ref))
+    groups = numpy.concatenate((houses, reference))
+    labels = numpy.arange(len(both)) < len(ours)
+    d = _distances(both, both)
+    d[groups[:, None] == groups] = numpy.inf
+    nearest = d.min(axis=1, keepdims=True)
+    if not numpy.isfinite(nearest).all():
+        raise ValueError("Нет соседа из другого дома с конечным расстоянием")
+    ties = (numpy.isclose(d**2, nearest**2, rtol=0, atol=1e-12) if pooled else d == nearest)
+    return (ties & (labels[:, None] == labels)).sum(axis=1) / ties.sum(axis=1)
