@@ -6,7 +6,8 @@ from genfacade.render import sheet_format
 from genfacade.schema import Element, ElementClass, FixedField, MaterialZone, Polygon, ZoneRole
 
 
-def parse_sheet_svg(text: str) -> dict[int, tuple[list[Element], list[MaterialZone]]]:
+def parse_sheet_svg(text: str, *, unique_sides: bool = False
+                    ) -> dict[int, tuple[list[Element], list[MaterialZone]]]:
     """Сторона → (элементы, зоны) в том порядке, в каком они на листе."""
     # Разбираем только свой же лист, не чужие файлы — защита defusedxml не нужна.
     root = ElementTree.fromstring(text)  # noqa: S314
@@ -18,7 +19,10 @@ def parse_sheet_svg(text: str) -> dict[int, tuple[list[Element], list[MaterialZo
             continue
         elements = [_element(r) for r in g.findall(f"{{*}}rect[@{sheet_format.CLS}]")]
         zones = [_zone(p) for p in g.findall(f"{{*}}polygon[@{sheet_format.ROLE}]")]
-        result[int(_attr(g, sheet_format.SIDE))] = (elements, zones)
+        side = int(_attr(g, sheet_format.SIDE))
+        if unique_sides and side in result:
+            raise ValueError(f"сторона {side} повторяется в SVG")
+        result[side] = (elements, zones)
     return result
 
 
