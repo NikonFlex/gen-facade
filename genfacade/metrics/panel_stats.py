@@ -14,10 +14,10 @@ def divide(a, b):
         return numpy.where(b > 0, numpy.divide(a, b), numpy.nan)
 
 
-def weights(iterations):
+def weights(iterations, houses=HOUSES):
     """Первая строка — исходные дома, затем кратности домов в каждой выборке."""
-    indices = numpy.random.default_rng(SEED).integers(HOUSES, size=(iterations, HOUSES))
-    counts = numpy.zeros((iterations + 1, HOUSES))
+    indices = numpy.random.default_rng(SEED).integers(houses, size=(iterations, houses))
+    counts = numpy.zeros((iterations + 1, houses))
     counts[0] = 1
     numpy.add.at(counts[1:], (numpy.arange(iterations)[:, None], indices), 1)
     return counts
@@ -65,22 +65,26 @@ def method_table(counts, samples):
     """Оси counts — дом, соперник, победа/ничья/поражение."""
     effect = preference(counts[:, 0]) - 0.5
     means = divide(samples @ numpy.nan_to_num(effect), samples @ numpy.isfinite(effect))
-    totals = (samples @ counts.reshape(HOUSES, -1)).reshape(len(samples), -1, 3)
+    totals = (samples @ counts.reshape(len(counts), -1)).reshape(len(samples), -1, 3)
     strengths, nu = davidson(totals)
     ratings = dict(
-        zip(METHODS, map(interval, [numpy.ones(len(samples)), *strengths.T]), strict=True)
+        zip(
+            METHODS[: counts.shape[1] + 1],
+            map(interval, [numpy.ones(len(samples)), *strengths.T]),
+            strict=True,
+        )
     )
     gpt = dict(zip(("wins", "ties", "losses"), counts[:, 0].sum(axis=0).tolist(), strict=True))
     return dict(gpt=gpt, effect=interval(means), strengths=ratings, nu=interval(nu)["estimate"])
 
 
-def comparisons(counts, samples, offset):
+def comparisons(counts, samples, offset, group_count=GROUPS):
     table = method_table(counts, samples)
     i, j = numpy.indices(counts.shape[:2])
-    groups = (i + j + offset) % GROUPS
+    groups = (i + j + offset) % group_count
     table["sensitivity"] = {
         group: method_table(counts * (groups != group)[..., None], samples[:1])
-        for group in range(GROUPS)
+        for group in range(group_count)
     }
     return table
 

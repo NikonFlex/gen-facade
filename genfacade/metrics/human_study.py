@@ -816,7 +816,22 @@ def analyze_study(study: Path, cfg: Config, metrics: Path | None = None,
 # Этап 4. Пилотные Vote без двух вердиктов сюда не попадают.
 MODES = (Mode.BLIND, Mode.WITH_OPENINGS)
 BLOCK = 27
-RIVALS = len(METHODS) - 1
+
+
+@dataclass(frozen=True)
+class PanelDesign:
+    houses: int
+    groups: int
+    methods: tuple[str, ...]
+
+    @property
+    def rivals(self):
+        return len(self.methods) - 1
+
+
+FULL = PanelDesign(HOUSES, GROUPS, METHODS)
+DESIGNS = {9: PanelDesign(24, 3, METHODS[:-1]), 12: PanelDesign(32, 4, METHODS[:-1]),
+           16: FULL, 24: FULL}
 
 
 class Role(StrEnum):
@@ -848,6 +863,7 @@ class Show:
     anchor_left: bool
     role: Role
     original: int | None = None
+    design: PanelDesign = FULL
 
     @property
     def anchor(self):
@@ -855,21 +871,22 @@ class Show:
 
     @property
     def sheets(self):
-        mode, rival = divmod(self.condition, RIVALS)
-        return [(self.house, MODES[mode], METHODS[k]) for k in (0, rival + 1)]
+        mode, rival = divmod(self.condition, self.design.rivals)
+        return [(self.house, MODES[mode], self.design.methods[k]) for k in (0, rival + 1)]
 
 
-def _schedule(names, group, slot):
+def _schedule(names, group, slot, design):
     role = list(Role)[slot % len(Role)]
     rng = numpy.random.default_rng(SEED + slot)
     shows = []
-    for j in range(len(MODES) * RIVALS):
-        indices = range((group - j) % GROUPS, HOUSES, GROUPS)
+    for j in range(len(MODES) * design.rivals):
+        indices = range((group - j) % design.groups, design.houses, design.groups)
         for k, i in enumerate(rng.permutation(list(indices))):
-            shows.append(Show(PairKind.BASE, int(i), names[i], j, k < len(indices) // 2, role))
+            left = k < len(indices) // 2
+            shows.append(Show(PairKind.BASE, int(i), names[i], j, left, role, design=design))
     rng.shuffle(shows)
     controls = [
-        Show(PairKind.ATTENTION, i, f"training-{i}", -1, bool(rng.integers(2)), role)
+        Show(PairKind.ATTENTION, i, f"training-{i}", -1, bool(rng.integers(2)), role, design=design)
         for i in range(4)
     ]
     first = shows[: BLOCK - 2] + controls[:2]
@@ -892,9 +909,13 @@ def _schedule(names, group, slot):
 def panel(houses, size=24):
     """Номер места от нуля. Замена участника сохраняет номер и расписание."""
     names = sorted(set(houses), key=lambda h: hashlib.sha256(f"{SEED}:{h}".encode()).digest())
-    if size not in (16, 24) or len(names) < HOUSES:
-        raise StudyError("Нужны 16 или 24 места и не менее 48 разных домов")
-    return {slot: _schedule(names, slot // (size // GROUPS), slot) for slot in range(size)}
+    if size not in DESIGNS:
+        raise StudyError("Нужны 9, 12, 16 или 24 места")
+    design = DESIGNS[size]
+    if len(names) < design.houses:
+        raise StudyError(f"Нужно не менее {design.houses} разных домов")
+    return {slot: _schedule(names, slot // (size // design.groups), slot, design)
+            for slot in range(size)}
 
 
 def _screen(shows, answers):
@@ -932,7 +953,7 @@ def _record(show, answer, slot, data):
             reason = data["unavailable"].get(sheet, "partner_missing") if missing else answer
             data["coverage"][sheet[2]][reason] += 1
         return
-    i, j = show.index, show.condition % RIVALS
+    i, j = show.index, show.condition % show.design.rivals
     pick = 1 if answer.choice is Choice.TIE else 2 if answer.choice is show.anchor else 0
     data["choices"][i, j][slot] = pick
     data["counts"][i, j, pick] += 1
@@ -940,14 +961,16 @@ def _record(show, answer, slot, data):
     verdicts = (answer.left_good, answer.right_good)
     for k, good in zip((0, j + 1), verdicts if show.anchor_left else verdicts[::-1], strict=True):
         data["good"][i, k][slot] = good
-        data["coverage"][METHODS[k]]["answered"] += 1
+        data["coverage"][show.design.methods[k]]["answered"] += 1
 
 
 def _units(schedule, votes, quality, unavailable):
-    shape = (HOUSES, RIVALS, 3)
+    design = DESIGNS[len(schedule)]
+    shape = (design.houses, design.rivals, 3)
     roles = {s: q["role"] for s, q in quality.items()}
     units = {
         mode: dict(
+            design=design,
             counts=numpy.zeros(shape, int),
             choices=defaultdict(dict),
             good=defaultdict(dict),
@@ -962,20 +985,21 @@ def _units(schedule, votes, quality, unavailable):
         answers = votes[slot] if quality[slot]["accepted"] else [Skip.ABSENT] * len(shows)
         for show, answer in zip(shows, answers, strict=True):
             if show.kind is PairKind.BASE:
-                _record(show, answer, slot, units[MODES[show.condition // RIVALS]])
+                _record(show, answer, slot, units[MODES[show.condition // design.rivals]])
     return units
 
 
 def _mode_table(data, reports, samples, offset):
     from genfacade.metrics import panel_agreement
 
-    rates = numpy.full((HOUSES, len(METHODS)), numpy.nan)
+    design = data["design"]
+    rates = numpy.full((design.houses, len(design.methods)), numpy.nan)
     labels = numpy.full_like(rates, numpy.nan)
     for unit, answers in data["good"].items():
         rates[unit] = sum(answers.values()) / len(answers)
         if len(answers) >= 3 and rates[unit] != 0.5:
             labels[unit] = rates[unit] > 0.5
-    methods = panel_stats.comparisons(data["counts"], samples, offset)
+    methods = panel_stats.comparisons(data["counts"], samples, offset, design.groups)
     alpha = {key: krippendorff_alpha(data[key], constant=None) for key in ("good", "choices")}
     roles = {r: panel_stats.method_table(c, samples[:1]) for r, c in data["by_role"].items()}
     targets = (rates, labels, panel_stats.preference(data["counts"]))
@@ -987,17 +1011,22 @@ def analyze_panel(schedule, votes, reports, iterations=ITERATIONS, *, unavailabl
     """Ответы по месту и позиции. Отсутствие изображения задаётся сразу для всех мест.
     Профили Report.to_dict() и причины недоступности индексируются Show.sheets.
     """
+    if len(schedule) not in DESIGNS:
+        raise StudyError("Нужно расписание всей панели")
     if iterations < 1 or votes.keys() - schedule.keys():
         raise StudyError("Нужны положительное число выборок и ответы по назначенным местам")
     votes = TypeAdapter(dict[int, list[Response | Skip]]).validate_python(votes)
     quality = {s: _screen(shows, votes.get(s, [])) for s, shows in schedule.items()}
     units = _units(schedule, votes, quality, unavailable or {})
-    names = sorted((x for x in schedule[0] if x.kind is PairKind.BASE), key=lambda x: x.index)
-    samples = panel_stats.weights(iterations)
+    design = DESIGNS[len(schedule)]
+    base = (x for shows in schedule.values() for x in shows if x.kind is PairKind.BASE)
+    names = {x.index: x.house for x in base}
+    samples = panel_stats.weights(iterations, design.houses)
     modes = {}
     for i, mode in enumerate(MODES):
-        grid = [[reports.get((x.house, mode, m)) for m in METHODS] for x in names]
-        modes[mode] = _mode_table(units[mode], grid, samples, i * RIVALS)
+        grid = [[reports.get((names[k], mode, m)) for m in design.methods]
+                for k in range(design.houses)]
+        modes[mode] = _mode_table(units[mode], grid, samples, i * design.rivals)
     panel_stats.holm(row for table in modes.values() for row in table.pop("tests"))
     return dict(
         iterations=iterations,
