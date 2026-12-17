@@ -190,3 +190,17 @@ def test_build_frozen_pair(tmp_path, house, monkeypatch):
         assert len(drawings) == 1
     clean = panel_build.neutral(house, house)
     assert all(e.cls in OPENINGS for wall in clean.facades for e in wall.elements)
+
+
+def test_dynamic_trim_cannot_shift_panel_grid(house):
+    from genfacade.schema import PorchKind, PorchRoof
+    from genfacade.viewer.panel_build import neutral
+
+    house.spec.gutters = True
+    house.spec.porch_roofs = [
+        PorchRoof(side=0, x_m=(1, 3), depth_m=2, bottom_m=2.5,
+                  top_m=3, kind=PorchKind.HIP, posts=2)
+    ]
+    clean = neutral(house, house)
+    assert not clean.spec.gutters and not clean.spec.porch_roofs
+    assert house.spec.gutters and house.spec.porch_roofs

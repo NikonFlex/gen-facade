@@ -32,6 +32,9 @@ WIDTH = 1800
 def neutral(base, answer):
     """На общей развёртке оставить геометрию проёмов, включая непрямоугольные."""
     result = base.model_copy(deep=True)
+    # Лестницы и водостоки обходят проёмы и могут менять габариты ячеек.
+    result.spec.porch_roofs = []
+    result.spec.gutters = False
     for wall, source in zip(result.facades, answer.facades, strict=True):
         if wall.side.index != source.side.index:
             raise ValueError("Разный порядок сторон")
