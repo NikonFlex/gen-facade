@@ -42,7 +42,7 @@ def _parse(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _dir_files(path: Path) -> dict[str, Path]:
+def dir_files(path: Path) -> dict[str, Path]:
     return {item.stem: item for item in sorted(path.glob("*.json")) if item.is_file()}
 
 
@@ -51,10 +51,10 @@ def _sources(answers: Path, inputs: Path | None) -> tuple[dict[str, Path], dict[
         input_map: dict[str, Path] = {}
         if inputs is not None:
             if inputs.is_dir():
-                input_map = _dir_files(inputs)
+                input_map = dir_files(inputs)
             elif inputs.is_file():
                 input_map = {inputs.stem: inputs}
-        return _dir_files(answers), input_map
+        return dir_files(answers), input_map
     key = inputs.stem if inputs is not None and inputs.is_file() else answers.stem
     answer_map = {key: answers}
     input_map: dict[str, Path] = {}
@@ -115,7 +115,7 @@ def _parse_sheet(payload: object, label: str) -> tuple[FacadeSheet | None, str |
     return sheet, None
 
 
-def _read_answer(path: Path | None) -> _Answer:
+def read_answer(path: Path | None) -> _Answer:
     if path is None or not path.is_file():
         return _Answer(CardStatus.MISSING, None, "файл ответа не найден")
     payload, error = _read_payload(path, "ответ")
@@ -132,7 +132,7 @@ def _read_answer(path: Path | None) -> _Answer:
     return _Answer(None, sheet, None)
 
 
-def _read_reference(path: Path | None) -> tuple[FacadeSheet | None, str | None]:
+def read_reference(path: Path | None) -> tuple[FacadeSheet | None, str | None]:
     if path is None:
         return None, None
     if not path.is_file():
@@ -155,7 +155,7 @@ def _read_svg(answer_path: Path | None) -> tuple[str | None, str | None]:
         return None, str(error)
 
 
-def _write(path: Path, report: dict) -> bool:
+def write_report(path: Path, report: dict) -> bool:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
@@ -170,8 +170,8 @@ def _write(path: Path, report: dict) -> bool:
 
 def _evaluate(task_id: str, answer_path: Path | None,
               input_path: Path | None, args: argparse.Namespace) -> dict:
-    answer = _read_answer(answer_path)
-    reference, reference_error = _read_reference(input_path)
+    answer = read_answer(answer_path)
+    reference, reference_error = read_reference(input_path)
     svg_text, svg_error = _read_svg(answer_path)
     request = CardRequest(task_id, Profile(args.profile), Mode(args.mode),
                           answer.status, answer.sheet, answer.reason,
@@ -202,7 +202,7 @@ def main(argv: list[str]) -> int:
     cards = [_evaluate(task_id, answer_map.get(task_id), input_map.get(task_id), args)
              for task_id in task_ids]
     profile, mode = Profile(args.profile), Mode(args.mode)
-    return 0 if _write(args.out, build_report(cards, profile, mode)) else 1
+    return 0 if write_report(args.out, build_report(cards, profile, mode)) else 1
 
 
 if __name__ == "__main__":

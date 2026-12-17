@@ -269,12 +269,18 @@ def _match_openings(openings: list[Opening], elements: list[Element],
     candidates = [[j for j, element in enumerate(elements)
                    if _matches_opening(element, opening, runs, eps)]
                   for opening in openings]
-    owner: dict[int, int] = {}
-    for index in range(len(openings)):
-        _augment(index, candidates, owner, set())
+    owner = maximum_matching(candidates)
     matched = set(owner.values())
     missed = [opening for index, opening in enumerate(openings) if index not in matched]
     return len(matched), len(openings), missed
+
+
+def maximum_matching(candidates: list[list[int]]) -> dict[int, int]:
+    """Максимальное взаимно однозначное паросочетание: правый узел → левый."""
+    owner: dict[int, int] = {}
+    for index in range(len(candidates)):
+        _augment(index, candidates, owner, set())
+    return owner
 
 
 def _augment(index: int, candidates: list[list[int]], owner: dict[int, int],

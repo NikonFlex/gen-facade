@@ -1,0 +1,118 @@
+"""Сопоставление проёмов с эталоном по двум порогам IoU (gf#692).
+
+    python3 -m tools.opening_matches --references FILE_OR_DIR --answers FILE_OR_DIR --out JSON
+
+Здесь только ввод-вывод: поиск файлов, разбор листов через `tools.house_card`, защита входов и
+запись отчёта. Счётчики и формат отчёта — в `genfacade.metrics.opening_matches`.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+from genfacade.metrics.house_card import CardStatus
+from genfacade.metrics.opening_matches import (
+    HouseResult,
+    MatchStatus,
+    build_report,
+    has_duplicate_sides,
+    house_counts,
+)
+from genfacade.schema import FacadeSheet
+from tools.house_card import dir_files, read_answer, read_reference, write_report
+
+_STATUS = {
+    CardStatus.MISSING: MatchStatus.MISSING,
+    CardStatus.REFUSED: MatchStatus.REFUSED,
+    CardStatus.UNREADABLE: MatchStatus.UNREADABLE,
+}
+
+
+def _parse(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Сопоставление проёмов с эталоном по порогам IoU 0.50 и 0.75")
+    parser.add_argument("--references", type=Path, required=True,
+                        help="файл или каталог эталонных листов FacadeSheet")
+    parser.add_argument("--answers", type=Path, required=True,
+                        help="файл или каталог листов FacadeSheet с ответом")
+    parser.add_argument("--out", type=Path, required=True,
+                        help="путь JSON-отчёта")
+    return parser.parse_args(argv)
+
+
+def _fail(message: str) -> int:
+    print(message, file=sys.stderr)
+    return 1
+
+
+def _conflict(out: Path, input_files: set[Path], input_dirs: list[Path]) -> str | None:
+    target = out.resolve()
+    if out.exists() and out.is_dir():
+        return f"путь отчёта — каталог: {out}"
+    for source in input_files:
+        same = out.exists() and source.exists() and out.samefile(source)
+        if target == source.resolve() or same:
+            return f"путь отчёта совпадает с входом: {out}"
+    for directory in input_dirs:
+        if target == directory or target.parent.is_relative_to(directory):
+            return f"отчёт нельзя писать в каталог входных листов: {out}"
+    return None
+
+
+def _load_references(sources: dict[str, Path]) -> tuple[dict[str, FacadeSheet], str | None]:
+    loaded: dict[str, FacadeSheet] = {}
+    for house_id, path in sorted(sources.items()):
+        sheet, error = read_reference(path)
+        if error is not None:
+            return {}, f"эталон {house_id}: {error}"
+        if sheet is None:
+            return {}, f"эталон {house_id}: лист не прочитан"
+        if not sheet.facades:
+            return {}, f"эталон {house_id}: нет сторон"
+        if has_duplicate_sides(sheet):
+            return {}, f"эталон {house_id}: сторона повторяется"
+        loaded[house_id] = sheet
+    return loaded, None
+
+
+def _evaluate_house(house_id: str, reference: FacadeSheet,
+                    answer_path: Path | None) -> HouseResult:
+    answer = read_answer(answer_path)
+    if answer.status is not None:
+        return HouseResult(house_id, _STATUS[answer.status], house_counts(reference, None))
+    if answer.sheet is None or not answer.sheet.facades or has_duplicate_sides(answer.sheet):
+        return HouseResult(house_id, MatchStatus.UNREADABLE, house_counts(reference, None))
+    return HouseResult(house_id, MatchStatus.READABLE, house_counts(reference, answer.sheet))
+
+
+def main(argv: list[str]) -> int:
+    try:
+        args = _parse(argv)
+    except SystemExit as error:
+        return 0 if error.code == 0 else 2
+    if args.references.is_dir() and args.answers.is_dir():
+        reference_map = dir_files(args.references)
+        answer_map = dir_files(args.answers)
+        directories = [args.references.resolve(), args.answers.resolve()]
+    elif args.references.is_file() and not args.answers.is_dir():
+        reference_map = {args.references.stem: args.references}
+        answer_map = {args.references.stem: args.answers}
+        directories = []
+    else:
+        return _fail("укажите два каталога или пару файлов с существующим эталоном")
+    if not reference_map:
+        return _fail(f"нет эталонных листов: {args.references}")
+    input_files = {*reference_map.values(), *answer_map.values()}
+    conflict = _conflict(args.out, input_files, directories)
+    if conflict is not None:
+        return _fail(conflict)
+    references, error = _load_references(reference_map)
+    if error is not None:
+        return _fail(error)
+    results = [_evaluate_house(house_id, sheet, answer_map.get(house_id))
+               for house_id, sheet in sorted(references.items())]
+    return 0 if write_report(args.out, build_report(results)) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
