@@ -9,14 +9,14 @@ from statistics import median
 from shapely.errors import GEOSException
 
 from . import Task, evaluate
-from .report import PROFILE
+from .report import CURRENT, VERSIONS, validate_profile
 
 
 def _task(path):
     return Task.model_validate_json(path.read_text(encoding="utf-8-sig"))
 
 
-def _item(folder, key, task):
+def _item(folder, key, task, profile):
     files = [p for p in (folder / f"{key}.json", folder / f"{key}.svg") if p.is_file()]
     if not files:
         return {"status": "MISSING"}
@@ -30,7 +30,7 @@ def _item(folder, key, task):
                 raise ValueError("Ожидался JSON-объект")
             if isinstance(source.get("refusal"), dict):
                 return {"status": "REFUSED", "refusal": source["refusal"]}
-        return evaluate(source, task=task).to_dict()
+        return evaluate(source, task=task, profile=profile).to_dict()
     except (ValueError, OSError, GEOSException, ArithmeticError) as exc:
         return {"status": "INVALID", "error": str(exc)}
 
@@ -53,18 +53,22 @@ def _summarize(items):
     )
 
 
-def compare(folders, tasks):
+def compare(folders, tasks, *, profile=CURRENT):
     """Match predictions by file stem against an independent task directory."""
     expected = {p.stem: _task(p) for p in sorted(Path(tasks).glob("*.json"))}
     if not expected:
         raise ValueError("Нет заданий JSON")
+    for task in expected.values():
+        validate_profile(profile, task)
     methods = {}
     for directory in folders:
         folder = Path(directory)
         if not folder.is_dir() or folder.name in methods:
             raise ValueError(f"Каталог не найден или имя повторяется: {folder}")
-        methods[folder.name] = _summarize({k: _item(folder, k, t) for k, t in expected.items()})
-    return dict(profile=PROFILE, total=len(expected), methods=methods)
+        methods[folder.name] = _summarize(
+            {k: _item(folder, k, t, profile) for k, t in expected.items()}
+        )
+    return dict(profile=f"facadebench/{profile}", total=len(expected), methods=methods)
 
 
 def main(argv=None):
@@ -80,11 +84,13 @@ def main(argv=None):
     batch.add_argument("--tasks", required=True, type=Path)
     for sub in (single, batch):
         sub.add_argument("--json", type=Path)
+        sub.add_argument("--profile", choices=VERSIONS, default=CURRENT)
     args = parser.parse_args(argv)
     try:
         if hasattr(args, "source"):
             result = evaluate(
                 args.source,
+                profile=args.profile,
                 task=_task(args.task) if args.task else None,
                 metrics=args.metrics.split(",") if args.metrics else None,
             )
@@ -92,7 +98,7 @@ def main(argv=None):
                 result.save_html(args.html)
             data = result.to_dict()
         else:
-            data = compare(args.folders, args.tasks)
+            data = compare(args.folders, args.tasks, profile=args.profile)
         output = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
         if args.json:
             args.json.write_text(output + "\n", encoding="utf-8")
