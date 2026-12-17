@@ -2,7 +2,7 @@
 
 from html import escape
 
-from .report import PROFILE, Report
+from .report import Report
 
 _STYLE = """
 *{box-sizing:border-box}body{max-width:1160px;margin:auto;padding:3vw;background:#f4f4ef;
@@ -101,7 +101,7 @@ def render(report: Report) -> str:
     return f"""<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FacadeBench · {title}</title><style>{_STYLE}</style><body>
-<header><small>{PROFILE} · {house.unit}</small><h1>{title}</h1>
+<header><small>{report.profile} · {house.unit}</small><h1>{title}</h1>
 <p>Технический итог <b class="{report.status}">{report.status}</b>
  · Есть данные для {summary["observed"]} из {summary["applicable"]} применимых проверок</p>
 <p>Итог учитывает обязательные проверки. Без проверяемого задания успех не присваивается.
