@@ -37,6 +37,8 @@ gf#199).
 этих элементов у дома — по умолчанию из настроек, для тех, что у дома есть.
 """
 
+import hashlib
+import json
 import math
 import re
 import tomllib
@@ -1116,27 +1118,44 @@ def _trim(walls: list[list[Element]], kinds: HouseTrim, drawn: TrimMark) -> Hous
         t: (drawn.kind(t) or kinds.kind(t)) if t in present else HouseTrim().kind(t) for t in Trim})
 
 
+HASH_BUCKETS = 10_000
+
+
+def _manifest_houses(path: Path) -> dict[str, Split]:
+    """Манифест сплита (gf#733): ID дома → его часть. Нет файла, чужая версия или часть —
+    явный отказ."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("version") != 1:
+        raise ValueError(f"манифест сплита {path}: неизвестная версия {data.get('version')!r}")
+    return {name: Split(entry["split"]) for name, entry in data["houses"].items()}
+
+
+def _hash_split(stem: str, val_share: float, test_share: float) -> Split:
+    """Новый дом без записи в манифесте: часть по SHA-256 его id (gf#733)."""
+    bucket = int.from_bytes(hashlib.sha256(stem.encode()).digest()[:8], "big") % HASH_BUCKETS
+    n_val = round(val_share * HASH_BUCKETS)
+    n_test = round(test_share * HASH_BUCKETS)
+    if bucket < n_val:
+        return Split.VAL
+    if bucket < n_val + n_test:
+        return Split.TEST
+    return Split.TRAIN
+
+
 def split_map(paths: list[Path], rules: Manual) -> dict[str, Split]:
-    """Детерминированное разбиение источников из `rules.splits.train_sources` на train/val/test
-    для дообучения (gf#390); остальные источники целиком остаются в `Split.TEST`."""
+    """Часть каждого дома: из неизменяемого манифеста `rules.splits.manifest` (gf#733), поэтому
+    добавление дома не меняет части остальных; новый дом из `rules.splits.train_sources` получает
+    часть по хешу id, остальные источники целиком остаются в `Split.TEST`."""
     cfg = rules.splits
-    by_src: dict[str, list[str]] = {}
+    known = _manifest_houses(cfg.manifest)
+    out: dict[str, Split] = {}
     for p in paths:
-        if p.parent.name in cfg.train_sources:
-            by_src.setdefault(p.parent.name, []).append(p.stem)
-    out = {p.stem: Split.TEST for p in paths}
-    rng = numpy.random.default_rng(cfg.seed)
-    for names in by_src.values():
-        order = sorted(names)
-        perm = [order[i] for i in rng.permutation(len(order)).tolist()]
-        n_test = round(len(perm) * cfg.test_share)
-        n_val = round(len(perm) * cfg.val_share)
-        for name in perm[:n_test]:
-            out[name] = Split.TEST
-        for name in perm[n_test:n_test + n_val]:
-            out[name] = Split.VAL
-        for name in perm[n_test + n_val:]:
-            out[name] = Split.TRAIN
+        if p.stem in known:
+            out[p.stem] = known[p.stem]
+        elif p.parent.name in cfg.train_sources:
+            out[p.stem] = _hash_split(p.stem, cfg.val_share, cfg.test_share)
+        else:
+            out[p.stem] = Split.TEST
     return out
 
 

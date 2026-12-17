@@ -20,7 +20,8 @@
 | [WHY.md](WHY.md) | Почему правила и задачи устроены так |
 | [examples/tasks/](examples/tasks/README.md) | Устройство файла задачи, команды `backlog.py`, образцы |
 | [journal/](journal/JOURNAL.md) | Журнал эпизодов и уроки ([INSIGHTS](journal/INSIGHTS.md)) |
-| [statement.md](statement.md) | Постановка до 28.09 — история, актуальное в openspec/ |
+| [statement.md](statement.md) | Постановка, формулировка вклада и риски (обновлено 17.12) |
+| [limitations.md](limitations.md) | Угрозы валидности, Limitations и Future Work по итогам кросс-ревью |
 | [datasets.md](datasets.md) | Датасеты фасадов: что есть, в каком формате, пригодность |
 | [facade-rules.md](facade-rules.md) | Свод правил фасада: нормы, pattern books, руководства — с источником и долей реальных домов, которые их выполняют (собирается `genfacade guidelines`) |
 | [methods.md](methods.md) | Подходы к генерации и векторизации, их плюсы/минусы |
