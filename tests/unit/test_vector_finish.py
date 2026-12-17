@@ -5,6 +5,8 @@ import io
 import json
 import math
 import re
+import runpy
+import sys
 from contextlib import redirect_stderr
 from pathlib import Path
 from typing import NamedTuple
@@ -556,3 +558,18 @@ def test_directory_as_report_rejected_before_output(svg_variants, tmp_path):
     assert result.code and result.stderr.strip()
     assert result.input_path.read_bytes() == result.before
     assert not result.output_path.exists()
+
+
+def test_module_cli_writes_both_outputs(svg_variants, tmp_path, monkeypatch):
+    source, output, report = (tmp_path / name for name in ("in.svg", "out.svg", "metrics.json"))
+    source.write_text(svg_variants["base"])
+    cmd = ["tools.vector_finish", "--input", str(source),
+           "--output", str(output), "--report", str(report), *flags(HEX_FLAGS | DOOR_FLAGS)]
+    monkeypatch.setattr(sys, "argv", cmd)
+    monkeypatch.delitem(sys.modules, "tools.vector_finish", raising=False)
+    with pytest.raises(SystemExit) as result:
+        runpy.run_module("tools.vector_finish", run_name="__main__")
+    assert result.value.code == 0
+    assert parse_sheet_svg(output.read_text()) == parse_sheet_svg(source.read_text())
+    metrics = json.loads(report.read_text())
+    assert metrics["panels_count"] == 6 and metrics["closed_shapes_count"] > 0
