@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Сравнение фасадов</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 system-ui,sans-serif;color:#172e37;background:#f1f5f5;--accent:#006a62}
+body{max-width:1180px;margin:auto;padding:16px 3vw 36px}
+header,section,footer,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{padding-bottom:10px;font-size:.93rem}
+header b{font-size:1.13rem}
+progress{width:100%;height:6px;accent-color:var(--accent)}
+section{padding:10px 0}
+section>div{flex:1}
+small{color:#46606b}
+button,label{border:1px solid #aac2c4;border-radius:9px;padding:8px 18px;font:inherit;background:white;cursor:pointer}
+button:hover,label:hover{border-color:var(--accent)}
+button:disabled{opacity:.48;cursor:default}
+.primary,label:has(:checked){background:var(--accent);border-color:var(--accent);color:white}
+label:has(:focus-visible){outline:3px solid #d88a17}
+input{position:absolute;opacity:0;width:1px}
+#plan{display:block;width:94px;height:80px;object-fit:contain}
+#expand{padding:3px}
+#zoom{min-width:4em;text-align:center}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article,fieldset,dialog{margin:0;border:1px solid #d4e0e1;border-radius:14px;background:white;overflow:hidden}
+article b{display:block;text-align:center;padding:5px;font-weight:600;background:#e4eded}
+.sheet{overflow:auto;aspect-ratio:5/3;display:grid;align-items:center}
+.sheet img{display:block;width:100%;grid-area:1/1}
+fieldset{padding:14px 18px;margin-top:12px}
+h2{font-size:1rem;margin:0 0 10px;font-weight:600}
+.row{justify-content:center;gap:8px}
+.row strong{margin-right:8px}
+footer{margin-top:14px}
+#notice{color:#9e361d}
+dialog img{max-width:85vw;max-height:75vh;display:block}
+#rest,#finished{margin:12vh auto;max-width:540px;padding:32px;background:white;border-radius:20px}
+@media(max-width:680px){
+  :root{font-size:14px}
+  button,label{padding:9px 11px}
+  .pair{gap:6px}
+  .row strong{width:100%;text-align:center}
+  fieldset{padding:12px}
+  #tools{flex:0 0 100%}
+}
+</style>
+<header><b>Сравнение фасадов</b><span id="count"></span><progress id="bar" value="0"></progress></header>
+<p role="alert" id="notice" hidden></p>
+<button id="retry" hidden>Обновить страницу</button>
+<main id="quiz" hidden>
+<section>
+  <button id="expand" aria-label="Увеличить план"><img id="plan" alt="План дома"></button>
+  <div><small>Задание</small><div id="task"></div></div>
+  <div id="tools" class="row">
+    <small>Оба листа</small>
+    <button id="minus" aria-label="Уменьшить">−</button><span id="zoom">100%</span>
+    <button id="plus" aria-label="Увеличить">+</button>
+  </div>
+</section>
+<div class="pair">
+  <article><b>Левый</b><div class="sheet"><img id="left" alt="Левый комплект"></div></article>
+  <article><b>Правый</b><div class="sheet"><img id="right" alt="Правый комплект"></div></article>
+</div>
+<form autocomplete="off">
+  <fieldset aria-labelledby="good">
+    <h2 id="good">1. Годен ли этот комплект как эскиз по заданию без существенной переделки?</h2>
+    <div class="pair" id="verdicts"></div>
+  </fieldset>
+  <fieldset aria-labelledby="pick">
+    <h2 id="pick">2. Какой комплект лучше подходит для этого дома с учётом задания и общего вида?</h2>
+    <div class="row" id="choices"></div>
+  </fieldset>
+  <footer>
+    <small>Оцените оба листа независимо. Выбрать лучший можно и при двух «нет».</small>
+    <button class="primary" id="save" disabled>Сохранить и далее →</button>
+  </footer>
+</form>
+</main>
+<div id="rest" hidden><h1>Перерыв</h1><p>Первый блок сохранён. Отдохните и вернитесь по этой же ссылке.</p>
+<button class="primary" id="resume">Начать второй блок →</button></div>
+<div id="finished" hidden><h1>Спасибо!</h1>Все ответы сохранены. Можно закрыть страницу.</div>
+<dialog><img id="large" alt="План дома"><button id="close">Закрыть</button></dialog>
+<script type="module">
+const el = id => document.getElementById(id);
+const form = document.querySelector("form");
+const dialog = document.querySelector("dialog");
+history.scrollRestoration = "manual";
+const key = location.hash.slice(1);
+window.onhashchange = () => location.reload();
+const sheets = [...document.querySelectorAll(".sheet")];
+let scale = 100;
+function zoom(delta) {
+  scale += delta;
+  el("minus").disabled = scale <= 100;
+  el("plus").disabled = scale >= 400;
+  el("zoom").textContent = scale + "%";
+  for (const pane of sheets) {
+    pane.firstElementChild.style.width = scale + "%";
+    pane.scrollTo((pane.scrollWidth-pane.clientWidth)/2, (pane.scrollHeight-pane.clientHeight)/2);
+  }
+}
+sheets.forEach((pane, i) => pane.onscroll = () => {
+  sheets[1-i].scrollTo(pane.scrollLeft, pane.scrollTop);
+});
+el("plus").onclick = () => zoom(50);
+el("minus").onclick = () => zoom(-50);
+el("expand").onclick = () => dialog.showModal();
+el("close").onclick = () => dialog.close();
+
+function fail(message) {
+  el("notice").textContent = message;
+  el("notice").hidden = el("retry").hidden = false;
+  el("notice").scrollIntoView();
+}
+el("retry").onclick = () => location.reload();
+async function request(path, options = {}) {
+  try {
+    const res = await fetch(path, {...options, signal: AbortSignal.timeout(30000),
+      headers: {"X-Panel-Key": key, "Content-Type":"application/json"}});
+    if (res.ok) return res;
+    const {detail} = await res.json();
+    fail(detail.code ? detail.code + " · " + detail.detail : "Проверьте ответы (" + res.status + ")");
+  } catch {
+    fail("Связь прервалась. Обновите страницу для проверки сохранения.");
+  }
+}
+
+function radio(parent, name, value, text) {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  Object.assign(input, {name, value, type:"radio", required:true});
+  label.append(input, text);
+  parent.append(label);
+}
+for (const [name, title] of [["left_good","Левый"],["right_good","Правый"]]) {
+  const group = document.createElement("div");
+  group.className = "row";
+  group.role = "group";
+  group.ariaLabel = title;
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  group.append(heading);
+  radio(group, name, "yes", "Да");
+  radio(group, name, "no", "Нет");
+  el("verdicts").append(group);
+}
+let current;
+async function show() {
+  const response = await request("/current");
+  if (!response) return;
+  current = await response.json();
+  const {stage,index,total,block} = current;
+  el("bar").max = total;
+  el("bar").value = index;
+  el("count").textContent = "Сохранено " + index + " из " + total;
+  if (stage === "break") return el("rest").hidden = false;
+  if (stage === "done") return el("finished").hidden = false;
+  el("count").textContent = "Блок " + (1+Math.floor(index/block)) + " из 2 · Пара " + (index%block+1) + " из " + block;
+  el("task").textContent = current.task;
+  el("large").src = current.plan;
+  try {
+    await Promise.all(["plan","left","right"].map(id => {
+      el(id).src = current[id];
+      return el(id).decode();
+    }));
+  } catch {
+    return fail("Изображение не открылось. Обновите страницу.");
+  }
+  form.reset();
+  el("quiz").hidden = false;
+  zoom(0);
+}
+form.onchange = () => el("save").disabled = !form.checkValidity();
+form.onsubmit = async event => {
+  event.preventDefault();
+  const values = new FormData(form);
+  const answer = {choice:values.get("choice")};
+  for (const field of ["left_good","right_good"]) answer[field] = values.get(field) === "yes";
+  for (const field of form.elements) field.disabled = true;
+  if (await request("/answer/" + current.index, {method:"POST",body:JSON.stringify(answer)})) location.reload();
+};
+el("resume").onclick = async () => {
+  el("resume").disabled = true;
+  if (await request("/resume", {method:"POST"})) location.reload();
+};
+for (const [value,title] of /* choices */ [])
+  radio(el("choices"), "choice", value, title);
+show();
+</script>
+</html>
