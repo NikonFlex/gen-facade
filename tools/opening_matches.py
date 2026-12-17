@@ -46,40 +46,13 @@ def _fail(message: str) -> int:
     return 1
 
 
-def _reference_sources(path: Path) -> dict[str, Path]:
-    if path.is_dir():
-        return dir_files(path)
-    if path.is_file():
-        return {path.stem: path}
-    return {}
-
-
-def _answer_sources(path: Path, reference_ids: list[str]) -> dict[str, Path]:
-    if path.is_dir():
-        return dir_files(path)
-    if not path.is_file():
-        return {}
-    if path.stem in reference_ids or len(reference_ids) != 1:
-        return {path.stem: path}
-    return {reference_ids[0]: path}
-
-
-def _input_dirs(references: Path, answers: Path) -> list[Path]:
-    dirs = []
-    for path in (references, answers):
-        if path.is_dir():
-            dirs.append(path.resolve())
-        elif path.is_file():
-            dirs.append(path.resolve().parent)
-    return dirs
-
-
 def _conflict(out: Path, input_files: set[Path], input_dirs: list[Path]) -> str | None:
     target = out.resolve()
     if out.exists() and out.is_dir():
         return f"путь отчёта — каталог: {out}"
     for source in input_files:
-        if target == source.resolve() or (out.exists() and out.samefile(source)):
+        same = out.exists() and source.exists() and out.samefile(source)
+        if target == source.resolve() or same:
             return f"путь отчёта совпадает с входом: {out}"
     for directory in input_dirs:
         if target == directory or target.parent.is_relative_to(directory):
@@ -95,6 +68,8 @@ def _load_references(sources: dict[str, Path]) -> tuple[dict[str, FacadeSheet], 
             return {}, f"эталон {house_id}: {error}"
         if sheet is None:
             return {}, f"эталон {house_id}: лист не прочитан"
+        if not sheet.facades:
+            return {}, f"эталон {house_id}: нет сторон"
         if has_duplicate_sides(sheet):
             return {}, f"эталон {house_id}: сторона повторяется"
         loaded[house_id] = sheet
@@ -104,11 +79,9 @@ def _load_references(sources: dict[str, Path]) -> tuple[dict[str, FacadeSheet], 
 def _evaluate_house(house_id: str, reference: FacadeSheet,
                     answer_path: Path | None) -> HouseResult:
     answer = read_answer(answer_path)
-    if answer.sheet is not None and has_duplicate_sides(answer.sheet):
-        return HouseResult(house_id, MatchStatus.UNREADABLE, house_counts(reference, None))
     if answer.status is not None:
         return HouseResult(house_id, _STATUS[answer.status], house_counts(reference, None))
-    if answer.sheet is None:
+    if answer.sheet is None or not answer.sheet.facades or has_duplicate_sides(answer.sheet):
         return HouseResult(house_id, MatchStatus.UNREADABLE, house_counts(reference, None))
     return HouseResult(house_id, MatchStatus.READABLE, house_counts(reference, answer.sheet))
 
@@ -130,16 +103,20 @@ def main(argv: list[str]) -> int:
         args = _parse(argv)
     except SystemExit as error:
         return int(error.code) if isinstance(error.code, int) else 1
-    if not args.references.exists():
-        return _fail(f"нет эталонов: {args.references}")
-    if not args.answers.exists():
-        return _fail(f"нет ответов: {args.answers}")
-    reference_map = _reference_sources(args.references)
+    if args.references.is_dir() and args.answers.is_dir():
+        reference_map = dir_files(args.references)
+        answer_map = dir_files(args.answers)
+        directories = [args.references.resolve(), args.answers.resolve()]
+    elif args.references.is_file() and not args.answers.is_dir():
+        reference_map = {args.references.stem: args.references}
+        answer_map = {args.references.stem: args.answers}
+        directories = []
+    else:
+        return _fail("укажите два каталога или пару файлов с существующим эталоном")
     if not reference_map:
         return _fail(f"нет эталонных листов: {args.references}")
-    answer_map = _answer_sources(args.answers, sorted(reference_map))
     input_files = {*reference_map.values(), *answer_map.values()}
-    conflict = _conflict(args.out, input_files, _input_dirs(args.references, args.answers))
+    conflict = _conflict(args.out, input_files, directories)
     if conflict is not None:
         return _fail(conflict)
     references, error = _load_references(reference_map)
