@@ -23,15 +23,15 @@ import math
 import re
 import sqlite3
 import statistics
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 import facadebench
 from facadebench.core import Status
-from genfacade import pipeline
+from genfacade import edit, pipeline
 from genfacade.config import Config
 from genfacade.models import step1_lora
 from genfacade.models.step1_schema import DoorKind, Step1Response
@@ -53,11 +53,17 @@ from genfacade.schema import (
 )
 from genfacade.train import tokens
 from tools import dev_measure, frontier_text
-from tools.frontier_calls import SETTINGS, Stop
+from tools.frontier_calls import SETTINGS, Channel, State, Stop
 
 SVG_NS = "http://www.w3.org/2000/svg"
 GRID_TOL_M = 1e-6
 PLAN_DIM_TOL_M = 0.05
+EXP_E2E = "e2e"
+LOCAL_PROVIDERS = frozenset({"local", "local-gpt", "rule", "qwen"})
+LOCAL_STEP4_PROVIDERS = frozenset({"local", "local-gpt"})
+NON_EXTERNAL_S1 = frozenset({"local", "rule", "qwen"})
+FMT_CASING_WORD = "casing"
+FMT_COLOR_WORD = "color"
 
 
 # ---------------------------------------------------------------------------
@@ -211,11 +217,15 @@ def _sum_usage(records: list[dict[str, Any]]) -> dict[str, int] | None:
     totals: Counter[str] = Counter()
     for rec in records:
         usage = rec.get("usage")
-        if isinstance(usage, dict):
-            totals.update({k: v for k, v in usage.items() if isinstance(v, int)})
-            cache = usage.get("cache")
-            if isinstance(cache, dict):
-                totals.update({f"cache_{k}": v for k, v in cache.items() if isinstance(v, int)})
+        if not isinstance(usage, dict):
+            continue
+        for key, val in usage.items():
+            if isinstance(val, int):
+                totals[key] += val
+            elif key == "cache" and isinstance(val, dict):
+                for ck, cv in val.items():
+                    if isinstance(cv, int):
+                        totals[f"cache_{ck}"] += cv
     return dict(totals) or None
 
 
@@ -275,11 +285,11 @@ def resolve_e2e_call_keys(
     step1_keys = (
         [(s1_prov, f"prev-e2e-s1-{s1_prov}")]
         if s1_prov
-        and s1_prov not in ("local", "rule", "qwen")
+        and s1_prov not in NON_EXTERNAL_S1
         and (s1_prov, f"prev-e2e-s1-{s1_prov}") in db_rows
         else []
     )
-    if provider in ("local", "local-gpt"):
+    if provider in LOCAL_STEP4_PROVIDERS:
         return step1_keys, []
     prefix = f"prev-e2e-{mode}-{slug}-"
     matched = [
@@ -316,14 +326,14 @@ def build_cell_timing(
             if pair not in seen_stage:
                 seen_stage.add(pair)
                 stage_pairs.append(pair)
-        elif item.get("key") and provider not in ("local", "local-gpt", "rule"):
+        elif item.get("key") and provider not in LOCAL_PROVIDERS:
             pair = (provider, str(item["key"]))
             if pair in db_rows and pair not in seen_stage:
                 seen_stage.add(pair)
                 stage_pairs.append(pair)
 
     # 2. Для сквозных ячеек добираем step1 и step4 вызовы из calls.sqlite.
-    if experiment == "e2e":
+    if experiment == EXP_E2E:
         s1_found, s4_found = resolve_e2e_call_keys(cell_id, provider, mode, fmt, db_rows)
         step1_pairs = s1_found
         if s4_found and not stage_pairs:
@@ -353,17 +363,13 @@ def build_cell_timing(
         if (step1_sec is not None or stage_sec is not None)
         else generation_sec
     )
-    attempts = len(stage_recs) if (experiment == "e2e" and stage_recs) else max(len(trace), 1)
+    attempts = len(stage_recs) if (experiment == EXP_E2E and stage_recs) else max(len(trace), 1)
     call_ids = [k for _, k in (step1_pairs + stage_pairs)]
     stage_call_ids = [k for _, k in stage_pairs]
     step1_call_ids = [k for _, k in step1_pairs]
-    failed_calls = sum(1 for r in all_recs if r.get("state") == "failed")
-    pending_calls = sum(1 for r in all_recs if r.get("state") == "pending")
-    all_traceable = (
-        bool(all_recs)
-        if provider not in ("local", "local-gpt", "rule", "qwen")
-        else True
-    )
+    failed_calls = sum(1 for r in all_recs if r.get("state") == State.FAILED)
+    pending_calls = sum(1 for r in all_recs if r.get("state") == State.PENDING)
+    all_traceable = bool(all_recs) if provider not in LOCAL_PROVIDERS else True
 
     return {
         "attempts": attempts,
@@ -422,8 +428,8 @@ def build_series_accounting(
             "p95_seconds": (
                 round(lats[math.ceil(0.95 * len(lats)) - 1], 3) if lats else None
             ),
-            "failed": sum(1 for r in recs if r.get("state") == "failed"),
-            "pending": sum(1 for r in recs if r.get("state") == "pending"),
+            "failed": sum(1 for r in recs if r.get("state") == State.FAILED),
+            "pending": sum(1 for r in recs if r.get("state") == State.PENDING),
             "usage": _sum_usage(recs),
             "reported_cost": _sum_cost(recs),
             "reused_calls": [
@@ -434,9 +440,7 @@ def build_series_accounting(
         }
 
     # Доля внешних строк с полной трассировкой до calls.sqlite (датчик gf#761).
-    ext_cells = [
-        c for c in cells if c.get("provider") not in ("local", "local-gpt", "rule", "qwen")
-    ]
+    ext_cells = [c for c in cells if c.get("provider") not in LOCAL_PROVIDERS]
     traceable = sum(1 for c in ext_cells if (c.get("timing") or {}).get("all_calls_traceable"))
 
     return {
@@ -492,7 +496,7 @@ def build_step4_planning(
     ds_s4 = [
         rec
         for (prov, key), rec in db_rows.items()
-        if prov == "deepseek" and key.startswith("prev-s4-")
+        if prov == Channel.DEEPSEEK and key.startswith("prev-s4-")
     ]
     ds_reasoning_tokens = 0
     ds_output_tokens = 0
@@ -794,8 +798,17 @@ def _merge_wall_rects(
     return current
 
 
-def _clean_svg_child(child: ET.Element, tag: str) -> ET.Element:
-    clean = ET.Element(f"{{{SVG_NS}}}{tag}")
+def _rect_box(child: ElementTree.Element) -> tuple[float, float, float, float]:
+    return (
+        float(child.attrib.get("x", 0)),
+        float(child.attrib.get("y", 0)),
+        float(child.attrib.get("width", 0)),
+        float(child.attrib.get("height", 0)),
+    )
+
+
+def _clean_svg_child(child: ElementTree.Element, tag: str) -> ElementTree.Element:
+    clean = ElementTree.Element(f"{{{SVG_NS}}}{tag}")
     for k, v in child.attrib.items():
         if k.lower() not in ("id", "class") and not k.lower().startswith("data-"):
             clean.attrib[k] = v
@@ -808,11 +821,11 @@ def strip_svg_windows_for_blind(svg_text: str) -> str:
     Два плана, различающиеся только числом и расположением окон, дают одинаковый
     канонический blind SVG (контур, масштаб, двери и вход сохраняются).
     """
-    ET.register_namespace("", SVG_NS)
-    root = ET.fromstring(svg_text)  # noqa: S314 — локальные SVG-планы GenPlan
+    ElementTree.register_namespace("", SVG_NS)
+    root = ElementTree.fromstring(svg_text)  # noqa: S314 — локальные SVG-планы GenPlan
 
     wall_rects: list[tuple[float, float, float, float]] = []
-    other_elems: list[ET.Element] = []
+    other_elems: list[ElementTree.Element] = []
 
     for child in list(root):
         tag = _local_tag(child.tag)
@@ -820,12 +833,7 @@ def strip_svg_windows_for_blind(svg_text: str) -> str:
             continue
         fill = (child.attrib.get("fill") or "").strip().lower()
         if tag == "rect" and fill in ("#000000", "#000", "black", "#99ccff", "#9cf"):
-            wall_rects.append((
-                float(child.attrib.get("x", 0)),
-                float(child.attrib.get("y", 0)),
-                float(child.attrib.get("width", 0)),
-                float(child.attrib.get("height", 0)),
-            ))
+            wall_rects.append(_rect_box(child))
             continue
         other_elems.append(_clean_svg_child(child, tag))
 
@@ -849,18 +857,13 @@ def strip_svg_windows_for_blind(svg_text: str) -> str:
 
 def count_unmerged_wall_joins(svg_text: str) -> int:
     """Посчитать число неслитых коллинеарных стыков прямоугольников стен."""
-    root = ET.fromstring(svg_text)  # noqa: S314 — локальные SVG-планы GenPlan
-    wall_rects: list[tuple[float, float, float, float]] = []
-    for child in root:
-        if _local_tag(child.tag) == "rect":
-            fill = (child.attrib.get("fill") or "").strip().lower()
-            if fill in ("#000000", "#000", "black"):
-                wall_rects.append((
-                    float(child.attrib.get("x", 0)),
-                    float(child.attrib.get("y", 0)),
-                    float(child.attrib.get("width", 0)),
-                    float(child.attrib.get("height", 0)),
-                ))
+    root = ElementTree.fromstring(svg_text)  # noqa: S314 — локальные SVG-планы GenPlan
+    wall_rects = [
+        _rect_box(child)
+        for child in root
+        if _local_tag(child.tag) == "rect"
+        and (child.attrib.get("fill") or "").strip().lower() in ("#000000", "#000", "black")
+    ]
     merged = _merge_wall_rects(wall_rects)
     return max(0, len(wall_rects) - len(merged))
 
@@ -952,9 +955,9 @@ def classify_format_errors(err_text: str | None) -> list[str]:
     low = err_text.lower()
     if "standard" in low or "variant" in low:
         classes.append("invalid_variant_enum")
-    if "casing" in low or "elementclass" in low or ".cls" in low:
+    if FMT_CASING_WORD in low or "elementclass" in low or ".cls" in low:
         classes.append("invalid_element_class")
-    if "color" in low or "pattern" in low or "hex" in low:
+    if FMT_COLOR_WORD in low or "pattern" in low or "hex" in low:
         classes.append("invalid_hex_color_case")
     if "jsondecodeerror" in low or "json_invalid" in low:
         classes.append("invalid_json_syntax")
@@ -1183,6 +1186,38 @@ class QwenStep1Provider:
             )
 
 
+def run_pipeline_session(
+    req: pipeline.PlanRun,
+    plan_svg: str,
+    s1_ans: Step1Response,
+    s4_model: Any,
+    label: str,
+    run_cfg: Config,
+) -> tuple[FacadeSheet, FacadeSheet]:
+    """Прогнать pipeline.generate в изолированном временном каталоге через frontier_end._Session."""
+    import tempfile
+
+    from tools import frontier_end
+
+    session = frontier_end._Session(
+        label=label, native=True, answer=s1_ans, model=s4_model, cfg=run_cfg
+    )
+    with tempfile.TemporaryDirectory(prefix="e2e-run-") as tmp_run:
+        rdir = Path(tmp_run)
+        tok = frontier_end.bridge.current.set(session)
+        try:
+            pipeline.generate(req, plan_svg, rdir, run_cfg)
+        finally:
+            frontier_end.bridge.current.reset(tok)
+        sheet = FacadeSheet.model_validate_json(
+            (rdir / pipeline.SHEET_JSON).read_text(encoding="utf-8")
+        )
+        bare = FacadeSheet.model_validate_json(
+            (rdir / pipeline.UNFOLD_JSON).read_text(encoding="utf-8")
+        )
+    return sheet, bare
+
+
 def prepare_qwen_pack(
     out_path: Path,
     *,
@@ -1197,8 +1232,6 @@ def prepare_qwen_pack(
     Для цепочки правок каждый следующий ход продолжается от собственного состояния
     Qwen после предыдущего хода; при отказе продолжение останавливается без подмены.
     """
-    from genfacade import edit as gf_edit
-
     qp = QwenStep1Provider(require_available=True)
     cases_out: dict[str, dict[str, Any]] = {}
 
@@ -1221,10 +1254,6 @@ def prepare_qwen_pack(
 
     # Цепочка правок: применяем реальный патч Qwen через штатный pipeline, чтобы
     # state_before на ходах 2 и 3 в точности совпадало с _run_edit_chain.
-    import tempfile
-
-    from tools import frontier_end
-
     prev_sheet: FacadeSheet | None = None
     for item in edit_chain_turns:
         turn = item["turn"]
@@ -1236,21 +1265,11 @@ def prepare_qwen_pack(
             break
         if turn == 1 or prev_sheet is None:
             req = pipeline.PlanRun(plan="01_compact_8x7.svg", text=text, mode=Mode.WITH_OPENINGS)
-            session = frontier_end._Session(
-                label="qwen-pack-t1", native=True, answer=pred.parsed, model=None, cfg=cfg
+            prev_sheet, _ = run_pipeline_session(
+                req, edit_chain_plan_svg, pred.parsed, None, "qwen-pack-t1", cfg
             )
-            with tempfile.TemporaryDirectory(prefix="qwen-pack-") as tmp_run:
-                rdir = Path(tmp_run)
-                tok = frontier_end.bridge.current.set(session)
-                try:
-                    pipeline.generate(req, edit_chain_plan_svg, rdir, cfg)
-                finally:
-                    frontier_end.bridge.current.reset(tok)
-                prev_sheet = FacadeSheet.model_validate_json(
-                    (rdir / pipeline.SHEET_JSON).read_text(encoding="utf-8")
-                )
         else:
-            prev_sheet = gf_edit.apply_edit(prev_sheet, pred.parsed, cfg).sheet
+            prev_sheet = edit.apply_edit(prev_sheet, pred.parsed, cfg).sheet
 
     pack = {
         "base_model": qp.model_version,

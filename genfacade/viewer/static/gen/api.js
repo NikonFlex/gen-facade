@@ -47,20 +47,6 @@ export async function readJson(url, init = {}) {
 
 /** @overload
  * @param {"GET"} method
- * @param {"/api/frontier-preview/cell/{cell_id}/plan-svg"} path
- * @param {{signal?: AbortSignal, params: Paths["/api/frontier-preview/cell/{cell_id}/plan-svg"]["get"]["parameters"]["path"]}} options
- * @returns {Promise<Paths["/api/frontier-preview/cell/{cell_id}/plan-svg"]["get"]["responses"][200]["content"]["application/json"]>}
- */
-
-/** @overload
- * @param {"GET"} method
- * @param {"/api/frontier-preview/cell/{cell_id}/svg"} path
- * @param {{signal?: AbortSignal, params: Paths["/api/frontier-preview/cell/{cell_id}/svg"]["get"]["parameters"]["path"]}} options
- * @returns {Promise<Paths["/api/frontier-preview/cell/{cell_id}/svg"]["get"]["responses"][200]["content"]["application/json"]>}
- */
-
-/** @overload
- * @param {"GET"} method
  * @param {"/api/frontier-preview/index"} path
  * @param {{signal?: AbortSignal}} [options]
  * @returns {Promise<Paths["/api/frontier-preview/index"]["get"]["responses"][200]["content"]["application/json"]>}

@@ -98,12 +98,12 @@ def test_budget_for_chains_and_limits(cfg, datasets, tmp_path):
 def test_preflight_has_no_rule_fallback(monkeypatch, tmp_path):
     with pytest.raises(FileNotFoundError):
         frontier_text.preflight()
-    predictor = step1_lora.Step1Predictor(adapter_dir=tmp_path)
-    monkeypatch.setattr(step1_lora, "predictor_from_env", lambda: predictor)
-    monkeypatch.setattr(predictor, "_generate_raw", lambda *_: "{")
+    pred = step1_lora.Step1Predictor(adapter_dir=tmp_path)
+    monkeypatch.setattr(pred, "_generate_raw", lambda *_: "{")
+    monkeypatch.setattr(step1_lora, "predictor_from_env", lambda: pred)
     with pytest.raises(RuntimeError):
         frontier_text.preflight()
-    monkeypatch.setattr(predictor, "_generate_raw", lambda *_: GOOD)
+    monkeypatch.setattr(pred, "_generate_raw", lambda *_: GOOD)
     frontier_text.preflight()
 
 

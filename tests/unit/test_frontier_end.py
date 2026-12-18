@@ -23,11 +23,10 @@ class Layout:
         self.words = vocabulary(cfg)
 
     def prompt(self, bare, mode, cfg):
-        return mode
+        return (mode, len(bare.facades))
 
     def answers(self, prompt, bare, seed, cfg, n):
-        assert n == 1
-        return [Answer([], baselines.genplan(bare, cfg))]
+        return [Answer([], baselines.genplan(bare, cfg))] * n
 
 
 def test_demo_cost(cfg):

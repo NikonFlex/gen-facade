@@ -15,11 +15,39 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict
 
 from genfacade.schema import Refusal, refusal_record
 
 _STATIC = files(__package__).joinpath("static")
 _DEFAULT_DIR = Path("outputs/frontier/preview-1house")
+
+
+class FrontierPreviewIndex(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    title: str = ""
+    house_id: str = ""
+    split: str = ""
+    attempts_limit: int = 5
+    cells: list[dict[str, Any]] = []
+
+
+class FrontierPreviewCell(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    meta: dict[str, Any]
+    trace: list[dict[str, Any]] = []
+    eval: dict[str, Any] = {}
+    input: dict[str, Any] = {}
+    has_sheet_json: bool = False
+    has_sheet_raw: bool = False
+
+
+class FrontierPreviewHouse3D(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    meshes: list[dict[str, Any]] = []
 
 
 def _root() -> Path:
@@ -28,7 +56,8 @@ def _root() -> Path:
 
 
 def _safe(val: str) -> str:
-    if not val or "/" in val or "\\" in val or ".." in val:
+    bad = not val or any(sep in val for sep in ("/", "\\", ".."))
+    if bad:
         raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, val))
     return val
 
@@ -111,26 +140,37 @@ def register(app: FastAPI) -> None:
             str(_STATIC.joinpath("frontier_preview.html")), media_type="text/html"
         )
 
-    @app.get("/api/frontier-preview/index")
-    def frontier_preview_index() -> dict[str, Any]:
-        return _index_payload()
+    @app.get("/api/frontier-preview/index", response_model=FrontierPreviewIndex)
+    def frontier_preview_index() -> FrontierPreviewIndex:
+        return FrontierPreviewIndex.model_validate(_index_payload())
 
-    @app.get("/api/frontier-preview/cell/{cell_id}")
-    def frontier_preview_cell(cell_id: str) -> dict[str, Any]:
-        return _cell_payload(cell_id)
+    @app.get("/api/frontier-preview/cell/{cell_id}", response_model=FrontierPreviewCell)
+    def frontier_preview_cell(cell_id: str) -> FrontierPreviewCell:
+        return FrontierPreviewCell.model_validate(_cell_payload(cell_id))
 
-    @app.get("/api/frontier-preview/cell/{cell_id}/svg")
+    @app.get(
+        "/api/frontier-preview/cell/{cell_id}/svg",
+        response_class=Response,
+        responses={200: {"content": {"image/svg+xml": {}}}},
+    )
     def frontier_preview_svg(cell_id: str) -> Response:
         return _svg_response(cell_id, "artifacts/sheet.svg")
 
-    @app.get("/api/frontier-preview/cell/{cell_id}/plan-svg")
+    @app.get(
+        "/api/frontier-preview/cell/{cell_id}/plan-svg",
+        response_class=Response,
+        responses={200: {"content": {"image/svg+xml": {}}}},
+    )
     def frontier_preview_plan_svg(cell_id: str) -> Response:
         return _svg_response(cell_id, "input/plan.svg")
 
-    @app.get("/api/frontier-preview/cell/{cell_id}/house3d")
-    def frontier_preview_house3d(cell_id: str) -> dict[str, Any]:
+    @app.get(
+        "/api/frontier-preview/cell/{cell_id}/house3d",
+        response_model=FrontierPreviewHouse3D,
+    )
+    def frontier_preview_house3d(cell_id: str) -> FrontierPreviewHouse3D:
         cid = _safe(cell_id)
         data = _read_json(_root() / "cells" / cid / "artifacts" / "house3d.json")
         if data is None:
             raise HTTPException(404, refusal_record(Refusal.NO_RUN, f"{cid}/house3d.json"))
-        return data
+        return FrontierPreviewHouse3D.model_validate(data)

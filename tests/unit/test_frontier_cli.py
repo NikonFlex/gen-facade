@@ -69,8 +69,8 @@ def test_qwen_offline_package(tmp_path, monkeypatch):
 
     for name in ("adapter_config.json", "adapter_model.safetensors"):
         (tmp_path / name).write_bytes(b"fixture")
-    monkeypatch.setattr(frontier_text, "DATASETS", {"manual": frontier_text.DATASETS["manual"]})
     monkeypatch.setattr(frontier_text.step1_lora, "predictor_from_env", lambda: _Qwen(tmp_path))
+    monkeypatch.setattr(frontier_text, "DATASETS", {"manual": frontier_text.DATASETS["manual"]})
     monkeypatch.setattr(frontier_calls, "invoke", pytest.fail)
     folder = tmp_path / "offline"
     assert frontier.main(["qwen", "--limit", "1", "--out", str(folder)]) == 0

@@ -48,8 +48,9 @@ def _row_fields(row: dict[str, Any]) -> dict[str, Any]:
         "epoch_seconds": row["seconds"],
         "peak_memory_gib": row["peak_memory_gib"],
     }
-    if "probe" in row:
-        fields["probe"] = row["probe"]
+    probe = row.get("probe")
+    if probe is not None:
+        fields["probe"] = probe
     return fields
 
 

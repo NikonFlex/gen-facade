@@ -10,8 +10,7 @@ from fastapi.testclient import TestClient
 from genfacade import config, pipeline
 from genfacade.schema import Element, ElementClass, FacadeSheet, Mode, PaletteRole
 from genfacade.viewer.app import create_app
-from tools import frontier_preview
-from tools import frontier_preview_diag as diag
+from tools import frontier_preview, frontier_preview_diag
 from tools.frontier_calls import Stop
 
 
@@ -113,28 +112,31 @@ def _sample_two_floor_sheet() -> tuple[FacadeSheet, FacadeSheet]:
     return bare, bare.model_copy(deep=True)
 
 
+def _win(eid: str, floor: int, y_m: float, material: PaletteRole | None = None) -> Element:
+    return Element(
+        id=eid,
+        cls=ElementClass.WINDOW,
+        x_m=1.0,
+        y_m=y_m,
+        w_m=1.2,
+        h_m=1.4,
+        floor=floor,
+        material=material,
+    )
+
+
 def test_gf760_zero_windows_and_empty_floor_fail_facadebench():
     bare, empty_sheet = _sample_two_floor_sheet()
     # 0 окон -> проваливаются min_windows и window_floor_coverage.
-    res0 = diag.eval_facadebench(empty_sheet, bare, Mode.BLIND)
+    res0 = frontier_preview_diag.eval_facadebench(empty_sheet, bare, Mode.BLIND)
     assert res0["status"] == "FAIL"
     assert "min_windows" in res0["hard_failed"]
     assert "window_floor_coverage" in res0["hard_failed"]
 
     # Окна только на 1-м этаже при 2 этажах -> проваливается window_floor_coverage.
     only_f1 = empty_sheet.model_copy(deep=True)
-    only_f1.facades[0].elements.append(
-        Element(
-            id="w1",
-            cls=ElementClass.WINDOW,
-            x_m=1.0,
-            y_m=1.4,
-            w_m=1.2,
-            h_m=1.4,
-            floor=1,
-        )
-    )
-    res1 = diag.eval_facadebench(only_f1, bare, Mode.BLIND)
+    only_f1.facades[0].elements.append(_win("w1", 1, 1.4))
+    res1 = frontier_preview_diag.eval_facadebench(only_f1, bare, Mode.BLIND)
     assert res1["status"] == "FAIL"
     assert "min_windows" not in res1["hard_failed"]
     assert "window_floor_coverage" in res1["hard_failed"]
@@ -144,32 +146,14 @@ def test_gf760_unknown_material_role_trim_excluded_from_usable():
     bare, sheet = _sample_two_floor_sheet()
     # Добавляем окна на оба этажа, чтобы геометрия прошла, но с несуществующей ролью trim.
     sheet.facades[0].elements.extend([
-        Element(
-            id="w1",
-            cls=ElementClass.WINDOW,
-            x_m=1.0,
-            y_m=1.4,
-            w_m=1.2,
-            h_m=1.4,
-            floor=1,
-            material=PaletteRole.TRIM,
-        ),
-        Element(
-            id="w2",
-            cls=ElementClass.WINDOW,
-            x_m=1.0,
-            y_m=4.4,
-            w_m=1.2,
-            h_m=1.4,
-            floor=2,
-            material=PaletteRole.TRIM,
-        ),
+        _win("w1", 1, 1.4, PaletteRole.TRIM),
+        _win("w2", 2, 4.4, PaletteRole.TRIM),
     ])
     # Убираем trim из spec.materials (как у Gemini JSON в blind).
     sheet.spec.materials = [m for m in sheet.spec.materials if m.id is not PaletteRole.TRIM]
-    role_errs = diag.check_material_roles(sheet)
+    role_errs = frontier_preview_diag.check_material_roles(sheet)
     assert any("trim" in e for e in role_errs)
-    outcome = diag.classify_sheet_outcome(
+    outcome = frontier_preview_diag.classify_sheet_outcome(
         has_sheet=True,
         parse_error=None,
         schema_errors=role_errs,
@@ -226,8 +210,8 @@ def test_gf761_journal_recovery_deduplicates_shared_calls_and_excludes_obsolete(
     conn.commit()
     conn.close()
 
-    db_rows = diag.load_journal_rows(db_path)
-    t_e2e = diag.build_cell_timing(
+    db_rows = frontier_preview_diag.load_journal_rows(db_path)
+    t_e2e = frontier_preview_diag.build_cell_timing(
         cell_id="e2e__blind__codex-codex",
         experiment="e2e",
         provider="codex",
@@ -245,7 +229,7 @@ def test_gf761_journal_recovery_deduplicates_shared_calls_and_excludes_obsolete(
     assert abs(t_e2e["stage_seconds"] - 148.42) < 0.02
     assert abs(t_e2e["step1_seconds"] - 7.92) < 0.02
 
-    t_svg = diag.build_cell_timing(
+    t_svg = frontier_preview_diag.build_cell_timing(
         cell_id="e2e__blind__codex-direct-svg",
         experiment="e2e",
         provider="codex",
@@ -257,7 +241,7 @@ def test_gf761_journal_recovery_deduplicates_shared_calls_and_excludes_obsolete(
     assert abs(t_svg["generation_seconds"] - 147.06) < 0.02
 
     # Общая 1-я попытка в двух ветках (#751 и #754) не должна считаться дважды.
-    t_snap = diag.build_cell_timing(
+    t_snap = frontier_preview_diag.build_cell_timing(
         cell_id="step4__blind__codex-tokens-snap1",
         experiment="step4",
         provider="codex",
@@ -266,7 +250,7 @@ def test_gf761_journal_recovery_deduplicates_shared_calls_and_excludes_obsolete(
         trace=[{"round": 1, "key": "prev-s4-st-54687-blind-tokens-r1"}],
         db_rows=db_rows,
     )
-    t_fb = diag.build_cell_timing(
+    t_fb = frontier_preview_diag.build_cell_timing(
         cell_id="step4__blind__codex-tokens-feedback",
         experiment="step4",
         provider="codex",
@@ -284,7 +268,7 @@ def test_gf761_journal_recovery_deduplicates_shared_calls_and_excludes_obsolete(
         {"cell_id": "step4__blind__codex-tokens-snap1", "provider": "codex", "timing": t_snap},
         {"cell_id": "step4__blind__codex-tokens-feedback", "provider": "codex", "timing": t_fb},
     ]
-    acc = diag.build_series_accounting(cells, db_rows)
+    acc = frontier_preview_diag.build_series_accounting(cells, db_rows)
     assert acc["unique_active_calls"] == 7
     assert len(acc["obsolete_calls"]) == 1
     assert acc["obsolete_calls"][0]["key"] == "prev-obsolete-probe"
@@ -303,36 +287,38 @@ def test_gf762_discretization_separates_grid_quantization_from_model_errors():
     door_op.x_m = 2.72082
     door_op.width_m = 1.06467
 
+    def _with_door(side_idx: int, x_m: float) -> FacadeSheet:
+        copy = raw.model_copy(deep=True)
+        copy.facades[side_idx].elements.append(
+            Element(id="d1", cls=ElementClass.DOOR, x_m=x_m, y_m=0.0, w_m=1.10, h_m=2.10, floor=1)
+        )
+        return copy
+
     # 1. Модель точно повторила закодированную сетку (2.70, 1.10).
-    raw_ok = raw.model_copy(deep=True)
-    raw_ok.facades[0].elements.append(
-        Element(id="d1", cls=ElementClass.DOOR, x_m=2.70, y_m=0.0, w_m=1.10, h_m=2.10, floor=1)
-    )
-    res_ok = diag.diagnose_discretization(bare, raw_ok, raw_ok, Mode.BLIND, cfg)
+    raw_ok = _with_door(0, 2.70)
+    res_ok = frontier_preview_diag.diagnose_discretization(bare, raw_ok, raw_ok, Mode.BLIND, cfg)
     assert res_ok["items"][0]["prompt_x_units"] == 54
     assert res_ok["items"][0]["prompt_width_units"] == 22
     assert res_ok["items"][0]["classification"] == "grid_quantization_only"
     assert res_ok["all_presnap_errors_explained_by_grid"] is True
 
     # 2. Контроль: сдвиг на лишний шаг сетки (+0.05 м) -> ошибка модели.
-    raw_shift = raw.model_copy(deep=True)
-    raw_shift.facades[0].elements.append(
-        Element(id="d1", cls=ElementClass.DOOR, x_m=2.75, y_m=0.0, w_m=1.10, h_m=2.10, floor=1)
+    raw_shift = _with_door(0, 2.75)
+    res_shift = frontier_preview_diag.diagnose_discretization(
+        bare, raw_shift, raw_shift, Mode.BLIND, cfg
     )
-    res_shift = diag.diagnose_discretization(bare, raw_shift, raw_shift, Mode.BLIND, cfg)
     assert res_shift["items"][0]["classification"] == "model_position_or_size_error"
     assert res_shift["all_presnap_errors_explained_by_grid"] is False
 
     # 3. Контроль: удаление двери -> missing_opening.
-    res_del = diag.diagnose_discretization(bare, raw, raw, Mode.BLIND, cfg)
+    res_del = frontier_preview_diag.diagnose_discretization(bare, raw, raw, Mode.BLIND, cfg)
     assert res_del["items"][0]["classification"] == "missing_opening"
 
     # 4. Контроль: перенос двери на другую стену -> missing_opening на стороне 0.
-    raw_moved = raw.model_copy(deep=True)
-    raw_moved.facades[1].elements.append(
-        Element(id="d1", cls=ElementClass.DOOR, x_m=2.70, y_m=0.0, w_m=1.10, h_m=2.10, floor=1)
+    raw_moved = _with_door(1, 2.70)
+    res_moved = frontier_preview_diag.diagnose_discretization(
+        bare, raw_moved, raw_moved, Mode.BLIND, cfg
     )
-    res_moved = diag.diagnose_discretization(bare, raw_moved, raw_moved, Mode.BLIND, cfg)
     assert res_moved["items"][0]["classification"] == "missing_opening"
     assert "сторонах [1]" in res_moved["items"][0].get("note", "")
 
@@ -344,13 +330,13 @@ def test_gf763_blind_svg_merges_segments_canonical_and_catches_old_recolor():
     # Старая перекраска без слияния должна ловиться даже без #99ccff.
     old_recolored = raw.replace("#99ccff", "#000000")
     assert "#99ccff" not in old_recolored.lower()
-    old_leak = diag.check_blind_leak(None, "prompt", old_recolored)
+    old_leak = frontier_preview_diag.check_blind_leak(None, "prompt", old_recolored)
     assert old_leak["svg_has_no_window_marker"] is True
     assert old_leak["svg_has_no_unmerged_window_splits"] is False
 
     # Новая очистка сливает сегменты и сохраняет контур, дверь и метры (12.18 м).
-    clean = diag.strip_svg_windows_for_blind(raw)
-    clean_leak = diag.check_blind_leak(None, "prompt", clean)
+    clean = frontier_preview_diag.strip_svg_windows_for_blind(raw)
+    clean_leak = frontier_preview_diag.check_blind_leak(None, "prompt", clean)
     assert clean_leak["svg_has_no_window_marker"] is True
     assert clean_leak["svg_has_no_unmerged_window_splits"] is True
     plan_clean = pipeline.preprocess(clean, Mode.BLIND, cfg.plan)
@@ -375,7 +361,9 @@ def test_gf763_blind_svg_merges_segments_canonical_and_catches_old_recolor():
             '<rect x="460" y="100" width="335" height="15" fill="#000000" />',
         )
     )
-    assert diag.strip_svg_windows_for_blind(raw) == diag.strip_svg_windows_for_blind(alt)
+    clean_raw = frontier_preview_diag.strip_svg_windows_for_blind(raw)
+    clean_alt = frontier_preview_diag.strip_svg_windows_for_blind(alt)
+    assert clean_raw == clean_alt
     p1 = pipeline.preprocess(raw, Mode.WITH_OPENINGS, cfg.plan)
     p2 = pipeline.preprocess(alt, Mode.WITH_OPENINGS, cfg.plan)
     assert [(o.x_m, o.width_m) for s in p1.sides for o in s.openings] != [
@@ -384,8 +372,8 @@ def test_gf763_blind_svg_merges_segments_canonical_and_catches_old_recolor():
 
     # Непрямоугольный L-план: то же свойство (0 неслитых стыков, контур и метры сохранены).
     l_svg = Path("tests/fixtures/presets/05_L_classic_12x10.svg").read_text(encoding="utf-8")
-    l_clean = diag.strip_svg_windows_for_blind(l_svg)
-    assert diag.count_unmerged_wall_joins(l_clean) == 0
+    l_clean = frontier_preview_diag.strip_svg_windows_for_blind(l_svg)
+    assert frontier_preview_diag.count_unmerged_wall_joins(l_clean) == 0
     p_l_clean = pipeline.preprocess(l_clean, Mode.BLIND, cfg.plan)
     p_l_orig = pipeline.preprocess(l_svg, Mode.BLIND, cfg.plan)
     assert [round(s.length_m, 2) for s in p_l_clean.sides] == [
@@ -396,9 +384,9 @@ def test_gf763_blind_svg_merges_segments_canonical_and_catches_old_recolor():
 def test_gf764_schema_scale_guides_and_independent_plan_dimension_check():
     cfg = config.load()
     plan_svg = frontier_preview.E2E_PREVIEW_PLAN.read_text(encoding="utf-8")
-    guide = diag.facade_sheet_schema_guide()
+    guide = frontier_preview_diag.facade_sheet_schema_guide()
     assert "regular" in guide and "casing" in guide and "#rrggbb" in guide
-    scale = diag.plan_scale_guide(plan_svg, Mode.WITH_OPENINGS, cfg)
+    scale = frontier_preview_diag.plan_scale_guide(plan_svg, Mode.WITH_OPENINGS, cfg)
     assert "0.90 м" in scale and "12.18 м" in scale
 
     # Оба одновызовных промпта (JSON и прямой SVG) содержат одинаковые правила масштаба.
@@ -408,7 +396,7 @@ def test_gf764_schema_scale_guides_and_independent_plan_dimension_check():
     assert scale in pr_json and scale in pr_svg
 
     # Все три класса ошибок схемы распознаются.
-    err_classes = diag.classify_format_errors(
+    err_classes = frontier_preview_diag.classify_format_errors(
         "Input should be 'regular' not 'standard'; "
         "ElementClass 'casing'; door_color pattern #3A2E28"
     )
@@ -420,7 +408,7 @@ def test_gf764_schema_scale_guides_and_independent_plan_dimension_check():
     shrunk = sheet.model_copy(deep=True)
     for f in shrunk.facades:
         f.side.length_m = 10.0
-    ev = diag.evaluate_against_plan(shrunk, plan_svg, Mode.WITH_OPENINGS, cfg)
+    ev = frontier_preview_diag.evaluate_against_plan(shrunk, plan_svg, Mode.WITH_OPENINGS, cfg)
     assert ev["dimensions_match"] is False
     assert len(ev["geometry_errors"]) == 4
 
@@ -429,7 +417,7 @@ def test_gf765_qwen_provider_strict_no_stub_fallback(tmp_path: Path, monkeypatch
     # 1. Отсутствующий адаптер -> Stop до внешнего вызова.
     monkeypatch.delenv("GENFACADE_STEP1_ADAPTER", raising=False)
     try:
-        diag.QwenStep1Provider(pack_path=tmp_path / "missing.json")
+        frontier_preview_diag.QwenStep1Provider(pack_path=tmp_path / "missing.json")
         raise AssertionError("Ожидался Stop для отсутствующего пакета")
     except Stop:
         pass
@@ -457,7 +445,7 @@ def test_gf765_qwen_provider_strict_no_stub_fallback(tmp_path: Path, monkeypatch
         }),
         encoding="utf-8",
     )
-    qp = diag.QwenStep1Provider(pack_path=pack_file)
+    qp = frontier_preview_diag.QwenStep1Provider(pack_path=pack_file)
     try:
         qp.predict("chain-t2", "Поменяй стиль", {"floors": 2})
         raise AssertionError("Ожидался Stop при чужом состоянии в пакете")

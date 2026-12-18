@@ -8,17 +8,15 @@ from tools import frontier_layout, frontier_report, frontier_text
 
 
 def test_common_only(tmp_path, cfg, real, house, monkeypatch):
-    pool = llm.Pool([llm.shot(house)])
-    monkeypatch.setattr(llm.Pool, "load", lambda _: pool)
-    answers = llm.stub_replies(tokens.bare(house), Mode.WITH_OPENINGS, cfg)
+    monkeypatch.setattr(llm.Pool, "load", lambda _: llm.Pool([llm.shot(house)]))
+    replies = llm.stub_replies(tokens.bare(house), Mode.WITH_OPENINGS, cfg)
 
-    def call(provider, key, prompt):
-        condition = llm.condition_of(prompt, cfg.baselines.llm.prompt.condition)
-        return "?" if "h1" in key else answers.get(condition, "?")
+    def call(_prov, key, text):
+        cond = llm.condition_of(text, cfg.baselines.llm.prompt.condition)
+        return "?" if "h1" in key else replies.get(cond, "?")
 
-    layout = tmp_path / "layout"
-    data = frontier_layout.run(cfg, layout, ["mock"], call, 0, local=False)
-    scores = frontier_layout.score(cfg, layout, data)
+    data = frontier_layout.run(cfg, tmp_path / "layout", ["mock"], call, 0, local=False)
+    scores = frontier_layout.score(cfg, tmp_path / "layout", data)
     frontier_report.write(tmp_path, {"layout": data, "scores": scores}, cfg)
     summary = (tmp_path / "summary.md").read_text()
     assert "3/4" in summary and "Нет общих" in summary

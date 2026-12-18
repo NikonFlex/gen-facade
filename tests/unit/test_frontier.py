@@ -25,11 +25,12 @@ def test_resume(tmp_path, monkeypatch):
     assert len(calls) == 1
 
 
-def test_refusal(tmp_path, monkeypatch):
-    def broken(*args):
-        raise RuntimeError("timeout")
+def _broken_invoke(*_args):
+    raise RuntimeError("timeout")
 
-    monkeypatch.setattr(frontier_calls, "invoke", broken)
+
+def test_refusal(tmp_path, monkeypatch):
+    monkeypatch.setattr(frontier_calls, "invoke", _broken_invoke)
     with frontier_calls.Journal(tmp_path, {"glm": "test"}, 1) as journal:
         for _ in range(2):
             with pytest.raises(RuntimeError, match="timeout"):
@@ -108,10 +109,7 @@ def test_cli_isolation(tmp_path, monkeypatch):
 
 
 def test_transport_breaker(tmp_path, monkeypatch):
-    def broken(*args):
-        raise RuntimeError("timeout")
-
-    monkeypatch.setattr(frontier_calls, "invoke", broken)
+    monkeypatch.setattr(frontier_calls, "invoke", _broken_invoke)
     with frontier_calls.Journal(tmp_path, {"glm": "test"}, 10) as journal:
         for i in range(2):
             with pytest.raises(RuntimeError):

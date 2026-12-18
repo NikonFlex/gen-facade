@@ -83,6 +83,7 @@ def _events(lines):
 BB_PROVIDER = "acp-antigravity"
 BB_ITEMS = {"agentMessage", "reasoning"}
 BB_COMPLETE = "turn/completed"
+BB_STATUS_OK = "completed"
 
 
 def _bb(args, text=None):
@@ -122,7 +123,7 @@ def bb_answer(events, thread):
                 answers.append(item["text"])
         if kind == BB_COMPLETE:
             finished.append(data["status"])
-    if finished != ["completed"] or not answers or not answers[-1].strip():
+    if finished != [BB_STATUS_OK] or not answers or not answers[-1].strip():
         raise RuntimeError(f"BB {thread}: нет завершённого ответа")
     # contextWindowUsage — занятость контекста, не расход токенов за запрос.
     return {"text": answers[-1].strip(), "thread": thread, "usage": None}

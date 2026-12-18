@@ -2823,6 +2823,90 @@ export interface components {
             };
             form: components["schemas"]["HouseForm"];
         };
+        /** FrontierPreviewCell */
+        FrontierPreviewCell: {
+            /**
+             * Eval
+             * @default {}
+             */
+            eval?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Has Sheet Json
+             * @default false
+             */
+            has_sheet_json?: boolean;
+            /**
+             * Has Sheet Raw
+             * @default false
+             */
+            has_sheet_raw?: boolean;
+            /**
+             * Input
+             * @default {}
+             */
+            input?: {
+                [key: string]: unknown;
+            };
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+            /**
+             * Trace
+             * @default []
+             */
+            trace?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** FrontierPreviewHouse3D */
+        FrontierPreviewHouse3D: {
+            /**
+             * Meshes
+             * @default []
+             */
+            meshes?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** FrontierPreviewIndex */
+        FrontierPreviewIndex: {
+            /**
+             * Attempts Limit
+             * @default 5
+             */
+            attempts_limit?: number;
+            /**
+             * Cells
+             * @default []
+             */
+            cells?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * House Id
+             * @default
+             */
+            house_id?: string;
+            /**
+             * Split
+             * @default
+             */
+            split?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** Geometry */
         Geometry: {
             /** Floor */
@@ -6095,9 +6179,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FrontierPreviewCell"];
                 };
             };
             /** @description Validation Error */
@@ -6128,9 +6210,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FrontierPreviewHouse3D"];
                 };
             };
             /** @description Validation Error */
@@ -6161,7 +6241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "image/svg+xml": unknown;
                 };
             };
             /** @description Validation Error */
@@ -6192,7 +6272,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "image/svg+xml": unknown;
                 };
             };
             /** @description Validation Error */
@@ -6221,9 +6301,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FrontierPreviewIndex"];
                 };
             };
         };

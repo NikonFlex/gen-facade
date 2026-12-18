@@ -16,8 +16,6 @@ import argparse
 import hashlib
 import json
 import re
-import sys
-import tempfile
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -26,23 +24,35 @@ from pydantic import ValidationError
 
 from genfacade import config, edit, llm, pipeline, validate
 from genfacade.config import Config
-from genfacade.metrics import calibrate, measures
-from genfacade.metrics import prompt as prompt_metric
+from genfacade.metrics import calibrate, measures, prompt
 from genfacade.models import step1_lora
 from genfacade.models.step1_schema import Step1Response
-from genfacade.render import house3d
-from genfacade.render import svg as svg_render
+from genfacade.render import house3d, svg
 from genfacade.schema import (
     ElementClass,
     FacadeSheet,
     Mode,
+    PaletteRole,
     Source,
     Split,
 )
 from genfacade.train import tokens
-from tools import frontier_end, frontier_json, frontier_layout, frontier_text
-from tools import frontier_preview_diag as diag
+from tools import (
+    frontier_json,
+    frontier_layout,
+    frontier_preview_diag,
+    frontier_text,
+)
 from tools.frontier_calls import SETTINGS, Journal, Stop
+
+KEY_FLOORS = "floors"
+KEY_STYLE = "style"
+ACT_PLAN = "plan"
+EXP_E2E = "e2e"
+SYS_LOCAL = "local"
+SYS_RULE = "rule"
+SYS_QWEN = "qwen"
+MODE_BLIND_STR = Mode.BLIND.value
 
 CHAMPION_CHECKPOINT = Path(
     "/root/.bb/thread-storage/thr_s3kzamsjih/shift/champion/train-49796572411/model.pt"
@@ -122,6 +132,90 @@ STEP1_PREVIEW_CASES = [
 ]
 
 
+def _layout_run_cfg(cfg: Config, *, constrain: bool = True, max_att: int = ATTEMPTS) -> Config:
+    layout_cfg = cfg.models.layout.model_copy(
+        update={
+            "constrain": constrain,
+            "attempts": max_att,
+            "best_of": 1,
+            "wall_retry": False,
+        }
+    )
+    return cfg.model_copy(
+        update={"models": cfg.models.model_copy(update={"layout": layout_cfg})}
+    )
+
+
+def _cell_status(art: dict[str, Any]) -> str:
+    return "PASS" if art["usable_sheet"] else ("REFUSAL" if not art["has_sheet"] else "FAIL")
+
+
+def _blind_fairness(blind_check: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    return {
+        **blind_check,
+        "blind_svg_stripped": (
+            blind_check.get("svg_has_no_window_marker", True)
+            and blind_check.get("svg_has_no_unmerged_window_splits", True)
+        ),
+        **extra,
+    }
+
+
+def _models_block(providers: list[str]) -> dict[str, dict[str, Any]]:
+    return {
+        p: {
+            "model": SETTINGS["models"][p],
+            "reasoning": SETTINGS.get("reasoning", {}).get(p),
+        }
+        for p in providers
+        if p in SETTINGS["models"]
+    }
+
+
+def _step4_cell_meta(
+    *,
+    cid: str,
+    group: str,
+    label: str,
+    provider: str,
+    model_name: str,
+    mode: Mode,
+    fmt: str,
+    house_id: str,
+    art: dict[str, Any],
+    timing: dict[str, Any],
+    accepted_round: int,
+    fairness: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "cell_id": cid,
+        "experiment": "step4",
+        "group": group,
+        "row_label": label,
+        "provider": provider,
+        "model": model_name,
+        "mode": mode.value,
+        "format": fmt,
+        "house_id": house_id,
+        "status": _cell_status(art),
+        "attempts": timing["attempts"],
+        "accepted_round": accepted_round,
+        "seconds": timing["generation_seconds"],
+        "timing": timing,
+        "metrics": art,
+        "fairness_checks": fairness,
+    }
+
+
+def _write_step4_inputs(
+    cdir: Path, prompt_text: str, bare: FacadeSheet, trace: list[dict]
+) -> None:
+    _write_text(cdir / "input" / "prompt.txt", prompt_text)
+    _write_text(cdir / "input" / "bare.json", bare.model_dump_json(indent=2))
+    _write_text(cdir / "input" / "spec.json", bare.spec.model_dump_json(indent=2))
+    _write_json(cdir / "trace.json", trace)
+
+
 def _write_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -132,7 +226,7 @@ def _write_text(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-strip_svg_windows_for_blind = diag.strip_svg_windows_for_blind
+strip_svg_windows_for_blind = frontier_preview_diag.strip_svg_windows_for_blind
 
 
 def check_champion_weights(cfg: Config, checkpoint: Path) -> dict[str, Any]:
@@ -166,7 +260,7 @@ def check_champion_weights(cfg: Config, checkpoint: Path) -> dict[str, Any]:
 
 def _eval_facadebench(sheet: FacadeSheet, bare: FacadeSheet, mode: Mode) -> dict[str, Any]:
     """Независимая оценка FacadeBench 0.2.1 с ограничениями окон #724 из исходного bare."""
-    return diag.eval_facadebench(sheet, bare, mode)
+    return frontier_preview_diag.eval_facadebench(sheet, bare, mode)
 
 
 def _render_artifacts(  # noqa: C901 — сборка всех артефактов и метрик одной ячейки
@@ -206,13 +300,13 @@ def _render_artifacts(  # noqa: C901 — сборка всех артефакт�
         _write_text(art / "raw.svg", raw_svg)
         _write_text(art / "sheet.svg", raw_svg)
         summary["has_svg"] = True
-        cov = diag.direct_svg_coverage(raw_svg, True)
+        cov = frontier_preview_diag.direct_svg_coverage(raw_svg, True)
         eval_data["verification_coverage"] = cov
         summary["verification_coverage"] = cov
 
     if sheet is None:
-        format_classes = diag.classify_format_errors(parse_error)
-        outcome = diag.classify_sheet_outcome(
+        format_classes = frontier_preview_diag.classify_format_errors(parse_error)
+        outcome = frontier_preview_diag.classify_sheet_outcome(
             has_sheet=False,
             parse_error=parse_error,
             schema_errors=list(schema_errors or []),
@@ -242,11 +336,13 @@ def _render_artifacts(  # noqa: C901 — сборка всех артефакт�
     summary["walls"] = len(sheet.facades)
 
     # Проверка ролей материалов в схеме листа (например, trim отсутствует в spec.materials).
-    all_schema_errors = list(schema_errors or []) + diag.check_material_roles(sheet)
+    all_schema_errors = list(schema_errors or []) + frontier_preview_diag.check_material_roles(
+        sheet
+    )
 
     if raw_svg is None:
         try:
-            svg_text = svg_render.sheet_svg(sheet, cfg)
+            svg_text = svg.sheet_svg(sheet, cfg)
             _write_text(art / "sheet.svg", svg_text)
             summary["has_svg"] = True
         except Exception as exc:  # noqa: BLE001 — битый raw-ответ не роняет серию
@@ -262,7 +358,7 @@ def _render_artifacts(  # noqa: C901 — сборка всех артефакт�
     # Независимая проверка габаритов/сторон по исходному SVG-плану (#764).
     plan_geom_errors: list[str] = []
     if plan_svg is not None:
-        plan_eval = diag.evaluate_against_plan(sheet, plan_svg, mode, cfg)
+        plan_eval = frontier_preview_diag.evaluate_against_plan(sheet, plan_svg, mode, cfg)
         plan_geom_errors = plan_eval["geometry_errors"]
         eval_data["plan_check"] = {
             k: v for k, v in plan_eval.items() if k != "independent_bare"
@@ -281,7 +377,7 @@ def _render_artifacts(  # noqa: C901 — сборка всех артефакт�
         summary["hard_failed"] = fb["hard_failed"]
         summary["soft_failed"] = fb["soft_failed"]
         if raw_sheet is not None:
-            disc = diag.diagnose_discretization(bare, raw_sheet, sheet, mode, cfg)
+            disc = frontier_preview_diag.diagnose_discretization(bare, raw_sheet, sheet, mode, cfg)
             eval_data["discretization"] = disc
             summary["discretization_counts"] = disc["counts"]
             summary["all_presnap_errors_explained_by_grid"] = disc[
@@ -291,7 +387,7 @@ def _render_artifacts(  # noqa: C901 — сборка всех артефакт�
     if validator_errors is None:
         validator_errors = _validator_issues(sheet, cfg)
 
-    outcome = diag.classify_sheet_outcome(
+    outcome = frontier_preview_diag.classify_sheet_outcome(
         has_sheet=True,
         parse_error=parse_error,
         schema_errors=all_schema_errors,
@@ -307,7 +403,7 @@ def _render_artifacts(  # noqa: C901 — сборка всех артефакт�
     eval_data["outcome"] = outcome
 
     if text_prompt:
-        claims = prompt_metric.evaluate(text_prompt, sheet, cfg)
+        claims = prompt.evaluate(text_prompt, sheet, cfg)
         eval_data["text_claims"] = {
             "score": claims.score,
             "coverage": claims.coverage,
@@ -367,7 +463,7 @@ def _parse_external_layout(
 def _blind_leak_check(
     bare: FacadeSheet | None, prompt_text: str, svg_text: str | None = None
 ) -> dict[str, Any]:
-    return diag.check_blind_leak(bare, prompt_text, svg_text)
+    return frontier_preview_diag.check_blind_leak(bare, prompt_text, svg_text)
 
 
 def _format_tokens(obj: Any) -> str:
@@ -420,17 +516,8 @@ def _run_step4_local(  # noqa: C901 — прогон 5 локальных стр
         )
         # Прогоняем 2 локальные трассы: без Стража (1 попытка) и со Стражем (до ATTEMPTS).
         for constrain, max_att in ((False, 1), (True, ATTEMPTS)):
-            layout_cfg = cfg.models.layout.model_copy(
-                update={
-                    "constrain": constrain,
-                    "attempts": max_att,
-                    "best_of": 1,
-                    "wall_retry": False,
-                }
-            )
-            run_cfg = cfg.model_copy(
-                update={"models": cfg.models.model_copy(update={"layout": layout_cfg})}
-            )
+            run_cfg = _layout_run_cfg(cfg, constrain=constrain, max_att=max_att)
+            layout_cfg = run_cfg.models.layout
             prompt_toks = model.prompt(bare, mode, run_cfg)
             trace: list[dict] = []
             first_raw: FacadeSheet | None = None
@@ -490,19 +577,11 @@ def _run_step4_local(  # noqa: C901 — прогон 5 локальных стр
             for slug, label, chosen, sub_trace in variants:
                 cid = f"step4__{mode.value}__{slug}"
                 cdir = out / "cells" / cid
-                _write_text(cdir / "input" / "prompt.txt", _format_tokens(prompt_toks))
-                _write_text(cdir / "input" / "bare.json", bare.model_dump_json(indent=2))
-                _write_text(cdir / "input" / "spec.json", bare.spec.model_dump_json(indent=2))
-                _write_json(cdir / "trace.json", sub_trace)
+                _write_step4_inputs(cdir, _format_tokens(prompt_toks), bare, sub_trace)
                 art = _render_artifacts(
                     cdir, chosen, bare, mode, run_cfg, raw_sheet=first_raw
                 )
-                cell_status = (
-                    "PASS"
-                    if art["usable_sheet"]
-                    else ("REFUSAL" if not art["has_sheet"] else "FAIL")
-                )
-                timing = diag.build_cell_timing(
+                timing = frontier_preview_diag.build_cell_timing(
                     cell_id=cid,
                     experiment="step4",
                     provider="local-gpt",
@@ -511,31 +590,27 @@ def _run_step4_local(  # noqa: C901 — прогон 5 локальных стр
                     trace=sub_trace,
                     db_rows={},
                 )
-                meta = {
-                    "cell_id": cid,
-                    "experiment": "step4",
-                    "group": "local_gpt",
-                    "row_label": label,
-                    "provider": "local-gpt",
-                    "model": "GPT-10.8M (champion)",
-                    "mode": mode.value,
-                    "format": "tokens",
-                    "house_id": house_id,
-                    "status": cell_status,
-                    "attempts": timing["attempts"],
-                    "accepted_round": (
+                meta = _step4_cell_meta(
+                    cid=cid,
+                    group="local_gpt",
+                    label=label,
+                    provider="local-gpt",
+                    model_name="GPT-10.8M (champion)",
+                    mode=mode,
+                    fmt="tokens",
+                    house_id=house_id,
+                    art=art,
+                    timing=timing,
+                    accepted_round=(
                         best_round if slug == "gpt-guard-retry" else (1 if chosen else 0)
                     ),
-                    "seconds": timing["generation_seconds"],
-                    "timing": timing,
-                    "metrics": art,
-                    "fairness_checks": {
+                    fairness={
                         "val_only_not_test": True,
                         "blind_zero_windows": (bare_windows == 0) if mode is Mode.BLIND else True,
                         "same_attempt_limit_5": True,
                         "independent_facadebench_task": True,
                     },
-                }
+                )
                 _write_json(cdir / "meta.json", meta)
                 print(f"[preview] {cid} -> {meta['status']} ({meta['seconds']}s)", flush=True)
                 cells.append(meta)
@@ -689,15 +764,12 @@ def _run_step4_external(  # noqa: C901 — матрица внешних LLM п�
                         fb_round,
                     ),
                 ]
-                db_rows = diag.load_journal_rows(out / "calls.sqlite")
+                db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
                 for slug, label, chosen, sub_trace, acc_rnd in rows:
                     cid = f"step4__{mode.value}__{slug}"
                     cdir = out / "cells" / cid
-                    _write_text(cdir / "input" / "prompt.txt", base_prompt)
-                    _write_text(cdir / "input" / "bare.json", bare.model_dump_json(indent=2))
-                    _write_text(cdir / "input" / "spec.json", bare.spec.model_dump_json(indent=2))
                     clean_sub = _clean_trace(sub_trace)
-                    _write_json(cdir / "trace.json", clean_sub)
+                    _write_step4_inputs(cdir, base_prompt, bare, clean_sub)
                     last_rec = sub_trace[-1] if sub_trace else {}
                     p_err = last_rec.get("decode_error") or last_rec.get("transport_error")
                     art = _render_artifacts(
@@ -709,12 +781,7 @@ def _run_step4_external(  # noqa: C901 — матрица внешних LLM п�
                         raw_sheet=first.get("_raw_sheet"),
                         parse_error=p_err if chosen is None else None,
                     )
-                    cell_status = (
-                        "PASS"
-                        if art["usable_sheet"]
-                        else ("REFUSAL" if not art["has_sheet"] else "FAIL")
-                    )
-                    timing = diag.build_cell_timing(
+                    timing = frontier_preview_diag.build_cell_timing(
                         cell_id=cid,
                         experiment="step4",
                         provider=provider,
@@ -723,23 +790,19 @@ def _run_step4_external(  # noqa: C901 — матрица внешних LLM п�
                         trace=clean_sub,
                         db_rows=db_rows,
                     )
-                    meta = {
-                        "cell_id": cid,
-                        "experiment": "step4",
-                        "group": f"{provider}_{fmt}",
-                        "row_label": label,
-                        "provider": provider,
-                        "model": SETTINGS["models"][provider],
-                        "mode": mode.value,
-                        "format": fmt,
-                        "house_id": house_id,
-                        "status": cell_status,
-                        "attempts": timing["attempts"],
-                        "accepted_round": acc_rnd,
-                        "seconds": timing["generation_seconds"],
-                        "timing": timing,
-                        "metrics": art,
-                        "fairness_checks": {
+                    meta = _step4_cell_meta(
+                        cid=cid,
+                        group=f"{provider}_{fmt}",
+                        label=label,
+                        provider=provider,
+                        model_name=SETTINGS["models"][provider],
+                        mode=mode,
+                        fmt=fmt,
+                        house_id=house_id,
+                        art=art,
+                        timing=timing,
+                        accepted_round=acc_rnd,
+                        fairness={
                             **leak,
                             "val_only_not_test": True,
                             "same_attempt_limit_5": True,
@@ -749,7 +812,7 @@ def _run_step4_external(  # noqa: C901 — матрица внешних LLM п�
                             "isolated_channel": True,
                             "independent_facadebench_task": True,
                         },
-                    }
+                    )
                     _write_json(cdir / "meta.json", meta)
                     cells.append(meta)
 
@@ -762,19 +825,19 @@ def _check_step1_case(case: dict, parsed: Step1Response | None) -> dict[str, Any
         ok = bool(parsed.unsupported)
         return {"ok": ok, "unsupported": list(parsed.unsupported)}
     checks = {}
-    if "floors" in exp:
-        checks["floors"] = parsed.patch.floors == exp["floors"]
-    if "style" in exp:
-        checks["style"] = str(parsed.patch.style) == exp["style"]
+    if KEY_FLOORS in exp:
+        checks[KEY_FLOORS] = parsed.patch.floors == exp[KEY_FLOORS]
+    if KEY_STYLE in exp:
+        checks[KEY_STYLE] = str(parsed.patch.style) == exp[KEY_STYLE]
     if "roof_kind" in exp:
         checks["roof_kind"] = str(parsed.patch.roof_kind) == exp["roof_kind"]
     if "main_material" in exp:
         mats = parsed.patch.materials or {}
         if isinstance(mats, dict):
-            main_patch = next((v for k, v in mats.items() if str(k) == "main"), None)
+            main_patch = next((v for k, v in mats.items() if str(k) == PaletteRole.MAIN), None)
             main = main_patch.kind if main_patch is not None else None
         else:
-            main = next((m.kind for m in mats if str(m.role) == "main"), None)
+            main = next((m.kind for m in mats if str(m.role) == PaletteRole.MAIN), None)
         checks["main_material"] = str(main) == exp["main_material"]
     if "preserve_floors" in exp:
         checks["preserve_floors"] = parsed.patch.floors in (None, exp["preserve_floors"])
@@ -788,15 +851,15 @@ def _run_step1(
     journal: Journal | None,
     cells: list[dict],
     *,
+    qwen_provider: frontier_preview_diag.QwenStep1Provider | None = None,
     include_qwen: bool = True,
-    qwen_provider: diag.QwenStep1Provider | None = None,
 ) -> None:
     """Шаг 1 (#752): 3 val-примера (create, edit, unsupported) на rule / Qwen / LLM."""
     all_providers: list[str] = [frontier_text.Control.RULE]
     if include_qwen or qwen_provider is not None:
         all_providers.append(frontier_text.Control.LOCAL)
     all_providers.extend(providers)
-    db_rows = diag.load_journal_rows(out / "calls.sqlite")
+    db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
 
     for case in STEP1_PREVIEW_CASES:
         messages = step1_lora.format_step1_messages(case["text"], case["state"])
@@ -820,7 +883,9 @@ def _run_step1(
                     parsed = res
                     raw_json = raw_schema = True
                 elif prov == frontier_text.Control.LOCAL:
-                    qp = qwen_provider or diag.QwenStep1Provider(require_available=True)
+                    qp = qwen_provider or frontier_preview_diag.QwenStep1Provider(
+                        require_available=True
+                    )
                     pred = qp.predict(case["id"], case["text"], case["state"])
                     step1_source = pred.source
                     model_ver = pred.model_version
@@ -866,8 +931,8 @@ def _run_step1(
             _write_json(cdir / "trace.json", trace_rows)
             _write_json(cdir / "artifacts" / "eval.json", ev)
             if call_rec:
-                db_rows = diag.load_journal_rows(out / "calls.sqlite")
-            timing = diag.build_cell_timing(
+                db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
+            timing = frontier_preview_diag.build_cell_timing(
                 cell_id=cid,
                 experiment="step1",
                 provider=str(prov),
@@ -932,8 +997,8 @@ def _one_shot_json_prompt(
 ) -> str:
     run_cfg = cfg or config.load()
     example_json = example_sheet.model_dump_json()
-    schema_guide = diag.facade_sheet_schema_guide()
-    scale_guide = diag.plan_scale_guide(svg_text, mode, run_cfg)
+    schema_guide = frontier_preview_diag.facade_sheet_schema_guide()
+    scale_guide = frontier_preview_diag.plan_scale_guide(svg_text, mode, run_cfg)
     return (
         "Построй полный JSON-лист фасадов дома (строго по формату FacadeSheet) "
         "по SVG-плану и описанию.\n"
@@ -955,7 +1020,7 @@ def _one_shot_svg_prompt(
     svg_text: str, text_desc: str, mode: Mode, cfg: Config | None = None
 ) -> str:
     run_cfg = cfg or config.load()
-    scale_guide = diag.plan_scale_guide(svg_text, mode, run_cfg)
+    scale_guide = frontier_preview_diag.plan_scale_guide(svg_text, mode, run_cfg)
     return (
         "Нарисуй готовый векторный чертёж всех фасадов дома в цвете в формате SVG "
         "по приложенному SVG-плану и описанию.\n"
@@ -982,16 +1047,16 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
     cells: list[dict],
     *,
     include_qwen: bool = True,
-    qwen_provider: diag.QwenStep1Provider | None = None,
+    qwen_provider: frontier_preview_diag.QwenStep1Provider | None = None,
 ) -> None:
     """Сквозной превью (#753 + #755) на 1 плане в обоих режимах."""
     raw_plan_svg = E2E_PREVIEW_PLAN.read_text(encoding="utf-8")
 
     # Явная отдельная строка правил (stub_edit) — никогда не выдаётся за Qwen (#765).
     rule_s1 = edit.stub_edit(E2E_PREVIEW_TEXT, {}, cfg)
-    qwen_pred: diag.Step1Prediction | None = None
+    qwen_pred: frontier_preview_diag.Step1Prediction | None = None
     if include_qwen or qwen_provider is not None:
-        qp = qwen_provider or diag.QwenStep1Provider(require_available=True)
+        qp = qwen_provider or frontier_preview_diag.QwenStep1Provider(require_available=True)
         qwen_pred = qp.predict("e2e-create", E2E_PREVIEW_TEXT, None)
 
     ext_s1: Step1Response | None = None
@@ -1094,41 +1159,18 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 req = pipeline.PlanRun(
                     plan=E2E_PREVIEW_PLAN.name, text=E2E_PREVIEW_TEXT, mode=mode
                 )
-                layout_cfg = cfg.models.layout.model_copy(
-                    update={
-                        "constrain": True,
-                        "attempts": ATTEMPTS,
-                        "best_of": 1,
-                        "wall_retry": False,
-                    }
-                )
-                run_cfg = cfg.model_copy(
-                    update={"models": cfg.models.model_copy(update={"layout": layout_cfg})}
-                )
+                run_cfg = _layout_run_cfg(cfg)
                 key_tag = "blind-v2" if mode is Mode.BLIND else mode.value
                 s4_model = (
                     model
-                    if s4_kind == "local"
+                    if s4_kind == SYS_LOCAL
                     else frontier_layout.external(
                         s4_kind, journal, pool, f"prev-e2e-{key_tag}-{slug}", json_layout=True
                     )
                 )
-                session = frontier_end._Session(
-                    label=slug, native=True, answer=s1_ans, model=s4_model, cfg=run_cfg
+                sheet, bare = frontier_preview_diag.run_pipeline_session(
+                    req, plan_svg, s1_ans, s4_model, slug, run_cfg
                 )
-                with tempfile.TemporaryDirectory(prefix="e2e-run-") as tmp_run:
-                    rdir = Path(tmp_run)
-                    tok = frontier_end.bridge.current.set(session)
-                    try:
-                        pipeline.generate(req, plan_svg, rdir, run_cfg)
-                    finally:
-                        frontier_end.bridge.current.reset(tok)
-                    sheet = FacadeSheet.model_validate_json(
-                        (rdir / pipeline.SHEET_JSON).read_text(encoding="utf-8")
-                    )
-                    bare = FacadeSheet.model_validate_json(
-                        (rdir / pipeline.UNFOLD_JSON).read_text(encoding="utf-8")
-                    )
                 _write_text(cdir / "input" / "bare.json", bare.model_dump_json(indent=2))
                 _write_text(cdir / "input" / "spec.json", sheet.spec.model_dump_json(indent=2))
                 trace.append({
@@ -1136,7 +1178,7 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                     "step1": s1_ans.model_dump(mode="json"),
                     "step1_source": s1_src,
                     "step1_adapter_sha256": s1_sha,
-                    "step4": "local GPT" if s4_kind == "local" else f"{s4_kind} (json)",
+                    "step4": "local GPT" if s4_kind == SYS_LOCAL else f"{s4_kind} (json)",
                     "errors": _validator_issues(sheet, run_cfg),
                 })
             except Exception as exc:  # noqa: BLE001
@@ -1155,8 +1197,8 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 parse_error=err if sheet is None else None,
                 plan_svg=plan_svg,
             )
-            db_rows = diag.load_journal_rows(out / "calls.sqlite")
-            timing = diag.build_cell_timing(
+            db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
+            timing = frontier_preview_diag.build_cell_timing(
                 cell_id=cid,
                 experiment="e2e",
                 provider=s4_kind,
@@ -1168,9 +1210,6 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
             )
             if s1_sec is not None and timing["step1_seconds"] is None:
                 timing["step1_seconds"] = round(s1_sec, 3)
-            cell_status = (
-                "PASS" if art["usable_sheet"] else ("REFUSAL" if not art["has_sheet"] else "FAIL")
-            )
             meta = {
                 "cell_id": cid,
                 "experiment": "e2e",
@@ -1184,20 +1223,14 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 "mode": mode.value,
                 "format": "pipeline",
                 "house_id": E2E_PREVIEW_PLAN.stem,
-                "status": cell_status,
+                "status": _cell_status(art),
                 "attempts": timing["attempts"],
                 "seconds": timing["generation_seconds"],
                 "timing": timing,
                 "metrics": art,
-                "fairness_checks": {
-                    **blind_check,
-                    "blind_svg_stripped": (
-                        blind_check.get("svg_has_no_window_marker", True)
-                        and blind_check.get("svg_has_no_unmerged_window_splits", True)
-                    ),
-                    "reused_step1": True,
-                    "independent_facadebench_task": True,
-                },
+                "fairness_checks": _blind_fairness(
+                    blind_check, reused_step1=True, independent_facadebench_task=True
+                ),
             }
             _write_json(cdir / "meta.json", meta)
             cells.append(meta)
@@ -1244,8 +1277,8 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 parse_error=err_j if sheet_j is None else None,
                 plan_svg=plan_svg,
             )
-            db_rows = diag.load_journal_rows(out / "calls.sqlite")
-            timing_j = diag.build_cell_timing(
+            db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
+            timing_j = frontier_preview_diag.build_cell_timing(
                 cell_id=cid_j,
                 experiment="e2e",
                 provider=lead_provider,
@@ -1254,11 +1287,6 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 trace=tr_j,
                 db_rows=db_rows,
                 local_seconds=sec_j,
-            )
-            status_j = (
-                "PASS"
-                if art_j["usable_sheet"]
-                else ("REFUSAL" if not art_j["has_sheet"] else "FAIL")
             )
             meta_j = {
                 "cell_id": cid_j,
@@ -1270,22 +1298,18 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 "mode": mode.value,
                 "format": "oneshot_json",
                 "house_id": E2E_PREVIEW_PLAN.stem,
-                "status": status_j,
+                "status": _cell_status(art_j),
                 "attempts": timing_j["attempts"],
                 "seconds": timing_j["generation_seconds"],
                 "timing": timing_j,
                 "metrics": art_j,
-                "fairness_checks": {
-                    **blind_check,
-                    "blind_svg_stripped": (
-                        blind_check.get("svg_has_no_window_marker", True)
-                        and blind_check.get("svg_has_no_unmerged_window_splits", True)
-                    ),
-                    "schema_example_from_train": True,
-                    "scale_and_schema_provided": True,
-                    "independent_plan_check": True,
-                    "isolated_channel": True,
-                },
+                "fairness_checks": _blind_fairness(
+                    blind_check,
+                    schema_example_from_train=True,
+                    scale_and_schema_provided=True,
+                    independent_plan_check=True,
+                    isolated_channel=True,
+                ),
             }
             _write_json(cdir_j / "meta.json", meta_j)
             cells.append(meta_j)
@@ -1331,8 +1355,8 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 parse_error=err_s,
             )
             art_s["facadebench_status"] = "SVG_ONLY" if svg_ok else "REFUSAL"
-            db_rows = diag.load_journal_rows(out / "calls.sqlite")
-            timing_s = diag.build_cell_timing(
+            db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
+            timing_s = frontier_preview_diag.build_cell_timing(
                 cell_id=cid_s,
                 experiment="e2e",
                 provider=lead_provider,
@@ -1357,15 +1381,9 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                 "seconds": timing_s["generation_seconds"],
                 "timing": timing_s,
                 "metrics": art_s,
-                "fairness_checks": {
-                    **blind_check,
-                    "blind_svg_stripped": (
-                        blind_check.get("svg_has_no_window_marker", True)
-                        and blind_check.get("svg_has_no_unmerged_window_splits", True)
-                    ),
-                    "scale_provided": True,
-                    "isolated_channel": True,
-                },
+                "fairness_checks": _blind_fairness(
+                    blind_check, scale_provided=True, isolated_channel=True
+                ),
             }
             _write_json(cdir_s / "meta.json", meta_s)
             cells.append(meta_s)
@@ -1388,11 +1406,11 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
     cfg: Config,
     model: Any,
     pool: llm.Pool,
+    *,
     lead_provider: str | None,
     journal: Journal | None,
     cells: list[dict],
-    *,
-    qwen_provider: diag.QwenStep1Provider | None = None,
+    qwen_provider: frontier_preview_diag.QwenStep1Provider | None = None,
 ) -> None:
     """Цепочка из 3 реплик (#756): правила (демо), обученная Qwen+GPT (#765) и внешняя LLM."""
     plan_svg = EDIT_CHAIN_PLAN.read_text(encoding="utf-8")
@@ -1430,33 +1448,33 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
             prompt_used = text
             step1_source = (
                 "rule_stub"
-                if sys_name == "rule"
+                if sys_name == SYS_RULE
                 else (
                     qwen_provider.source
-                    if sys_name == "qwen" and qwen_provider
+                    if sys_name == SYS_QWEN and qwen_provider
                     else "external_llm"
                 )
             )
             step1_model_ver = (
                 "stub_edit"
-                if sys_name == "rule"
+                if sys_name == SYS_RULE
                 else (
                     qwen_provider.model_version
-                    if sys_name == "qwen" and qwen_provider
+                    if sys_name == SYS_QWEN and qwen_provider
                     else SETTINGS["models"].get(sys_name, sys_name)
                 )
             )
             step1_sha = (
-                qwen_provider.adapter_sha256 if sys_name == "qwen" and qwen_provider else None
+                qwen_provider.adapter_sha256 if sys_name == SYS_QWEN and qwen_provider else None
             )
             step1_sec: float | None = None
             try:
-                if sys_name in ("rule", "qwen"):
+                if sys_name in (SYS_RULE, SYS_QWEN):
                     if turn > 1 and prev_sheet is None:
                         raise RuntimeError(
                             "Предыдущий ход завершился отказом — продолжение без подмены запрещено"
                         )
-                    if sys_name == "rule":
+                    if sys_name == SYS_RULE:
                         s1 = edit.stub_edit(text, state_before or {}, run_cfg)
                         raw = s1.model_dump_json()
                         step1_sec = 0.0
@@ -1475,22 +1493,9 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
                         req = pipeline.PlanRun(
                             plan=EDIT_CHAIN_PLAN.name, text=text, mode=Mode.WITH_OPENINGS
                         )
-                        session = frontier_end._Session(
-                            label=cid, native=True, answer=s1, model=model, cfg=run_cfg
+                        sheet, bare = frontier_preview_diag.run_pipeline_session(
+                            req, plan_svg, s1, model, cid, run_cfg
                         )
-                        with tempfile.TemporaryDirectory(prefix="chain-run-") as tmp_run:
-                            rdir = Path(tmp_run)
-                            tok = frontier_end.bridge.current.set(session)
-                            try:
-                                pipeline.generate(req, plan_svg, rdir, run_cfg)
-                            finally:
-                                frontier_end.bridge.current.reset(tok)
-                            sheet = FacadeSheet.model_validate_json(
-                                (rdir / pipeline.SHEET_JSON).read_text(encoding="utf-8")
-                            )
-                            bare = FacadeSheet.model_validate_json(
-                                (rdir / pipeline.UNFOLD_JSON).read_text(encoding="utf-8")
-                            )
                     else:
                         res = edit.apply_edit(prev_sheet, s1, run_cfg)
                         sheet = res.sheet
@@ -1557,8 +1562,8 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
                 ]
                 art["windows_preserved_on_style_edit"] = prev_wins == cur_wins
             prev_sheet = sheet
-            db_rows = diag.load_journal_rows(out / "calls.sqlite")
-            timing_c = diag.build_cell_timing(
+            db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
+            timing_c = frontier_preview_diag.build_cell_timing(
                 cell_id=cid,
                 experiment="edit_chain",
                 provider=sys_name,
@@ -1570,9 +1575,6 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
             )
             if step1_sec is not None and timing_c["step1_seconds"] is None:
                 timing_c["step1_seconds"] = round(step1_sec, 3)
-            status_c = (
-                "PASS" if art["usable_sheet"] else ("REFUSAL" if not art["has_sheet"] else "FAIL")
-            )
             meta = {
                 "cell_id": cid,
                 "experiment": "edit_chain",
@@ -1585,7 +1587,7 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
                 "mode": f"turn_{turn}",
                 "format": "chain",
                 "house_id": EDIT_CHAIN_PLAN.stem,
-                "status": status_c,
+                "status": _cell_status(art),
                 "attempts": timing_c["attempts"],
                 "seconds": timing_c["generation_seconds"],
                 "timing": timing_c,
@@ -1609,7 +1611,7 @@ def _step4_format_summary(cells: list[dict[str, Any]]) -> dict[str, Any]:
             c
             for c in cells
             if c.get("experiment") == "step4"
-            and c.get("provider") not in ("local-gpt", "local", "rule")
+            and c.get("provider") not in ("local-gpt", SYS_LOCAL, SYS_RULE)
             and c.get("format") == fmt
             and c.get("cell_id", "").endswith("-snap1")
         ]
@@ -1653,23 +1655,16 @@ def _build_manifest(
         (json.loads(p.read_text(encoding="utf-8")) for p in (out / "cells").glob("*/meta.json")),
         key=lambda item: item["cell_id"],
     )
-    db_rows = diag.load_journal_rows(out / "calls.sqlite")
-    series = diag.build_series_accounting(all_cells, db_rows)
-    planning = diag.build_step4_planning(db_rows)
+    db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
+    series = frontier_preview_diag.build_series_accounting(all_cells, db_rows)
+    planning = frontier_preview_diag.build_step4_planning(db_rows)
     return {
         "title": "gf#749 · Смотровая матрица 1 дома (val)",
         "house_id": VAL_HOUSE_ID,
         "split": "manual/val",
         "attempts_limit": ATTEMPTS,
         "weights": weights_info,
-        "models": {
-            p: {
-                "model": SETTINGS["models"][p],
-                "reasoning": SETTINGS.get("reasoning", {}).get(p),
-            }
-            for p in providers
-            if p in SETTINGS["models"]
-        },
+        "models": _models_block(providers),
         "isolation": {
             "codex": "--ephemeral --ignore-user-config -s read-only + пустая TemporaryDirectory",
             "gemini": (
@@ -1695,7 +1690,7 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
     cells_root = out / "cells"
     if not cells_root.is_dir():
         raise Stop(f"Нет каталога ячеек для пересчёта: {cells_root}")
-    db_rows = diag.load_journal_rows(out / "calls.sqlite")
+    db_rows = frontier_preview_diag.load_journal_rows(out / "calls.sqlite")
     prev_manifest = (
         json.loads((out / "manifest.json").read_text(encoding="utf-8"))
         if (out / "manifest.json").is_file()
@@ -1720,18 +1715,18 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
         # Явная маркировка старых строк rule_stub (#765).
         row_label = str(meta.get("row_label") or "")
         if "step1_source" not in meta:
-            if "stub-step1" in row_label or (exp == "edit_chain" and prov == "local"):
+            if "stub-step1" in row_label or (exp == "edit_chain" and prov == SYS_LOCAL):
                 meta["step1_source"] = "rule_stub"
-            elif exp == "step1" and prov == "rule":
+            elif exp == "step1" and prov == SYS_RULE:
                 meta["step1_source"] = "rule_stub"
-            elif exp in ("e2e", "edit_chain", "step1") and prov in SETTINGS["models"]:
+            elif exp in (EXP_E2E, "edit_chain", "step1") and prov in SETTINGS["models"]:
                 meta["step1_source"] = "external_llm"
 
-        if exp in ("step4", "e2e", "edit_chain"):
+        if exp in ("step4", EXP_E2E, "edit_chain"):
             mode = (
                 Mode.WITH_OPENINGS
                 if exp == "edit_chain"
-                else (Mode.BLIND if mode_str == "blind" else Mode.WITH_OPENINGS)
+                else (Mode.BLIND if mode_str == MODE_BLIND_STR else Mode.WITH_OPENINGS)
             )
             sheet_path = cdir / "artifacts" / "sheet.json"
             raw_sheet_path = cdir / "artifacts" / "sheet_raw.json"
@@ -1770,7 +1765,7 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
             raw_svg = raw_svg_path.read_text(encoding="utf-8") if raw_svg_path.is_file() else None
             text_prompt = (
                 E2E_PREVIEW_TEXT
-                if exp == "e2e"
+                if exp == EXP_E2E
                 else (
                     EDIT_CHAIN_TURNS[int(mode_str.split("_")[1]) - 1]["text"]
                     if exp == "edit_chain" and mode_str.startswith("turn_")
@@ -1788,10 +1783,10 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
             if sheet is None and sheet_raw_dict is not None and use_bare is not None:
                 # Лист на диске не прошёл строгую схему (напр. trim у Gemini JSON):
                 # показываем и технический FacadeBench 0.2.1, и ошибку схемы/сборки (#760).
-                fb = diag.eval_facadebench(sheet_raw_dict, use_bare, mode)
+                fb = frontier_preview_diag.eval_facadebench(sheet_raw_dict, use_bare, mode)
                 prev_m = meta.get("metrics") or {}
                 svg_err = prev_m.get("svg_error") or "; ".join(schema_errs)
-                outcome = diag.classify_sheet_outcome(
+                outcome = frontier_preview_diag.classify_sheet_outcome(
                     has_sheet=True,
                     parse_error=None,
                     schema_errors=schema_errs,
@@ -1832,7 +1827,7 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
                     text_prompt=text_prompt,
                     parse_error=p_err if sheet is None else None,
                     schema_errors=schema_errs,
-                    plan_svg=plan_svg if exp in ("e2e", "edit_chain") else None,
+                    plan_svg=plan_svg if exp in (EXP_E2E, "edit_chain") else None,
                 )
             if fmt == "direct_svg":
                 art["facadebench_status"] = "SVG_ONLY" if raw_svg else "REFUSAL"
@@ -1858,7 +1853,7 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
                 meta["fairness_checks"] = fc
 
         replay_sec = round(perf_counter() - t_replay, 3)
-        timing = diag.build_cell_timing(
+        timing = frontier_preview_diag.build_cell_timing(
             cell_id=cid,
             experiment=exp,
             provider=prov,
@@ -1906,7 +1901,7 @@ def estimate_budget(providers: list[str], lead_provider: str | None) -> dict[str
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="frontier_preview", description=__doc__)
     parser.add_argument(
         "action",
         choices=("plan", "run-local", "run-external", "run-all", "recompute", "prepare-qwen-pack"),
@@ -1930,7 +1925,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config.load()
     if args.action == "prepare-qwen-pack":
         pack_file = args.out / "qwen.json"
-        pack = diag.prepare_qwen_pack(
+        pack = frontier_preview_diag.prepare_qwen_pack(
             pack_file,
             step1_cases=STEP1_PREVIEW_CASES,
             e2e_text=E2E_PREVIEW_TEXT,
@@ -1964,21 +1959,17 @@ def main(argv: list[str] | None = None) -> int:
     max_per_provider = max((b["total_max"] for b in budget.values()), default=0)
 
     print("Веса Шага 4:", json.dumps(weights_info, ensure_ascii=False))
-    print("Модели:", json.dumps(
-        {p: {"model": SETTINGS["models"][p], "reasoning": SETTINGS.get("reasoning", {}).get(p)}
-         for p in args.providers},
-        ensure_ascii=False,
-    ))
+    print("Модели:", json.dumps(_models_block(args.providers), ensure_ascii=False))
     print("Смета (верхняя граница на 1 дом по всем ячейкам):")
     print(json.dumps(budget, ensure_ascii=False, indent=2))
 
-    if args.action == "plan":
+    if args.action == ACT_PLAN:
         return 0
 
     # Проверка весов/пакета Qwen ДО первого внешнего вызова (#765).
-    qwen_provider: diag.QwenStep1Provider | None = None
+    qwen_provider: frontier_preview_diag.QwenStep1Provider | None = None
     if not args.skip_qwen:
-        qwen_provider = diag.QwenStep1Provider(
+        qwen_provider = frontier_preview_diag.QwenStep1Provider(
             pack_path=args.qwen_pack, require_available=True
         )
 
@@ -2015,48 +2006,27 @@ def main(argv: list[str] | None = None) -> int:
             qwen_provider=qwen_provider,
         )
         _run_edit_chain(
-            args.out, cfg, model, llm.Pool([]), None, None, cells, qwen_provider=qwen_provider
+            args.out,
+            cfg,
+            model,
+            llm.Pool([]),
+            lead_provider=None,
+            journal=None,
+            cells=cells,
+            qwen_provider=qwen_provider,
         )
         call_stats: dict[str, Any] = {}
-    elif args.action == "run-external":
-        if args.max_calls < max_per_provider:
-            raise Stop(
-                f"Для run-external укажите явное разрешение --max-calls {max_per_provider}"
-            )
-        pool = llm.Pool.load(cfg)
-        models = {p: SETTINGS["models"][p] for p in args.providers}
-        with Journal(args.out, models, args.max_calls) as journal:
-            _run_step4_external(
-                args.out, cfg, val_house, VAL_HOUSE_ID, args.providers, journal, pool, cells
-            )
-            _run_step1(
-                args.out, cfg, args.providers, journal, cells, include_qwen=False
-            )
-            lead = args.lead if args.lead in args.providers else args.providers[0]
-            _run_e2e_preview(
-                args.out,
-                cfg,
-                model,
-                pool,
-                lead,
-                journal,
-                cells,
-                include_qwen=qwen_provider is not None,
-                qwen_provider=qwen_provider,
-            )
-            _run_edit_chain(
-                args.out, cfg, model, pool, lead, journal, cells, qwen_provider=qwen_provider
-            )
-            call_stats = journal.stats()
     else:
         if args.max_calls < max_per_provider:
             raise Stop(
-                f"Для run-all укажите явное разрешение --max-calls {max_per_provider}"
+                f"Для {args.action} укажите явное разрешение --max-calls {max_per_provider}"
             )
+        include_local = args.action == "run-all"
         pool = llm.Pool.load(cfg)
         models = {p: SETTINGS["models"][p] for p in args.providers}
         with Journal(args.out, models, args.max_calls) as journal:
-            _run_step4_local(args.out, cfg, val_house, VAL_HOUSE_ID, model, cells)
+            if include_local:
+                _run_step4_local(args.out, cfg, val_house, VAL_HOUSE_ID, model, cells)
             _run_step4_external(
                 args.out, cfg, val_house, VAL_HOUSE_ID, args.providers, journal, pool, cells
             )
@@ -2066,8 +2036,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.providers,
                 journal,
                 cells,
-                include_qwen=qwen_provider is not None,
-                qwen_provider=qwen_provider,
+                include_qwen=include_local and qwen_provider is not None,
+                qwen_provider=qwen_provider if include_local else None,
             )
             lead = args.lead if args.lead in args.providers else args.providers[0]
             _run_e2e_preview(
@@ -2082,7 +2052,14 @@ def main(argv: list[str] | None = None) -> int:
                 qwen_provider=qwen_provider,
             )
             _run_edit_chain(
-                args.out, cfg, model, pool, lead, journal, cells, qwen_provider=qwen_provider
+                args.out,
+                cfg,
+                model,
+                pool,
+                lead_provider=lead,
+                journal=journal,
+                cells=cells,
+                qwen_provider=qwen_provider,
             )
             call_stats = journal.stats()
 
@@ -2094,6 +2071,6 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        raise SystemExit(main())
     except (Stop, ValueError, RuntimeError, OSError) as exc:
-        sys.exit(f"Остановлено: {exc}")
+        raise SystemExit(f"Остановлено: {exc}") from None
