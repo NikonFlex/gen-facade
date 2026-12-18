@@ -21,6 +21,7 @@ NAMES = {
 }
 PAIRS = ("grid", "anchor", "genplan", "axes")
 MARK = "<!-- gf730 -->"
+END = "<!-- /gf730 -->"
 
 
 def estimate(values, digits):
@@ -81,7 +82,9 @@ def render(blocks, technical):
 def publish(blocks, folder, root):
     for name in ("metrics-results", "facadebench-baselines"):
         path = folder / (name + ".md")
-        intro = path.read_text().split(MARK)[0].rstrip()
+        intro, _, rest = path.read_text().partition(MARK)
+        intro = intro.rstrip()
+        after = rest.split(END, 1)[1] if rest else "\n"
         technical = name == "facadebench-baselines"
         start, end = "<!-- summary730 -->", "<!-- /summary730 -->"
         before, remaining = intro.split(start)
@@ -89,7 +92,7 @@ def publish(blocks, folder, root):
         tables = "\n".join(overview(root, blocks, technical))
         intro = f"{before}{start}\n\n{tables}\n{end}{tail}"
         body = "\n".join(render(blocks, technical))
-        path.write_text(f"{intro}\n\n{MARK}\n\n{body}")
+        path.write_text(f"{intro}\n\n{MARK}\n\n{body}\n{END}{after}")
 
 
 def overview(root, blocks, technical):

@@ -143,6 +143,11 @@ def test_replay_small_archive(house, tmp_path, monkeypatch, cfg):
     docs.publish(blocks, tmp_path, tmp_path)
     assert "common-valid · N = 8" in (tmp_path / "facadebench-baselines.md").read_text()
     assert "real-half" in (tmp_path / "metrics-results.md").read_text()
+    path = tmp_path / "metrics-results.md"
+    expected = path.read_text() + "\nМатериал следующего исследования.\n"
+    path.write_text(expected)
+    docs.publish(blocks, tmp_path, tmp_path)
+    assert path.read_text() == expected
     assert blocks[0][3]["gpt"]["PASS"][0] == pytest.approx(8 / 9)
     write(tmp_path / "manifest.json", {})
     with pytest.raises(ValueError, match="manifest.json"):
