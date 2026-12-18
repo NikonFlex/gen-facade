@@ -272,4 +272,31 @@ pre.lab-code {
 .lab-obj-canvas { width: 100%; height: 210px; display: block; cursor: grab; }
 .lab-obj-canvas:active { cursor: grabbing; }
 
+/* Metrics Hub (gf#739) — строго на токенах Lab (--lab-*) */
+.lab-m-stack { display: flex; flex-direction: column; gap: 14px; }
+.lab-m-subtabs { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; flex-wrap: wrap; }
+.lab-m-viewport { height: 400px; }
+.lab-m-viewport-sm { height: 280px; }
+.lab-m-media {
+  width: 100%; height: 280px; object-fit: contain;
+  border-radius: 10px; border: 1px solid var(--lab-border-in); background: #fffdf9;
+}
+.lab-m-note {
+  padding: 10px 13px; margin-bottom: 12px; border-radius: 10px;
+  border: 1px solid var(--lab-border-in); background: var(--lab-subtle);
+  color: var(--lab-muted); font-size: 12.5px; line-height: 1.45;
+}
+.lab-m-ref-row { background: var(--lab-subtle); }
+.lab-muted-cell { color: var(--lab-muted); }
+.lab-m-diff-changed { background: var(--lab-accent-soft); }
+.lab-m-row-active { background: var(--lab-accent-soft); }
+.lab-m-refusal { font-size: 12px; line-height: 1.4; }
+.lab-m-detail { font-size: 11px; color: var(--lab-muted); margin-top: 4px; word-break: break-word; }
+.lab-m-details { margin-top: 4px; }
+.lab-m-photo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+@media (max-width: 1080px) {
+  .lab-m-photo-grid { grid-template-columns: repeat(2, 1fr); }
+  .lab-split { grid-template-columns: 1fr; }
+}
+
 

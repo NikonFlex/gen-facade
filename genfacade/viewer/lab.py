@@ -46,7 +46,7 @@ from genfacade.schema import (
     refusal_record,
 )
 from genfacade.train import step1_corpus
-from genfacade.viewer import catalog, lab_datasets, lab_responses, samples
+from genfacade.viewer import catalog, lab_datasets, lab_metrics, lab_responses, samples
 from genfacade.viewer.house_response import House3dResponse
 
 LAB_STATIC = files(__package__).joinpath("static").joinpath("lab")
@@ -79,6 +79,7 @@ def register(app: FastAPI, cfg: Config) -> None:
     _register_run_routes(app, cfg.viewer.paths.runs_dir)
     _register_data_routes(app, cfg)
     lab_datasets.register(app, cfg)
+    lab_metrics.register(app, cfg)
 
 
 def _register_run_routes(app: FastAPI, runs_dir: Path) -> None:

@@ -89,6 +89,48 @@ export async function readJson(url, init = {}) {
 
 /** @overload
  * @param {"GET"} method
+ * @param {"/api/lab/metrics/blender/{house_id}/diff"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/lab/metrics/blender/{house_id}/diff"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/lab/metrics/blender/{house_id}/diff"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/metrics/blender/{method}/{house_id}/house3d"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/lab/metrics/blender/{method}/{house_id}/house3d"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/lab/metrics/blender/{method}/{house_id}/house3d"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/metrics/e2e/{case_id}/house3d"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/lab/metrics/e2e/{case_id}/house3d"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/lab/metrics/e2e/{case_id}/house3d"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/metrics/house/{mode}/{house_id}/diff"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/lab/metrics/house/{mode}/{house_id}/diff"]["get"]["parameters"]["path"], query?: Paths["/api/lab/metrics/house/{mode}/{house_id}/diff"]["get"]["parameters"]["query"]}} options
+ * @returns {Promise<Paths["/api/lab/metrics/house/{mode}/{house_id}/diff"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/metrics/house/{mode}/{method}/{house_id}/house3d"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/lab/metrics/house/{mode}/{method}/{house_id}/house3d"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/lab/metrics/house/{mode}/{method}/{house_id}/house3d"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/metrics/hub"} path
+ * @param {{signal?: AbortSignal}} [options]
+ * @returns {Promise<Paths["/api/lab/metrics/hub"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
  * @param {"/api/lab/runs"} path
  * @param {{signal?: AbortSignal}} [options]
  * @returns {Promise<Paths["/api/lab/runs"]["get"]["responses"][200]["content"]["application/json"]>}

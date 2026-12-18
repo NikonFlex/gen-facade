@@ -91,6 +91,33 @@ export class HouseStage {
       c.z + d * Math.cos(e) * Math.cos(a));
     this.camera.lookAt(c);
     this.renderer.render(this.scene, this.camera);
+    if (this.onCameraChange && !this._syncing && this.homeCenter && c) {
+      this.onCameraChange(
+        { ...this.view },
+        { x: c.x - this.homeCenter.x, y: c.y - this.homeCenter.y, z: c.z - this.homeCenter.z },
+      );
+    }
+  }
+
+  // Синхронизация камеры между двумя 3D-вьюпортами (gf#739: 3D vs 3D в Lab).
+  setCameraSync(fn) {
+    this.onCameraChange = fn;
+  }
+
+  applyCamera(view, offset) {
+    if (!this.camera || !this.renderer || !this.homeCenter || !this.center) return;
+    this._syncing = true;
+    try {
+      this.view = { ...view };
+      this.center.set(
+        this.homeCenter.x + (offset?.x || 0),
+        this.homeCenter.y + (offset?.y || 0),
+        this.homeCenter.z + (offset?.z || 0),
+      );
+      this.render();
+    } finally {
+      this._syncing = false;
+    }
   }
 
   // Холст, камера и свет: общие у дома объёмом и у просмотра IFC (ifc_view.js).
