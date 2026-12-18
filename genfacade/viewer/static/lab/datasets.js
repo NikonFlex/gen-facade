@@ -349,7 +349,7 @@ async function openHouseModal(card, ctx) {
 }
 
 function buildSelect(options, value, onChange) {
-  const select = el("select", { className: "lab-select" });
+  const select = el("select", { className: "lab-select", "aria-label": options[0][1] });
   for (const [val, label] of options) {
     const opt = el("option", { value: val }, label);
     if (val === value) opt.selected = true;

@@ -89,13 +89,40 @@ body.lab-body {
   flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
 }
 .lab-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.lab-input, .lab-select {
+.lab-input {
   height: 34px; border-radius: 10px; border: 1px solid var(--lab-border-in);
   background: rgba(255,253,249,0.86); color: var(--lab-fg); font: inherit; font-size: 12.5px;
   padding: 0 11px; outline: none;
 }
-.lab-input:focus, .lab-select:focus { border-color: var(--lab-accent); }
+.lab-input:focus { border-color: var(--lab-accent); }
 .lab-input { width: 250px; }
+
+/* Studio .st-icon-btn и .st-pop-menu. Системное меню остаётся в старых браузерах. */
+.lab-body select {
+  max-width: 100%; height: 32px; padding: 0 11px; border-radius: 10px;
+  border: 1px solid var(--lab-border-in); background: var(--lab-subtle);
+  font: inherit; font-size: 12.5px; font-weight: 500; color: var(--lab-fg); cursor: pointer;
+}
+.lab-body select:hover { border-color: var(--lab-accent); color: var(--lab-accent); }
+.lab-body select:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
+@supports (appearance: base-select) {
+  .lab-body select, .lab-body select::picker(select) { appearance: base-select; }
+  .lab-body select { align-items: center; gap: 6px; }
+  .lab-body select::picker-icon { opacity: .65; }
+  .lab-body select:open::picker-icon { transform: rotate(180deg); }
+  .lab-body select::picker(select) {
+    padding: 6px; border: 1px solid var(--lab-border); border-radius: 16px;
+    background: var(--lab-glass-strong); backdrop-filter: blur(16px); box-shadow: var(--lab-shadow);
+    max-height: min(360px, 60vh); overflow-y: auto;
+  }
+  .lab-body select option {
+    padding: 8px 10px; border-radius: 10px; font-weight: 400; color: var(--lab-fg); cursor: pointer;
+  }
+  .lab-body select option:is(:hover, :focus-visible, :checked) {
+    background: var(--lab-accent-soft); color: var(--lab-accent);
+  }
+  .lab-body select option:checked { font-weight: 600; }
+}
 
 .lab-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .lab-pill {

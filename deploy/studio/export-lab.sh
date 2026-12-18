@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Запуск из корня репозитория. Только данные для просмотра, без весов и сырых архивов.
 set -euo pipefail
+# Рекурсивный обход data/metrics включает и e2e/<id>/06_sheet.json.
 extra=()
 for folder in data/resplan/houses data/metrics; do
     if [[ -d "$folder" ]]; then extra+=("$folder"); fi

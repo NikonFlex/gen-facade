@@ -20,10 +20,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
 
-from genfacade import pipeline
 from genfacade.config import Config
 from genfacade.datasets import manual, store
-from genfacade.models import stub
 from genfacade.plan.genplan_svg import PlanError
 from genfacade.plan.preprocess import preprocess
 from genfacade.render import house3d, plan_svg, svg
@@ -38,6 +36,7 @@ from genfacade.schema import (
     Split,
     refusal_record,
 )
+from genfacade.viewer import lab_metrics
 from genfacade.viewer.house_response import House3dResponse
 from genfacade.viewer.lab_datasets_responses import (
     CorpusDistributions,
@@ -103,8 +102,8 @@ _DEV82_FILTER = "dev82"
 _STEPPED_MAP: dict[str, bool] = {"yes": True, "no": False}
 _manual_cards_cache: dict[tuple[str, int], list[DatasetItemCard]] = {}
 _manual_sample_cache: dict[str, Sample] = {}
-_e2e_bundle_cache: dict[str, tuple[Plan, FacadeSheet]] = {}
 _fb_cache: dict[str, FacadeBenchDetail] = {}
+_e2e_checked: dict[str, tuple[FacadeSheet, FacadeBenchDetail]] = {}
 
 
 @dataclass(frozen=True)
@@ -401,11 +400,6 @@ def _sample_cards(cfg: Config, src: Source, page: slice = slice(None)) -> list[D
     return out
 
 
-def _cached_badge(src: DatasetSource, item_id: str) -> FacadeBenchBadge:
-    cached = _fb_cache.get(f"{src.value}:{item_id}")
-    return _status_to_badge(cached.status) if cached is not None else FacadeBenchBadge.PENDING
-
-
 def _e2e_cases() -> list[dict[str, str]]:
     path = _find_path("tools/e2e_pilot_cases.toml")
     if not path.is_file():
@@ -414,30 +408,23 @@ def _e2e_cases() -> list[dict[str, str]]:
     return [dict(c) for c in raw.get("cases", [])]
 
 
-def _e2e_cards(cfg: Config) -> list[DatasetItemCard]:
-    out: list[DatasetItemCard] = []
-    for case in _e2e_cases():
-        cid = case["id"]
-        spec = stub.spec_model(case["prompt"], cfg.models.spec)
-        out.append(
-            DatasetItemCard(
-                id=cid,
-                source=DatasetSource.E2E,
-                origin="e2e-pilot",
-                split=Split.TEST.value,
-                dev82=False,
-                floors=spec.floors,
-                roof=spec.roof.kind.value,
-                stepped="ступен" in case.get("footprint", "").lower()
-                or "пристройк" in case.get("footprint", "").lower(),
-                style=spec.style or "",
-                openings=None,
-                facadebench_status=_cached_badge(DatasetSource.E2E, cid),
-                preview_url=f"/api/lab/datasets/item/{DatasetSource.E2E.value}/{cid}/plan.svg",
-                detail_url=f"/api/lab/datasets/item/{DatasetSource.E2E.value}/{cid}",
-            )
-        )
-    return out
+def _e2e_card(
+    case: dict[str, str], sheet: FacadeSheet | None, fb: FacadeBenchDetail
+) -> DatasetItemCard:
+    cid = case["id"]
+    base = f"/api/lab/datasets/item/e2e/{cid}"
+    return DatasetItemCard(
+        id=cid, source=DatasetSource.E2E, origin="e2e-pilot", split=Split.TEST.value,
+        dev82=False, floors=sheet.spec.floors if sheet else None,
+        roof=sheet.spec.roof.kind.value if sheet else "",
+        stepped="ступен" in case.get("footprint", "").lower()
+        or "пристройк" in case.get("footprint", "").lower(),
+        style=(sheet.spec.style or "") if sheet else "",
+        openings=sum(e.cls.value in _OPENING_NAMES for f in sheet.facades for e in f.elements)
+        if sheet else None,
+        facadebench_status=_status_to_badge(fb.status) if sheet else FacadeBenchBadge.NA,
+        preview_url=f"{base}/sheet.svg" if sheet else f"{base}/plan.svg", detail_url=base,
+    )
 
 
 def _data_dir(cfg: Config, name: str) -> Path:
@@ -500,7 +487,7 @@ def _cards_for_source(cfg: Config, src: DatasetSource) -> list[DatasetItemCard]:
         return _sample_cards(cfg, Source.BUILDINGNET)
     if src is DatasetSource.RESPLAN:
         return [_resplan_card(p) for _, p in sorted(_resplan_files(cfg).items())]
-    return _e2e_cards(cfg)
+    return [_e2e_card(case, *_load_e2e_bundle(case["id"])) for case in _e2e_cases()]
 
 
 def _manual_origins(cards: list[DatasetItemCard]) -> list[OriginBreakdown]:
@@ -745,21 +732,30 @@ def _find_e2e_case(item_id: str) -> dict[str, str]:
     return case
 
 
-def _load_e2e_bundle(cfg: Config, item_id: str) -> tuple[Plan, FacadeSheet]:
-    if item_id in _e2e_bundle_cache:
-        return _e2e_bundle_cache[item_id]
+def _load_e2e_bundle(item_id: str) -> tuple[FacadeSheet | None, FacadeBenchDetail]:
+    sheet = lab_metrics.e2e_sheet(item_id)
+    if sheet is None:
+        return None, FacadeBenchDetail(
+            status="N/A", profile="0.2.1", checks_total=0, checks_failed=0, failed_checks=[],
+            note="Нет сохранённого листа e2e-pilot.",
+        )
+    cached = _e2e_checked.get(item_id)
+    if cached and cached[0] is sheet:
+        return cached
+    result = (sheet, _check_sheet(sheet))
+    _e2e_checked[item_id] = result
+    return result
+
+
+def _e2e_plan(cfg: Config, item_id: str) -> Plan:
     case = _find_e2e_case(item_id)
     plan_path = _find_path(case["plan"])
     if not plan_path.is_file():
         raise HTTPException(404, refusal_record(Refusal.NO_SAMPLE, item_id))
     try:
-        plan = preprocess(plan_path, Mode.BLIND, cfg.plan)
+        return preprocess(plan_path, Mode.WITH_OPENINGS, cfg.plan)
     except PlanError:
-        plan = preprocess(plan_path, Mode.WITH_OPENINGS, cfg.plan)
-    spec = stub.spec_model(case["prompt"], cfg.models.spec)
-    sheet = pipeline.walls(spec, plan)
-    _e2e_bundle_cache[item_id] = (plan, sheet)
-    return plan, sheet
+        return preprocess(plan_path, Mode.BLIND, cfg.plan)
 
 
 def _disk_sample_path(cfg: Config, src: Source, item_id: str) -> Path:
@@ -781,7 +777,8 @@ def _load_sheet(cfg: Config, src: DatasetSource, item_id: str) -> FacadeSheet:
     if src is DatasetSource.BUILDINGNET:
         return _load_disk_sample(cfg, Source.BUILDINGNET, item_id).sheet
     if src is DatasetSource.E2E:
-        return _load_e2e_bundle(cfg, item_id)[1]
+        _find_e2e_case(item_id)
+        return lab_metrics.require_e2e_sheet(item_id)
     raise HTTPException(404, refusal_record(Refusal.NO_SAMPLE, item_id))
 
 
@@ -797,7 +794,7 @@ def _load_plan_svg(cfg: Config, src: DatasetSource, item_id: str) -> str:
         return plan_svg.plan_svg(Plan.model_validate(raw["plan"]), cfg)
 
     if src is DatasetSource.E2E:
-        return plan_svg.plan_svg(_load_e2e_bundle(cfg, item_id)[0], cfg)
+        return plan_svg.plan_svg(_e2e_plan(cfg, item_id), cfg)
     if src is DatasetSource.MANUAL:
         plan = _load_manual_sample(cfg, item_id).plan
     elif src is DatasetSource.SYNTHETIC:
@@ -813,26 +810,28 @@ def _evaluate_facadebench(
     src: DatasetSource, item_id: str, sheet: FacadeSheet
 ) -> FacadeBenchDetail:
     key = f"{src.value}:{item_id}"
-    if key in _fb_cache:
-        return _fb_cache[key]
+    if key not in _fb_cache:
+        _fb_cache[key] = _check_sheet(sheet)
+    return _fb_cache[key]
+
+
+def _check_sheet(sheet: FacadeSheet) -> FacadeBenchDetail:
     import facadebench  # noqa: PLC0415 — ленивый импорт: пакет не входит в зависимости genfacade
 
     raw = sheet.model_dump(mode="json")
-    mode = Mode.BLIND.value if src is DatasetSource.E2E else Mode.WITH_OPENINGS.value
+    mode = Mode.WITH_OPENINGS.value
     task = facadebench.task_from_sheet(raw, mode=mode)
     report = facadebench.evaluate(raw, task=task, profile="0.2.1")
     failed = [
         name for name, chk in report.checks.items() if chk.status is facadebench.Status.FAIL
     ]
-    detail = FacadeBenchDetail(
+    return FacadeBenchDetail(
         status=report.status.value,
         profile=report.profile,
         checks_total=len(report.checks),
         checks_failed=len(failed),
         failed_checks=failed,
     )
-    _fb_cache[key] = detail
-    return detail
 
 
 def _stroim_images(cfg: Config, item_id: str) -> list[SourceImageInfo]:
@@ -916,17 +915,16 @@ def _manual_detail(cfg: Config, item_id: str) -> DatasetItemDetail:
 
 def _e2e_detail(cfg: Config, item_id: str) -> DatasetItemDetail:
     case = _find_e2e_case(item_id)
-    _, sheet = _load_e2e_bundle(cfg, item_id)
-    fb = _evaluate_facadebench(DatasetSource.E2E, item_id, sheet)
-    card = next(c for c in _e2e_cards(cfg) if c.id == item_id)
+    sheet, fb = _load_e2e_bundle(item_id)
+    card = _e2e_card(case, sheet, fb)
     base = f"/api/lab/datasets/item/{DatasetSource.E2E.value}/{item_id}"
     raw_lines = [f'{k} = {json.dumps(v, ensure_ascii=False)}' for k, v in case.items()]
     return DatasetItemDetail(
         item=card,
-        sheet_svg_url=f"{base}/sheet.svg",
+        sheet_svg_url=f"{base}/sheet.svg" if sheet else None,
         plan_svg_url=f"{base}/plan.svg",
-        house3d_url=f"{base}/house3d",
-        spec=sheet.spec,
+        house3d_url=f"{base}/house3d" if sheet else None,
+        spec=sheet.spec if sheet else None,
         facadebench=fb,
         raw_format="toml",
         raw_text="\n".join(raw_lines),

@@ -182,3 +182,8 @@ def test_unmarked_photo_has_no_invented_geometry(tmp_path: Path, monkeypatch) ->
     assert not result["marked"]
     assert client.get(result["thumb_url"]).content == b"photo"
     assert client.get("/api/lab/stroim/123/house3d").status_code == 404
+
+
+def test_lab_native_select_menu():
+    css = (ROOT / "genfacade/viewer/static/lab/lab.css").read_text()
+    assert "::picker(select)" in css and "select:focus-visible" in css
