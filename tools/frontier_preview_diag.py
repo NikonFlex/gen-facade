@@ -43,6 +43,7 @@ from genfacade.schema import (
     ElementClass,
     FacadeSheet,
     FixedField,
+    HouseTrim,
     Mode,
     OpeningKind,
     PaletteRole,
@@ -61,7 +62,6 @@ PLAN_DIM_TOL_M = 0.05
 EXP_E2E = "e2e"
 LOCAL_PROVIDERS = frozenset({"local", "local-gpt", "rule", "qwen"})
 LOCAL_STEP4_PROVIDERS = frozenset({"local", "local-gpt"})
-NON_EXTERNAL_S1 = frozenset({"local", "rule", "qwen"})
 FMT_CASING_WORD = "casing"
 FMT_COLOR_WORD = "color"
 
@@ -233,9 +233,8 @@ def _sum_cost(records: list[dict[str, Any]]) -> float | None:
     if not records:
         return None
     costs = [r.get("reported_cost") for r in records]
-    if any(c is None for c in costs):
-        return None
-    return round(sum(float(c) for c in costs), 6)
+    known = [float(c) for c in costs if c is not None]
+    return round(sum(known), 6) if len(known) == len(costs) else None
 
 
 def _first_present(
@@ -247,6 +246,27 @@ def _first_present(
         if (provider, key) in db_rows:
             return [(provider, key)]
     return []
+
+
+def layout_call_prefix(mode: str, slug: str) -> str:
+    tag = "blind-v2" if mode == Mode.BLIND else mode
+    return f"prev-e2e-{tag}-{slug}"
+
+
+def _layout_keys(provider, mode, slug, db_rows):
+    # До удаления разрывов окон префикс blind был без версии. Серии не смешиваем.
+    for prefix in dict.fromkeys((layout_call_prefix(mode, slug), f"prev-e2e-{mode}-{slug}")):
+        pattern = re.compile(re.escape(prefix) + r"-(\d+)")
+        keys = [pair for pair in db_rows if pair[0] == provider and pattern.fullmatch(pair[1])]
+        if keys:
+            return sorted(keys, key=lambda pair: int(pair[1].rsplit("-", 1)[1]))
+    return []
+
+
+def _external_step1(cell_id: str) -> str | None:
+    # Формат сохранённого идентификатора матрицы — e2e__режим__шаг1-шаг4.
+    source, _, _ = cell_id.rpartition("__")[2].partition("-")
+    return source if source in SETTINGS["models"] else None
 
 
 def resolve_e2e_call_keys(
@@ -261,6 +281,7 @@ def resolve_e2e_call_keys(
         return [], _first_present(
             provider,
             (
+                f"prev-e2e-oneshot-json-v4-{mode}-{provider}",
                 f"prev-e2e-oneshot-json-v3-{mode}-{provider}",
                 f"prev-e2e-oneshot-json-v2-{mode}-{provider}",
                 f"prev-e2e-oneshot-json-{mode}-{provider}",
@@ -281,24 +302,52 @@ def resolve_e2e_call_keys(
 
     parts = cell_id.split("__")
     slug = parts[2] if len(parts) >= 3 else ""
-    s1_prov = slug.split("-")[0] if "-" in slug else ""
+    s1_prov = _external_step1(cell_id)
     step1_keys = (
         [(s1_prov, f"prev-e2e-s1-{s1_prov}")]
         if s1_prov
-        and s1_prov not in NON_EXTERNAL_S1
         and (s1_prov, f"prev-e2e-s1-{s1_prov}") in db_rows
         else []
     )
     if provider in LOCAL_STEP4_PROVIDERS:
         return step1_keys, []
-    prefix = f"prev-e2e-{mode}-{slug}-"
-    matched = [
-        (p, k)
-        for (p, k) in db_rows
-        if p == provider and k.startswith(prefix) and k[len(prefix):].isdigit()
-    ]
-    matched.sort(key=lambda pk: int(pk[1][len(prefix):]))
-    return step1_keys, matched
+    return step1_keys, _layout_keys(provider, mode, slug, db_rows)
+
+
+def _blocked_turn(trace: list[dict[str, Any]]) -> bool:
+    if not trace:
+        return False
+    turn = trace[0]
+    if "blocked_by_previous" in turn:
+        return turn["blocked_by_previous"]
+    # Сохранённые до gf#770 ходы записывали входное состояние, но ещё не флаг.
+    return (
+        turn.get("round", 0) > 1 and "state_before" in turn
+        and turn["state_before"] is None and not turn.get("call_record")
+        and not turn.get("raw_reply")
+    )
+
+
+def _pipeline_traceable(cell_id, provider, step1_pairs, stage_pairs):
+    if _external_step1(cell_id) and not step1_pairs:
+        return False
+    if provider in LOCAL_STEP4_PROVIDERS:
+        return True
+    return bool(stage_pairs) and all(
+        key.rpartition("-")[2] == str(index)
+        for index, (_, key) in enumerate(stage_pairs, 1)
+    )
+
+
+def _trace_pairs(trace, provider):
+    pairs = []
+    for item in trace:
+        record = item.get("call_record")
+        if record and record.get("provider") and record.get("key"):
+            pairs.append((record["provider"], record["key"]))
+        elif item.get("key") and provider not in LOCAL_PROVIDERS:
+            pairs.append((provider, item["key"]))
+    return list(dict.fromkeys(pairs))
 
 
 def build_cell_timing(
@@ -315,24 +364,9 @@ def build_cell_timing(
 ) -> dict[str, Any]:
     """Построить честный паспорт попыток, call_ids и длительностей ячейки по журналу."""
     step1_pairs: list[tuple[str, str]] = []
-    stage_pairs: list[tuple[str, str]] = []
-    seen_stage: set[tuple[str, str]] = set()
+    stage_pairs = _trace_pairs(trace, provider)
 
-    # 1. Извлекаем call_ids из trace (если записаны).
-    for item in trace:
-        cr = item.get("call_record")
-        if isinstance(cr, dict) and cr.get("provider") and cr.get("key"):
-            pair = (str(cr["provider"]), str(cr["key"]))
-            if pair not in seen_stage:
-                seen_stage.add(pair)
-                stage_pairs.append(pair)
-        elif item.get("key") and provider not in LOCAL_PROVIDERS:
-            pair = (provider, str(item["key"]))
-            if pair in db_rows and pair not in seen_stage:
-                seen_stage.add(pair)
-                stage_pairs.append(pair)
-
-    # 2. Для сквозных ячеек добираем step1 и step4 вызовы из calls.sqlite.
+    # Для сквозных ячеек добираем step1 и step4 вызовы из calls.sqlite.
     if experiment == EXP_E2E:
         s1_found, s4_found = resolve_e2e_call_keys(cell_id, provider, mode, fmt, db_rows)
         step1_pairs = s1_found
@@ -351,7 +385,12 @@ def build_cell_timing(
         if stage_recs
         else None
     )
-    if stage_sec is None:
+    blocked = experiment == "edit_chain" and _blocked_turn(trace)
+    if blocked:
+        generation_sec = 0.0
+    elif experiment == EXP_E2E and fmt == "pipeline" and provider in LOCAL_STEP4_PROVIDERS:
+        generation_sec = local_seconds
+    elif stage_sec is None:
         # Локальная модель или нет внешних записей в sqlite.
         trace_sum = round(sum(float(it.get("seconds") or 0.0) for it in trace), 3)
         generation_sec = trace_sum
@@ -369,15 +408,23 @@ def build_cell_timing(
     step1_call_ids = [k for _, k in step1_pairs]
     failed_calls = sum(1 for r in all_recs if r.get("state") == State.FAILED)
     pending_calls = sum(1 for r in all_recs if r.get("state") == State.PENDING)
-    all_traceable = bool(all_recs) if provider not in LOCAL_PROVIDERS else True
+    if blocked:
+        attempts = 0
+    if experiment == EXP_E2E and fmt == "pipeline":
+        all_traceable = _pipeline_traceable(cell_id, provider, step1_pairs, stage_pairs)
+    else:
+        all_traceable = blocked or provider in LOCAL_PROVIDERS or bool(stage_pairs)
+    all_traceable = all_traceable and len(all_recs) == len(call_ids)
 
     return {
         "attempts": attempts,
+        "blocked_by_previous": blocked,
         "call_ids": call_ids,
         "step1_call_ids": step1_call_ids,
         "stage_call_ids": stage_call_ids,
         "step1_seconds": step1_sec,
         "stage_seconds": stage_sec,
+        "inference_seconds": trace[0].get("inference_seconds") if trace else None,
         "generation_seconds": generation_sec,
         "total_request_seconds": total_request_sec,
         "local_processing_seconds": round(local_seconds, 3) if local_seconds is not None else None,
@@ -409,11 +456,6 @@ def build_series_accounting(
             if (prov, cid) in db_rows:
                 active_pairs.add((prov, cid))
                 pair_usage_count[(prov, cid)] += 1
-            else:
-                for p_k in db_rows:
-                    if p_k[1] == cid:
-                        active_pairs.add(p_k)
-                        pair_usage_count[p_k] += 1
 
     obsolete_pairs = sorted(set(db_rows) - active_pairs)
     by_provider: dict[str, dict[str, Any]] = {}
@@ -440,7 +482,11 @@ def build_series_accounting(
         }
 
     # Доля внешних строк с полной трассировкой до calls.sqlite (датчик gf#761).
-    ext_cells = [c for c in cells if c.get("provider") not in LOCAL_PROVIDERS]
+    ext_cells = [
+        c for c in cells
+        if (c.get("provider") not in LOCAL_PROVIDERS or c.get("step1_source") == "external_llm")
+        and not (c.get("timing") or {}).get("blocked_by_previous")
+    ]
     traceable = sum(1 for c in ext_cells if (c.get("timing") or {}).get("all_calls_traceable"))
 
     return {
@@ -897,6 +943,7 @@ def check_blind_leak(
 
 def facade_sheet_schema_guide() -> str:
     """Краткая выжимка действующей схемы FacadeSheet (обязательные поля, enum, HEX)."""
+    required = [name for name, field in FacadeSheet.model_fields.items() if field.is_required()]
     return (
         "Правила схемы FacadeSheet (строгая проверка Pydantic):\n"
         f"- spec.building_type: {', '.join(v.value for v in BuildingType)}\n"
@@ -904,16 +951,19 @@ def facade_sheet_schema_guide() -> str:
         f"- spec.window_grid (опц.): {', '.join(v.value for v in WindowGrid)}\n"
         f"- spec.trim.door: {', '.join(v.value for v in DoorKind)}\n"
         f"- spec.materials[].id (роли палитры): {', '.join(v.value for v in PaletteRole)}\n"
-        "- Цвета (spec.materials[].color, spec.trim.*_color): строго нижний регистр #rrggbb "
+        f"- У spec.trim допустимы только поля {', '.join(HouseTrim.model_fields)}.\n"
+        "- Цвета (spec.materials[].color, spec.accent_trim, spec.door_color) "
+        "задавай в нижнем регистре #rrggbb "
         "(например #3a2e28, НЕ #3A2E28).\n"
         f"- facades[].elements[].cls: {', '.join(v.value for v in ElementClass)} "
-        "(НИКАКИХ casing/frame — наличник задаётся через cls='trim' или spec.trim!).\n"
+        "(наличник задаётся в spec.trim.casing, без отдельного элемента).\n"
         f"- facades[].elements[].variant.kind: {', '.join(v.value for v in VariantKind)} "
         "(обычное окно — 'regular', НЕ 'standard'!).\n"
         f"- facades[].elements[].fixed: {', '.join(v.value for v in FixedField)}\n"
         f"- facades[].zones[].role: {', '.join(v.value for v in ZoneRole)}\n"
         "- Каждый material в elements/zones обязан присутствовать в spec.materials[].id.\n"
-        "- Обязательные поля верхнего уровня: version, spec, facades."
+        f"- Верхний уровень допускает только {', '.join(FacadeSheet.model_fields)}. "
+        f"Обязательные поля: {', '.join(required)}."
     )
 
 

@@ -71,7 +71,7 @@ E2E_PREVIEW_TEXT = (
 
 # 1 план x 3 реплики для превью цепочки правок (#756).
 EDIT_CHAIN_PLAN = Path("tests/fixtures/presets/01_compact_8x7.svg")
-EDIT_CHAIN_TURNS = [
+EDIT_CHAIN_TURNS: list[dict[str, Any]] = [
     {
         "turn": 1,
         "kind": "create",
@@ -96,7 +96,7 @@ EDIT_CHAIN_TURNS = [
 ]
 
 # 3 отложенных примера Шага 1 (#752): создание, правка и неподдерживаемый запрос.
-STEP1_PREVIEW_CASES = [
+STEP1_PREVIEW_CASES: list[dict[str, Any]] = [
     {
         "id": "val-s1-create",
         "kind": "create",
@@ -875,6 +875,7 @@ def _run_step1(
             step1_source = "external_llm"
             model_ver = SETTINGS["models"].get(str(prov), str(prov))
             adapter_sha: str | None = None
+            inference_sec: float | None = None
             try:
                 if prov == frontier_text.Control.RULE:
                     step1_source = "rule_stub"
@@ -890,6 +891,7 @@ def _run_step1(
                     step1_source = pred.source
                     model_ver = pred.model_version
                     adapter_sha = pred.adapter_sha256
+                    inference_sec = pred.seconds
                     raw, raw_json, raw_schema, parsed, err = (
                         pred.raw_reply,
                         pred.raw_json,
@@ -922,7 +924,8 @@ def _run_step1(
                     "raw_schema": raw_schema,
                     "parsed": parsed.model_dump(mode="json") if parsed else None,
                     "error": err,
-                    "seconds": sec,
+                    "seconds": inference_sec if inference_sec is not None else sec,
+                    "inference_seconds": inference_sec,
                     "call_record": call_rec,
                     "step1_source": step1_source,
                     "adapter_sha256": adapter_sha,
@@ -1160,14 +1163,15 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
                     plan=E2E_PREVIEW_PLAN.name, text=E2E_PREVIEW_TEXT, mode=mode
                 )
                 run_cfg = _layout_run_cfg(cfg)
-                key_tag = "blind-v2" if mode is Mode.BLIND else mode.value
-                s4_model = (
-                    model
-                    if s4_kind == SYS_LOCAL
-                    else frontier_layout.external(
-                        s4_kind, journal, pool, f"prev-e2e-{key_tag}-{slug}", json_layout=True
+                prefix = frontier_preview_diag.layout_call_prefix(mode.value, slug)
+                if s4_kind == SYS_LOCAL:
+                    s4_model = model
+                else:
+                    if journal is None:
+                        raise Stop("Нет журнала для внешней раскладки")
+                    s4_model = frontier_layout.external(
+                        s4_kind, journal, pool, prefix, json_layout=True
                     )
-                )
                 sheet, bare = frontier_preview_diag.run_pipeline_session(
                     req, plan_svg, s1_ans, s4_model, slug, run_cfg
                 )
@@ -1248,7 +1252,7 @@ def _run_e2e_preview(  # noqa: C901 — сквозная матрица (#753 + 
             sheet_j: FacadeSheet | None = None
             raw_j = ""
             err_j = None
-            key_j = f"prev-e2e-oneshot-json-v3-{mode.value}-{lead_provider}"
+            key_j = f"prev-e2e-oneshot-json-v4-{mode.value}-{lead_provider}"
             try:
                 raw_j = journal(lead_provider, key_j, pr_json)
                 cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_j.strip())
@@ -1394,11 +1398,21 @@ def _chain_edit_json_prompt(prev_sheet: FacadeSheet, edit_text: str) -> str:
         "Отредактируй существующий JSON-лист фасадов дома (формат FacadeSheet) "
         "строго по просьбе пользователя, сохранив все незатронутые поля и координаты окон, "
         "если правка их не касается.\n\n"
+        f"{frontier_preview_diag.facade_sheet_schema_guide()}\n\n"
         f"Просьба пользователя:\n{edit_text}\n\n"
         f"Текущий FacadeSheet:\n{prev_sheet.model_dump_json()}\n\n"
         "Верни ровно один обновлённый валидный JSON-объект FacadeSheet "
         "без пояснений и без Markdown."
     )
+
+
+def _chain_time(timing, source, step1_sec):
+    if step1_sec is None or timing["blocked_by_previous"]:
+        return
+    timing["step1_seconds"] = step1_sec
+    # Живой вызов уже входил в замер хода. На GPU его измерили отдельно.
+    if source == "qwen_lora":
+        timing["generation_seconds"] = round(max(0, timing["generation_seconds"] - step1_sec), 3)
 
 
 def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по системам и ходам
@@ -1514,7 +1528,7 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
                     else:
                         prompt_used = _chain_edit_json_prompt(prev_sheet, text)
                     _write_text(cdir / "input" / "prompt.txt", prompt_used)
-                    key = f"prev-chain-full-v2-t{turn}-{sys_name}"
+                    key = f"prev-chain-full-v3-t{turn}-{sys_name}"
                     raw = journal(sys_name, key, prompt_used)
                     call_rec = journal.record(sys_name, key)
                     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
@@ -1526,6 +1540,7 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
             sec = round(perf_counter() - t0, 3)
             tr_c = [{
                 "round": turn,
+                "blocked_by_previous": turn > 1 and prev_sheet is None,
                 "prompt": prompt_used,
                 "raw_reply": raw,
                 "error": err,
@@ -1573,8 +1588,7 @@ def _run_edit_chain(  # noqa: C901 — цепочка правок (#756) по �
                 db_rows=db_rows,
                 local_seconds=sec if call_rec is None else None,
             )
-            if step1_sec is not None and timing_c["step1_seconds"] is None:
-                timing_c["step1_seconds"] = round(step1_sec, 3)
+            _chain_time(timing_c, step1_source, step1_sec)
             meta = {
                 "cell_id": cid,
                 "experiment": "edit_chain",
@@ -1682,7 +1696,23 @@ def _build_manifest(
     }
 
 
-def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 — офлайн-пересчёт всех типов ячеек
+def _replay_pack_seconds(cdir, meta, trace, pack):
+    if pack is None:
+        if not trace:
+            return None
+        return trace[0].get("inference_seconds", meta.get("timing", {}).get("inference_seconds"))
+    case = json.loads((cdir / "input" / "case.json").read_text(encoding="utf-8"))
+    if meta["step1_adapter_sha256"] != pack.adapter_sha256 or case["id"] != meta["house_id"]:
+        raise Stop(f"Чужой адаптер или задание для {meta['cell_id']}")
+    pred = pack.predict(case["id"], case["text"], case["state"])
+    if not trace or pred.raw_reply != trace[0]["raw_reply"] or pred.seconds <= 0:
+        raise Stop(f"Ответ или время Qwen не подтверждены для {meta['cell_id']}")
+    return pred.seconds
+
+
+def recompute_preview(  # noqa: C901 — офлайн-пересчёт всех типов ячеек
+    out: Path, cfg: Config, *, qwen_pack: Path | None = None
+) -> dict[str, Any]:
     """Пересчитать все сохранённые ячейки матрицы без сетевых вызовов (#760..#765).
 
     Исходные input/, calls.sqlite, trace.json и sheet.json сохраняются без изменений.
@@ -1697,6 +1727,7 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
         else {}
     )
 
+    pack = frontier_preview_diag.QwenStep1Provider(pack_path=qwen_pack) if qwen_pack else None
     for meta_path in sorted(cells_root.glob("*/meta.json")):
         t_replay = perf_counter()
         cdir = meta_path.parent
@@ -1838,6 +1869,9 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
                     if art["usable_sheet"]
                     else ("REFUSAL" if not art["has_sheet"] else "FAIL")
                 )
+            preserved = "windows_preserved_on_style_edit"
+            if exp == "edit_chain" and preserved in meta["metrics"]:
+                art[preserved] = meta["metrics"][preserved]
             meta["metrics"] = art
 
             # Проверяем blind-утечку на сохранённом plan.svg (#763).
@@ -1852,6 +1886,7 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
                 )
                 meta["fairness_checks"] = fc
 
+        previous = meta.get("timing", {})
         replay_sec = round(perf_counter() - t_replay, 3)
         timing = frontier_preview_diag.build_cell_timing(
             cell_id=cid,
@@ -1861,8 +1896,18 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
             fmt=fmt,
             trace=trace,
             db_rows=db_rows,
+            local_seconds=previous.get("local_processing_seconds"),
             replay_seconds=replay_sec,
         )
+        source = meta.get("step1_source")
+        if exp == "step1" and source == "qwen_pack":
+            measured = _replay_pack_seconds(cdir, meta, trace, pack)
+            timing.update(inference_seconds=measured, generation_seconds=measured,
+                          total_request_seconds=measured)
+        elif exp == "edit_chain":
+            _chain_time(timing, source, previous.get("step1_seconds"))
+        elif exp == EXP_E2E and source in ("qwen_pack", "qwen_lora", "rule_stub"):
+            timing["step1_seconds"] = previous.get("step1_seconds")
         meta["attempts"] = timing["attempts"]
         meta["seconds"] = timing["generation_seconds"]
         meta["timing"] = timing
@@ -1879,6 +1924,8 @@ def recompute_preview(out: Path, cfg: Config) -> dict[str, Any]:  # noqa: C901 �
 def estimate_budget(providers: list[str], lead_provider: str | None) -> dict[str, dict[str, int]]:
     """Верхняя граница внешних вызовов для 1 дома по всем ячейкам (включая повторы до 5)."""
     budget: dict[str, dict[str, int]] = {}
+    if providers and lead_provider not in providers:
+        lead_provider = providers[0]
     for p in providers:
         # Шаг 4: 2 режима x 2 формата x (1 общая 1-я + до 4 обычных + до 4 с фидбэком) = 36 макс.
         s4_max = 2 * 2 * (1 + (ATTEMPTS - 1) + (ATTEMPTS - 1))
@@ -1895,7 +1942,7 @@ def estimate_budget(providers: list[str], lead_provider: str | None) -> dict[str
             "e2e_max": e2e_max,
             "chain_max": chain_max,
             "total_max": s4_max + s1_max + e2e_max + chain_max,
-            "typical_if_valid_first": 4 + s1_max + (7 if p == lead_provider else 0) + chain_max,
+            "typical_if_valid_first": 4 + s1_max + (9 if p == lead_provider else 0) + chain_max,
         }
     return budget
 
@@ -1940,7 +1987,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.action == "recompute":
-        manifest = recompute_preview(args.out, cfg)
+        manifest = recompute_preview(args.out, cfg, qwen_pack=args.qwen_pack)
         print(
             f"Пересчёт без сети завершён: {len(manifest['cells'])} ячеек, "
             f"форматы шага 4: {json.dumps(manifest['step4_format_summary'], ensure_ascii=False)}"
