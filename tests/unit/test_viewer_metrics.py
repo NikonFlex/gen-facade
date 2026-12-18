@@ -120,13 +120,34 @@ def test_metrics_hub_returns_canonical_sections(cfg):
     data = res.json()
     assert data["schema_version"] == 1
     assert data["test64"]["total_houses"] == 64
+    assert data["test64"]["has_opening_only"] is True
     assert len(data["houses"]) == 64
     assert set(data["test64"]["modes"]) == {"blind", "with_openings"}
     for mode in ("blind", "with_openings"):
         slices = data["test64"]["modes"][mode]["slices"]
-        assert set(slices) == {"all64", "common_valid", "stroim_rf", "usa_ffh_sd"}
+        assert set(slices) == {
+            "all64", "common_valid", "stroim_rf", "freefarmhouse", "solar_decathlon"
+        }
         assert slices["stroim_rf"]["count"] == 15
-        assert slices["usa_ffh_sd"]["count"] == 49
+        assert slices["freefarmhouse"]["count"] == 27
+        assert slices["solar_decathlon"]["count"] == 22
+        for sl in slices.values():
+            gpt_row = next(r for r in sl["rows"] if r["method"] == "gpt")
+            assert isinstance(gpt_row["group_loo_c2st"], float)
+            assert isinstance(gpt_row["opening_fid"], float)
+            assert isinstance(gpt_row["opening_kid"], float)
+            assert len(gpt_row["group_loo_c2st_ci"]) == 2
+            assert len(gpt_row["opening_fid_ci"]) == 2
+            assert len(gpt_row["c2st_ci"]) == 2
+            assert sl["paired_headers"] and sl["paired_rows"]
+    wo_all = data["test64"]["modes"]["with_openings"]["slices"]["all64"]["rows"]
+    gpt_wo = next(r for r in wo_all if r["method"] == "gpt")
+    assert gpt_wo["group_loo_c2st"] == 0.631
+    assert gpt_wo["c2st"] == 0.751
+    assert gpt_wo["opening_fid"] == 6.01
+    assert gpt_wo["fid"] == 14.094
+    assert data["e2e17"]["runner"] == "gpu"
+    assert data["e2e17"]["passed"] == 16
     assert len(data["e2e17"]["cases"]) == 17
     assert data["facadebench"]["total_checks"] == 47
 

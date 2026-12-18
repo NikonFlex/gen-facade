@@ -41,17 +41,25 @@ class MethodSliceRow(BaseModel):
     unique_sizes_mm: int | None = None
     on_floor: int | None = None
     fid: float | None = None
+    fid_ci: list[float] | None = None
     kid: float | None = None
+    kid_ci: list[float] | None = None
     c2st: float | None = None
+    c2st_ci: list[float] | None = None
     group_loo_c2st: float | None = None
+    group_loo_c2st_ci: list[float] | None = None
     opening_fid: float | None = None
+    opening_fid_ci: list[float] | None = None
     opening_kid: float | None = None
+    opening_kid_ci: list[float] | None = None
 
 
 class SliceTable(BaseModel):
     count: int
     rows: list[MethodSliceRow]
     best: dict[str, list[str]]
+    paired_headers: list[str] = []
+    paired_rows: list[list[str]] = []
 
 
 class ModeSlices(BaseModel):
@@ -161,6 +169,7 @@ class E2ECaseEntry(BaseModel):
 
 
 class E2E17Summary(BaseModel):
+    runner: str = "cpu"
     total: int
     passed: int
     cases: list[E2ECaseEntry]
