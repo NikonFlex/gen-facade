@@ -5,22 +5,9 @@
 // Каталог (все элементы с SVG + 3D), Метрики.
 
 import { api } from "/static/gen/api.js";
-import { toast } from "/static/dom.js";
 import { HouseStage } from "/static/house3d.js";
 import { SvgStage } from "/static/stage.js";
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (k.startsWith("data-")) node.setAttribute(k, v);
-    else node[k] = v;
-  }
-  for (const ch of children.flat()) {
-    if (ch == null || ch === "" || ch === false) continue;
-    node.append(ch instanceof Node ? ch : document.createTextNode(String(ch)));
-  }
-  return node;
-}
+import { disposeMetricsStages, el, renderMetricsHub } from "/static/lab/metrics.js";
 
 const root = document.getElementById("lab-root");
 const nav = document.getElementById("lab-nav");
@@ -60,6 +47,7 @@ function dispose3D() {
     state.stage3d.dispose?.();
     state.stage3d = null;
   }
+  disposeMetricsStages();
 }
 
 function closeModal() {
@@ -405,7 +393,7 @@ async function openRun(runId) {
 
   const renderSub = async (key) => {
     dispose3D();
-    subBar.querySelectorAll(".lab-subtab").forEach((b) => b.classList.toggle("active", b.dataset.sub === key));
+    subBar.querySelectorAll(".lab-subtab").forEach((b) => b.classList.toggle("active", b.getAttribute("data-sub") === key));
     if (key === "overview") {
       const box3d = el("div", { className: "lab-viewport" }, el("span", { className: "lab-viewport-label" }, "3D-модель (Three.js)"));
       const boxAr = el("div", { className: "lab-viewport" }, el("span", { className: "lab-viewport-label" }, "Чертёж АР (SVG)"));
@@ -672,117 +660,15 @@ async function renderCatalog(seq = tabSeq) {
   root.replaceChildren(panel);
 }
 
-// ===== 4. МЕТРИКИ =====
-
-function parseMdTable(md) {
-  const lines = md.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|"));
-  if (lines.length < 3) return null;
-  const splitRow = (line) => line.slice(1, -1).split("|").map((c) => c.trim());
-  return { headers: splitRow(lines[0]), rows: lines.slice(2).map(splitRow) };
-}
-
-function buildLossSvg(points) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 420 170");
-  svg.style.cssText = "width:100%;height:170px;background:#fffdf9;border:1px solid var(--lab-border-in);border-radius:11px";
-  const losses = points.map((p) => Number(p.loss || 0));
-  const maxL = Math.max(...losses, 0.5);
-  const coords = points.map((p, i) => {
-    const x = 44 + (points.length > 1 ? (i / (points.length - 1)) * 348 : 174);
-    const y = 142 - (Number(p.loss || 0) / maxL) * 116;
-    return [x, y, p];
-  });
-  const poly = document.createElementNS(ns, "polyline");
-  poly.setAttribute("fill", "none");
-  poly.setAttribute("stroke", "#a16207");
-  poly.setAttribute("stroke-width", "2.5");
-  poly.setAttribute("points", coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
-  svg.append(poly);
-  for (const [x, y, p] of coords) {
-    const c = document.createElementNS(ns, "circle");
-    c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-    c.setAttribute("r", "4"); c.setAttribute("fill", "#a16207");
-    svg.append(c);
-    const t = document.createElementNS(ns, "text");
-    t.setAttribute("x", (x - 16).toFixed(1)); t.setAttribute("y", "160");
-    t.setAttribute("font-family", "JetBrains Mono"); t.setAttribute("font-size", "10");
-    t.setAttribute("fill", "#695f54"); t.textContent = `ep ${p.epoch} (${p.loss})`;
-    svg.append(t);
-  }
-  return svg;
-}
-
-/**
- * Разбирает inline-разметку **bold** и `code` в DOM-узлы без innerHTML.
- * @param {string} text
- * @returns {(Node|string)[]}
- */
-function renderMdCell(text) {
-  const out = [];
-  const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
-  let last = 0;
-  for (const m of text.matchAll(re)) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    const tok = m[0];
-    if (tok.startsWith("**")) out.push(el("strong", {}, ...renderMdCell(tok.slice(2, -2))));
-    else out.push(el("code", {}, tok.slice(1, -1)));
-    last = m.index + tok.length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
-}
+// ===== 4. МЕТРИКИ (gf#739) =====
 
 async function renderMetrics(seq = tabSeq) {
   dispose3D();
-  const data = await api("GET", "/api/lab/metrics", { signal: tabAbort?.signal });
-  if (!isCurrentTab(seq)) return;
-  const frag = el("div", { style: "display:flex;flex-direction:column;gap:14px" });
-
-  const allTables = [
-    ...(data.step1_tables || []),
-    ...(data.reference_tables || []),
-    ...(data.doc_tables || []),
-  ];
-  for (const item of allTables) {
-    const parsed = parseMdTable(item.markdown);
-    if (!parsed) continue;
-    const copyBtn = el("button", { className: "lab-btn", type: "button" }, "Копировать Markdown");
-    copyBtn.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(item.markdown);
-      toast("Markdown скопирован");
-    });
-    const tb = el("tbody");
-    for (const row of parsed.rows) {
-      tb.append(el("tr", {}, ...row.map((cell, idx) =>
-        el("td", { className: idx > 0 ? "lab-num" : "lab-mono" }, ...renderMdCell(cell)))));
-    }
-    const tbl = el("table", { className: "lab-table" },
-      el("thead", {}, el("tr", {}, ...parsed.headers.map((h, idx) =>
-        el("th", { className: idx > 0 ? "lab-num" : "" }, ...renderMdCell(h))))),
-      tb,
-    );
-    frag.append(el("div", { className: "lab-panel lab-glass" },
-      el("div", { className: "lab-toolbar", style: "margin-bottom:10px" },
-        el("h3", { className: "lab-h", style: "margin:0" }, el("span", {}, ...renderMdCell(item.name))),
-        copyBtn,
-      ),
-      el("div", { className: "lab-table-wrap" }, tbl),
-    ));
-  }
-
-  for (const curve of data.loss_curves) {
-    if (!curve.points?.length) continue;
-    frag.append(el("div", { className: "lab-panel lab-glass" },
-      el("h3", { className: "lab-h" }, `Кривая обучения · ${curve.name}`),
-      buildLossSvg(curve.points),
-    ));
-  }
-
-  if (!frag.childNodes.length) {
-    frag.append(el("div", { className: "lab-panel lab-glass lab-empty" }, "Артефакты метрик ещё не загружены в tmp/"));
-  }
-  root.replaceChildren(frag);
+  await renderMetricsHub(root, {
+    getLook: getHouse3dLook,
+    signal: tabAbort?.signal,
+    isCurrent: () => isCurrentTab(seq),
+  });
 }
 
 // ===== НАВИГАЦИЯ =====
@@ -812,4 +698,5 @@ document.getElementById("lab-brand").addEventListener("click", (e) => {
 });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
-switchTab("runs");
+const initialTab = location.hash.replace(/^#/, "");
+switchTab(["runs", "datasets", "catalog", "metrics"].includes(initialTab) ? initialTab : "runs");

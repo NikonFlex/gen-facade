@@ -157,6 +157,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab/metrics/blender/{house_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics Blender Diff */
+        get: operations["lab_metrics_blender_diff_api_lab_metrics_blender__house_id__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/blender/{method}/{house_id}/house3d": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics Blender 3D */
+        get: operations["lab_metrics_blender_3d_api_lab_metrics_blender__method___house_id__house3d_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/blender/{method}/{house_id}/sheet.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics Blender Svg */
+        get: operations["lab_metrics_blender_svg_api_lab_metrics_blender__method___house_id__sheet_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/e2e/{case_id}/house3d": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics E2E 3D */
+        get: operations["lab_metrics_e2e_3d_api_lab_metrics_e2e__case_id__house3d_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/e2e/{case_id}/plan.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics E2E Plan */
+        get: operations["lab_metrics_e2e_plan_api_lab_metrics_e2e__case_id__plan_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/e2e/{case_id}/sheet.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics E2E Svg */
+        get: operations["lab_metrics_e2e_svg_api_lab_metrics_e2e__case_id__sheet_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/house/{mode}/{house_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics House Diff */
+        get: operations["lab_metrics_house_diff_api_lab_metrics_house__mode___house_id__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/house/{mode}/{method}/{house_id}/house3d": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics House 3D */
+        get: operations["lab_metrics_house_3d_api_lab_metrics_house__mode___method___house_id__house3d_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/house/{mode}/{method}/{house_id}/preview.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics House Png */
+        get: operations["lab_metrics_house_png_api_lab_metrics_house__mode___method___house_id__preview_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/house/{mode}/{method}/{house_id}/sheet.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics House Svg */
+        get: operations["lab_metrics_house_svg_api_lab_metrics_house__mode___method___house_id__sheet_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics Hub */
+        get: operations["lab_metrics_hub_api_lab_metrics_hub_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/metrics/photo/{filename}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lab Metrics Photo File */
+        get: operations["lab_metrics_photo_file_api_lab_metrics_photo__filename__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab/runs": {
         parameters: {
             query?: never;
@@ -1278,6 +1482,41 @@ export interface components {
                 number
             ];
         };
+        /** Blender12Summary */
+        Blender12Summary: {
+            /** Available */
+            available: boolean;
+            /** Houses */
+            houses: components["schemas"]["BlenderHouseEntry"][];
+            /** Summary Headers */
+            summary_headers: string[];
+            /** Summary Rows */
+            summary_rows: string[][];
+            /** Total */
+            total: number;
+        };
+        /** BlenderHouseEntry */
+        BlenderHouseEntry: {
+            /** Depth M */
+            depth_m: number;
+            /** Floors */
+            floors: number;
+            /** Has Blender */
+            has_blender: boolean;
+            /** Has Gpt */
+            has_gpt: boolean;
+            /** Id */
+            id: string;
+            /** Roof */
+            roof: string;
+            /** Width M */
+            width_m: number;
+        };
+        /**
+         * BlenderMethod
+         * @enum {string}
+         */
+        BlenderMethod: "blender" | "gpt";
         /** Build */
         Build: {
             house3d: components["schemas"]["House3dResponse"];
@@ -1314,6 +1553,48 @@ export interface components {
             palette?: string[];
             /** Title */
             title: string;
+        };
+        /** CheckCatalogItem */
+        CheckCatalogItem: {
+            /** Group */
+            group: string;
+            /** Hard */
+            hard: boolean;
+            /** Id */
+            id: string;
+            /** Tier */
+            tier: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+        };
+        /** CheckDiffRow */
+        CheckDiffRow: {
+            /** Changed */
+            changed: boolean;
+            /** Group */
+            group: string;
+            /** Hard */
+            hard: boolean;
+            /** Id */
+            id: string;
+            /** Left Issues */
+            left_issues: string[];
+            /** Left Status */
+            left_status: string;
+            /** Left Value */
+            left_value: string;
+            /** Right Issues */
+            right_issues: string[];
+            /** Right Status */
+            right_status: string;
+            /** Right Value */
+            right_value: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
         };
         /** CheckPart */
         CheckPart: {
@@ -1621,6 +1902,15 @@ export interface components {
             /** Violations */
             violations: components["schemas"]["Violation"][];
         };
+        /** DiffusionSummary */
+        DiffusionSummary: {
+            /** Fail Headers */
+            fail_headers: string[];
+            /** Fail Rows */
+            fail_rows: string[][];
+            /** Methods */
+            methods: string[];
+        };
         /**
          * DoorKind
          * @description Девять видов полотна двери из `config/derive.toml` (gf#318, gf#511).
@@ -1664,6 +1954,38 @@ export interface components {
          * @enum {string}
          */
         DormerRoof: "gable" | "shed";
+        /** E2E17Summary */
+        E2E17Summary: {
+            /** Cases */
+            cases: components["schemas"]["E2ECaseEntry"][];
+            /** Passed */
+            passed: number;
+            /** Total */
+            total: number;
+        };
+        /** E2ECaseEntry */
+        E2ECaseEntry: {
+            /** Facadebench */
+            facadebench: string;
+            /** Footprint */
+            footprint: string;
+            /** Id */
+            id: string;
+            /** Passed */
+            passed: boolean;
+            /** Plan */
+            plan: string;
+            /** Prompt */
+            prompt: string;
+            /** Sides Openings */
+            sides_openings: string;
+            /** Spec Summary */
+            spec_summary: string;
+            /** Time S */
+            time_s: string;
+            /** Validator */
+            validator: string;
+        };
         /**
          * EavesMark
          * @description Участок карниза на виде: от x0 до x1 и отметка карниза y (верх стены под свесом) в pt,
@@ -1937,6 +2259,23 @@ export interface components {
             length_m: number;
             /** Zones */
             zones: number;
+        };
+        /** FacadeBenchSummary */
+        FacadeBenchSummary: {
+            /** Checks */
+            checks: components["schemas"]["CheckCatalogItem"][];
+            /** Defects Headers */
+            defects_headers: string[];
+            /** Defects Rows */
+            defects_rows: string[][];
+            /** Pass Sensitivity Headers */
+            pass_sensitivity_headers: string[];
+            /** Pass Sensitivity Rows */
+            pass_sensitivity_rows: string[][];
+            /** Profile */
+            profile: string;
+            /** Total Checks */
+            total_checks: number;
         };
         /**
          * FacadeSchedule
@@ -2232,6 +2571,21 @@ export interface components {
             step?: number | null;
             type: components["schemas"]["Control"];
         };
+        /** HouseDiffResponse */
+        HouseDiffResponse: {
+            /** Changed Checks */
+            changed_checks: number;
+            /** Checks */
+            checks: components["schemas"]["CheckDiffRow"][];
+            /** House Id */
+            house_id: string;
+            left: components["schemas"]["SideMetricsSummary"];
+            /** Mode */
+            mode: string;
+            right: components["schemas"]["SideMetricsSummary"];
+            /** Total Checks */
+            total_checks: number;
+        };
         /**
          * HouseEdit
          * @description Поля дома, которые правит страница: страница присылает их все, как они стоят в полях.
@@ -2302,6 +2656,55 @@ export interface components {
             walls?: string | null;
             /** Wing Floors */
             wing_floors?: number | null;
+        };
+        /** HouseIndexEntry */
+        HouseIndexEntry: {
+            /** Id */
+            id: string;
+            /** Modes */
+            modes: {
+                [key: string]: components["schemas"]["HouseModeInfo"];
+            };
+            /** Origin */
+            origin: string;
+        };
+        /** HouseMethodInfo */
+        HouseMethodInfo: {
+            /** Door F1 */
+            door_f1: number;
+            /** Fails */
+            fails: string[];
+            /** Has Json */
+            has_json: boolean;
+            /** Has Png */
+            has_png: boolean;
+            /** Has Svg */
+            has_svg: boolean;
+            /** Refusal Code */
+            refusal_code?: string | null;
+            /** Refusal Text */
+            refusal_text?: string | null;
+            /** Status */
+            status: string;
+            /** Window F1 */
+            window_f1: number;
+        };
+        /** HouseModeInfo */
+        HouseModeInfo: {
+            /** Gpt Better */
+            gpt_better: boolean;
+            /** Gpt Refused */
+            gpt_refused: boolean;
+            /** Gpt Status */
+            gpt_status: string;
+            /** Manual Fail */
+            manual_fail: boolean;
+            /** Manual Status */
+            manual_status: string;
+            /** Methods */
+            methods: {
+                [key: string]: components["schemas"]["HouseMethodInfo"];
+            };
         };
         /**
          * HouseSpec
@@ -2709,6 +3112,66 @@ export interface components {
             /** Vertices */
             vertices?: number | null;
         };
+        /** MethodMeta */
+        MethodMeta: {
+            /** Id */
+            id: string;
+            /** Is Reference */
+            is_reference: boolean;
+            /** Label */
+            label: string;
+        };
+        /** MethodSliceRow */
+        MethodSliceRow: {
+            /** C2St */
+            c2st?: number | null;
+            /** Door F1 */
+            door_f1: number;
+            /** Fail Count */
+            fail_count: number;
+            /** Fid */
+            fid?: number | null;
+            /** Group Loo C2St */
+            group_loo_c2st?: number | null;
+            /** Is Reference */
+            is_reference: boolean;
+            /** Kid */
+            kid?: number | null;
+            /** Label */
+            label: string;
+            /** Method */
+            method: string;
+            /** On Floor */
+            on_floor?: number | null;
+            /** Opening Fid */
+            opening_fid?: number | null;
+            /** Opening Kid */
+            opening_kid?: number | null;
+            /** Panoramic */
+            panoramic: number;
+            /** Pass Ci High */
+            pass_ci_high: number;
+            /** Pass Ci Low */
+            pass_ci_low: number;
+            /** Pass Count */
+            pass_count: number;
+            /** Pass Pct */
+            pass_pct: number;
+            /** Refused Count */
+            refused_count: number;
+            /** Slope */
+            slope: number;
+            /** Total */
+            total: number;
+            /** Unique Sizes Mm */
+            unique_sizes_mm?: number | null;
+            /** Upper F1 */
+            upper_f1: number;
+            /** Window F1 */
+            window_f1: number;
+            /** Windows */
+            windows: number;
+        };
         /** Metrics */
         Metrics: {
             /** Doc Tables */
@@ -2720,6 +3183,26 @@ export interface components {
             /** Step1 Tables */
             step1_tables: components["schemas"]["Table"][];
         };
+        /** MetricsHubResponse */
+        MetricsHubResponse: {
+            blender12: components["schemas"]["Blender12Summary"];
+            diffusion: components["schemas"]["DiffusionSummary"];
+            e2e17: components["schemas"]["E2E17Summary"];
+            facadebench: components["schemas"]["FacadeBenchSummary"];
+            /** Houses */
+            houses: components["schemas"]["HouseIndexEntry"][];
+            photo3: components["schemas"]["Photo3Summary"];
+            /** Schema Version */
+            schema_version: number;
+            step1: components["schemas"]["Step1Summary"];
+            test64: components["schemas"]["Test64Summary"];
+            two_afc: components["schemas"]["TwoAfcSummary"];
+        };
+        /**
+         * MetricsMode
+         * @enum {string}
+         */
+        MetricsMode: "blind" | "with_openings";
         /**
          * Mode
          * @enum {string}
@@ -2732,6 +3215,13 @@ export interface components {
             /** Title */
             title: string;
             value: components["schemas"]["Mode"];
+        };
+        /** ModeSlices */
+        ModeSlices: {
+            /** Slices */
+            slices: {
+                [key: string]: components["schemas"]["SliceTable"];
+            };
         };
         /** ModelPart */
         ModelPart: {
@@ -3034,6 +3524,45 @@ export interface components {
             tile_m: number;
             /** Tile W M */
             tile_w_m: number;
+        };
+        /** Photo3Summary */
+        Photo3Summary: {
+            /** Available */
+            available: boolean;
+            /** Houses */
+            houses: components["schemas"]["PhotoHouseEntry"][];
+            /** Summary Headers */
+            summary_headers: string[];
+            /** Summary Rows */
+            summary_rows: string[][];
+        };
+        /** PhotoConditionScore */
+        PhotoConditionScore: {
+            /** Aesthetic */
+            aesthetic?: number | null;
+            /** Clipscore */
+            clipscore?: number | null;
+            /** Hpsv2 */
+            hpsv2?: number | null;
+            /** Image Url */
+            image_url: string;
+            /** Pick Probability */
+            pick_probability?: number | null;
+        };
+        /** PhotoHouseEntry */
+        PhotoHouseEntry: {
+            /** Conditions */
+            conditions: {
+                [key: string]: components["schemas"]["PhotoConditionScore"];
+            };
+            /** Gpt Mask Url */
+            gpt_mask_url: string;
+            /** Id */
+            id: string;
+            /** Plan Mask Url */
+            plan_mask_url: string;
+            /** Prompt */
+            prompt: string;
         };
         /** Pipe */
         Pipe: {
@@ -3948,6 +4477,43 @@ export interface components {
             /** Zones */
             zones?: components["schemas"]["ZoneMark"][] | null;
         };
+        /** SideMetricsSummary */
+        SideMetricsSummary: {
+            /** Door F1 */
+            door_f1?: number | null;
+            /**
+             * Fails
+             * @default []
+             */
+            fails?: string[];
+            /**
+             * Has 3D
+             * @default false
+             */
+            has_3d?: boolean;
+            /**
+             * Has Png
+             * @default false
+             */
+            has_png?: boolean;
+            /**
+             * Has Svg
+             * @default false
+             */
+            has_svg?: boolean;
+            /** Method */
+            method: string;
+            /** Refusal Code */
+            refusal_code?: string | null;
+            /** Refusal Detail */
+            refusal_detail?: string | null;
+            /** Refusal Text */
+            refusal_text?: string | null;
+            /** Status */
+            status: string;
+            /** Window F1 */
+            window_f1?: number | null;
+        };
         /**
          * SideWwr
          * @description Остекление стороны света: стены, стекло и их отношение.
@@ -3990,6 +4556,17 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /** SliceTable */
+        SliceTable: {
+            /** Best */
+            best: {
+                [key: string]: string[];
+            };
+            /** Count */
+            count: number;
+            /** Rows */
+            rows: components["schemas"]["MethodSliceRow"][];
         };
         /**
          * Source
@@ -4116,6 +4693,17 @@ export interface components {
              */
             wall_ops?: components["schemas"]["WallOp"][];
         };
+        /** Step1Summary */
+        Step1Summary: {
+            /** Exam Headers */
+            exam_headers: string[];
+            /** Exam Rows */
+            exam_rows: string[][];
+            /** Text Headers */
+            text_headers: string[];
+            /** Text Rows */
+            text_rows: string[][];
+        };
         /** StoredRequest */
         StoredRequest: {
             mode?: components["schemas"]["Mode"] | null;
@@ -4240,6 +4828,21 @@ export interface components {
          * @enum {string}
          */
         Target: "main" | "plinth" | "trim" | "accent" | "roof" | "door" | "window" | "shutter";
+        /** Test64Summary */
+        Test64Summary: {
+            /** Available */
+            available: boolean;
+            /** Has Opening Only */
+            has_opening_only: boolean;
+            /** Methods */
+            methods: components["schemas"]["MethodMeta"][];
+            /** Modes */
+            modes: {
+                [key: string]: components["schemas"]["ModeSlices"];
+            };
+            /** Total Houses */
+            total_houses: number;
+        };
         /**
          * TextKind
          * @description Как получено описание дома (`data: Описания из разметки`).
@@ -4363,6 +4966,46 @@ export interface components {
             y0: number;
             /** Y1 */
             y1: number;
+        };
+        /** TwoAfcSummary */
+        TwoAfcSummary: {
+            /**
+             * Davidson Bt
+             * @default []
+             */
+            davidson_bt?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Itt Vs Conditional
+             * @default []
+             */
+            itt_vs_conditional?: {
+                [key: string]: unknown;
+            }[];
+            /** Krippendorff Alpha */
+            krippendorff_alpha?: number | null;
+            /** Non Raster Roc Auc */
+            non_raster_roc_auc?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Panel24 Pairs
+             * @default 0
+             */
+            panel24_pairs?: number;
+            /**
+             * Panel32 Pairs
+             * @default 0
+             */
+            panel32_pairs?: number;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * Unit
@@ -4963,6 +5606,367 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Metrics"];
+                };
+            };
+        };
+    };
+    lab_metrics_blender_diff_api_lab_metrics_blender__house_id__diff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                house_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseDiffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_blender_3d_api_lab_metrics_blender__method___house_id__house3d_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method: components["schemas"]["BlenderMethod"];
+                house_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["House3dResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_blender_svg_api_lab_metrics_blender__method___house_id__sheet_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method: components["schemas"]["BlenderMethod"];
+                house_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_e2e_3d_api_lab_metrics_e2e__case_id__house3d_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["House3dResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_e2e_plan_api_lab_metrics_e2e__case_id__plan_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_e2e_svg_api_lab_metrics_e2e__case_id__sheet_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_house_diff_api_lab_metrics_house__mode___house_id__diff_get: {
+        parameters: {
+            query?: {
+                left?: string;
+                right?: string;
+            };
+            header?: never;
+            path: {
+                mode: components["schemas"]["MetricsMode"];
+                house_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseDiffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_house_3d_api_lab_metrics_house__mode___method___house_id__house3d_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mode: components["schemas"]["MetricsMode"];
+                method: string;
+                house_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["House3dResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_house_png_api_lab_metrics_house__mode___method___house_id__preview_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mode: components["schemas"]["MetricsMode"];
+                method: string;
+                house_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_house_svg_api_lab_metrics_house__mode___method___house_id__sheet_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mode: components["schemas"]["MetricsMode"];
+                method: string;
+                house_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_metrics_hub_api_lab_metrics_hub_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsHubResponse"];
+                };
+            };
+        };
+    };
+    lab_metrics_photo_file_api_lab_metrics_photo__filename__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filename: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
