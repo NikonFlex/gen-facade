@@ -139,10 +139,23 @@ def test_datasets_item_detail_and_four_modes_manual_and_e2e(tmp_path: Path, monk
     h3d = client.get(body["house3d_url"])
     assert h3d.status_code == 200 and "walls" in h3d.json()
 
+    monkeypatch.setenv("GENFACADE_METRICS_E2E_DIR", str(tmp_path))
+    url = "/api/lab/datasets/item/e2e/e2e-01"
+    missing = client.get(url).json()
+    assert not missing.get("sheet_svg_url") and missing["facadebench"]["status"] == "N/A"
+    sheet = build.sample(0, config.load()).sheet
+    target = tmp_path / "e2e-01/06_sheet.json"
+    target.parent.mkdir()
+    target.write_text(sheet.model_dump_json())
     e2e_detail = client.get("/api/lab/datasets/item/e2e/e2e-01")
     assert e2e_detail.status_code == 200
     e2e_body = e2e_detail.json()
     assert e2e_body["prompt"]
+    assert e2e_body["spec"]["floors"] == sheet.spec.floors
+    assert e2e_body["item"]["openings"] == sum(
+        e.cls.value in ("window", "door", "garage_door") for f in sheet.facades for e in f.elements
+    )
+    assert e2e_body["facadebench"]["checks_total"] > 0
     assert client.get(e2e_body["plan_svg_url"]).status_code == 200
     assert client.get(e2e_body["sheet_svg_url"]).status_code == 200
     assert "walls" in client.get(e2e_body["house3d_url"]).json()

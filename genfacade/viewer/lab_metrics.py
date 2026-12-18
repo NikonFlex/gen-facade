@@ -7,11 +7,13 @@ PNG-изображения и 47-строчный дифф `FacadeBench 0.2.1` �
 
 import json
 import os
+from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 
+from genfacade import pipeline
 from genfacade.config import Config
 from genfacade.render import house3d, svg
 from genfacade.schema import FacadeSheet, Refusal, refusal_record
@@ -313,13 +315,17 @@ def _find_e2e_plan(case_id: str) -> Path:
 
 
 def _find_e2e_sheet(case_id: str) -> Path | None:
-    for root in (_REPO_ROOT / "outputs", Path.cwd() / "outputs"):
-        if not root.is_dir():
-            continue
-        for sub in sorted(root.glob("e2e-pilot*")):
-            cand = sub / case_id / "06_sheet.json"
-            if _readable(cand):
-                return cand
+    env = os.getenv("GENFACADE_METRICS_E2E_DIR")
+    roots = list(dict.fromkeys((Path.cwd(), _REPO_ROOT)))
+    folders = [Path(env)] if env else []
+    folders.extend(root / base / "metrics/e2e" for base in ("data", "outputs") for root in roots)
+    for root in roots:
+        folders.extend(sorted((root / "outputs").glob("e2e-pilot*")))
+    for folder in folders:
+        for name in ("06_sheet.json", pipeline.SHEET_JSON):
+            path = folder / case_id / name
+            if _readable(path):
+                return path
     return None
 
 
@@ -430,12 +436,27 @@ def _register_blender_photo_routes(app: FastAPI, cfg: Config) -> None:
         return FileResponse(str(path), media_type="image/png")
 
 
-def _require_e2e_sheet(case_id: str) -> FacadeSheet:
-    cid = _require_house_id(case_id)
-    sheet_path = _find_e2e_sheet(cid)
-    if sheet_path is None:
-        raise HTTPException(404, refusal_record(Refusal.NO_RUN, cid))
-    return _load_sheet(sheet_path, cid)
+@lru_cache(maxsize=32)
+def _parse_e2e_sheet(raw: bytes) -> FacadeSheet:
+    return FacadeSheet.model_validate_json(raw)
+
+
+def e2e_sheet(case_id: str) -> FacadeSheet | None:
+    path = _find_e2e_sheet(_require_house_id(case_id))
+    if path is None:
+        return None
+    try:
+        return _parse_e2e_sheet(path.read_bytes())
+    except (OSError, ValueError):
+        # Во время копирования один неполный файл не должен скрывать остальные дома.
+        return None
+
+
+def require_e2e_sheet(case_id: str) -> FacadeSheet:
+    sheet = e2e_sheet(case_id)
+    if sheet is None:
+        raise HTTPException(404, refusal_record(Refusal.NO_RUN, case_id))
+    return sheet
 
 
 def _register_e2e_routes(app: FastAPI, cfg: Config) -> None:
@@ -446,7 +467,7 @@ def _register_e2e_routes(app: FastAPI, cfg: Config) -> None:
 
     @app.get("/api/lab/metrics/e2e/{case_id}/sheet.svg", response_class=Response)
     def lab_metrics_e2e_svg(case_id: str) -> Response:
-        svg_text = svg.sheet_svg(_require_e2e_sheet(case_id), cfg)
+        svg_text = svg.sheet_svg(require_e2e_sheet(case_id), cfg)
         return Response(content=svg_text, media_type="image/svg+xml")
 
     @app.get(
@@ -455,7 +476,7 @@ def _register_e2e_routes(app: FastAPI, cfg: Config) -> None:
         response_model_exclude_unset=True,
     )
     def lab_metrics_e2e_3d(case_id: str):
-        return house3d.house_3d(_require_e2e_sheet(case_id), cfg)
+        return house3d.house_3d(require_e2e_sheet(case_id), cfg)
 
 
 def _live_hub() -> lab_metrics_responses.MetricsHubResponse:
@@ -475,7 +496,7 @@ def _live_hub() -> lab_metrics_responses.MetricsHubResponse:
 
     for case in hub.e2e17.cases:
         case.refused = case.facadebench == "REFUSAL"
-        case.has_sheet = not case.refused and _find_e2e_sheet(case.id) is not None
+        case.has_sheet = e2e_sheet(case.id) is not None
         case.has_3d = case.has_sheet
         case.has_preview = _readable(_REPO_ROOT / case.plan)
 

@@ -242,3 +242,37 @@ def test_metrics_hub_with_inaccessible_storage(cfg, metrics_env, monkeypatch):
     hub = TestClient(create_app(cfg)).get("/api/lab/metrics/hub").json()
     cell = hub["houses"][0]["modes"]["blind"]["methods"]["gpt"]
     assert not cell["has_sheet"] and not cell["has_preview"] and not cell["has_3d"]
+
+
+@pytest.mark.parametrize("folder", ["data/metrics/e2e", "outputs/metrics/e2e", "custom"])
+def test_e2e_saved_sheet(cfg, metrics_env, monkeypatch, folder):
+    monkeypatch.chdir(metrics_env)
+    if folder == "custom":
+        monkeypatch.setenv("GENFACADE_METRICS_E2E_DIR", folder)
+    target = metrics_env / folder / "e2e-05/06_sheet.json"
+    target.parent.mkdir(parents=True)
+    target.write_bytes((metrics_env / "final/blind/gpt/st-100.json").read_bytes())
+    client = TestClient(create_app(cfg))
+    case = client.get("/api/lab/metrics/hub").json()["e2e17"]["cases"][4]
+    assert case["refused"] and case["has_sheet"] and case["has_3d"]
+    for media in ("sheet.svg", "house3d"):
+        url = f"/api/lab/metrics/e2e/e2e-05/{media}"
+        assert client.get(url).status_code == 200
+        dataset_url = url.replace("metrics", "datasets/item")
+        assert client.get(url).content == client.get(dataset_url).content
+
+
+def test_e2e_pilot_native_filename_and_bad_neighbor(cfg, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for cid in ("e2e-01", "e2e-02"):
+        folder = tmp_path / "outputs/e2e-pilot-gpu" / cid
+        folder.mkdir(parents=True)
+        (folder / "sheet.json").write_text(
+            build.sample(0, cfg).sheet.model_dump_json() if cid == "e2e-01" else "{"
+        )
+    client = TestClient(create_app(cfg))
+    items = client.get("/api/lab/datasets/items?source=e2e").json()["items"]
+    assert items[0]["preview_url"].endswith("/sheet.svg")
+    assert items[1]["preview_url"].endswith("/plan.svg")
+    cases = client.get("/api/lab/metrics/hub").json()["e2e17"]["cases"]
+    assert cases[0]["has_sheet"] and not cases[1]["has_sheet"]

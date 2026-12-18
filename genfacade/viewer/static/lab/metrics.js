@@ -17,7 +17,7 @@ import { SvgStage } from "/static/stage.js";
 export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
-    if (k.startsWith("data-")) node.setAttribute(k, String(v));
+    if (k.startsWith("data-") || k.startsWith("aria-")) node.setAttribute(k, String(v));
     else node[k] = v;
   }
   for (const ch of children.flat()) {
@@ -73,6 +73,7 @@ const mState = {
   diffMode: /** @type {"blind" | "with_openings"} */ ("with_openings"),
   diffHouse: "",
   diffPairIdx: 0,
+  e2eView: "2d",
   e2eCaseId: "e2e-01",
   light: /** @type {"day" | "sunset"} */ ("day"),
   /** @type {HouseStage[]} */
@@ -286,6 +287,20 @@ function missingMedia(media, fallback = "Нет сохранённого лис�
   return el("div", { className: "lab-m-note lab-m-missing" }, media?.refused ? "Отказ модели" : fallback);
 }
 
+async function loadStage(box, url, look) {
+  const st = new HouseStage(box, look);
+  mState.stages.push(st);
+  try {
+    await st.load(url);
+    st.setMode("presentation");
+    st.setAtmosphere(mState.light);
+    return st;
+  } catch (err) {
+    box.append(el("div", { className: "lab-empty" }, `3D недоступен: ${err.message}`));
+    return null;
+  }
+}
+
 async function mountSyncedPair(container, opts) {
   disposeMetricsStages();
   const { leftLabel, rightLabel, leftUrl3d, rightUrl3d, leftUrlSvg, rightUrlSvg, viewMode, getLook } = opts;
@@ -304,22 +319,9 @@ async function mountSyncedPair(container, opts) {
 
   if (viewMode === "3d") {
     const look = await getLook();
-    const loadOne = async (box, url) => {
-      const st = new HouseStage(box, look);
-      mState.stages.push(st);
-      try {
-        await st.load(url);
-        st.setMode("presentation");
-        st.setAtmosphere(mState.light);
-        return st;
-      } catch (err) {
-        box.append(el("div", { className: "lab-empty" }, `3D недоступен: ${err.message}`));
-        return null;
-      }
-    };
     const [stL, stR] = await Promise.all([
-      left ? loadOne(leftBox, leftUrl3d) : null,
-      right ? loadOne(rightBox, rightUrl3d) : null,
+      left ? loadStage(leftBox, leftUrl3d, look) : null,
+      right ? loadStage(rightBox, rightUrl3d, look) : null,
     ]);
     if (stL && stR) {
       stL.setCameraSync((v, o) => stR.applyCamera(v, o));
@@ -755,9 +757,17 @@ function renderStep1E2eTab(hub, rerender) {
         "Свободный русский текст → результат",
         statusTag(curCase.passed ? "PASS" : "FAIL"),
         el("div", { style: "font-size:13px;line-height:1.5" }, curCase.prompt),
-        curCase.has_sheet
-          ? el("img", { className: "lab-m-media", src: `/api/lab/metrics/e2e/${curCase.id}/sheet.svg`, alt: curCase.id })
-          : missingMedia(curCase, "Нет сохранённого листа e2e-pilot"),
+        curCase.refused && curCase.has_sheet
+          ? el("div", { className: "lab-m-note" }, "В пилоте отказ. Показан лист отдельного прогона.")
+          : null,
+        curCase.has_3d ? pillsGroup([["2d", "2D"], ["3d", "3D"]], mState.e2eView, (v) => {
+          mState.e2eView = v; rerender();
+        }) : null,
+        curCase.has_3d && mState.e2eView === "3d"
+          ? el("div", { className: "lab-viewport lab-m-viewport", "data-e2e": curCase.id })
+          : curCase.has_sheet
+            ? el("img", { className: "lab-m-media", src: `/api/lab/metrics/e2e/${curCase.id}/sheet.svg`, alt: curCase.id })
+            : missingMedia(curCase, "Нет сохранённого листа e2e-pilot"),
         metaRows([
           ["План", curCase.plan],
           ["Сторон / проёмов", curCase.sides_openings],
@@ -896,6 +906,12 @@ export async function renderMetricsHub(root, ctx) {
       if (mySeq === renderSeq && ctx.isCurrent()) subHost.replaceChildren(node);
     } else if (mState.subtab === "step1") {
       subHost.replaceChildren(renderStep1E2eTab(hub, drawSub));
+      const box = subHost.querySelector("[data-e2e]");
+      if (box) {
+        const look = await ctx.getLook();
+        if (mySeq !== renderSeq || !ctx.isCurrent()) return;
+        await loadStage(box, `/api/lab/metrics/e2e/${box.getAttribute("data-e2e")}/house3d`, look);
+      }
     } else {
       subHost.replaceChildren(renderFacadeBenchTab(hub));
     }

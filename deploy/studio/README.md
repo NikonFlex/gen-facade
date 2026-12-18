@@ -85,5 +85,11 @@ Test64 (`blind`, `with_openings`, `reports`, `scores`), `blender` содержи
 `blender`, `gpt` и `comparison.json`, `photo` содержит PNG. Lab также ищет
 эти три каталога в `outputs/metrics`. Приоритет у переменных окружения
 `GENFACADE_METRICS_FINAL_DIR`, `GENFACADE_METRICS_BLENDER_DIR` и
-`GENFACADE_METRICS_PHOTO_DIR`. Листы пилота читаются из
-`outputs/e2e-pilot*/<id>/06_sheet.json`. Без файлов доступны таблицы метрик.
+`GENFACADE_METRICS_PHOTO_DIR`. Для экспорта положите листы в
+`data/metrics/e2e/<id>/06_sheet.json` (например, `e2e-01`). Проверка архива
+из 17 домов — `tar -tzf lab.tar.gz | grep -c '^data/metrics/e2e/e2e-[0-9][0-9]/06_sheet.json$'`.
+
+В Датасетах и Метриках Lab ищет каждый лист сначала в `GENFACADE_METRICS_E2E_DIR`,
+затем в `data/metrics/e2e`, `outputs/metrics/e2e` и `outputs/e2e-pilot*`.
+В каталоге дома поддерживаются оба имени, `06_sheet.json` и исходное `sheet.json`.
+Без листа доступны план и таблица. Лист повторного прогона не меняет статистику пилота.
