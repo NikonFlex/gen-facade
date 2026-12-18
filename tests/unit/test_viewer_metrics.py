@@ -1,6 +1,7 @@
 """Тесты маршрутов `/api/lab/metrics/*` и генератора `metrics_hub.json` (gf#739)."""
 
 import json
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -227,3 +228,17 @@ def test_live_media_flags(cfg, metrics_env, monkeypatch):
     assert methods["ffh-american"]["has_3d"] and methods["ffh-american"]["has_sheet"]
     refused = methods["ffh-canadian"]
     assert refused["refused"] and not refused["has_3d"] and not refused["has_sheet"]
+
+
+def test_metrics_hub_with_inaccessible_storage(cfg, metrics_env, monkeypatch):
+    original = Path.is_file
+
+    def restricted(path):
+        if path.is_relative_to(metrics_env / "final"):
+            raise PermissionError(path)
+        return original(path)
+
+    monkeypatch.setattr(Path, "is_file", restricted)
+    hub = TestClient(create_app(cfg)).get("/api/lab/metrics/hub").json()
+    cell = hub["houses"][0]["modes"]["blind"]["methods"]["gpt"]
+    assert not cell["has_sheet"] and not cell["has_preview"] and not cell["has_3d"]

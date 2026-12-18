@@ -46,9 +46,9 @@ from genfacade.schema import (
     refusal_record,
 )
 from genfacade.train import step1_corpus
-from genfacade.viewer import catalog, lab_metrics, lab_responses, samples
-from genfacade.viewer import lab_datasets as datasets_api
+from genfacade.viewer import catalog, lab_datasets, lab_metrics, lab_responses, samples
 from genfacade.viewer.house_response import House3dResponse
+from genfacade.viewer.lab_datasets import stroim_dir
 
 LAB_STATIC = files(__package__).joinpath("static").joinpath("lab")
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -79,7 +79,7 @@ def register(app: FastAPI, cfg: Config) -> None:
     """Подключить страницу `/lab` и маршруты `/api/lab/*` к FastAPI-приложению."""
     _register_run_routes(app, cfg.viewer.paths.runs_dir)
     _register_data_routes(app, cfg)
-    datasets_api.register(app, cfg)
+    lab_datasets.register(app, cfg)
     lab_metrics.register(app, cfg)
 
 
@@ -138,7 +138,7 @@ def _register_data_routes(app: FastAPI, cfg: Config) -> None:
     def lab_stroim_image(house_id: str, filename: str) -> FileResponse:
         if not (_safe_segment(house_id) and _safe_segment(filename)):
             raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, filename))
-        path = datasets_api.stroim_dir(cfg) / house_id / filename
+        path = stroim_dir(cfg) / house_id / filename
         if not path.is_file():
             raise HTTPException(404, refusal_record(Refusal.NO_RUN, f"{house_id}/{filename}"))
         return FileResponse(str(path))
@@ -536,12 +536,12 @@ def _sample_house3d(cfg: Config, source: str, sample_id: str) -> dict[str, objec
 
 def _list_stroim_houses(cfg: Config) -> list[dict[str, object]]:
     samples_dir = cfg.data.paths.samples_dir
-    stroim_dir = datasets_api.stroim_dir(cfg)
-    if not stroim_dir.is_dir():
+    root = stroim_dir(cfg)
+    if not root.is_dir():
         return []
     manual_ids = set(_sample_ids(samples_dir, Source.MANUAL))
     items: list[dict[str, object]] = []
-    for folder in sorted(stroim_dir.iterdir()):
+    for folder in sorted(root.iterdir()):
         if not folder.is_dir():
             continue
         facades = sorted(p.name for p in folder.glob("facade*.jpg"))
