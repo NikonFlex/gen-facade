@@ -136,7 +136,7 @@ def tops(sheet: FacadeSheet, cfg: Config) -> list[Top]:
     found = porch_roofs.find(sheet, cfg)
     corners = plan_corners([f.side for f in sheet.facades])
     posts, post_m = porch_roofs.corner_posts(sheet, cfg), cfg.sheet.porch_roof.wing_wall_m
-    return [top._replace(awnings=porch_roofs.view(found, corners, k, posts, post_m))
+    return [top._replace(awnings=porch_roofs.view(found, corners, k, posts, post_m, top.roof))
             for k, top in enumerate(_roof_tops(sheet, cfg))]
 
 
@@ -445,7 +445,7 @@ def _view_top(sheet: FacadeSheet, over: list[Top], view: View, cfg: Config) -> T
                skylights=skylights.on_view(lights, view.left, view.u, cover),
                dormer=dormers.view(dormers.build(sheet, cfg), (view.left, view.u), thickness,
                                    [*cover, *above]),
-               awnings=_view_awnings(sheet, corners, view, cfg),
+               awnings=_view_awnings(sheet, corners, view, cfg, cover),
                overhang=max(over[k].overhang for k in view.sides),
                step_walls=step_walls)
 
@@ -475,14 +475,15 @@ def _view_items(sheet: FacadeSheet, corners: list[Point], view: View,
             for kind, shape in roof_items.view(found, corners, k, view.sides)]
 
 
-def _view_awnings(sheet: FacadeSheet, corners: list[Point], view: View,
-                  cfg: Config) -> list[tuple[porch_roofs.Part, Polygon]]:
+def _view_awnings(sheet: FacadeSheet, corners: list[Point], view: View, cfg: Config,
+                  cover: list[Polygon] | None = None) -> list[tuple[porch_roofs.Part, Polygon]]:
     """Навесы и угловые колонны вида — так же, срезом одной стороны, сдвинутым на место."""
     found = porch_roofs.find(sheet, cfg)
     posts = porch_roofs.corner_posts(sheet, cfg)
     k = view.sides[0]
+    local = [_shift(p, -view.offset[k]) for p in cover or ()]
     return [(part, _shift(shape, view.offset[k])) for part, shape in porch_roofs.view(
-        found, corners, k, posts, cfg.sheet.porch_roof.wing_wall_m)]
+        found, corners, k, posts, cfg.sheet.porch_roof.wing_wall_m, local)]
 
 
 def _view_extent(sheet: FacadeSheet, view: View, top: Top) -> tuple[float, float, float]:
