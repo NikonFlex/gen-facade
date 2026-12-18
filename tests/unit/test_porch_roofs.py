@@ -559,3 +559,29 @@ def test_awning_absorbs_overlapping_canopy():
     assert not [e for f in lone.facades for e in f.elements if e.cls is ElementClass.CANOPY]
     assert not [r for w in house_3d(sheet, CFG)["walls"] for r in w["relief"]
                 if r["cls"] is ElementClass.CANOPY]
+
+
+@pytest.mark.parametrize(("house", "side", "depth", "ridge"), [
+    (105878, 1, 1.5, 4.494), (105878, 3, 1.5, 4.494),
+    (43877, 1, 1.43, 4.725), (43877, 3, 1.43, 4.725), (43877, 2, 3.0, 4.755),
+])
+def test_side_profile_meets_slope(house, side, depth, ridge):
+    """Боковой профиль навеса доходит до ската и у щипца входа, и у вальмы террасы."""
+    given = manual.read(Path(f"markup/stroim/st-{house}.toml"))
+    sheet = manual.house(given, CFG.data.manual)[0].sheet
+    top = tops(sheet, CFG)[side]
+    cover = shapely.union_all([shapely.Polygon(p) for p in top.roof])
+    profiles = [shapely.Polygon(p) for part, p in top.awnings if part is Part.ROOF]
+    awning_shape = max(profiles, key=lambda p: -p.bounds[0] if side == 3 else p.bounds[2])
+    length = sheet.facades[side].side.length_m
+    outer = awning_shape.bounds[2] - length if side != 3 else -awning_shape.bounds[0]
+    assert outer == pytest.approx(depth)
+    assert awning_shape.bounds[3] == pytest.approx(ridge, abs=0.001)
+    for z in (4.0, awning_shape.bounds[3]):
+        cut = shapely.LineString([(-outer, z), (length + outer, z)])
+        assert awning_shape.intersection(cut).distance(cover.intersection(cut)) < 1e-6
+    inside = shapely.box(0, 0, length, awning_shape.bounds[3])
+    assert awning_shape.intersection(inside).intersection(cover).area < 1e-6
+    if side == 2:
+        assert max(z for x, z in awning_shape.exterior.coords
+                   if x == awning_shape.bounds[2]) == pytest.approx(3.978, abs=0.001)
