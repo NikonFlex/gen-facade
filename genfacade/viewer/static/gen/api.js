@@ -54,6 +54,34 @@ export async function readJson(url, init = {}) {
 
 /** @overload
  * @param {"GET"} method
+ * @param {"/api/lab/datasets/item/{source}/{item_id}"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/lab/datasets/item/{source}/{item_id}"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/lab/datasets/item/{source}/{item_id}"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/datasets/item/{source}/{item_id}/house3d"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/lab/datasets/item/{source}/{item_id}/house3d"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/lab/datasets/item/{source}/{item_id}/house3d"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/datasets/items"} path
+ * @param {{signal?: AbortSignal, query?: Paths["/api/lab/datasets/items"]["get"]["parameters"]["query"]}} [options]
+ * @returns {Promise<Paths["/api/lab/datasets/items"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/lab/datasets/overview"} path
+ * @param {{signal?: AbortSignal}} [options]
+ * @returns {Promise<Paths["/api/lab/datasets/overview"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
  * @param {"/api/lab/metrics"} path
  * @param {{signal?: AbortSignal}} [options]
  * @returns {Promise<Paths["/api/lab/metrics"]["get"]["responses"][200]["content"]["application/json"]>}
