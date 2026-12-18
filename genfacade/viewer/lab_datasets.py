@@ -19,7 +19,6 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
 
-import facadebench
 from genfacade import pipeline
 from genfacade.config import Config
 from genfacade.datasets import manual, store
@@ -326,9 +325,9 @@ def _manual_badge(item_id: str, d82: Dev82Row | None) -> FacadeBenchBadge:
 
 
 def _status_to_badge(status: str) -> FacadeBenchBadge:
-    if status == facadebench.Status.PASS.value:
+    if status == "PASS":  # noqa: S105 — статус проверки FacadeBench, не пароль
         return FacadeBenchBadge.PASS
-    if status == facadebench.Status.FAIL.value:
+    if status == "FAIL":
         return FacadeBenchBadge.FAIL
     return FacadeBenchBadge.PENDING
 
@@ -755,6 +754,8 @@ def _evaluate_facadebench(
     key = f"{src.value}:{item_id}"
     if key in _fb_cache:
         return _fb_cache[key]
+    import facadebench  # noqa: PLC0415 — ленивый импорт: пакет не входит в зависимости genfacade
+
     raw = sheet.model_dump(mode="json")
     mode = Mode.BLIND.value if src is DatasetSource.E2E else Mode.WITH_OPENINGS.value
     task = facadebench.task_from_sheet(raw, mode=mode)
