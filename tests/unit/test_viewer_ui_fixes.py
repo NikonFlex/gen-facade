@@ -140,19 +140,16 @@ def test_lab_extract_md_tables_uses_nearest_subheading(tmp_path: Path) -> None:
     assert [t["name"] for t in tables] == ["Первая таблица", "Вторая таблица"]
 
 
-def test_lab_js_datasets_loader_and_md_cell() -> None:
+def test_lab_js_datasets_loader_and_metrics_hub() -> None:
+    """Лоадеры в `lab.js` / `metrics.js` до `await api(` и отсутствие `innerHTML` (gf#739)."""
     lab_src = (STATIC / "lab/lab.js").read_text(encoding="utf-8")
     ds_start = lab_src.index("async function renderDatasets")
     ds_await = lab_src.index("await api(", ds_start)
     assert "Загрузка датасетов" in lab_src[ds_start:ds_await]
-    fn_start = lab_src.index("function renderMdCell")
-    fn_end = lab_src.index("\n\nasync function renderMetrics", fn_start)
-    fn_code = lab_src[fn_start:fn_end]
-    script = f"""
-function el(tag, attrs, ...children) {{ return `<${{tag}}>${{children.join("")}}</${{tag}}>`; }}
-{fn_code}
-console.log(JSON.stringify(renderMdCell("a **`bold`** and `code` tail")));
-"""
-    assert _node_json(script) == [
-        "a ", "<strong><code>bold</code></strong>", " and ", "<code>code</code>", " tail"
-    ]
+    assert "renderMetricsHub" in lab_src
+
+    metrics_src = (STATIC / "lab/metrics.js").read_text(encoding="utf-8")
+    m_start = metrics_src.index("export async function renderMetricsHub")
+    m_await = metrics_src.index("await api(", m_start)
+    assert "Загрузка сводки метрик" in metrics_src[m_start:m_await]
+    assert "innerHTML" not in metrics_src
