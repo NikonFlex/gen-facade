@@ -76,7 +76,7 @@ def _svg_response(cell_id: str, rel: str) -> Response:
 
 def _index_payload() -> dict[str, Any]:
     root = _root()
-    data = _read_json(root / "manifest.json") or {
+    data: dict[str, Any] = _read_json(root / "manifest.json") or {
         "title": "gf#749 · Смотровая матрица 1 дома (val, идёт прогон…)",
         "house_id": "st-54687",
         "split": "manual/val",
