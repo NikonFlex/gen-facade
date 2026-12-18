@@ -14,19 +14,39 @@ from tools import frontier_val_pilot
 from tools.frontier_calls import Channel, Stop
 
 
-def test_select_val_houses_accepts_default_val_and_blocks_test():
+def test_select_val_houses_accepts_default_val_and_blocks_test(monkeypatch):
     cfg = config.load()
+    fake_val = {hid: object() for hid in frontier_val_pilot.VAL_PILOT_HOUSES}
+    fake_test = {"st-test-001": object(), "st-test-002": object()}
+
+    def _fake_houses(src, split, limit, _cfg):
+        assert src is Source.MANUAL
+        assert limit == 0
+        return fake_val if split is Split.VAL else fake_test
+
+    monkeypatch.setattr(calibrate, "houses", _fake_houses)
     selected = frontier_val_pilot.select_val_houses(frontier_val_pilot.VAL_PILOT_HOUSES, cfg)
     assert list(selected) == list(frontier_val_pilot.VAL_PILOT_HOUSES)
     assert len(selected) == 6
 
-    test_houses = calibrate.houses(Source.MANUAL, Split.TEST, 0, cfg)
-    sample_test_id = next(iter(sorted(test_houses)))
     with pytest.raises(Stop, match="manual/test"):
-        frontier_val_pilot.select_val_houses([sample_test_id], cfg)
+        frontier_val_pilot.select_val_houses(["st-test-001"], cfg)
 
     with pytest.raises(Stop, match="отсутствует в manual/val"):
         frontier_val_pilot.select_val_houses(["st-9999999"], cfg)
+
+    # Пересечение val и test блокируется до выбора домов.
+    monkeypatch.setattr(
+        calibrate,
+        "houses",
+        lambda _s, sp, _l, _c: (
+            {**fake_val, "st-overlap": object()}
+            if sp is Split.VAL
+            else {**fake_test, "st-overlap": object()}
+        ),
+    )
+    with pytest.raises(Stop, match="изоляция сплитов"):
+        frontier_val_pilot.select_val_houses(["st-54687"], cfg)
 
 
 def test_estimate_val_budget_for_six_houses():
