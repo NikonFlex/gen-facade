@@ -997,6 +997,7 @@ jobs:
       - name: Сквозной пилот Шаг 1 → Шаг 6 на независимых входах (gf#732)
         if: inputs.job == 'e2e_pilot'
         run: |
+          "$VENV/bin/pip" install -q defusedxml
           mkdir -p "$OUT/e2e-pilot" cfg
           python tools/download_models.py
           ADAPTER="$PWD/data/models/step1-lora-v3"
