@@ -746,7 +746,7 @@ jobs:
         env:
           GPU_JOB: ${{ inputs.job }}
         run: |
-          if [ "$GPU_JOB" = eval_step1 ]; then
+          if [ "$GPU_JOB" = eval_step1 ] || [ "$GPU_JOB" = e2e_pilot ]; then
             # Версии для адаптера из релиза заданы в pyproject.toml (gf#617).
             "$VENV/bin/pip" install -q -e ".[models-cuda]"
           else
