@@ -1218,6 +1218,25 @@ def run_pipeline_session(
     return sheet, bare
 
 
+class _PackStubLayout:
+    """Лёгкая заглушка шага 4 для вычисления spec после хода 1 при сборке пакета Qwen."""
+
+    path = Path("pack-stub")
+
+    def __init__(self, cfg: Config) -> None:
+        self.words = tokens.vocabulary(cfg)
+
+    def prompt(self, bare: FacadeSheet, mode: Mode, cfg: Config) -> Mode:
+        return mode
+
+    def answers(
+        self, prompt: Mode, bare: FacadeSheet, seed: int, cfg: Config, n: int
+    ) -> list[tokens.Answer]:
+        from genfacade import baselines
+
+        return [tokens.Answer([], baselines.genplan(bare, cfg))] * n
+
+
 def prepare_qwen_pack(
     out_path: Path,
     *,
@@ -1266,7 +1285,7 @@ def prepare_qwen_pack(
         if turn == 1 or prev_sheet is None:
             req = pipeline.PlanRun(plan="01_compact_8x7.svg", text=text, mode=Mode.WITH_OPENINGS)
             prev_sheet, _ = run_pipeline_session(
-                req, edit_chain_plan_svg, pred.parsed, None, "qwen-pack-t1", cfg
+                req, edit_chain_plan_svg, pred.parsed, _PackStubLayout(cfg), "qwen-pack-t1", cfg
             )
         else:
             prev_sheet = edit.apply_edit(prev_sheet, pred.parsed, cfg).sheet

@@ -458,3 +458,44 @@ def test_gf765_qwen_provider_strict_no_stub_fallback(tmp_path: Path, monkeypatch
     assert pred.error is not None
     assert pred.source == "qwen_pack"
     assert pred.adapter_sha256 == "abc123"
+
+
+def test_gf765_prepare_qwen_pack_runs_without_layout_checkpoint(tmp_path: Path, monkeypatch):
+    cfg = config.load()
+    plan_svg = frontier_preview.EDIT_CHAIN_PLAN.read_text(encoding="utf-8")
+
+    class _FakeQwen:
+        model_version = "Qwen3-4B-test"
+        adapter_sha256 = "deadbeef"
+
+        def predict(self, cid, text, state_before):
+            from genfacade import edit
+
+            ans = edit.stub_edit(text, state_before or {}, cfg)
+            return frontier_preview_diag.Step1Prediction(
+                parsed=ans,
+                raw_reply=ans.model_dump_json(),
+                raw_json=True,
+                raw_schema=True,
+                seconds=0.1,
+                source="qwen_lora",
+                model_version=self.model_version,
+                adapter_sha256=self.adapter_sha256,
+            )
+
+    monkeypatch.setattr(
+        frontier_preview_diag, "QwenStep1Provider", lambda **_kw: _FakeQwen()
+    )
+    out_file = tmp_path / "qwen.json"
+    pack = frontier_preview_diag.prepare_qwen_pack(
+        out_file,
+        step1_cases=frontier_preview.STEP1_PREVIEW_CASES[:1],
+        e2e_text=frontier_preview.E2E_PREVIEW_TEXT,
+        edit_chain_turns=frontier_preview.EDIT_CHAIN_TURNS,
+        edit_chain_plan_svg=plan_svg,
+        cfg=cfg,
+    )
+    assert out_file.is_file()
+    assert set(pack["cases"]) == {"val-s1-create", "e2e-create", "chain-t1", "chain-t2", "chain-t3"}
+    assert pack["cases"]["chain-t2"]["state_before"] is not None
+    assert pack["cases"]["chain-t3"]["state_before"] is not None
