@@ -40,7 +40,8 @@ const SLICE_LABELS = [
   ["all64", "Все 64"],
   ["common_valid", "common-valid"],
   ["stroim_rf", "stroim РФ (15)"],
-  ["usa_ffh_sd", "США FFH+SD (49)"],
+  ["freefarmhouse", "freefarmhouse (27)"],
+  ["solar_decathlon", "solar-decathlon (22)"],
 ];
 
 const HOUSE_FILTERS = [
@@ -94,6 +95,15 @@ function statusTag(status) {
 
 function fmtNum(val, digits = 3) {
   return typeof val === "number" ? val.toFixed(digits) : "—";
+}
+
+function fmtCiCell(val, ci, digits = 3, cls = "") {
+  const main = fmtNum(val, digits);
+  const sub = Array.isArray(ci) && ci.length === 2
+    ? el("div", { className: "lab-muted-cell", style: "font-size:10.5px;white-space:nowrap" },
+      `[${Number(ci[0]).toFixed(digits)}, ${Number(ci[1]).toFixed(digits)}]`)
+    : null;
+  return el("td", { className: `lab-num ${cls}`.trim() }, main, sub);
 }
 
 function pillsGroup(items, current, onPick) {
@@ -171,6 +181,7 @@ function renderSummaryTab(hub, rerender) {
   const gptRow = rows.find((r) => r.method === "gpt");
   const manualRow = rows.find((r) => r.method === "manual");
 
+  const openOnly = mState.realism === "openings";
   const kpis = el("div", { className: "lab-kpis" },
     kpiCard(
       "GPT + Страж · PASS",
@@ -183,9 +194,15 @@ function renderSummaryTab(hub, rerender) {
       gptRow ? `верхние этажи: ${gptRow.upper_f1.toFixed(3)}` : "—",
     ),
     kpiCard(
-      "GPT + Страж · FID / c2st",
-      gptRow ? `${fmtNum(gptRow.fid, 2)} / ${fmtNum(gptRow.c2st, 3)}` : "—",
-      gptRow ? `KID: ${fmtNum(gptRow.kid, 5)}` : "—",
+      openOnly ? "GPT + Страж · open-FID / c2st 17" : "GPT + Страж · FID / c2st 23",
+      gptRow
+        ? (openOnly
+          ? `${fmtNum(gptRow.opening_fid, 2)} / ${fmtNum(gptRow.group_loo_c2st, 3)}`
+          : `${fmtNum(gptRow.fid, 2)} / ${fmtNum(gptRow.c2st, 3)}`)
+        : "—",
+      gptRow
+        ? (openOnly ? `open-KID: ${fmtNum(gptRow.opening_kid, 6)}` : `KID: ${fmtNum(gptRow.kid, 6)}`)
+        : "—",
     ),
     kpiCard(
       "Эталон (Разметка) · PASS",
@@ -204,10 +221,9 @@ function renderSummaryTab(hub, rerender) {
     rerender,
   );
 
-  const openOnly = mState.realism === "openings";
   const headers = openOnly
-    ? ["Метод", "PASS", "95% ДИ (Wilson)", "FAIL / Отк.", "F1 окон", "Верх", "F1 дверей", "group-LOO c2st ↓", "open-FID ↓", "open-KID ↓"]
-    : ["Метод", "PASS", "95% ДИ (Wilson)", "FAIL / Отк.", "F1 окон", "Верх", "F1 дверей", "Окон / slope", "FID ↓", "KID ↓", "c2st ↓"];
+    ? ["Метод", "PASS", "95% ДИ (Wilson)", "FAIL / Отк.", "F1 окон", "Верх", "F1 дверей", "c2st 17 ↓ (95% ДИ)", "open-FID ↓ (95% ДИ)", "open-KID ↓ (95% ДИ)"]
+    : ["Метод", "PASS", "95% ДИ (Wilson)", "FAIL / Отк.", "F1 окон", "Верх", "F1 дверей", "Окон / slope", "FID все ↓ (95% ДИ)", "KID все ↓ (95% ДИ)", "c2st 23 ↓ (95% ДИ)"];
 
   const tbody = el("tbody");
   for (const r of rows) {
@@ -227,16 +243,16 @@ function renderSummaryTab(hub, rerender) {
     ];
     if (openOnly) {
       cells.push(
-        el("td", { className: `lab-num ${isBest("group_loo_c2st", r.method) ? "lab-best" : ""}` }, fmtNum(r.group_loo_c2st, 3)),
-        el("td", { className: `lab-num ${isBest("opening_fid", r.method) ? "lab-best" : ""}` }, fmtNum(r.opening_fid, 3)),
-        el("td", { className: `lab-num ${isBest("opening_kid", r.method) ? "lab-best" : ""}` }, fmtNum(r.opening_kid, 6)),
+        fmtCiCell(r.group_loo_c2st, r.group_loo_c2st_ci, 3, isBest("group_loo_c2st", r.method) ? "lab-best" : ""),
+        fmtCiCell(r.opening_fid, r.opening_fid_ci, 3, isBest("opening_fid", r.method) ? "lab-best" : ""),
+        fmtCiCell(r.opening_kid, r.opening_kid_ci, 6, isBest("opening_kid", r.method) ? "lab-best" : ""),
       );
     } else {
       cells.push(
         el("td", { className: "lab-num" }, `${r.windows} / ${r.slope}`),
-        el("td", { className: `lab-num ${isBest("fid", r.method) ? "lab-best" : ""}` }, fmtNum(r.fid, 3)),
-        el("td", { className: `lab-num ${isBest("kid", r.method) ? "lab-best" : ""}` }, fmtNum(r.kid, 6)),
-        el("td", { className: `lab-num ${isBest("c2st", r.method) ? "lab-best" : ""}` }, fmtNum(r.c2st, 3)),
+        fmtCiCell(r.fid, r.fid_ci, 3, isBest("fid", r.method) ? "lab-best" : ""),
+        fmtCiCell(r.kid, r.kid_ci, 6, isBest("kid", r.method) ? "lab-best" : ""),
+        fmtCiCell(r.c2st, r.c2st_ci, 3, isBest("c2st", r.method) ? "lab-best" : ""),
       );
     }
     tbody.append(el("tr", { className: rowCls }, ...cells));
@@ -247,11 +263,20 @@ function renderSummaryTab(hub, rerender) {
       "Метрики «Только проёмы» (group-LOO c2st + opening-only FID/KID из gf#730) подхватятся автоматически, как только файл opening_only.json появится в индексе metrics_hub.json.")
     : null;
 
+  const pairedBlock = sliceData?.paired_headers?.length && sliceData?.paired_rows?.length
+    ? el("details", { style: "margin-top:14px" },
+      el("summary", { className: "lab-h", style: "cursor:pointer;margin-bottom:8px" },
+        "Парные разности GPT + Страж минус конкурент · 95 % bootstrap-ДИ и p (gf#730)"),
+      buildSimpleTable(sliceData.paired_headers, sliceData.paired_rows, 1),
+    )
+    : null;
+
   return el("div", { className: "lab-panel lab-glass" },
     toolbar,
     kpis,
     note,
     wrapTable(headers, tbody, 1),
+    pairedBlock,
   );
 }
 
@@ -720,6 +745,8 @@ function renderStep1E2eTab(hub, rerender) {
     el("div", { className: "lab-toolbar" },
       el("h3", { className: "lab-h", style: "margin:0" }, `Сквозной пилот e2e (17 независимых входов)`),
       el("div", { className: "lab-pills" },
+        el("span", { className: `lab-tag lab-mono ${e2e.runner === "gpu" ? "lab-tag-accent" : ""}` },
+          e2e.runner === "gpu" ? "GPU: Qwen3-4B + GPT-10.8M" : "CPU fallback"),
         el("span", { className: "lab-tag lab-mono" }, `Всего: ${e2e.total}`),
         el("span", { className: "lab-tag lab-tag-ok lab-mono" }, `PASS: ${e2e.passed}/${e2e.total}`),
       ),

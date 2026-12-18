@@ -746,7 +746,7 @@ jobs:
         env:
           GPU_JOB: ${{ inputs.job }}
         run: |
-          if [ "$GPU_JOB" = eval_step1 ]; then
+          if [ "$GPU_JOB" = eval_step1 ] || [ "$GPU_JOB" = e2e_pilot ]; then
             # Версии для адаптера из релиза заданы в pyproject.toml (gf#617).
             "$VENV/bin/pip" install -q -e ".[models-cuda]"
           else
@@ -997,6 +997,7 @@ jobs:
       - name: Сквозной пилот Шаг 1 → Шаг 6 на независимых входах (gf#732)
         if: inputs.job == 'e2e_pilot'
         run: |
+          "$VENV/bin/pip" install -q defusedxml
           mkdir -p "$OUT/e2e-pilot" cfg
           python tools/download_models.py
           ADAPTER="$PWD/data/models/step1-lora-v3"

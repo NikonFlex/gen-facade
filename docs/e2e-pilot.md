@@ -74,10 +74,33 @@ python3 -m tools.e2e_pilot --out outputs/e2e-pilot-cpu --mode with_openings
 - задаёт `GENFACADE_STEP1_ADAPTER` (Шаг 1: `Qwen3-4B-Instruct-2507` QLoRA v3) и `[layout] checkpoint` (Шаг 4: `GPT-10.8M + Страж`);
 - запускает `python -m tools.e2e_pilot --config cfg --mode with_openings --out "$OUT/e2e-pilot"` и выгружает артефакт `e2e-pilot-<run_id>` (все `06_sheet.svg`, `preview.png`, `summary.json`, `report.md`).
 
-> **Статус GPU-запуска `[не запускался до слияния PR]`:** GitHub Actions принимает новое значение `choice` (`job=e2e_pilot`) в `workflow_dispatch` только после попадания обновлённого `.github/workflows/gpu.yml` в ветку `main`. Сразу после слияния PR запуск выполняется одной командой (раннер `home-3060` онлайн и свободен):
-> ```bash
-> gh workflow run gpu.yml -f job=e2e_pilot -f runner=gpu
-> ```
+> **Статус GPU-запуска `[проверено 2026-12-18]`:** выполнен на `home-3060` (RTX 3060 12 ГБ), прогон [50242614617](https://github.com/NikonFlex/gen-facade/actions/runs/50242614617) (артефакт `e2e-pilot-50242614617`, режим `with_openings`, Шаг 1 — `qlora-v3`, Шаг 4 — `data/models/layout/model.pt` + Страж).
+
+### Результаты GPU-прогона (`home-3060`, `Qwen3-4B` QLoRA v3 + `GPT-10.8M + Страж`)
+
+- **Сводка:** успешных прогонов **16/17 (94,1 %)**, отказов **1/17** (`e2e-05`: Шаг 1 выдал `неизвестный козырёк: fronton`, `model_no_answer`), **`FacadeBench 0.2.1` PASS: 16/17 (94,1 %)** — у всех 16 собранных листов `0 / 0` ошибок валидатора (против **8/17** на CPU-фоллбэке `stub + baselines.genplan`).
+- **Непрямоугольные многоэтажные планы:** 8/9 PASS (1 отказ Шага 1 на `e2e-05`; все 8 дошедших до Шага 4 — включая Г-, П-, Т-образные, с эркером, ступенчатые, 3-этажную крестообразную виллу на 12 сторон и дом с пристройкой — прошли `FacadeBench 0.2.1` без ошибок геометрии).
+- **Сравнение Шага 1 со стабом:** `qlora-v3` исправила ошибки стаба на `e2e-04` (`barnhouse` вместо `modern`) и `e2e-08` (`2F` вместо `1F`); медиана времени после прогрева весов (`e2e-02..e2e-17`) — **26,3 с/дом** (`e2e-01`: 209,65 с включает загрузку `Qwen3-4B` NF4).
+
+| Кейс | План | Контур | Сторон / проёмов | Этажи / крыша / стиль | Валидатор (err/warn) | FacadeBench 0.2.1 | Время, с |
+|---|---|---|---:|---|---|---|---:|
+| `e2e-01` | `01_compact_8x7.svg` | прямоугольник 8×7 м | 4 / 5 | 1F / `gable` / `russian` | 0 / 0 | PASS | 209.65 |
+| `e2e-02` | `02_wide_14x8.svg` | широкий прямоугольник 14×8 м | 4 / 9 | 1F / `hip` / `classic` | 0 / 0 | PASS | 24.05 |
+| `e2e-03` | `03_square_10x10.svg` | квадрат 10×10 м | 4 / 9 | 2F / `shed` / `classic` | 0 / 0 | PASS | 25.67 |
+| `e2e-04` | `04_barnhouse_15x7.svg` | вытянутый прямоугольник 15×7 м | 4 / 7 | 1F / `gable` / `barnhouse` | 0 / 0 | PASS | 17.47 |
+| `e2e-05` | `05_L_classic_12x10.svg` | Г-образный 12×10 м | — | — | — | REFUSAL | 23.23 |
+| `e2e-06` | `06_L_large_14x11.svg` | крупный Г-образный 14×11 м | 6 / 10 | 2F / `flat` / `chalet` | 0 / 0 | PASS | 25.80 |
+| `e2e-07` | `07_L_mirror_11x9.svg` | зеркальный Г-образный 11×9 м | 6 / 9 | 2F / `flat` / `modern` | 0 / 0 | PASS | 25.99 |
+| `e2e-08` | `08_U_courtyard_14x10.svg` | П-образный с двориком 14×10 м | 8 / 12 | 2F / `mansard` / `mediterranean` | 0 / 0 | PASS | 29.22 |
+| `e2e-09` | `09_U_wide_16x10.svg` | широкий П-образный 16×10 м | 8 / 12 | 2F / `flat` / `english` | 0 / 0 | PASS | 28.19 |
+| `e2e-10` | `10_T_manor_14x11.svg` | Т-образная усадьба 14×11 м | 8 / 10 | 2F / `shed` / `russian_timber` | 0 / 0 | PASS | 27.78 |
+| `e2e-11` | `11_T_compact_11x9.svg` | компактный Т-образный 11×9 м | 8 / 8 | 1F / `gable` / `american` | 0 / 0 | PASS | 26.69 |
+| `e2e-12` | `12_bay_front_11x9.svg` | с эркером 11×9 м | 8 / 6 | 2F / `hip` / `prairie` | 0 / 0 | PASS | 27.23 |
+| `e2e-13` | `13_stepped_12x9.svg` | ступенчатый 12×9 м | 8 / 6 | 2F / `shed` / `modern` | 0 / 0 | PASS | 18.54 |
+| `e2e-14` | `14_porch_recess_12x9.svg` | с нишей крыльца 12×9 м | 8 / 10 | 1F / `flat` / `craftsman` | 0 / 0 | PASS | 28.65 |
+| `e2e-15` | `15_cross_villa_13x13.svg` | крестообразная вилла 13×13 м | 12 / 12 | 3F / `hip` / `classic` | 0 / 0 | PASS | 30.06 |
+| `e2e-16` | `simple_house.svg` | прямоугольник 10×8 м | 4 / 5 | 1F / `gable` / `russian_timber` | 0 / 0 | PASS | 14.51 |
+| `e2e-17` | `annex_house.svg` | дом с пристройкой | 8 / 8 | 2F / `gable` / `american` | 0 / 0 | PASS | 29.72 |
 
 ---
 

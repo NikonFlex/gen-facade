@@ -49,7 +49,30 @@ class SliceKind(StrEnum):
     ALL64 = "all64"
     COMMON_VALID = "common_valid"
     STROIM_RF = "stroim_rf"
-    USA_FFH_SD = "usa_ffh_sd"
+    FREEFARMHOUSE = "freefarmhouse"
+    SOLAR_DECATHLON = "solar_decathlon"
+
+
+_LABEL_TO_METHOD = {lbl: m for m, lbl in METHODS}
+_GF730_SLICE_MAP = {
+    "Все": SliceKind.ALL64.value,
+    "common-valid": SliceKind.COMMON_VALID.value,
+    "stroim": SliceKind.STROIM_RF.value,
+    "freefarmhouse": SliceKind.FREEFARMHOUSE.value,
+    "solar-decathlon": SliceKind.SOLAR_DECATHLON.value,
+}
+_GF730_COL_MAP = {
+    "c2st 17": ("group_loo_c2st", 3),
+    "FID проёмы": ("opening_fid", 3),
+    "KID проёмы": ("opening_kid", 6),
+    "c2st 23": ("c2st", 3),
+    "FID все": ("fid", 3),
+    "KID все": ("kid", 6),
+}
+_CI_RE = re.compile(
+    r"^\s*(-?\d+(?:\.\d+)?)\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]\s*$"
+)
+_BLOCK_RE = re.compile(r"^###\s+(blind|with_openings)\s+·\s+(.+?)\s+·\s+N\s*=\s*(\d+)\s*$")
 
 
 def _read_json(path: Path) -> object | None:
@@ -92,15 +115,106 @@ def _slice_ids(
 ) -> dict[str, list[str]]:
     common = [
         hid for hid in all_ids
-        if scores_by_method.get("gpt", {}).get(hid, {}).get("status") != "REFUSED"
-        and scores_by_method.get("axes", {}).get(hid, {}).get("status") != "REFUSED"
+        if all(
+            scores_by_method.get(m, {}).get(hid, {}).get("status") != "REFUSED"
+            for m in scores_by_method
+        )
     ]
     return {
         SliceKind.ALL64.value: list(all_ids),
         SliceKind.COMMON_VALID.value: common,
         SliceKind.STROIM_RF.value: [hid for hid in all_ids if _house_origin(hid) == "stroim"],
-        SliceKind.USA_FFH_SD.value: [hid for hid in all_ids if _house_origin(hid) != "stroim"],
+        SliceKind.FREEFARMHOUSE.value: [hid for hid in all_ids if _house_origin(hid) == "ffh"],
+        SliceKind.SOLAR_DECATHLON.value: [hid for hid in all_ids if _house_origin(hid) == "sd"],
     }
+
+
+def _parse_tables_in_lines(lines: list[str]) -> list[list[list[str]]]:
+    tables: list[list[list[str]]] = []
+    cur: list[list[str]] = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            cur.append([c.strip() for c in stripped.strip("|").split("|")])
+        elif cur:
+            if len(cur) >= 3:
+                tables.append([cur[0], *cur[2:]])
+            cur = []
+    if len(cur) >= 3:
+        tables.append([cur[0], *cur[2:]])
+    return tables
+
+
+def _split_gf730_blocks(section: str) -> list[tuple[str, str, list[str]]]:
+    blocks: list[tuple[str, str, list[str]]] = []
+    cur_mode = ""
+    cur_slice = ""
+    cur_lines: list[str] = []
+    for line in section.splitlines():
+        m = _BLOCK_RE.match(line.strip())
+        if m:
+            if cur_mode and cur_slice:
+                blocks.append((cur_mode, cur_slice, cur_lines))
+            cur_mode, cur_slice, cur_lines = m.group(1), m.group(2).strip(), []
+        elif cur_mode:
+            cur_lines.append(line)
+    if cur_mode and cur_slice:
+        blocks.append((cur_mode, cur_slice, cur_lines))
+    return blocks
+
+
+def _ingest_gf730_table(tbl: list[list[str]], slot: dict[str, dict[str, object]]) -> None:
+    headers = tbl[0]
+    for row in tbl[1:]:
+        method = _LABEL_TO_METHOD.get(row[0]) if row else None
+        if not method:
+            continue
+        rec = slot.setdefault(method, {})
+        for col_name, cell in zip(headers[1:], row[1:], strict=False):
+            spec = _GF730_COL_MAP.get(col_name)
+            cm = _CI_RE.match(cell) if spec else None
+            if spec and cm:
+                field, digits = spec
+                rec[field] = round(float(cm.group(1)), digits)
+                rec[f"{field}_ci"] = [
+                    round(float(cm.group(2)), digits),
+                    round(float(cm.group(3)), digits),
+                ]
+
+
+def _parse_gf730_section(
+    metrics_doc: str,
+) -> tuple[
+    dict[str, dict[str, dict[str, dict[str, object]]]],
+    dict[str, dict[str, tuple[list[str], list[list[str]]]]],
+]:
+    """Разобрать блок `<!-- gf730 -->` из `docs/metrics-results.md`."""
+    start = metrics_doc.find("<!-- gf730 -->")
+    if start < 0:
+        return {}, {}
+    end = metrics_doc.find("<!-- /gf730 -->", start)
+    section = metrics_doc[start:end] if end > start else metrics_doc[start:]
+
+    metrics_out: dict[str, dict[str, dict[str, dict[str, object]]]] = {}
+    paired_out: dict[str, dict[str, tuple[list[str], list[list[str]]]]] = {}
+    for mode, slice_label, lines in _split_gf730_blocks(section):
+        slice_key = _GF730_SLICE_MAP.get(slice_label)
+        if not slice_key:
+            continue
+        diff_idx = next(
+            (i for i, ln in enumerate(lines) if ln.strip().startswith("Разность ")),
+            len(lines),
+        )
+        slot = metrics_out.setdefault(mode, {}).setdefault(slice_key, {})
+        for tbl in _parse_tables_in_lines(lines[:diff_idx]):
+            _ingest_gf730_table(tbl, slot)
+        diff_tables = _parse_tables_in_lines(lines[diff_idx:])
+        if diff_tables:
+            paired_out.setdefault(mode, {})[slice_key] = (
+                diff_tables[0][0],
+                diff_tables[0][1:],
+            )
+    return metrics_out, paired_out
 
 
 def _sum_triple(scores: dict[str, dict], ids: list[str], key: str) -> tuple[int, int, int]:
@@ -111,19 +225,30 @@ def _sum_triple(scores: dict[str, dict], ids: list[str], key: str) -> tuple[int,
 
 
 def _opt_round(
-    stats: dict[str, float] | None, key: str, digits: int, enabled: bool
+    stats: dict[str, object] | None, key: str, digits: int, enabled: bool
 ) -> float | None:
     if not (enabled and stats and key in stats):
         return None
-    return round(float(stats[key]), digits)
+    val = stats[key]
+    return round(float(val), digits) if isinstance(val, (int, float)) else None
+
+
+def _opt_ci(stats: dict[str, object] | None, key: str, enabled: bool) -> list[float] | None:
+    if not (enabled and stats and key in stats):
+        return None
+    val = stats[key]
+    if isinstance(val, list) and len(val) == 2 and all(isinstance(x, (int, float)) for x in val):
+        return [float(val[0]), float(val[1])]
+    return None
 
 
 def _aggregate_method_slice(
     method: str,
     ids: list[str],
     scores: dict[str, dict],
-    stats: dict[str, float] | None,
+    stats: dict[str, object] | None,
     mm_pair: list[int] | None,
+    has_slice_stats: bool = False,
 ) -> dict[str, object]:
     passed = sum(1 for h in ids if scores.get(h, {}).get("status") == "PASS")
     failed = sum(1 for h in ids if scores.get(h, {}).get("status") == "FAIL")
@@ -131,6 +256,7 @@ def _aggregate_method_slice(
     total = len(ids)
     ci_lo, ci_hi = _wilson_ci(passed, total)
     is_full = total == len(scores) and total > 0
+    use_stats = has_slice_stats or is_full
     return {
         "method": method,
         "label": METHOD_LABELS.get(method, method),
@@ -150,12 +276,18 @@ def _aggregate_method_slice(
         "slope": sum(int(scores.get(h, {}).get("slope", 0)) for h in ids),
         "unique_sizes_mm": mm_pair[0] if (is_full and mm_pair) else None,
         "on_floor": mm_pair[1] if (is_full and mm_pair) else None,
-        "fid": _opt_round(stats, "fid", 3, is_full),
-        "kid": _opt_round(stats, "kid", 6, is_full),
-        "c2st": _opt_round(stats, "c2st", 3, is_full),
-        "group_loo_c2st": _opt_round(stats, "group_loo_c2st", 3, is_full),
-        "opening_fid": _opt_round(stats, "opening_fid", 3, is_full),
-        "opening_kid": _opt_round(stats, "opening_kid", 6, is_full),
+        "fid": _opt_round(stats, "fid", 3, use_stats),
+        "fid_ci": _opt_ci(stats, "fid_ci", use_stats),
+        "kid": _opt_round(stats, "kid", 6, use_stats),
+        "kid_ci": _opt_ci(stats, "kid_ci", use_stats),
+        "c2st": _opt_round(stats, "c2st", 3, use_stats),
+        "c2st_ci": _opt_ci(stats, "c2st_ci", use_stats),
+        "group_loo_c2st": _opt_round(stats, "group_loo_c2st", 3, use_stats),
+        "group_loo_c2st_ci": _opt_ci(stats, "group_loo_c2st_ci", use_stats),
+        "opening_fid": _opt_round(stats, "opening_fid", 3, use_stats),
+        "opening_fid_ci": _opt_ci(stats, "opening_fid_ci", use_stats),
+        "opening_kid": _opt_round(stats, "opening_kid", 6, use_stats),
+        "opening_kid_ci": _opt_ci(stats, "opening_kid_ci", use_stats),
     }
 
 
@@ -164,28 +296,35 @@ def _best_methods(rows: list[dict[str, object]]) -> dict[str, list[str]]:
     if not candidates:
         return {}
     specs = (
-        ("pass_pct", True),
-        ("window_f1", True),
-        ("upper_f1", True),
-        ("door_f1", True),
-        ("fid", False),
-        ("kid", False),
-        ("c2st", False),
-        ("group_loo_c2st", False),
-        ("opening_fid", False),
-        ("opening_kid", False),
+        ("pass_pct", "max"),
+        ("window_f1", "max"),
+        ("upper_f1", "max"),
+        ("door_f1", "max"),
+        ("fid", "min"),
+        ("kid", "min"),
+        ("c2st", "half"),
+        ("group_loo_c2st", "half"),
+        ("opening_fid", "min"),
+        ("opening_kid", "min"),
     )
     out: dict[str, list[str]] = {}
-    for key, higher in specs:
-        vals = [
-            (str(r["method"]), r[key])
-            for r in candidates
-            if isinstance(r[key], (int, float))
-        ]
+    for key, goal in specs:
+        vals: list[tuple[str, float]] = []
+        for r in candidates:
+            raw_v = r[key]
+            if isinstance(raw_v, (int, float)):
+                vals.append((str(r["method"]), float(raw_v)))
         if not vals:
             continue
-        target = max(v for _, v in vals) if higher else min(v for _, v in vals)
-        out[key] = [m for m, v in vals if v == target]
+        if goal == "max":
+            target = max(v for _, v in vals)
+            out[key] = [m for m, v in vals if v == target]
+        elif goal == "min":
+            target = min(v for _, v in vals)
+            out[key] = [m for m, v in vals if v == target]
+        else:
+            target = min(abs(v - 0.5) for _, v in vals)
+            out[key] = [m for m, v in vals if abs(v - 0.5) == target]
     return out
 
 
@@ -261,14 +400,16 @@ def _has_opening_only_metrics(modes_summary: dict[str, dict[str, object]]) -> bo
 
 def _load_test64(
     final_dir: Path,
+    metrics_doc: str = "",
 ) -> tuple[dict[str, object], list[dict[str, object]], list[dict[str, object]]]:
     mm_raw = _read_json(final_dir / "millimetres.json")
     mm = mm_raw if isinstance(mm_raw, dict) else {}
     opening_raw = _read_json(final_dir / "opening_only.json")
     opening_only = opening_raw if isinstance(opening_raw, dict) else {}
+    gf730_metrics, gf730_paired = _parse_gf730_section(metrics_doc)
 
     scores_all: dict[str, dict[str, dict[str, dict]]] = {}
-    stats_all: dict[str, dict[str, dict[str, float]]] = {}
+    stats_all: dict[str, dict[str, dict[str, object]]] = {}
     all_ids: list[str] = []
     for mode in MODES:
         scores_all[mode] = {}
@@ -280,7 +421,7 @@ def _load_test64(
                 if not all_ids:
                     all_ids = sorted(sc.keys())
             st = _read_json(final_dir / "stats" / mode / f"{method}.json")
-            merged_st = dict(st) if isinstance(st, dict) else {}
+            merged_st: dict[str, object] = dict(st) if isinstance(st, dict) else {}
             extra = opening_only.get(mode, {}).get(method)
             if isinstance(extra, dict):
                 merged_st.update(extra)
@@ -291,20 +432,32 @@ def _load_test64(
         slices = _slice_ids(all_ids, scores_all[mode])
         slice_tables: dict[str, object] = {}
         for slice_name, ids in slices.items():
-            rows = [
-                _aggregate_method_slice(
-                    method,
-                    ids,
-                    scores_all[mode].get(method, {}),
-                    stats_all[mode].get(method),
-                    mm.get(mode, {}).get(method),
+            slice_gf730 = gf730_metrics.get(mode, {}).get(slice_name, {})
+            rows: list[dict[str, object]] = []
+            for method, _ in METHODS:
+                st_slice = slice_gf730.get(method)
+                if st_slice:
+                    row_stats = dict(stats_all[mode].get(method) or {})
+                    row_stats.update(st_slice)
+                else:
+                    row_stats = stats_all[mode].get(method)
+                rows.append(
+                    _aggregate_method_slice(
+                        method,
+                        ids,
+                        scores_all[mode].get(method, {}),
+                        row_stats,
+                        mm.get(mode, {}).get(method),
+                        has_slice_stats=bool(st_slice),
+                    )
                 )
-                for method, _ in METHODS
-            ]
+            p_headers, p_rows = gf730_paired.get(mode, {}).get(slice_name, ([], []))
             slice_tables[slice_name] = {
                 "count": len(ids),
                 "rows": rows,
                 "best": _best_methods(rows),
+                "paired_headers": p_headers,
+                "paired_rows": p_rows,
             }
         modes_summary[mode] = {"slices": slice_tables}
 
@@ -469,7 +622,13 @@ def _build_step1_e2e(metrics_doc: str, e2e_doc: str) -> tuple[dict[str, object],
         if cases_toml.is_file()
         else []
     )
-    e2e_table = _parse_md_table(e2e_doc, "## 2. Результаты сквозного прогона")
+    gpu_table = _parse_md_table(e2e_doc, "### Результаты GPU-прогона")
+    if gpu_table:
+        e2e_table = gpu_table
+        e2e_runner = "gpu"
+    else:
+        e2e_table = _parse_md_table(e2e_doc, "## 2. Результаты сквозного прогона")
+        e2e_runner = "cpu"
     by_id = {row[0].strip("`"): row for row in e2e_table[1:] if row}
 
     cases: list[dict[str, object]] = []
@@ -490,6 +649,7 @@ def _build_step1_e2e(metrics_doc: str, e2e_doc: str) -> tuple[dict[str, object],
             "time_s": row[7] if len(row) > 7 else "—",
         })
     return step1, {
+        "runner": e2e_runner,
         "total": len(cases),
         "passed": sum(1 for c in cases if c["passed"]),
         "cases": cases,
@@ -547,7 +707,7 @@ def build_hub(
     fb_doc = (REPO_ROOT / "docs" / "facadebench-baselines.md").read_text(encoding="utf-8")
     e2e_doc = (REPO_ROOT / "docs" / "e2e-pilot.md").read_text(encoding="utf-8")
 
-    test64, houses, checks_catalog = _load_test64(final_dir)
+    test64, houses, checks_catalog = _load_test64(final_dir, metrics_doc)
     step1, e2e17 = _build_step1_e2e(metrics_doc, e2e_doc)
     facadebench, two_afc = _build_facadebench_2afc(final_dir, fb_doc, checks_catalog)
     return {

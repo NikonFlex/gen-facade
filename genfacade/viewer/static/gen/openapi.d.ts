@@ -2284,6 +2284,11 @@ export interface components {
             cases: components["schemas"]["E2ECaseEntry"][];
             /** Passed */
             passed: number;
+            /**
+             * Runner
+             * @default cpu
+             */
+            runner?: string;
             /** Total */
             total: number;
         };
@@ -3476,18 +3481,26 @@ export interface components {
         MethodSliceRow: {
             /** C2St */
             c2st?: number | null;
+            /** C2St Ci */
+            c2st_ci?: number[] | null;
             /** Door F1 */
             door_f1: number;
             /** Fail Count */
             fail_count: number;
             /** Fid */
             fid?: number | null;
+            /** Fid Ci */
+            fid_ci?: number[] | null;
             /** Group Loo C2St */
             group_loo_c2st?: number | null;
+            /** Group Loo C2St Ci */
+            group_loo_c2st_ci?: number[] | null;
             /** Is Reference */
             is_reference: boolean;
             /** Kid */
             kid?: number | null;
+            /** Kid Ci */
+            kid_ci?: number[] | null;
             /** Label */
             label: string;
             /** Method */
@@ -3496,8 +3509,12 @@ export interface components {
             on_floor?: number | null;
             /** Opening Fid */
             opening_fid?: number | null;
+            /** Opening Fid Ci */
+            opening_fid_ci?: number[] | null;
             /** Opening Kid */
             opening_kid?: number | null;
+            /** Opening Kid Ci */
+            opening_kid_ci?: number[] | null;
             /** Panoramic */
             panoramic: number;
             /** Pass Ci High */
@@ -4932,6 +4949,16 @@ export interface components {
             };
             /** Count */
             count: number;
+            /**
+             * Paired Headers
+             * @default []
+             */
+            paired_headers?: string[];
+            /**
+             * Paired Rows
+             * @default []
+             */
+            paired_rows?: string[][];
             /** Rows */
             rows: components["schemas"]["MethodSliceRow"][];
         };
