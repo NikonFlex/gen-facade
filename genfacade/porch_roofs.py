@@ -835,12 +835,13 @@ def _breaks(line: roof.Roofline, frame: Frame, length: float) -> set[float]:
 # ——— на виде стены ———
 
 def view(awnings: list[Awning], corners: list[Point], k: int,
-         corner: list[Post] | None = None, column_m: float = 0.0
+         corner: list[Post] | None = None, column_m: float = 0.0,
+         cover: list[Polygon] | None = None
          ) -> list[tuple[Part, Polygon]]:
     """Навесы на виде стены k (x вдоль стены слева направо, y — высота): у стены вида — кровля
     и столбы спереди, в том числе в открытом дворе. У перпендикулярной — профиль в передней
     половине дома, у противоположной навес скрыт. Угловые колонны `corner` (под единой крышей) — в
-    передней половине вида, шириной `column_m`. Порядок — как рисовать."""
+    передней половине вида, шириной `column_m`. `cover` — кровля дома в координатах стены."""
     at, toward, front = roof.view_frame(corners, k)
     u = roof.axis(corners, k)[1]
     out: list[tuple[Part, Polygon]] = []
@@ -848,14 +849,17 @@ def view(awnings: list[Awning], corners: list[Point], k: int,
     for a in awnings:
         depth = max(at(p)[1] for p in a.footprint)
         along = a.n[0] * toward[0] + a.n[1] * toward[1]
-        if along > 1 - EPS:
-            pieces = _front(a, at)
-        elif abs(along) <= EPS and depth >= front - EPS:
-            pieces = _side(a, at, a.n[0] * u[0] + a.n[1] * u[1])
-        else:
+        side = abs(along) <= EPS and depth >= front - EPS
+        if not side and along <= 1 - EPS:
             continue
+        pieces = _side(a, at) if side else _front(a, at)
         out.extend((part, visible) for part, shape in pieces
                    for visible in roof.visible_strips(shape, depth, plan))
+        if side and a.profile:
+            sign = a.n[0] * u[0] + a.n[1] * u[1]
+            profile = _side_profile(a, at, sign, cover)
+            shapes = _visible_profile(profile, (at(a.left)[0], sign), cover, (depth, plan))
+            out.extend((Part.ROOF, q) for q in shapes)
     for p in corner or ():
         x, depth = at(p.at)
         if depth >= front - EPS:  # колонна за домом не видна
@@ -915,26 +919,59 @@ def _front(a: Awning, at: roof.PlanToView) -> list[tuple[Part, Polygon]]:
     return out + [(Part.ROOF, _rect(min(xs), min(zs), max(xs), max(zs)))]
 
 
-def _side(a: Awning, at: roof.PlanToView, sign: float) -> list[tuple[Part, Polygon]]:
-    """Сбоку: кровля от стены до края и один столб (все стоят на одной линии вдоль взгляда); x
-    кромки стены навеса — одна у всех точек, вынос откладывается по знаку нормали вдоль x вида.
-    Кровля за стеной внутрь дома не рисуется — её скрывает кровля дома."""
-    x = at(a.left)[0]
+def _side(a: Awning, at: roof.PlanToView) -> list[tuple[Part, Polygon]]:
+    """Сбоку столбы стоят на одной линии вдоль взгляда."""
     out = _decks_view(a, at, low_first=True)
     if a.posts:
         out += _members_view([m for m in a.columns
                               if m.part in (Part.POST, Part.POST_LIGHT, Part.POST_STONE,
                                             Part.METAL)], at)
-    if not a.profile:
-        return out
-    ends = sorted((x, x + a.depth * sign))
-    if a.outward:
-        zs = [z for _, z in a.profile]
-        edge = sorted((x + max(a.reach, 0.0) * sign, x + a.depth * sign))
-        return out + [(Part.ROOF, _rect(edge[0], min(zs), edge[1], max(zs)))]
-    shape = shapely.Polygon([(x + d * sign, z) for d, z in a.profile]).intersection(
-        shapely.box(ends[0], -roof.FAR, ends[1], roof.FAR))
-    return out + [(Part.ROOF, q) for q in roof.polygons(shape)]
+    return out
+
+
+def _side_profile(a: Awning, at: roof.PlanToView, sign: float,
+                  cover: list[Polygon] | None) -> Polygon:
+    """Боковой силуэт вместе с продолжением за стену до ската, как в 3D."""
+    x = at(a.left)[0]
+    if not a.outward:
+        return [(x + d * sign, z) for d, z in a.profile]
+    if a.faces:
+        # У вальмы передний скат опускается к наружному краю.
+        thick = a.profile[-1][1] - a.profile[0][1]
+        points = [(at((px, py))[0], z + dz) for face in a.faces
+                  for px, py, z in face for dz in (0.0, thick)]
+        if cover and a.reach < -EPS:
+            # На углу конёк вальмы в 3D встречает ребро дома раньше, чем на виде
+            # достигает силуэта. Доводим его до первого пересечения на той же высоте.
+            z = max(y for _, y in points)
+            ray = shapely.LineString([(x, z), (x - sign * roof.FAR, z)])
+            hits = [ray.intersection(shapely.Polygon(p)) for p in cover]
+            if any(not hit.is_empty for hit in hits):
+                distance = min(shapely.Point(x, z).distance(h) for h in hits if not h.is_empty)
+                points.append((x - sign * distance, z))
+        return roof.polygons(shapely.MultiPoint(points).convex_hull)[0]
+    zs = [z for _, z in a.profile]
+    edge = sorted((x + a.reach * sign, x + a.depth * sign))
+    return _rect(edge[0], min(zs), edge[1], max(zs))
+
+
+def _visible_profile(profile: Polygon, wall: Point, cover: list[Polygon] | None,
+                     view_plan: tuple[float, Polygon]) -> list[Polygon]:
+    """Снаружи видимость задают ближние стены. За стеной виден только верх навеса
+    над силуэтом дома: полосы видимости по плану срезали бы его до бесконечности."""
+    x, sign = wall
+    if all((px - x) * sign >= -EPS for px, _ in profile):
+        return roof.visible_strips(profile, *view_plan)
+    shape = shapely.Polygon(profile)
+    outside = shapely.box(min(x, sign * roof.FAR), -roof.FAR, max(x, sign * roof.FAR), roof.FAR)
+    visible = [shapely.Polygon(q) for p in roof.polygons(shape.intersection(outside))
+               for q in roof.visible_strips(p, *view_plan)]
+    if cover:
+        shadow = shapely.union_all([
+            shapely.Polygon([a, b, (b[0], -roof.FAR), (a[0], -roof.FAR)])
+            for ring in cover for a, b in pairwise([*ring, ring[0]]) if a[0] != b[0]])
+        visible.append(shape.difference(outside).difference(shadow))
+    return roof.polygons(shapely.union_all(visible))
 
 
 def _decks_view(a: Awning, at: roof.PlanToView, low_first: bool) -> list[tuple[Part, Polygon]]:
