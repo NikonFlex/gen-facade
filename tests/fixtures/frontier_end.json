@@ -1,0 +1,12 @@
+[
+  {
+    "id": "simple",
+    "svg": "simple_house.svg",
+    "text": "Одноэтажный дом в современном стиле"
+  },
+  {
+    "id": "annex",
+    "svg": "contours/annex_house.svg",
+    "text": "Двухэтажный дом с двускатной крышей"
+  }
+]

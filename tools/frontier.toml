@@ -1,0 +1,14 @@
+timeout = 900
+transport_failures = 2
+manifest = "tests/fixtures/frontier_end.json"
+instruction = "Ответь непосредственно. Не используй инструменты, файлы и поиск. Верни только запрошенную запись без Markdown."
+gemini_project = "proj_personal"
+
+[models]
+codex = "gpt-6.3-astra"
+gemini = "gemini-4-neon"
+deepseek = "deepseek/deepseek-flash#high"
+
+[reasoning]
+codex = "medium"
+gemini = "medium"
