@@ -286,6 +286,10 @@ pre.lab-code {
   border: 1px solid var(--lab-border-in); background: var(--lab-subtle);
   color: var(--lab-muted); font-size: 12.5px; line-height: 1.45;
 }
+.lab-m-missing { margin: 14px auto; width: fit-content; text-align: center; }
+.lab-viewport > .lab-m-missing {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0;
+}
 .lab-m-ref-row { background: var(--lab-subtle); }
 .lab-muted-cell { color: var(--lab-muted); }
 .lab-m-diff-changed { background: var(--lab-accent-soft); }

@@ -28,7 +28,8 @@ if [[ ! -d "$target" ]]; then
     else
         git clone -q --depth=1 --no-checkout --branch main "$repo" "$tmp/repo"
         [[ $(git -C "$tmp/repo" rev-parse HEAD) == "$revision" ]]
-        git -C "$tmp/repo" archive HEAD genfacade braille tools tests/fixtures pyproject.toml README.md docs/metrics-results.md |
+        git -C "$tmp/repo" archive HEAD genfacade braille tools tests/fixtures pyproject.toml README.md \
+            facadebench markup splits docs/data docs/{metrics-results,facadebench-baselines,metrics}.md |
             tar -xf - -C "$tmp/app"
     fi
     mv "$tmp/app" "$target"
@@ -69,6 +70,21 @@ data = json.load(sys.stdin)
 counts = data.get("counts", {})
 sys.exit(not (data.get("items") and counts.get("step1", 0) > 40 and
               all(counts.get(k) for k in ("synthetic", "stroim", "buildingnet"))))' || return 1
+    curl -fsS --max-time 15 "$base/api/lab/datasets/overview" | python3 -c '
+import sys, json
+data = json.load(sys.stdin)
+sys.exit(not (data.get("dev82", {}).get("total") and
+              any(s["id"] == "manual" and s["disk_count"] for s in data.get("sources", []))))' || return 1
+    curl -fsS --max-time 15 "$base/api/lab/datasets/item/manual/st-100804" | python3 -c '
+import sys, json
+sys.exit(not json.load(sys.stdin).get("facadebench", {}).get("checks_total"))' || return 1
+    curl -fsS --max-time 15 "$base/api/lab/datasets/items?source=manual&limit=1" | python3 -c '
+import sys, json
+sys.exit(not json.load(sys.stdin).get("items"))' || return 1
+    curl -fsS --max-time 15 "$base/api/lab/metrics/hub" | python3 -c '
+import sys, json
+data = json.load(sys.stdin)
+sys.exit(not (data.get("houses") and data.get("e2e17", {}).get("cases")))' || return 1
     curl -fsS --max-time 15 "$base/api/lab/metrics" | python3 -c '
 import sys, json
 data = json.load(sys.stdin)

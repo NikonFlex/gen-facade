@@ -41,23 +41,39 @@ def _hub_path() -> Path:
     return Path(env) if env else _DEFAULT_HUB
 
 
+def _media_dir(env_name: str, folder: str, default: Path) -> Path:
+    env = os.environ.get(env_name)
+    if env:
+        return Path(env)
+    for root in (Path("data"), Path("outputs")):
+        path = root / "metrics" / folder
+        if path.is_dir():
+            return path
+    return default
+
+
 def _final_dir() -> Path:
-    env = os.environ.get("GENFACADE_METRICS_FINAL_DIR")
-    return Path(env) if env else _DEFAULT_FINAL
+    return _media_dir("GENFACADE_METRICS_FINAL_DIR", "final", _DEFAULT_FINAL)
 
 
 def _blender_dir() -> Path:
-    env = os.environ.get("GENFACADE_METRICS_BLENDER_DIR")
-    return Path(env) if env else _DEFAULT_BLENDER
+    return _media_dir("GENFACADE_METRICS_BLENDER_DIR", "blender", _DEFAULT_BLENDER)
 
 
 def _photo_dir() -> Path:
-    env = os.environ.get("GENFACADE_METRICS_PHOTO_DIR")
-    return Path(env) if env else _DEFAULT_PHOTO
+    return _media_dir("GENFACADE_METRICS_PHOTO_DIR", "photo", _DEFAULT_PHOTO)
+
+
+def _readable(path: Path) -> bool:
+    # В контейнере и CI каталог хранилища BB может быть закрыт для пользователя Lab.
+    try:
+        return path.is_file() and os.access(path, os.R_OK)
+    except PermissionError:
+        return False
 
 
 def _read_json(path: Path) -> dict[str, object] | None:
-    if not path.is_file():
+    if not _readable(path):
         return None
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -84,7 +100,7 @@ def _require_house_id(house_id: str) -> str:
 
 
 def _load_sheet(path: Path, ref: str) -> FacadeSheet:
-    if not path.is_file():
+    if not _readable(path):
         raise HTTPException(404, refusal_record(Refusal.NO_RUN, ref))
     try:
         return FacadeSheet.model_validate_json(path.read_text(encoding="utf-8"))
@@ -157,6 +173,18 @@ def _f1_triple(triple: object) -> float | None:
     return round((2.0 * tp) / denom, 4) if denom > 0 else 0.0
 
 
+def _house_media(
+    folder: Path, hid: str, refused: bool
+) -> lab_metrics_responses.MediaAvailability:
+    has_3d = not refused and _readable(folder / f"{hid}.json")
+    return lab_metrics_responses.MediaAvailability(
+        refused=refused,
+        has_3d=has_3d,
+        has_sheet=has_3d or (not refused and _readable(folder / f"{hid}.svg")),
+        has_preview=not refused and _readable(folder / f"{hid}.png"),
+    )
+
+
 def _side_summary(
     final_dir: Path, mode: str, method: str, house_id: str
 ) -> dict[str, object]:
@@ -165,7 +193,7 @@ def _side_summary(
     sc = sc_raw if isinstance(sc_raw, dict) else {}
     ref = sc.get("refusal")
     mdir = final_dir / mode / method
-    has_json = (mdir / f"{house_id}.json").is_file()
+    media = _house_media(mdir, house_id, sc.get("status") == "REFUSED" or bool(ref))
     return {
         "method": method,
         "status": str(sc.get("status") or "UNKNOWN"),
@@ -177,9 +205,9 @@ def _side_summary(
         "refusal_detail": (
             str(ref["detail"]) if isinstance(ref, dict) and ref.get("detail") else None
         ),
-        "has_svg": (mdir / f"{house_id}.svg").is_file() or has_json,
-        "has_3d": has_json,
-        "has_png": (mdir / f"{house_id}.png").is_file(),
+        "has_svg": media.has_sheet,
+        "has_3d": media.has_3d,
+        "has_png": media.has_preview,
     }
 
 
@@ -225,8 +253,8 @@ def _blender_side(method: str, exists: bool) -> dict[str, object]:
 
 def _blender_diff(house_id: str) -> dict[str, object]:
     bdir = _blender_dir()
-    l_ok = (bdir / "blender" / f"{house_id}.json").is_file()
-    r_ok = (bdir / "gpt" / f"{house_id}.json").is_file()
+    l_ok = _readable(bdir / "blender" / f"{house_id}.json")
+    r_ok = _readable(bdir / "gpt" / f"{house_id}.json")
     if not l_ok and not r_ok:
         raise HTTPException(404, refusal_record(Refusal.NO_RUN, house_id))
     comp = _read_json(bdir / "comparison.json")
@@ -279,7 +307,7 @@ def _find_e2e_plan(case_id: str) -> Path:
         if isinstance(item, dict) and item.get("id") == case_id:
             rel = str(item.get("plan") or "")
             cand = (_REPO_ROOT / rel).resolve()
-            if cand.is_file() and cand.is_relative_to(_REPO_ROOT):
+            if _readable(cand) and cand.is_relative_to(_REPO_ROOT):
                 return cand
     raise HTTPException(404, refusal_record(Refusal.NO_RUN, case_id))
 
@@ -290,7 +318,7 @@ def _find_e2e_sheet(case_id: str) -> Path | None:
             continue
         for sub in sorted(root.glob("e2e-pilot*")):
             cand = sub / case_id / "06_sheet.json"
-            if cand.is_file():
+            if _readable(cand):
                 return cand
     return None
 
@@ -325,7 +353,7 @@ def _register_house_routes(app: FastAPI, cfg: Config) -> None:
         hid = _require_house_id(house_id)
         folder = _final_dir() / mode.value / m
         svg_path = folder / f"{hid}.svg"
-        if svg_path.is_file():
+        if _readable(svg_path):
             return FileResponse(str(svg_path), media_type="image/svg+xml")
         sheet = _load_sheet(folder / f"{hid}.json", f"{mode.value}/{m}/{hid}")
         return Response(content=svg.sheet_svg(sheet, cfg), media_type="image/svg+xml")
@@ -340,7 +368,7 @@ def _register_house_routes(app: FastAPI, cfg: Config) -> None:
         m = _require_method(method)
         hid = _require_house_id(house_id)
         png_path = _final_dir() / mode.value / m / f"{hid}.png"
-        if not png_path.is_file():
+        if not _readable(png_path):
             raise HTTPException(404, refusal_record(Refusal.NO_RUN, f"{mode.value}/{m}/{hid}.png"))
         return FileResponse(str(png_path), media_type="image/png")
 
@@ -397,7 +425,7 @@ def _register_blender_photo_routes(app: FastAPI, cfg: Config) -> None:
         if not filename.endswith(".png"):
             raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, filename))
         path = _photo_dir() / filename
-        if not path.is_file():
+        if not _readable(path):
             raise HTTPException(404, refusal_record(Refusal.NO_RUN, filename))
         return FileResponse(str(path), media_type="image/png")
 
@@ -430,6 +458,41 @@ def _register_e2e_routes(app: FastAPI, cfg: Config) -> None:
         return house3d.house_3d(_require_e2e_sheet(case_id), cfg)
 
 
+def _live_hub() -> lab_metrics_responses.MetricsHubResponse:
+    hub = lab_metrics_responses.MetricsHubResponse.model_validate(_load_hub())
+    final = _final_dir()
+    for house in hub.houses:
+        for mode, info in house.modes.items():
+            for method, cell in info.methods.items():
+                media = _house_media(
+                    final / mode / method, house.id,
+                    cell.status == "REFUSED" or bool(cell.refusal_code),
+                )
+                cell.refused = media.refused
+                cell.has_sheet = media.has_sheet
+                cell.has_3d = media.has_3d
+                cell.has_preview = media.has_preview
+
+    for case in hub.e2e17.cases:
+        case.refused = case.facadebench == "REFUSAL"
+        case.has_sheet = not case.refused and _find_e2e_sheet(case.id) is not None
+        case.has_3d = case.has_sheet
+        case.has_preview = _readable(_REPO_ROOT / case.plan)
+
+    blender = _blender_dir()
+    for entry in hub.blender12.houses:
+        entry.has_blender = _readable(blender / "blender" / f"{entry.id}.json")
+        entry.has_gpt = _readable(blender / "gpt" / f"{entry.id}.json")
+
+    photo = _photo_dir()
+    for item in hub.photo3.houses:
+        item.has_plan_mask = _readable(photo / Path(item.plan_mask_url).name)
+        item.has_gpt_mask = _readable(photo / Path(item.gpt_mask_url).name)
+        for score in item.conditions.values():
+            score.has_preview = _readable(photo / Path(score.image_url).name)
+    return hub
+
+
 def register(app: FastAPI, cfg: Config) -> None:
     """Подключить маршруты `/api/lab/metrics/*` к FastAPI-приложению."""
     @app.get(
@@ -438,7 +501,7 @@ def register(app: FastAPI, cfg: Config) -> None:
         response_model_exclude_unset=True,
     )
     def lab_metrics_hub():
-        return _load_hub()
+        return _live_hub()
 
     _register_house_routes(app, cfg)
     _register_blender_photo_routes(app, cfg)

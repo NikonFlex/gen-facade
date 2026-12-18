@@ -74,7 +74,14 @@ class Test64Summary(BaseModel):
     modes: dict[str, ModeSlices]
 
 
-class HouseMethodInfo(BaseModel):
+class MediaAvailability(BaseModel):
+    has_sheet: bool = False
+    has_3d: bool = False
+    has_preview: bool = False
+    refused: bool = False
+
+
+class HouseMethodInfo(MediaAvailability):
     status: str
     window_f1: float
     door_f1: float
@@ -126,6 +133,7 @@ class DiffusionSummary(BaseModel):
 
 
 class PhotoConditionScore(BaseModel):
+    has_preview: bool = False
     image_url: str
     clipscore: float | None = None
     aesthetic: float | None = None
@@ -136,6 +144,8 @@ class PhotoConditionScore(BaseModel):
 class PhotoHouseEntry(BaseModel):
     id: str
     prompt: str
+    has_plan_mask: bool = False
+    has_gpt_mask: bool = False
     plan_mask_url: str
     gpt_mask_url: str
     conditions: dict[str, PhotoConditionScore]
@@ -155,7 +165,7 @@ class Step1Summary(BaseModel):
     text_rows: list[list[str]]
 
 
-class E2ECaseEntry(BaseModel):
+class E2ECaseEntry(MediaAvailability):
     id: str
     plan: str
     footprint: str

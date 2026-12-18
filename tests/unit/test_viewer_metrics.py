@@ -1,6 +1,7 @@
 """Тесты маршрутов `/api/lab/metrics/*` и генератора `metrics_hub.json` (gf#739)."""
 
 import json
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -204,3 +205,40 @@ def test_invalid_method_and_traversal_refused(cfg, metrics_env):
     miss = client.get("/api/lab/metrics/house/blind/gpt/no-such-house/house3d")
     assert miss.status_code == 404
     assert miss.json()["detail"]["code"] == Refusal.NO_RUN
+
+
+def test_live_media_flags(cfg, metrics_env, monkeypatch):
+    monkeypatch.chdir(metrics_env)
+    client = TestClient(create_app(cfg))
+    hub = client.get("/api/lab/metrics/hub").json()
+    case = hub["e2e17"]["cases"][0]
+    assert not case["has_sheet"] and not case["has_3d"] and case["has_preview"]
+    assert hub["e2e17"]["cases"][4]["refused"]
+    assert not hub["blender12"]["houses"][0]["has_blender"]
+    assert not hub["photo3"]["houses"][0]["has_plan_mask"]
+    folder = metrics_env / "outputs/e2e-pilot/e2e-01"
+    folder.mkdir(parents=True)
+    sheet = (metrics_env / "final/blind/gpt/st-100.json").read_bytes()
+    (folder / "06_sheet.json").write_bytes(sheet)
+    for name in ("ffh-canadian", "ffh-american"):
+        (metrics_env / f"final/blind/gpt/{name}.json").write_bytes(sheet)
+    hub = client.get("/api/lab/metrics/hub").json()
+    assert hub["e2e17"]["cases"][0]["has_sheet"]
+    methods = {h["id"]: h["modes"]["blind"]["methods"]["gpt"] for h in hub["houses"]}
+    assert methods["ffh-american"]["has_3d"] and methods["ffh-american"]["has_sheet"]
+    refused = methods["ffh-canadian"]
+    assert refused["refused"] and not refused["has_3d"] and not refused["has_sheet"]
+
+
+def test_metrics_hub_with_inaccessible_storage(cfg, metrics_env, monkeypatch):
+    original = Path.is_file
+
+    def restricted(path):
+        if path.is_relative_to(metrics_env / "final"):
+            raise PermissionError(path)
+        return original(path)
+
+    monkeypatch.setattr(Path, "is_file", restricted)
+    hub = TestClient(create_app(cfg)).get("/api/lab/metrics/hub").json()
+    cell = hub["houses"][0]["modes"]["blind"]["methods"]["gpt"]
+    assert not cell["has_sheet"] and not cell["has_preview"] and not cell["has_3d"]

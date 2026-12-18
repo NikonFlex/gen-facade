@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from genfacade import config
@@ -190,3 +191,70 @@ def test_datasets_on_disk_synthetic_buildingnet_and_resplan(tmp_path: Path, monk
     rp_det = client.get("/api/lab/datasets/item/resplan/rp-001").json()
     assert rp_det["raw_format"] == "json"
     assert client.get(rp_det["plan_svg_url"]).status_code == 200
+
+
+def test_synthetic_page_and_direct_read(tmp_path, monkeypatch):
+    client, cfg = _make_client(tmp_path)
+    root = cfg.data.paths.samples_dir
+    sample = build.sample(2, cfg)
+    path = store.write(sample, root)
+    compact = sample.model_dump_json()
+    path.write_text(compact)
+    store.write(sample.model_copy(update={"id": "zzz"}), root)
+    reads = []
+    original = Path.open
+
+    def track(file, *args, **kwargs):
+        if file.parent == path.parent:
+            reads.append(file)
+        return original(file, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", track)
+    url = "/api/lab/datasets/items?source=synthetic&limit=1"
+    listing = client.get(url).json()
+    assert listing["total"] == 2 and reads == [path]
+    reads.clear()
+    assert client.get(url).json() == listing and not reads
+    monkeypatch.setattr(store, "ids", lambda *_: pytest.fail("detail scanned directory"))
+    detail = client.get(listing["items"][0]["detail_url"]).json()
+    assert reads == [path]
+    assert detail["raw_text"] == compact[:40000]
+    assert detail["item"]["openings"] == listing["items"][0]["openings"]
+
+
+def test_resplan_nested_json(tmp_path):
+    client, cfg = _make_client(tmp_path)
+    houses = tmp_path / "resplan" / "houses"
+    houses.mkdir(parents=True)
+    (houses / "_manifest.json").write_text("{}")
+    plan = build.sample(2, cfg).plan
+    (houses / "resplan-42.json").write_text(json.dumps({
+        "split": "train", "plan": plan.model_dump(mode="json"),
+    }))
+    listing = client.get("/api/lab/datasets/items?source=resplan").json()
+    assert listing["total"] == 1
+    card = listing["items"][0]
+    assert card["split"] == "train"
+    detail = client.get(card["detail_url"]).json()
+    assert detail["plan_svg_url"] == card["preview_url"]
+    assert "<svg" in client.get(card["preview_url"]).text
+
+
+def test_stroim_sibling_images(tmp_path):
+    client, _ = _make_client(tmp_path)
+    folder = tmp_path / "stroim" / "100804"
+    folder.mkdir(parents=True)
+    (folder / "plan0-0.jpg").write_bytes(b"plan")
+    images = client.get("/api/lab/datasets/item/manual/st-100804").json()["source_images"]
+    assert len(images) == 1
+    assert client.get(images[0]["url"]).content == b"plan"
+
+
+def test_resplan_overview_uses_local_split(tmp_path):
+    client, _ = _make_client(tmp_path)
+    folder = tmp_path / "resplan" / "houses"
+    folder.mkdir(parents=True)
+    (folder / "resplan-42.json").write_text('{"split":"val"}')
+    sources = client.get("/api/lab/datasets/overview").json()["sources"]
+    summary = next(s for s in sources if s["id"] == "resplan")
+    assert (summary["total"], summary["val"], summary["test"]) == (1, 1, 0)
