@@ -36,6 +36,14 @@ const SUBTABS = [
   ["facadebench", "⑥ FacadeBench 0.2.1 и 2AFC"],
 ];
 
+const CONTEXT = {
+  compare: "Два метода на одном доме в 2D или 3D и различия в проверках FacadeBench.",
+  blender: "Фасады Blender и GPT + Страж на 12 домах с одинаковыми планами.",
+  diffusion: "Проёмы до и после привязки к сетке и качество изображений на фотографиях.",
+  step1: "Как модель извлекает параметры из текста и как весь модуль справляется с 17 домами.",
+  facadebench: "Какие дефекты находит FacadeBench и какие фасады выбирают люди в парных сравнениях.",
+};
+
 const SLICE_LABELS = [
   ["all64", "Все 64"],
   ["common_valid", "common-valid"],
@@ -61,6 +69,7 @@ const mState = {
   subtab: "summary",
   mode: /** @type {"blind" | "with_openings"} */ ("with_openings"),
   slice: "all64",
+  showCi: false,
   realism: /** @type {"all23" | "openings"} */ ("all23"),
   houseFilter: "all",
   houseId: "",
@@ -96,15 +105,6 @@ function statusTag(status) {
 
 function fmtNum(val, digits = 3) {
   return typeof val === "number" ? val.toFixed(digits) : "—";
-}
-
-function fmtCiCell(val, ci, digits = 3, cls = "") {
-  const main = fmtNum(val, digits);
-  const sub = Array.isArray(ci) && ci.length === 2
-    ? el("div", { className: "lab-muted-cell", style: "font-size:10.5px;white-space:nowrap" },
-      `[${Number(ci[0]).toFixed(digits)}, ${Number(ci[1]).toFixed(digits)}]`)
-    : null;
-  return el("td", { className: `lab-num ${cls}`.trim() }, main, sub);
 }
 
 function pillsGroup(items, current, onPick) {
@@ -170,115 +170,160 @@ function metaRows(pairs) {
 
 // ===== ① ГЛАВНАЯ СВОДКА (TEST 64) =====
 
+const GROUPS = [
+  ["★ Наш метод", ["gpt", "axes"]],
+  ["Эвристики и правила", ["grid", "genplan", "anchor"]],
+  ["Диффузия · растр + парсер", ["owl-snap"]],
+  ["Ориентиры", ["manual", "random"]],
+];
+
+const BADGES = { gpt: "НАШ МЕТОД", axes: "ablation", manual: "эталон", random: "нижний контроль" };
+
+function methodName(row) {
+  return { axes: "Гибрид dev_axes", manual: "Ручная разметка" }[row.method] || row.label;
+}
+
+function columns(open) {
+  return [
+    { key: "pass_pct", name: "FacadeBench PASS", digits: 1, help: "Доля домов, прошедших все обязательные проверки." },
+    { key: "window_f1", name: "F1 окон", digits: 4, help: "Насколько точно найдены окна разметки с учётом пропусков и лишних окон." },
+    { key: open ? "opening_fid" : "fid", name: open ? "open-FID" : "FID", digits: 3, lower: true,
+      help: "Расстояние между распределениями признаков генерации и разметки по их средним и разбросу." },
+    { key: open ? "group_loo_c2st" : "c2st", name: open ? "c2st 17" : "c2st", digits: 3, lower: true,
+      help: "Как точно классификатор отличает генерацию от разметки. 0,5 = как реальные дома." + (open ? " Оценка group-LOO." : "") },
+    { key: open ? "opening_kid" : "kid", name: open ? "open-KID" : "KID", digits: 6, lower: true,
+      help: "Различие распределений по попарному сходству признаков сгенерированных и реальных фасадов." },
+    { key: "upper_f1", name: "F1 верх", digits: 4, help: "Совпадение окон верхних этажей с разметкой." },
+    { key: "door_f1", name: "F1 дверей", digits: 4, help: "Совпадение дверей с разметкой с учётом пропусков и лишних дверей." },
+  ];
+}
+
+function heading(col) {
+  const title = col.help + (col.lower ? " ↓ Ниже лучше." : " ↑ Выше лучше.");
+  return el("span", { className: "mb-help", title }, col.name, col.lower ? " ↓" : " ↑", el("sup", {}, "?"));
+}
+
+function takeaway(slice, cols, byId) {
+  const gpt = byId.get("gpt");
+  const ref = byId.get("manual");
+  const mode = mState.mode === "blind" ? "без заданных проёмов" : "с проёмами из плана";
+  const card = el("section", { className: "lab-panel lab-glass mb-take" },
+    el("h3", {}, "Главный вывод"),
+    el("div", {}, `manual/test · Домов в срезе — ${slice.count} · Сравниваем GPT + Страж, правила и диффузию ${mode}.`));
+  if (!gpt) return card;
+  const pass = `PASS ${gpt.pass_count}/${gpt.total}`;
+  const comparison = !ref ? "" : gpt.pass_pct === ref.pass_pct
+    ? ", как у эталона" : ` против ${ref.pass_count}/${ref.total} у эталона`;
+  const leaders = (col) => (slice.best[col.key] || []).map(id => byId.get(id)).filter(Boolean);
+  const wins = new Map();
+  for (const col of [cols[2], cols[4], cols[3]]) {
+    const top = leaders(col).map(methodName).join(" и ");
+    if (top) wins.set(top, [...(wins.get(top) || []), col.name]);
+  }
+  const highlights = Array.from(wins, ([name, metrics]) => `По ${metrics.join(", ")} впереди ${name}.`);
+  card.append(el("div", {}, el("strong", {}, "GPT + Страж"), ` · ${pass}${comparison}. `, highlights.join(" ")));
+  const f1 = leaders(cols[1]);
+  if (f1.length) card.append(el("div", {}, `По F1 окон впереди ${f1.map(methodName).join(" и ")} (${fmtNum(f1[0].window_f1, 4)}), у GPT — ${fmtNum(gpt.window_f1, 4)}.`));
+  return card;
+}
+
+function chart(cols, byId) {
+  const methods = ["gpt", "grid", "genplan", "owl-snap", "manual"].map(id => byId.get(id)).filter(Boolean);
+  const panels = cols.slice(0, 4).map(col => {
+    const max = col.key === "pass_pct" ? 100 : col.key.endsWith("fid")
+      ? Math.max(...methods.map(r => r[col.key]), Number.EPSILON) : 1;
+    return el("div", { className: "mb-plot" }, heading(col), methods.map(row => {
+      const value = row[col.key];
+      const name = { manual: "Эталон", "owl-snap": "Диффузия OWLv2" }[row.method] || methodName(row);
+      return el("div", { className: "mb-bar", "data-method": row.method },
+        el("span", {}, name),
+        value == null ? el("span") : el("progress", { max, value, title: name }),
+        el("span", {}, fmtNum(value, col.digits) + (value != null && col.key === "pass_pct" ? "%" : "")));
+    }));
+  });
+  return el("section", { className: "lab-panel lab-glass" },
+    el("h3", {}, "Наш метод и ключевые бейзлайны"), el("div", { className: "mb-chart" }, panels));
+}
+
+// Ранжируем только опубликованные оценки методов. Эталон и нижний контроль вне конкурса.
+function podium(slice, col) {
+  const first = slice.best[col.key] || [];
+  const rest = slice.rows.filter(r => !r.is_reference && !first.includes(r.method) && r[col.key] != null);
+  const second = (col.lower ? Math.min : Math.max)(...rest.map(r => r[col.key]));
+  return row => {
+    if (row.is_reference || !first.length) return "";
+    if (first.includes(row.method)) return "mb-best";
+    return row[col.key] === second ? "mb-second" : "";
+  };
+}
+
+function score(row, col) {
+  const pass = col.key === "pass_pct";
+  const value = row[col.key];
+  const ci = pass ? [row.pass_ci_low, row.pass_ci_high] : row[col.key + "_ci"];
+  const interval = ci?.length === 2 ? `[${ci.map(n => fmtNum(n, col.digits)).join(", ")}]${pass ? "%" : ""}` : "";
+  const title = interval ? `95% ДИ${pass ? " (Wilson)" : ""} ${interval}` : "";
+  return el("td", { className: col.rank(row), title, "data-label": col.name },
+    el("span", {}, pass ? `${row.pass_count}/${row.total} · ${fmtNum(value, 1)}%` : fmtNum(value, col.digits)),
+    pass ? el("progress", { value, max: 100 }) : null,
+    interval ? el("small", { className: "mb-ci" }, interval) : null);
+}
+
+function board(cols, groups, byId) {
+  const headers = ["Метод", ...cols.map(heading), "FAIL / отказ", "Окон / slope"];
+  const body = el("tbody");
+  for (const [label, ids] of groups) {
+    if (label) body.append(el("tr", { className: "mb-group" }, el("th", { colSpan: headers.length }, label)));
+    for (const id of ids) {
+      const row = byId.get(id);
+      if (!row) continue;
+      body.append(el("tr", { className: id === "gpt" ? "mb-ours" : "" },
+        el("th", { scope: "row" }, methodName(row),
+          BADGES[id] ? el("span", { className: "lab-tag" }, BADGES[id]) : null),
+        cols.map(col => score(row, col)),
+        el("td", { "data-label": "FAIL / отказ" }, `${row.fail_count} / ${row.refused_count}`),
+        el("td", { "data-label": "Окон / slope" }, `${row.windows} / ${row.slope}`)));
+    }
+  }
+  return el("div", { className: "mb-board" }, el("table", {},
+    el("thead", {}, el("tr", {}, headers.map(h => el("th", {}, h)))), body));
+}
+
+function leaderboard(slice, cols, byId) {
+  const toggle = el("input", { type: "checkbox", checked: mState.showCi });
+  toggle.addEventListener("change", () => { mState.showCi = toggle.checked; });
+  const ranked = cols.map(col => ({ ...col, rank: podium(slice, col) }));
+  const parsers = DIFF_METHOD_PAIRS.flatMap(([raw, snap]) => [raw, snap]);
+  const paired = slice.paired_headers?.length && slice.paired_rows?.length;
+  return el("section", { className: "lab-panel lab-glass mb-results" },
+    el("div", { className: "lab-toolbar" },
+      el("h3", {}, "Все методы"),
+      el("span", {}, el("b", { className: "mb-best" }, "Лучшее"), " · ", el("u", {}, "Второе место"), " · Без ориентиров"),
+      el("label", {}, toggle, "Показать 95% ДИ")),
+    board(ranked, GROUPS, byId),
+    el("details", { className: "mb-parsers" },
+      el("summary", {}, "Показать все 6 вариантов парсеров диффузии"),
+      board(ranked, [["", parsers]], byId)),
+    paired ? el("details", {},
+      el("summary", {}, "Парные разности GPT + Страж минус конкурент · 95 % bootstrap-ДИ и p"),
+      buildSimpleTable(slice.paired_headers, slice.paired_rows, 1)) : null);
+}
+
 /** @param {Schemas["MetricsHubResponse"]} hub */
 function renderSummaryTab(hub, rerender) {
-  const t64 = hub.test64;
-  const modeData = t64.modes[mState.mode];
-  const sliceData = modeData?.slices[mState.slice];
-  const rows = sliceData?.rows || [];
-  const best = sliceData?.best || {};
-
-  const isBest = (col, method) => (best[col] || []).includes(method);
-  const gptRow = rows.find((r) => r.method === "gpt");
-  const manualRow = rows.find((r) => r.method === "manual");
-
-  const openOnly = mState.realism === "openings";
-  const kpis = el("div", { className: "lab-kpis" },
-    kpiCard(
-      "GPT + Страж · PASS",
-      gptRow ? `${gptRow.pass_count}/${gptRow.total}` : "—",
-      gptRow ? `${gptRow.pass_pct.toFixed(1)}% [${gptRow.pass_ci_low}–${gptRow.pass_ci_high}%]` : "—",
-    ),
-    kpiCard(
-      "GPT + Страж · F1 окон / дверей",
-      gptRow ? `${gptRow.window_f1.toFixed(3)} / ${gptRow.door_f1.toFixed(3)}` : "—",
-      gptRow ? `верхние этажи: ${gptRow.upper_f1.toFixed(3)}` : "—",
-    ),
-    kpiCard(
-      openOnly ? "GPT + Страж · open-FID / c2st 17" : "GPT + Страж · FID / c2st 23",
-      gptRow
-        ? (openOnly
-          ? `${fmtNum(gptRow.opening_fid, 2)} / ${fmtNum(gptRow.group_loo_c2st, 3)}`
-          : `${fmtNum(gptRow.fid, 2)} / ${fmtNum(gptRow.c2st, 3)}`)
-        : "—",
-      gptRow
-        ? (openOnly ? `open-KID: ${fmtNum(gptRow.opening_kid, 6)}` : `KID: ${fmtNum(gptRow.kid, 6)}`)
-        : "—",
-    ),
-    kpiCard(
-      "Эталон (Разметка) · PASS",
-      manualRow ? `${manualRow.pass_count}/${manualRow.total}` : "—",
-      `срез: ${sliceData?.count ?? 0} домов · режим ${mState.mode}`,
-    ),
-  );
-
+  const slice = hub.test64.modes[mState.mode]?.slices[mState.slice];
   const toolbar = modeToolbar(
-    [pillsGroup(SLICE_LABELS, mState.slice, (v) => { mState.slice = v; rerender(); })],
-    pillsGroup(
-      [["all23", "Реализм: Все 23"], ["openings", "Только проёмы (group-LOO + opening FID/KID)"]],
-      mState.realism,
-      (v) => { mState.realism = v; rerender(); },
-    ),
-    rerender,
-  );
-
-  const headers = openOnly
-    ? ["Метод", "PASS", "95% ДИ (Wilson)", "FAIL / Отк.", "F1 окон", "Верх", "F1 дверей", "c2st 17 ↓ (95% ДИ)", "open-FID ↓ (95% ДИ)", "open-KID ↓ (95% ДИ)"]
-    : ["Метод", "PASS", "95% ДИ (Wilson)", "FAIL / Отк.", "F1 окон", "Верх", "F1 дверей", "Окон / slope", "FID все ↓ (95% ДИ)", "KID все ↓ (95% ДИ)", "c2st 23 ↓ (95% ДИ)"];
-
-  const tbody = el("tbody");
-  for (const r of rows) {
-    const rowCls = r.is_reference ? "lab-m-ref-row" : "";
-    const cells = [
-      el("td", {},
-        el("strong", {}, r.label), " ",
-        r.is_reference ? el("span", { className: "lab-tag" }, "эталон") : "",
-      ),
-      el("td", { className: `lab-num ${isBest("pass_pct", r.method) ? "lab-best" : ""}` },
-        `${r.pass_count}/${r.total} (${r.pass_pct.toFixed(1)}%)`),
-      el("td", { className: "lab-num lab-muted-cell" }, `[${r.pass_ci_low.toFixed(1)}–${r.pass_ci_high.toFixed(1)}%]`),
-      el("td", { className: "lab-num" }, `${r.fail_count} / ${r.refused_count}`),
-      el("td", { className: `lab-num ${isBest("window_f1", r.method) ? "lab-best" : ""}` }, r.window_f1.toFixed(4)),
-      el("td", { className: `lab-num ${isBest("upper_f1", r.method) ? "lab-best" : ""}` }, r.upper_f1.toFixed(4)),
-      el("td", { className: `lab-num ${isBest("door_f1", r.method) ? "lab-best" : ""}` }, r.door_f1.toFixed(4)),
-    ];
-    if (openOnly) {
-      cells.push(
-        fmtCiCell(r.group_loo_c2st, r.group_loo_c2st_ci, 3, isBest("group_loo_c2st", r.method) ? "lab-best" : ""),
-        fmtCiCell(r.opening_fid, r.opening_fid_ci, 3, isBest("opening_fid", r.method) ? "lab-best" : ""),
-        fmtCiCell(r.opening_kid, r.opening_kid_ci, 6, isBest("opening_kid", r.method) ? "lab-best" : ""),
-      );
-    } else {
-      cells.push(
-        el("td", { className: "lab-num" }, `${r.windows} / ${r.slope}`),
-        fmtCiCell(r.fid, r.fid_ci, 3, isBest("fid", r.method) ? "lab-best" : ""),
-        fmtCiCell(r.kid, r.kid_ci, 6, isBest("kid", r.method) ? "lab-best" : ""),
-        fmtCiCell(r.c2st, r.c2st_ci, 3, isBest("c2st", r.method) ? "lab-best" : ""),
-      );
-    }
-    tbody.append(el("tr", { className: rowCls }, ...cells));
-  }
-
-  const note = openOnly && !t64.has_opening_only
-    ? el("div", { className: "lab-m-note" },
-      "Метрики «Только проёмы» (group-LOO c2st + opening-only FID/KID из gf#730) подхватятся автоматически, как только файл opening_only.json появится в индексе metrics_hub.json.")
-    : null;
-
-  const pairedBlock = sliceData?.paired_headers?.length && sliceData?.paired_rows?.length
-    ? el("details", { style: "margin-top:14px" },
-      el("summary", { className: "lab-h", style: "cursor:pointer;margin-bottom:8px" },
-        "Парные разности GPT + Страж минус конкурент · 95 % bootstrap-ДИ и p (gf#730)"),
-      buildSimpleTable(sliceData.paired_headers, sliceData.paired_rows, 1),
-    )
-    : null;
-
-  return el("div", { className: "lab-panel lab-glass" },
-    toolbar,
-    kpis,
-    note,
-    wrapTable(headers, tbody, 1),
-    pairedBlock,
-  );
+    [pillsGroup(SLICE_LABELS, mState.slice, v => { mState.slice = v; rerender(); })],
+    pillsGroup([["all23", "Все 23 признака"], ["openings", "Только проёмы"]],
+      mState.realism, v => { mState.realism = v; rerender(); }), rerender);
+  if (!slice?.rows.length) return el("div", {}, toolbar, "Нет данных для этого среза");
+  const byId = new Map(slice.rows.map(r => [r.method, r]));
+  const cols = columns(mState.realism === "openings");
+  return el("div", { className: "lab-m-stack mb-summary" },
+    takeaway(slice, cols, byId), toolbar,
+    mState.realism === "openings" && !hub.test64.has_opening_only
+      ? el("div", { className: "lab-m-note" }, "Оценки реализма только по проёмам недоступны.") : null,
+    chart(cols, byId), leaderboard(slice, cols, byId));
 }
 
 // ===== ОБЩИЙ СИНХРОННЫЙ 3D vs 3D / 2D vs 2D ИНСПЕКТОР + 47-СТРОЧНЫЙ ДИФФ =====
@@ -880,9 +925,10 @@ export async function renderMetricsHub(root, ctx) {
   mState.hub = hub;
 
   const subBar = el("div", { className: "lab-subtabs lab-m-subtabs" });
+  const context = el("div", { className: "mb-context" });
   const subHost = el("div");
   const shell = el("div", { className: "lab-m-stack" },
-    el("div", { className: "lab-panel lab-glass", style: "padding:10px 14px" }, subBar),
+    el("div", { className: "lab-panel lab-glass", style: "padding:10px 14px" }, subBar, context),
     subHost,
   );
   root.replaceChildren(shell);
@@ -894,6 +940,8 @@ export async function renderMetricsHub(root, ctx) {
     subBar.querySelectorAll(".lab-subtab").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-sub") === mState.subtab);
     });
+    context.hidden = mState.subtab === "summary";
+    context.replaceChildren(el("strong", {}, "Что сравниваем"), " · ", CONTEXT[mState.subtab] || "");
     if (mState.subtab === "summary") {
       subHost.replaceChildren(renderSummaryTab(hub, drawSub));
     } else if (mState.subtab === "compare") {
