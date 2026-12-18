@@ -24,6 +24,9 @@ docker() {
 }
 curl() {
     case "${!#}" in
+        */api/lab/datasets/overview) if [[ "$failure" == overview ]]; then echo "{}"; else echo '{"sources":[{"id":"manual","disk_count":146}],"dev82":{"total":82}}'; fi ;;
+        */api/lab/datasets/items*) if [[ "$failure" == manual ]]; then echo "{}"; else echo '{"items":[{"id":"st-100804"}]}'; fi ;;
+        */api/lab/metrics/hub) if [[ "$failure" == hub ]]; then echo "{}"; else echo '{"houses":[{}],"e2e17":{"cases":[{}]}}'; fi ;;
         */api/lab/datasets*) if [[ "$failure" == datasets ]]; then echo "{}"; else echo '{"counts":{"synthetic":1,"step1":4800,"stroim":1,"buildingnet":1},"items":[{}]}'; fi ;;
         */api/lab/metrics*) if [[ "$failure" == metrics ]]; then echo "{}"; else echo '{"doc_tables":[{}],"step1_tables":[{}],"loss_curves":[{}],"reference_tables":[{}]}'; fi ;;
         */api/lab/catalog*) echo '{"sections":[{}]}' ;;
@@ -34,7 +37,7 @@ curl() {
     esac
 }
 export -f docker curl
-for failure in check live auth datasets metrics; do
+for failure in check live auth datasets metrics overview manual hub; do
     export failure
     if bash "$dir/install" --stage "$revision"; then exit 1; fi
     grep -qx previous "$dir/live"

@@ -204,3 +204,26 @@ def test_invalid_method_and_traversal_refused(cfg, metrics_env):
     miss = client.get("/api/lab/metrics/house/blind/gpt/no-such-house/house3d")
     assert miss.status_code == 404
     assert miss.json()["detail"]["code"] == Refusal.NO_RUN
+
+
+def test_live_media_flags(cfg, metrics_env, monkeypatch):
+    monkeypatch.chdir(metrics_env)
+    client = TestClient(create_app(cfg))
+    hub = client.get("/api/lab/metrics/hub").json()
+    case = hub["e2e17"]["cases"][0]
+    assert not case["has_sheet"] and not case["has_3d"] and case["has_preview"]
+    assert hub["e2e17"]["cases"][4]["refused"]
+    assert not hub["blender12"]["houses"][0]["has_blender"]
+    assert not hub["photo3"]["houses"][0]["has_plan_mask"]
+    folder = metrics_env / "outputs/e2e-pilot/e2e-01"
+    folder.mkdir(parents=True)
+    sheet = (metrics_env / "final/blind/gpt/st-100.json").read_bytes()
+    (folder / "06_sheet.json").write_bytes(sheet)
+    for name in ("ffh-canadian", "ffh-american"):
+        (metrics_env / f"final/blind/gpt/{name}.json").write_bytes(sheet)
+    hub = client.get("/api/lab/metrics/hub").json()
+    assert hub["e2e17"]["cases"][0]["has_sheet"]
+    methods = {h["id"]: h["modes"]["blind"]["methods"]["gpt"] for h in hub["houses"]}
+    assert methods["ffh-american"]["has_3d"] and methods["ffh-american"]["has_sheet"]
+    refused = methods["ffh-canadian"]
+    assert refused["refused"] and not refused["has_3d"] and not refused["has_sheet"]
