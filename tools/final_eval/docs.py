@@ -2,6 +2,8 @@
 
 import numpy
 
+from genfacade.schema import Mode
+
 NAMES = {
     "gpt": "GPT + Страж",
     "axes": "dev_axes",
@@ -101,11 +103,11 @@ def overview(root, blocks, technical):
 
     summary = json.loads((root / "summary.json").read_bytes())
     mm = json.loads((root / "millimetres.json").read_bytes())
-    methods = list(summary["blind"])
+    methods = list(summary[Mode.BLIND])
     for mode, name, n, stats in blocks:
         if name != "Все":
             continue
-        label = "Окна скрыты" if mode == "blind" else "Окна первого этажа заданы"
+        label = "Окна скрыты" if mode == Mode.BLIND else "Окна первого этажа заданы"
         yield (
             "### "
             + label
@@ -155,7 +157,9 @@ def overview(root, blocks, technical):
         yield "|---|" + "---:|" * len(methods)
         for f in failures:
             vals = [
-                "/".join(str(summary[m][k]["fails"].get(f, 0)) for m in ("blind", "with_openings"))
+                "/".join(
+                    str(summary[m][k]["fails"].get(f, 0)) for m in (Mode.BLIND, Mode.WITH_OPENINGS)
+                )
                 for k in methods
             ]
             yield "| " + f + " | " + " | ".join(vals) + " |"
