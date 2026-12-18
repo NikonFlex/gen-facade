@@ -89,6 +89,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/frontier-preview/cell/{cell_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frontier Preview Cell */
+        get: operations["frontier_preview_cell_api_frontier_preview_cell__cell_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/frontier-preview/cell/{cell_id}/house3d": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frontier Preview House3D */
+        get: operations["frontier_preview_house3d_api_frontier_preview_cell__cell_id__house3d_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/frontier-preview/cell/{cell_id}/plan-svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frontier Preview Plan Svg */
+        get: operations["frontier_preview_plan_svg_api_frontier_preview_cell__cell_id__plan_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/frontier-preview/cell/{cell_id}/svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frontier Preview Svg */
+        get: operations["frontier_preview_svg_api_frontier_preview_cell__cell_id__svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/frontier-preview/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frontier Preview Index */
+        get: operations["frontier_preview_index_api_frontier_preview_index_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab/catalog": {
         parameters: {
             query?: never;
@@ -1423,6 +1508,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/frontier-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frontier Preview Page */
+        get: operations["frontier_preview_page_frontier_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lab": {
         parameters: {
             query?: never;
@@ -2720,6 +2822,90 @@ export interface components {
                 [key: string]: string | null;
             };
             form: components["schemas"]["HouseForm"];
+        };
+        /** FrontierPreviewCell */
+        FrontierPreviewCell: {
+            /**
+             * Eval
+             * @default {}
+             */
+            eval?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Has Sheet Json
+             * @default false
+             */
+            has_sheet_json?: boolean;
+            /**
+             * Has Sheet Raw
+             * @default false
+             */
+            has_sheet_raw?: boolean;
+            /**
+             * Input
+             * @default {}
+             */
+            input?: {
+                [key: string]: unknown;
+            };
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+            /**
+             * Trace
+             * @default []
+             */
+            trace?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** FrontierPreviewHouse3D */
+        FrontierPreviewHouse3D: {
+            /**
+             * Meshes
+             * @default []
+             */
+            meshes?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** FrontierPreviewIndex */
+        FrontierPreviewIndex: {
+            /**
+             * Attempts Limit
+             * @default 5
+             */
+            attempts_limit?: number;
+            /**
+             * Cells
+             * @default []
+             */
+            cells?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * House Id
+             * @default
+             */
+            house_id?: string;
+            /**
+             * Split
+             * @default
+             */
+            split?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        } & {
+            [key: string]: unknown;
         };
         /** Geometry */
         Geometry: {
@@ -5976,6 +6162,150 @@ export interface operations {
             };
         };
     };
+    frontier_preview_cell_api_frontier_preview_cell__cell_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontierPreviewCell"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frontier_preview_house3d_api_frontier_preview_cell__cell_id__house3d_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontierPreviewHouse3D"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frontier_preview_plan_svg_api_frontier_preview_cell__cell_id__plan_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frontier_preview_svg_api_frontier_preview_cell__cell_id__svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cell_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frontier_preview_index_api_frontier_preview_index_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontierPreviewIndex"];
+                };
+            };
+        };
+    };
     lab_catalog_api_lab_catalog_get: {
         parameters: {
             query?: never;
@@ -8191,6 +8521,24 @@ export interface operations {
         };
     };
     catalog_page_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    frontier_preview_page_frontier_preview_get: {
         parameters: {
             query?: never;
             header?: never;

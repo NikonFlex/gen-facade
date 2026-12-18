@@ -48,6 +48,7 @@ from genfacade.viewer import (
     data_page,
     data_responses,
     edit,
+    frontier_preview,
     houses,
     lab,
     markup,
@@ -111,6 +112,7 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
     rules.api(app, cfg)
     restyle.api(app, cfg, lambda run_id: _run_dir(runs_dir, run_id))
     edit.register(app, cfg)
+    frontier_preview.register(app)
     lab.register(app, cfg)
     presets.register(app, cfg)
     _mount_study(app, study if study is not None else _default_study(cfg))

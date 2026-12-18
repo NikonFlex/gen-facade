@@ -33,6 +33,27 @@ export async function readJson(url, init = {}) {
 
 /** @overload
  * @param {"GET"} method
+ * @param {"/api/frontier-preview/cell/{cell_id}"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/frontier-preview/cell/{cell_id}"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/frontier-preview/cell/{cell_id}"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/frontier-preview/cell/{cell_id}/house3d"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/frontier-preview/cell/{cell_id}/house3d"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/frontier-preview/cell/{cell_id}/house3d"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/frontier-preview/index"} path
+ * @param {{signal?: AbortSignal}} [options]
+ * @returns {Promise<Paths["/api/frontier-preview/index"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
  * @param {"/api/lab/catalog"} path
  * @param {{signal?: AbortSignal}} [options]
  * @returns {Promise<Paths["/api/lab/catalog"]["get"]["responses"][200]["content"]["application/json"]>}

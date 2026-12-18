@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>GenFacade · Смотровая матрица 1 дома (gf#749..756)</title>
+  <style>
+    :root {
+      --bg: #0f1216; --panel: #171c23; --card: #1d242e; --border: #2c3645;
+      --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+      --pass: #2ea043; --fail: #f85149; --warn: #d29922;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--panel); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    header h1 { margin: 0; font-size: 17px; }
+    .meta-strip { padding: 10px 20px; background: #131820; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 16px; }
+    .meta-strip b { color: var(--text); }
+    .bar { padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid var(--border); }
+    button { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+    button.active { background: var(--accent); color: #0b1118; border-color: var(--accent); font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    .grid { padding: 16px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: border-color .15s; }
+    .card:hover { border-color: var(--accent); }
+    .card-head { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .card-title { font-size: 13px; font-weight: 600; }
+    .card-sub { font-size: 11px; color: var(--muted); }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+    .badge.PASS { background: rgba(46,160,67,.2); color: #56d364; }
+    .badge.FAIL { background: rgba(248,81,73,.2); color: #ff7b72; }
+    .badge.REFUSAL { background: rgba(210,153,34,.2); color: #e3b341; }
+    .badge.SVG_ONLY { background: rgba(88,166,255,.2); color: #79c0ff; }
+    .thumb { background: #fff; height: 210px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: contain; }
+    .thumb-empty { color: #555; font-size: 12px; padding: 16px; text-align: center; }
+    .card-foot { padding: 8px 12px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
+    .fair-ok { color: #56d364; }
+    .fair-bad { color: #ff7b72; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; z-index: 50; padding: 20px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 1320px; margin: auto; height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+    .modal-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .modal-body { flex: 1; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 0; }
+    .pane { padding: 14px; overflow: auto; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .pane:last-child { border-right: none; }
+    .stage-box { flex: 1; min-height: 420px; background: #fff; border-radius: 8px; position: relative; overflow: hidden; }
+    .stage-box.dark { background: #141921; }
+    .stage-box img { width: 100%; height: 100%; object-fit: contain; }
+    pre { background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 360px; overflow: auto; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .check-row { font-size: 12px; padding: 4px 8px; border-radius: 4px; background: #121720; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="title">Смотровая матрица 1 дома (gf#749..756)</h1>
+    <div id="counts" class="card-sub"></div>
+  </header>
+  <div id="metaStrip" class="meta-strip">Загрузка manifest.json…</div>
+  <div class="bar">
+    <span class="card-sub">Эксперимент:</span>
+    <button data-exp="step4" class="active">Шаг 4 (#751+#754)</button>
+    <button data-exp="step1">Шаг 1 (#752)</button>
+    <button data-exp="e2e">Сквозной (#753+#755)</button>
+    <button data-exp="edit_chain">Цепочка правок (#756)</button>
+    <span class="card-sub" style="margin-left:14px">Режим:</span>
+    <button data-mode="all" class="active">Все</button>
+    <button data-mode="blind">blind</button>
+    <button data-mode="with_openings">with_openings</button>
+  </div>
+  <div id="grid" class="grid"></div>
+
+  <div id="modalBg" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div id="mTitle" style="font-weight:700;font-size:15px"></div>
+          <div id="mSub" class="card-sub"></div>
+        </div>
+        <button id="mClose">Закрыть ✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pane">
+          <div class="pill-row">
+            <button data-view="svg" class="active">2D Лист SVG</button>
+            <button data-view="3d">3D-модель</button>
+            <button data-view="plan">Входной план SVG</button>
+          </div>
+          <div id="stageBox" class="stage-box"></div>
+        </div>
+        <div class="pane">
+          <div class="pill-row">
+            <button data-tab="prompt" class="active">Промпт и вход</button>
+            <button data-tab="trace">Попытки (trace)</button>
+            <button data-tab="eval">Оценка (FacadeBench)</button>
+            <button data-tab="fair">Честность</button>
+          </div>
+          <div id="detailBox"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { HouseStage } from "/static/house3d.js";
+
+    let manifest = null;
+    let curExp = "step4";
+    let curMode = "all";
+    let curCell = null;
+    let curView = "svg";
+    let curTab = "prompt";
+    let activeStage = null;
+    let cachedLook = null;
+
+    async function getLook() {
+      if (!cachedLook) {
+        const r = await fetch("/api/options");
+        if (!r.ok) throw new Error(`/api/options HTTP ${r.status}`);
+        const opts = await r.json();
+        cachedLook = opts.house3d;
+      }
+      return cachedLook;
+    }
+
+    function disposeStage() {
+      if (activeStage && typeof activeStage.dispose === "function") {
+        activeStage.dispose();
+      }
+      activeStage = null;
+    }
+
+    function renderStrip() {
+      const w = manifest.weights || {};
+      const models = Object.entries(manifest.models || {})
+        .map(([k, v]) => `${k}: ${v.model}${v.reasoning ? " (" + v.reasoning + ")" : ""}`)
+        .join(" · ");
+      const fmtSum = manifest.step4_format_summary || {};
+      const fmtStr = fmtSum.tokens
+        ? `Шаг 4 (пригодные): tokens ${fmtSum.tokens.usable}/${fmtSum.tokens.total}, json ${fmtSum.json?.usable ?? 0}/${fmtSum.json?.total ?? 0}`
+        : "";
+      const qSum = manifest.qwen_summary || {};
+      const qStr = qSum.excluded_rule_stub_cells
+        ? `Qwen подтверждено: ${qSum.confirmed_qwen_cells} (исключено rule_stub: ${qSum.excluded_rule_stub_cells})`
+        : "";
+      document.getElementById("title").textContent = manifest.title || "Смотровая матрица";
+      document.getElementById("metaStrip").innerHTML = `
+        <span>Дом: <b>${manifest.house_id}</b> (${manifest.split})</span>
+        <span>Словарь GPT: <b class="fair-ok">${w.vocab_len}/${w.vocab_len} exact=${w.vocab_exact_match}</b></span>
+        <span>SHA-256 = final: <b class="${w.matches_final_manifest ? "fair-ok" : "fair-bad"}">${w.matches_final_manifest}</b></span>
+        <span>Лимит попыток: <b>${manifest.attempts_limit}</b></span>
+        <span>Модели: <b>${models}</b></span>
+        ${fmtStr ? `<span><b>${fmtStr}</b></span>` : ""}
+        ${qStr ? `<span>${qStr}</span>` : ""}
+      `;
+    }
+
+    function renderGrid() {
+      const list = (manifest.cells || []).filter(c => {
+        if (c.experiment !== curExp) return false;
+        if (curMode !== "all" && c.mode !== curMode) return false;
+        return true;
+      });
+      document.getElementById("counts").textContent = `Показано ячеек: ${list.length} из ${(manifest.cells || []).length}`;
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      for (const c of list) {
+        const fairAll = Object.values(c.fairness_checks || {}).every(Boolean);
+        const card = document.createElement("div");
+        card.className = "card";
+        const m = c.metrics || {};
+        const thumb = m.has_svg
+          ? `<img src="/api/frontier-preview/cell/${encodeURIComponent(c.cell_id)}/svg" loading="lazy">`
+          : `<div class="thumb-empty">${c.experiment === "step1" ? "Шаг 1 (JSON HouseSpec, кликни для просмотра)" : "Нет SVG (отказ / ошибка разбора)"}</div>`;
+        const t = c.timing || {};
+        const step1Note = c.step1_source ? ` · s1:${c.step1_source}` : "";
+        const stageTag = m.outcome_stage && m.outcome_stage !== "USABLE" ? ` · ${m.outcome_stage}` : "";
+        card.innerHTML = `
+          <div class="card-head">
+            <div>
+              <div class="card-title">${c.row_label}</div>
+              <div class="card-sub">${c.mode} · ${c.model} · ${c.format}${step1Note}${stageTag}</div>
+            </div>
+            <span class="badge ${c.status}">${c.status}</span>
+          </div>
+          <div class="thumb">${thumb}</div>
+          <div class="card-foot">
+            <span>Попыток: <b>${c.attempts}</b></span>
+            <span>Время: <b>${c.seconds}s</b>${t.step1_seconds != null ? ` (+s1 ${t.step1_seconds}s)` : ""}</span>
+            ${m.has_sheet ? `<span>Окна: <b>${m.windows}</b> · Двери: <b>${m.doors}</b></span>` : ""}
+            ${m.facadebench_status ? `<span>FB: <b>${m.facadebench_status}</b></span>` : ""}
+            ${m.has_3d ? `<span class="fair-ok">3D ✓</span>` : ""}
+            <span class="${fairAll ? "fair-ok" : "fair-bad"}">Честность: ${fairAll ? "OK" : "CHECK"}</span>
+          </div>
+        `;
+        card.onclick = () => openCell(c.cell_id);
+        grid.appendChild(card);
+      }
+    }
+
+    async function renderStage() {
+      disposeStage();
+      const box = document.getElementById("stageBox");
+      box.className = "stage-box" + (curView === "3d" ? " dark" : "");
+      box.innerHTML = "";
+      const id = encodeURIComponent(curCell.meta.cell_id);
+      if (curView === "svg") {
+        if (!curCell.meta.metrics?.has_svg) {
+          box.innerHTML = `<div class="thumb-empty">SVG отсутствует для этой ячейки</div>`;
+          return;
+        }
+        box.innerHTML = `<img src="/api/frontier-preview/cell/${id}/svg">`;
+      } else if (curView === "plan") {
+        if (!curCell.input?.has_plan_svg) {
+          box.innerHTML = `<div class="thumb-empty">Для Шага 4 вход задан как bare.json (см. вкладку «Промпт и вход»)</div>`;
+          return;
+        }
+        box.innerHTML = `<img src="/api/frontier-preview/cell/${id}/plan-svg">`;
+      } else if (curView === "3d") {
+        if (!curCell.meta.metrics?.has_3d) {
+          box.innerHTML = `<div class="thumb-empty" style="color:#aaa">3D-модель отсутствует (отказ или прямой SVG)</div>`;
+          return;
+        }
+        const look = await getLook();
+        const st = new HouseStage(box, look);
+        activeStage = st;
+        try {
+          await st.load(`/api/frontier-preview/cell/${id}/house3d`);
+          st.setMode("presentation");
+        } catch (err) {
+          box.innerHTML = `<div class="thumb-empty" style="color:#ff7b72">Ошибка 3D: ${err.message}</div>`;
+        }
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderDetail() {
+      const box = document.getElementById("detailBox");
+      if (curTab === "prompt") {
+        box.innerHTML = `
+          <div class="card-sub">Точный промпт, поданный модели:</div>
+          <pre>${esc(curCell.input.prompt || "—")}</pre>
+          ${curCell.input.spec ? `<div class="card-sub">Входной HouseSpec:</div><pre>${esc(JSON.stringify(curCell.input.spec, null, 2))}</pre>` : ""}
+          ${curCell.input.case ? `<div class="card-sub">Кейс Шага 1:</div><pre>${esc(JSON.stringify(curCell.input.case, null, 2))}</pre>` : ""}
+        `;
+      } else if (curTab === "trace") {
+        box.innerHTML = (curCell.trace || []).map(t => `
+          <div style="margin-bottom:12px">
+            <div class="card-sub"><b>Попытка #${t.round}</b> · ${t.seconds ?? "—"}s ${t.feedback_sent ? "· [с диагностикой #754]" : ""}</div>
+            ${t.feedback_sent ? `<div class="card-sub">Переданная ошибка:</div><pre>${esc(t.feedback_sent)}</pre>` : ""}
+            ${t.decode_error ? `<div class="fair-bad">Decode error: ${esc(t.decode_error)}</div>` : ""}
+            ${t.transport_error ? `<div class="fair-bad">Transport error: ${esc(t.transport_error)}</div>` : ""}
+            ${t.error ? `<div class="fair-bad">Error: ${esc(t.error)}</div>` : ""}
+            ${t.raw_errors?.length ? `<div class="card-sub">Ошибки до snap: ${esc(t.raw_errors.join("; "))}</div>` : ""}
+            ${t.snapped_errors?.length ? `<div class="card-sub">Ошибки после snap: ${esc(t.snapped_errors.join("; "))}</div>` : ""}
+            <div class="card-sub">Сырой ответ модели:</div>
+            <pre>${esc(t.raw_reply || "—")}</pre>
+            ${t.call_record ? `<div class="card-sub">Запись calls.sqlite (канал/изоляция/время):</div><pre>${esc(JSON.stringify({provider: t.call_record.provider, model: t.call_record.model, seconds: t.call_record.seconds, state: t.call_record.state, thread: t.call_record.result?.thread, isolated_project: t.call_record.result?.isolated_project, usage: t.call_record.result?.usage}, null, 2))}</pre>` : ""}
+          </div>
+        `).join("") || "<div class='card-sub'>Пусто</div>";
+      } else if (curTab === "eval") {
+        const fb = curCell.eval?.facadebench;
+        const out = curCell.eval?.outcome;
+        const disc = curCell.eval?.discretization;
+        const planChk = curCell.eval?.plan_check;
+        const cov = curCell.eval?.verification_coverage;
+        const timing = curCell.meta?.timing;
+        let html = "";
+        if (out) {
+          html += `<div class="card-sub">Итог: <b>${esc(out.outcome_stage)}</b> · пригоден: <b>${out.usable_sheet}</b> · валидатор: <b>${out.validator_accepted}</b> (стоп: ${esc(out.retry_stop_criterion)})</div>`;
+          if (out.parse_error) html += `<div class="fair-bad">Parse error: ${esc(out.parse_error)}</div>`;
+          if (out.schema_errors?.length) html += `<div class="fair-bad">Schema errors: ${esc(out.schema_errors.join("; "))}</div>`;
+          if (out.assembly_errors?.length) html += `<div class="fair-bad">Assembly errors: ${esc(out.assembly_errors.join("; "))}</div>`;
+          if (out.plan_geometry_errors?.length) html += `<div class="fair-bad">Plan geometry errors: ${esc(out.plan_geometry_errors.join("; "))}</div>`;
+        }
+        if (fb) {
+          const fails = (fb.checks || []).filter(x => x.status === "FAIL");
+          html += `<div class="card-sub">FacadeBench 0.2.1 (${fb.profile}, task=${fb.task_source}): <b>${fb.status}</b> · hard fail: ${fb.hard_failed?.length || 0} · soft fail: ${fb.soft_failed?.length || 0}</div>`;
+          if (fails.length) {
+            html += `<pre>${esc(fails.map(x => `[${x.hard ? "HARD" : "SOFT"}] ${x.id}: ${x.message}`).join("\n"))}</pre>`;
+          }
+        }
+        if (disc) {
+          html += `<div class="card-sub">Дискретизация проёмов до snap (#762): grid_only=${disc.counts?.grid_quantization_only ?? 0}, model_err=${disc.counts?.model_position_or_size_error ?? 0}, missing=${disc.counts?.missing_opening ?? 0}</div>`;
+          html += `<pre>${esc(JSON.stringify(disc.items, null, 2))}</pre>`;
+        }
+        if (planChk) {
+          html += `<div class="card-sub">Независимая проверка плана (#764): match=${planChk.dimensions_match}</div>`;
+          html += `<pre>${esc(JSON.stringify(planChk, null, 2))}</pre>`;
+        }
+        if (cov) {
+          html += `<div class="card-sub">Покрытие проверки прямого SVG (#764):</div>`;
+          html += `<pre>${esc(JSON.stringify(cov, null, 2))}</pre>`;
+        }
+        if (timing) {
+          html += `<div class="card-sub">Журнал вызовов (#761): call_ids=${esc((timing.call_ids || []).join(", ") || "—")}</div>`;
+          html += `<pre>${esc(JSON.stringify(timing, null, 2))}</pre>`;
+        }
+        if (curCell.eval?.text_claims) {
+          html += `<div class="card-sub">Соответствие тексту: score=${curCell.eval.text_claims.score}, coverage=${curCell.eval.text_claims.coverage}</div>`;
+          html += `<pre>${esc(JSON.stringify(curCell.eval.text_claims.results, null, 2))}</pre>`;
+        }
+        if (!html) {
+          html = `<pre>${esc(JSON.stringify(curCell.eval, null, 2))}</pre>`;
+        }
+        box.innerHTML = html;
+      } else if (curTab === "fair") {
+        const checks = Object.entries(curCell.meta.fairness_checks || {});
+        const iso = Object.entries(manifest.isolation || {});
+        box.innerHTML = `
+          <div class="card-sub">Проверки честности ячейки:</div>
+          <div class="pill-row">${checks.map(([k, v]) => `<div class="check-row ${v ? "fair-ok" : "fair-bad"}">${v ? "✓" : "✗"} ${esc(k)}</div>`).join("")}</div>
+          <div class="card-sub" style="margin-top:12px">Изоляция каналов в этом прогоне:</div>
+          <pre>${esc(JSON.stringify(manifest.isolation, null, 2))}</pre>
+        `;
+      }
+    }
+
+    async function openCell(cellId) {
+      const r = await fetch(`/api/frontier-preview/cell/${encodeURIComponent(cellId)}`);
+      curCell = await r.json();
+      document.getElementById("mTitle").textContent = curCell.meta.row_label;
+      document.getElementById("mSub").textContent = `${curCell.meta.cell_id} · ${curCell.meta.model} · статус ${curCell.meta.status}`;
+      curView = curCell.meta.metrics?.has_svg ? "svg" : "plan";
+      curTab = "prompt";
+      document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === curView));
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === curTab));
+      document.getElementById("modalBg").classList.add("open");
+      renderDetail();
+      await renderStage();
+    }
+
+    document.getElementById("mClose").onclick = () => {
+      disposeStage();
+      document.getElementById("modalBg").classList.remove("open");
+    };
+    document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => {
+      curExp = b.dataset.exp;
+      document.querySelectorAll("[data-exp]").forEach(x => x.classList.toggle("active", x === b));
+      renderGrid();
+    });
+    document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+      curMode = b.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("active", x === b));
+      renderGrid();
+    });
+    document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+      curView = b.dataset.view;
+      document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("active", x === b));
+      renderStage();
+    });
+    document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+      curTab = b.dataset.tab;
+      document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === b));
+      renderDetail();
+    });
+
+    const resp = await fetch("/api/frontier-preview/index");
+    manifest = await resp.json();
+    renderStrip();
+    renderGrid();
+  </script>
+</body>
+</html>
