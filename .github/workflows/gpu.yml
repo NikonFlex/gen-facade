@@ -1025,15 +1025,24 @@ jobs:
         if: inputs.job == 'frontier_qwen_pack'
         run: |
           mkdir -p "$OUT/frontier-qwen-pack"
-          python tools/download_models.py
           ADAPTER="$PWD/data/models/step1-lora-v3"
-          if [ ! -d "$ADAPTER" ] && [ -d "$STEP1_LATEST/adapter" ]; then
+          if [ ! -f "$ADAPTER/adapter_model.safetensors" ] && [ -f "$STEP1_LATEST/adapter/adapter_model.safetensors" ]; then
             ADAPTER="$STEP1_LATEST/adapter"
+          fi
+          if [ ! -f "$ADAPTER/adapter_model.safetensors" ]; then
+            for try in 1 2 3; do
+              python tools/download_models.py && break
+              sleep 5
+            done
           fi
           GENFACADE_STEP1_ADAPTER="$ADAPTER" \
           PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
           python -m tools.frontier_preview prepare-qwen-pack \
             --out "$OUT/frontier-qwen-pack"
+          echo "===QWEN_PACK_JSON_BEGIN==="
+          cat "$OUT/frontier-qwen-pack/qwen.json"
+          echo ""
+          echo "===QWEN_PACK_JSON_END==="
 
       - name: Артефакт пакета Qwen3-4B (gf#765)
         if: always() && inputs.job == 'frontier_qwen_pack'
