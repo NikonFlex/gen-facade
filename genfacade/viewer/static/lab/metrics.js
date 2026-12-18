@@ -282,6 +282,10 @@ function renderSummaryTab(hub, rerender) {
 
 // ===== ОБЩИЙ СИНХРОННЫЙ 3D vs 3D / 2D vs 2D ИНСПЕКТОР + 47-СТРОЧНЫЙ ДИФФ =====
 
+function missingMedia(media, fallback = "Нет сохранённого листа") {
+  return el("div", { className: "lab-m-note lab-m-missing" }, media?.refused ? "Отказ модели" : fallback);
+}
+
 async function mountSyncedPair(container, opts) {
   disposeMetricsStages();
   const { leftLabel, rightLabel, leftUrl3d, rightUrl3d, leftUrlSvg, rightUrlSvg, viewMode, getLook } = opts;
@@ -291,28 +295,37 @@ async function mountSyncedPair(container, opts) {
     el("span", { className: "lab-viewport-label" }, rightLabel));
   container.replaceChildren(el("div", { className: "lab-split" }, leftBox, rightBox));
 
+  const available = (media) => viewMode === "3d" ? media?.has_3d : media?.has_sheet;
+  const left = available(opts.leftMedia);
+  const right = available(opts.rightMedia);
+  if (!left) leftBox.append(missingMedia(opts.leftMedia));
+  if (!right) rightBox.append(missingMedia(opts.rightMedia));
+  if (!left && !right) return null;
+
   if (viewMode === "3d") {
     const look = await getLook();
-    const stL = new HouseStage(leftBox, look);
-    const stR = new HouseStage(rightBox, look);
-    mState.stages.push(stL, stR);
-    const loadOne = async (st, box, url) => {
+    const loadOne = async (box, url) => {
+      const st = new HouseStage(box, look);
+      mState.stages.push(st);
       try {
         await st.load(url);
         st.setMode("presentation");
         st.setAtmosphere(mState.light);
-        return true;
+        return st;
       } catch (err) {
         box.append(el("div", { className: "lab-empty" }, `3D недоступен: ${err.message}`));
-        return false;
+        return null;
       }
     };
-    const [okL, okR] = await Promise.all([loadOne(stL, leftBox, leftUrl3d), loadOne(stR, rightBox, rightUrl3d)]);
-    if (okL && okR) {
+    const [stL, stR] = await Promise.all([
+      left ? loadOne(leftBox, leftUrl3d) : null,
+      right ? loadOne(rightBox, rightUrl3d) : null,
+    ]);
+    if (stL && stR) {
       stL.setCameraSync((v, o) => stR.applyCamera(v, o));
       stR.setCameraSync((v, o) => stL.applyCamera(v, o));
     }
-    return { stL, stR, okL, okR };
+    return { stL, stR };
   }
 
   const loadSvg = async (box, url) => {
@@ -323,7 +336,7 @@ async function mountSyncedPair(container, opts) {
       box.append(el("div", { className: "lab-empty" }, `SVG недоступен: ${err.message}`));
     }
   };
-  await Promise.all([loadSvg(leftBox, leftUrlSvg), loadSvg(rightBox, rightUrlSvg)]);
+  await Promise.all([left && loadSvg(leftBox, leftUrlSvg), right && loadSvg(rightBox, rightUrlSvg)]);
   return null;
 }
 
@@ -460,6 +473,7 @@ async function renderCompareTab(hub, host, getLook, signal, rerender) {
     return;
   }
 
+  const cells = houses.find((h) => h.id === mState.houseId)?.modes[mState.mode].methods;
   const leftLbl = methods.find((m) => m.id === mState.leftMethod)?.label || mState.leftMethod;
   const rightLbl = methods.find((m) => m.id === mState.rightMethod)?.label || mState.rightMethod;
   const base = `/api/lab/metrics/house/${mState.mode}`;
@@ -471,6 +485,8 @@ async function renderCompareTab(hub, host, getLook, signal, rerender) {
       signal,
     }),
     mountSyncedPair(stageWrap, {
+      leftMedia: cells?.[mState.leftMethod],
+      rightMedia: cells?.[mState.rightMethod],
       leftLabel: `${leftLbl} · ${mState.houseId}`,
       rightLabel: `${rightLbl} · ${mState.houseId}`,
       leftUrl3d: `${base}/${mState.leftMethod}/${mState.houseId}/house3d`,
@@ -483,12 +499,12 @@ async function renderCompareTab(hub, host, getLook, signal, rerender) {
   ]);
 
   if (pair) {
-    resetCamBtn.addEventListener("click", () => { pair.stL.fit(); });
+    resetCamBtn.addEventListener("click", () => { (pair.stL || pair.stR)?.fit(); });
     lightBtn.addEventListener("click", () => {
       mState.light = mState.light === "day" ? "sunset" : "day";
       lightBtn.textContent = mState.light === "day" ? "Закат" : "День";
-      pair.stL.setAtmosphere(mState.light);
-      pair.stR.setAtmosphere(mState.light);
+      pair.stL?.setAtmosphere(mState.light);
+      pair.stR?.setAtmosphere(mState.light);
     });
   }
 
@@ -539,13 +555,16 @@ async function renderBlenderTab(hub, host, getLook, signal, rerender) {
   );
   host.replaceChildren(el("div", { className: "lab-m-stack" }, summaryPanel, inspectPanel));
 
-  if (mState.blenderHouse) {
+  const entry = b12.houses.find((h) => h.id === mState.blenderHouse);
+  if (entry?.has_blender || entry?.has_gpt) {
     const [diff, pair] = await Promise.all([
       api("GET", "/api/lab/metrics/blender/{house_id}/diff", {
         params: { house_id: mState.blenderHouse },
         signal,
       }),
       mountSyncedPair(stageWrap, {
+        leftMedia: { has_3d: entry.has_blender, has_sheet: entry.has_blender },
+        rightMedia: { has_3d: entry.has_gpt, has_sheet: entry.has_gpt },
         leftLabel: `Blender building_tools · ${mState.blenderHouse}`,
         rightLabel: `GPT + Страж · ${mState.blenderHouse}`,
         leftUrl3d: `/api/lab/metrics/blender/blender/${mState.blenderHouse}/house3d`,
@@ -556,7 +575,7 @@ async function renderBlenderTab(hub, host, getLook, signal, rerender) {
         getLook,
       }),
     ]);
-    if (pair) resetBtn.addEventListener("click", () => pair.stL.fit());
+    if (pair) resetBtn.addEventListener("click", () => (pair.stL || pair.stR)?.fit());
     diffWrap.replaceChildren(renderChecksDiffSection(diff, "building_tools", "GPT + Страж"));
   } else {
     stageWrap.replaceChildren(el("div", { className: "lab-empty" }, "Локальные JSON Blender не найдены"));
@@ -586,12 +605,17 @@ async function renderDiffusionTab(hub, signal, rerender) {
   const errWrap = el("div", { style: "margin-bottom:14px" });
 
   if (mState.diffHouse) {
+    const cells = houses.find((h) => h.id === mState.diffHouse)?.modes[mState.diffMode].methods;
+    const raw = cells?.[rawM];
+    const snap = cells?.[snapM];
     const pngUrl = `/api/lab/metrics/house/${mState.diffMode}/${rawM}/${mState.diffHouse}/preview.png`;
     const svgUrl = `/api/lab/metrics/house/${mState.diffMode}/${snapM}/${mState.diffHouse}/sheet.svg`;
     const leftCard = labCard(
       `Исходный PNG (${rawM})`,
       el("span", { className: "lab-tag" }, mState.diffMode),
-      el("img", { className: "lab-m-media", src: pngUrl, alt: `${mState.diffHouse} ${rawM}`, loading: "lazy" }),
+      raw?.has_preview
+        ? el("img", { className: "lab-m-media", src: pngUrl, alt: `${mState.diffHouse} ${rawM}`, loading: "lazy" })
+        : missingMedia(raw, "Нет сохранённого PNG"),
     );
     const svgBox = el("div", { className: "lab-viewport lab-m-viewport-sm" },
       el("span", { className: "lab-viewport-label" }, `Векторный лист (${snapM})`));
@@ -610,6 +634,7 @@ async function renderDiffusionTab(hub, signal, rerender) {
       }),
       (async () => {
         try {
+          if (!snap?.has_sheet) return svgBox.append(missingMedia(snap));
           const st = new SvgStage(svgBox, {});
           await st.load(svgUrl);
         } catch (err) {
@@ -649,8 +674,8 @@ async function renderDiffusionTab(hub, signal, rerender) {
   for (const h of photo.houses) {
     /** @type {[string, string | undefined, Schemas["PhotoConditionScore"] | null][]} */
     const conds = [
-      ["Маска плана", h.plan_mask_url, null],
-      ["Маска GPT + Страж", h.gpt_mask_url, null],
+      ["Маска плана", h.has_plan_mask ? h.plan_mask_url : undefined, null],
+      ["Маска GPT + Страж", h.has_gpt_mask ? h.gpt_mask_url : undefined, null],
       ["SDXL (текст)", h.conditions.sdxl?.image_url, h.conditions.sdxl ?? null],
       ["ControlNet (план)", h.conditions.control?.image_url, h.conditions.control ?? null],
       ["ControlNet (GPT + Страж)", h.conditions.gpt?.image_url, h.conditions.gpt ?? null],
@@ -658,7 +683,7 @@ async function renderDiffusionTab(hub, signal, rerender) {
     const grid = el("div", { className: "lab-m-photo-grid" },
       ...conds.map(([lbl, url, sc]) => el("div", { className: "lab-card" },
         el("div", { className: "lab-thumb" },
-          url ? el("img", { src: url, alt: `${h.id} ${lbl}`, loading: "lazy" }) : el("span", {}, "—")),
+          url && (!sc || sc.has_preview) ? el("img", { src: url, alt: `${h.id} ${lbl}`, loading: "lazy" }) : el("span", {}, "—")),
         el("div", { className: "lab-card-body" },
           el("div", { className: "lab-card-title" }, el("span", { className: "lab-mono", style: "font-size:11.5px" }, lbl)),
           sc ? el("div", { className: "lab-card-meta lab-mono" },
@@ -720,16 +745,19 @@ function renderStep1E2eTab(hub, rerender) {
       labCard(
         `${curCase.id} · Входной SVG-план`,
         el("span", { className: "lab-tag" }, curCase.footprint),
-        el("img", {
+        curCase.has_preview ? el("img", {
           className: "lab-input-plan",
           src: `/api/lab/metrics/e2e/${curCase.id}/plan.svg`,
           alt: curCase.id,
-        }),
+        }) : el("div", { className: "lab-empty" }, "Нет входного плана"),
       ),
       labCard(
         "Свободный русский текст → результат",
         statusTag(curCase.passed ? "PASS" : "FAIL"),
         el("div", { style: "font-size:13px;line-height:1.5" }, curCase.prompt),
+        curCase.has_sheet
+          ? el("img", { className: "lab-m-media", src: `/api/lab/metrics/e2e/${curCase.id}/sheet.svg`, alt: curCase.id })
+          : missingMedia(curCase, "Нет сохранённого листа e2e-pilot"),
         metaRows([
           ["План", curCase.plan],
           ["Сторон / проёмов", curCase.sides_openings],

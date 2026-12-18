@@ -2298,6 +2298,21 @@ export interface components {
             facadebench: string;
             /** Footprint */
             footprint: string;
+            /**
+             * Has 3D
+             * @default false
+             */
+            has_3d?: boolean;
+            /**
+             * Has Preview
+             * @default false
+             */
+            has_preview?: boolean;
+            /**
+             * Has Sheet
+             * @default false
+             */
+            has_sheet?: boolean;
             /** Id */
             id: string;
             /** Passed */
@@ -2306,6 +2321,11 @@ export interface components {
             plan: string;
             /** Prompt */
             prompt: string;
+            /**
+             * Refused
+             * @default false
+             */
+            refused?: boolean;
             /** Sides Openings */
             sides_openings: string;
             /** Spec Summary */
@@ -3030,16 +3050,36 @@ export interface components {
             door_f1: number;
             /** Fails */
             fails: string[];
+            /**
+             * Has 3D
+             * @default false
+             */
+            has_3d?: boolean;
             /** Has Json */
             has_json: boolean;
             /** Has Png */
             has_png: boolean;
+            /**
+             * Has Preview
+             * @default false
+             */
+            has_preview?: boolean;
+            /**
+             * Has Sheet
+             * @default false
+             */
+            has_sheet?: boolean;
             /** Has Svg */
             has_svg: boolean;
             /** Refusal Code */
             refusal_code?: string | null;
             /** Refusal Text */
             refusal_text?: string | null;
+            /**
+             * Refused
+             * @default false
+             */
+            refused?: boolean;
             /** Status */
             status: string;
             /** Window F1 */
@@ -3926,6 +3966,11 @@ export interface components {
             aesthetic?: number | null;
             /** Clipscore */
             clipscore?: number | null;
+            /**
+             * Has Preview
+             * @default false
+             */
+            has_preview?: boolean;
             /** Hpsv2 */
             hpsv2?: number | null;
             /** Image Url */
@@ -3941,6 +3986,16 @@ export interface components {
             };
             /** Gpt Mask Url */
             gpt_mask_url: string;
+            /**
+             * Has Gpt Mask
+             * @default false
+             */
+            has_gpt_mask?: boolean;
+            /**
+             * Has Plan Mask
+             * @default false
+             */
+            has_plan_mask?: boolean;
             /** Id */
             id: string;
             /** Plan Mask Url */

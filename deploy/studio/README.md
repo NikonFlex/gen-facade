@@ -78,3 +78,12 @@ ssh "$ORANGE" "cd /opt/genfacade/lab && bash -s -- $stamp && ln -s $stamp next &
 Таблицы docs/metrics-results.md поступают из main вместе с кодом. Проверка
 требует все четыре источника, полный корпус вместо 40 демонстрационных
 примеров, отчёты, кривые, таблицы документации и каталог.
+
+При наличии в снимок входят планы из `data/resplan/houses` и файлы просмотра
+из `data/metrics` (JSON, SVG, PNG). Внутри `metrics` каталог `final` содержит
+Test64 (`blind`, `with_openings`, `reports`, `scores`), `blender` содержит
+`blender`, `gpt` и `comparison.json`, `photo` содержит PNG. Lab также ищет
+эти три каталога в `outputs/metrics`. Приоритет у переменных окружения
+`GENFACADE_METRICS_FINAL_DIR`, `GENFACADE_METRICS_BLENDER_DIR` и
+`GENFACADE_METRICS_PHOTO_DIR`. Листы пилота читаются из
+`outputs/e2e-pilot*/<id>/06_sheet.json`. Без файлов доступны таблицы метрик.

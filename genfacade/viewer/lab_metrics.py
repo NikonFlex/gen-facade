@@ -41,19 +41,27 @@ def _hub_path() -> Path:
     return Path(env) if env else _DEFAULT_HUB
 
 
+def _media_dir(env_name: str, folder: str, default: Path) -> Path:
+    env = os.environ.get(env_name)
+    if env:
+        return Path(env)
+    for root in (Path("data"), Path("outputs")):
+        path = root / "metrics" / folder
+        if path.is_dir():
+            return path
+    return default
+
+
 def _final_dir() -> Path:
-    env = os.environ.get("GENFACADE_METRICS_FINAL_DIR")
-    return Path(env) if env else _DEFAULT_FINAL
+    return _media_dir("GENFACADE_METRICS_FINAL_DIR", "final", _DEFAULT_FINAL)
 
 
 def _blender_dir() -> Path:
-    env = os.environ.get("GENFACADE_METRICS_BLENDER_DIR")
-    return Path(env) if env else _DEFAULT_BLENDER
+    return _media_dir("GENFACADE_METRICS_BLENDER_DIR", "blender", _DEFAULT_BLENDER)
 
 
 def _photo_dir() -> Path:
-    env = os.environ.get("GENFACADE_METRICS_PHOTO_DIR")
-    return Path(env) if env else _DEFAULT_PHOTO
+    return _media_dir("GENFACADE_METRICS_PHOTO_DIR", "photo", _DEFAULT_PHOTO)
 
 
 def _read_json(path: Path) -> dict[str, object] | None:
@@ -157,6 +165,18 @@ def _f1_triple(triple: object) -> float | None:
     return round((2.0 * tp) / denom, 4) if denom > 0 else 0.0
 
 
+def _house_media(
+    folder: Path, hid: str, refused: bool
+) -> lab_metrics_responses.MediaAvailability:
+    has_3d = not refused and (folder / f"{hid}.json").is_file()
+    return lab_metrics_responses.MediaAvailability(
+        refused=refused,
+        has_3d=has_3d,
+        has_sheet=has_3d or (not refused and (folder / f"{hid}.svg").is_file()),
+        has_preview=not refused and (folder / f"{hid}.png").is_file(),
+    )
+
+
 def _side_summary(
     final_dir: Path, mode: str, method: str, house_id: str
 ) -> dict[str, object]:
@@ -165,7 +185,7 @@ def _side_summary(
     sc = sc_raw if isinstance(sc_raw, dict) else {}
     ref = sc.get("refusal")
     mdir = final_dir / mode / method
-    has_json = (mdir / f"{house_id}.json").is_file()
+    media = _house_media(mdir, house_id, sc.get("status") == "REFUSED" or bool(ref))
     return {
         "method": method,
         "status": str(sc.get("status") or "UNKNOWN"),
@@ -177,9 +197,9 @@ def _side_summary(
         "refusal_detail": (
             str(ref["detail"]) if isinstance(ref, dict) and ref.get("detail") else None
         ),
-        "has_svg": (mdir / f"{house_id}.svg").is_file() or has_json,
-        "has_3d": has_json,
-        "has_png": (mdir / f"{house_id}.png").is_file(),
+        "has_svg": media.has_sheet,
+        "has_3d": media.has_3d,
+        "has_png": media.has_preview,
     }
 
 
@@ -430,6 +450,41 @@ def _register_e2e_routes(app: FastAPI, cfg: Config) -> None:
         return house3d.house_3d(_require_e2e_sheet(case_id), cfg)
 
 
+def _live_hub() -> lab_metrics_responses.MetricsHubResponse:
+    hub = lab_metrics_responses.MetricsHubResponse.model_validate(_load_hub())
+    final = _final_dir()
+    for house in hub.houses:
+        for mode, info in house.modes.items():
+            for method, cell in info.methods.items():
+                media = _house_media(
+                    final / mode / method, house.id,
+                    cell.status == "REFUSED" or bool(cell.refusal_code),
+                )
+                cell.refused = media.refused
+                cell.has_sheet = media.has_sheet
+                cell.has_3d = media.has_3d
+                cell.has_preview = media.has_preview
+
+    for case in hub.e2e17.cases:
+        case.refused = case.facadebench == "REFUSAL"
+        case.has_sheet = not case.refused and _find_e2e_sheet(case.id) is not None
+        case.has_3d = case.has_sheet
+        case.has_preview = (_REPO_ROOT / case.plan).is_file()
+
+    blender = _blender_dir()
+    for entry in hub.blender12.houses:
+        entry.has_blender = (blender / "blender" / f"{entry.id}.json").is_file()
+        entry.has_gpt = (blender / "gpt" / f"{entry.id}.json").is_file()
+
+    photo = _photo_dir()
+    for item in hub.photo3.houses:
+        item.has_plan_mask = (photo / Path(item.plan_mask_url).name).is_file()
+        item.has_gpt_mask = (photo / Path(item.gpt_mask_url).name).is_file()
+        for score in item.conditions.values():
+            score.has_preview = (photo / Path(score.image_url).name).is_file()
+    return hub
+
+
 def register(app: FastAPI, cfg: Config) -> None:
     """Подключить маршруты `/api/lab/metrics/*` к FastAPI-приложению."""
     @app.get(
@@ -438,7 +493,7 @@ def register(app: FastAPI, cfg: Config) -> None:
         response_model_exclude_unset=True,
     )
     def lab_metrics_hub():
-        return _load_hub()
+        return _live_hub()
 
     _register_house_routes(app, cfg)
     _register_blender_photo_routes(app, cfg)

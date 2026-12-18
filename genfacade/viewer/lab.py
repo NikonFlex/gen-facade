@@ -46,7 +46,8 @@ from genfacade.schema import (
     refusal_record,
 )
 from genfacade.train import step1_corpus
-from genfacade.viewer import catalog, lab_datasets, lab_metrics, lab_responses, samples
+from genfacade.viewer import catalog, lab_metrics, lab_responses, samples
+from genfacade.viewer import lab_datasets as datasets_api
 from genfacade.viewer.house_response import House3dResponse
 
 LAB_STATIC = files(__package__).joinpath("static").joinpath("lab")
@@ -78,7 +79,7 @@ def register(app: FastAPI, cfg: Config) -> None:
     """Подключить страницу `/lab` и маршруты `/api/lab/*` к FastAPI-приложению."""
     _register_run_routes(app, cfg.viewer.paths.runs_dir)
     _register_data_routes(app, cfg)
-    lab_datasets.register(app, cfg)
+    datasets_api.register(app, cfg)
     lab_metrics.register(app, cfg)
 
 
@@ -137,7 +138,7 @@ def _register_data_routes(app: FastAPI, cfg: Config) -> None:
     def lab_stroim_image(house_id: str, filename: str) -> FileResponse:
         if not (_safe_segment(house_id) and _safe_segment(filename)):
             raise HTTPException(400, refusal_record(Refusal.INVALID_REQUEST, filename))
-        path = _find_dir("data/stroim") / house_id / filename
+        path = datasets_api.stroim_dir(cfg) / house_id / filename
         if not path.is_file():
             raise HTTPException(404, refusal_record(Refusal.NO_RUN, f"{house_id}/{filename}"))
         return FileResponse(str(path))
@@ -455,7 +456,7 @@ def _datasets_payload(
     samples_dir = cfg.data.paths.samples_dir
     synth_ids = _sample_ids(samples_dir, Source.SYNTHETIC)
     bnet_ids = _sample_ids(samples_dir, Source.BUILDINGNET)
-    stroim_all = _list_stroim_houses(samples_dir)
+    stroim_all = _list_stroim_houses(cfg)
     step1_records = _load_step1_records(cfg)
 
     counts = {
@@ -533,8 +534,9 @@ def _sample_house3d(cfg: Config, source: str, sample_id: str) -> dict[str, objec
     return house_3d(sample.sheet, cfg)
 
 
-def _list_stroim_houses(samples_dir: Path) -> list[dict[str, object]]:
-    stroim_dir = _find_dir("data/stroim")
+def _list_stroim_houses(cfg: Config) -> list[dict[str, object]]:
+    samples_dir = cfg.data.paths.samples_dir
+    stroim_dir = datasets_api.stroim_dir(cfg)
     if not stroim_dir.is_dir():
         return []
     manual_ids = set(_sample_ids(samples_dir, Source.MANUAL))

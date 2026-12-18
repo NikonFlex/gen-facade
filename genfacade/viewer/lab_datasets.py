@@ -4,7 +4,7 @@
 - Manual (146 домов из `splits/manual_manifest.json` + `markup/` + `docs/data/dev82-v2.csv`);
 - Synthetic (9 996 домов: 9 492 train / 504 val + профиль `synthetic`);
 - BuildingNet (618 домов: 498 train / 53 val / 67 test);
-- ResPlan (89 планов) и e2e-pilot (17 пар «план + текст» из `tools/e2e_pilot_cases.toml`).
+- ResPlan (локальные планы) и e2e-pilot (17 пар «план + текст» из `tools/e2e_pilot_cases.toml`).
 
 Если часть `data/` отсутствует на диске (например, в CI), маршруты отдают паспортные сводки
 и аккуратный флаг `source_on_disk=False` без падений.
@@ -15,6 +15,7 @@ import json
 import tomllib
 from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
@@ -354,35 +355,49 @@ def _cached_or(card: DatasetItemCard) -> FacadeBenchBadge:
     return _status_to_badge(cached.status) if cached is not None else card.facadebench_status
 
 
-def _sample_cards(cfg: Config, src: Source) -> list[DatasetItemCard]:
-    root = cfg.data.paths.samples_dir
-    if not root.is_dir():
+@lru_cache(maxsize=8)
+def _disk_ids(root: Path, src: Source, revision: int) -> list[str]:
+    return store.ids(root, src)
+
+
+def _sample_ids(root: Path, src: Source) -> list[str]:
+    folder = root / src
+    if not folder.is_dir():
         return []
-    ds_src = DatasetSource(src.value)
-    out: list[DatasetItemCard] = []
-    for sid in store.ids(root, src):
-        sample = store.read(root, src, sid)
-        spec = sample.sheet.spec
-        openings = sum(
-            1 for f in sample.sheet.facades for e in f.elements if e.cls.value in _OPENING_NAMES
-        )
-        out.append(
-            DatasetItemCard(
-                id=sample.id,
-                source=ds_src,
-                origin=src.value,
-                split=sample.split.value,
-                dev82=False,
-                floors=spec.floors,
-                roof=spec.roof.kind.value,
-                stepped=len(sample.sheet.facades) > 4 or bool(sample.sheet.wings),
-                style=spec.style or "",
-                openings=openings,
-                facadebench_status=_cached_badge(ds_src, sample.id),
-                preview_url=f"/api/lab/datasets/item/{ds_src.value}/{sample.id}/sheet.svg",
-                detail_url=f"/api/lab/datasets/item/{ds_src.value}/{sample.id}",
-            )
-        )
+    return _disk_ids(root, src, folder.stat().st_mtime_ns)
+
+
+def _sample_card(src: Source, raw: dict) -> DatasetItemCard:
+    sheet = raw["sheet"]
+    spec = sheet["spec"]
+    facades = sheet["facades"]
+    sid = raw["id"]
+    base = f"/api/lab/datasets/item/{src.value}/{sid}"
+    return DatasetItemCard(
+        id=sid, source=DatasetSource(src.value), origin=src.value, split=raw["split"],
+        dev82=False, floors=spec["floors"], roof=spec["roof"]["kind"],
+        stepped=len(facades) > 4 or bool(sheet.get("wings")), style=spec.get("style") or "",
+        openings=sum(e["cls"] in _OPENING_NAMES for f in facades for e in f["elements"]),
+        facadebench_status=FacadeBenchBadge.PENDING,
+        preview_url=f"{base}/sheet.svg", detail_url=base,
+    )
+
+
+@lru_cache(maxsize=12000)
+def _read_card(path: Path, src: Source, revision: int) -> DatasetItemCard:
+    return _sample_card(src, json.loads(path.read_bytes()))
+
+
+def _sample_cards(cfg: Config, src: Source, page: slice = slice(None)) -> list[DatasetItemCard]:
+    root = cfg.data.paths.samples_dir.resolve()
+    out = []
+    for sid in _sample_ids(root, src)[page]:
+        path = store.path(root, src, sid)
+        card = _read_card(path, src, path.stat().st_mtime_ns)
+        badge = _cached_or(card)
+        if badge != card.facadebench_status:
+            card = card.model_copy(update={"facadebench_status": badge})
+        out.append(card)
     return out
 
 
@@ -425,48 +440,55 @@ def _e2e_cards(cfg: Config) -> list[DatasetItemCard]:
     return out
 
 
-def _resplan_files() -> dict[str, Path]:
+def _data_dir(cfg: Config, name: str) -> Path:
+    sibling = cfg.data.paths.samples_dir.parent / name
+    return sibling if sibling.is_dir() else _find_path(f"data/{name}")
+
+
+def stroim_dir(cfg: Config) -> Path:
+    return cfg.data.paths.stroim_dir or _data_dir(cfg, "stroim")
+
+
+def _resplan_files(cfg: Config) -> dict[str, Path]:
+    root = (cfg.data.paths.resplan_dir or _data_dir(cfg, "resplan")).resolve()
     found: dict[str, Path] = {}
-    rp_dir = _find_path("data/resplan")
-    if rp_dir.is_dir():
+    for folder in (root / "houses", root):
         for ext in ("*.json", "*.svg"):
-            for p in sorted(rp_dir.glob(ext)):
-                found.setdefault(p.stem, p)
-    fixtures_dir = _find_path("tests/fixtures")
-    if fixtures_dir.is_dir():
-        for p in sorted(fixtures_dir.glob("frontier_resplan_*.json")):
-            found.setdefault(p.stem, p)
+            for path in folder.glob(ext):
+                if not path.name.startswith("_"):
+                    found.setdefault(path.stem, path)
     return found
 
 
-def _resplan_cards() -> list[DatasetItemCard]:
-    files = _resplan_files()
-    return [
-        DatasetItemCard(
-            id=rid,
-            source=DatasetSource.RESPLAN,
-            origin="resplan",
-            split=Split.TEST.value,
-            dev82=False,
-            floors=None,
-            roof="",
-            stepped=False,
-            style="",
-            openings=None,
-            facadebench_status=FacadeBenchBadge.NA,
-            preview_url=f"/api/lab/datasets/item/{DatasetSource.RESPLAN.value}/{rid}/plan.svg"
-            if _resplan_svg_path(rid) is not None
-            else None,
-            detail_url=f"/api/lab/datasets/item/{DatasetSource.RESPLAN.value}/{rid}",
-        )
-        for rid in sorted(files)
-    ]
+def _resplan_svg_path(path: Path) -> Path | None:
+    svg_file = path.with_suffix(".svg")
+    for candidate in (svg_file, path.parent / "svg" / svg_file.name):
+        if candidate.is_file():
+            return candidate
+    return None
 
 
-def _resplan_svg_path(item_id: str) -> Path | None:
-    rp_dir = _find_path("data/resplan")
-    cand = rp_dir / f"{item_id}.svg"
-    return cand if cand.is_file() else None
+@lru_cache(maxsize=2048)
+def _resplan_metadata(path: Path, revision: int) -> tuple[str, bool]:
+    raw = json.loads(path.read_bytes()) if path.suffix == ".json" else {}
+    return raw.get("split", Split.TEST.value), bool(raw.get("plan"))
+
+
+def _resplan_card(path: Path) -> DatasetItemCard:
+    split, has_plan = _resplan_metadata(path, path.stat().st_mtime_ns)
+    base = f"/api/lab/datasets/item/resplan/{path.stem}"
+    return DatasetItemCard(
+        id=path.stem, source=DatasetSource.RESPLAN, origin="resplan", split=split,
+        dev82=False, facadebench_status=FacadeBenchBadge.NA, detail_url=base,
+        preview_url=f"{base}/plan.svg" if has_plan or _resplan_svg_path(path) else None,
+    )
+
+
+def _resplan_file(cfg: Config, item_id: str) -> Path:
+    path = _resplan_files(cfg).get(item_id)
+    if path is None:
+        raise HTTPException(404, refusal_record(Refusal.NO_SAMPLE, item_id))
+    return path
 
 
 def _cards_for_source(cfg: Config, src: DatasetSource) -> list[DatasetItemCard]:
@@ -477,7 +499,7 @@ def _cards_for_source(cfg: Config, src: DatasetSource) -> list[DatasetItemCard]:
     if src is DatasetSource.BUILDINGNET:
         return _sample_cards(cfg, Source.BUILDINGNET)
     if src is DatasetSource.RESPLAN:
-        return _resplan_cards()
+        return [_resplan_card(p) for _, p in sorted(_resplan_files(cfg).items())]
     return _e2e_cards(cfg)
 
 
@@ -508,7 +530,14 @@ def _source_summary(
         disk_count = len(store.ids(cfg.data.paths.samples_dir, Source.BUILDINGNET))
         origins = []
     elif src is DatasetSource.RESPLAN:
-        disk_count = len(_resplan_files())
+        files = _resplan_files(cfg)
+        disk_count = len(files)
+        if files:
+            splits = Counter(
+                _resplan_metadata(path, path.stat().st_mtime_ns)[0] for path in files.values()
+            )
+            p_total = disk_count
+            p_train, p_val, p_test = splits[Split.TRAIN], splits[Split.VAL], splits[Split.TEST]
         origins = []
     else:
         disk_count = len(_e2e_cases())
@@ -640,9 +669,32 @@ def _offline_notice(src: DatasetSource) -> str:
     ).replace(",", " ")
 
 
+def _synthetic_page(cfg: Config, query: _FilterQuery, total: int) -> DatasetBrowserResponse:
+    # Без отбора читаем только страницу. Варианты фильтров задаёт профиль генератора.
+    page = slice(query.offset, query.offset + query.limit)
+    cards = _sample_cards(cfg, Source.SYNTHETIC, page)
+    rules = cfg.synthetic.spec
+    facets = DatasetFacets(
+        floors=list(range(1, len(rules.floors_weights) + 1)),
+        roofs=sorted({r.value for r in rules.roof_weights} | {c.roof for c in cards}),
+        splits=[Split.TRAIN.value, Split.VAL.value],
+    )
+    return DatasetBrowserResponse(
+        source=query.source, total=total, offset=query.offset, limit=query.limit,
+        source_on_disk=True, source_notice="", facets=facets, items=cards,
+    )
+
+
 def _list_items(cfg: Config, query: _FilterQuery) -> DatasetBrowserResponse:
     if query.source:
         src = _parse_source(query.source)
+        if src is DatasetSource.SYNTHETIC and not any((
+            query.split, query.floors is not None, query.roof, query.stepped,
+            query.facadebench, query.q,
+        )):
+            ids = _sample_ids(cfg.data.paths.samples_dir.resolve(), Source.SYNTHETIC)
+            if ids:
+                return _synthetic_page(cfg, query, len(ids))
         pool = _cards_for_source(cfg, src)
         on_disk = len(pool) > 0
         notice = "" if on_disk else _offline_notice(src)
@@ -710,11 +762,15 @@ def _load_e2e_bundle(cfg: Config, item_id: str) -> tuple[Plan, FacadeSheet]:
     return plan, sheet
 
 
-def _load_disk_sample(cfg: Config, src: Source, item_id: str) -> Sample:
-    samples_dir = cfg.data.paths.samples_dir
-    if not store.path(samples_dir, src, item_id).is_file():
+def _disk_sample_path(cfg: Config, src: Source, item_id: str) -> Path:
+    path = store.path(cfg.data.paths.samples_dir, src, item_id)
+    if item_id.startswith("_") or not path.is_file():
         raise HTTPException(404, refusal_record(Refusal.NO_SAMPLE, item_id))
-    return store.read(samples_dir, src, item_id)
+    return path
+
+
+def _load_disk_sample(cfg: Config, src: Source, item_id: str) -> Sample:
+    return Sample.model_validate_json(_disk_sample_path(cfg, src, item_id).read_bytes())
 
 
 def _load_sheet(cfg: Config, src: DatasetSource, item_id: str) -> FacadeSheet:
@@ -731,10 +787,15 @@ def _load_sheet(cfg: Config, src: DatasetSource, item_id: str) -> FacadeSheet:
 
 def _load_plan_svg(cfg: Config, src: DatasetSource, item_id: str) -> str:
     if src is DatasetSource.RESPLAN:
-        svg_path = _resplan_svg_path(item_id)
-        if svg_path is None:
+        path = _resplan_file(cfg, item_id)
+        svg_path = _resplan_svg_path(path)
+        if svg_path:
+            return svg_path.read_text(encoding="utf-8")
+        raw = json.loads(path.read_bytes())
+        if not raw.get("plan"):
             raise HTTPException(404, refusal_record(Refusal.NO_SAMPLE, item_id))
-        return svg_path.read_text(encoding="utf-8")
+        return plan_svg.plan_svg(Plan.model_validate(raw["plan"]), cfg)
+
     if src is DatasetSource.E2E:
         return plan_svg.plan_svg(_load_e2e_bundle(cfg, item_id)[0], cfg)
     if src is DatasetSource.MANUAL:
@@ -774,11 +835,11 @@ def _evaluate_facadebench(
     return detail
 
 
-def _stroim_images(item_id: str) -> list[SourceImageInfo]:
+def _stroim_images(cfg: Config, item_id: str) -> list[SourceImageInfo]:
     if not item_id.startswith("st-"):
         return []
     house_num = item_id.removeprefix("st-")
-    folder = _find_path("data/stroim") / house_num
+    folder = stroim_dir(cfg) / house_num
     if not folder.is_dir():
         return []
     out: list[SourceImageInfo] = []
@@ -800,7 +861,7 @@ def _build_item_detail(cfg: Config, src: DatasetSource, item_id: str) -> Dataset
     if src is DatasetSource.E2E:
         return _e2e_detail(cfg, item_id)
     if src is DatasetSource.RESPLAN:
-        return _resplan_detail(item_id)
+        return _resplan_detail(cfg, item_id)
     return _sample_detail(cfg, src, item_id)
 
 
@@ -847,7 +908,7 @@ def _manual_detail(cfg: Config, item_id: str) -> DatasetItemDetail:
         fb,
         "toml",
         toml_path.read_text(encoding="utf-8"),
-        source_images=_stroim_images(item_id),
+        source_images=_stroim_images(cfg, item_id),
         prompt=_load_prompts().get(item_id),
         dev82_info=dev82_map.get(item_id),
     )
@@ -873,17 +934,12 @@ def _e2e_detail(cfg: Config, item_id: str) -> DatasetItemDetail:
     )
 
 
-def _resplan_detail(item_id: str) -> DatasetItemDetail:
-    files = _resplan_files()
-    if item_id not in files:
-        raise HTTPException(404, refusal_record(Refusal.NO_SAMPLE, item_id))
-    target = files[item_id]
-    svg_path = _resplan_svg_path(item_id)
-    card = next(c for c in _resplan_cards() if c.id == item_id)
-    base = f"/api/lab/datasets/item/{DatasetSource.RESPLAN.value}/{item_id}"
+def _resplan_detail(cfg: Config, item_id: str) -> DatasetItemDetail:
+    target = _resplan_file(cfg, item_id)
+    card = _resplan_card(target)
     return DatasetItemDetail(
         item=card,
-        plan_svg_url=f"{base}/plan.svg" if svg_path is not None else None,
+        plan_svg_url=card.preview_url,
         facadebench=FacadeBenchDetail(
             status="N/A",
             profile="0.2.1",
@@ -899,8 +955,9 @@ def _resplan_detail(item_id: str) -> DatasetItemDetail:
 
 def _sample_detail(cfg: Config, src: DatasetSource, item_id: str) -> DatasetItemDetail:
     core_src = Source(src.value)
-    sample = _load_disk_sample(cfg, core_src, item_id)
+    text = _disk_sample_path(cfg, core_src, item_id).read_text(encoding="utf-8")
+    sample = Sample.model_validate_json(text)
     fb = _evaluate_facadebench(src, item_id, sample.sheet)
-    card = next(c for c in _sample_cards(cfg, core_src) if c.id == item_id)
-    raw_path = store.path(cfg.data.paths.samples_dir, core_src, item_id)
-    return _sheet_detail(card, sample, fb, "json", raw_path.read_text(encoding="utf-8"))
+    card = _sample_card(core_src, json.loads(text))
+    card.facadebench_status = _status_to_badge(fb.status)
+    return _sheet_detail(card, sample, fb, "json", text)

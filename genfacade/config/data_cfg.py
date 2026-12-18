@@ -13,6 +13,8 @@ from genfacade.schema import (
 
 class DataPaths(Section):
     samples_dir: Path
+    stroim_dir: Path | None = None
+    resplan_dir: Path | None = None
 
 
 class BuildingNetPaths(Section):

@@ -197,21 +197,28 @@ def test_synthetic_page_and_direct_read(tmp_path, monkeypatch):
     client, cfg = _make_client(tmp_path)
     root = cfg.data.paths.samples_dir
     sample = build.sample(2, cfg)
-    store.write(sample, root)
+    path = store.write(sample, root)
+    compact = sample.model_dump_json()
+    path.write_text(compact)
     store.write(sample.model_copy(update={"id": "zzz"}), root)
     reads = []
-    original = store.read
+    original = Path.open
 
-    def track(folder, source, sid):
-        reads.append(sid)
-        return original(folder, source, sid)
+    def track(file, *args, **kwargs):
+        if file.parent == path.parent:
+            reads.append(file)
+        return original(file, *args, **kwargs)
 
-    monkeypatch.setattr(store, "read", track)
-    listing = client.get("/api/lab/datasets/items?source=synthetic&limit=1").json()
-    assert listing["total"] == 2 and not reads
+    monkeypatch.setattr(Path, "open", track)
+    url = "/api/lab/datasets/items?source=synthetic&limit=1"
+    listing = client.get(url).json()
+    assert listing["total"] == 2 and reads == [path]
+    reads.clear()
+    assert client.get(url).json() == listing and not reads
     monkeypatch.setattr(store, "ids", lambda *_: pytest.fail("detail scanned directory"))
     detail = client.get(listing["items"][0]["detail_url"]).json()
-    assert reads == [sample.id]
+    assert reads == [path]
+    assert detail["raw_text"] == compact[:40000]
     assert detail["item"]["openings"] == listing["items"][0]["openings"]
 
 
@@ -241,3 +248,13 @@ def test_stroim_sibling_images(tmp_path):
     images = client.get("/api/lab/datasets/item/manual/st-100804").json()["source_images"]
     assert len(images) == 1
     assert client.get(images[0]["url"]).content == b"plan"
+
+
+def test_resplan_overview_uses_local_split(tmp_path):
+    client, _ = _make_client(tmp_path)
+    folder = tmp_path / "resplan" / "houses"
+    folder.mkdir(parents=True)
+    (folder / "resplan-42.json").write_text('{"split":"val"}')
+    sources = client.get("/api/lab/datasets/overview").json()["sources"]
+    summary = next(s for s in sources if s["id"] == "resplan")
+    assert (summary["total"], summary["val"], summary["test"]) == (1, 1, 0)
