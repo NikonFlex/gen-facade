@@ -55,6 +55,8 @@ def _assert_whitelist(release: Path) -> None:
         assert (release / "synthetic" / name).read_bytes() == (
             ROOT / "genfacade" / "config" / name).read_bytes()
     assert (release / "synthetic" / "generate_synthetic.sh").is_file()
+    assert (release / "splits" / "manual_manifest.json").read_bytes() == (
+        ROOT / "splits" / "manual_manifest.json").read_bytes()
 
 
 def _assert_conditions(text: str, where: str) -> None:

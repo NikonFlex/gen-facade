@@ -7,6 +7,7 @@
 import { api } from "/static/gen/api.js";
 import { HouseStage } from "/static/house3d.js";
 import { SvgStage } from "/static/stage.js";
+import { closeDatasetModal, renderDatasetsTab } from "/static/lab/datasets.js";
 import { disposeMetricsStages, el, renderMetricsHub } from "/static/lab/metrics.js";
 
 const root = document.getElementById("lab-root");
@@ -479,133 +480,20 @@ function makeCard(titleText, rightNode, extraNodes, thumbNode, onClick) {
   return card;
 }
 
-// ===== 2. ДАТАСЕТЫ (ПАГИНАЦИЯ + 3D + ФОРМАТИРОВАННЫЙ JSON) =====
+// ===== 2. ДАТАСЕТЫ (gf#741 — отдельный модуль datasets.js) =====
 
 async function renderDatasets(seq = tabSeq) {
   dispose3D();
   if (isCurrentTab(seq)) {
     root.replaceChildren(el("div", { className: "lab-panel lab-glass lab-empty" }, "Загрузка датасетов…"));
   }
-  const data = await api("GET", "/api/lab/datasets", {
-    signal: tabAbort?.signal,
-    query: { source: state.dsSource, mode: state.dsMode, q: state.dsQuery, offset: state.dsOffset, limit: PAGE_SIZE },
+  await renderDatasetsTab(root, {
+    el,
+    seq,
+    isCurrentTab,
+    getSignal: () => tabAbort?.signal,
+    getHouse3dLook,
   });
-  if (!isCurrentTab(seq)) return;
-
-  const panel = el("div", { className: "lab-panel lab-glass" });
-  const pills = el("div", { className: "lab-pills" });
-  /** @type {[string, string, number][]} */
-  const sources = [
-    ["synthetic", "Синтетика шага 4", data.counts.synthetic],
-    ["step1", "Корпус шага 1", data.counts.step1],
-    ["stroim", "строим.дом.рф", data.counts.stroim],
-    ["buildingnet", "BuildingNet", data.counts.buildingnet],
-  ];
-  for (const [k, label, cnt] of sources) {
-    const btn = el("button", {
-      className: `lab-pill${state.dsSource === k ? " active" : ""}`, type: "button",
-    }, label, el("span", { className: "lab-cnt" }, String(cnt)));
-    btn.addEventListener("click", () => {
-      state.dsSource = k; state.dsMode = ""; state.dsOffset = 0; switchTab("datasets");
-    });
-    pills.append(btn);
-  }
-
-  const search = el("input", {
-    className: "lab-input", type: "search", value: state.dsQuery, placeholder: "Фильтр по ID, стилю, тексту…",
-  });
-  search.addEventListener("change", () => { state.dsQuery = search.value; state.dsOffset = 0; switchTab("datasets"); });
-
-  const modeBar = el("div", { className: "lab-pills", style: "margin-bottom:12px" });
-  if (state.dsSource === "step1") {
-    for (const [mVal, mLabel] of [["", "Все режимы"], ["create", "create"], ["edit", "edit"], ["unsupported", "unsupported"], ["mixed", "mixed"], ["safety", "safety"]]) {
-      const b = el("button", { className: `lab-pill${state.dsMode === mVal ? " active" : ""}`, type: "button" }, mLabel);
-      b.addEventListener("click", () => { state.dsMode = mVal; state.dsOffset = 0; switchTab("datasets"); });
-      modeBar.append(b);
-    }
-  }
-
-  const body = el("div");
-  if (!data.items.length) {
-    body.append(el("div", { className: "lab-empty" }, "Нет элементов по текущему фильтру"));
-  } else if (state.dsSource === "step1") {
-    const tb = el("tbody");
-    for (const r of data.items) {
-      if (!("response" in r)) throw new Error("Неожиданный формат примера");
-      tb.append(el("tr", {},
-        el("td", { style: "width:32%;vertical-align:top" },
-          el("div", { style: "display:flex;gap:6px;align-items:center;margin-bottom:6px" },
-            el("span", { className: "lab-mono", style: "font-weight:600" }, r.id),
-            el("span", { className: "lab-tag lab-tag-accent" }, r.mode),
-            el("span", { className: "lab-tag lab-mono" }, r.lang),
-          ),
-          el("div", { style: "line-height:1.45" }, r.prompt),
-        ),
-        el("td", { style: "width:68%;vertical-align:top" },
-          el("pre", { className: "lab-code", style: "max-height:220px" }, JSON.stringify(r.response, null, 2)),
-        ),
-      ));
-    }
-    body.append(el("div", { className: "lab-table-wrap" },
-      el("table", { className: "lab-table" },
-        el("thead", {}, el("tr", {}, el("th", {}, "Запрос и режим"), el("th", {}, "Эталонный Step1Response JSON"))),
-        tb,
-      ),
-    ));
-  } else if (state.dsSource === "stroim") {
-    const grid = el("div", { className: "lab-cards-4" });
-    for (const it of data.items) {
-      if (!("marked" in it)) throw new Error("Неожиданный формат примера");
-      const thumb = el("div", { className: "lab-thumb" }, el("img", { src: it.thumb_url, alt: it.id, loading: "lazy" }));
-      const badge = el("span", { className: `lab-tag lab-mono ${it.marked ? "lab-tag-ok" : "lab-tag-accent"}` },
-        it.marked ? "3D · размечен" : `Фото · без разметки`);
-      grid.append(makeCard(
-        `#${it.id}`,
-        badge,
-        [el("div", { className: "lab-card-meta lab-mono" }, `${it.facades} фасадов · ${it.plans} планов`)],
-        thumb,
-        it.marked
-          ? () => open3DModal(`строим.дом.рф #${it.id}`, it.house3d_url, it.sheet_svg_url || null)
-          : () => window.open(it.thumb_url, "_blank", "noopener"),
-      ));
-    }
-    body.append(grid);
-  } else {
-    const grid = el("div", { className: "lab-cards-4" });
-    for (const it of data.items) {
-      if (!("preview_url" in it)) throw new Error("Неожиданный формат примера");
-      const meta = [it.style, it.roof, `${it.floors} эт.`, `${it.openings} пр.`].filter(Boolean).join(" · ");
-      const thumb = el("div", { className: "lab-thumb" }, el("img", { className: "svg-fit", src: it.preview_url, alt: it.id, loading: "lazy" }));
-      grid.append(makeCard(
-        it.id,
-        el("span", { className: "lab-tag lab-mono" }, it.split),
-        [el("div", { className: "lab-card-meta lab-mono" }, meta)],
-        thumb,
-        () => open3DModal(`${it.id} · ${meta}`, it.house3d_url, it.preview_url),
-      ));
-    }
-    body.append(grid);
-  }
-
-  const totalPages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
-  const curPage = Math.floor(state.dsOffset / PAGE_SIZE) + 1;
-  const prevBtn = el("button", { className: "lab-btn", type: "button", disabled: curPage <= 1 }, "← Пред.");
-  const nextBtn = el("button", { className: "lab-btn", type: "button", disabled: curPage >= totalPages }, "След. →");
-  prevBtn.addEventListener("click", () => { state.dsOffset = Math.max(0, state.dsOffset - PAGE_SIZE); switchTab("datasets"); });
-  nextBtn.addEventListener("click", () => { state.dsOffset += PAGE_SIZE; switchTab("datasets"); });
-
-  const pager = el("div", { className: "lab-pager" },
-    el("span", { className: "lab-mono" }, `Показано ${data.items.length ? state.dsOffset + 1 : 0}–${state.dsOffset + data.items.length} из ${data.total}`),
-    el("div", { className: "lab-pager-btns" }, prevBtn, el("span", { className: "lab-mono" }, `Стр. ${curPage} / ${totalPages}`), nextBtn),
-  );
-
-  panel.append(
-    el("div", { className: "lab-toolbar" }, pills, el("div", { className: "lab-filters" }, search)),
-    state.dsSource === "step1" ? modeBar : "",
-    body,
-    pager,
-  );
-  root.replaceChildren(panel);
 }
 
 // ===== 3. КАТАЛОГ (ВСЕ ЭЛЕМЕНТЫ С SVG И 3D) =====
@@ -696,7 +584,7 @@ document.getElementById("lab-brand").addEventListener("click", (e) => {
   e.preventDefault();
   switchTab("runs");
 });
-window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModal(); closeDatasetModal(); } });
 
 const initialTab = location.hash.replace(/^#/, "");
 switchTab(["runs", "datasets", "catalog", "metrics"].includes(initialTab) ? initialTab : "runs");

@@ -134,12 +134,9 @@ function kpiCard(label, value, sub = null) {
 }
 
 function labCard(title, badge, ...content) {
-  return el("div", { className: "lab-card" },
-    el("div", { className: "lab-card-body" },
-      el("div", { className: "lab-card-title" }, el("span", { className: "lab-mono" }, title), badge),
-      ...content,
-    ),
-  );
+  const head = el("div", { className: "lab-card-title" }, el("span", { className: "lab-mono" }, title), badge);
+  const body = el("div", { className: "lab-card-body" }, head, ...content);
+  return el("div", { className: "lab-card" }, body);
 }
 
 function modeToolbar(extraLeft, rightNode, rerender) {
@@ -566,21 +563,17 @@ async function renderDiffusionTab(hub, signal, rerender) {
   if (mState.diffHouse) {
     const pngUrl = `/api/lab/metrics/house/${mState.diffMode}/${rawM}/${mState.diffHouse}/preview.png`;
     const svgUrl = `/api/lab/metrics/house/${mState.diffMode}/${snapM}/${mState.diffHouse}/sheet.svg`;
-    const leftCard = el("div", { className: "lab-card" },
-      el("div", { className: "lab-card-body" },
-        el("div", { className: "lab-card-title" }, el("span", { className: "lab-mono" }, `Исходный PNG (${rawM})`),
-          el("span", { className: "lab-tag" }, mState.diffMode)),
-        el("img", { className: "lab-m-media", src: pngUrl, alt: `${mState.diffHouse} ${rawM}`, loading: "lazy" }),
-      ),
+    const leftCard = labCard(
+      `Исходный PNG (${rawM})`,
+      el("span", { className: "lab-tag" }, mState.diffMode),
+      el("img", { className: "lab-m-media", src: pngUrl, alt: `${mState.diffHouse} ${rawM}`, loading: "lazy" }),
     );
     const svgBox = el("div", { className: "lab-viewport lab-m-viewport-sm" },
       el("span", { className: "lab-viewport-label" }, `Векторный лист (${snapM})`));
-    const rightCard = el("div", { className: "lab-card" },
-      el("div", { className: "lab-card-body" },
-        el("div", { className: "lab-card-title" }, el("span", { className: "lab-mono" }, `После парсера и привязки (${snapM})`),
-          el("span", { className: "lab-tag lab-tag-accent" }, pairLbl)),
-        svgBox,
-      ),
+    const rightCard = labCard(
+      `После парсера и привязки (${snapM})`,
+      el("span", { className: "lab-tag lab-tag-accent" }, pairLbl),
+      svgBox,
     );
     previewWrap.replaceChildren(leftCard, rightCard);
 

@@ -8,6 +8,7 @@
   "include": [
     "genfacade/viewer/static/studio/studio.js",
     "genfacade/viewer/static/lab/lab.js",
+    "genfacade/viewer/static/lab/datasets.js",
     "genfacade/viewer/static/schedule.js",
     "genfacade/viewer/static/house3d.js",
     "genfacade/viewer/static/house3d_bim.js",

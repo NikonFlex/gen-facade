@@ -140,6 +140,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab/datasets/item/{source}/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Item Detail */
+        get: operations["dataset_item_detail_api_lab_datasets_item__source___item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/datasets/item/{source}/{item_id}/house3d": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Item 3D */
+        get: operations["dataset_item_3d_api_lab_datasets_item__source___item_id__house3d_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/datasets/item/{source}/{item_id}/plan.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Item Plan */
+        get: operations["dataset_item_plan_api_lab_datasets_item__source___item_id__plan_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/datasets/item/{source}/{item_id}/sheet.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Item Sheet */
+        get: operations["dataset_item_sheet_api_lab_datasets_item__source___item_id__sheet_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/datasets/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Datasets Items */
+        get: operations["datasets_items_api_lab_datasets_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab/datasets/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Datasets Overview */
+        get: operations["datasets_overview_api_lab_datasets_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab/metrics": {
         parameters: {
             query?: never;
@@ -1720,6 +1822,22 @@ export interface components {
          * @enum {string}
          */
         Control: "select" | "number" | "flag";
+        /**
+         * CorpusDistributions
+         * @description Распределения признаков по доступным домам корпуса.
+         */
+        CorpusDistributions: {
+            /** Floors */
+            floors: components["schemas"]["DistributionBin"][];
+            /** Origins */
+            origins: components["schemas"]["DistributionBin"][];
+            /** Roofs */
+            roofs: components["schemas"]["DistributionBin"][];
+            /** Sample Size */
+            sample_size: number;
+            /** Stepped */
+            stepped: components["schemas"]["DistributionBin"][];
+        };
         /** Counts */
         Counts: {
             /** Checked */
@@ -1784,6 +1902,157 @@ export interface components {
             title: string;
             /** Walls */
             walls: number | null;
+        };
+        /**
+         * DatasetBrowserResponse
+         * @description Страница единого браузера датасетов с фильтрами и пагинацией.
+         */
+        DatasetBrowserResponse: {
+            facets: components["schemas"]["DatasetFacets"];
+            /** Items */
+            items: components["schemas"]["DatasetItemCard"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Source */
+            source: string;
+            /** Source Notice */
+            source_notice: string;
+            /** Source On Disk */
+            source_on_disk: boolean;
+            /** Total */
+            total: number;
+        };
+        /**
+         * DatasetFacets
+         * @description Доступные значения фильтров для текущего среза.
+         */
+        DatasetFacets: {
+            /** Floors */
+            floors: number[];
+            /** Roofs */
+            roofs: string[];
+            /** Splits */
+            splits: string[];
+        };
+        /**
+         * DatasetItemCard
+         * @description Карточка одного дома/плана в едином браузере датасетов.
+         */
+        DatasetItemCard: {
+            /** Detail Url */
+            detail_url: string;
+            /** Dev82 */
+            dev82: boolean;
+            /** Dev82 Clean */
+            dev82_clean?: boolean | null;
+            facadebench_status: components["schemas"]["FacadeBenchBadge"];
+            /** Floors */
+            floors?: number | null;
+            /** Id */
+            id: string;
+            /** Openings */
+            openings?: number | null;
+            /** Origin */
+            origin: string;
+            /** Preview Url */
+            preview_url?: string | null;
+            /**
+             * Roof
+             * @default
+             */
+            roof?: string;
+            source: components["schemas"]["DatasetSource"];
+            /** Split */
+            split: string;
+            /**
+             * Stepped
+             * @default false
+             */
+            stepped?: boolean;
+            /**
+             * Style
+             * @default
+             */
+            style?: string;
+        };
+        /**
+         * DatasetItemDetail
+         * @description Полная карточка просмотра дома (4 режима: 2D SVG, 3D, план, исходники).
+         */
+        DatasetItemDetail: {
+            dev82_info?: components["schemas"]["Dev82Row"] | null;
+            facadebench: components["schemas"]["FacadeBenchDetail"];
+            /** House3D Url */
+            house3d_url?: string | null;
+            item: components["schemas"]["DatasetItemCard"];
+            /** Plan Svg Url */
+            plan_svg_url?: string | null;
+            /** Prompt */
+            prompt?: string | null;
+            /** Raw Format */
+            raw_format: string;
+            /** Raw Text */
+            raw_text: string;
+            /** Sheet Svg Url */
+            sheet_svg_url?: string | null;
+            /**
+             * Source Images
+             * @default []
+             */
+            source_images?: components["schemas"]["SourceImageInfo"][];
+            /** Spec */
+            spec?: components["schemas"]["HouseSpec"] | components["schemas"]["PartialSpec"] | null;
+        };
+        /**
+         * DatasetOverviewResponse
+         * @description Верхняя сводка корпуса: паспорт, dev82, распределения и профиль синтетики.
+         */
+        DatasetOverviewResponse: {
+            dev82: components["schemas"]["Dev82Summary"];
+            distributions: components["schemas"]["CorpusDistributions"];
+            /** Sources */
+            sources: components["schemas"]["DatasetSourceSummary"][];
+            synthetic_profile: components["schemas"]["SyntheticProfileSummary"];
+            /** Total Houses */
+            total_houses: number;
+        };
+        /**
+         * DatasetSource
+         * @description Источники корпуса датасетов в Lab.
+         * @enum {string}
+         */
+        DatasetSource: "manual" | "synthetic" | "buildingnet" | "resplan" | "e2e";
+        /**
+         * DatasetSourceSummary
+         * @description Строка паспорта одного источника корпуса.
+         */
+        DatasetSourceSummary: {
+            /** Disk Count */
+            disk_count: number;
+            id: components["schemas"]["DatasetSource"];
+            /** Note */
+            note: string;
+            /** On Disk */
+            on_disk: boolean;
+            /**
+             * Origins
+             * @default []
+             */
+            origins?: components["schemas"]["OriginBreakdown"][];
+            /** Role */
+            role: string;
+            /** Test */
+            test: number;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number;
+            /** Train */
+            train: number;
+            /** Val */
+            val: number;
         };
         /** Datasets */
         Datasets: {
@@ -1902,6 +2171,47 @@ export interface components {
             /** Violations */
             violations: components["schemas"]["Violation"][];
         };
+        /**
+         * Dev82Row
+         * @description Строка проверки дома в dev82-v2.csv.
+         */
+        Dev82Row: {
+            /** Blind Iou */
+            blind_iou?: number | null;
+            /** Clean */
+            clean: boolean;
+            /**
+             * Errors
+             * @default
+             */
+            errors?: string;
+            /** Seams */
+            seams: number;
+            /** Split */
+            split: string;
+            /** Unmatched */
+            unmatched: number;
+            /** With Openings Iou */
+            with_openings_iou?: number | null;
+        };
+        /**
+         * Dev82Summary
+         * @description Сводка рабочего набора dev82-v2.
+         */
+        Dev82Summary: {
+            /** Clean */
+            clean: number;
+            /** Edition */
+            edition: string;
+            /** Failed */
+            failed: number;
+            /** Total */
+            total: number;
+            /** Train */
+            train: number;
+            /** Val */
+            val: number;
+        };
         /** DiffusionSummary */
         DiffusionSummary: {
             /** Fail Headers */
@@ -1910,6 +2220,20 @@ export interface components {
             fail_rows: string[][];
             /** Methods */
             methods: string[];
+        };
+        /**
+         * DistributionBin
+         * @description Один столбец распределения в шапке вкладки «Датасеты».
+         */
+        DistributionBin: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+            /** Share */
+            share: number;
+            /** Value */
+            value: string;
         };
         /**
          * DoorKind
@@ -2259,6 +2583,33 @@ export interface components {
             length_m: number;
             /** Zones */
             zones: number;
+        };
+        /**
+         * FacadeBenchBadge
+         * @description Краткий статус проверки FacadeBench на карточке дома.
+         * @enum {string}
+         */
+        FacadeBenchBadge: "pass" | "fail" | "pending" | "na";
+        /**
+         * FacadeBenchDetail
+         * @description Подробный статус FacadeBench 0.2.1 для выбранного дома.
+         */
+        FacadeBenchDetail: {
+            /** Checks Failed */
+            checks_failed: number;
+            /** Checks Total */
+            checks_total: number;
+            /** Failed Checks */
+            failed_checks: string[];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Profile */
+            profile: string;
+            /** Status */
+            status: string;
         };
         /** FacadeBenchSummary */
         FacadeBenchSummary: {
@@ -3442,6 +3793,22 @@ export interface components {
             waiting: number;
         };
         /**
+         * OriginBreakdown
+         * @description Разбивка источника manual по происхождению разметки.
+         */
+        OriginBreakdown: {
+            /** Name */
+            name: string;
+            /** Test */
+            test: number;
+            /** Total */
+            total: number;
+            /** Train */
+            train: number;
+            /** Val */
+            val: number;
+        };
+        /**
          * OutcomeLabel
          * @description Итог прогона на странице «Дома» (gf#356): подпись и окраска.
          */
@@ -4574,6 +4941,18 @@ export interface components {
          * @enum {string}
          */
         Source: "genplan" | "mkd" | "synthetic" | "buildingnet" | "bio" | "manual" | "cmp" | "hznu" | "lod3" | "lsaa";
+        /**
+         * SourceImageInfo
+         * @description Исходное фото/чертёж проекта на диске.
+         */
+        SourceImageInfo: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
         /** SpecPart */
         SpecPart: {
             /** Colors */
@@ -4815,6 +5194,18 @@ export interface components {
             svg: string;
             /** Width M */
             width_m: number;
+        };
+        /**
+         * SyntheticProfileSummary
+         * @description Паспортная сводка профиля генерации синтетики (synthetic_profile.py).
+         */
+        SyntheticProfileSummary: {
+            /** Contour Weights */
+            contour_weights: components["schemas"]["DistributionBin"][];
+            /** Roof Kinds */
+            roof_kinds: string[];
+            /** Styles Count */
+            styles_count: number;
         };
         /** Table */
         Table: {
@@ -5586,6 +5977,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_item_detail_api_lab_datasets_item__source___item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_item_3d_api_lab_datasets_item__source___item_id__house3d_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["House3dResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_item_plan_api_lab_datasets_item__source___item_id__plan_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_item_sheet_api_lab_datasets_item__source___item_id__sheet_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    datasets_items_api_lab_datasets_items_get: {
+        parameters: {
+            query?: {
+                source?: string;
+                split?: string;
+                floors?: number | null;
+                roof?: string;
+                stepped?: string;
+                facadebench?: string;
+                q?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetBrowserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    datasets_overview_api_lab_datasets_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetOverviewResponse"];
                 };
             };
         };

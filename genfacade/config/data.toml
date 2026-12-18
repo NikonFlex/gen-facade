@@ -94,10 +94,12 @@ line_dark = 0
 # читается, роль не пишется, и лист красит вид из библиотеки (замер 13.11: бумага #ffffff/#fefefe).
 paper_min = 248
 
-# Разбиение ручной разметки на train / val / test для дообучения шага 4 (gf#390): источники из
-# `train_sources` делятся детерминированно по id; остальные (freefarmhouse, solar-decathlon) — целиком в test.
+# Разбиение ручной разметки на train / val / test для дообучения шага 4 (gf#390): дома из
+# манифеста сохраняют свою часть (gf#733), новые дома из `train_sources` делятся по хешу id;
+# остальные (freefarmhouse, solar-decathlon) — целиком в test.
 [manual.splits]
 train_sources = ["stroim"]
 val_share = 0.15
 test_share = 0.15
 seed = 0
+manifest = "splits/manual_manifest.json"

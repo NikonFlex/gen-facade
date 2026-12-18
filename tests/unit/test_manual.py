@@ -2,9 +2,11 @@
 `data: Стена до карниза в данных`): прямоугольники в pt листа → элементы в метрах от земли;
 контур — ортогональный, с внутренними углами (gf#199)."""
 
+import hashlib
 import json
 import math
 import tomllib
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -957,6 +959,58 @@ def test_stroim_splits_deterministically_and_keeps_us_houses_in_test(tmp_path):
     manual.run(cfg)
     assert st_splits == {f"st-{i}": store.read(root, Source.MANUAL, f"st-{i}").split
                          for i in range(10)}
+
+
+def test_split_manifest_keeps_old_splits_and_hashes_new_houses(tmp_path, monkeypatch):
+    """gf#733: старые дома берут часть из манифеста, добавление нового файла не меняет их
+    части, а новый дом получает одну и ту же часть по хешу id."""
+    (tmp_path / "splits").mkdir()
+    manifest = {
+        "version": 1, "seed": 0, "val_share": 0.15, "test_share": 0.15,
+        "houses": {
+            "st-old-test": {"split": "test", "sha256": "0" * 64},
+            "st-old-val": {"split": "val", "sha256": "1" * 64},
+        },
+    }
+    (tmp_path / "splits" / "manual_manifest.json").write_text(json.dumps(manifest))
+    monkeypatch.chdir(tmp_path)
+    rules = CFG.data.manual
+    old = [tmp_path / "markup" / "stroim" / name for name in ("st-old-test", "st-old-val")]
+    new = tmp_path / "markup" / "stroim" / "st-1"
+    us = tmp_path / "markup" / "freefarmhouse" / "ffh-new"
+    before = manual.split_map(old, rules)
+    assert before == {"st-old-test": Split.TEST, "st-old-val": Split.VAL}
+    after = manual.split_map([*old, new, us], rules)
+    assert {name: after[name] for name in before} == before
+    assert after["st-1"] is Split.TEST
+    assert after["ffh-new"] is Split.TEST
+    assert manual.split_map([new], rules)["st-1"] is Split.TEST
+    assert manual.split_map([new, old[0], old[1]], rules) == {
+        name: after[name] for name in ("st-old-test", "st-old-val", "st-1")}
+
+
+def test_repo_split_manifest_matches_markup():
+    """gf#733: манифест сплита в репозитории перечисляет все 146 домов разметки с их SHA-256,
+    а `split_map` возвращает ровно его части (67 train / 15 val / 64 test)."""
+    manifest = json.loads(CFG.data.manual.splits.manifest.read_text(encoding="utf-8"))
+    paths = sorted(Path("markup").glob("*/*.toml"))
+    entries = manifest["houses"]
+    assert manifest["version"] == 1
+    assert set(entries) == {path.stem for path in paths}
+    assert len(entries) == 146
+    for path in paths:
+        assert entries[path.stem]["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    splits = manual.split_map(paths, CFG.data.manual)
+    assert {name: entry["split"] for name, entry in entries.items()} == {
+        name: split.value for name, split in splits.items()}
+    assert Counter(splits.values()) == {Split.TRAIN: 67, Split.VAL: 15, Split.TEST: 64}
+
+
+def test_missing_split_manifest_is_an_error(tmp_path, monkeypatch):
+    """gf#733: без манифеста сплит не угадывается перестановкой — явный отказ."""
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        manual.split_map([tmp_path / "markup" / "stroim" / "st-1"], CFG.data.manual)
 
 
 def test_long_stroim_house_on_numeric_grid():

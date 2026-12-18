@@ -1,0 +1,189 @@
+/* Вкладка «Датасеты» GenFacade Lab — строго на токенах Spatial Glass · Sand & Brass (gf#741) */
+
+.ds-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ds-origins-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.ds-dist-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ds-dist-card {
+  padding: 12px 14px;
+  gap: 8px;
+  background: rgba(255, 253, 249, 0.72);
+  border: 1px solid var(--lab-border-in);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.ds-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+  color: var(--lab-fg);
+}
+
+.ds-bar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--lab-subtle);
+  overflow: hidden;
+}
+
+.ds-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lab-accent);
+  min-width: 3px;
+}
+
+.ds-bar-val {
+  font-family: var(--lab-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--lab-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ds-notice {
+  border-radius: 12px;
+  border: 1px solid rgba(180, 83, 9, 0.25);
+  background: var(--lab-warn-soft);
+  color: var(--lab-fg);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.ds-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.ds-modal-subbar {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lab-border-in);
+  background: rgba(250, 247, 241, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ds-modal-subbar .lab-subtabs {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lab-btn[hidden] {
+  display: none;
+}
+
+.lab-modal-body > .lab-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lab-viewport > .canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ds-raw-view {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--lab-bg);
+}
+
+.ds-raw-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ds-raw-box {
+  padding: 12px 14px;
+  background: rgba(255, 253, 249, 0.86);
+  border: 1px solid var(--lab-border-in);
+  border-radius: 12px;
+}
+
+.ds-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.ds-photo-card {
+  border-radius: 10px;
+  border: 1px solid var(--lab-border-in);
+  background: #fffdf9;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ds-photo-card img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  display: block;
+}
+
+.ds-photo-cap {
+  padding: 6px 8px;
+  font-family: var(--lab-mono);
+  font-size: 11px;
+  color: var(--lab-muted);
+}
+
+@media (max-width: 1120px) {
+  .ds-dist-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ds-raw-grid {
+    grid-template-columns: 1fr;
+  }
+}

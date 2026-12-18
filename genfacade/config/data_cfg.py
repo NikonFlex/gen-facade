@@ -74,6 +74,7 @@ class ManualSplits(Section):
     val_share: float = Field(ge=0, lt=1)
     test_share: float = Field(ge=0, lt=1)
     seed: int
+    manifest: Path  # неизменяемый манифест: ID дома → часть и SHA-256 TOML (gf#733)
 
 
 class Manual(Section):
