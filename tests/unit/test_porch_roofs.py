@@ -559,3 +559,23 @@ def test_awning_absorbs_overlapping_canopy():
     assert not [e for f in lone.facades for e in f.elements if e.cls is ElementClass.CANOPY]
     assert not [r for w in house_3d(sheet, CFG)["walls"] for r in w["relief"]
                 if r["cls"] is ElementClass.CANOPY]
+
+
+@pytest.mark.parametrize("side", [1, 3])
+def test_side_profile_meets_slope(side):
+    """Боковой профиль навеса доходит до ската на обоих видах st-105878."""
+    given = manual.read(Path("markup/stroim/st-105878.toml"))
+    sheet = manual.house(given, CFG.data.manual)[0].sheet
+    top = tops(sheet, CFG)[side]
+    cover = shapely.union_all([shapely.Polygon(p) for p in top.roof])
+    entrance = max((shapely.Polygon(p) for part, p in top.awnings if part is Part.ROOF),
+                   key=lambda p: p.bounds[3])
+    length = sheet.facades[side].side.length_m
+    outer = entrance.bounds[2] - length if side == 1 else -entrance.bounds[0]
+    assert outer == pytest.approx(1.5)
+    assert entrance.bounds[3] == pytest.approx(4.494, abs=0.001)
+    for z in (4.0, entrance.bounds[3]):
+        cut = shapely.LineString([(-outer, z), (length + outer, z)])
+        assert entrance.intersection(cut).distance(cover.intersection(cut)) < 1e-6
+    inside = shapely.box(0, 0, length, entrance.bounds[3])
+    assert entrance.intersection(inside).intersection(cover).area < 1e-6
