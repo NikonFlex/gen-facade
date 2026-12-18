@@ -95,7 +95,12 @@ def scores(ours: numpy.ndarray, ref: numpy.ndarray, cfg: Visual) -> dict[str, fl
     fid = fid_statistics_to_metric(fid_features_to_statistics(a), fid_features_to_statistics(b),
                                    verbose=False)
     kid = kid_features_to_metric(a, b, kid_subsets=cfg.kid_subsets, verbose=False,
-                                 kid_subset_size=min(cfg.kid_subset, len(ours), len(ref)))
+                                 kid_subset_size=subset_size(min(len(ours), len(ref)), cfg))
     # + 0.0: округлённый шум вокруг нуля печатается 0.0, а не -0.0
     return {"fid": round(float(fid["frechet_inception_distance"]), 4) + 0.0,
             "kid": round(float(kid["kernel_inception_distance_mean"]), 6) + 0.0}
+
+
+def subset_size(n: int, cfg: Visual) -> int:
+    """Для несмещённого KID нужны минимум две стены."""
+    return min(cfg.kid_subset, max(2, n - 1))
