@@ -1,12 +1,22 @@
 """Детерминированные таблицы gf#730 в двух отчётах."""
 
+from enum import StrEnum
+
 import numpy
 
 from genfacade.schema import Mode
 
+
+class ModelRow(StrEnum):
+    """Два варианта GPT в финальном архиве."""
+
+    GPT = "gpt"
+    AXES = "axes"
+
+
 NAMES = {
-    "gpt": "GPT + Страж",
-    "axes": "dev_axes",
+    ModelRow.GPT: "GPT + Страж",
+    ModelRow.AXES: "dev_axes",
     "grid": "Сетка 3 м",
     "genplan": "GenPlan",
     "anchor": "Якорь 2AFC",
@@ -21,7 +31,7 @@ NAMES = {
     "real-half": "real-half",
     "random half": "random half",
 }
-PAIRS = ("grid", "anchor", "genplan", "axes")
+PAIRS = ("grid", "anchor", "genplan", ModelRow.AXES)
 MARK = "<!-- gf730 -->"
 END = "<!-- /gf730 -->"
 
@@ -50,7 +60,7 @@ def table(rows, keys, paired=False):
             if key.startswith("σ"):
                 cells.append(f"{value:.6f}")
             elif paired:
-                cells.append(comparison(rows["gpt"][key] - value, digits))
+                cells.append(comparison(rows[ModelRow.GPT][key] - value, digits))
             else:
                 cells.append(estimate(value, digits))
         yield "| " + " | ".join(cells) + " |"
@@ -59,7 +69,7 @@ def table(rows, keys, paired=False):
 
 def render(blocks, technical):
     for mode, name, n, stats in blocks:
-        paired = "gpt" in stats
+        paired = ModelRow.GPT in stats
         if technical and not paired:
             continue
         yield f"### {mode} · {name} · N = {n}"
@@ -67,8 +77,8 @@ def render(blocks, technical):
         if technical:
             yield from table(stats, ["PASS", "Отказ"])
             for part in ("Окна", "Верх", "Двери"):
-                yield from table(stats, [k for k in stats["gpt"] if k.startswith(part)])
-            keys = ["PASS"] + [k for k in stats["gpt"] if k.endswith("F1")]
+                yield from table(stats, [k for k in stats[ModelRow.GPT] if k.startswith(part)])
+            keys = ["PASS"] + [k for k in stats[ModelRow.GPT] if k.endswith("F1")]
         else:
             keys = ["c2st 17", "FID проёмы", "KID проёмы", "c2st 23", "FID все", "KID все"]
             if paired:
