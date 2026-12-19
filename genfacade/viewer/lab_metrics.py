@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from genfacade import pipeline
 from genfacade.config import Config
@@ -523,6 +524,10 @@ def register(app: FastAPI, cfg: Config) -> None:
     )
     def lab_metrics_hub():
         return _live_hub()
+
+    snapshot = Path("data/metrics/frontier")
+    if snapshot.is_dir():
+        app.mount("/static/lab/frontier", StaticFiles(directory=snapshot), name="frontier")
 
     _register_house_routes(app, cfg)
     _register_blender_photo_routes(app, cfg)

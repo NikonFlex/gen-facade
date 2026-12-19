@@ -1,3 +1,4 @@
+@import url("./frontier.css");
 /* Сводка Lab. Цвета и типографика общей темы остаются в lab.css. */
 .mb-summary { font-size: 13px; font-variant-numeric: tabular-nums; }
 .mb-summary h3 { margin: 0; font-size: 16px; letter-spacing: -.02em; }

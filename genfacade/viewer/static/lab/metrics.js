@@ -1,6 +1,6 @@
 // @ts-check
 /** @typedef {import("/static/gen/openapi").components["schemas"]} Schemas */
-// Вкладка «Метрики» в GenFacade Lab (gf#739): 6 подвкладок поверх канонического
+// Вкладка «Метрики» в GenFacade Lab (gf#739): подвкладки поверх канонического
 // `metrics_hub.json` и тонких маршрутов `/api/lab/metrics/*`. Никаких расчётов метрик в JS.
 
 import { api } from "/static/gen/api.js";
@@ -29,6 +29,7 @@ export function el(tag, attrs = {}, ...children) {
 
 const SUBTABS = [
   ["summary", "① Главная сводка (Test 64)"],
+  ["frontier", "GPT и LLM"],
   ["compare", "② Сравнение домов"],
   ["blender", "③ Blender vs GPT (12)"],
   ["diffusion", "④ Диффузия и фото-домен"],
@@ -37,6 +38,7 @@ const SUBTABS = [
 ];
 
 const CONTEXT = {
+  frontier: "Шаг 4 · те же 64 дома manual/test, одинаковые параметры и планы. До пяти попыток на часть дома.",
   compare: "Два метода на одном доме в 2D или 3D и различия в проверках FacadeBench.",
   blender: "Фасады Blender и GPT + Страж на 12 домах с одинаковыми планами.",
   diffusion: "Проёмы до и после привязки к сетке и качество изображений на фотографиях.",
@@ -66,7 +68,7 @@ const DIFF_METHOD_PAIRS = [
 ];
 
 const mState = {
-  subtab: "summary",
+  subtab: new URLSearchParams(location.search).get("study") === "llm" ? "frontier" : "summary",
   mode: /** @type {"blind" | "with_openings"} */ ("with_openings"),
   slice: "all64",
   showCi: false,
@@ -944,6 +946,15 @@ export async function renderMetricsHub(root, ctx) {
     context.replaceChildren(el("strong", {}, "Что сравниваем"), " · ", CONTEXT[mState.subtab] || "");
     if (mState.subtab === "summary") {
       subHost.replaceChildren(renderSummaryTab(hub, drawSub));
+    } else if (mState.subtab === "frontier") {
+      const area = el("div", {}, "Загрузка эксперимента…");
+      subHost.replaceChildren(area);
+      try {
+        const { renderFrontier } = await import("/static/lab/frontier.js");
+        await renderFrontier(area, mState, ctx.signal);
+      } catch (error) {
+        area.textContent = "Не удалось открыть эксперимент. " + error;
+      }
     } else if (mState.subtab === "compare") {
       await renderCompareTab(hub, subHost, ctx.getLook, ctx.signal, drawSub);
     } else if (mState.subtab === "blender") {
@@ -972,3 +983,5 @@ export async function renderMetricsHub(root, ctx) {
   }
   await drawSub();
 }
+
+export { buildSimpleTable, fmtNum, labCard, pillsGroup, statusTag };
