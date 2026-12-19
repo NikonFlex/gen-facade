@@ -93,3 +93,9 @@ Test64 (`blind`, `with_openings`, `reports`, `scores`), `blender` содержи
 затем в `data/metrics/e2e`, `outputs/metrics/e2e` и `outputs/e2e-pilot*`.
 В каталоге дома поддерживаются оба имени, `06_sheet.json` и исходное `sheet.json`.
 Без листа доступны план и таблица. Лист повторного прогона не меняет статистику пилота.
+
+Для раздела «GPT и LLM» перед экспортом выполните
+`python3 -m tools.export_frontier_lab outputs/frontier/exp-a-751 data/metrics/final`.
+В `data/metrics/frontier` должны быть только три файла снимка для браузера
+(`frontier.json`, `frontier.bin`, `requests.bin`). Каталог подключается при старте.
+Исходные журналы SQLite остаются на машине эксперимента.

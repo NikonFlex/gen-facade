@@ -12,7 +12,7 @@ done
         -print0
     if (( ${#extra[@]} )); then
         find "${extra[@]}" -type f \
-            \( -name '*.json' -o -name '*.svg' -o -name '*.png' \) -print0
+            \( -name '*.json' -o -name '*.svg' -o -name '*.png' -o -path 'data/metrics/frontier/*.bin' \) -print0
     fi
 } | tar --null -T - -czf - \
         tmp/gpu-results-step1/{data/train.jsonl,eval/summary.md,loss.json} \
