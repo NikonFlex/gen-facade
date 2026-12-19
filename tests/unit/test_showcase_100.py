@@ -117,3 +117,14 @@ def test_merge_shards_writes_manifest_and_gallery(tmp_path: Path) -> None:
     assert (out / "index.html").is_file()
     assert (out / "sc-001-demo" / "06_sheet.svg").is_file()
     assert (out / "sc-002-demo" / "06_sheet.svg").is_file()
+
+
+def test_build_case_reads_real_facade_sheet(tmp_path: Path, monkeypatch) -> None:
+    simple = Path(__file__).resolve().parents[1] / "fixtures" / "simple_house.svg"
+    monkeypatch.setattr(sc, "load_plan_svg", lambda _case: simple.read_text(encoding="utf-8"))
+    cfg = config.load()
+    rec = sc.build_case(sc.SHOWCASE_CASES[0], tmp_path, cfg)
+    assert rec["ok"] is True
+    assert rec["sides"] == 4
+    assert int(rec["openings"]) > 0
+    assert int(rec["errors"]) == 0

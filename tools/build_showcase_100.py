@@ -432,7 +432,8 @@ def build_case(
         (case.mode, base_seed + rnd * 1000) for rnd in range(max_seed_rounds)
     ]
     if case.mode is Mode.WITH_OPENINGS:
-        attempts_plan.append((Mode.BLIND, base_seed + max_seed_rounds * 1000))
+        for extra in range(3):
+            attempts_plan.append((Mode.BLIND, base_seed + (max_seed_rounds + extra) * 1000))
 
     for attempt_no, (mode, seed) in enumerate(attempts_plan, start=1):
         if target.exists():
@@ -483,10 +484,10 @@ def build_case(
                 "step4_model": layout.get("model", "stub"),
                 "errors": n_errors,
                 "warnings": n_warnings,
-                "sides": len(sheet.sides),
+                "sides": len(sheet.facades),
                 "openings": sum(
                     1
-                    for side in sheet.sides
+                    for side in sheet.facades
                     for el in side.elements
                     if el.cls.value in {"window", "door", "garage_door"}
                 ),
