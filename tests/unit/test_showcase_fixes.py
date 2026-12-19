@@ -108,15 +108,19 @@ def test_constraints_max_accents_is_two() -> None:
     assert constraints.MAX_ACCENTS == 2
 
 
-def test_merged_gable_hides_cornice_seam_in_2d_svg(house, cfg) -> None:
-    gable_spec = house.spec.model_copy(
+def _gable_sheet(house, **extra):
+    spec = house.spec.model_copy(
         update={
             "roof": house.spec.roof.model_copy(
                 update={"kind": RoofKind.GABLE, "pitch_deg": 30.0, "overhang_m": 0.45}
             )
         }
     )
-    sheet = house.model_copy(update={"spec": gable_spec})
+    return house.model_copy(update={"spec": spec, **extra})
+
+
+def test_merged_gable_hides_cornice_seam_in_2d_svg(house, cfg) -> None:
+    sheet = _gable_sheet(house)
     root = ElementTree.fromstring(sheet_svg(sheet, cfg))
     merged_sides = set(roof.merged_walls(sheet))
     assert merged_sides
@@ -129,15 +133,8 @@ def test_merged_gable_hides_cornice_seam_in_2d_svg(house, cfg) -> None:
 
 
 def test_wall_gable_front_overhang_matches_host_overhang(house) -> None:
-    spec = house.spec.model_copy(
-        update={
-            "roof": house.spec.roof.model_copy(
-                update={"kind": RoofKind.GABLE, "pitch_deg": 30.0, "overhang_m": 0.45}
-            )
-        }
-    )
     wg = WallGable(side=0, x0_m=2.0, x1_m=8.0, pitch_deg=35.0)
-    sheet = house.model_copy(update={"spec": spec, "wall_gables": [wg]})
+    sheet = _gable_sheet(house, wall_gables=[wg])
     built = roof.roofs(sheet)
     assert built is not None and len(built.parts) >= 2
     assert built.parts[-1].gable_overhang == built.parts[0].overhang
