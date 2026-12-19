@@ -691,7 +691,8 @@ def _facade_geometry(root: ElementTree.Element, facade: SideFacade, origin,
         pen.cfg.checks.slope_offset_m)
     by = {e.id: e for e in facade.elements}
     for e in _draw_order(facade.elements):
-        _element(g, e, pen, facade, _shape(e, room), _casing_shape(e, by, room))
+        _element(g, e, pen, facade, _shape(e, room), _casing_shape(e, by, room),
+                 hide_cornice=top.merged)
     if not whole:
         _top_layers(g, top, pen)
         _awnings(g, top, pen)
@@ -932,8 +933,10 @@ def _casing_shape(e: Element, by: dict[str, Element],
 
 
 def _element(g: ElementTree.Element, e: Element, pen: Pen, facade: SideFacade,
-             shape: Polygon | None = None, round_casing: Polygon | None = None) -> None:
-    attrs, arch_parent, framed = _rect_attrs(e, pen, facade, shape, round_casing)
+             shape: Polygon | None = None, round_casing: Polygon | None = None,
+             *, hide_cornice: bool = False) -> None:
+    attrs, arch_parent, framed = _rect_attrs(e, pen, facade, shape, round_casing,
+                                             hide_cornice=hide_cornice)
     ElementTree.SubElement(g, "rect", attrs)
     if e.cls is ElementClass.WINDOW:
         _glass(g, e, attrs, shape, pen.cfg)
@@ -950,7 +953,8 @@ def _element(g: ElementTree.Element, e: Element, pen: Pen, facade: SideFacade,
 
 
 def _rect_attrs(e: Element, pen: Pen, facade: SideFacade, shape: Polygon | None,
-                round_casing: Polygon | None) -> tuple[dict[str, str], Element | None, bool]:
+                round_casing: Polygon | None,
+                *, hide_cornice: bool = False) -> tuple[dict[str, str], Element | None, bool]:
     """Атрибуты прямоугольника элемента для разбора и записи, родитель-арка ставни и признак
     «рисуется контуром, а не прямоугольником»."""
     attrs = {
@@ -975,6 +979,10 @@ def _rect_attrs(e: Element, pen: Pen, facade: SideFacade, shape: Polygon | None,
         attrs["class"] = "window-pane"
     arch_parent = _arch_parent(e, facade)
     if arch_parent is not None:  # арочная ставня: контур — path, прямоугольник — рамка разбора
+        attrs["class"] = "trim-frame"
+        attrs["fill"] = "none"
+    if hide_cornice and e.cls is ElementClass.CORNICE:
+        # Фронтон слит со стеной (как в 3D): карниз остаётся в DOM для разбора, но без шва по базе
         attrs["class"] = "trim-frame"
         attrs["fill"] = "none"
     return attrs, arch_parent, framed

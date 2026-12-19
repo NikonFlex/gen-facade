@@ -7,17 +7,19 @@
 from __future__ import annotations
 
 from pathlib import Path
+from xml.etree import ElementTree
 
 from genfacade import accent_repair, config, pipeline, roof
 from genfacade.plan.preprocess import preprocess
 from genfacade.render import hatch
 from genfacade.render.house3d import house_3d
-from genfacade.render.svg import pen_for
+from genfacade.render.svg import pen_for, sheet_svg
 from genfacade.schema import (
     ElementClass,
     MaterialZone,
     Mode,
     RoofKind,
+    WallGable,
     ZoneRole,
 )
 from genfacade.train import constraints
@@ -104,3 +106,35 @@ def test_studio_thumb_prefers_vector_sheet_over_png() -> None:
 
 def test_constraints_max_accents_is_two() -> None:
     assert constraints.MAX_ACCENTS == 2
+
+
+def _gable_sheet(house, **extra):
+    spec = house.spec.model_copy(
+        update={
+            "roof": house.spec.roof.model_copy(
+                update={"kind": RoofKind.GABLE, "pitch_deg": 30.0, "overhang_m": 0.45}
+            )
+        }
+    )
+    return house.model_copy(update={"spec": spec, **extra})
+
+
+def test_merged_gable_hides_cornice_seam_in_2d_svg(house, cfg) -> None:
+    sheet = _gable_sheet(house)
+    root = ElementTree.fromstring(sheet_svg(sheet, cfg))
+    merged_sides = set(roof.merged_walls(sheet))
+    assert merged_sides
+    for g in root.iterfind(".//{*}g[@data-side]"):
+        if int(g.get("data-side") or -1) not in merged_sides:
+            continue
+        for rect in g.iterfind(".//{*}rect[@data-cls='cornice']"):
+            assert rect.get("class") == "trim-frame"
+            assert rect.get("fill") == "none"
+
+
+def test_wall_gable_front_overhang_matches_host_overhang(house) -> None:
+    wg = WallGable(side=0, x0_m=2.0, x1_m=8.0, pitch_deg=35.0)
+    sheet = _gable_sheet(house, wall_gables=[wg])
+    built = roof.roofs(sheet)
+    assert built is not None and len(built.parts) >= 2
+    assert built.parts[-1].gable_overhang == built.parts[0].overhang
