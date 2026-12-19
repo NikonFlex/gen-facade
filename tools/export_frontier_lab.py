@@ -61,10 +61,13 @@ def windows(ref, sheet):
     return counts[ElementClass.WINDOW][opening_matches.Threshold.LOOSE]
 
 
+SCORED_STATUSES = {"PASS", "FAIL"}
+
+
 def collect(root, mode, row, reference):
     ref = FacadeSheet.model_validate_json((reference / f"{row['id']}.json").read_bytes())
     for method, card in row["cards"].items():
-        if card["status"] not in {"PASS", "FAIL"}:
+        if card["status"] not in SCORED_STATUSES:
             continue
         path = root / "runs" / mode / method / f"{row['id']}.json"
         sheet = FacadeSheet.model_validate_json(path.read_bytes())
@@ -96,7 +99,7 @@ def f1(rows, method, field):
 
 def summarize(rows, method):
     cards = [r["cards"][method] for r in rows]
-    valid = [c for c in cards if "upper" in c]
+    valid = [c for c in cards if c["status"] in SCORED_STATUSES]
     return {"palette": sum("палитре" in (c["schema_err"] or "") for c in cards),
             "refused": sum(c["refused"] for c in cards),
             "zones_only": sum(c["hard_failed"] == ["zone_geometry"] for c in valid),
