@@ -251,27 +251,10 @@ def _cornice(f: SideFacade, cfg: Checks) -> list[Violation]:
             for e in f.elements if e.id in owner and _hits(c, e, cfg)]
 
 
-ACCENT_MIN_SIDE_M = 0.55   # минимальная ширина/высота зоны accent (gf#776: без узких огрызков)
-ACCENT_MIN_AREA_M2 = 1.2   # минимальная площадь зоны accent, м² (gf#776)
-
-
-def _accent_cuts_opening(box: tuple[float, ...], f: SideFacade) -> Element | None:
-    """Первый проём, который зона accent частично режет (>5 см, но <92 % площади)."""
-    zx0, zy0, zx1, zy1 = box
-    for op in f.elements:
-        if op.cls not in OPENINGS:
-            continue
-        ix = min(zx1, op.x_m + op.w_m) - max(zx0, op.x_m)
-        iy = min(zy1, op.y_m + op.h_m) - max(zy0, op.y_m)
-        if ix > 0.05 and iy > 0.05 and ix * iy < 0.92 * op.w_m * op.h_m:
-            return op
-    return None
-
-
 def _finish(f: SideFacade, spec: HouseSpec, cfg: Checks) -> list[Violation]:
     """Отделка без обрывов (gf#242): стена покрыта зонами — дыра шире допуска на чертеже белая;
     цоколь, основная и пояс — во всю длину; остальные зоны доходят до края, отметки или проёма
-    (`anchored`), не вырождаются в мелкие огрызки и не режут проёмы пополам (gf#776)."""
+    (`anchored`)."""
     wall = shapely.Polygon(f.silhouette or [])
     drawn = [shapely.Polygon(z.shape) for z in f.zones]
     # контур, пересекающий сам себя, — брак ответа; GEOS на нём падает, поэтому площадь — по
@@ -289,14 +272,6 @@ def _finish(f: SideFacade, spec: HouseSpec, cfg: Checks) -> list[Violation]:
         if not (whole if z.role in FULL_LENGTH else anchored(box, f, spec, cfg)):
             out.append(_v(f, Rule.FINISH, None, f"зона {z.role} {_span(box)} обрывается "
                                                 "посреди стены"))
-        if z.role is ZoneRole.ACCENT:
-            w, h = box[2] - box[0], box[3] - box[1]
-            if w < ACCENT_MIN_SIDE_M or h < ACCENT_MIN_SIDE_M or shape.area < ACCENT_MIN_AREA_M2:
-                out.append(_v(f, Rule.FINISH, None,
-                              f"зона {z.role} {_span(box)} слишком мелкая ({shape.area:.2f} м²)"))
-            if (cut := _accent_cuts_opening(box, f)) is not None:
-                out.append(_v(f, Rule.FINISH, cut,
-                              f"зона {z.role} {_span(box)} режет проём {cut.id}"))
     return out
 
 

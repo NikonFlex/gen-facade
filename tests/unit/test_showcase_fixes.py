@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from genfacade import config, pipeline, roof
+from genfacade import accent_repair, config, pipeline, roof
 from genfacade.plan.preprocess import preprocess
 from genfacade.render import hatch
 from genfacade.render.house3d import house_3d
@@ -18,11 +18,10 @@ from genfacade.schema import (
     MaterialZone,
     Mode,
     RoofKind,
-    Rule,
     ZoneRole,
 )
 from genfacade.train import constraints
-from genfacade.validate import validate
+from genfacade.viewer import houses
 from tools.showcase_plans import PROCEDURAL_BY_NAME, render_plan_svg
 
 
@@ -82,24 +81,25 @@ def test_multi_wing_roofs_have_no_unclosed_vertical_gaps(house, cfg) -> None:
         assert _count_unclosed_roof_gaps(m3d) == 0, f"{roof_kind.value} {floors}f"
 
 
-def test_validate_rejects_tiny_accent_sliver_and_window_cut(house, cfg) -> None:
+def test_clean_defective_accents_drops_slivers_and_window_cuts(house, cfg) -> None:
     f = house.facades[0]
     base = [z for z in f.zones if z.role is not ZoneRole.ACCENT]
-    # 1. Крошечный лоскуток 0.4 × 1.0 м на углу (упирается в x=0, но слишком узкий)
     sliver = MaterialZone.rect(ZoneRole.ACCENT, "accent", (0.0, 0.5, 0.4, 1.5))
-    f_sliver = f.model_copy(update={"zones": [*base, sliver]})
-    s_sliver = house.model_copy(update={"facades": [f_sliver, *house.facades[1:]]})
-    rules_sliver = {v.rule for v in validate(s_sliver, cfg.checks)}
-    assert Rule.FINISH in rules_sliver
-
-    # 2. Зона accent, край которой режет окно пополам
     win = next(e for e in f.elements if e.cls is ElementClass.WINDOW)
     mid_x = win.x_m + win.w_m / 2
     cutter = MaterialZone.rect(ZoneRole.ACCENT, "accent", (0.0, 0.5, mid_x, house.spec.eaves_m))
-    f_cut = f.model_copy(update={"zones": [*base, cutter]})
-    s_cut = house.model_copy(update={"facades": [f_cut, *house.facades[1:]]})
-    rules_cut = {v.rule for v in validate(s_cut, cfg.checks)}
-    assert Rule.FINISH in rules_cut
+    dirty = house.model_copy(
+        update={"facades": [f.model_copy(update={"zones": [*base, sliver, cutter]}),
+                            *house.facades[1:]]}
+    )
+    cleaned = accent_repair.clean_defective_accents(dirty, cfg)
+    accents = [z for z in cleaned.facades[0].zones if z.role is ZoneRole.ACCENT]
+    assert accents == []
+
+
+def test_studio_thumb_prefers_vector_sheet_over_png() -> None:
+    url = houses._thumb("sc-004-demo", {"sheet_json": "sheet.json", "preview": "preview.png"})
+    assert url == "/api/runs/sc-004-demo/sheet.svg"
 
 
 def test_constraints_max_accents_is_two() -> None:
