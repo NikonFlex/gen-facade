@@ -903,10 +903,11 @@ def _wall_gable(house: HouseRoof, g: WallGable) -> tuple[Roofline, int, shapely.
     rise = min(math.tan(math.radians(g.pitch_deg)),
                (_ridge(base, zone) - base.eaves) / (mid - g.x0_m))
     # бокового свеса у щипца нет: скат щипца круче ската части, и за краями участка его свес
-    # висел бы под кромкой свеса части (gf#431); свес вперёд — полоса перед стеной ниже
+    # висел бы под кромкой свеса части (gf#431); свес вперёд совпадает с выносом части, чтобы на
+    # боковом виде не было ступеньки-выреза над свесом.
     line = Roofline(list(shapely.Polygon(zone).exterior.coords)[:-1],
                     [Slope(at(g.x0_m), u), Slope(at(g.x1_m), (-u[0], -u[1]))], base.eaves,
-                    rise, 0.0, 0.0)
+                    rise, 0.0, base.overhang)
     if not _meets(line, base, seg, zone):
         return None
     # свес части под щипцом прерывается, как карниз на листе: перед стеной видна кровля щипца
