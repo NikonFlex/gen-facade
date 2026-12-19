@@ -1331,3 +1331,115 @@ def with_covered(sheet: FacadeSheet) -> FacadeSheet:
         facades.append(f.model_copy(update={"side": f.side.model_copy(update={
             "forbidden": [*plan, *covered(house, k)]})}))
     return sheet.model_copy(update={"facades": facades})
+
+
+def _face_plane(face: list[Point3]) -> tuple[float, float, float] | None:
+    """Плоскость грани ската z = a*x + b*y + c; вертикальная или вырожденная грань — None."""
+    p0 = face[0]
+    for i in range(1, len(face) - 1):
+        p1, p2 = face[i], face[i + 1]
+        v1 = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
+        v2 = (p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])
+        nx = v1[1] * v2[2] - v1[2] * v2[1]
+        ny = v1[2] * v2[0] - v1[0] * v2[2]
+        nz = v1[0] * v2[1] - v1[1] * v2[0]
+        if abs(nz) > EPS:
+            d = -(nx * p0[0] + ny * p0[1] + nz * p0[2])
+            return (-nx / nz, -ny / nz, -d / nz)
+    return None
+
+
+def _vertical_quad(a: Point, b: Point, za0: float, za1: float,
+                   zb0: float, zb1: float) -> list[Point3]:
+    """Вертикальный четырёхугольник (или треугольник при смыкании на одном краю) между скатами."""
+    lo_a, hi_a = (za0, za1) if za0 <= za1 else (za1, za0)
+    lo_b, hi_b = (zb0, zb1) if zb0 <= zb1 else (zb1, zb0)
+    pts: list[Point3] = [(a[0], a[1], lo_a), (b[0], b[1], lo_b)]
+    if hi_b - lo_b > 1e-4:
+        pts.append((b[0], b[1], hi_b))
+    if hi_a - lo_a > 1e-4:
+        pts.append((a[0], a[1], hi_a))
+    return pts if len(pts) >= 3 else []
+
+
+def _iter_lines(geom: shapely.Geometry) -> list[shapely.LineString]:
+    if geom.is_empty:
+        return []
+    if isinstance(geom, shapely.LineString):
+        return [geom]
+    return [g for g in getattr(geom, "geoms", []) if isinstance(g, shapely.LineString)]
+
+
+def _split_seam_piece(
+    a_pt: Point, b_pt: Point, plane_i: tuple[float, float, float],
+    plane_j: tuple[float, float, float],
+) -> list[tuple[Point, Point, float, float, float, float]]:
+    ai, bi, ci = plane_i
+    aj, bj, cj = plane_j
+    zi0, zj0 = ai * a_pt[0] + bi * a_pt[1] + ci, aj * a_pt[0] + bj * a_pt[1] + cj
+    zi1, zj1 = ai * b_pt[0] + bi * b_pt[1] + ci, aj * b_pt[0] + bj * b_pt[1] + cj
+    d0, d1 = zi0 - zj0, zi1 - zj1
+    if max(abs(d0), abs(d1)) <= 0.05:
+        return []
+    if d0 * d1 < -1e-6:
+        t = d0 / (d0 - d1)
+        m_pt: Point = (a_pt[0] + t * (b_pt[0] - a_pt[0]), a_pt[1] + t * (b_pt[1] - a_pt[1]))
+        zm = ai * m_pt[0] + bi * m_pt[1] + ci
+        return [(a_pt, m_pt, zi0, zj0, zm, zm), (m_pt, b_pt, zm, zm, zi1, zj1)]
+    return [(a_pt, b_pt, zi0, zj0, zi1, zj1)]
+
+
+def _wall_buffer(wall: list[Point3]) -> tuple[shapely.Geometry, float]:
+    xs = [pt[0] for pt in wall]
+    ys = [pt[1] for pt in wall]
+    zs = [pt[2] for pt in wall]
+    return shapely.LineString([(min(xs), min(ys)), (max(xs), max(ys))]).buffer(0.12), max(zs)
+
+
+def _pair_seam_walls(
+    poly_i: shapely.Geometry, plane_i: tuple[float, float, float],
+    poly_j: shapely.Geometry, plane_j: tuple[float, float, float],
+    fp: shapely.Geometry, covered_walls: list[tuple[shapely.Geometry, float]],
+) -> list[list[Point3]]:
+    out: list[list[Point3]] = []
+    for ln in _iter_lines(poly_i.boundary.intersection(poly_j.boundary)):
+        for seg in _iter_lines(ln.intersection(fp)):
+            coords = list(seg.coords)
+            for p, q in zip(coords[:-1], coords[1:], strict=True):
+                if math.hypot(q[0] - p[0], q[1] - p[1]) < 0.05:
+                    continue
+                pieces = _split_seam_piece((float(p[0]), float(p[1])), (float(q[0]), float(q[1])),
+                                           plane_i, plane_j)
+                for pa, pb, z0a, z0b, z1a, z1b in pieces:
+                    mid = shapely.Point((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2)
+                    z_top = max(z0a, z0b, z1a, z1b)
+                    if any(buf.contains(mid) and zmax >= z_top - 0.12
+                           for buf, zmax in covered_walls):
+                        continue
+                    quad = _vertical_quad(pa, pb, z0a, z0b, z1a, z1b)
+                    if quad:
+                        out.append(quad)
+                        covered_walls.append(_wall_buffer(quad))
+    return out
+
+
+def seam_walls(faces: list[list[Point3]], corners: list[Point],
+               existing: list[list[Point3]]) -> list[list[Point3]]:
+    """Замыкающие вертикальные стенки по всем внутренним стыкам скатов разной высоты (gf#776):
+    закрывают щели на многокрылых контурах (Z, H, каскад, вертушка, мансарда, односкатные),
+    которые не покрыла `joints()`."""
+    if len(faces) < 2 or len(corners) < 3:
+        return []
+    fp = shapely.make_valid(shapely.Polygon(corners)).buffer(0.05)
+    planes = [
+        (poly, plane)
+        for face in faces if len(face) >= 3
+        if (poly := shapely.make_valid(shapely.Polygon([(p[0], p[1]) for p in face]))).area > 1e-4
+        and (plane := _face_plane(face)) is not None
+    ]
+    covered_walls = [_wall_buffer(w) for w in existing if len(w) >= 3]
+    out: list[list[Point3]] = []
+    for i, (poly_i, plane_i) in enumerate(planes):
+        for poly_j, plane_j in planes[i + 1:]:
+            out += _pair_seam_walls(poly_i, plane_i, poly_j, plane_j, fp, covered_walls)
+    return out

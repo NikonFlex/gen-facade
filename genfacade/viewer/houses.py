@@ -28,11 +28,11 @@ def card(folder: Path, meta: dict, cfg: Config) -> dict:
 
 
 def _thumb(run_id: str, meta: dict) -> str | None:
-    """Картинка карточки: PNG листа; его нет (PNG не собрался — pipeline.finish, или папку
-    собрали руками) — лист, нарисованный сервером по sheet.json; нет и листа — None."""
-    if meta.get("preview"):
-        return f"/files/{run_id}/{meta['preview']}"
-    return f"/api/runs/{run_id}/sheet.svg" if meta.get("sheet_json") else None
+    """Картинка карточки: векторный лист по sheet.json, чтобы превью всегда 1-в-1 совпадало с
+    чертежом и 3D (без расхождений растрового cairosvg-превью, gf#776); без sheet.json — PNG."""
+    if meta.get("sheet_json"):
+        return f"/api/runs/{run_id}/sheet.svg"
+    return f"/files/{run_id}/{meta['preview']}" if meta.get("preview") else None
 
 
 def outcome(meta: dict) -> RunOutcome:

@@ -70,17 +70,17 @@ svg { font-family: "Golos Text", "DejaVu Sans", sans-serif; font-size: 0.3px; }
       <stop offset="55%" stop-color="#4a6b8a" />
       <stop offset="100%" stop-color="#7fa4c4" />
     </linearGradient>
-    <pattern id="hatch-wood-b58a58" patternUnits="userSpaceOnUse" width="0.1" height="0.1">
-      <rect width="0.1" height="0.1" fill="#b58a58" />
-      <rect x="0.0" y="0.0" width="0.1" height="0.035" fill="rgba(0,0,0,0.04)" />
-      <rect x="0.0" y="0.055" width="0.1" height="0.035" fill="rgba(255,255,255,0.04)" />
-      <path d="M0.0,0.005L0.1,0.005" fill="none" stroke="#765a39" stroke-width="0.01" />
+    <pattern id="hatch-wood-b58a58" patternUnits="userSpaceOnUse" patternTransform="scale(0.01)" width="10.0" height="10.0">
+      <rect width="10.0" height="10.0" fill="#b58a58" />
+      <rect x="0.0" y="0.0" width="10.0" height="3.5000000000000004" fill="rgba(0,0,0,0.04)" />
+      <rect x="0.0" y="5.5" width="10.0" height="3.5000000000000004" fill="rgba(255,255,255,0.04)" />
+      <path d="M0.0,0.5L10.0,0.5" fill="none" stroke="#765a39" stroke-width="1.0" />
     </pattern>
-    <pattern id="hatch-metal_roof-4a4f55" patternUnits="userSpaceOnUse" width="0.5" height="0.5">
-      <rect width="0.5" height="0.5" fill="#4a4f55" />
-      <rect x="0.0" y="0.0" width="0.175" height="0.5" fill="rgba(0,0,0,0.04)" />
-      <rect x="0.275" y="0.0" width="0.175" height="0.5" fill="rgba(255,255,255,0.04)" />
-      <path d="M0.0075,0.0L0.0075,0.5" fill="none" stroke="#303337" stroke-width="0.015" />
+    <pattern id="hatch-metal_roof-4a4f55" patternUnits="userSpaceOnUse" patternTransform="scale(0.01)" width="50.0" height="50.0">
+      <rect width="50.0" height="50.0" fill="#4a4f55" />
+      <rect x="0.0" y="0.0" width="17.5" height="50.0" fill="rgba(0,0,0,0.04)" />
+      <rect x="27.500000000000004" y="0.0" width="17.5" height="50.0" fill="rgba(255,255,255,0.04)" />
+      <path d="M0.75,0.0L0.75,50.0" fill="none" stroke="#303337" stroke-width="1.5" />
     </pattern>
   </defs>
   <rect class="background" width="32.0" height="16.4" />

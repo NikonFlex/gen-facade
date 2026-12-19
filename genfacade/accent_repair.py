@@ -16,6 +16,7 @@ from genfacade import validate
 from genfacade.config import Config
 from genfacade.schema import (
     EPS,
+    OPENINGS,
     FacadeSheet,
     MaterialZone,
     Rule,
@@ -23,6 +24,10 @@ from genfacade.schema import (
     ZoneRole,
 )
 from genfacade.validate import errors
+
+ACCENT_MIN_SIDE_M = 0.55   # минимальная ширина/высота зоны accent (gf#776)
+ACCENT_MIN_AREA_M2 = 1.2   # минимальная площадь зоны accent, м² (gf#776)
+MAX_ACCENTS_PER_WALL = 2   # максимум зон accent на одной стене (gf#776)
 
 Box = tuple[float, float, float, float]
 
@@ -191,3 +196,58 @@ def repair(
         return sheet, trace
     result = _search(sheet, cfg, target, trace)
     return (sheet if result is None else result), trace
+
+
+def _cuts_opening(box: tuple[float, ...], f: SideFacade) -> bool:
+    """Зона accent частично режет проём (>5 см по обеим осям, но <92 % площади проёма)."""
+    zx0, zy0, zx1, zy1 = box
+    for op in f.elements:
+        if op.cls not in OPENINGS:
+            continue
+        ix = min(zx1, op.x_m + op.w_m) - max(zx0, op.x_m)
+        iy = min(zy1, op.y_m + op.h_m) - max(zy0, op.y_m)
+        if ix > 0.05 and iy > 0.05 and ix * iy < 0.92 * op.w_m * op.h_m:
+            return True
+    return False
+
+
+def _filter_wall_accents(
+    f: SideFacade, cfg: Config,
+) -> tuple[list[MaterialZone], bool, list[MaterialZone]]:
+    wall_poly = shapely.Polygon(f.silhouette or [])
+    base = [z for z in f.zones if z.role is not ZoneRole.ACCENT]
+    base_union = (
+        shapely.unary_union([shapely.make_valid(shapely.Polygon(z.shape)) for z in base])
+        if base else shapely.GeometryCollection()
+    )
+    base_covers = wall_poly.difference(base_union).buffer(-cfg.checks.eps_m / 2).is_empty
+    kept: list[MaterialZone] = []
+    for z in f.zones:
+        if z.role is not ZoneRole.ACCENT:
+            continue
+        poly = shapely.make_valid(shapely.Polygon(z.shape))
+        box = poly.bounds
+        w, h = box[2] - box[0], box[3] - box[1]
+        is_bad = (w < ACCENT_MIN_SIDE_M or h < ACCENT_MIN_SIDE_M
+                  or poly.area < ACCENT_MIN_AREA_M2 or _cuts_opening(box, f))
+        if is_bad and base_covers:
+            continue
+        kept.append(z)
+    if len(kept) > MAX_ACCENTS_PER_WALL and base_covers:
+        kept = sorted(kept, key=lambda z: shapely.Polygon(z.shape).area, reverse=True)[
+            :MAX_ACCENTS_PER_WALL
+        ]
+    return base, base_covers, kept
+
+
+def clean_defective_accents(sheet: FacadeSheet, cfg: Config) -> FacadeSheet:
+    """Убрать мелкие огрызки, режущие проёмы и хвостовые одиночные зоны `accent` (gf#776),
+    если под ними уже лежит полное покрытие основной отделкой."""
+    rows = [_filter_wall_accents(f, cfg) for f in sheet.facades]
+    n_with = sum(1 for _, _, acc in rows if acc)
+    drop_stray = 0 < n_with < len(rows) / 2
+    facades = [
+        f.model_copy(update={"zones": [*base, *([] if drop_stray and covers else acc)]})
+        for f, (base, covers, acc) in zip(sheet.facades, rows, strict=True)
+    ]
+    return sheet.model_copy(update={"facades": facades})

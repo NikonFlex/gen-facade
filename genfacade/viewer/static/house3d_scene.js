@@ -282,6 +282,21 @@ function pbrPair(grain) {
   const paint = painters[grain];
   if (paint) {
     paint(h.ctx, c.ctx, PBR_SIZE);
+    // Нормализуем среднюю яркость карты тона к ~248 (gf#776), чтобы PBR-текстура
+    // сохраняла контраст швов/фактуры, но не затемняла базовый цвет относительно 2D-чертежа.
+    const img = c.ctx.getImageData(0, 0, PBR_SIZE, PBR_SIZE);
+    const data = img.data;
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += data[i];
+    const mean = sum / (data.length / 4);
+    if (mean > 1 && mean < 248) {
+      const gain = 248 / mean;
+      for (let i = 0; i < data.length; i += 4) {
+        const v = Math.min(255, Math.round(data[i] * gain));
+        data[i] = data[i + 1] = data[i + 2] = v;
+      }
+      c.ctx.putImageData(img, 0, 0);
+    }
   } else {
     h.ctx.fillStyle = gray(128);
     h.ctx.fillRect(0, 0, PBR_SIZE, PBR_SIZE);
