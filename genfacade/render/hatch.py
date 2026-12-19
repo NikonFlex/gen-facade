@@ -14,6 +14,9 @@ from genfacade.config import Hatch
 from genfacade.render.sheet_format import SVG_NS, num
 
 PRECISION = 6  # знаков в метрах: суммы шагов не оставляют хвостов float в SVG
+# Координаты внутри `<pattern>` — в сантиметрах + `patternTransform="scale(0.01)"` (gf#776):
+# в метрах ячейка `0.15 × 0.15` меньше 1 px, и CairoSVG / часть рендереров теряют заливку.
+PATTERN_SCALE = 100.0
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -38,21 +41,25 @@ def tile_m(hatch: Hatch) -> tuple[float, float]:
 
 def pattern(kind: str, hatch: Hatch, color: str, darkening: float) -> ElementTree.Element:
     """`<pattern>`: фон цвета материала, мягкая тоновая вариация (gf#567) и линии швов;
-    id — pattern_id(kind, color)."""
-    size = tile_m(hatch)
+    id — pattern_id(kind, color). Внутри координаты в см (`PATTERN_SCALE`) с обратным
+    `patternTransform="scale(0.01)"`, чтобы мелкие ячейки (`0.15 м`) не пропадали в растре."""
+    s = PATTERN_SCALE
+    w, h = tile_m(hatch)
     node = ElementTree.Element("pattern", {
         "id": pattern_id(kind, color), "patternUnits": "userSpaceOnUse",
-        "width": num(size[0]), "height": num(size[1])})
-    ElementTree.SubElement(node, "rect", {"width": num(size[0]), "height": num(size[1]),
+        "patternTransform": "scale(0.01)",
+        "width": num(w * s), "height": num(h * s)})
+    ElementTree.SubElement(node, "rect", {"width": num(w * s), "height": num(h * s),
                                           "fill": color})
-    for x, y, w, h, fill in _tone_rects(hatch):
+    for x, y, rw, rh, fill in _tone_rects(hatch):
         ElementTree.SubElement(node, "rect", {
-            "x": num(x), "y": num(y), "width": num(w), "height": num(h), "fill": fill,
+            "x": num(x * s), "y": num(y * s), "width": num(rw * s), "height": num(rh * s),
+            "fill": fill,
         })
     ElementTree.SubElement(node, "path", {
-        "d": " ".join(f"M{num(x1)},{num(y1)}L{num(x2)},{num(y2)}"
+        "d": " ".join(f"M{num(x1 * s)},{num(y1 * s)}L{num(x2 * s)},{num(y2 * s)}"
                       for (x1, y1), (x2, y2) in _segments(hatch)),
-        "fill": "none", "stroke": darken(color, darkening), "stroke-width": num(hatch.line_m)})
+        "fill": "none", "stroke": darken(color, darkening), "stroke-width": num(hatch.line_m * s)})
     return node
 
 

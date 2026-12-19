@@ -39,9 +39,10 @@ def _brick_pattern(house: FacadeSheet, cfg: config.Config) -> ElementTree.Elemen
 
 
 def _horizontal_ys(pattern: ElementTree.Element) -> list[float]:
-    """Высоты горизонтальных швов паттерна: отрезки пути `M x1,y L x2,y` с разными x."""
+    """Высоты горизонтальных швов паттерна в метрах: отрезки `M x1,y L x2,y` с разными x."""
     segments = re.findall(r"M([\d.]+),([\d.]+)L([\d.]+),([\d.]+)", pattern.find("{*}path").get("d"))
-    return sorted(float(y1) for x1, y1, x2, y2 in segments if y1 == y2 and x1 != x2)
+    return sorted(float(y1) / hatch.PATTERN_SCALE for x1, y1, x2, y2 in segments
+                  if y1 == y2 and x1 != x2)
 
 
 def test_brick_zone_is_filled_with_pattern_plaster_with_color(house, cfg):
@@ -62,8 +63,9 @@ def test_brick_course_pitch_is_75_mm(house, cfg):
     pattern = _brick_pattern(house, cfg)
     ys = _horizontal_ys(pattern)
     assert len(ys) == 2 and ys[1] - ys[0] == pytest.approx(0.075)
-    assert float(pattern.get("height")) == pytest.approx(0.15)
+    assert float(pattern.get("height")) / hatch.PATTERN_SCALE == pytest.approx(0.15)
     assert pattern.get("patternUnits") == "userSpaceOnUse"
+    assert pattern.get("patternTransform") == "scale(0.01)"
 
 
 def test_pattern_declared_once_per_sheet(house, cfg):
@@ -116,7 +118,9 @@ def test_vertical_pattern_is_the_rotated_horizontal_one(cfg):
     d = tile.find("{*}path").get("d")
     xs = re.findall(r"M([\d.]+),([\d.]+)L([\d.]+),([\d.]+)", d)
     assert xs and all(x1 == x2 and y1 != y2 for x1, y1, x2, y2 in xs)
-    assert (tile.get("width"), tile.get("height")) == ("0.5", "0.5")
+    assert (float(tile.get("width")) / hatch.PATTERN_SCALE,
+            float(tile.get("height")) / hatch.PATTERN_SCALE) == (pytest.approx(0.5),
+                                                                 pytest.approx(0.5))
 
 
 def test_siding_pattern_has_lap_groove(cfg):
@@ -124,7 +128,7 @@ def test_siding_pattern_has_lap_groove(cfg):
     look = cfg.library.patterns["siding"]
     ys = _horizontal_ys(_tile(cfg, "siding"))
     assert ys == pytest.approx([look.line_m / 2, look.line_m / 2 + look.groove_m])
-    assert float(_tile(cfg, "siding").get("height")) == pytest.approx(0.15)
+    assert float(_tile(cfg, "siding").get("height")) / hatch.PATTERN_SCALE == pytest.approx(0.15)
 
 
 def test_element_from_material_is_hatched_blind_and_window_are_not(house, cfg):
@@ -209,5 +213,7 @@ def test_swatch_is_one_cell_of_the_sheet_pattern(cfg, kind):
     root = _root(hatch.swatch(kind, look, "#8c4a3a", cfg.library.pattern_darken))
     assert root.get("viewBox") == f"0 0 {width!r} {height!r}"
     node = root.find(".//{*}pattern")
-    assert (float(node.get("width")), float(node.get("height"))) == (width, height)
+    assert (float(node.get("width")) / hatch.PATTERN_SCALE,
+            float(node.get("height")) / hatch.PATTERN_SCALE) == (pytest.approx(width),
+                                                                 pytest.approx(height))
     assert root.find("{*}g/{*}rect").get("fill") == f"url(#{node.get('id')})"

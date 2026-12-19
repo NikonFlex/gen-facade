@@ -621,8 +621,9 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
         cornice = any(e.cls is ElementClass.CORNICE for f in sheet.facades for e in f.elements)
         out = look.relief_cls.get(ElementClass.CORNICE, 0.0) if cornice else 0.0
         flat = shapely.Polygon(corners).buffer(out, join_style="mitre") if out else None
-        return {"faces": [], "above": [], "color": None, "wall": None, "windows": [],
-                "material": None, "wall_material": None,
+        return {"faces": [], "above": [], "color": pen.colors.get(pen.roof or ""),
+                "wall": pen.colors.get(PaletteRole.MAIN), "windows": [],
+                "material": material, "wall_material": wall_material,
                 "flat": list(flat.exterior.coords)[:-1] if flat else corners}
     above, windows = _gable_parts(sheet, house, pen, look)
     above += [wall for joint in roof.joints(house) for wall in joint.walls]
@@ -630,7 +631,9 @@ def _roof_shape(sheet: FacadeSheet, pen: Pen, corners: list[Point], look: House3
     found = dormers.solids(built, look.window_out_m)
     above += found[dormers.Part.WALL]
     windows += found[dormers.Part.GLASS]
-    return {"faces": dormers.cut(roof.house_faces(house), built) + found[dormers.Part.ROOF],
+    raw_faces = roof.house_faces(house)
+    above += roof.seam_walls(raw_faces, corners, above)
+    return {"faces": dormers.cut(raw_faces, built) + found[dormers.Part.ROOF],
             "above": above, "flat": None,
             "color": pen.colors.get(pen.roof or ""), "wall": pen.colors.get(PaletteRole.MAIN),
             "material": material, "wall_material": wall_material,
