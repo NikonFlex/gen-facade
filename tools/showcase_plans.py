@@ -8,21 +8,30 @@
 
 from __future__ import annotations
 
+import importlib.util
 from dataclasses import dataclass
+from pathlib import Path
 
-WALL_PX = 15
-LEAF_PX = 5
-ORIGIN = (100, 100)
-MARGIN = 100
+_FIXTURE_SCRIPT = (
+    Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "make_nonrect_houses.py"
+)
 
 
-@dataclass(frozen=True)
-class Opening:
-    """Проём на ребре плана (отступ от начала ребра и ширина в сантиметрах)."""
+def _load_nonrect_module():
+    spec = importlib.util.spec_from_file_location("_showcase_nonrect", _FIXTURE_SCRIPT)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Не удалось загрузить {_FIXTURE_SCRIPT}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
-    offset: int
-    width: int
-    door: bool = False
+
+_NONRECT = _load_nonrect_module()
+House = _NONRECT.House
+Opening = _NONRECT.Opening
+draw = _NONRECT.draw
+_w = _NONRECT._w
+_d = _NONRECT._d
 
 
 @dataclass(frozen=True)
@@ -36,92 +45,14 @@ class ProceduralPlan:
     openings: dict[int, tuple[Opening, ...]]
 
 
-def _w(offset: int, width: int) -> Opening:
-    return Opening(offset, width)
-
-
-def _d(offset: int) -> Opening:
-    return Opening(offset, 90, door=True)
-
-
-def _unit(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
-    return (b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1])
-
-
-def _rect(x0: float, y0: float, x1: float, y1: float, fill: str) -> str:
-    x0, x1, y0, y1 = min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
-    return f'<rect x="{x0:g}" y="{y0:g}" width="{x1 - x0:g}" height="{y1 - y0:g}" fill="{fill}" />'
-
-
-def _is_reflex(ring: list[tuple[int, int]], idx: int) -> bool:
-    """Вершина `idx` — внутренний угол (поворот налево при обходе по часовой стрелке на экране)."""
-    a, b, c = ring[idx - 1], ring[idx], ring[(idx + 1) % len(ring)]
-    return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < 0
-
-
 def render_plan_svg(plan: ProceduralPlan) -> str:
-    """Собрать SVG плана в формате GenPlan (1 px = 1 см)."""
-    ring = [(x + ORIGIN[0], y + ORIGIN[1]) for x, y in plan.ring]
-    width = max(x for x, _ in ring) + MARGIN
-    height = max(y for _, y in ring) + MARGIN
-    body: list[str] = []
-    n = len(ring)
-    for idx in range(n):
-        a, b = ring[idx], ring[(idx + 1) % n]
-        dx, dy = _unit(a, b)
-        inward = (-dy, dx)
-        length = abs(b[0] - a[0]) + abs(b[1] - a[1])
-        lo = -WALL_PX if _is_reflex(ring, idx) else 0
-        hi = length + (WALL_PX if _is_reflex(ring, (idx + 1) % n) else 0)
-        gaps = sorted(plan.openings.get(idx, ()), key=lambda item: item.offset)
-        cuts: list[tuple[int, int]] = []
-        pos = lo
-        for gap in gaps:
-            cuts.append((pos, gap.offset))
-            pos = gap.offset + gap.width
-        cuts.append((pos, hi))
-
-        def _box(
-            t0: int, t1: int, a=a, dx=dx, dy=dy, inward=inward
-        ) -> tuple[float, float, float, float]:
-            return (
-                a[0] + dx * t0,
-                a[1] + dy * t0,
-                a[0] + dx * t1 + inward[0] * WALL_PX,
-                a[1] + dy * t1 + inward[1] * WALL_PX,
-            )
-
-        body += [_rect(*_box(t0, t1), "#000000") for t0, t1 in cuts if t1 > t0]
-        body += [
-            _rect(*_box(gap.offset, gap.offset + gap.width), "#99ccff")
-            for gap in gaps
-            if not gap.door
-        ]
-    for idx in range(n):
-        a = ring[idx]
-        dx, dy = _unit(a, ring[(idx + 1) % n])
-        inward = (-dy, dx)
-        for gap in (item for item in plan.openings.get(idx, ()) if item.door):
-            hinge = (
-                a[0] + dx * gap.offset + inward[0] * WALL_PX,
-                a[1] + dy * gap.offset + inward[1] * WALL_PX,
-            )
-            jamb = (hinge[0] + dx * gap.width, hinge[1] + dy * gap.width)
-            tip = (hinge[0] + inward[0] * gap.width, hinge[1] + inward[1] * gap.width)
-            body.append(
-                _rect(hinge[0], hinge[1], tip[0] + dx * LEAF_PX, tip[1] + dy * LEAF_PX, "#000000")
-            )
-            body.append(
-                f'<path d="M{jamb[0]:.1f},{jamb[1]:.1f} A{gap.width},{gap.width},0,0,0,'
-                f'{tip[0]:.1f},{tip[1]:.1f}" stroke="#000000" fill="none" stroke-width="5" />'
-            )
-    head = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"\n'
-        f'     width="{width}" height="{height}" viewBox="0 0 {width} {height}">\n'
-        "<defs>\n</defs>\n"
+    """Собрать SVG плана в формате GenPlan (1 px = 1 см) через общий рендерер контуров."""
+    house = House(
+        name=plan.footprint,
+        ring=list(plan.ring),
+        openings={edge: list(ops) for edge, ops in plan.openings.items()},
     )
-    return head + "\n".join(body) + "\n</svg>\n"
+    return draw(house)
 
 
 PROCEDURAL_PLANS: tuple[ProceduralPlan, ...] = (

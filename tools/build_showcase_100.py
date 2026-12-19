@@ -27,11 +27,12 @@ import time
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from genfacade import config, pipeline
 from genfacade.models.step1_lora import ADAPTER_ENV_VAR
 from genfacade.models.stub import ModelError
-from genfacade.schema import Mode, RoofKind
+from genfacade.schema import OPENINGS, LlmProvider, Mode, RoofKind, Severity
 from tools.showcase_plans import PROCEDURAL_BY_NAME, PROCEDURAL_PLANS, render_plan_svg
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,6 +89,8 @@ class _StyleProfile:
     materials: tuple[str, ...]
     palettes: tuple[str, ...]
     decor: tuple[str, ...]
+    allow_shutters: bool = True
+    allow_casings: bool = True
 
 
 _STYLES: tuple[_StyleProfile, ...] = (
@@ -114,6 +117,8 @@ _STYLES: tuple[_StyleProfile, ...] = (
             "светло-серые стены и терракотовый акцент",
         ),
         decor=("без наличников и ставен", "стеклянные ограждения", "одноэтажное крыло"),
+        allow_shutters=False,
+        allow_casings=False,
     ),
     _StyleProfile(
         key="scandinavian",
@@ -138,6 +143,8 @@ _STYLES: tuple[_StyleProfile, ...] = (
             "натуральное дерево и чёрная кровля",
         ),
         decor=("без наличников и ставен", "высокая дымовая труба", "без водостока"),
+        allow_shutters=False,
+        allow_casings=False,
     ),
     _StyleProfile(
         key="chalet",
@@ -210,6 +217,7 @@ _STYLES: tuple[_StyleProfile, ...] = (
             "кремовые стены и графитовая кровля",
         ),
         decor=("одноэтажное крыло", "камин с трубой", "без ставен"),
+        allow_shutters=False,
     ),
     _StyleProfile(
         key="mediterranean",
@@ -323,14 +331,14 @@ def build_catalog() -> list[ShowcaseCase]:
         palette = style.palettes[(style_occ * 2 + idx) % len(style.palettes)]
         decor = style.decor[(style_occ + idx) % len(style.decor)]
         shutter = (
-            "без ставен"
-            if style.key in {"modern", "barnhouse", "prairie"}
-            else _SHUTTERS[(idx * 2 + style_occ) % len(_SHUTTERS)]
+            _SHUTTERS[(idx * 2 + style_occ) % len(_SHUTTERS)]
+            if style.allow_shutters
+            else "без ставен"
         )
         casing = (
-            "без наличников"
-            if style.key in {"modern", "barnhouse"}
-            else _CASINGS[(idx + style_occ * 2) % len(_CASINGS)]
+            _CASINGS[(idx + style_occ * 2) % len(_CASINGS)]
+            if style.allow_casings
+            else "без наличников"
         )
         canopy = _CANOPIES[(idx * 3 + style_occ) % len(_CANOPIES)]
         # ~30 % домов — режим blind (GPT ставит все проёмы с нуля), ~70 % — with_openings.
@@ -391,26 +399,23 @@ def load_plan_svg(case: ShowcaseCase) -> str:
 
 
 def _check_real_models(meta: dict) -> None:
-    step1_model = str(meta.get("step1_model", "stub"))
+    stub_name = LlmProvider.STUB.value
+    step1_model = str(meta.get("step1_model", stub_name))
     step1_fallback = bool(meta.get("step1_fallback", False))
     layout = meta.get("layout") or {}
-    step4_model = str(layout.get("model", "stub"))
-    if step1_fallback or step1_model == "stub":
+    step4_model = str(layout.get("model", stub_name))
+    if step1_fallback or step1_model == stub_name:
         raise RuntimeError(
             f"Шаг 1 откатился на стаб (step1_model={step1_model!r}, fallback={step1_fallback})"
         )
-    if step4_model == "stub":
+    if step4_model == stub_name:
         raise RuntimeError(f"Шаг 4 откатился на стаб (step4_model={step4_model!r})")
 
 
 def _with_seed(cfg: config.Config, seed: int) -> config.Config:
-    return cfg.model_copy(
-        update={
-            "models": cfg.models.model_copy(
-                update={"layout": cfg.models.layout.model_copy(update={"seed": seed})}
-            )
-        }
-    )
+    layout_cfg = cfg.models.layout.model_copy(update={"seed": seed})
+    models_cfg = cfg.models.model_copy(update={"layout": layout_cfg})
+    return cfg.model_copy(update={"models": models_cfg})
 
 
 def build_case(
@@ -420,7 +425,7 @@ def build_case(
     *,
     require_real_models: bool = False,
     max_seed_rounds: int = 4,
-) -> dict[str, object]:
+) -> dict[str, Any]:
     """Сгенерировать один дом, добиваясь чистого валидатора сменой seed при необходимости."""
     target = out_dir / case.run_id
     svg_text = load_plan_svg(case)
@@ -454,8 +459,8 @@ def build_case(
             if violations_path.is_file()
             else []
         )
-        n_errors = sum(1 for v in viols_raw if v.get("severity") == "error")
-        n_warnings = sum(1 for v in viols_raw if v.get("severity") == "warning")
+        n_errors = sum(1 for v in viols_raw if v.get("severity") == Severity.ERROR.value)
+        n_warnings = sum(1 for v in viols_raw if v.get("severity") == Severity.WARNING.value)
         sheet = pipeline.read_sheet(target)
         if sheet is None:
             last_error = f"sheet.json отсутствует после попытки {attempt_no}"
@@ -486,10 +491,7 @@ def build_case(
                 "warnings": n_warnings,
                 "sides": len(sheet.facades),
                 "openings": sum(
-                    1
-                    for side in sheet.facades
-                    for el in side.elements
-                    if el.cls.value in {"window", "door", "garage_door"}
+                    1 for side in sheet.facades for el in side.elements if el.cls in OPENINGS
                 ),
                 "elapsed_s": elapsed,
                 "text": case.text,
@@ -502,7 +504,7 @@ def build_case(
     )
 
 
-def write_gallery_html(out_dir: Path, records: list[dict[str, object]]) -> Path:
+def write_gallery_html(out_dir: Path, records: list[dict[str, Any]]) -> Path:
     """Собрать автономную HTML-витрину со всеми сгенерированными домами и фильтрами."""
     styles = sorted({str(r["actual_style"]) for r in records})
     roofs = sorted({str(r["actual_roof"]) for r in records})
@@ -583,10 +585,10 @@ for(const id of ['f-style','f-roof','f-floors']) document.getElementById(id).onc
     return gallery
 
 
-def merge_shards(shard_dirs: list[Path], out_dir: Path) -> dict[str, object]:
+def merge_shards(shard_dirs: list[Path], out_dir: Path) -> dict[str, Any]:
     """Объединить несколько папок шардов в один набор с единым `manifest.json` и `index.html`."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    all_records: dict[str, dict[str, object]] = {}
+    all_records: dict[str, dict[str, Any]] = {}
     for shard_dir in shard_dirs:
         manifests = sorted(shard_dir.glob("*manifest.json"))
         if not manifests:
@@ -611,7 +613,7 @@ def merge_shards(shard_dirs: list[Path], out_dir: Path) -> dict[str, object]:
     return summary
 
 
-def _summarize(records: list[dict[str, object]]) -> dict[str, object]:
+def _summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "count": len(records),
         "clean": sum(1 for r in records if int(r.get("errors", 0)) == 0),
@@ -642,7 +644,7 @@ def _print_dry_run(cases: list[ShowcaseCase]) -> None:
         print(f"{c.index:3d}. [{tag}] [{c.mode.value:13}] {c.run_id:50} | {c.text[:90]}")
 
 
-def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def _parse_args() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Генерация демонстрационного набора из 100 домов.")
     parser.add_argument("--out-dir", type=Path, default=Path("outputs/showcase100"))
     parser.add_argument("--config", type=Path, default=None, help="Папка с models.toml.")
@@ -660,11 +662,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--max-seed-rounds", type=int, default=4)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--merge-dirs", type=Path, nargs="+", default=None)
-    return parser.parse_args(argv)
+    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parse_args(argv)
+    args = _parse_args().parse_args(argv)
     if args.merge_dirs:
         summary = merge_shards(args.merge_dirs, args.out_dir)
         print(f"Объединено {summary['count']} домов (чистых: {summary['clean']}) -> {args.out_dir}")
@@ -684,7 +686,7 @@ def main(argv: list[str] | None = None) -> int:
         os.environ[ADAPTER_ENV_VAR] = ""
     cfg = config.load(args.config) if args.config else config.load()
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    records: list[dict[str, object]] = []
+    records: list[dict[str, Any]] = []
     t_all = time.perf_counter()
     for pos, case in enumerate(cases, start=1):
         rec = build_case(

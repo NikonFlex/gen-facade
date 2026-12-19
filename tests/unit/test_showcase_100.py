@@ -10,12 +10,12 @@ import pytest
 from genfacade import config
 from genfacade.plan.preprocess import preprocess
 from genfacade.schema import Mode, RoofKind
-from tools import build_showcase_100 as sc
+from tools import build_showcase_100
 from tools.showcase_plans import PROCEDURAL_PLANS, render_plan_svg
 
 
 def test_catalog_has_100_unique_diverse_cases() -> None:
-    cases = sc.SHOWCASE_CASES
+    cases = build_showcase_100.SHOWCASE_CASES
     assert len(cases) == 100
     assert len({c.run_id for c in cases}) == 100
     assert len({c.text for c in cases}) == 100
@@ -50,8 +50,12 @@ def test_all_procedural_plans_pass_preprocess() -> None:
 
 
 def test_sharding_partitions_all_100_cases() -> None:
-    s0 = sc.select_shard(sc.SHOWCASE_CASES, shard_index=0, shard_count=2)
-    s1 = sc.select_shard(sc.SHOWCASE_CASES, shard_index=1, shard_count=2)
+    s0 = build_showcase_100.select_shard(
+        build_showcase_100.SHOWCASE_CASES, shard_index=0, shard_count=2
+    )
+    s1 = build_showcase_100.select_shard(
+        build_showcase_100.SHOWCASE_CASES, shard_index=1, shard_count=2
+    )
     assert len(s0) == 50
     assert len(s1) == 50
     ids0 = {c.run_id for c in s0}
@@ -61,7 +65,7 @@ def test_sharding_partitions_all_100_cases() -> None:
 
 
 def test_dry_run_prints_100_cases(capsys) -> None:
-    rc = sc.main(["--dry-run"])
+    rc = build_showcase_100.main(["--dry-run"])
     assert rc == 0
     out = capsys.readouterr().out
     assert "Выбрано кейсов: 100" in out
@@ -70,11 +74,11 @@ def test_dry_run_prints_100_cases(capsys) -> None:
 
 def test_require_real_models_rejects_stub() -> None:
     with pytest.raises(RuntimeError, match="Шаг 1 откатился на стаб"):
-        sc._check_real_models(
+        build_showcase_100._check_real_models(
             {"step1_model": "stub", "step1_fallback": False, "layout": {"model": "gpt"}}
         )
     with pytest.raises(RuntimeError, match="Шаг 4 откатился на стаб"):
-        sc._check_real_models(
+        build_showcase_100._check_real_models(
             {"step1_model": "qlora", "step1_fallback": False, "layout": {"model": "stub"}}
         )
 
@@ -110,7 +114,7 @@ def test_merge_shards_writes_manifest_and_gallery(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     out = tmp_path / "merged"
-    summary = sc.merge_shards([s0, s1], out)
+    summary = build_showcase_100.merge_shards([s0, s1], out)
     assert summary["count"] == 2
     assert summary["clean"] == 2
     assert (out / "manifest.json").is_file()
@@ -121,9 +125,11 @@ def test_merge_shards_writes_manifest_and_gallery(tmp_path: Path) -> None:
 
 def test_build_case_reads_real_facade_sheet(tmp_path: Path, monkeypatch) -> None:
     simple = Path(__file__).resolve().parents[1] / "fixtures" / "simple_house.svg"
-    monkeypatch.setattr(sc, "load_plan_svg", lambda _case: simple.read_text(encoding="utf-8"))
+    monkeypatch.setattr(
+        build_showcase_100, "load_plan_svg", lambda _case: simple.read_text(encoding="utf-8")
+    )
     cfg = config.load()
-    rec = sc.build_case(sc.SHOWCASE_CASES[0], tmp_path, cfg)
+    rec = build_showcase_100.build_case(build_showcase_100.SHOWCASE_CASES[0], tmp_path, cfg)
     assert rec["ok"] is True
     assert rec["sides"] == 4
     assert int(rec["openings"]) > 0
