@@ -6,7 +6,13 @@ from pathlib import Path
 from . import library
 
 REPORT = Path("docs/hybrid/evidence.md")
-TEST = {"core": "", "openings": "-openings", "composition": "-composition", "audit": ""}
+TEST = {
+    "rooms": "-rooms",
+    "core": "",
+    "openings": "-openings",
+    "composition": "-composition",
+    "audit": "",
+}
 
 
 def check_links(criteria, routes):
@@ -49,10 +55,13 @@ def build():
 
 
 def refs(cards):
-    return ", ".join(
-        f"[{s['id']}](<{s['links'][0][1]}>) ({s['status']})" if s["links"] else s["id"]
-        for s in cards
-    ) or "—"
+    return (
+        ", ".join(
+            f"[{s['id']}](<{s['links'][0][1]}>) ({s['status']})" if s["links"] else s["id"]
+            for s in cards
+        )
+        or "—"
+    )
 
 
 def implementation(r):
@@ -98,7 +107,7 @@ def render(rows):
         "Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.",
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
-        "[Связи с кодом](evidence-status.tsv) · [Опыты D66](d66.md) · [D67](d67.md)",
+        "[Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md)",
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",
