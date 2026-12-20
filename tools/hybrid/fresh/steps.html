@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Правки по чертежу · Мастерская фасадов</title>
+<link rel="stylesheet" href="grouping.css">
+<style>
+body{max-width:1450px}h1{font-size:clamp(28px,3vw,42px)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.controls label{flex:1;min-width:120px}.controls label:first-child{min-width:222px}
+main[hidden]{display:none}select{max-width:100%}#cases{display:grid;grid-template-columns:1fr minmax(290px,27%);gap:18px}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-content:center}
+#views svg{width:100%;height:auto}section{margin:0;padding:16px}
+#count{display:block;font:normal 42px/1.1 Georgia,serif;color:#14514a;margin:5px 0}
+#bar{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}#bar button{padding:7px;min-width:34px}
+#bar button:disabled{cursor:default}
+#sheet{border-top:1px solid #d5ded8;margin-top:12px;padding-top:12px}
+#sheet li{margin:5px 0;font-size:14px}ol{padding-left:22px}
+.legend{justify-content:flex-start;gap:16px;margin:12px 0 0;font-size:14px}
+.legend b{margin-right:5px}#save{background:#14514a;color:white}
+.note{font-size:14px;color:#516960}#explanation{margin:6px 0}#budget{display:block;margin:10px 0}
+#history{width:100%}#chart{display:flex;gap:6px;margin:16px 0 8px}#chart span{border-radius:3px;height:7px;flex:1;background:#c0582e}
+@media(max-width:890px){#cases{grid-template-columns:1fr}#views{gap:10px}#bar{margin:8px 0}
+#chart{margin:8px 0}.controls{gap:6px}#count{font-size:32px}.controls label{font-size:13px}
+#sheet{margin:8px 0}select{padding:8px 4px}#views svg{min-width:0}section{padding:10px}
+#history{width:100%}.legend{gap:6px;font-size:12px}}
+</style>
+<header><a href="workshop.html">← Мастерская фасадов</a><span>Опыт 23 / Целевые отметки известны</span></header>
+<h1>Сколько правок нужно по чертежу?</h1>
+<p>Берём оси и ширину из плана. Меняем низ и верх окон. Одной командой можно изменить окно, ряд, этаж или весь дом. В этом разборе мы заранее знаем желаемые отметки.</p>
+<p id="error" role="alert"></p>
+<main hidden>
+<div class="controls" id="controls">
+<label>Дом<select id="key"></select></label>
+<label>Стартовые отметки<select id="rule"><option value="fixed">900 и 2100 мм</option><option value="proportional">30 и 75 % этажа</option></select></label>
+<label>Групповые правки<select id="depth"><option value="1">Только по одному</option><option value="2">До ряда</option><option value="3">До этажа</option><option value="4" selected>До дома</option></select></label>
+<label>Допуск, мм<select id="tol"><option>1</option><option selected>25</option><option>50</option><option>100</option></select></label>
+<label>Шаг ввода<select id="step"><option value="1">1 мм</option><option value="50">50 мм</option></select></label>
+</div>
+<div id="cases">
+<section><div id="views"></div>
+<div class="legend"><span><b style="color:#008266">━</b>В допуске</span><span><b style="color:#c0582e">━</b>Мимо</span><span><b>┄</b>Желаемый контур</span></div>
+<p class="note" id="explanation"></p></section>
+<section>
+<label>Как показывать правки<select id="history"><option value="best">Лучший вариант за N команд</option><option value="path">Шаги одного решения</option></select></label>
+<strong id="budget">Число команд</strong>
+<div id="bar"></div>
+<small>Окон в допуске</small><output id="count" aria-live="polite"></output><div id="chart"></div>
+<p id="summary" class="note"></p>
+<div id="sheet"></div>
+<button id="save">↓ Проект для мастерской</button>
+<p class="note">Загрузите файл в мастерской кнопкой «Открыть JSON». В файле сохранены применённые команды.</p>
+</section>
+</div>
+<footer><a id="origin" target="_blank" rel="noopener"></a><p>Все размеры в мм от пола этажа. В каждую правку входят две отметки, подрезка отключена. Проверяем только вертикаль. Время человека, форму окна и архитектурное качество здесь не оцениваем.</p></footer>
+</main><script type="module" src="steps.mjs"></script></html>

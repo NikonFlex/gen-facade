@@ -36,8 +36,8 @@ def test_missing_reports_and_reused_directory_fail(tmp_path):
 
 
 def test_expected_checks_cover_inputs_and_views():
-    assert len(reproduce.expected_files()) == 47
-    assert len(reproduce.extras()) >= 7
+    assert len(reproduce.expected_files()) == 53
+    assert len(reproduce.extras()) == 45
     assert 'logs/measure.log' in reproduce.extras()
     assert str(reproduce.ROOT/'viewer/screening.json') in reproduce.extras()
 
@@ -48,3 +48,23 @@ def test_environment_passes_no_host_tokens(monkeypatch, tmp_path):
     assert 'SENTINEL_TOKEN' not in result
     assert result['HOME'] == str(tmp_path)
     assert result['PYTHONNOUSERSITE'] == '1'
+
+
+def test_replay_includes_geometry_edits_and_ramirans():
+    expected = reproduce.expected_files()
+    checks = reproduce.extras()
+    reports = ('grouping.json edits-plans.tsv edits-projected.tsv edits-twins.tsv '
+               'edit-replay.json ramirans.json')
+    for name in reports.split():
+        assert str(reproduce.DOC/name) in expected
+    demo = str(reproduce.ROOT/'viewer/grouping.json')
+    assert checks[demo] == expected['docs/hybrid/grouping.json']
+    assert str(reproduce.ROOT/'viewer/edit-steps.json') in checks
+    assert 'csic/6118.pdf' in reproduce.CONFIG['originals'].split()
+    assert 'csic.tsv' in reproduce.CONFIG['registries'].split()
+    steps = reproduce.CONFIG['main'].split()
+    for source in ('edit_budget', 'edit_slopes', 'workshop_inputs'):
+        assert steps.index(source) < steps.index('edit_replay') < steps.index('edit_demo')
+    for name in ('edit_replay', 'edit_demo'):
+        assert reproduce.invocation(name) == [reproduce.NODE, str(reproduce.CODE/(name+'.mjs'))]
+    assert reproduce.invocation('ramirans')[0] == str(reproduce.GEOMETRY)

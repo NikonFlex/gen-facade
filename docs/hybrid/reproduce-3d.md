@@ -449,3 +449,30 @@ python -m pytest -q tests/test_fresh_edits.py
 ```
 
 [проверено] В [результате](edit-replay.json) есть хеши всех цепочек в tmp/hybrid/fresh/edits. В [таблице](edits-plans.tsv) depth 1 разрешает только одно окно, 2 добавляет ряд, 3 этаж, 4 дом. Суффикс omit оставляет спорный проём в геометрии, но исключает из подсчёта. h0–h3 — максимум совпадений при бюджете до 0–3 правок. best — максимум при любом числе правок, edits — минимум команд до best. При недостижимой цели сравнивать best с n. [Проекция](edits-projected.tsv) меняет разрешение подрезки, [искусственная серия](edits-twins.tsv) воспроизводит схемы F6, режим без подрезки.
+
+### F23c · как увидеть цепочки
+
+[проверено] После F17 и F23 в корне дерева выполнить
+
+```bash
+node tools/hybrid/fresh/edit_demo.mjs
+cp tools/hybrid/fresh/{steps.mjs,edit_steps.mjs,steps.html,grouping.css,workshop.html} tmp/hybrid/fresh/viewer/
+node --test tests/edit_demo.test.mjs
+```
+
+Просмотр через steps.html. В DevBrowser сценарий tests/steps.browser.js рассчитан на раздачу по порту 18784 и временные вкладки. Измеряет варианты с разным бюджетом правок и выполняет технический импорт в мастерскую. Контрольная сумма цепочек проверяется при сборке, входов — также в браузере.
+
+### F24 · Ramiráns
+
+[проверено] Исходник 6118.pdf из [реестра](csic.tsv), только рисунок 10. Из корня дерева в среде F19, с pdfimages из Poppler. Для браузера нужна библиотека Three.js из F17.
+
+```bash
+D=tmp/hybrid/fresh
+"$D/venv/bin/python" -m tools.hybrid.fresh.ramirans
+pdfimages -j -f 8 -l 8 "$D/csic/6118.pdf" "$D/csic/source"
+cp tools/hybrid/fresh/{index.html,module.html,module_scene.mjs,module_grid.mjs,module_ui.mjs,grouping.css} docs/hybrid/ramirans.json "$D/viewer/"; cp "$D/csic/source-000.jpg" "$D/viewer/ramirans.jpg"
+python -m pytest -q tests/test_fresh_module.py
+node --test tests/module_grid.test.mjs
+```
+
+Открыть module.html. При несовпадении SHA-256 рисунка с извлечением PyMuPDF разбор прервётся. В DevBrowser tests/module.browser.js проверяет варианты масштаба, разметку и выбор, в том числе по щелчку в 3D.

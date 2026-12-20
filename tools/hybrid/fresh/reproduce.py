@@ -99,7 +99,7 @@ async def versions(dest):
 
 
 def invocation(name):
-    if name in ('workshop_trials', 'workshop_geometry'):
+    if name in ('workshop_trials', 'workshop_geometry', 'edit_replay', 'edit_demo'):
         return [NODE, str(CODE / (name+'.mjs'))]
     if name in ('lev_generate', 'lev_measure'):
         module = name.removeprefix('lev_')

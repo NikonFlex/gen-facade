@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramiráns · Сетка по плану и разрезу</title>
+<link rel="stylesheet" href="grouping.css">
+<style>
+body{max-width:1450px}#layout{display:grid;grid-template-columns:1fr minmax(260px,25%);gap:22px}
+#scene{height:clamp(240px,36vh,430px);background:#edf1ea;position:relative;cursor:grab}
+canvas{display:block;touch-action:none}section{margin:0;padding:16px;min-width:0}h1{font-size:clamp(26px,3vw,40px)}
+h2{font-size:24px}#info{margin:12px 0;background:#f3f4ea;padding:12px;border-radius:6px}
+.note,#read{font-size:14px}small{font-size:11px}
+#controls{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}#controls button{font-size:13px}
+#scale{width:100%}#values{line-height:1.75}#values b{white-space:nowrap}
+#card{min-height:120px}footer{margin-top:16px}
+#source [data-id]{cursor:pointer}#source [data-id]:hover{stroke:#ae6439;stroke-width:3}
+.legend{justify-content:flex-start;font-size:13px;margin:10px 0}#scene p{position:absolute;top:8px;left:8px;pointer-events:none}
+#source{position:relative}#source svg{display:block}
+@media(max-width:780px){#layout{display:flex;flex-direction:column;gap:14px}#scene{height:215px}
+section{padding:10px}#card{min-height:0}#source{overflow:auto}#source svg{min-width:560px}
+#controls{margin:8px 0}#controls button{padding:6px 9px}#read{min-height:40px}}
+</style>
+<header><a href="index.html">← Галерея</a><span>Опыт 24 / Ramiráns, Испания</span></header>
+<h1>Что можно восстановить по двум видам</h1>
+<p>На плане видно 18 шагов вдоль и 3 поперёк. Разрез задаёт высоту в тех же единицах. Цветные метки перенесены с плана. Высота полосы и её положение условны. По ним нельзя судить о размерах окон.</p>
+<p id="error" role="alert"></p>
+<div id="layout">
+<section>
+<div id="scene"></div>
+<div class="legend"><span>Потяните для поворота</span><span style="color:#875020">■ Заливка стены</span><span style="color:#23686e">■ Без заливки</span><span style="color:#b43e1d">■ Выделение</span></div>
+<div id="controls"><button id="before" aria-label="Назад">←</button><button id="next" aria-label="Вперёд">→</button><button id="face">К участку</button><button id="reset">Общий вид</button><button id="hide" aria-pressed="false">Скрыть разметку</button></div>
+<p id="read" aria-live="polite"></p>
+<div id="source"></div>
+</section>
+<section>
+<small>Оценка размеров</small>
+<h2>Одна сетка, два масштаба</h2>
+<p class="note">Размерных цепочек на рисунке нет. Переключите предположение и сравните габариты.</p>
+<label>Масштаб<select id="scale"><option value="none">По рисунку, в шагах</option><option value="standard">Типовой шаг 1,24 м</option><option value="nominal">Из площади 130 м²</option></select></label>
+<div id="info"><div id="values"></div></div>
+<p class="note" id="card"></p>
+<small>Что подтверждено</small>
+<p>23 участка стены с заливкой и 19 без неё. Вдоль нижней стены шесть соседних участков без заливки соединяются в одну цепочку.</p>
+<p class="note">В этих местах возможны двери, окна и витражи. Высоты, заполнения и число створок не установлены. На схеме нет моделирования участка, опор под домом, кровельного покрытия и внутренних перегородок.</p>
+</section>
+</div>
+<footer>Рис. 10, <a href="https://doi.org/10.3989/ic.87025">S. Muñiz, E. Mosquera, A. Corral, 2022</a>, Informes de la Construcción, 74(565), e428. © 2022 CSIC · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Исходная иллюстрация извлечена из PDF. Добавлены подсветка, расчёты и условная модель. <a href="three-license.txt">Three.js</a></footer>
+<script type="module" src="module_ui.mjs"></script></html>

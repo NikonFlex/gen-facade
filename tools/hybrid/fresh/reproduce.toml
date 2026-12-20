@@ -13,10 +13,11 @@ twins identify questions formats format_scores format_view diversity diversity_s
 skr_site skr_wing alternatives shortlist shortlist_scores shortlist_classes strata_scores shortlist_view
 apertures completion aperture_scores aperture_transfer aperture_twins aperture_limits width_train
 width_scores width_view passport workshop_inputs workshop_trials workshop_audit workshop_geometry
+grouping edit_budget edit_slopes edit_replay edit_demo ramirans
 """
 transfer = "od_predict od_corridor od_silhouette od_geometry_control"
-geometry = "extract kit skr rebuild framing lev skr_site skr_wing"
-registries = "field-viewer.tsv skr-site.tsv freecad-files.tsv opening-design.tsv opening-supplement.tsv"
+geometry = "extract kit skr rebuild framing lev skr_site skr_wing ramirans"
+registries = "field-viewer.tsv skr-site.tsv freecad-files.tsv opening-design.tsv opening-supplement.tsv csic.tsv"
 originals = """
 housing.html concepts.tar.gz ifc/model.0.ifc ifc/model.1.ifc sources/KIT-FZK.ifc
 sources/th8x8.pdf sources/th8x16.pdf lev/house2.pdf lev/house3.pdf
@@ -25,7 +26,7 @@ skr/site/add-facades.pdf skr/site/add-plan.pdf skr/site/add-site.pdf skr/site/ad
 osarch/house1.pdf osarch/house2.pdf osarch/house3.ifc osarch/house4.ifc
 osarch/house5.pdf osarch/house6.pdf osarch/house7.ifc
 od/Aalseth_Residence.ifc od/Accessory_Dwelling_Unit.ifc od/Lake_Kegonsa_Home.ifc
-od/page2/aug.pdf od/page2/oct.pdf od/page2/s.ifc
+od/page2/aug.pdf od/page2/oct.pdf od/page2/s.ifc csic/6118.pdf
 """
 direct = """
 alternatives.json aperture-limits.tsv aperture-transfer.tsv aperture-twins.tsv apertures.tsv
@@ -35,6 +36,7 @@ opening-plans.json opening-predictions.tsv opening-rays.json opening-recovery.js
 opening-sections.json opening-sheets.json opening-silhouette.tsv opening-slack.tsv opening-sweep.json
 shortlist.json shortlist.tsv skr-wing.json strata.json strata.tsv width-effects.tsv
 workshop-geometry.json workshop.json passports.json
+grouping.json edits-plans.tsv edits-projected.tsv edits-twins.tsv edit-replay.json ramirans.json
 """
 [stdout]
 inventory = "inventory.log"
