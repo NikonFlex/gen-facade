@@ -89,7 +89,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -99,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -161,6 +161,7 @@ async function update(input){
  }catch(e){if(rev===revision)failure(e.message||'Ошибка построения')}
 }
 form.onchange=e=>{
+ if(e.target.dataset.key==='across')el('deck'+e.target.dataset.index+'projection').disabled=e.target.value!=='';
  if(['rise','roof'].includes(e.target.id)&&briefInput.roofView){
   const {target,...camera}=briefInput.roofView;
   briefInput.roofView=camera;
@@ -208,6 +209,9 @@ el('swapPaint').onclick=()=>{
  colors={...colors,trim:roof,roof:trim};update(read());
 };
 el('toggleTexture').onclick=()=>el('texture').click();
+el('verandaExample').onclick=()=>{
+ angle=3.36;lift=.62;zoom=1;el('zoom').textContent='Ближе';el('deckBox').open=true;update(lib.verandaExample);
+}
 el('deckExample').onclick=()=>{
  angle=2.49;lift=.34;zoom=1;el('zoom').textContent='Ближе';el('deckBox').open=true;update(lib.deckExample);
 };
@@ -279,6 +283,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#veranda'){el('verandaExample').click();return}
  if(location.hash==='#shade'){el('shadeExample').click();return}
  if(location.hash==='#site'){el('siteExample').click();return}
  if(location.hash==='#roof'){el('roofExample').click();return}
@@ -466,12 +471,20 @@ function showRooms(h){
 }
 
 function showDecks(h){
- const table=el('deckList'),names={porch:'Крыльцо',balcony:'Балкон',terrace:'Терраса'};
+ const table=el('deckList'),names={veranda:'Веранда',porch:'Крыльцо',balcony:'Балкон',terrace:'Терраса'};
  el('deckBox').hidden=!h.c.decks.length&&!h.c.canopy;
+ const panel=el('passageReport');
+ panel.replaceChildren();
+ for(const r of h.metrics.links??[]){
+  const p=document.createElement('p');
+  p.textContent=(r.from??'Выход 1')+' ↔ '+(r.to??'Выход 2')+' · переходов по заданным связям с верандой '+r.withDeck+
+   (r.known?', без неё '+(r.without??'пути нет')+', только внутри '+(r.inside??'пути нет')+'.':' · внутренние переходы неизвестны.');
+  panel.append(p);
+ }
  table.replaceChildren();
  for(const d of h.metrics.decks){
   const row=table.insertRow();
-  for(const v of [names[d.type],d.wall+1,d.floor,d.projection,d.area.toFixed(2),d.coveredArea.toFixed(2),d.room??lib.layout.uses[d.use]?.name??'—'])row.insertCell().textContent=v;
+  for(const v of [names[d.type],d.other?[d.wall+1,d.other.wall+1].join(' ↔ '):d.wall+1,d.floor,+d.projection.toFixed(3),d.area.toFixed(2),d.coveredArea.toFixed(2),d.room??lib.layout.uses[d.use]?.name??'—'])row.insertCell().textContent=v;
  }
 }
 function readParts(kind){
@@ -479,16 +492,19 @@ function readParts(kind){
  for(const node of el(kind+'Fields').querySelectorAll('[data-key]')){
   const {key,index}=node.dataset;
   parts[index]??={};
-  if(key==='cover')parts[index][key]=node.checked;
+  if(key==='across'){
+   if(node.value!=='')parts[index].across=node.valueAsNumber-1;
+  }else if(key==='cover')parts[index][key]=node.checked;
   else parts[index][key]=key==='roof'?node.value:node.valueAsNumber-(key==='wall'?1:0);
  }
+ for(const d of parts)if(d.across!==undefined)delete d.projection;
  return parts;
 }
 function partFields(c,kind){
  const panel=el(kind+'Fields'),wing=kind==='wing',title=wing?'Крыло':'Площадка';
  panel.replaceChildren();
  const labels=wing?{wall:'Стена №',floors:'Этажей',from:'Начало, м',to:'Конец, м',depth:'Глубина, м',rise:'Подъём, м',roof:'Крыша'}:
-  {wall:'Стена №',floor:'Этаж',u:'Ось от края, м',span:'Ширина, м',projection:'Вылет, м',cover:'Навес '};
+  {wall:'Стена №',floor:'Этаж',u:'Ось от края, м',span:'Ширина, м',across:'Встречная стена № (веранда)',projection:'Вылет, м',cover:'Навес '};
  c[kind+'s'].forEach((part,i)=>{
   const heading=document.createElement('h3');
   heading.textContent=title+' '+(i+1);
@@ -498,8 +514,9 @@ function partFields(c,kind){
    label.textContent=name;
    if(key==='roof')for(const [id,title] of Object.entries(lib.roofs))node.add(new Option(title,id));
    else if(key==='cover')Object.assign(node,{type:'checkbox',checked:!!part.cover});
-   else Object.assign(node,{type:'number',step:['floor','floors','wall'].includes(key)?1:.1});
-   node.value=key==='wall'?part.wall+1:part[key];
+   else Object.assign(node,{type:'number',step:['floor','floors','wall','across'].includes(key)?1:.1});
+   node.value=key==='wall'?part.wall+1:key==='across'?(part.across===undefined?'':part.across+1):part[key]??1.6;
+   if(key==='projection')node.disabled=part.across!==undefined;
    node.dataset.key=key;node.dataset.index=i;node.id=kind+i+key;
    label.append(node);panel.append(label);
   }

@@ -106,7 +106,7 @@ function assumedRoles(h,policy,rng){
   if(!w.index)return 'street';
   return w.start[0]-w.end[0]>w.length*.65?'garden':'side';
  });
- const sides=h.walls.filter(w=>roles[w.index]==='side'&&exposed(h,w)&&!h.decks.some(d=>d.wall===w.index)&&!h.c.keep.some(item=>item.wall===w.index)&&!h.c.rooms.some(z=>z?.wall===w.index));
+ const sides=h.walls.filter(w=>roles[w.index]==='side'&&exposed(h,w)&&!h.decks.some(d=>d.wall===w.index||d.across===w.index)&&!h.c.keep.some(item=>item.wall===w.index)&&!h.c.rooms.some(z=>z?.wall===w.index));
  if(h.c.fixed===null&&sides.length>=2&&rng()<policy.privacy){
   roles[sides[Math.floor(rng()*sides.length)].index]='blank';
  }
@@ -154,7 +154,7 @@ function brief(h,lib,rng){
  requireRule(roles[0]==='street','У входа задайте улицу');
  requireRule(c.target===null||Number.isFinite(c.target)&&c.target>0&&c.target<1,'Цель окон должна быть между 0 и 1');
  requireRule(c.composition!=='legacy'||c.fixed!==null||(!c.rooms.length&&!c.roles&&c.target===null),'Исходная сетка не учитывает роли, зоны и цель');
- for(const d of h.decks)requireRule(roles[d.wall]!=='blank','Площадка требует выход на неглухой стене');
+ for(const d of h.decks)requireRule(roles[d.wall]!=='blank'&&roles[d.across]!=='blank','Площадка требует выход на неглухой стене');
  checkRooms(h,layout,roles,frame);
  for(const z of c.rooms)requireRule(roles[z.wall]!=='blank'||z.optional||layout.uses[z.use].limit===0,'Назначение комнаты противоречит стене без окон');
  const targets=roles.map(role=>({...layout.roles[role],area:layout.roles[role].area*policy.area}));
