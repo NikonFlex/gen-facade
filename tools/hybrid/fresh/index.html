@@ -25,11 +25,14 @@ label{display:flex;align-items:center;gap:4px;margin-left:10px}input{accent-colo
 #probe{display:block;color:#953715;margin-top:12px;font-size:14px}
 #probe[hidden],#jump[hidden]{display:none}
 @media(max-width:770px){#sheets{grid-template-columns:1fr}#home{max-width:92vw}}
+
+#names{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#names span{position:absolute;transform:translate(-50%,-50%);font-size:clamp(10px,1vw,15px);background:#ffffffd8;padding:1px 5px;border-radius:4px}
 </style>
 <header><div><small>Исследование 783 · геометрия дома</small><h1>Один дом, пять проекций</h1></div><select id="home" aria-label="Проект"></select></header>
 <nav id="views"><button class="on">3D</button><button>План</button><button>−Y</button><button>+X</button><button>+Y</button><button>−X</button>
 <select id="level" aria-label="Этаж"></select><label><input id="spread" type="checkbox">Разнести этажи</label><button id="reset">Сброс</button></nav>
-<main><div id="view"><div id="note">Поворот мышью · Масштаб колёсиком · Выберите окно</div></div><aside>
+<main><div id="view"><div id="names"></div><div id="note">Поворот мышью · Масштаб колёсиком · Выберите окно</div></div><aside>
 <small>Исходные данные</small><h2 id="title"></h2><p id="facts"></p><div id="info"></div><button id="probe" hidden>Проверить окно N2.1 ↓</button><a id="jump" href="#evidence" hidden>Сверить с чертежами ↓</a>
 <hr><small>Пределы модели</small><div id="limitations"><p class="fine">Стены и проёмы построены по JSON. Положение и ширина окон сверены с DXF. Вертикальные размеры взяты из того же проекта, без независимой проверки фасадами.</p>
 <p class="fine">Крыша и перекрытия не размечены. Цвет, тонкая вставка стекла и плоскости пола служат для просмотра. Это сгенерированный эскиз.</p></div>

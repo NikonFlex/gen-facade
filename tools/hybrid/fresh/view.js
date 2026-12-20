@@ -1,8 +1,9 @@
 import * as T from './three.module.js';
 import {compare,describe} from './evidence.js';
 import {addRoof,clearRoof} from './roof.js';
+import {addBim,roomLabels,planarCut,pane} from './bim.js';
 const $=id=>document.getElementById(id);
-const houses=[await (await fetch('skr.json')).json(),...await (await fetch('demo.json')).json()];
+const houses=[await (await fetch('skr.json')).json(),await (await fetch('kit.json')).json(),...await (await fetch('demo.json')).json()];
 const view=$('view'), level=$('level'), spread=$('spread'), home=$('home');
 const buttons=[...document.querySelectorAll('#views button:not(#reset)')];
 const engine=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -14,7 +15,7 @@ const sun=new T.DirectionalLight(0xfff9ef,1.85);
 sun.position.set(-6,-9,14);scene.add(sun);
 const unit=new T.BoxGeometry(),edge=new T.EdgesGeometry(unit),line=new T.LineBasicMaterial({color:0x516861,transparent:true,opacity:.43});
 const colors={outside:0xf7f1e2,inside:0xccc6b8,glass:0x4897af,door:0xb76f40,floor:0xe9e5d8,active:0xff9f16};
-const mats=Object.fromEntries(Object.entries(colors).map(([k,color])=>[k,new T.MeshLambertMaterial({color})]));
+const mats=Object.fromEntries(Object.entries(colors).map(([k,color])=>[k,new T.MeshLambertMaterial({color,side:T.DoubleSide})]));
 const ray=new T.Raycaster(),center=new T.Vector3(),size=new T.Vector3();
 let model,angle=-1.05,tilt=.60,zoom=1,mode=0,down=null,selected=null;
 function block(box){
@@ -34,21 +35,33 @@ function draw(){
  function extent(axis){return Math.abs(axis.x)*size.x+Math.abs(axis.y)*size.y+Math.abs(axis.z)*size.z}
  const half=Math.max(extent(right)*h/w,extent(up))*.57/zoom;
  cam.left=-half*w/h;cam.right=-cam.left;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();engine.render(scene,cam);
+ roomLabels(mode===1&&model.meshes?model.rooms.filter(r=>r.level===+level.value):[],cam);
 }
 function rebuild(){
+ if(selected)selected.material=selected.userData.original;
+ for(const child of group.children)if(child.userData.profile)child.geometry.dispose();
  clearRoof(group);group.clear();$('jump').hidden=$('evidence').hidden=true;selected=null;$('info').textContent='Нажмите на окно или дверь для проверки размеров.';
+ if(mode===1&&level.value==='all')level.value='0';
  const visible=b=>level.value==='all'||b.level===+level.value;
  const rooms=model.rooms.filter(visible),boxes=model.boxes.filter(visible);
- for(const r of rooms){
+ const lift=spread.checked?model.pitch:0;
+ const slice=(model.pitch+lift)*Number(level.value)+(model.roof?1.65:1.35);
+ engine.clippingPlanes=mode===1?[new T.Plane(new T.Vector3(0,0,-1),slice)]:[];
+ if(model.meshes)addBim(group,model.meshes.filter(visible),lift);
+ for(const r of rooms.filter(r=>r.cell)){
   const {x,y,w,h}=r.cell;block({pos:[x+w/2,y+h/2,r.level*model.pitch-.025],size:[w,h,.05],kind:'floor',level:r.level});
  }
- boxes.forEach(block);
+ if(model.meshes){
+  if(mode===1)planarCut(group,model.meshes.filter(visible),boxes,lift);
+  else boxes.forEach(b=>group.add(pane(b,mats[b.kind],lift)));
+ }else boxes.forEach(block);
  if(model.roof&&mode!==1&&level.value!=='0')addRoof(group,model.roof,spread.checked?model.pitch:0);
  const bounds=new T.Box3().setFromObject(group);bounds.getCenter(center);bounds.getSize(size);
  $('facts').textContent='Окон — '+boxes.filter(b=>b.kind==='glass').length+' · дверей — '+boxes.filter(b=>b.kind==='door').length+(model.roof?' · 12,8 × 9,4 м':' · помещений — '+rooms.length);
  draw();
 }
 function preset(i){
+ $('note').hidden=i!==0;
  mode=i;zoom=1;angle=[-1.05,-Math.PI/2,-Math.PI/2,0,Math.PI/2,Math.PI][i];tilt=[.6,Math.PI/2,0,0,0,0][i];
  if(mode===1&&level.value==='all')level.value='0';
  buttons.forEach((b,j)=>b.classList.toggle('on',i===j));rebuild();
@@ -63,17 +76,21 @@ function load(){
 function inspect(e){
  const r=view.getBoundingClientRect();
  ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
- const hit=ray.intersectObjects(group.children,false)[0];if(!hit?.object.userData.id)return;
+ const hits=ray.intersectObjects(group.children,true);
+ const hit=hits.find(h=>h.object.isMesh&&engine.clippingPlanes.every(p=>p.distanceToPoint(h.point)>=0));
+ if(!hit?.object.userData.id)return;
  select(hit.object);
 }
 function select(object){
- if(selected)selected.material=mats[selected.userData.kind];
- selected=object;selected.material=mats.active;
+ if(selected)selected.material=selected.userData.original;
+ selected=object;selected.userData={...selected.userData,original:selected.material};selected.material=mats.active;
  const b=selected.userData, info=$('info');info.replaceChildren();
  const text=b.observation?compare(model,b):[(b.kind==='glass'?'Окно ':'Дверь ')+b.id+' · '+b.wall,
- 'Размер '+Math.round(b.width*1000)+' × '+Math.round(b.height*1000)+' мм',
+ (b.profile&&!b.profile.rectangular?'Габарит непрямоугольного проёма ':'Размер ')+Math.round(b.width*1000)+' × '+Math.round(b.height*1000)+' мм',
  'Низ от пола '+Math.round(b.sill*1000)+' мм · этаж '+(b.level+1),
+ ...(b.profile?['Площадь проёма '+b.profile.area_m2.toFixed(3)+' м²']:[]),
  b.rooms.map(id=>model.rooms.find(r=>r.id===id)?.name||id).join(' / '),
+ model.meshes?(b.flags.length?'Требует проверки':'Комната сверена с геометрией IFC'):
  b.dxf==='matched'?'Горизонталь сверена с DXF':'Только JSON'];
  text.forEach((t,i)=>{const a=document.createElement(i?'p':'h2');a.textContent=t;info.append(a)});draw();
 }

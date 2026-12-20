@@ -10,6 +10,11 @@ export function describe(model){
  $('limitations').innerHTML=skr?
  '<p class="fine">Учебный проект. Контур и ширина проёмов взяты с планов, высота рам с фасадов, скаты с разреза. На плане показаны только наружные стены.</p><p class="fine">Балкон, навес, цоколь, перекрытия и отделка не восстановлены. Типы проёмов определены вручную. Цвет условный.</p>':limitations;
  $('probe').hidden=!skr;
+ if(model.meshes){
+  $('credit').textContent='Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT)';
+  $('source').textContent='Пример IFC4 от KIT ↗';
+  $('limitations').innerHTML='<p class="fine">Демонстрационная BIM-модель. Стены, скаты и перекрытия взяты из IFC. Цветом показаны проёмы, заполнение условное. В плане видны помещения на выбранном этаже.</p><p class="fine">Привязку к комнате из IFC проверяем пересечением с контуром пола. Показаны и внутренние двери.</p>';
+ }
 }
 function mark(id,box,w,h){
  const [x,y,a,b]=box;

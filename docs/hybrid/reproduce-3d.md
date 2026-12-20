@@ -5,20 +5,22 @@
 ```bash
 export PATH=/root/dev/gen-facade/.venv/bin:$PATH PYTHONPATH=.
 D=tmp/hybrid/fresh
-mkdir -p "$D/skr" "$D/viewer"
+mkdir -p "$D/sources" "$D/skr" "$D/viewer"
 curl -fL https://codeload.github.com/20vision/house-plans/tar.gz/45652185832bb97ccd45fd67f560263f5b5f962b -o "$D/concepts.tar.gz"
 base=https://skr.se/download/18.1adb2f31199a3373631acf
 end=%20nybyggnad%20av%20enbostadshus.pdf
 curl -fL "${base}12/1759926341294/Planritningar$end" -o "$D/skr/plan.pdf"
 curl -fL "${base}15/1759926341514/Fasadritningar$end" -o "$D/skr/facades.pdf"
 curl -fL "${base}10/1759926341153/Sektionsritning$end" -o "$D/skr/section.pdf"
+curl -fL https://www.ifcwiki.org/images/e/e3/AC20-FZK-Haus.ifc -o "$D/sources/KIT-FZK.ifc"
+PYTHONPATH=../gen-facade-ijs/tmp/781/transfer/worklibs:. python -m tools.hybrid.fresh.kit
 python -m tools.hybrid.fresh.concepts
 python -m tools.hybrid.fresh.volume
 PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.skr
 PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.rebuild
 python -m pytest -q tests/test_fresh_corpus.py
 ruff check tools/hybrid/fresh tests/test_fresh_corpus.py
-cp tools/hybrid/fresh/{index.html,view.js,roof.js,evidence.js} "$D/viewer/"
+cp tools/hybrid/fresh/{index.html,view.js,roof.js,evidence.js,bim.js} "$D/viewer/"
 curl -fL https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js -o "$D/viewer/three.module.js"
 curl -fL https://cdn.jsdelivr.net/npm/three@0.160.0/LICENSE -o "$D/viewer/three-license.txt"
 sha256sum "$D/viewer"/three*

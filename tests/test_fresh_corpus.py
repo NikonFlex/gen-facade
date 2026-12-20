@@ -147,3 +147,60 @@ def test_skr_corner_solids_and_normals():
     assert [w['normal'] for w in ws] == [[0, -1], [1, 0], [0, 1], [-1, 0]]
     assert ws[1]['y1'] == ws[0]['thickness']
     assert ws[2]['x1'] == ws[0]['x2']
+
+
+def test_floor_triangles_exclude_ceiling_and_void():
+    from tools.hybrid.fresh.kit import footprint
+
+    points = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 1], [1, 0, 1], [0, 1, 1]]
+    assert footprint(points, [0, 1, 2, 0, 2, 3, 3, 4, 5]).area == .5
+
+
+def test_room_contacts_both_sides_and_partial():
+    import shapely
+
+    from tools.hybrid.fresh.kit import contacts
+
+    spaces = {1: shapely.box(0, .3, 2, 2), 2: shapely.box(1, -2, 2, 0)}
+    span = (.5, 1.5)
+    assert contacts((0, .3), span, 0, spaces) == {1: 1.0, 2: .5}
+    assert contacts((0, .3), span, 1, spaces) == {1: 1.0}
+    assert contacts((3, 3.3), span, 0, spaces) == {}
+
+
+def test_kit_input_excludes_openings():
+    from tools.hybrid.fresh.kit import plan_input
+
+    walls = [dict(id=100, side='W', level=0, thickness=.3, length=5.)]
+    doors = [dict(id=20, kind='door', wall=100, width=.9, offset=3., height=2., sill=0)]
+    windows = [dict(id=21, kind='glass', wall=100, width=.8, offset=1., height=1.2, sill=.6)]
+    assert plan_input(walls, doors, False) == plan_input(walls, doors + windows, False)
+    given = plan_input(walls, doors + windows, True)
+    assert given[0]['windows'] == [dict(width=.8, offset=1.)]
+    assert given[0]['doors'] == [dict(width=.9, offset=3.)]
+
+
+def test_kit_profile_rejects_bounding_square():
+    from tools.hybrid.fresh.kit import profile
+
+    cut = dict(points=[[0, 0, 1], [.5, 0, .5], [1, 0, 1], [.5, 0, 1.5]],
+               faces=[0, 1, 2, 0, 2, 3])
+    p = profile(cut, 0)
+    assert p['area_m2'] == .5
+    assert not p['rectangular']
+
+
+def test_kit_slice_open_wall_and_cut():
+    import shapely
+
+    from tools.hybrid.fresh.kit import slice_wall
+
+    points = [[0, 0, z] for z in [0, 2]] + [[1, 0, z] for z in [0, 2]]
+    points += [[1, .3, z] for z in [0, 2]] + [[0, .3, z] for z in [0, 2]]
+    faces = []
+    for a in range(0, 8, 2):
+        b = (a + 2) % 8
+        faces.extend([a, b, b + 1, a, b + 1, a + 1])
+    sections = slice_wall(dict(points=points, faces=faces), 1.2)
+    assert len(sections) == 1
+    assert abs(shapely.Polygon(sections[0]).area - .3) < 1e-8
