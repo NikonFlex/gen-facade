@@ -1,3 +1,4 @@
+import {approachImage,stairSpec,approach} from './approach.mjs';
 import {fitRoof,roofImage,gablePlanes,section,projectRoof} from './roofview.mjs';
 import {lineImage,study,labels as lineLabels} from './linework.mjs';
 import {finishes} from './finishes.mjs';
@@ -222,6 +223,7 @@ function construct(lib,c){
  h.metrics.details=detailReport(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
+ if(c.site!==null)h.metrics.approach=approach(h);
  if(lib.materials){
   h.material=lib.materials[c.material];
   h.metrics.finishes=finishes(lib,h);
@@ -236,7 +238,7 @@ function construct(lib,c){
 export function platforms(h){
  const {c,r,balcony,terrace,landing}=h,x=c.width*c.entryAt,out=[];
  const add=(role,center,size)=>out.push({role,center,size});
- const depth=terrace?c.projection:1,stepCount=Math.ceil(c.base/r.step),dh=c.base/stepCount;
+ const {depth,risers:stepCount,rise:dh}=stairSpec(h);
  add('accent',[x,-r.slab/2,depth/2],[landing,r.slab,depth]);
  for(let i=1;i<stepCount;i++){
   const height=c.base-i*dh;

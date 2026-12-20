@@ -11,6 +11,7 @@ TEST = {
     "details": "-details",
     "linework": "-linework",
     "roofview": "-roofview",
+    "approach": "-approach",
     "finishes": "-finishes",
     "wings": "-wings",
     "rooms": "-rooms",
@@ -115,7 +116,7 @@ def render(rows):
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
         "[Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) "
         "· [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md) · [D73](d73.md) "
-        "· [D74](d74.md)",
+        "· [D74](d74.md) · [D75](d75.md)",
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",

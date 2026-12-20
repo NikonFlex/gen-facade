@@ -1,3 +1,4 @@
+import {approachImage} from './approach.mjs';
 import {roofImage} from './roofview.mjs';
 import {lineImage} from './linework.mjs';
 import {readFileSync,writeFileSync,mkdirSync,renameSync,mkdtempSync,existsSync,rmSync} from 'node:fs';
@@ -31,6 +32,7 @@ try{
   writeFileSync(name+'.svg',sheet(h));
   if(h.metrics.lines)writeFileSync(name+'.lines.svg',lineImage(h));
   if(h.metrics.roofView)writeFileSync(name+'.roof.svg',roofImage(h));
+  if(h.metrics.approach)writeFileSync(name+'.site.svg',approachImage(h));
   writeFileSync(name+'.settings.json',JSON.stringify(h.c,null,2));
  }
  writeFileSync(join(tmp,'manifest.json'),JSON.stringify(log,null,2));
