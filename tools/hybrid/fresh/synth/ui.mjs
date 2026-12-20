@@ -56,23 +56,36 @@ heading('Оси · доля ширины слева');
 field('entryAt','Вход');field('ridgeAt','Конёк');
 field('order','Приоритет на первой стене',lib.layout.order,true);
 heading('Фасады');
+const goals=['roof','trim'];
+for(const k of goals){
+ const label=k==='roof'?'Крыша':'Рамы';
+ form.insertAdjacentHTML('beforeend','<label>'+label+' · цель ΔE OK<input id="goal'+k+'" type="number" step=".01" min="0" max="1" placeholder="По палитре"></label>');
+}
 field('theme','Палитра',lib.themes,true);
 form.insertAdjacentHTML('beforeend','<div id="chips" class="wide"></div>');
-field('material','Покрытие',Object.fromEntries(Object.entries(lib.materials).map(([k,m])=>[k,m.title??k])),true);
+const coverings=Object.fromEntries(Object.entries(lib.materials).map(([k,m])=>[k,m.title??lib.materialNames[k]??k]));
+field('material','Основное покрытие',coverings,true);
+field('finish','Зона акцента',lib.finishes,true);
+field('secondary','Акцентное покрытие',coverings,true);
+form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="texture"> Рисунок материалов</label><button id="clearBands" class="wide" hidden>Убрать полосы из JSON</button>');
 field('composition','Расположение окон',lib.compositions,true);
 field('rhythm','Ритм',lib.layout.rhythm,true);
 form.insertAdjacentHTML('beforeend','<label class="wide">Цель по площади окон, % · без дверей<input type="number" step="0.5" min="0.5" max="99" id="target" placeholder="Автоматически"></label>');
 field('profile','Окна',lib.profiles,true);field('pitch','Шаг осей');field('seed','Seed');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="lock"> Закрепить проёмы на стенах</label>');
 function read(){
- const c={...briefInput,wings:readParts("wing"),decks:readParts("deck"),canopy:el("canopy").checked,fixed:locked,points,colors};
+ const c={...briefInput,texture:el("texture").checked,wings:readParts("wing"),decks:readParts("deck"),canopy:el("canopy").checked,fixed:locked,points,colors};
+ const active=goals.filter(k=>el('goal'+k).value!=='');
+ c.paletteTarget=active.length?Object.fromEntries(active.map(k=>[k,el('goal'+k).valueAsNumber])):null;
  c.target=el('target').value===''?null:el('target').valueAsNumber/100;
  for(const [k,node] of Object.entries(controls))c[k]=typeof lib.defaults[k]==='number'?(node.value===''?NaN:Number(node.value)):node.value;
  return c;
 }
 function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
- briefInput={roles:c.roles,rooms:c.rooms,keep:c.keep};
+ for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
+ el("texture").checked=c.texture;
+ briefInput={bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -80,8 +93,9 @@ function fill(c){
  syncLocks(c);
 }
 function syncLocks(c){
+ el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -102,7 +116,8 @@ function display(h){
  const total=h.walls.reduce((n,w)=>n+w.openings.length,0);
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
- showMetrics(h);showRooms(h);showDecks(h);
+ if(c.paletteTarget)el('finishBox').open=true;
+ showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -122,7 +137,7 @@ function cancel(e){
 function failure(message){
  el('error').hidden=false;el('error').textContent=message;
  el('status').textContent='Настройки отклонены. Экспорт отключён.';
- el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
+ el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
  current=null;renderer.clear();
@@ -141,7 +156,10 @@ async function update(input){
 form.onchange=e=>{
  if(e.target.id==='roof'&&e.target.value!=='gable'&&el('order').value==='gable')el('order').value='observe';
  if(e.target.id==='composition'&&e.target.value==='legacy'&&!locked)el('entryAt').value=.5;
- if(e.target.id==='theme')colors={};
+ if(e.target.id==='theme'){
+  colors={};
+  for(const k of goals)el('goal'+k).value='';
+ }
  if(e.target.id==='lock'){
   locked=e.target.checked&&current?current.walls.map(w=>w.openings):null;
   if(locked){
@@ -160,6 +178,21 @@ el('apply').onclick=()=>{
  try{roleRestore=undefined;update(JSON.parse(el('code').value))}
  catch(e){cancel(e)}
 };
+el('finishExample').onclick=()=>{
+ angle=.62;lift=.28;zoom=1;el('zoom').textContent='Ближе';el('finishBox').open=true;update(lib.finishExample);
+};
+el('clearBands').onclick=()=>{
+ briefInput.bands=[];
+ if(roleRestore)roleRestore.bands=[];
+ update(read());
+};
+el('swapPaint').onclick=()=>{
+ const {roof,trim}=current.colors;
+ for(const k of goals)el('goal'+k).value='';
+ el('theme').value=current.metrics.finishes.palette.selected;
+ colors={...colors,trim:roof,roof:trim};update(read());
+};
+el('toggleTexture').onclick=()=>el('texture').click();
 el('deckExample').onclick=()=>{
  angle=2.49;lift=.34;zoom=1;el('zoom').textContent='Ближе';el('deckBox').open=true;update(lib.deckExample);
 };
@@ -186,7 +219,8 @@ el('svg').onclick=()=>download(sheet(current),'svg','image/svg+xml');
 el('json').onclick=()=>download(JSON.stringify(current,null,2),'json','application/json');
 el('settings').onclick=()=>download(JSON.stringify(current.c,null,2),'settings.json','application/json');
 function openExample(){
- if(location.hash==='#decks')el('deckExample').click();
+ if(location.hash==='#finishes')el('finishExample').click();
+ else if(location.hash==='#decks')el('deckExample').click();
  else if(location.hash==='#wings')el('wingExample').click();
  else if(location.hash==='#rooms')el('roomExample').click();
  else update({});
@@ -206,7 +240,7 @@ el('glb').onclick=async()=>{
 };
 
 function colorInputs(values){
- const labels={main:'Стена',roof:'Кровля',plinth:'Цоколь',trim:'Рамы',accent:'Площадки',door:'Дверь',glass:'Стекло'};
+ const labels={main:'Стена',roof:'Кровля',plinth:'Цоколь',trim:'Рамы',accent:'Акцент и площадки',door:'Дверь',glass:'Стекло'};
  el('chips').replaceChildren();
  for(const [k,v] of Object.entries(values)){
   const input=document.createElement('input');
@@ -217,6 +251,46 @@ function colorInputs(values){
  }
 }
 
+function paintRows(h,f){
+ const rows=new Map();
+ for(const z of [{...f,area:f.main,material:h.c.material,color:h.colors.main},...f.zones]){
+  if(z.area<1e-8)continue;
+  const key=z.material+z.color.toLowerCase();
+  if(!rows.has(key))rows.set(key,{...z,area:0});
+  rows.get(key).area+=z.area;
+ }
+ return rows;
+}
+function showFinishes(h){
+ const f=h.metrics.finishes,rows=paintRows(h,f);
+ const {candidates,selected}=f.palette,chosen=candidates.find(v=>v.id===selected);
+ const name=lib.themes[selected].name;
+ el('paintSelection').textContent=name+' · крыша по площади стен '+chosen.roof.toFixed(3)+' · рамы по длине контакта '+(chosen.trim?.toFixed(3)??'—')+
+  (candidates.length>1?' · тем '+candidates.length+', сумма отклонений '+chosen.loss.toFixed(3):'')+
+  (Object.keys(h.c.colors).length?' · ручные цвета сохранены':'');
+ el('finishBox').hidden=false;
+ const list=el('shortlist');
+ list.replaceChildren();
+ if(candidates.length>1)for(const v of [...candidates].sort((a,b)=>a.loss-b.loss).slice(0,3)){
+  const li=document.createElement('li');
+  li.textContent=lib.themes[v.id].name+' · крыша '+v.roof.toFixed(3)+' · рамы '+(v.trim?.toFixed(3)??'—');
+  if(v.id===selected)li.style.fontWeight='bold';
+  list.append(li);
+ }
+ el('toggleTexture').textContent=h.c.texture?'Без рисунка':'Вернуть рисунок';
+ el('swapPaint').disabled=h.colors.roof===h.colors.trim;
+ paintTable(rows,f.area);
+}
+function paintTable(rows,total){
+ const table=document.createElement('table');
+ table.innerHTML='<thead><tr><th>Покрытие</th><th>м²</th><th>Доля</th><th>ΔE OK · крыша</th><th>ΔE OK · рамы</th></tr></thead>';
+ for(const z of rows.values()){
+  const tr=table.insertRow();
+  for(const v of [coverings[z.material],z.area.toFixed(1),(100*z.area/total).toFixed(1)+'%',z.roof.delta.toFixed(3),z.trim.delta.toFixed(3)])tr.insertCell().textContent=v;
+  tr.cells[0].style.borderLeft='12px solid '+z.color;
+ }
+ el('finishList').className='scroll';el('finishList').replaceChildren(table);
+}
 function showMetrics(h){
  const {metrics:m,choice}=h;
  const pct=v=>(100*v).toFixed(1)+'%';

@@ -1,0 +1,66 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 2.0 · Фактуры</title>
+<style>
+body{background:#f6f5f0;color:#163a36;font:16px/1.5 system-ui;margin:4vw auto;max-width:1360px;padding:0 4vw}
+section,nav,figure{display:flex;flex-wrap:wrap;gap:12px}
+h1{font-size:clamp(26px,4vw,48px);letter-spacing:-.04em;margin:.4em 0}
+button,select{background:white;border:1px solid #86a098;border-radius:8px;color:inherit;padding:9px 14px;font:inherit;cursor:pointer}
+figure{background:white;padding:14px;border-radius:14px;margin:0;flex:1 1 400px}
+img{width:100%;display:block}small{color:#48635f}p{max-width:80ch}nav{margin:24px 0}
+</style>
+<small>GENFACADE 2.0　 /　 D71</small>
+<h1>Как рисунок меняет цвет стены</h1>
+<p>На обеих стенах одна краска #e6dfd1. Сравните рисунок материала при редкой и частой расстановке окон. В каждой паре окна, размеры и масштаб совпадают.</p>
+<nav><select id="material" aria-label="Рисунок"></select><select id="layout" aria-label="Расположение окон"><option value="quiet">С паузами</option><option value="legacy">Исходная сетка</option></select><button id="next">Следующее покрытие →</button></nav>
+<section><figure><figcaption>Без рисунка</figcaption><img id="flat" alt="Ровная заливка"></figure><figure><figcaption>По карточке покрытия</figcaption><img id="pattern" alt="Исходный рисунок"></figure></section>
+<p id="info" aria-live="polite"></p>
+<small>Средняя относительная яркость Y в линейном sRGB по всей развёртке, включая окна и цоколь. От 0 для чёрного до 1 для белого. Освещение сцены не учитывается.</small>
+<p><button id="measure">Измерить все 74 пары и скачать TSV</button></p>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+const materials=[...new Set(data.map(d=>d.material))];
+for(const id of materials)el('material').add(new Option(data.find(d=>d.material===id).name,id));
+el('material').value='slats';
+const lut=Array.from({length:256},(_,i)=>i/255<=.04045?i/3294.6:((i/255+.055)/1.055)**2.4);
+async function luminance(url){
+ const img=new Image();
+ img.src=url;await img.decode();
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const w=canvas.width=img.width,h=canvas.height=img.height;
+ ctx.drawImage(img,0,0);
+ const bytes=ctx.getImageData(0,0,w,h).data;
+ let total=0;
+ for(let i=0;i<bytes.length;i+=4)total+=.2126*lut[bytes[i]]+.7152*lut[bytes[i+1]]+.0722*lut[bytes[i+2]];
+ return total/(w*h);
+}
+let tick=0;
+async function show(){
+ const seq=++tick;
+ const d=data.find(v=>v.material===el('material').value&&v.composition===el('layout').value);
+ for(const k of ['flat','pattern'])el(k).src=d[k];
+ el('info').textContent='Измерение…';
+ const [a,b]=await Promise.all([luminance(d.flat),luminance(d.pattern)]);
+ if(seq!==tick)return;
+ el('info').textContent='Проёмов '+d.count+' · Y '+a.toFixed(4)+' → '+b.toFixed(4)+(d.drawn?'':' · Для этого покрытия задана ровная заливка.');
+}
+el('material').onchange=el('layout').onchange=show;
+el('next').onclick=()=>{el('material').selectedIndex=(el('material').selectedIndex+1)%materials.length;show()};
+el('measure').onclick=async()=>{
+ const button=el('measure');
+ const caption=button.textContent;button.disabled=true;
+ try{
+  const lines=['kind layout openings pattern flat_Y textured_Y'.replaceAll(' ','\t')];
+  for(const d of data){
+   button.textContent='Измерение '+lines.length+' из '+data.length;
+   if(lines.length%4===1)await new Promise(resolve=>setTimeout(resolve,0));
+   const a=await luminance(d.flat),b=await luminance(d.pattern);
+   lines.push([d.material,d.composition,d.count,Number(d.drawn),a.toFixed(6),b.toFixed(6)].join('\t'));
+  }
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/tab-separated-values'}));
+  link.download='d71-textures.tsv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+ }finally{button.disabled=false;button.textContent=caption}
+};
+show();
+</script></html>

@@ -23,7 +23,7 @@ function summarize(phase,h){
 }
 function pair(old){
  const input=old.c;
- const catalog={...lib,materials:{[input.material]:old.material},themes:{[input.theme]:{colors:old.colors,accent_trim:old.colors.door}}};
+ const catalog={...lib,materials:{[input.material]:old.material},defaults:{...lib.defaults,secondary:input.material},themes:{[input.theme]:{colors:old.colors,accent_trim:old.colors.door}}};
  const replay={};
  for(const [mode,settings] of Object.entries({legacy:{composition:'legacy'},fixed:{fixed:old.walls.map(w=>w.openings)}})){
   try{
