@@ -1207,3 +1207,110 @@ def test_cut_fill_comparison_uses_coordinates_not_size_or_depth():
     assert compare(cut, [2., -.2, 1., 3., 0., 2.])['iou'] == 0.
     with pytest.raises(ValueError):
         compare(cut, [0.] * 6)
+
+
+def test_opening_difference_rejects_artificial_bridge_and_clips_to_wall():
+    import shapely
+
+    from tools.hybrid.fresh.od_voids import removed
+
+    full = shapely.box(0, 0, 6, 3)
+    cuts = {1: shapely.box(1, -.2, 2, 2), 2: shapely.box(1.9, 0, 3, 2),
+            3: shapely.box(3.008, 1, 4, 2)}
+    perforated = full - shapely.union_all(list(cuts.values()))
+    result = removed(full, perforated, cuts)
+    assert result['delta_mm2'] == 0
+    assert result['outside_mm2'] == 200000
+    assert sorted(c['cuts'] for c in result['components']) == [[1, 2], [3]]
+    assert result['lost'] == []
+    preserved = removed(full, full, cuts)
+    assert preserved['lost'] == [1, 2, 3]
+    assert preserved['delta_mm2'] == 4992000
+
+
+def test_opening_difference_detects_one_cut_over_two_separate_voids():
+    import shapely
+
+    from tools.hybrid.fresh.od_voids import removed
+
+    full = shapely.box(0, 0, 6, 3)
+    unchanged = shapely.box(2, 1, 3, 2)
+    cut = shapely.box(1, 1, 4, 2)
+    result = removed(full, full - (cut - unchanged), {7: cut})
+    assert result['split'] == [7]
+    assert result['delta_mm2'] == 1000000
+    assert all(c['cuts'] == [7] for c in result['components'])
+
+
+def test_wall_cavity_contact_uses_true_span_at_each_z():
+    import shapely
+
+    from tools.hybrid.fresh.od_contact import sample
+
+    region = shapely.Polygon([(0., 0.), (4., 0.), (4., 1.), (1., 1.), (1., 2.), (0., 2.)])
+    room = {1: shapely.box(0., 0., 1., 2.)}
+    assert sample(region, .25, 1., room) == {1: .25}
+    assert sample(region, 1.5, 1., room) == {1: 1.}
+
+
+def test_cavity_requires_same_cut_membership_and_room_at_all_depths():
+    from tools.hybrid.fresh.od_contact import consistent
+
+    good = dict(cuts=[11, 12], status='stable', room=1, side='-')
+    assert consistent([good] * 3)
+    assert not consistent([good] * 2)
+    assert not consistent([good, good, dict(good, cuts=[11])])
+    assert not consistent([good, good, dict(good, room=2)])
+    assert not consistent([good, good, dict(good, side='+')])
+    assert not consistent([dict(good, status='partial')] * 3)
+
+
+def test_ray_through_seam_counts_each_surface_once_and_skips_recess():
+    import numpy
+
+    from tools.hybrid.fresh.od_rays import cross, through
+
+    def slab(lo, hi):
+        return [[[x, y, z] for x, z in face] for y in (lo, hi)
+                for face in [[(0., 0.), (0., 2.), (2., 2.)], [(2., 2.), (2., 0.), (0., 0.)]]]
+
+    points = numpy.array([[1., 1.], [1., .2], [3., 1.]])
+    wall = numpy.array(slab(1., 1.25) + slab(1.35, 1.40))
+    assert cross(wall, points) == [[1., 1.25, 1.35, 1.4], [1., 1.25, 1.35, 1.4], []]
+    assert through(cross(wall, points), 1.32) == [False, False, False]
+    assert through(cross(wall, points), 1.38) == [True, True, False]
+
+
+def test_room_contacts_do_not_hide_windows_missing_central_depth():
+    from tools.hybrid.fresh.od_contact import contact_stats
+
+    row = dict(fraction=.25, cuts=[11], windows=[11], status='no_space_data')
+    report = contact_stats([row, dict(row, fraction=.75)], {})
+    assert report['missing_middle'] == [11]
+    assert report['consistent_windows'] == 0
+
+
+def test_ray_between_windows_inside_door_is_a_positive_void():
+    from tools.hybrid.fresh.od_rays import probes
+
+    parts = [dict(shape=f'POLYGON (({x} 0, {x+1} 0, {x+1} 2, {x} 2, {x} 0))', cuts=[x])
+             for x in (0, 2, 4)]
+    labels = {'0': 'IfcWindow', '2': 'IfcDoor', '4': 'IfcWindow'}
+    rows = probes(dict(components=parts), labels)
+    gaps = [r for r in rows if not r['cavity']]
+    assert len(gaps) == 3
+    assert all(r['expected'] and r['door'] for r in gaps)
+    rows = probes(dict(components=[parts[0], parts[2]]), labels)
+    assert all(r['expected'] == r['cavity'] for r in rows)
+
+
+def test_unclipped_void_count_distinguishes_depth_profile_from_wall_edge():
+    import shapely
+
+    from tools.hybrid.fresh.od_voids import removed
+
+    full = shapely.box(0, 0, 4, 3)
+    notch = shapely.box(1, 0, 3, 5) - shapely.box(1.5, 0, 2.5, 4)
+    result = removed(full, full - notch, {8: notch})
+    assert result['unclipped_groups'] == [[8]]
+    assert result['split'] == [8]

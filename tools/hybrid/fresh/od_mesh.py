@@ -41,11 +41,13 @@ def coverage(kinds, drawn):
     return counts
 
 
-def mesh(model, selected):
+def mesh(model, selected, *, uncut=False):
     import ifcopenshell.geom
 
     settings = ifcopenshell.geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
+    if uncut:
+        settings.set(settings.DISABLE_OPENING_SUBTRACTIONS, True)
     iterator = ifcopenshell.geom.iterator(settings, model, include=selected)
     if not iterator.initialize():
         raise ValueError('Нет видимой геометрии')

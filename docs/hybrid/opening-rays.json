@@ -1,0 +1,108 @@
+{
+  "Aalseth_Residence": {
+    "between": {
+      "clear": 3,
+      "door": 3,
+      "empty_ray": 3,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 18,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "cavity": {
+      "clear": 99,
+      "door": 0,
+      "empty_ray": 99,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 99,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "labels": {},
+    "shared": {
+      "clear": 0,
+      "door": 0,
+      "empty_ray": 0,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 0,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "source": "02dcfe6aace74af3f226c67f74ebebd7f9ba70337a9c97948fb44f62acd212f1"
+  },
+  "Accessory_Dwelling_Unit": {
+    "between": {
+      "clear": 0,
+      "door": 0,
+      "empty_ray": 0,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 0,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "cavity": {
+      "clear": 9,
+      "door": 0,
+      "empty_ray": 9,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 9,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "labels": {
+      "INTERNAL": 5
+    },
+    "shared": {
+      "clear": 0,
+      "door": 0,
+      "empty_ray": 0,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 0,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "source": "2c281793f3376d93be563e28edc36dc5a20a3202e9620d94b86bf27c10e0e9db"
+  },
+  "Lake_Kegonsa_Home": {
+    "between": {
+      "clear": 3,
+      "door": 3,
+      "empty_ray": 3,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 81,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "cavity": {
+      "clear": 468,
+      "door": 0,
+      "empty_ray": 468,
+      "local_mismatch": 18,
+      "mismatch": 0,
+      "n": 468,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "labels": {
+      "INTERNAL": 20
+    },
+    "shared": {
+      "clear": 9,
+      "door": 0,
+      "empty_ray": 9,
+      "local_mismatch": 0,
+      "mismatch": 0,
+      "n": 9,
+      "odd": 0,
+      "support_hits": 0
+    },
+    "source": "e3c4e8df4826e8a86a962307fb6cfd2a20088047bd3a80b83e0c964ffdc96509"
+  }
+}

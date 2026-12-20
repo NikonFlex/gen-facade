@@ -29,16 +29,20 @@ def section(triangles, z):
     return shapely.build_area(edges)
 
 
-def classify(samples):
+def classify(samples, minimum=.95):
     if len(samples) != len(FRACTIONS) * len(DEPTHS):
         raise ValueError('Не все пробы на месте')
+    return evidence(samples, minimum)
+
+
+def evidence(samples, minimum=.95):
     hits = [[(side, room, width) for side, rooms in pair.items() for room, width in rooms.items()]
             for pair in samples]
     if not any(hits):
         return dict(status='none')
     if any(len(row) > 1 for row in hits):
         return dict(status='multiple')
-    if any(not row or row[0][2] < .95 for row in hits):
+    if any(not row or row[0][2] < minimum for row in hits):
         return dict(status='partial')
     keys = {(side, room) for row in hits for side, room, _ in row}
     if len(keys) != 1:
