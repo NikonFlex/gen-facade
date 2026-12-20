@@ -52,3 +52,99 @@ pdftoppm -scale-to 820 -f 5 -l 9 -png uddevalla.pdf u
 [проверено] Собственный пересчёт по всем 435 парам структур. Разбить имя без расширения по дефису на оформление и структуру. Для каждой пары вычесть вторую среднюю invitingness из первой при каждом из 30 оформлений, используя десятичные значения CSV без округления. В 406 парах встречаются оба знака. В 310 парах встречаются и разность больше 10, и меньше −10. В 51 паре каждый из этих исходов наблюдается минимум пять раз. Порог 10 выбран для описания чувствительности, значимость не проверялась.
 
 [проверено] По очереди скрываем одно оформление. Знак суммы 29 оставшихся разностей совпадает со знаком скрытой в 10 070 из 13 024 сравнений (77,3%). Исключены 26 равных оценок, нулевых сумм нет. Проверено вторым расчётом с явным исключением столбца. Структуры известны, сравнения зависимы. Участники оценивали отдельные изображения, опубликованы средние. Разделить вклад деталей дома, окружения и состава группы по этим данным нельзя. Метрика описывает желание войти, архитектурное качество отдельно не измерялось. В положительный корпус проекты не добавлялись.
+
+## D4 · какие признаки различают дома одной этажности
+
+[проверено] На тех же [материалах Pohlmann и соавторов](https://github.com/k-pohlmann/artificial-house-facades/tree/0edbace5adbfe01c169429aef263aea65a93b4d1/style%20mixing%20of%20house%20facades) проверен перенос порядка средних оценок на две исключённые структуры при исключённом оформлении. Исходные оценки уже изучались в D3 и [разборе пар](../ijs/judges.md). Это разведочная проверка без независимого набора. Признаки даны авторами для структуры, распознавание отдельных картинок здесь не проверяется.
+
+[проверено] Для каждой пары и каждого оформления исключить две структуры целиком и все картинки с этим оформлением. Из оставшихся 28 × 29 оценок для каждого признака брать пары, совпадающие по четырём другим меткам, и усреднять подписанную разность по всем таким парам и оформлениям. В проверяемой паре сложить полученные разности со знаком различия признаков. Сравнить знак с порядком двух скрытых средних. Убрать равные оценки, при равном прогнозе дать половину балла. Все расчёты по invitingness в процентах. Каждая пара встречается в 30 оформлениях.
+
+| Срез | Пар | Сравнений без равных оценок | Только этажность | Все пять | Окна и вход с рассчитанными весами | Окна и вход поровну |
+|---|---:|---:|---:|---:|---:|---:|
+| Все | 435 | 13 024 | 65,23 | 65,77 | 54,83 | — |
+| Разная этажность | 224 | 6 710 | 79,57 | 78,08 | 53,94 | — |
+| Одинаковая | 211 | 6 314 | 50,00 | 52,69 | 55,77 | 58,42 |
+| Оба одноэтажные | 120 | 3 588 | 50,00 | 57,16 | 59,96 | 62,50 |
+| Оба двухэтажные | 91 | 2 726 | 50,00 | 46,81 | 50,26 | 53,04 |
+
+[проверено] Последнее правило выбрано после просмотра материала. По одному баллу за видимый вход и более двух окон. Из 211 пар при равной этажности 70 дают ничью по признакам. В остальных 141 парах верно 2640 из 4217 сравнений без равных оценок. Если считать по большинству оформлений в каждой паре, получаем 101 победу, 35 поражений, 5 ничьих. Для двухэтажных отдельно 34, 25 и 2. По шкале уюта при равной этажности результат с половиной балла за ничью 58,25%. Меняются окружение и детали. По этим наблюдениям нельзя рекомендовать добавление окна, приписывать причинный эффект двери или отбирать качественные проекты. Этажность в фасадном модуле обычно задана, поэтому в сравнении вариантов одного плана её вклад равен нулю.
+
+### Локальный повтор D4
+
+[проверено] В каталоге с dataset-ratings.csv и coding-dataset.xlsx из D3 выполнить следующий код Python с numpy и openpyxl. Удаление исключений по структурам в пробной копии вызвало падение проверки подмены. Три расчёта весов дополнительно сверены прямым перебором.
+
+```python
+import csv,itertools,openpyxl,numpy as np
+from collections import defaultdict
+rows=[r[:8] for r in list(openpyxl.load_workbook('coding-dataset.xlsx',read_only=True).active.values)[2:] if r[2]]
+ratings=list(csv.DictReader(open('dataset-ratings.csv',encoding='utf-8-sig')))
+y={r['image']:[float(r[k]) for k in ('invitingness','hominess')] for r in ratings}
+assert len(rows)==len(y)==len(ratings)==900 and set(y)=={r[2] for r in rows}
+x={r[1]:r[3:] for r in rows}
+s=sorted({r[0] for r in rows})
+assert all(r[3:]==x[r[1]] and r[2]==f'{r[0]}-{r[1]}.png' for r in rows)
+pos=('two floors','one or more garage doors','many windows','visible','pitched roof')
+X=np.array([[int(a==b) for a,b in zip(x[i],pos)] for i in sorted(x)])
+Y=np.array([[y[f'{i}-{j}.png'] for i in s] for j in sorted(x)])
+assert X.shape==(30,5) and len(set(map(tuple,X)))==30 and Y.shape==(30,30,2)
+pairs=np.array(list(itertools.combinations(range(30),2)))
+a,b=pairs.T
+D=X[a]-X[b]
+match=np.abs(D).sum(1)==1
+assert np.all(np.abs(D[match]).sum(0)==14)
+def predict(data,i,j):
+ use=match & (a!=i)&(a!=j)&(b!=i)&(b!=j)
+ l,r=a[use],b[use]
+ diff=(data[l]-data[r])*1.
+ z=D[use].T@diff.reshape(len(l),-1)
+ z=z.reshape(5,30,2)
+ w=(z.sum(1,keepdims=True)-z)/np.abs(D[use]).sum(0)[:,None,None]/29
+ return (X[i]-X[j])[:,None,None]*w
+def check():
+ z=Y.copy()
+ z[[0,1]]=9999
+ z[:,2]=-9999
+ assert np.allclose(predict(z,0,1)[:,2],predict(Y,0,1)[:,2])
+ assert np.allclose(predict(Y[::-1],0,1),predict(Y,0,1))==False
+check()
+P=np.array([predict(Y,i,j) for i,j in pairs])
+T=Y[a]-Y[b]
+def score(pred,truth):
+ good=pred*truth>0
+ ties=abs(pred)<1e-8
+ return ((good & ~ties)+ties*.5)[truth!=0].mean()
+for k in range(2):
+ for name,mask in [('all',a>=0),('same',D[:,0]==0),('one',X[a,0]+X[b,0]==0),('two',X[a,0]+X[b,0]==2),('diff',D[:,0]!=0)]+[(str(f),match&(D[:,f]!=0)) for f in range(5)]:
+  t=T[mask,:,k]
+  p=P[mask,:,:,k]
+  models=[p.sum(1),p[:,0],p[:,2]+p[:,3],p[:,0]+p[:,2]+p[:,3],p.sum(1)-p[:,2],p.sum(1)-p[:,3]]
+  print(k,name,len(t),np.count_nonzero(t),*[round(100*score(m,t),2) for m in models])
+for k in range(2):
+ for name,mask in [('same',D[:,0]==0),('one',X[a,0]+X[b,0]==0),('two',X[a,0]+X[b,0]==2)]:
+  t=T[mask,:,k]
+  pred=np.broadcast_to(D[mask,2,None]+D[mask,3,None],t.shape)
+  v=(pred!=0)&(t!=0)
+  print(k,name,'fixed',round(score(pred,t)*100,2),v.sum(),(pred*t>0).sum(), 'ties', (pred==0).sum()//30)
+  for f in (2,3):
+   u=mask&match&(D[:,f]!=0)
+   sign=T[u,:,k]*D[u,f,None]
+   print(f,len(sign), (sign>0).sum(),np.count_nonzero(sign), (sign.mean(1)>0).sum(),sign.mean().round(2))
+for k in range(2):
+ for name,mask in [('same',D[:,0]==0),('one',X[a,0]+X[b,0]==0),('two',X[a,0]+X[b,0]==2)]:
+  t=T[mask,:,k]
+  pred=np.broadcast_to(D[mask,2,None]+D[mask,3,None],t.shape)
+  f=(pred*t>0).sum(0)/((pred*t)!=0).sum(0)
+  win=(pred*t>0).sum(1)
+  lose=(pred*t<0).sum(1)
+  print(k,name,(win>lose).sum(),(win<lose).sum(),(win==lose).sum(),np.round([min(f),max(f)],3),sum(f>.5))
+# independent check of exclusions and direction
+for i,j,h in [(0,29,17),(7,8,2),(4,16,20)]:
+ ids=[q for q in range(30) if q not in (i,j)]
+ for f in range(5):
+  vals=[]
+  for u,v in itertools.combinations(ids,2):
+   if np.flatnonzero(X[u]!=X[v]).tolist()==[f]:
+    vals.extend((X[u,f]-X[v,f])*(Y[u,o]-Y[v,o]) for o in range(30) if o!=h)
+  assert np.allclose(predict(Y,i,j)[f,h],np.mean(vals,axis=0)*(X[i,f]-X[j,f]))
+
+```
