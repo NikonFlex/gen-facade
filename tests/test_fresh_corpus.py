@@ -548,3 +548,69 @@ def test_repeated_axes_are_not_unique_plan_gaps():
     stats = cut_stats([low, upper, gable])
     assert stats == dict(gaps=1, linked=2, windows=3, lower=1, upper=2, missed_both=0)
     assert cut_stats([dict(low, height=.1)])['missed_both'] == 1
+
+
+def test_plan_signatures_group_mirrors_and_stretches_but_respect_storeys():
+    from tools.hybrid.fresh.inventory import signatures
+
+    a = [(0, False, 0, 0, 2, 3), (0, True, 2, 0, 4, 2), (1, False, 0, 0, 2, 3)]
+    rotated = [(i, o, 9 + y, 11 - b, 9 + z, 11 - x) for i, o, x, y, b, z in a]
+    mirrored = [(i, o, -b, y, -x, z) for i, o, x, y, b, z in a]
+    assert signatures(a) == signatures(rotated) == signatures(mirrored)
+    stretch = [(i, o, x * 2, y, b * 2, z) for i, o, x, y, b, z in a]
+    assert signatures(a)[0] != signatures(stretch)[0]
+    assert signatures(a)[1] == signatures(stretch)[1]
+    assert signatures(a)[1] != signatures(a[:2] + [(1, False, 2, 0, 4, 3)])[1]
+
+
+def test_shell_normal_and_duplicate_perimeter():
+    from tools.hybrid.fresh.envelope import boundary, face
+
+    r = dict(id='r', outdoor=False, level=0, cell=dict(x=0, y=0, w=6, h=4))
+    w = dict(x1=0, y1=.1, x2=6, y2=.1, rooms=['r'], thickness=.2, level=0, exterior=True)
+    assert face(w, {'r': r})[1] == (0, -1)
+    result = boundary([w, w], [r])
+    assert result['duplicate_mm'] == 6000
+    assert result['missing_mm'] == 14000
+    assert result['extra_mm'] == 0
+
+
+def test_solid_corner_separated_from_opening_and_height_contacts():
+    from tools.hybrid.fresh.envelope import collisions
+
+    front = dict(kind='outside', pos=[1, .1, 1], size=[2, .2, 2], wall='F')
+    side = dict(front, pos=[.1, 1, 1], size=[.2, 2, 2], wall='L')
+    pane = dict(kind='glass', pos=[.1, 1, 2.5], size=[.2, 1, 1], id='w', wall='L')
+    assert collisions([front, side, pane])['corner_pairs'] == 1
+    assert collisions([front, side, pane])['blocked'] == []
+    assert collisions([front, dict(pane, pos=[.1, .5, 1])])['blocked'] == ['w']
+
+
+def test_pane_intrusion_keeps_evidence_and_respects_touch():
+    from tools.hybrid.fresh.envelope import collisions
+
+    wall = dict(kind='outside', pos=[1, .15, 1.25], size=[2, .30, 2.5], wall='F')
+    pane = dict(kind='glass', pos=[.15, .65, 1.45], size=[.3, .9, 1.4], id='w', wall='L')
+    assert collisions([wall, pane])['intrusions'] == [
+        dict(opening='w', host='L', obstacle='F', overlap_mm=[300, 100, 1400])]
+    assert collisions([wall, dict(pane, pos=[.15, .75, 1.45])])['intrusions'] == []
+
+
+def test_intrusion_width_in_local_axis_when_wall_is_thinner_than_overlap():
+    from tools.hybrid.fresh.inventory import window_clashes
+
+    d = dict(walls=[dict(id='n', x1=1., x2=2.), dict(id='w', x1=0., x2=0.)],
+             openings=[dict(id='a', kind='window'), dict(id='b', kind='window'),
+                       dict(id='c', kind='door')])
+    events = [dict(opening=o, host=k, overlap_mm=[180, 90, 1000])
+              for o, k in [('a', 'n'), ('b', 'w'), ('c', 'n')]]
+    assert window_clashes(d, [dict(intrusions=events)]) == [180, 90]
+
+
+def test_multiple_contacts_count_one_opening_by_host():
+    from tools.hybrid.fresh.inventory import contact_counts
+
+    walls = [dict(id='n', exterior=True), dict(id='w', exterior=False)]
+    events = [dict(opening=o, host=k) for o, k in [('a', 'n'), ('a', 'n'), ('c', 'w')]]
+    assert contact_counts(walls, [dict(intrusions=events)]) == dict(
+        exterior=1, interior=1, events=3)

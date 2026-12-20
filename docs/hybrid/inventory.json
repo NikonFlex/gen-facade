@@ -1,0 +1,116 @@
+{
+  "all": {
+    "projects": 503,
+    "built": 502,
+    "levels": 662,
+    "exact": {
+      "unique": 503,
+      "repeated": 0,
+      "members": 0
+    },
+    "order": {
+      "unique": 492,
+      "repeated": 8,
+      "members": 19
+    },
+    "tags": {
+      "barndominium": 39,
+      "cabin": 17,
+      "tiny": 6,
+      "container": 3
+    },
+    "tagged": 64,
+    "separation_mm": {
+      "300": 157
+    },
+    "missing_mm": 0,
+    "extra_mm": 4,
+    "duplicate_mm": 4,
+    "room_overlap_mm2": 0,
+    "corner_pairs": 502,
+    "blocked": 95,
+    "cross": 0,
+    "blocked_kinds": {
+      "garage_door": 2,
+      "entry_door": 32,
+      "window": 12,
+      "patio_door": 10,
+      "door": 40,
+      "pocket_door": 14
+    },
+    "exterior": {
+      "projects": 51,
+      "total": 56
+    },
+    "interior": {
+      "projects": 50,
+      "total": 54
+    },
+    "events": {
+      "projects": 95,
+      "total": 129
+    },
+    "window_projects": 9,
+    "window_contact_widths_mm": {
+      "50": 10,
+      "100": 2
+    }
+  },
+  "candidates": {
+    "projects": 434,
+    "built": 434,
+    "levels": 575,
+    "exact": {
+      "unique": 434,
+      "repeated": 0,
+      "members": 0
+    },
+    "order": {
+      "unique": 428,
+      "repeated": 4,
+      "members": 10
+    },
+    "tags": {
+      "barndominium": 39,
+      "cabin": 17,
+      "tiny": 6,
+      "container": 2
+    },
+    "tagged": 63,
+    "separation_mm": {
+      "300": 138
+    },
+    "missing_mm": 0,
+    "extra_mm": 0,
+    "duplicate_mm": 0,
+    "room_overlap_mm2": 0,
+    "corner_pairs": 434,
+    "blocked": 76,
+    "cross": 0,
+    "blocked_kinds": {
+      "garage_door": 1,
+      "entry_door": 23,
+      "window": 9,
+      "patio_door": 9,
+      "door": 35,
+      "pocket_door": 11
+    },
+    "exterior": {
+      "projects": 38,
+      "total": 42
+    },
+    "interior": {
+      "projects": 44,
+      "total": 46
+    },
+    "events": {
+      "projects": 76,
+      "total": 103
+    },
+    "window_projects": 7,
+    "window_contact_widths_mm": {
+      "50": 7,
+      "100": 2
+    }
+  }
+}
