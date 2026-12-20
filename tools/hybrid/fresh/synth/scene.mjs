@@ -64,6 +64,17 @@ async function model(T,h){
  group.add(roof,land);
  h.walls.forEach((w,i)=>{group.add(facade(T,h,w,images[i]));details(T,group,h,w)});
  for(const box of h.platforms)solid(T,group,h.colors[box.role])(box.center,box.size,box.angle,box.feet);
+ if(h.metrics.sightlines){
+  const triangles=[];
+  for(const {a:[x,y],b:[u,v],low,high} of partitionFaces(h)){
+   const a=[x,low,-y],b=[u,low,-v],c=[u,high,-v],d=[x,high,-y];
+   triangles.push([a,b,c],[a,c,d]);
+  }
+  if(triangles.length){
+   const walls=new T.Mesh(geometry(T,triangles),new T.MeshStandardMaterial({color:h.colors.main,side:T.DoubleSide}));
+   walls.name='sightline-partitions';group.add(walls);
+  }
+ }
  if(h.metrics.approach)addApproach(T,h,group);
  group.position.set(-(h.extent.left+h.extent.right)/2,0,(h.extent.depth-(h.c.site?.depth??0))/2);
  return group;

@@ -204,3 +204,17 @@ def test_veranda_sheet(batch, tmp_path):
     parts = sum(p["deck"] == 1 for p in h["platforms"])
     drawn = sum(g.get("data-deck") == "1" for g in ElementTree.parse(file).iter())
     assert drawn == 2 * parts
+
+
+def test_sightline_export(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["sightExample"]
+    assert batch("axes", settings).returncode == 0
+    file = tmp_path / "axes/house-23.json"
+    r = load(file)["metrics"]["sightlines"]
+    plan = ElementTree.parse(file.with_suffix(".axes.svg"))
+    assert r["clear"] == 1
+    assert {line.get("data-axis") for line in plan.findall(".//*[@data-axis]")} == {
+        "clear",
+        "wall",
+        "height",
+    }

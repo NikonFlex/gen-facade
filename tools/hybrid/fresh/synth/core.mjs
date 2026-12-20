@@ -1,3 +1,4 @@
+import {sightImage,partitionFaces} from './sightlines.mjs';
 import {connectivity,projected} from './veranda.mjs';
 import {shadeStudy,shadeImage,finishBoxes} from './shade.mjs';
 import {approachImage,stairSpec,approach} from './approach.mjs';

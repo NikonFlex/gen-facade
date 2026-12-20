@@ -1,0 +1,289 @@
+plan	seed	floor	goal	total	outside	aligned	planClear	clear	windows	ratio	selected
+bar	0	1	observe	9	0	1	1	1	17	0.20090	Пары
+bar	0	1	clear	9	0	1	1	1	17	0.20090	Пары
+bar	0	1	avoid	9	0	0	0	0	17	0.20090	Пары · сдвиг -0.45
+bar	1	2	observe	12	0	0	0	0	15	0.17362	Оси
+bar	1	2	clear	12	0	0	0	0	15	0.17362	Оси
+bar	1	2	avoid	12	0	0	0	0	15	0.17362	Оси
+bar	2	1	observe	9	0	1	1	1	17	0.20497	Пары
+bar	2	1	clear	9	0	1	1	1	17	0.20497	Пары
+bar	2	1	avoid	9	0	0	0	0	17	0.20497	Пары · сдвиг -0.45
+bar	3	2	observe	12	0	0	0	0	15	0.17087	Оси
+bar	3	2	clear	12	0	1	1	1	15	0.17087	Оси · сдвиг -0.45
+bar	3	2	avoid	12	0	0	0	0	15	0.17087	Оси
+bar	4	1	observe	9	0	1	1	1	17	0.20905	Пары
+bar	4	1	clear	9	0	1	1	1	17	0.20905	Пары
+bar	4	1	avoid	9	0	0	0	0	17	0.20905	Пары · сдвиг -0.45
+bar	5	2	observe	12	0	0	0	0	15	0.16743	Оси
+bar	5	2	clear	12	0	0	0	0	15	0.16743	Оси
+bar	5	2	avoid	12	0	0	0	0	15	0.16743	Оси
+bar	6	1	observe	9	0	1	1	1	17	0.19468	Оси
+bar	6	1	clear	9	0	1	1	1	17	0.19468	Оси
+bar	6	1	avoid	9	0	0	0	0	17	0.19468	Оси · сдвиг -0.45
+bar	7	2	observe	12	0	0	0	0	15	0.17283	Оси
+bar	7	2	clear	12	0	0	0	0	15	0.17283	Оси
+bar	7	2	avoid	12	0	0	0	0	15	0.17283	Оси
+bar	8	1	observe	9	0	1	1	1	17	0.18723	Оси
+bar	8	1	clear	9	0	1	1	1	17	0.18723	Оси
+bar	8	1	avoid	9	0	0	0	0	17	0.18723	Оси · сдвиг -0.45
+bar	9	2	observe	12	0	0	0	0	15	0.17132	Пары
+bar	9	2	clear	12	0	0	0	0	15	0.17132	Пары
+bar	9	2	avoid	12	0	0	0	0	15	0.17132	Пары
+bar	10	1	observe	9	0	1	1	1	17	0.19130	Оси
+bar	10	1	clear	9	0	1	1	1	17	0.19130	Оси
+bar	10	1	avoid	9	0	0	0	0	17	0.19130	Оси · сдвиг -0.45
+bar	11	2	observe	12	0	0	0	0	15	0.16981	Пары
+bar	11	2	clear	12	0	0	0	0	15	0.16981	Пары
+bar	11	2	avoid	12	0	0	0	0	15	0.16981	Пары
+bar	12	1	observe	9	0	1	1	1	17	0.19538	Оси
+bar	12	1	clear	9	0	1	1	1	17	0.19538	Оси
+bar	12	1	avoid	9	0	0	0	0	17	0.19538	Оси · сдвиг -0.45
+bar	13	2	observe	12	0	0	0	0	15	0.16830	Пары
+bar	13	2	clear	12	0	0	0	0	15	0.16830	Пары
+bar	13	2	avoid	12	0	0	0	0	15	0.16830	Пары
+bar	14	1	observe	9	0	1	1	1	17	0.18101	Оси
+bar	14	1	clear	9	0	1	1	1	17	0.18101	Оси
+bar	14	1	avoid	9	0	0	0	0	17	0.18101	Оси · сдвиг -0.45
+bar	15	2	observe	12	0	0	0	0	15	0.18063	Пары
+bar	15	2	clear	12	0	0	0	0	15	0.18063	Пары
+bar	15	2	avoid	12	0	0	0	0	15	0.18063	Пары
+cut	0	1	observe	5	0	0	0	0	17	0.21657	Пары
+cut	0	1	clear	5	0	0	0	0	17	0.21657	Пары
+cut	0	1	avoid	5	0	0	0	0	17	0.21657	Пары
+cut	1	2	observe	6	0	0	0	0	15	0.18658	Оси
+cut	1	2	clear	6	0	0	0	0	15	0.18658	Оси
+cut	1	2	avoid	6	0	0	0	0	15	0.18658	Оси
+cut	2	1	observe	5	0	0	0	0	17	0.22036	Пары
+cut	2	1	clear	5	0	0	0	0	17	0.22036	Пары
+cut	2	1	avoid	5	0	0	0	0	17	0.22036	Пары
+cut	3	2	observe	6	0	0	0	0	15	0.18441	Оси
+cut	3	2	clear	6	0	0	0	0	15	0.18441	Оси
+cut	3	2	avoid	6	0	0	0	0	15	0.18441	Оси
+cut	4	1	observe	5	0	0	0	0	17	0.21917	Пары
+cut	4	1	clear	5	0	0	0	0	17	0.21917	Пары
+cut	4	1	avoid	5	0	0	0	0	17	0.21917	Пары
+cut	5	2	observe	6	0	0	0	0	15	0.18757	Оси
+cut	5	2	clear	6	0	0	0	0	15	0.18757	Оси
+cut	5	2	avoid	6	0	0	0	0	15	0.18757	Оси
+cut	6	1	observe	5	0	0	0	0	17	0.21798	Оси
+cut	6	1	clear	5	0	0	0	0	17	0.21798	Оси
+cut	6	1	avoid	5	0	0	0	0	17	0.21798	Оси
+cut	7	2	observe	6	0	0	0	0	15	0.17991	Оси
+cut	7	2	clear	6	0	0	0	0	15	0.17991	Оси
+cut	7	2	avoid	6	0	0	0	0	15	0.17991	Оси
+cut	8	1	observe	5	0	0	0	0	17	0.20434	Оси
+cut	8	1	clear	5	0	0	0	0	17	0.20434	Оси
+cut	8	1	avoid	5	0	0	0	0	17	0.20434	Оси
+cut	9	2	observe	6	0	0	0	0	15	0.17972	Пары
+cut	9	2	clear	6	0	0	0	0	15	0.17972	Пары
+cut	9	2	avoid	6	0	0	0	0	15	0.17972	Пары
+cut	10	1	observe	5	0	0	0	0	17	0.20813	Оси
+cut	10	1	clear	5	0	0	0	0	17	0.20813	Оси
+cut	10	1	avoid	5	0	0	0	0	17	0.20813	Оси
+cut	11	2	observe	6	0	0	0	0	15	0.17954	Пары
+cut	11	2	clear	6	0	0	0	0	15	0.17954	Пары
+cut	11	2	avoid	6	0	0	0	0	15	0.17954	Пары
+cut	12	1	observe	5	0	0	0	0	17	0.20694	Оси
+cut	12	1	clear	5	0	0	0	0	17	0.20694	Оси
+cut	12	1	avoid	5	0	0	0	0	17	0.20694	Оси
+cut	13	2	observe	6	0	0	0	0	15	0.18931	Пары
+cut	13	2	clear	6	0	0	0	0	15	0.18931	Пары
+cut	13	2	avoid	6	0	0	0	0	15	0.18931	Пары
+cut	14	1	observe	5	0	0	0	0	17	0.20077	Оси
+cut	14	1	clear	5	0	0	0	0	17	0.20077	Оси
+cut	14	1	avoid	5	0	0	0	0	17	0.20077	Оси
+cut	15	2	observe	6	0	0	0	0	15	0.19411	Пары
+cut	15	2	clear	6	0	0	0	0	15	0.19411	Пары
+cut	15	2	avoid	6	0	0	0	0	15	0.19411	Пары
+wing	0	1	observe	7	1	0	0	0	17	0.20027	Пары
+wing	0	1	clear	7	1	0	0	0	17	0.20027	Пары
+wing	0	1	avoid	7	1	0	0	0	17	0.20027	Пары
+wing	1	2	observe	9	1	0	0	0	15	0.17324	Оси
+wing	1	2	clear	9	1	0	0	0	15	0.17324	Оси
+wing	1	2	avoid	9	1	0	0	0	15	0.17324	Оси
+wing	2	1	observe	7	1	0	0	0	17	0.20572	Пары
+wing	2	1	clear	7	1	0	0	0	17	0.20572	Пары
+wing	2	1	avoid	7	1	0	0	0	17	0.20572	Пары
+wing	3	2	observe	9	1	0	0	0	15	0.17054	Оси
+wing	3	2	clear	9	1	0	0	0	15	0.17054	Оси
+wing	3	2	avoid	9	1	0	0	0	15	0.17054	Оси
+wing	4	1	observe	7	1	0	0	0	17	0.20656	Пары
+wing	4	1	clear	7	1	0	0	0	17	0.20656	Пары
+wing	4	1	avoid	7	1	0	0	0	17	0.20656	Пары
+wing	5	2	observe	8	1	0	0	0	15	0.17278	Оси
+wing	5	2	clear	8	1	0	0	0	15	0.17278	Оси
+wing	5	2	avoid	8	1	0	0	0	15	0.17278	Оси
+wing	6	1	observe	7	1	0	0	0	17	0.19818	Оси
+wing	6	1	clear	7	1	0	0	0	17	0.19818	Оси
+wing	6	1	avoid	7	1	0	0	0	17	0.19818	Оси
+wing	7	2	observe	8	1	0	0	0	15	0.16960	Оси
+wing	7	2	clear	8	1	0	0	0	15	0.16960	Оси
+wing	7	2	avoid	8	1	0	0	0	15	0.16960	Оси
+wing	8	1	observe	7	1	0	0	0	17	0.18749	Оси
+wing	8	1	clear	7	1	0	0	0	17	0.18749	Оси
+wing	8	1	avoid	7	1	0	0	0	17	0.18749	Оси
+wing	9	2	observe	8	1	0	0	0	15	0.16874	Пары
+wing	9	2	clear	8	1	0	0	0	15	0.16874	Пары
+wing	9	2	avoid	8	1	0	0	0	15	0.16874	Пары
+wing	10	1	observe	7	1	0	0	0	17	0.19295	Оси
+wing	10	1	clear	7	1	0	0	0	17	0.19295	Оси
+wing	10	1	avoid	7	1	0	0	0	17	0.19295	Оси
+wing	11	2	observe	8	1	0	0	0	15	0.16787	Пары
+wing	11	2	clear	8	1	0	0	0	15	0.16787	Пары
+wing	11	2	avoid	8	1	0	0	0	15	0.16787	Пары
+wing	12	1	observe	7	1	0	0	0	17	0.19379	Оси
+wing	12	1	clear	7	1	0	0	0	17	0.19379	Оси
+wing	12	1	avoid	7	1	0	0	0	17	0.19379	Оси
+wing	13	2	observe	8	1	0	0	0	15	0.17162	Пары
+wing	13	2	clear	8	1	0	0	0	15	0.17162	Пары
+wing	13	2	avoid	8	1	0	0	0	15	0.17162	Пары
+wing	14	1	observe	7	1	0	0	0	17	0.18540	Оси
+wing	14	1	clear	7	1	0	0	0	17	0.18540	Оси
+wing	14	1	avoid	7	1	0	0	0	17	0.18540	Оси
+wing	15	2	observe	8	1	0	0	0	15	0.17998	Пары
+wing	15	2	clear	8	1	0	0	0	15	0.17998	Пары
+wing	15	2	avoid	8	1	0	0	0	15	0.17998	Пары
+bay	0	1	observe	7	0	1	1	1	15	0.19280	Оси
+bay	0	1	clear	7	0	1	1	1	15	0.19280	Оси
+bay	0	1	avoid	7	0	0	0	0	15	0.19280	Оси · сдвиг -0.45
+bay	1	2	observe	9	0	1	1	1	13	0.15753	Оси
+bay	1	2	clear	9	0	1	1	1	13	0.15753	Оси
+bay	1	2	avoid	9	0	0	0	0	13	0.15753	Оси · сдвиг -0.45
+bay	2	1	observe	7	0	1	1	1	15	0.19184	Оси
+bay	2	1	clear	7	0	1	1	1	15	0.19184	Оси
+bay	2	1	avoid	7	0	0	0	0	15	0.19184	Оси · сдвиг -0.45
+bay	3	2	observe	9	0	1	1	1	13	0.16173	Оси
+bay	3	2	clear	9	0	1	1	1	13	0.16173	Оси
+bay	3	2	avoid	9	0	0	0	0	13	0.16173	Оси · сдвиг -0.45
+bay	4	1	observe	7	0	1	1	1	15	0.19088	Оси
+bay	4	1	clear	7	0	1	1	1	15	0.19088	Оси
+bay	4	1	avoid	7	0	0	0	0	15	0.19088	Оси · сдвиг -0.45
+bay	5	2	observe	9	0	1	1	1	13	0.16109	Оси
+bay	5	2	clear	9	0	1	1	1	13	0.16109	Оси
+bay	5	2	avoid	9	0	0	0	0	13	0.16109	Оси · сдвиг -0.45
+bay	6	1	observe	7	0	1	1	1	15	0.18506	Оси
+bay	6	1	clear	7	0	1	1	1	15	0.18506	Оси
+bay	6	1	avoid	7	0	0	0	0	15	0.18506	Оси · сдвиг -0.45
+bay	7	2	observe	9	0	1	1	1	13	0.15706	Оси
+bay	7	2	clear	9	0	1	1	1	13	0.15706	Оси
+bay	7	2	avoid	9	0	0	0	0	13	0.15706	Оси · сдвиг -0.45
+bay	8	1	observe	7	0	1	1	1	15	0.17195	Оси
+bay	8	1	clear	7	0	1	1	1	15	0.17195	Оси
+bay	8	1	avoid	7	0	0	0	0	15	0.17195	Оси · сдвиг -0.45
+bay	9	2	observe	9	0	1	1	1	13	0.15546	Оси
+bay	9	2	clear	9	0	1	1	1	13	0.15546	Оси
+bay	9	2	avoid	9	0	0	0	0	13	0.15546	Оси · сдвиг -0.45
+bay	10	1	observe	7	0	1	1	1	15	0.17585	Оси
+bay	10	1	clear	7	0	1	1	1	15	0.17585	Оси
+bay	10	1	avoid	7	0	0	0	0	15	0.17585	Оси · сдвиг -0.45
+bay	11	2	observe	9	0	1	1	1	13	0.15386	Оси
+bay	11	2	clear	9	0	1	1	1	13	0.15386	Оси
+bay	11	2	avoid	9	0	0	0	0	13	0.15386	Оси · сдвиг -0.45
+bay	12	1	observe	7	0	1	1	1	15	0.17974	Оси
+bay	12	1	clear	7	0	1	1	1	15	0.17974	Оси
+bay	12	1	avoid	7	0	0	0	0	15	0.17974	Оси · сдвиг -0.45
+bay	13	2	observe	9	0	1	1	1	13	0.15711	Оси
+bay	13	2	clear	9	0	1	1	1	13	0.15711	Оси
+bay	13	2	avoid	9	0	0	0	0	13	0.15711	Оси · сдвиг -0.45
+bay	14	1	observe	7	0	1	1	1	15	0.17392	Оси
+bay	14	1	clear	7	0	1	1	1	15	0.17392	Оси
+bay	14	1	avoid	7	0	0	0	0	15	0.17392	Оси · сдвиг -0.45
+bay	15	2	observe	9	0	1	1	1	13	0.16037	Оси
+bay	15	2	clear	9	0	1	1	1	13	0.16037	Оси
+bay	15	2	avoid	9	0	0	0	0	13	0.16037	Оси · сдвиг -0.45
+court	0	1	observe	6	3	0	0	0	19	0.18672	Оси
+court	0	1	clear	6	3	0	0	0	19	0.18672	Оси
+court	0	1	avoid	6	3	0	0	0	19	0.18672	Оси
+court	1	2	observe	6	4	1	1	1	17	0.15943	Оси
+court	1	2	clear	6	4	1	1	1	17	0.15943	Оси
+court	1	2	avoid	6	4	0	0	0	17	0.15943	Оси · сдвиг -0.45
+court	2	1	observe	6	3	0	0	0	19	0.18818	Оси
+court	2	1	clear	6	3	0	0	0	19	0.18818	Оси
+court	2	1	avoid	6	3	0	0	0	19	0.18818	Оси
+court	3	2	observe	6	4	1	1	1	17	0.16182	Оси
+court	3	2	clear	6	4	1	1	1	17	0.16182	Оси
+court	3	2	avoid	6	4	0	0	0	17	0.16182	Оси · сдвиг -0.45
+court	4	1	observe	6	3	0	0	0	19	0.18585	Оси
+court	4	1	clear	6	3	0	0	0	19	0.18585	Оси
+court	4	1	avoid	6	3	0	0	0	19	0.18585	Оси
+court	5	2	observe	6	4	1	1	1	17	0.16422	Оси
+court	5	2	clear	6	4	1	1	1	17	0.16422	Оси
+court	5	2	avoid	6	4	0	0	0	17	0.16422	Оси · сдвиг -0.45
+court	6	1	observe	6	3	0	0	0	19	0.18351	Оси
+court	6	1	clear	6	3	0	0	0	19	0.18351	Оси
+court	6	1	avoid	6	3	0	0	0	19	0.18351	Оси
+court	7	2	observe	6	4	1	1	1	17	0.16019	Оси
+court	7	2	clear	6	4	1	1	1	17	0.16019	Оси
+court	7	2	avoid	6	4	0	0	0	17	0.16019	Оси · сдвиг -0.45
+court	8	1	observe	6	3	0	0	0	19	0.17170	Оси
+court	8	1	clear	6	3	0	0	0	19	0.17170	Оси
+court	8	1	avoid	6	3	0	0	0	19	0.17170	Оси
+court	9	2	observe	6	4	1	1	1	17	0.15805	Оси
+court	9	2	clear	6	4	1	1	1	17	0.15805	Оси
+court	9	2	avoid	6	4	0	0	0	17	0.15805	Оси · сдвиг -0.45
+court	10	1	observe	6	3	0	0	0	19	0.17695	Оси
+court	10	1	clear	6	3	0	0	0	19	0.17695	Оси
+court	10	1	avoid	6	3	0	0	0	19	0.17695	Оси
+court	11	2	observe	6	4	1	1	1	17	0.15591	Оси
+court	11	2	clear	6	4	1	1	1	17	0.15591	Оси
+court	11	2	avoid	6	4	0	0	0	17	0.15591	Оси · сдвиг -0.45
+court	12	1	observe	6	3	0	0	0	19	0.17841	Оси
+court	12	1	clear	6	3	0	0	0	19	0.17841	Оси
+court	12	1	avoid	6	3	0	0	0	19	0.17841	Оси
+court	13	2	observe	6	4	1	1	1	17	0.16136	Оси
+court	13	2	clear	6	4	1	1	1	17	0.16136	Оси
+court	13	2	avoid	6	4	0	0	0	17	0.16136	Оси · сдвиг -0.45
+court	14	1	observe	6	3	0	0	0	19	0.17229	Оси
+court	14	1	clear	6	3	0	0	0	19	0.17229	Оси
+court	14	1	avoid	6	3	0	0	0	19	0.17229	Оси
+court	15	2	observe	6	4	1	1	1	17	0.16301	Оси
+court	15	2	clear	6	4	1	1	1	17	0.16301	Оси
+court	15	2	avoid	6	4	0	0	0	17	0.16301	Оси · сдвиг -0.45
+wings	0	1	observe	11	0	3	2	2	18	0.17282	Оси
+wings	0	1	clear	11	0	3	2	2	18	0.17282	Оси
+wings	0	1	avoid	11	0	0	0	0	18	0.17282	Оси · сдвиг -0.45
+wings	1	2	observe	6	0	0	0	0	16	0.15010	Оси
+wings	1	2	clear	6	0	0	0	0	16	0.15010	Оси
+wings	1	2	avoid	6	0	0	0	0	16	0.15010	Оси
+wings	2	1	observe	11	0	3	2	2	18	0.17542	Оси
+wings	2	1	clear	11	0	3	2	2	18	0.17542	Оси
+wings	2	1	avoid	11	0	0	0	0	18	0.17542	Оси · сдвиг -0.45
+wings	3	2	observe	6	0	0	0	0	16	0.14927	Оси
+wings	3	2	clear	6	0	0	0	0	16	0.14927	Оси
+wings	3	2	avoid	6	0	0	0	0	16	0.14927	Оси
+wings	4	1	observe	11	0	3	2	2	18	0.17042	Оси
+wings	4	1	clear	11	0	3	2	2	18	0.17042	Оси
+wings	4	1	avoid	11	0	0	0	0	18	0.17042	Оси · сдвиг -0.45
+wings	5	2	observe	6	0	0	0	0	17	0.15777	Оси
+wings	5	2	clear	6	0	0	0	0	17	0.15777	Оси
+wings	5	2	avoid	6	0	0	0	0	17	0.15777	Оси
+wings	6	1	observe	11	0	3	2	2	18	0.17302	Оси
+wings	6	1	clear	11	0	3	2	2	18	0.17302	Оси
+wings	6	1	avoid	11	0	0	0	0	18	0.17302	Оси · сдвиг -0.45
+wings	7	2	observe	6	0	0	0	0	17	0.15518	Оси
+wings	7	2	clear	6	0	0	0	0	17	0.15518	Оси
+wings	7	2	avoid	6	0	0	0	0	17	0.15518	Оси
+wings	8	1	observe	11	0	3	2	2	18	0.16040	Оси
+wings	8	1	clear	11	0	3	2	2	18	0.16040	Оси
+wings	8	1	avoid	11	0	0	0	0	18	0.16040	Оси · сдвиг -0.45
+wings	9	2	observe	6	0	0	0	0	17	0.15449	Оси
+wings	9	2	clear	6	0	0	0	0	17	0.15449	Оси
+wings	9	2	avoid	6	0	0	0	0	17	0.15449	Оси
+wings	10	1	observe	11	0	3	2	2	18	0.16491	Оси
+wings	10	1	clear	11	0	3	2	2	18	0.16491	Оси
+wings	10	1	avoid	11	0	0	0	0	18	0.16491	Оси · сдвиг -0.45
+wings	11	2	observe	6	0	0	0	0	17	0.15381	Оси
+wings	11	2	clear	6	0	0	0	0	17	0.15381	Оси
+wings	11	2	avoid	6	0	0	0	0	17	0.15381	Оси
+wings	12	1	observe	11	0	3	2	2	18	0.16752	Оси
+wings	12	1	clear	11	0	3	2	2	18	0.16752	Оси
+wings	12	1	avoid	11	0	0	0	0	18	0.16752	Оси · сдвиг -0.45
+wings	13	2	observe	6	0	0	0	0	17	0.15883	Оси
+wings	13	2	clear	6	0	0	0	0	17	0.15883	Оси
+wings	13	2	avoid	6	0	0	0	0	17	0.15883	Оси
+wings	14	1	observe	11	0	3	2	2	18	0.16061	Оси
+wings	14	1	clear	11	0	3	2	2	18	0.16061	Оси
+wings	14	1	avoid	11	0	0	0	0	18	0.16061	Оси · сдвиг -0.45
+wings	15	2	observe	6	0	0	0	0	17	0.16385	Оси
+wings	15	2	clear	6	0	0	0	0	17	0.16385	Оси
+wings	15	2	avoid	6	0	0	0	0	17	0.16385	Оси

@@ -89,7 +89,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -99,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -121,7 +121,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -139,6 +139,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('axisPlan').replaceChildren();el('axisStats').textContent='';el('saveAxes').disabled=true;
  el('shadeHead').hidden=true;el('noShade').disabled=false;
  el('noSite').disabled=false;el('sitePlot').replaceChildren();el('siteStats').textContent='';el('saveSite').disabled=true;
  el('roofBox').hidden=true;el('lineBox').hidden=true;
@@ -178,7 +179,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
@@ -283,6 +284,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#axes'){el('sightExample').click();return}
  if(location.hash==='#veranda'){el('verandaExample').click();return}
  if(location.hash==='#shade'){el('shadeExample').click();return}
  if(location.hash==='#site'){el('siteExample').click();return}
@@ -296,7 +298,6 @@ function openExample(){
  else update({});
 }
 window.addEventListener('hashchange',openExample);
-openExample();
 
 el('glb').onclick=async()=>{
  const token=revision,seed=current.c.seed;
@@ -412,6 +413,7 @@ function showMetrics(h){
  const goal=el('explain');
  goal.textContent=choice.mode!=='search'?'Сравнение вариантов выключено.':(h.brief.assumed?'Роли стен предположены по форме дома. ':'Роли стен заданы. ')+
   'Ритм · '+lib.layout.rhythm[h.brief.rhythm]+'. Меньше штраф за отклонения от настроек площади, частоты, ритма и совпадения осей — выше место. При равенстве берётся первый вариант. Это не оценка красоты.';
+ if(choice.mode==='search'&&['clear','avoid'].includes(h.metrics.sightlines?.goal))goal.textContent+=' После выбора раскладки меняются только оси свободных окон заданного этажа. Из этих сдвигов и исходной раскладки выбирается целевое число сквозных осей, при равенстве — меньший штраф.';
  if(choice.candidates.some(v=>v.roomRatios))goal.textContent+=' Сначала сравнивается наибольший выход за допуск по комнатам ('+pct(lib.layout.roomTolerance)+ ' от площади пола), затем сумма штрафов.';
  const f=h.composition.walls[0],meters=v=>v==null?'—':v.toFixed(2)+' м',sym=v=>v==null?'—':pct(v);
  goal.textContent+=' Первая стена · середина '+meters(f.axis)+', вход '+meters(f.entry)+', вершина '+meters(f.gable?.u)+
@@ -420,6 +422,8 @@ function showMetrics(h){
  for(const v of choice.candidates){
   const li=document.createElement('li');
   li.textContent=v.name+' · '+(v.rejection??(v.windows+' окон, '+pct(v.ratio)+' стены, штраф '+v.score.toFixed(3)+', в том числе за композицию '+(lib.layout.weights.order*v.loss.order).toFixed(3)+(v.roomRatios?', за комнаты '+(lib.layout.weights.rooms*v.loss.rooms).toFixed(3):'')));
+  if(v.axisBase)li.textContent+=' · исходная раскладка для подбора осей';
+  if(v.through!=null)li.textContent+=' · свободных осей '+v.through;
   if(v.roomRatios)li.textContent+=' · за допуском '+(100*v.outside).toFixed(2)+' п. п.';
   if(v.name===choice.selected)li.style.fontWeight='bold';
   el('ranking').append(li);
@@ -687,3 +691,32 @@ function renderHour(h){
  sun.position.set(...t.dir.map(v=>v*40));sun.intensity=t.altitude>0?2.25:0;
  paint();
 }
+el('sightExample').onclick=()=>{
+ angle=.7;lift=.44;zoom=1;el('zoom').textContent='Ближе';update(lib.sightExample);
+};
+el('saveAxes').onclick=()=>download(sightImage(current),'axes.svg','image/svg+xml');
+el('noAxes').onclick=()=>{briefInput.sightlines=null;update(read())};
+el('applyAxes').onclick=()=>{
+ try{
+  briefInput.sightlines={...briefInput.sightlines,floor:el('axisFloor').valueAsNumber,
+   tolerance:el('axisTol').valueAsNumber/1000,goal:el('axisGoal').value,partitions:JSON.parse(el('axisWalls').value)};
+  update(read());
+ }catch(e){cancel(e)}
+};
+function showAxes(h){
+ const r=h.metrics.sightlines,s=h.c.sightlines;
+ el('axisFloor').value=s?.floor??1;el('axisTol').value=(s?.tolerance??h.r.axisTolerance)*1000;
+ el('axisGoal').value=s?.goal??'observe';
+ el('axisWalls').value=JSON.stringify(s?.partitions??null);
+ el('saveAxes').disabled=!r;
+ el('axisPlan').innerHTML=r?sightImage(h):'';
+ el('axisStats').textContent='';
+ if(!r)return;
+ el('axisBox').open=true;
+ const status={clear:'свободно',height:'нет общей высоты',outside:'выход за контур',wall:'перегородка',joint:'стык крыла',unknown:'план неизвестен'};
+ el('axisStats').textContent=['Пар внутри контура · '+r.total+' · вне контура · '+r.outside,'На одной оси · '+r.aligned,
+  r.known?'Свободно в плане · '+r.planClear+' · с учётом высоты · '+r.clear:'Перегородки неизвестны',
+  ...r.pairs.filter(p=>p.a).map(p=>'Стены '+p.walls.map(i=>i+1).join(' ↔ ')+' · '+status[p.status]+
+   (p.interval?' · '+p.interval.map(n=>n.toFixed(2)).join('…')+' м':''))].join('\n');
+}
+openExample();
