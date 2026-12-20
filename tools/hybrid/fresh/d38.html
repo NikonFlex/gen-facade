@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D38 · Что помещается у выхода</title>
+<style>
+*{box-sizing:border-box}body{max-width:1080px;padding:20px;margin:auto;background:#f6f5f0;color:#253935;font:16px/1.45 system-ui}
+small{font-weight:bold;letter-spacing:1px;color:#577268}h1{font-size:clamp(26px,4vw,40px);margin:8px 0;line-height:1.13}
+form,main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+form{margin:20px 0;background:#e5e9e3;padding:16px;border-radius:12px}
+select{font:inherit;background:white;margin-left:6px;border:1px solid #9aaca4;border-radius:6px;padding:6px}
+article{background:white;border-radius:12px;padding:16px}h2{font-size:18px;margin:0}svg{display:block;width:100%;height:174px}
+p{max-width:820px}footer{margin-top:24px}b{display:block}em{font-style:normal;color:#587064}
+</style>
+<small>D38　 /　 ЛАБОРАТОРИЯ ФАСАДОВ</small>
+<h1>Что помещается у выхода?</h1>
+<p>Шесть планов, один проём шириной 2 м. Попробуй сузить площадку до 2 м или сократить вынос до 1 м. Замени дверь окном и посмотри, какие решения останутся.</p>
+<form>
+<label>Проём<select id="kind"><option value="exit">Выход</option><option value="window">Окно</option></select></label>
+<label>Ширина<select id="width"><option value="2">2 м</option><option value="3">3 м</option><option selected value="4">4 м</option></select></label>
+<label>Вынос<select id="depth"><option value="1">1 м</option><option selected value="2">2 м</option></select></label>
+<label><input id="shift" type="checkbox"> Разрешить сдвиг вдоль стены</label></form>
+<p>Вид сверху. Тёмный контур показывает текущий этаж, бежевый — нижний. Штриховка отмечает проверяемую площадку.</p>
+<main aria-live="polite"></main>
+<footer>Схема проверяет выход, пересечение со стенами и наличие объёма снизу. Для реализации ещё нужны проверка несущих конструкций, ограждений, отметок и водоотвода. Размеры условные. <a href="D37.html">Опыт с цветом →</a></footer>
+<script>
+const {plans,rows,more}=/*DATA*/;
+const labels={terrace:'Терраса на земле',balcony:'Возможен выносной балкон',roofDeck:'Терраса над нижним этажом',partial:'Частичный вынос · нужна доработка',collision:'Пересечение с крылом',noExit:'Нет выхода через этот проём'};
+function draw(){
+ const [kind,w,d]=Array.from(document.querySelectorAll('select'),e=>e.value);
+ const rect=([a,b,c,d],fill)=>'<rect x="'+a+'" y="'+b+'" width="'+(c-a)+'" height="'+(d-b)+'" fill="'+fill+'"/>';
+ document.querySelector('main').innerHTML=plans.map(h=>{
+ let {result}=rows.find(r=>r.id===h.id&&r.width===+w&&r.depth===+d&&r.kind===kind);
+ let offset=0;
+ if(document.querySelector('#shift').checked&&result==='collision'){
+  const option=more.filter(r=>r.id===h.id&&r.width===+w&&r.depth===+d&&r.result==='terrace')
+   .sort((a,b)=>Math.abs(a.offset)-Math.abs(b.offset))[0];
+  if(option){offset=option.offset;result=option.result;}
+ }
+ const color=({partial:'#965300',collision:'#bb342d',noExit:'#606772'})[result]||'#007653';
+ return '<article><h2>'+h.name+'</h2><em>'+(h.below?'Второй этаж':'Первый этаж')+'</em>'+
+ '<svg viewBox="-5.5 -4.5 11 9"><defs><pattern id="p'+h.id+'" width=".32" height=".32" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".12" height=".32" fill="'+color+'"/></pattern></defs>'+
+ (h.below||[]).map(r=>rect(r,'#ddc6a2')).join('')+h.walls.map(r=>rect(r,'#304946')).join('')+
+ '<g stroke="'+color+'" stroke-width=".08">'+rect([offset-w/2,0,offset+w/2,+d],'url(#p'+h.id+')')+'</g>'+
+ rect([-1,-.28,1,0],kind==='exit'?'#ffbf57':'#9edbff')+'</svg><b style="color:'+color+'">'+labels[result]+(offset?' · сдвиг '+offset+' м':'')+'</b></article>';
+ }).join('');
+}
+document.querySelector('form').onchange=draw;draw();
+</script></html>
