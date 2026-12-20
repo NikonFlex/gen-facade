@@ -823,3 +823,90 @@ def test_query_ties_separate_similar_width_from_row_count():
                                          for x, w in enumerate([1., 1.5, 2., 2.5])])
     assert contenders([row, other], True) == [(0, 0), (0, 1)]
     assert contenders([row, other], False) == [(1, i) for i in range(4)]
+
+
+def test_twins_change_vertical_only_and_have_no_volume_conflicts():
+    from tools.hybrid.fresh.twins import fixture, schemes, validate_shell
+
+    rows = fixture(0)
+    variants = schemes(rows)
+    assert len(variants) == 8
+    assert len({len(v) for v in variants.values()}) == 1
+    assert all(v != variants['uniform'] for k, v in variants.items() if k != 'uniform')
+    assert all(validate_shell(rows, v) for v in variants.values())
+
+
+def test_fixed_plan_information_limit_after_one_hint():
+    import numpy as np
+
+    from tools.hybrid.fresh.identify import bound
+
+    versions = np.array([[[0, 1000], [0, 1000], [0, 1000]],
+                         [[0, 1000], [400, 1400], [0, 1000]]])
+    assert bound(versions, [0]) == 100
+    assert bound(versions, [1]) == 0
+
+
+def test_identical_dimensions_do_not_force_matched_axis():
+    from tools.hybrid.fresh.identify import f75
+
+    assert f75([(.5, 2.), (.8, 2.)], [(.5, 2.), (.1, 1.)]) == .5
+
+
+def test_paired_random_delta_uses_only_common_unevaluated_windows():
+    import numpy as np
+
+    from tools.hybrid.fresh.identify import paired_random
+
+    mat = np.array([[999., 8., 1.], [1., 999., 7.], [10., 2., 999.]])
+    assert np.allclose(paired_random(mat), [0., -1., 1.])
+
+
+def test_decision_depth_on_three_unique_signals():
+    import numpy as np
+    import pytest
+
+    from tools.hybrid.fresh.questions import resolve
+
+    # Если первый ответ мал, спросить второе окно, иначе третье.
+    versions = np.array([[[x, x + 1] for x in row] for row in
+                         [(0, 0, 0), (0, 1, 0), (1, 0, 0), (1, 0, 1)]])
+    result = resolve(versions)
+    assert len(result['fixed']) == 3
+    assert result['depth'] == 2
+    with pytest.raises(ValueError):
+        resolve(versions[[1, 2, 1]])
+
+
+def test_random_control_reports_expectation_without_self_comparison():
+    import numpy as np
+
+    from tools.hybrid.fresh.identify import random_control
+
+    arr = np.array([[0., 120.], [1., 0.]])
+    assert random_control({'copy': arr}) == dict(mean_mm=60., mean_f75=.5)
+
+
+def test_twin_metrics_equal_contour_matching_for_non_overlapping_gaps():
+    from tools.hybrid.fresh.identify import f75
+    from tools.hybrid.fresh.measure import evaluate
+
+    a, b = [(.5, 2.), (.8, 2.)], [(.5, 2.), (.1, 1.)]
+
+    def windows(values):
+        return [dict(offset=i + 1., width=.8, sill=bottom, height=top-bottom)
+                for i, (bottom, top) in enumerate(values)]
+
+    n, tp = evaluate(windows(a), windows(b), 'mask75')
+    assert f75(a, b) == tp / n
+
+
+def test_replay_rejects_answer_outside_catalogue():
+    import numpy as np
+    import pytest
+
+    from tools.hybrid.fresh.questions import replay, resolve
+
+    versions = np.array([[[0., 2.]], [[1., 2.]]])
+    with pytest.raises(ValueError, match='вне каталога'):
+        replay(resolve(versions)['tree'], np.array([[.5, 2.]]))

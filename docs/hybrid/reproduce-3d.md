@@ -95,3 +95,16 @@ diff -u docs/hybrid/inventory.json tmp/hybrid/fresh/inventory.log
 python -m tools.hybrid.fresh.local_hint
 diff -u docs/hybrid/local.json tmp/hybrid/fresh/local.json
 ```
+
+Для F6 и F6b достаточно своего генератора геометрии, numpy и зависимостей модуля оболочки. Команды из корня дерева.
+
+```bash
+mkdir -p tmp/hybrid/fresh/viewer
+python -m tools.hybrid.fresh.twins
+python -m tools.hybrid.fresh.identify
+python -m tools.hybrid.fresh.questions
+diff -u docs/hybrid/twins.json tmp/hybrid/fresh/twins/summary.json
+cp tools/hybrid/fresh/{questions.html,questions.js,compare.html} tmp/hybrid/fresh/viewer/
+```
+
+[проверено] В tmp/hybrid/fresh/twins план и ответы разделены. results.json содержит все сравнения, questions.json — деревья. В /questions.html открыть любой проём вручную или нажать «Следующий вопрос». Страница использует только первый план. При произвольном выборе число вопросов может превышать четыре.

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Каких данных не хватает плану</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px clamp(14px,4vw,70px);max-width:1370px;background:#f6f5f0;color:#153837;font:15px/1.45 system-ui,sans-serif}
+header,nav,.legend,footer,figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,footer,figcaption span{color:#516867;font-size:13px}a{color:#11635a}
+h1{font:normal clamp(28px,4vw,50px)/1.1 Georgia;margin:12px 0}
+p{margin:7px 0 14px;max-width:85ch}
+nav{justify-content:flex-start;background:#164947;padding:12px;border-radius:10px;color:white}
+button,select{cursor:pointer;background:white;color:#164947;border:1px solid #d5dad6;padding:9px 13px;border-radius:7px;font:inherit}
+button.primary{background:#ffde96;border-color:#ffde96}button:hover,select:hover{background:#d7e9e5}
+button:disabled{opacity:.55;cursor:default}
+b#count{font-variant-numeric:tabular-nums;margin-left:auto}
+.legend{justify-content:flex-start;font-size:14px;gap:12px 24px;margin:14px 0}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend span:before{content:"";width:13px;height:13px;border:2px solid #167667;background:#bae4da}
+.legend span:nth-child(2):before{border:2px dashed #b5430b;background:#ffca9d}
+.legend span:nth-child(3):before{background:#133d47;border-color:#133d47}
+main{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+figure{background:white;margin:0;padding:12px;border:1px solid #d0dad5;border-radius:10px}
+figcaption{font-weight:600}svg{display:block;width:100%;height:clamp(177px,26vh,360px)}
+g[role]{cursor:pointer;outline:none}
+g[role]:hover .touch,g[role]:focus .touch{fill:#ffcd60;fill-opacity:.27;stroke:#ad681a;stroke-width:.05}
+#log{margin:16px 0;display:flex;gap:8px;flex-wrap:wrap}#log button{padding:5px 9px;font-size:13px}
+footer{border-top:1px solid #c9d2cd;padding-top:12px}
+@media(max-width:670px){main{grid-template-columns:1fr}nav{gap:7px}b#count{width:100%;margin-left:3px}button,select{font-size:13px}}
+</style>
+<header><small>Исследование 783 · синтетический опыт</small><a href="compare.html">Сравнение с чертежами ↗</a></header>
+<h1>Один план, восемь фасадных решений</h1>
+<p>Оси и ширины известны. Нажмите на проём, чтобы узнать его низ и верх в скрытом варианте. Цветом показаны два наиболее разных решения, которые пока подходят ко всем ответам.</p>
+<nav><select id="target" aria-label="Номер скрытого варианта"></select><button class="primary" id="step">Следующий вопрос</button><button id="reset">Сбросить ответы</button><b id="count" aria-live="polite"></b></nav>
+<div class="legend"><span id="one"></span><span id="two"></span><span>Известные отметки</span></div>
+<main id="elevations"></main>
+<div id="log" aria-live="polite"></div>
+<footer><span id="note"></span><a href="./">К моделям в 3D ↗</a></footer>
+<p><small>Для этого набора достаточно пяти заранее выбранных окон. Если учитывать предыдущие ответы, хватает четырёх в худшем случае. Числа относятся только к восьми заданным версиям. Серый прямоугольник — дверь. Опыт не оценивает архитектурные предпочтения.</small></p>
+<script type="module" src="questions.js"></script></html>
