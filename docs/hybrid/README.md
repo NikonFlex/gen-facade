@@ -1,4 +1,5 @@
-**[Начать новый чат · сводка gf#783 и точка продолжения после D36](HANDOFF.md)**
+**[GenFacade 2.0 · результаты и план](genfacade-2.md)** · [Передача работы по gf#783](HANDOFF.md)
+
 
 [D36e · Проверка без опросов по чертежам](https://nikusya-vps--18789.getbb.app/D36-method.html)
 
