@@ -190,11 +190,13 @@ export function build(h,site=false,white=false){
   box('#afb89c',0,-.44,0,85,.48,85);
   // Small planting groups for scale. They are excluded from exported shells.
   function shrub(x,z,r,y=-.2,color='#76834e'){
+   if(site==='clear')return;
    const geo=new T.DodecahedronGeometry(1,0),m=new T.Mesh(geo,new T.MeshStandardMaterial({color,flatShading:true}));
    m.scale.set(r,r*.85,r*.9);m.position.set(x,y+r*.54,z);m.rotation.y=x*3;
    m.castShadow=m.receiveShadow=true;group.add(m);
   }
   function tree(x,z,size){
+   if(site==='clear')return;
    box('#71543c',x,size*.4-.2,z,.135,size*.8,.135);
    for(let j=0;j<7;j++){
     const a=2.4*j;

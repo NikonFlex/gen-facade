@@ -20,7 +20,7 @@ function sample([id,white,w,d,rowsOnly],angles,save){
  const home=homes[id-1],buffers=angles.map(()=>({})),images={};
  probe.width=w;probe.height=d;
  for(const [key,h] of Object.entries(rowsOnly?series(home):variants(home))){
-  camera.set(h,white);
+  camera.set(h,white,angles[0][1]===7&&angles[0][0]==='standard');
   angles.forEach(([kind,az,el],index)=>{
    const view=kind==='standard'?cameraView(home,az):[az*turns,el*turns];
    camera.draw(view,w,d);

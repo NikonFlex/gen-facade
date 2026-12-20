@@ -1,8 +1,10 @@
 import * as T from './three.module.js';
 import {build} from './volume_mesh.mjs';
 
+export const faceView=[0,5,4,2,2,2];
 export const views=['Объём','Обратный вид','Спереди','Справа','Сзади','Слева','Сверху'];
 export function cameraView(h,index){
+ if(index===7)index=faceView[h.id];
  if(index<2)return [h.angle+index*Math.PI,h.id===5?.26:.37];
  if(index===6)return [0,Math.PI/2-.0001];
  return [(index-2)*Math.PI/2,.001];
@@ -51,13 +53,13 @@ export function studio(canvas){
  scene.background=new T.Color('#e8eadc');
  scene.add(sunlight(),new T.HemisphereLight('#f0f8ff','#b3ac95',1.73));
  let model,h;
- function set(home,white){
+ function set(home,white,clear=false){
   if(model){
    scene.remove(model);
    for(const m of model.children){m.geometry.dispose();m.material.dispose()}
   }
   h=home;
-  model=build(h,true,white);
+  model=build(h,clear?'clear':true,white);
   scene.add(model);
   renderer.shadowMap.needsUpdate=true;
  }

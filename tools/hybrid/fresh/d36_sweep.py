@@ -56,13 +56,19 @@ def write_run(page, folder, args, case):
 
 
 def cases(args):
-    if args.standard:
+    if args.clear:
+        if not (args.rows and args.standard and 6 not in args.homes):
+            raise ValueError("Для чистого вида нужны ряды 1–5")
+        angles = [["standard", 7, 0]]
+    elif args.standard:
         angles = [["standard", i, 0] for i in range(7)]
     else:
         angles = [["orbit", a, e] for e in args.elevations for a in range(0, 360, args.step)]
-    for home in args.homes:
-        for white in [False, True]:
-            for i in range(0, len(angles), args.batch):
+        # Complete a balanced coarse grid before filling in intermediate views.
+        angles = angles[::2] + angles[1::2]
+    for i in range(0, len(angles), args.batch):
+        for home in args.homes:
+            for white in [False, True]:
                 yield home, white, i, angles[i : i + args.batch]
 
 
@@ -85,6 +91,7 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("run")
+    parser.add_argument("--clear", action="store_true")
     parser.add_argument("--rows", action="store_true")
     parser.add_argument("--standard", action="store_true")
     parser.add_argument("--width", type=int, default=960)

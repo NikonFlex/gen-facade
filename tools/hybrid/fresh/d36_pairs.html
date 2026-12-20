@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение фасадов</title><style>/*STYLE*/
+#intro{max-width:680px;margin:9vh auto}#actions{margin-top:20px;gap:8px}#actions button{font-size:16px}
+#progress{height:4px;background:var(--line)}#progress div{height:100%;background:var(--accent)}
+#quiz h1{font-size:clamp(23px,2.4vw,36px)}#quiz img{display:block;width:100%}
+#quiz article{position:relative}#quiz article b{position:absolute;top:8px;left:8px;background:white;padding:5px 12px;border-radius:6px}
+#finish{margin:9vh auto;max-width:680px}
+@media(max-width:720px){#quiz img{max-height:28vh;object-fit:contain;background:#e6e9df}#actions button{font-size:14px}#quiz .head{margin:4px 0}#quiz .tools{margin:6px 0}header{margin-bottom:6px}}
+</style>
+<body><main>
+<header><b class="brand">GEN<span>FACADE</span></b><small>СРАВНЕНИЕ ФАСАДОВ</small></header>
+<section id="intro"><small>12 ПАР　 /　 6 ДОМОВ</small><h1>Какой фасад вы бы выбрали?</h1>
+<p>В каждой паре два варианта одного дома. Рассмотрите их с нескольких сторон. Выберите более удачное, на ваш взгляд, решение для дома в целом. Можно пропустить пару, отметить равноценные решения или отвергнуть оба.</p>
+<p>Ответы, просмотренные ракурсы и время на пару остаются на устройстве. После завершения можно сохранить файл. При закрытии страницы несохранённые ответы пропадут. Имя не требуется.</p>
+<h2>Ваш опыт</h2>
+<div class="bar"><button id="pro">Архитектор</button><button id="lay">Без архитектурной практики</button><button id="other">Другое</button></div></section>
+<section id="quiz" hidden>
+<div id="progress"><div id="fill"></div></div>
+<div class="head"><h1>Какой вариант вам ближе?</h1><small id="counter"></small></div>
+<div class="board"><article><b>А</b><img id="left" alt="Вариант А"></article><article><b>Б</b><img id="right" alt="Вариант Б"></article></div>
+<div class="tools"><div class="bar" id="angles"></div><button id="back">Назад</button></div>
+<div class="bar" id="actions"></div><p id="note" role="status"></p></section>
+<section id="finish" hidden><h1>Спасибо за ответы</h1><p>Все 12 пар просмотрены. Сохраните ответы, прежде чем закрыть страницу.</p>
+<div class="bar"><button id="save" class="primary">Сохранить ответы ↓</button><button id="edit">Вернуться к парам</button></div></section>
+</main><script>/*DATA*/</script><!--MODULE--></body></html>
