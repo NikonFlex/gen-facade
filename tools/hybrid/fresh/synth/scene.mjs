@@ -23,6 +23,7 @@ function facade(T,h,w,texture){
  const ped=h.metrics.pediments.find(g=>g.wall===w.index);
  if(ped)mesh.userData.pediment=ped;
  if(w.index===0)mesh.userData.recesses=h.metrics.recesses;
+ if(w.index===0)mesh.userData.projection=h.metrics.projection;
  if(w.index===0&&h.metrics.wingLinks)mesh.userData.wingLinks=h.metrics.wingLinks;
  if(w.index===0&&h.metrics.daylight)mesh.userData.daylight=h.metrics.daylight;
  if(h.metrics.casingFit)mesh.userData.casingFit=h.metrics.casingFit.items.filter(i=>i.wall===w.index);

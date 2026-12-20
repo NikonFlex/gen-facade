@@ -1,3 +1,4 @@
+import {bayPlan,projectionImage,projection,peakHeight as peak} from './projection.mjs';
 import {pediment} from './pediment.mjs';
 import {lockRidge} from './ridge-lock.mjs';
 import {wingLinks} from './wing-links.mjs';
@@ -89,15 +90,6 @@ function clip(vertices,dist){
  return kept;
 }
 
-function peak(planes,pts){
- let result=0;
- for(const a of planes){
-  let cell=pts;
-  for(const b of planes)if(a!==b)cell=clip(cell,p=>roofAt([a],...p)-roofAt([b],...p));
-  for(const p of cell)result=Math.max(result,roofAt([a],...p));
- }
- return result;
-}
 function roofPlanes(pts,c,h){
  const {width:w,depth:d,rise:r}=c;
  if(c.roof==='flat')return [[0,0,h]];
@@ -215,7 +207,7 @@ export function geometryOnly(lib,input={}){
 }
 function construct(lib,c){
  const r=lib.rules,style=lib.profiles[c.profile];
- const pts=polygon(c.recess!==null?recessPlan(c):c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
+ const pts=polygon(c.bay!==null?bayPlan(c):c.recess!==null?recessPlan(c):c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
  const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
 
@@ -245,6 +237,7 @@ function construct(lib,c){
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
  if(trim)fitTrim(h,trim,clearStrip);
  h.metrics.decks=deckMetrics(h);
+ h.metrics.projection=projection(h);
  if(c.passages!==null||h.decks.some(d=>d.across!==undefined))h.metrics.links=connectivity(h);
  h.metrics.details=detailReport(h);
  if(trim)delete h.localTrim;

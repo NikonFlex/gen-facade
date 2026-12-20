@@ -61,11 +61,14 @@ function place(h,input,kind,original){
  check(Math.max(...d.ground)<d.base-r.slab-eps,'Площадка пересекает склон');
  if(!original){
   if(w.block)check(d.pts.every(p=>p[1]>=-eps),'Площадка крыла выходит перед входной стеной');
+  // Only cantilevered balconies can pass above a complete lower roof.
+  const below=new Set(h.blocks.filter(b=>d.floor>1&&d.across===undefined&&
+   b.floors*c.level+b.rise+r.roofGap<=d.base-r.slab+eps).map(b=>b.id));
   for(const other of h.walls){
-   if(w===other||other.index===d.across)continue;
+   if(w===other||other.index===d.across||below.has(other.block))continue;
    check(!touchesEdge(d,other.start,other.end),'Площадка касается стены или крыла');
   }
-  for(const b of h.blocks)if(b.id!==w.block&&b.id!==h.walls[d.across]?.block)check(!overlaps(d,{...b,normal:[b.axis[1],-b.axis[0]]},.05),'Площадка пересекает крыло');
+  for(const b of h.blocks)if(!below.has(b.id)&&b.id!==w.block&&b.id!==h.walls[d.across]?.block)check(!overlaps(d,{...b,normal:[b.axis[1],-b.axis[0]]},.05),'Площадка пересекает крыло');
  }
  for(const p of h.decks){
   if(!overlaps(d,p,.10))continue;

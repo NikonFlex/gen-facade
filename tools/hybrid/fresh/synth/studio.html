@@ -27,7 +27,7 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
 #notchInputs,#lightInputs,#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#boundaryMap svg{width:100%;max-height:290px}#notchMap svg,#lightMap svg,#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
-#shadePlot svg{width:100%;max-height:350px}#notchExamples[hidden],#screenDemo[hidden],#shadeHead[hidden]{display:none}#ridgeMap svg{display:block;width:100%;max-height:370px}</style>
+#shadePlot svg{width:100%;max-height:350px}#notchExamples[hidden],#screenDemo[hidden],#shadeHead[hidden]{display:none}#projectionMap svg,#ridgeMap svg{display:block;width:100%;max-height:370px}</style>
 <header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома</small></div>
 <div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="recessExample">Двор и ниша</button><button id="lightExample">Свет по зонам</button><button id="trimExample">Наличники</button><button id="spacingExample">Две сетки</button><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
@@ -36,6 +36,14 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="projectionBox"><summary>Балконы и выступы · план и зазоры</summary>
+<div class="line"><button id="overWing">Балкон над крылом</button><button id="bayExample">Эркер с балконом</button>
+<label>Показать<select id="projectionFloor"></select></label><button id="saveProjection">↓ Схема SVG</button></div>
+<div class="windowView"><div id="projectionMap"></div><div id="projectionInfo" style="white-space:pre-line;line-height:1.55"></div></div>
+<p>Охра показывает выступ, синий — балкон. На совмещённом плане видны все уровни, на этаже показаны только стены и балконы этого этажа. Расчёт зазора берёт высшую точку всей крыши крыла.</p>
+<fieldset id="bayShape"><legend>Выступ · координаты от левого края, м</legend>
+<div class="line" id="bayControls"></div><button id="setBay">Изменить контур</button></fieldset>
+</details>
 <details id="ridgeBox"><summary>Фронтон · к чему привязать конёк</summary>
 <div class="line"><button id="ridgeExample">Пример с тремя осями</button><button id="saveRidge">↓ Схема SVG</button></div>
 <div class="line"><label>Торец<select id="ridgeWall"></select></label><label>Ось<select id="ridgeAnchor"></select></label>
