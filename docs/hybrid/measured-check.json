@@ -1,0 +1,64 @@
+{
+  "lev2": {
+    "sha256": "e7d3721819bad14ee633cf1fff11db7bf22e8f23128e3084e921df41d319de43",
+    "bytes": 211208,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "passport": "e86665ba0a3e04fc5eafc035496da1b33084e32af63549e0e2adbe8e195c3a66",
+    "max_edge_um": {
+      "W06": 0.0954,
+      "W05": 0.1717,
+      "D01": 0.1144,
+      "W04": 0.267,
+      "W03": 0.3052,
+      "W02": 0.1907,
+      "W08": 0.0954,
+      "W09": 0.2289,
+      "W10": 0.3052,
+      "D02": 0.3815,
+      "W01": 0.8392,
+      "W07": 0.1907,
+      "D03": 0.0954
+    },
+    "wall_delta_mm2": {
+      "S": 5.972,
+      "E": 1.478,
+      "N": 9.158,
+      "W": 1.391
+    },
+    "rooms": {}
+  },
+  "lev3": {
+    "sha256": "da12307666f2fdd8c5893a65b7f4420fc7665f590accb65e5d248c5ddab813c5",
+    "bytes": 124992,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "passport": "1df848e6d746e0dd130ebcb3ff1b5ab859e9d6b8a6d586002e94d80c96d21ea5",
+    "max_edge_um": {
+      "W101": 0.0954,
+      "D101": 0.2289,
+      "W102": 0.1907,
+      "W103": 0.1907,
+      "W105": 0.0954,
+      "W104": 0.0534,
+      "D102": 0.1755
+    },
+    "wall_delta_mm2": {
+      "S": 0.715,
+      "E": 1.335,
+      "N": 1.277,
+      "W": 1.574
+    },
+    "rooms": {
+      "D102": "Open plan living",
+      "W104": "Bathroom",
+      "W105": "Bedroom 2",
+      "W103": "Open plan living",
+      "W102": "Open plan living",
+      "D101": "Open plan living",
+      "W101": "Bedroom 1"
+    }
+  }
+}

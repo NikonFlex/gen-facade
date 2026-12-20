@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дом по чертежам · Jiri Lev</title>
+<link rel="stylesheet" href="measured.css">
+<header><strong>Фасады домов　/　Обмеры</strong><a id="source" target="_blank" rel="noopener">Jiri Lev, architect ↗</a></header>
+<main>
+ <div class="top">
+  <div><small>Тасмания　·　Рабочая документация</small><h1 id="title">Дом по чертежам</h1></div>
+  <div class="switch"><button id="lev3">Cottage</button><button id="lev2">Homestead</button></div>
+ </div>
+ <div class="grid">
+  <section>
+   <div id="canvas"><p id="status">Загружаю модели…</p>
+    <div id="layers" class="switch"><button id="measured">По ведомости</button><button id="draft">Эскиз по плану</button></div>
+    <div class="rotate"><button id="left" aria-label="Повернуть влево">↶</button><button id="zero">Общий вид</button><button id="right" aria-label="Повернуть вправо">↷</button></div>
+   </div>
+   <div class="actions"><span id="guide">Тяните для поворота. Нажмите на окно или дверь.</span><a id="download" download>Скачать GLB ↓</a></div>
+  </section>
+  <aside>
+   <section id="detail">
+    <small>Марки на плане 03</small>
+    <div id="marks"></div>
+    <div aria-live="polite">
+     <h2 id="current"></h2>
+     <p id="room"></p>
+     <dl><dt>Ось слева снаружи</dt><dd id="axis"></dd>
+      <dt>Разрыв стены</dt><dd id="gap"></dd>
+      <dt>Блок, Ш × В</dt><dd id="schedule"></dd>
+      <dt id="lowTitle">Подоконник</dt><dd id="sill"></dd>
+      <dt>Верх блока</dt><dd id="head"></dd>
+     </dl>
+     <p id="explain" class="explain"></p>
+    </div>
+   </section>
+   <section hidden id="guess"><small>Предложение редактора</small><h2>Пять окон одной высоты</h2>
+    <p>Оси и ширины сняты с картинки плана. Высоты окон и дверей заданы простым правилом. Форму крыши и подъём ввели вручную.</p>
+    <dl><dt>Подоконники</dt><dd>900 мм</dd><dt>Верх окон</dt><dd>2100 мм</dd><dt>Высота окон</dt><dd>1200 мм</dd></dl>
+    <p class="explain">В ведомости окна начинаются на 400 мм ниже и заканчиваются на 400 мм выше. Ставни и площадка добавлены редактором.</p>
+   </section>
+  </aside>
+ </div>
+ <div class="notes"><b id="dimensions"></b><span id="caveat"></span></div>
+ <footer>Исследовательская реконструкция по рабочим листам. Эскизные цвета, сечения рам и членения. В версии по ведомости показаны стены каркаса толщиной 90 мм и наружные блоки. Без отделки, перекрытий, интерьеров и участка. Север задан по названиям видов. Модель не предназначена для строительства.</footer>
+</main>
+<script type="module" src="measured_ui.mjs"></script>
+</html>

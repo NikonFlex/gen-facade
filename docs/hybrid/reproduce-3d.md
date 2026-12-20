@@ -566,3 +566,23 @@ PY
 # Дополнительно при полном кэше
 python -m tools.hybrid.fresh.candidates
 ```
+
+### F29 · два проекта по ведомостям
+
+[проверено] Отдельно после F27. Нужны данные F5, паспорта F20, зависимости из npm и проверенная галерея F27. Из каталога со всеми этими выходами и кодом F29
+
+```bash
+export PYTHONPATH=.
+D=tmp/hybrid/fresh
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.measured
+node tools/hybrid/fresh/measured_export.mjs
+python -m tools.hybrid.fresh.measured_check
+python -m pytest -q tests/test_fresh_measured.py
+node --test tests/measured.test.mjs
+cp "$D"/viewer/{GLTFLoader.js,BufferGeometryUtils.js,three.module.js,three-license.txt,cottage.glb} "$D/measured/"
+cp tools/hybrid/fresh/{measured_ui.mjs,measured.css} "$D/measured/"
+cp tools/hybrid/fresh/measured.html "$D/measured/index.html"
+python -m http.server 18785 --bind 127.0.0.1 --directory "$D/measured"
+```
+
+[проверено] Только для локального просмотра. В measured/ должны быть 10 файлов, включая три GLB. lev2.glb и lev3.glb — интерпретации по ведомостям Jiri Lev, architect, cottage.glb — эскиз с предложенными высотами из F26. В браузере открыть / или /#lev2. Сценарий tests/measured.browser.js запускается в DevBrowser на указанном порту. Сверка GLB в Python специализирована для этих версий. Поля max_edge_um и wall_delta_mm2 в [отчёте](measured-check.json) даны по маркам и сторонам соответственно.
