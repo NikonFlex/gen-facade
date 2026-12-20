@@ -1,5 +1,6 @@
 // Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
-export class Constraint extends Error{}
+import {Constraint,compose,frame} from './openings.mjs';
+export {Constraint};
 function check(ok,message){if(!ok)throw new Constraint(message)}
 const finite=Number.isFinite,eps=1e-8;
 const norm=([x,y])=>Math.hypot(x,y);
@@ -173,16 +174,17 @@ export function geometryOnly(lib,input={}){
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
  if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===pts.length,'Не совпадает число стен');
  let offset=0;
- const rng=randomStream(c.seed);
+ const rng=randomStream(Math.imul(c.seed+1,0x85ebca6b));
  for(let i=0;i<pts.length;i++){
   const [start,end]=pair(pts,i),length=norm(delta(end,start));
   const margins=[i,(i+1)%pts.length].map(j=>clearance(pts,j,r));
   const ground=[start,end].map(p=>-c.base-p[1]*c.grade/100);
   const w={index:i,start,end,length,ground,margins,offset};
   w.top=profile(planes,w);
-  w.openings=c.fixed===null?layout(h,w,rng):structuredClone(c.fixed[i]);
-  validateRow(h,w);h.walls.push(w);offset+=length;
+  h.walls.push(w);offset+=length;
  }
+ const original=randomStream(c.seed);
+ compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
  const doors=k=>h.walls[0].openings.filter(o=>o.kind===k).length;
  check(doors('entry')===1&&doors('exit')===Number(balcony),'Нужен один вход и выход для каждого балкона');
  h.platforms=platforms(h);
@@ -225,7 +227,7 @@ const poly=(points,color)=>'<polygon points="'+coords(points)+'" fill="'+color+'
 const rect=(x,y,w,d,color)=>'<rect x="'+x+'" y="'+(-y-d)+'" width="'+w+'" height="'+d+'" fill="'+color+'"/>';
 function panes(o,colors){
  const {u,width:w,b,t}=o,x=u-w/2,d=t-b;
- let svg=rect(x,b,w,d,colors.trim)+rect(x+.07,b+.07,w-.14,d-.14,o.kind==='entry'?colors.door:colors.glass);
+ let svg=rect(x,b,w,d,colors.trim)+rect(x+frame.edge,b+frame.edge,w-2*frame.edge,d-2*frame.edge,o.kind==='entry'?colors.door:colors.glass);
  for(let i=1;i<o.panes;i++)svg+=rect(x+w*i/o.panes-.025,b,.05,d,colors.trim);
  if(o.kind==='entry')svg+=rect(x+w*.78,b+.88,.045,.53,colors.trim);
  else if(o.kind==='window')svg+=rect(x-.04,b-.055,w+.08,.055,colors.trim);

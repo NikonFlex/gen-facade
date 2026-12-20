@@ -21,15 +21,21 @@ nav{padding:12px 14px}#status{padding:14px;font-size:14px;font-weight:600}
 details{margin-top:14px}summary{cursor:pointer;font-weight:650}h3{margin:0;font-size:16px}
 textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;bottom:10px;left:12px;padding:5px 9px;background:#ffffffce;border-radius:8px;font-size:12px}
 @media(max-width:850px){main{grid-template-columns:1fr}#stage{height:365px}body{padding:12px}nav{gap:5px;padding:10px}button{font-size:13px}header{margin-bottom:10px}#footprint{min-width:75px}}
+#stats{padding:0 14px;font-size:14px;color:#226452}.scroll{overflow:auto}table{border-collapse:collapse;font-size:13px;width:100%;text-align:right}td,th{padding:6px;white-space:nowrap}th{background:#e2eee8}td:first-child,th:first-child{text-align:left}tbody tr:nth-child(even){background:#f4f6f5}
 </style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 01</small></div>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 02</small></div>
 <div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
-<nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
+<div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="report" hidden><summary>Почему такие окна · сравнение раскладок</summary>
+<p id="explain"></p><ul id="ranking"></ul>
+<div class="scroll"><table><thead><tr><th>Стена</th><th>Окон</th><th>Окна</th><th>Стекло окон</th><th>Все проёмы</th><th>Окон / 10 м</th><th>Пауза, м</th></tr></thead><tbody id="numbers"></tbody></table></div>
+<p>Доли считаются до карниза, без цоколя. Балконная и входная двери учтены только во всех проёмах. Частота рассчитана на один этаж. Пауза — самый длинный участок стены без проёмов, включая края.</p>
+<p>В настройках JSON можно заменить roles массивом по одной роли на каждую стену. street — улица, garden — сад, side — боковая, blank — без окон. Начните со street. Режим исходной сетки доступен при автоматических ролях без зон комнат и цели.</p></details>
 <details id="walls" open><summary>Развёртки стен · от входа по периметру</summary><div id="drawing"></div></details>
 <details><summary>Как устроен пример</summary><p>Все размеры в метрах. На плане цветом выделена стена с входом. Положительный уклон понижает участок к дальней стене. Перед домом ровная площадка. У двускатной крыши один общий конёк, обрезанный контуром. Для вальмы нужен выпуклый план.</p><p>Рисунок стен и проёмов в 3D строится по тем же SVG, что и развёртки. Рамки, площадки и кровля объёмные. Стены без толщины. Развёртки показывают профиль стены, на первой добавлена проекция площадок. Синтетический пример для исследования фасадов, без расчёта конструкций.</p></details>
 </div><aside id="form"><h3>План и участок</h3></aside></main>

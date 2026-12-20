@@ -1,0 +1,274 @@
+// Dimensions in metres. The same cross sections drive SVG, 3D and clear glass area.
+export const frame={edge:.07,bar:.05};
+export class Constraint extends Error{}
+const sum=(list,fn)=>list.reduce((v,o)=>v+fn(o),0);
+const avg=list=>list.length?sum(list,x=>x)/list.length:null;
+const glass=o=>(o.width-2*frame.edge-(o.panes-1)*frame.bar)*(o.t-o.b-2*frame.edge);
+const area=o=>o.width*(o.t-o.b);
+const lag=(a,k)=>avg(a.slice(k).map((x,i)=>Math.abs(x-a[i])));
+const lft=o=>o.u-o.width/2;
+const rgt=o=>o.u+o.width/2;
+function ratios(m){
+ const {wallArea,windowArea,glassArea,exitGlass,openArea,windows,run}=m;
+ return {...m,windowRatio:windowArea/wallArea,glassRatio:glassArea/wallArea,
+  allGlassRatio:(glassArea+exitGlass)/wallArea,openRatio:openArea/wallArea,
+  openToSolid:wallArea>openArea?openArea/(wallArea-openArea):null,frequency:10*windows/run};
+}
+export function measureRow(row,length,level){
+ const ordered=row.slice().sort((a,b)=>a.u-b.u);
+ const win=ordered.filter(o=>o.kind==='window');
+ const piers=ordered.slice(1).map((o,i)=>lft(o)-rgt(ordered[i]));
+ const gaps=ordered.length?[lft(ordered[0]),...piers,length-rgt(ordered.at(-1))]:[length];
+ const steps=win.slice(1).map((o,i)=>o.u-win[i].u);
+ const exitGlass=sum(ordered.filter(o=>o.kind==='exit'),glass);
+ const heights=win.map(o=>o.t);
+ return ratios({run:length,wallArea:length*level,windows:win.length,openings:row.length,
+  windowArea:sum(win,area),glassArea:sum(win,glass),exitGlass,openArea:sum(ordered,area),
+  steps,piers,gaps,lag1:lag(piers,1),lag2:lag(piers,2),longestBlank:Math.max(...gaps),
+  meanWidth:avg(win.map(o=>o.width)),meanStep:avg(steps),
+  headSpan:win.length>1?Math.max(...heights)-Math.min(...heights):null});
+}
+function totals(rows){
+ const keys=['run','windows','openings','windowArea','glassArea','openArea','exitGlass','wallArea'];
+ return ratios(Object.fromEntries(keys.map(k=>[k,sum(rows,r=>r[k])])));
+}
+function withTop(stat,envelopeArea){
+ return {...stat,envelopeArea,windowRatioWithTop:stat.windowArea/envelopeArea,
+  openRatioWithTop:stat.openArea/envelopeArea};
+}
+function wallReport(w,c,role){
+ const levels=Array.from({length:c.floors},(_,i)=>{
+  const items=w.openings.filter(o=>Math.floor(o.b/c.level)===i);
+  return {...measureRow(items,w.length,c.level),floor:i+1};
+ });
+ const area=sum(w.top.slice(1).map(([x,y],i)=>(x-w.top[i][0])*(y+w.top[i][1])/2),x=>x);
+ return {...withTop(totals(levels),area),role,levels};
+}
+export function measureHouse(h){
+ const walls=h.walls.map((w,i)=>wallReport(w,h.c,h.brief?.roles[i]??'unknown'));
+ return {...withTop(totals(walls),sum(walls,w=>w.envelopeArea)),walls,
+  noWindows:walls.filter(w=>!w.windows).length,blank:walls.filter(w=>!w.openings).length};
+}
+
+function requireRule(ok,msg){if(!ok)throw new Constraint(msg)}
+// Only supporting edges of the entire footprint can face the outside directly.
+function exposed(h,w){
+ const [x,y]=w.start,[a,b]=w.end;
+ return h.pts.every(([u,v])=>(a-x)*(v-y)-(b-y)*(u-x)>=-1e-8);
+}
+function assumedRoles(h,policy,rng){
+ const roles=h.walls.map(w=>{
+  if(!w.index)return 'street';
+  return w.start[0]-w.end[0]>w.length*.65?'garden':'side';
+ });
+ const sides=h.walls.filter(w=>roles[w.index]==='side'&&exposed(h,w)&&!h.c.rooms.some(z=>z?.wall===w.index));
+ if(h.c.fixed===null&&sides.length>=2&&rng()<policy.privacy){
+  roles[sides[Math.floor(rng()*sides.length)].index]='blank';
+ }
+ return roles;
+}
+function roomMap(h,layout){
+ const zones=new Map();
+ requireRule(Array.isArray(h.c.rooms),'Зоны комнат задаются массивом');
+ for(const z of h.c.rooms){
+  requireRule(z&&Number.isInteger(z.wall)&&z.wall>=0&&z.wall<h.walls.length,'Нет стены комнаты');
+  requireRule(Number.isInteger(z.floor)&&z.floor>=1&&z.floor<=h.c.floors,'Нет этажа комнаты');
+  requireRule(typeof z.use==='string'&&Object.hasOwn(layout.uses,z.use),'Неизвестный тип комнаты');
+  const w=h.walls[z.wall],key=z.wall+'/'+z.floor;
+  requireRule([z.from,z.to].every(Number.isFinite)&&z.from>=0&&z.to>z.from&&z.to<=w.length+1e-8,'Комната вне стены');
+  if(!zones.has(key))zones.set(key,[]);
+  const list=zones.get(key);
+  requireRule(list.every(p=>p.from>=z.to||z.from>=p.to),'Перекрытие зон комнат');
+  list.push(z);
+ }
+ return zones;
+}
+function brief(h,lib,rng){
+ const {c}=h,layout=lib.layout;
+ requireRule(typeof c.composition==='string'&&Object.hasOwn(lib.compositions,c.composition),'Неизвестная композиция');
+ const policy=lib.compositions[c.composition];
+ const zones=roomMap(h,layout);
+ requireRule(typeof c.rhythm==='string'&&Object.hasOwn(layout.rhythm,c.rhythm),'Неизвестный ритм');
+ const roles=c.roles??assumedRoles(h,policy,rng);
+ requireRule(Array.isArray(roles)&&roles.length===h.walls.length&&roles.every(r=>typeof r==='string'&&Object.hasOwn(layout.roles,r)),'Проверьте роли всех стен');
+ requireRule(roles[0]==='street','У входа задайте улицу');
+ requireRule(c.target===null||Number.isFinite(c.target)&&c.target>0&&c.target<1,'Цель окон должна быть между 0 и 1');
+ requireRule(c.composition!=='legacy'||c.fixed!==null||(!c.rooms.length&&!c.roles&&c.target===null),'Исходная сетка не учитывает роли, зоны и цель');
+ for(const z of c.rooms)requireRule(roles[z.wall]!=='blank'||layout.uses[z.use].limit===0,'Назначение комнаты противоречит стене без окон');
+ const targets=roles.map(role=>({...layout.roles[role],area:layout.roles[role].area*policy.area}));
+ if(c.target!==null){
+  const area=sum(h.walls,w=>w.length*targets[w.index].area);
+  const factor=c.target*sum(h.walls,w=>w.length)/area;
+  for(const t of targets)t.area*=factor;
+  requireRule(targets.every(t=>t.area<1),'Цель требует заполнения всей стены или больше');
+ }
+ const rhythm=c.rhythm==='auto'?(rng()<.5?'paired':'regular'):c.rhythm;
+ h.brief={roles,assumed:c.roles===null,targets,rhythm};
+ return {h,policy,layout,zones,targets};
+}
+function fillZones(list,length){
+ const bands=[];
+ let from=0;
+ for(const z of (list??[]).slice().sort((a,b)=>a.from-b.from)){
+  if(z.from>from)bands.push({from,to:z.from});
+  bands.push(z);
+  from=z.to;
+ }
+ if(from<length)bands.push({from,to:length});
+ return bands;
+}
+function segments(ctx,w,f){
+ const {h,layout,zones}=ctx;
+ const level=h.c.level*f,pass=w.index===0&&(f===0||f===1&&h.balcony);
+ const door=pass?{u:w.length/2,width:h.r.door,b:level,t:level+h.r.doorTop,panes:1,kind:f?'exit':'entry'}:null;
+ const left=w.margins[0],right=w.length-w.margins[1];
+ const split=door?[[left,lft(door)-h.r.pier],[rgt(door)+h.r.pier,right]]:[[left,right]];
+ const rooms=fillZones(zones.get(w.index+'/'+(f+1)),w.length);
+ const bands=rooms.flatMap(z=>split.map(([lo,hi])=>({
+  lo:Math.max(lo,z.from+h.r.pier/2),hi:Math.min(hi,z.to-h.r.pier/2),
+  use:z.use?layout.uses[z.use]:null,level
+ })));
+ return {door,bands};
+}
+function positions(band,n,width,group){
+ const {lo,hi,pier}=band,span=hi-lo;
+ const pitch=(span+pier)/n;
+ const slack=Math.max(0,pitch-width-pier);
+ return Array.from({length:n},(_,i)=>{
+  const paired=i%2?-1:(i+1<n?1:0);
+  return lo+(i+.5)*pitch-pier/2+paired*slack*group/2;
+ });
+}
+function windows(ctx,band,variant,scale){
+ const {h,policy,layout}=ctx,{style,c,r}=h,{use,lo,hi,level,density}=band;
+ const span=hi-lo;
+ if(span<layout.minWidth||!density||use?.limit===0)return [];
+ const ideal=(span+r.corner*2)*density*policy.count*variant.count*(use?.density??1)/c.pitch;
+ const minimum=use||span>=layout.minSpan?1:0;
+ const n=Math.min(use?.limit??Infinity,Math.max(minimum,Math.round(ideal)),Math.floor((span+r.pier)/(layout.minWidth+r.pier)));
+ if(!n)return [];
+ const top=use?.head??style.head,low=use?.sill??style.sill;
+ const pref=style.width*policy.width*variant.width*scale*(use?.width??1);
+ const width=Math.max(layout.minWidth,Math.min(pref,(span-(n-1)*r.pier)/n));
+ const panes=use?.panes??style.panes;
+ return positions({...band,pier:r.pier},n,width,variant.group).map(u=>({
+  u,width,b:level+low,t:level+top,panes,kind:'window'
+ }));
+}
+function proposal(ctx,w,variant,scale){
+ const row=[];
+ for(let f=0;f<ctx.h.c.floors;f++){
+  const {door,bands}=segments(ctx,w,f);
+  const level=door?[door]:[];
+  for(const band of bands){
+   band.density=ctx.targets[w.index].density;
+   level.push(...windows(ctx,band,variant,scale));
+  }
+  for(const z of ctx.zones.get(w.index+'/'+(f+1))??[]){
+   const windowsInRoom=level.filter(o=>o.kind==='window'&&lft(o)>=z.from&&rgt(o)<=z.to);
+   requireRule(ctx.layout.uses[z.use].limit===0||windowsInRoom.length>0,'Для заданной комнаты нет места под окно');
+  }
+  row.push(...level.sort((a,b)=>a.u-b.u));
+ }
+ return row;
+}
+function missedAxes(w,c){
+ const windows=w.openings.filter(o=>o.kind==='window');
+ const upper=windows.filter(o=>o.b>=c.level);
+ return upper.filter(o=>!w.openings.some(p=>Math.floor(p.b/c.level)===Math.floor(o.b/c.level)-1&&Math.abs(p.u-o.u)<.01)).length;
+}
+// Compare actual edge-to-edge gaps of consecutive pairs against surrounding space.
+function groupLoss(row,want){
+ const {gaps,piers}=row;
+ const pairs=[];
+ for(let i=0;i<piers.length;i+=2){
+  const outside=(gaps[i]+gaps[i+2])/2;
+  const contrast=(outside-piers[i])/(outside+piers[i]);
+  pairs.push(Math.abs(want-contrast));
+ }
+ return avg(pairs)??0;
+}
+function evaluate(ctx,metrics){
+ const {h,policy,targets,layout}=ctx,{weights}=layout;
+ const loss={area:0,density:0,axis:0,group:0};
+ const contrast=h.brief.rhythm==='paired'?layout.pairContrast:0;
+ for(const w of h.walls){
+  const m=metrics.walls[w.index],target=targets[w.index];
+  if(w.index!==0)loss.group+=avg(m.levels.map(row=>groupLoss(row,contrast)))*m.run/metrics.run;
+  loss.area+=Math.abs(m.windowRatio-target.area)*m.run/metrics.run;
+  loss.density+=Math.abs(m.windows-m.run*target.density*policy.count/h.c.pitch)*h.c.pitch/metrics.run;
+  loss.axis+=missedAxes(w,h.c)/Math.max(metrics.windows,1);
+ }
+ const score=sum(Object.keys(loss),k=>loss[k]*weights[k]);
+ return {score,loss};
+}
+// Vary width within the actual bands. Clipping is monotonic for a fixed number of windows.
+function targetWidths(ctx,variant,scales){
+ const {h}=ctx;
+ if(h.c.target===null)return scales;
+ const wanted=h.c.target*h.eaves*sum(h.walls,w=>w.length);
+ let lo=0,hi=ctx.layout.maxStretch;
+ for(let i=0;i<32;i++){
+  const factor=(lo+hi)/2;
+  const made=sum(h.walls,w=>sum(proposal(ctx,w,variant,scales[w.index]*factor),o=>o.kind==='window'?area(o):0));
+  if(made<wanted)lo=factor;else hi=factor;
+ }
+ return scales.map(v=>v*hi);
+}
+function search(ctx,validate,scales){
+ const {h,layout}=ctx,candidates=[];
+ let best=null;
+ for(const v of layout.candidates){
+  try{
+   const fitted=targetWidths(ctx,v,scales);
+   for(const w of h.walls){
+    w.openings=proposal(ctx,w,v,fitted[w.index]);
+    validate(h,w);
+   }
+   const m=measureHouse(h);
+   requireRule(m.windows>0,'Дом без окон');
+   if(h.c.target!==null)requireRule(Math.abs(h.c.target-m.windowRatio)<=layout.targetTolerance,'Цель вне допуска для этой раскладки');
+   const entry={name:v.name,windows:m.windows,ratio:m.windowRatio,...evaluate(ctx,m)};
+   const rows=h.walls.map(w=>w.openings);
+   candidates.push(entry);
+   if(!best||entry.score<best.score)best={...entry,rows};
+  }catch(e){
+   if(!(e instanceof Constraint))throw e;
+   candidates.push({name:v.name,rejection:e.message});
+  }
+ }
+ requireRule(best,'Нет раскладки. '+candidates[0]?.rejection);
+ h.walls.forEach((w,i)=>{w.openings=best.rows[i]});
+ h.choice={mode:'search',selected:best.name,candidates};
+}
+export function compose(h,lib,callbacks){
+ const {rng,validate,legacy}=callbacks;
+ const ctx=brief(h,lib,rng);
+ if(h.c.fixed!==null||h.c.composition==='legacy'){
+  for(const w of h.walls){
+   w.openings=h.c.fixed===null?legacy(h,w):structuredClone(h.c.fixed[w.index]);
+   validate(h,w);
+   if(h.c.fixed!==null)fixedBrief(ctx,w);
+  }
+  h.choice={mode:h.c.fixed===null?'legacy':'fixed',candidates:[]};
+ }else{
+  const scales=h.walls.map(()=>1+(rng()*2-1)*lib.layout.jitter);
+  search(ctx,validate,scales);
+ }
+ h.metrics=measureHouse(h);
+ if(h.c.target!==null)requireRule(Math.abs(h.metrics.windowRatio-h.c.target)<=ctx.layout.targetTolerance,'Цель несовместима с проёмами');
+}
+
+function fixedBrief(ctx,w){
+ const win=w.openings.filter(o=>o.kind==='window');
+ requireRule(ctx.h.brief.roles[w.index]!=='blank'||win.length===0,'На стене без окон заданы окна');
+ for(let i=0;i<ctx.h.c.floors;i++){
+  const items=win.filter(o=>Math.floor(o.b/ctx.h.c.level)===i);
+  for(const z of ctx.zones.get(w.index+'/'+(i+1))??[]){
+   const touching=items.filter(o=>rgt(o)>z.from&&lft(o)<z.to);
+   requireRule(touching.every(o=>lft(o)>=z.from&&rgt(o)<=z.to),'Окно пересекает границу комнаты');
+   const limit=ctx.layout.uses[z.use].limit??Infinity;
+   requireRule(touching.length<=limit&&(limit===0||touching.length>0),'Заданные окна не согласованы с комнатой');
+  }
+ }
+}
