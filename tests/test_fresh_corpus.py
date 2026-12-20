@@ -1032,3 +1032,26 @@ def test_retention_rules_keep_empty_grid_budget_and_diversity():
     assert hybrid == [0, 1, 3, 4]
     assert reduce_row(np.zeros((1, 1)), [0], 0, False) == [0]
     assert reduce_row(np.ones((5, 5)), base, 1, True) == [0, 1, 4, 3]
+
+
+def test_neutral_views_strip_author_and_use_exterior_axes():
+    from tools.hybrid.fresh.screening import neutral
+
+    house = dict(title='private title', family_id='secret', source='private',
+                 roof=dict(width=10., depth=6., eave=3., ridge=5., type='hip'), levels=1,
+                 walls=[dict(id=k, level=0) for k in 'ENWS'],
+                 boxes=[dict(id='W1', kind='glass', wall='N', pos=[9.9, 4., 1.5],
+                             size=[.1, 1., 2.], schedule=dict(centre=2000))])
+    data = neutral(house)
+    assert 'private' not in str(data) and 'secret' not in str(data) and 'W1' not in str(data)
+    assert data['views'][1]['width'] == 6.
+    assert data['views'][1]['openings'] == [[2., 1., .5, 2., False]]
+    assert data['views'][0]['crown'] == [[0., 3.], [3., 5.], [7., 5.], [10., 3.]]
+
+
+def test_screening_uses_visible_frame_and_does_not_hide_floor_dispute():
+    from tools.hybrid.fresh.screening import opening
+
+    block = dict(kind='door', size=[1., .25, 2.], pos=[3., 0., 3.9], level=1,
+                 observation=dict(frame=[2.5, 3.5, -.074, 1.93]))
+    assert opening(block, 2.9) == [3., 1., 2.826, 2.004, True]

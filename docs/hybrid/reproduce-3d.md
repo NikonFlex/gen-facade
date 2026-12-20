@@ -128,3 +128,14 @@ python -m tools.hybrid.fresh.diversity
 python -m tools.hybrid.fresh.diversity_scores
 diff -u docs/hybrid/diversity.tsv tmp/hybrid/fresh/diversity.tsv
 ```
+
+Для карточек F8 нужны собранные модели SKR и Lev. После копирования файлов открыть /screening.html самостоятельно, без предварительного показа результатов. Использовать отдельный профиль браузера для респондента. Просмотр материалов до начала опроса ставит под сомнение независимость первого ответа.
+
+```bash
+python -m tools.hybrid.fresh.screening
+cp tools/hybrid/fresh/{screening.html,screening.js,panel.mjs} tmp/hybrid/fresh/viewer/
+node --test tests/screening.test.mjs
+python -m pytest -q tests/test_fresh_corpus.py
+```
+
+[проверено] Для офлайн-сопоставления передать выгрузки командой `node tools/hybrid/fresh/panel_report.mjs tmp/hybrid/fresh/answers/*.json`. Файлы ответов не размещать в viewer. Команда проверена на технической записи, отчёт не содержит свободного текста респондента. Учетные записи и сервер сбора отсутствуют. Черновик текущего незавершённого ответа не сохраняется.

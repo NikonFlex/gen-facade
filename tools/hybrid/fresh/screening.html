@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отбор архитектурных образцов</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1600px;padding:22px clamp(14px,3vw,54px);color:#163536;background:#f6f5f0;font:15px/1.45 system-ui,sans-serif}
+header,footer,.row,figcaption,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer,small{font-size:13px;color:#496164}
+a,.link{color:#196562;text-decoration:underline;background:none;border:0;padding:0}
+header{border-bottom:1px solid #cdd7d3;padding-bottom:12px}
+h1,h2{font:normal clamp(27px,3.8vw,46px)/1.14 Georgia;margin:12px 0}
+h2{font-size:28px}h3{font-size:16px;margin:6px 0}
+p{margin:8px 0 15px;max-width:78ch}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,textarea{padding:9px 13px;border-radius:6px;border:1px solid #becdc7;background:white}
+button,select{cursor:pointer;max-width:100%}button.primary{color:white;background:#144e49;border-color:#144e49}
+button:hover{outline:2px solid #c28839}textarea{display:block;width:100%;margin:6px 0;resize:vertical;min-height:62px}label{display:block;font-weight:550;margin-top:12px}label select,label textarea{font-weight:400}
+label select{margin:5px 0;display:block;width:100%}
+#intro,#done{max-width:800px;margin:7vh auto;background:white;border:1px solid #d5dad6;padding:clamp(16px,4vw,48px);border-radius:14px}
+#intro button,#done button{margin:16px 0 8px}#intro select{max-width:370px}
+#workspace{display:grid;grid-template-columns:1.35fr 1fr;gap:24px;align-items:start}
+aside{position:sticky;top:10px}#views{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+figure{background:white;border:1px solid #d5dad6;margin:0;padding:9px;border-radius:8px}svg{display:block;width:100%;height:clamp(100px,19vh,255px)}
+figcaption{font-size:13px;font-weight:600}.key{display:inline-block;width:12px;height:12px;background:#a7c7c7;margin:12px 5px 0}
+#sheets{background:#e5efeb;padding:10px 12px;border-radius:8px;margin:10px 0}#sheets a{display:inline-block;margin:4px 12px 4px 0}#sheets p{margin:4px 0}
+fieldset{border:1px solid #cdd7d3;background:#fff;border-radius:8px;padding:10px 15px;margin:12px 0}fieldset p{font-size:14px;margin-bottom:8px}fieldset label{font-size:14px;margin-top:8px}
+.actions{margin:18px 0}#error{position:sticky;bottom:0;background:#ffe6c8;color:#793912;padding:12px;border-radius:8px}#error:empty{display:none}
+footer{padding-top:12px;border-top:1px solid #cdd7d3;margin-top:20px}dialog{border:1px solid #becdc7;border-radius:8px;max-width:min(90vw,540px);color:inherit}dialog::backdrop{background:#06363388}
+[hidden]{display:none!important}
+@media(max-width:850px){#workspace{display:block}aside{position:static}#views{gap:6px}svg{height:clamp(84px,19vw,194px)}}
+@media(max-height:650px) and (min-width:851px){#views svg{height:16vh}aside{max-height:96vh;overflow:auto}}
+</style>
+<header><b>Исследование 783　/　Отбор образцов</b><span id="status">Пробная серия</span></header>
+<section id="intro">
+<h1>Какой дом оставить за образец?</h1>
+<p>Сначала вы увидите схемы без указания авторства. Карточек в первом просмотре — <span id="total"></span>. Затем можно сверить каждый проект с планами, фасадами и разрезом. Ответы первого просмотра сохранятся отдельно.</p>
+<p>Удачное решение может быть асимметричным. Отмечайте, что именно работает или требует изменения. Если данных мало, выберите «Неясно».</p>
+<label>Ваша роль<select id="role"><option value="">Выберите роль</option><option value="architect">Практикующий архитектор</option><option value="owner">Житель или заказчик</option><option value="other">Другой профиль</option></select></label>
+<button id="start" class="primary">Начать просмотр →</button>
+<p><small>Без регистрации. Заполненные карточки хранятся в этом браузере. Ответы никуда не отправляются. Браузер запоминает открытие источников даже после удаления ответов. Не указывайте имя или контакты. Результат можно скачать в JSON.</small></p>
+</section>
+<section id="review" hidden>
+<h1 id="title"></h1>
+<div id="workspace">
+<aside>
+<div id="sheets" hidden></div>
+<div id="views"></div>
+<small><span class="key"></span> Окно <span class="key" style="background:#775740"></span> Дверь или остеклённый выход</small>
+<p><small>Виды идут по периметру. Масштаб одинаковый. Дверные блоки показаны целиком, включая фрамуги, без различения остекления. Схемы передают расположение проёмов и основной объём. Свесы, террасы, балконы, отделка и участок не показаны.</small></p>
+</aside>
+<form id="survey">
+<h2 id="heading">Пять вопросов о доме</h2>
+<p id="guide"></p>
+<div id="context"></div>
+<div id="groups"></div>
+<h2>Общее решение</h2>
+<label>Фрагмент, вызывающий больше всего сомнений<textarea name="weak" required placeholder="Укажите номер вида и место, даже если проект вам нравится"></textarea></label>
+<label>Можно ли оставить фасады без обязательной переделки?
+<select name="decision" required><option value="">Выберите ответ</option><option value="keep">Оставить</option><option value="unclear">Неясно</option><option value="edit">Переделать</option></select></label>
+<label>Что определило решение?<textarea name="reason" required></textarea></label>
+<label>Минимальное исправление при сохранении плана<textarea name="repair" placeholder="Обязательно, если требуется переделка"></textarea></label>
+<label>Насколько вы уверены в оценке?<select name="confidence" required><option value="">Выберите ответ</option><option value="low">Низкая уверенность</option><option value="mid">Средняя</option><option value="high">Высокая</option></select></label>
+<div class="actions"><button type="submit" class="primary">Зафиксировать и продолжить →</button><small>Записанные ответы нельзя изменить</small></div>
+</form>
+</div></section>
+<section id="done" hidden><h1>Карточки заполнены</h1><p id="count"></p>
+<p>В файле сохранены оба просмотра, порядок и длительность ответов. Разногласия по документам и оценкам композиции рассматриваются отдельно. Решение о включении в подборку остаётся за исследователем.</p>
+<button class="primary" id="download">Скачать ответы JSON</button></section>
+<div id="error" role="alert"></div>
+<footer><button class="link" id="credit">Авторы и источники</button><button class="link" id="reset" hidden>Удалить локальные ответы</button></footer>
+<dialog id="credits"><h2>Источники</h2><div id="authors"></div><form method="dialog"><button>Закрыть</button></form></dialog>
+<script type="module" src="screening.js"></script></html>
