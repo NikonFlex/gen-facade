@@ -46,7 +46,7 @@ def catalog():
     return kinds, {key: {k: s[k] for k in fields} for key, s in styles.items()}
 
 
-def retrieve(name):
+def retrieve(name, out):
     file = CACHE / f"{name}.zip"
     url = f"https://ambientcg.com/get?file={name}_1K-JPG.zip"
     if not file.exists():
@@ -62,7 +62,7 @@ def retrieve(name):
             image = z.read(f"{name}_1K-JPG_{channel}.jpg")
             if not image.startswith(b"\xff\xd8"):
                 raise ValueError(name)
-            (OUT / f"{name}-{channel}.jpg").write_bytes(image)
+            (out / f"{name}-{channel}.jpg").write_bytes(image)
     return [name, url, "CC0-1.0", hashlib.sha256(file.read_bytes()).hexdigest()]
 
 
@@ -71,8 +71,11 @@ def table(name, rows):
     (DOC / f"d39-{name}.tsv").write_text(text)
 
 
-def run():
-    OUT.mkdir(exist_ok=True, parents=True)
+def run(extra=None):
+    target = ROOT / "d40" if extra else CACHE
+    out = target / "web"
+    version = "D40" if extra else "D39"
+    out.mkdir(exist_ok=True, parents=True)
     kinds, styles = catalog()
     groups = {g: [x.value for x in getattr(schema, g)] for g in GROUPS}
     table(
@@ -99,26 +102,34 @@ def run():
             ],
         ],
     )
-    table("assets", [["name", "url", "license", "archive_sha256"], *[retrieve(n) for n in ASSETS]])
+    table(
+        "assets",
+        [["name", "url", "license", "archive_sha256"], *[retrieve(n, out) for n in ASSETS]],
+    )
+    if extra:
+        kinds.update(extra)
     data = json.dumps(
-        dict(kinds=kinds, styles=styles, groups=groups, assets=ASSETS), ensure_ascii=False
+        dict(version=version, kinds=kinds, styles=styles, groups=groups, assets=ASSETS),
+        ensure_ascii=False,
     )
     page = (SRC / "d39.html").read_text().replace("/*DATA*/", data)
     for name in ("three.module.js", "three-license.txt"):
-        shutil.copyfile(ROOT / "handout/volumes" / name, OUT / name)
+        shutil.copyfile(ROOT / "handout/volumes" / name, out / name)
     script = (SRC / "d39.mjs").read_text()
-    (OUT / "index.html").write_text(page.replace("/*SCRIPT*/", script))
+    script = script.replace("/*UV*/", (SRC / "d40_uv.mjs").read_text())
+    page = page.replace("/*VERSION*/", version).replace("/*COUNT*/", str(len(kinds)))
+    (out / "index.html").write_text(page.replace("/*SCRIPT*/", script))
     # Standalone file for local viewing without a server.
     images = {
         p.name: "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode()
-        for p in sorted(OUT.glob("*.jpg"))
+        for p in sorted(out.glob("*.jpg"))
     }
-    module = base64.b64encode((OUT / "three.module.js").read_bytes()).decode()
+    module = base64.b64encode((out / "three.module.js").read_bytes()).decode()
     script = script.replace("./three.module.js", "data:text/javascript;base64," + module)
     script = script.replace("/*FILES*/{}", json.dumps(images))
     page = page.replace("/*SCRIPT*/", script)
-    (CACHE / "D39.html").write_text(
-        page + "\n<!--" + (OUT / "three-license.txt").read_text() + "-->"
+    (target / f"{version}.html").write_text(
+        page + "\n<!--" + (out / "three-license.txt").read_text() + "-->"
     )
 
 

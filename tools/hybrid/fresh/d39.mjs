@@ -1,4 +1,6 @@
 import * as T from './three.module.js';
+/*UV*/
+const extended=data.version==='D40';
 const files=/*FILES*/{};
 const $=id=>document.getElementById(id);
 const {styles,kinds,groups,assets}=data;
@@ -16,6 +18,7 @@ assets.forEach((a,i)=>{
 });
 const titles='Штукатурка|Кирпич|Сайдинг|Дерево|Камень|Бетон|Металл|Фальцевая кровля|Черепица|Бревно|Доска с планкой|Клинкер|Полуторный кирпич|Длинный кирпич|Узкий сайдинг|Широкий сайдинг|Голландский сайдинг|Узкая доска с планкой|Тёсаный камень|Блок-хаус|Имитация бруса|Профлист|Металлочерепица|Гибкая черепица|Ондулин'.split('|');
 Object.entries(kinds).forEach(([k,m],i)=>{
+ if(m.title)titles[i]=m.title;
  const fill=m.svg?'url(#hatch-'+k+'-'+m.color.slice(1)+')':m.color;
  $('library').insertAdjacentHTML('beforeend','<article><svg viewBox="0 0 2 1" preserveAspectRatio="xMidYMid meet"><defs>'+m.svg+'</defs><rect width="2" height="1" fill="'+fill+'"/></svg><b>'+titles[i]+'</b><small>'+m.color+' · '+m.grain+'</small>'+(m.size?m.size.map(x=>Math.round(x*1000)).join(' × ')+' мм':'Сплошной цвет')+'</article>');
 });
@@ -25,6 +28,7 @@ Object.entries(kinds).forEach(([k,m],i)=>{
  btn.textContent='На стену';
  btn.onclick=()=>{$('surface').value='svg-'+k;build();stage.scrollIntoView()};
  const card=$('library').children[i];
+ if(m.title)card.style.order=-1;
  card.append(document.createElement('br'),btn);
  $('surface').add(new Option('SVG · '+titles[i],'svg-'+k));
 
@@ -98,7 +102,9 @@ function box(x,y,z,w,h,d,c){
   const uv=geo.attributes.uv,[sx,sy]=m.userData.period;
   for(let i=0;i<uv.count;i++){
    const side=i<8,top=i>=8&&i<16;
-   uv.setXY(i,uv.getX(i)*(side?d:w)/sx,uv.getY(i)*(top?d:h)/sy);
+   const u=uv.getX(i),v=uv.getY(i);
+   if(m.userData.wrap && !top)uv.setXY(i,...wallUV(Math.floor(i/4),u,v,w,h,d,sx,sy));
+   else uv.setXY(i,u*(side?d:w)/sx,v*(top?d:h)/sy);
   }
  }
  const mesh=new T.Mesh(geo,m);
@@ -146,7 +152,20 @@ function build(){
  $('info').textContent=('Стена — '+$('surface').selectedOptions[0].text+'. Кровля — '+$('roof').selectedOptions[0].text+'.')+' '+(swapped?'Цвета крыши и рам переставлены.':'');
  box(0,-.08,0,16,.16,14,'#bdc9b0');
  box(0,.2,0,9.12,.4,6.12,p.plinth);
- box(0,1.99,0,9,3.2,6,surface(plain?null:id,p.main));
+ const finish=surface(plain?null:id,p.main);
+ const pattern=kinds[id.slice(4)];
+ $('joint').hidden=true;
+ if(extended && pattern?.svg){
+  finish.userData.wrap=true;
+  const period=Math.round(pattern.size[0]*1000), remainder=30000%period;
+  const note=remainder?'На последнем углу остаток '+remainder+' мм при шаге '+period+' мм.':'На последнем углу рисунок совпадает.';
+  $('joint').hidden=false;
+  $('joint').innerHTML='<b>Передний правый угол · по 2 м с каждой стороны</b>'+
+   '<svg viewBox="7 0 4 0.75"><rect x="7" width="4" height=".75" fill="url(#hatch-'+id.slice(4)+'-'+pattern.color.slice(1)+')"/>'+
+   '<path d="M9 0V.75" stroke="white" stroke-width=".024"/><path d="M9 0V.75" stroke="#142c2b" stroke-width=".01" stroke-dasharray=".03 .02"/></svg>'+
+   'Развёртка в базовом цвете. Рисунок продолжается через три угла. Периметр 30 м. '+note;
+ }
+ box(0,1.99,0,9,3.2,6,finish);
  const roof=surface(slate?assets[5]:null,p.roof);
  for(const sign of [-1,1]){
   box(0,4.12,sign*1.8,9.86,.19,3.86,roof).rotation.x=.34*sign;
@@ -173,4 +192,13 @@ $('style').onchange=chooseStyle;
 for(const k of ['theme','surface','rail','roof'])$(k).onchange=()=>{if(k!=='rail')swapped=false;build()};
 $('swap').onclick=()=>{swapped=!swapped;build()};
 $('reset').onclick=()=>{angle=.48;$('style').value='classic';$('surface').value='plain';$('roof').value='plain';chooseStyle()};
-chooseStyle();
+if(extended){
+ const first=Object.keys(kinds).find(k=>kinds[k].title);
+ $('reset').onclick=()=>{
+  angle=.48;$('roof').value='plain';$('surface').value='svg-'+first;
+  $('style').value='modern';chooseStyle();
+ };
+ $('tip').textContent='12 новых раскладок · поверни дом';
+ $('library').previousElementSibling.prepend('Первые 12 — синтетические варианты D40 с условными размерами. ');
+}
+$('reset').click();
