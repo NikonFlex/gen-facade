@@ -31,7 +31,7 @@ strong{color:#a63f22}aside{background:#e8ede1;padding:13px 18px;border-radius:8p
 aside h2{margin-top:0}aside p:last-child{margin-bottom:0}
 footer{font-size:13px;color:#496258;margin-top:18px}
 @media screen and (max-width:600px){main{padding:18px}h1{font-size:29px}
-.row,.row small{font-size:12px}.row{gap:7px}.cell i{max-width:60%}}
+.row,.row small{font-size:12px}.row{gap:7px}.cell i{flex:none}}
 """
 
 
@@ -49,7 +49,7 @@ def bars():
         output += f'<div class="row"><span>{name}</span>'
         for field in ("heldout", "families"):
             value = float(row[field])
-            output += f'<div class="cell"><i style="width:{value / 5}%"></i>{value:.0f}</div>'
+            output += f'<div class="cell"><i style="width:{value / 6.5}%"></i>{value:.0f}</div>'
         output += "</div>"
     return output
 

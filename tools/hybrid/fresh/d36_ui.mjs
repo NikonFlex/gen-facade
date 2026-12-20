@@ -41,6 +41,7 @@ function houses(){
   img.alt='';
   label.textContent=b.textContent;
   b.replaceChildren(img,label);
+  if(i===state.home.id-1)requestAnimationFrame(()=>{const n=$('houses');n.scrollLeft=b.offsetLeft-n.offsetLeft-(n.clientWidth-b.clientWidth)/2});
  });
 }
 function choose(h,local){
