@@ -21,6 +21,22 @@ aside{display:flex;flex-direction:column;gap:12px}aside p{font-size:15px}#plan{d
 summary{cursor:pointer;font-weight:600}details{margin:12px 0}#error{position:absolute;top:15px;left:12px;background:white}
 @media(max-width:950px){.grid{grid-template-columns:1fr}#stage{height:52vh}aside{display:grid;grid-template-columns:1fr 1fr}.styles button{font-size:13px}#plan{max-height:155px}}
 @media(max-width:680px){main{padding:16px 3vw}.styles{grid-template-columns:1fr 1fr;gap:5px}.styles button{gap:6px;font-size:12px;padding:5px}.styles img{width:38%}#stage{height:43vh;min-height:300px}#hint{font-size:11px;bottom:8px;left:6px}.zoom{bottom:6px;right:6px}aside{display:flex}.line{gap:12px}.tools button,button,select{padding:7px 9px;font-size:13px}header{font-size:11px}.grid{gap:8px}}
+#rules{border-top:1px solid #bec9c1;padding-top:12px}
+#rules a{color:#18584b}#rules strong{font-size:19px}
+#checks{margin:8px 0 15px;border:1px solid #c3cdc6;padding:14px;border-radius:12px;background:#fffefa}
+#checks summary{color:#18584b}#checks p{max-width:84ch;line-height:1.55;margin-top:8px}
+#checks article{border-top:1px solid #dfe4df;padding:11px 0;display:grid;grid-template-columns:145px 1fr;gap:6px}
+#checks small{display:block;color:#526960;margin-top:4px;font-size:14px}
+#checks [data-state="true"] b{color:#186848}#checks [data-state="false"] b{color:#9e4c15}
+#checks [data-state="null"]{color:#64736c}
+@media(max-width:680px){#checks article{grid-template-columns:1fr}}
+#ideas{padding:15px;background:#fffefa;border:1px solid #c3cdc6;border-radius:12px;line-height:1.45}
+#ideas small{display:block;color:#54685e;margin:5px 0}
+#ideas a{font-size:14px;color:#186848}
+#ideas p{font-size:16px;margin:6px 0}
+#ideas button{font-size:14px;padding:7px 9px}
+#ideas .tools{display:grid;grid-template-columns:repeat(3,1fr)}
+@media(max-width:680px){#ideas .tools{grid-template-columns:repeat(2,1fr)}#ideas button{font-size:12px;padding:6px}}
 </style>
 <header><b>ГЕОМЕТРИЯ ДОМА　 /　 01</b><a href="study.html">Методы и результаты ↗</a></header>
 <main><div class="line"><div><h1>Один план, четыре дома</h1><small>80 схем × 4 варианта　·　Авторские 3D-эскизы</small></div>
@@ -28,13 +44,26 @@ summary{cursor:pointer;font-weight:600}details{margin:12px 0}#error{position:abs
 <div class="styles" id="styles"></div>
 <div class="tools" id="switch" hidden><button>А</button><button>Б</button> <small>Одинаковые план, ракурс и освещение</small></div>
 <div class="grid"><section><div id="stage"><canvas id="view"></canvas><div id="error"></div><span id="hint">Вращайте дом мышью или пальцем</span><div class="zoom"><button id="out" aria-label="Отдалить">−</button><button id="in" aria-label="Приблизить">+</button></div></div>
-<div class="tools" id="cameras"></div></section>
+<div class="tools" id="cameras"></div>
+<div id="ideas"><h2>Как карточки повлияли на этот дом</h2>
+<small>Выберите тему, чтобы повернуть дом к детали. Размеры выбраны для этой серии.</small>
+<div class="tools" id="topics"></div><strong id="topic"></strong>
+<p id="decision"></p><a id="source" target="_blank" rel="noopener"></a>
+<small>Разбор по коду генератора. Связь с темой не означает, что исследование предписывает это решение.</small></div></section>
 <aside id="review" hidden><h2>Сравнение без названий</h2><p>Осмотрите оба дома со всех сторон. Что вы предпочитаете по каждому пункту?</p>
 <form id="vote"></form><p id="verdict" class="muted">Ответ останется в этом браузере.</p>
 <button id="save">Скачать ответы JSON</button></aside>
 <aside id="info"><h2 id="name"></h2><p id="description"></p><p id="stats" class="muted"></p><svg id="plan" viewBox="-12 -10 324 220"></svg>
 <p class="muted">Улица снизу, сад сверху. Схема зон первого этажа. Окна отмечены бирюзовым, двери охрой.</p>
 <button id="neutral" aria-pressed="false">Скрыть отделку и навесы</button><p class="muted" id="rules"></p></aside></div>
+<details id="checks"><summary id="checkTitle">Проверки</summary>
+<p>Из 85 вопросов выбраны 12. Для каждого задан один конкретный вариант ответа, например равный шаг окон. Другой вариант может быть столь же удачным. Остальные 73 вопроса здесь не проверялись.</p>
+<p>Считаем по исходному дому, даже когда отделка скрыта. Допуск для осей и размеров 1 мм. Двери включены в проверки 04, 09, 70 и 77. Номер ведёт в карточку исследования.</p>
+<h3>Чем различаются дома</h3><div id="differences"></div>
+<h3>Совпадает во всей серии, где применимо</h3><div id="common"></div>
+<h3>Неприменимо к этому дому</h3><div id="absent"></div>
+<a href="atelier-rules.xlsx" download>320 домов и 85 вопросов · Excel</a>　<a href="atelier-rules.tsv" download>TSV</a>
+</details>
 <details><summary>Как сравнивать варианты</summary><p>Начните с одного плана и зафиксируйте вид. Переключайте четыре версии. Посмотрите, где читается вход, как соотносятся простенки и окна, как меняется садовый фасад. Скрытие отделки одновременно убирает часть деталей. Для сравнения только геометрии окон этот переключатель не предназначен. GLB всегда содержит полную версию без участка.</p></details>
 <p class="muted">Исследовательские варианты по мотивам архитектурных работ. Размеры и сочетания выбраны автором эксперимента. Нет экспертного одобрения, расчёта конструкций и инсоляции. Внутренние помещения показаны условно на схеме.</p>
 <footer><a href="study.html">Эксперименты и источники</a><a href="../library.html">Карточки исследований</a><a id="raw" download="homes.json" href="homes.json">Планы и проёмы JSON</a><a href="three-license.txt">Three.js MIT</a></footer>

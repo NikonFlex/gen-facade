@@ -113,7 +113,10 @@ python3 -m tools.hybrid.fresh.atelier
 python3 -m tools.hybrid.fresh.atelier_train
 dest=tmp/hybrid/fresh/handout/atelier
 cp tools/hybrid/fresh/atelier.html "$dest/index.html"
-cp tools/hybrid/fresh/atelier_{mesh,ui}.mjs tmp/hybrid/fresh/viewer/{three.module.js,three-license.txt,GLTFExporter.js,TextureUtils.js} "$dest/"
+cp tools/hybrid/fresh/atelier_{mesh,ui,rules}.mjs tmp/hybrid/fresh/viewer/{three.module.js,three-license.txt,GLTFExporter.js,TextureUtils.js} "$dest/"
+node tools/hybrid/fresh/atelier_audit.mjs
+python3 -m tools.hybrid.fresh.atelier_sheet  # openpyxl
+node --test tests/atelier_rules.test.mjs
 node tools/hybrid/fresh/atelier_export.mjs
 python3 -m tools.hybrid.fresh.atelier_check
 mkdir -p tmp/hybrid/fresh/at-research
@@ -127,3 +130,11 @@ python3 -m pytest -q tests/test_fresh_atelier.py
 ```
 
 Для сборки отчёта нужны Pandoc и Playwright с Chromium. При раздаче каталога tmp/hybrid/fresh/handout на порту 18787 выполнить в окружении с Playwright команду `python -m tools.hybrid.fresh.atelier_publish`. Команды загрузки выше рассчитаны на Bash.
+
+## D34 · Как читать разбор каждого дома
+
+[проверено] В исходной галерее D28 к каждому стилю относились шесть номеров карточек. Состав сохранён по версии 4289d2f7. Теперь при выборе номера вид поворачивается к детали. Для всех 320 моделей записаны разборы по генератору схем и 3D-сборке. Надпись «Решение» указывает на выбор в коде. «Интерпретация», «Частично» и «Наблюдение» отделяют геометрию от недоказанного эффекта. «Нет условия» указывает, например, на отсутствие второго этажа. Это ретроспективное объяснение. Величины выбраны для эксперимента. Авторы источников не задавали эти размеры и не оценивали варианты.
+
+Отдельно после генерации выбрали 12 вопросов из 85 и зафиксировали по одному измеримому условию в [atelier_rules.mjs](../../tools/hybrid/fresh/atelier_rules.mjs). [Таблица по домам](atelier-rules.tsv) содержит 1 для совпадения, 0 для другого решения и NA при отсутствии условия. В знаменателе от 9 до 12 проверок. Остальные 73 не оценены. Допуск линейных совпадений 1 мм. У 22 сравниваем долю одинаковых пар на соседних сторонах с точным ожиданием для перестановки всех форматов в доме. У 70 проверяем только горизонтальный запас для условной рамки в 120 мм. У 77 сверяем размеры схемы, этажность, границы зон и двери, не фиксируем окна.
+
+[проверено] По таблице 02, 09, 54, 56, 70, 77 совпали у всех 320 вариантов, 01 у всех 160 двухэтажных. 04-1, 05-1, 28-1 и 54-1 совпали по 12 из 12. Ровный шаг и симметрия сами по себе не доказывают качество. Эти результаты зависят от устройства генератора и отбора условий, ранжировать архитектуру по сумме нельзя. Excel и автономная галерея собираются командами раздела «Повтор». После распаковки открыть atelier/offline.html.

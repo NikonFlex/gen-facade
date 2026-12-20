@@ -90,7 +90,12 @@ def render(page):
         page.locator("#styles button").nth(i).click()
         data = page.evaluate('document.querySelector("canvas").toDataURL("image/jpeg",.92)')
         (DEST / f"thumb{i}.jpg").write_bytes(base64.b64decode(data.split(",")[1]))
+    page.locator("#styles button").first.click()
+    require(page.locator("#topics button").count() == 6)
+    page.locator("#topics button").last.click()
+    require(page.locator("#source").get_attribute("href") == "../library.html#34")
     page.locator("#pair").click()
+    require(page.locator("#ideas").is_hidden() and page.locator("#checks").is_hidden())
     require(page.locator("#styles").is_hidden())
     for select in page.locator("#vote select").all():
         select.select_option("skip")
@@ -112,6 +117,47 @@ def render(page):
     require(page.locator("img").count() == 4)
     require(not errors)
     page.pdf(path=str(DEST / "study.pdf"), prefer_css_page_size=True, print_background=True)
+
+
+def offline():
+    # file:// blocks fetch and module imports. Bundle the same viewer for local use.
+    def source(name):
+        return (DEST / name).read_text()
+
+    def module(name):
+        return (
+            source(name)
+            .split("from './three.module.js';", 1)[-1]
+            .replace("export function ", "function ")
+        )
+
+    three = base64.b64encode((DEST / "three.module.js").read_bytes()).decode()
+    script = f"import * as T from 'data:text/javascript;base64,{three}';\n"
+    script += module("atelier_mesh.mjs") + "\n" + module("atelier_rules.mjs") + "\n"
+    ui = source("atelier_ui.mjs")
+    script += "\n".join(line for line in ui.splitlines() if not line.startswith("import "))
+    script = script.replace("await (await fetch('./homes.json')).json()", source("homes.json"))
+    html = source("index.html").replace('src="atelier_ui.mjs">', ">" + script)
+    (DEST / "offline.html").write_text(html)
+    with zipfile.ZipFile(DEST / "offline.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(DEST.parent / "library.html", "library.html")
+        for path in [
+            *DEST.glob("glb/*.glb"),
+            *DEST.glob("thumb*.jpg"),
+            *(
+                DEST / name
+                for name in (
+                    "offline.html",
+                    "study.html",
+                    "study.pdf",
+                    "three-license.txt",
+                    "homes.json",
+                    "atelier-rules.tsv",
+                    "atelier-rules.xlsx",
+                )
+            ),
+        ]:
+            z.write(path, path.relative_to(DEST.parent))
 
 
 def archives():
@@ -136,3 +182,4 @@ if __name__ == "__main__":
         render(browser.new_page(viewport={"width": 1340, "height": 940}))
         browser.close()
     archives()
+    offline()

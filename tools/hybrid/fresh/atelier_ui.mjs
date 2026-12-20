@@ -9,7 +9,53 @@ const text=[
  'Низкие скаты и глубокие свесы. Горизонтальные пояса соединяют широкие трёхчастные окна. Со стороны сада открывается терраса с перголой.',
  'Плоская кровля и светлые плоскости. Деревянные рейки выделяют вход. Окна гостиной опущены ближе к полу, хозяйственное окно поднято.'
 ];
-const ids=['02, 03, 17, 18, 30, 34','01, 02, 17, 18, 35, 37','15, 17, 27, 30, 37, 47','05, 08, 11, 19, 24, 27'];
+import {audit,rules,decisions} from './atelier_rules.mjs';
+const results=new Map(homes.map(v=>[v.id,audit(v,homes.filter(o=>o.plan===v.plan))]));
+const codes=Object.keys(rules).sort();
+const variable=new Set(codes.filter(c=>[...results.values()].some(r=>r[c][0]===false)));
+let selected=0;
+function explain(){
+ $('ideas').hidden=!!pair;
+ if(pair)return;
+ const cards=decisions(h);
+ $('topics').replaceChildren();
+ function select(i,turn){
+   const c=cards[i];
+   [...$('topics').children].forEach((el,k)=>el.setAttribute('aria-pressed',k===i));
+   $('topic').textContent=c.kind+' · '+['Объём','Улица','Справа','Сад'][c.view];
+   $('decision').textContent=c.text;
+   $('source').href='../library.html#'+c.code;
+   $('source').textContent='Исходный вопрос № '+c.code+' ↗';
+   if(turn){
+     if(plain){plain=false;show()}
+     $('cameras').children[c.view].click();
+   }
+ }
+ cards.forEach((c,i)=>{
+   const b=document.createElement('button');
+   b.textContent=c.code+' · '+c.title;
+   b.onclick=()=>{selected=i;select(i,true)};
+   $('topics').append(b);
+ });
+ select(selected,false);
+}
+function checks(){
+ $('checks').hidden=!!pair;
+ if(pair){$('checks').open=false;return}
+ const r=results.get(h.id),count=x=>codes.filter(c=>r[c][0]===x).length;
+ const summary=count(true)+' из '+(codes.length-count(null))+' признаков совпали';
+ $('rules').innerHTML='<strong>'+summary+'</strong><br>Иначе — '+count(false)+' · неприменимо — '+count(null)+'<br>Это описание геометрии, не оценка красоты.<br><a href="#checks">Разобрать по карточкам ↓</a>';
+ $('rules').querySelector('a').onclick=e=>{e.preventDefault();$('checks').open=true;$('checks').scrollIntoView()};
+ $('checkTitle').textContent=h.id+' · '+summary+' · Все условия и замеры';
+ for(const id of ['differences','common','absent'])$(id).replaceChildren();
+ for(const c of codes){
+   const [ok,detail]=r[c],el=document.createElement('article');
+   el.dataset.state=String(ok);
+   el.innerHTML='<b><a href="../library.html#'+c+'" target="_blank" rel="noopener">'+c+'</a> · '+(ok===null?'Нет условий':ok?'Да':'Иначе')+'</b><div>'+rules[c]+'<small>'+detail+'</small></div>';
+   $(ok===null?'absent':variable.has(c)?'differences':'common').append(el);
+ }
+ $('absent').previousElementSibling.hidden=!count(null);
+}
 let [index,style]=location.hash.slice(1).split('-').map(x=>Number(x)-1);
 if(!Number.isInteger(index)||index<0||index>=80)index=1;
 if(!Number.isInteger(style)||style<0||style>=4)style=0;
@@ -79,7 +125,7 @@ function show(){
  model=build(h,plain);scene.add(model);yard();plan();
  $('name').textContent=h.id+'　'+labels[style];$('description').textContent=text[style];
  $('stats').textContent=h.w+' × '+h.d+' м　·　Окон '+(h.openings.length-2)+'　·　Этаж '+h.pitch+' м';
- $('rules').textContent='Связанные вопросы из карточек ИЖС — '+ids[style]+'.';
+ explain();checks();
  $('download').href='glb/'+h.id+'.glb';if(!pair)history.replaceState(null,'','#'+h.id);
  else{
    seen.add(style);
