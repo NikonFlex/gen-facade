@@ -36,7 +36,7 @@ def test_missing_reports_and_reused_directory_fail(tmp_path):
 
 
 def test_expected_checks_cover_inputs_and_views():
-    assert len(reproduce.expected_files()) == 53
+    assert len(reproduce.expected_files()) == 59
     assert len(reproduce.extras()) == 45
     assert 'logs/measure.log' in reproduce.extras()
     assert str(reproduce.ROOT/'viewer/screening.json') in reproduce.extras()
@@ -68,3 +68,65 @@ def test_replay_includes_geometry_edits_and_ramirans():
     for name in ('edit_replay', 'edit_demo'):
         assert reproduce.invocation(name) == [reproduce.NODE, str(reproduce.CODE/(name+'.mjs'))]
     assert reproduce.invocation('ramirans')[0] == str(reproduce.GEOMETRY)
+
+
+def test_gallery_is_explicit_and_no_unregistered_files(tmp_path):
+    from tools.hybrid.fresh import gallery
+
+    expected = gallery.viewer_files()
+    assert {'study.html', 'cottage.glb', 'ramirans.jpg', 'workshop/projects.json'} <= expected
+    assert not any(name.endswith(('.pdf', '.ifc', '.py', '.npz')) for name in expected)
+    for name in expected:
+        (tmp_path/name).parent.mkdir(exist_ok=True, parents=True)
+        (tmp_path/name).write_bytes(b'test')
+    gallery.check(tmp_path)
+    (tmp_path/'local.json').touch()
+    with pytest.raises(ValueError):
+        gallery.check(tmp_path)
+    (tmp_path/'local.json').unlink()
+    (tmp_path/'study.html').unlink()
+    with pytest.raises(ValueError):
+        gallery.check(tmp_path)
+
+
+def test_late_stages_have_results_and_runtimes():
+    config = reproduce.CONFIG
+    names = config['finish'].split()
+    assert names.index('od_types') < names.index('type_scores') < names.index('type_pairs')
+    assert names.index('gallery') < names.index('glb_check') < names.index('gallery_check')
+    for s in ('opening-types.tsv', 'opening-type-datum.json', 'opening-type-pairs.json',
+              'glb-check.json', 'trace-check.json', 'gallery-check.json'):
+        assert str(reproduce.DOC/s) in reproduce.expected_files()
+    assert reproduce.invocation('od_types')[0] == str(reproduce.GEOMETRY)
+    assert reproduce.invocation('gallery')[0] == str(reproduce.GEOMETRY)
+    assert reproduce.invocation('glb_check')[0] == reproduce.NODE
+    assert reproduce.invocation('trace_audit')[0] == reproduce.NODE
+
+
+def test_reject_modified_archives(tmp_path):
+    from tools.hybrid.fresh import glb_assets
+
+    package = tmp_path/'bad.tgz'
+    package.write_bytes(b'wrong')
+    with pytest.raises(ValueError):
+        glb_assets.prepare(package, tmp_path)
+    with pytest.raises(ValueError):
+        glb_assets.validator(package, tmp_path)
+
+
+def test_gallery_refuses_symlink_root_and_assets(tmp_path):
+    from tools.hybrid.fresh import gallery
+
+    root = tmp_path/'viewer'
+    root.mkdir()
+    link = tmp_path/'alias'
+    link.symlink_to(root, target_is_directory=True)
+    for name in gallery.GENERATED.split():
+        (root/name).parent.mkdir(exist_ok=True, parents=True)
+        (root/name).touch()
+    gallery.check(root, partial=True)
+    with pytest.raises(ValueError):
+        gallery.check(link, partial=True)
+    (root/'study.html').symlink_to(tmp_path/'other.html')
+    with pytest.raises(ValueError):
+        gallery.check(root, partial=True)

@@ -16,7 +16,9 @@ width_scores width_view passport workshop_inputs workshop_trials workshop_audit 
 grouping edit_budget edit_slopes edit_replay edit_demo ramirans
 """
 transfer = "od_predict od_corridor od_silhouette od_geometry_control"
-geometry = "extract kit skr rebuild framing lev skr_site skr_wing ramirans"
+finish = "od_types type_scores type_pairs type_datum gallery trace_audit glb_check gallery_check"
+packages = "export/three-0.160.0.tgz export/gltf-validator-2.0.0-dev.3.10.tgz"
+geometry = "od_types gallery extract kit skr rebuild framing lev skr_site skr_wing ramirans"
 registries = "field-viewer.tsv skr-site.tsv freecad-files.tsv opening-design.tsv opening-supplement.tsv csic.tsv"
 originals = """
 housing.html concepts.tar.gz ifc/model.0.ifc ifc/model.1.ifc sources/KIT-FZK.ifc
@@ -29,6 +31,8 @@ od/Aalseth_Residence.ifc od/Accessory_Dwelling_Unit.ifc od/Lake_Kegonsa_Home.ifc
 od/page2/aug.pdf od/page2/oct.pdf od/page2/s.ifc csic/6118.pdf
 """
 direct = """
+opening-types.tsv opening-type-datum.json opening-type-pairs.json
+glb-check.json trace-check.json gallery-check.json
 alternatives.json aperture-limits.tsv aperture-transfer.tsv aperture-twins.tsv apertures.tsv
 freecad-check.json freecad-datum.json freecad-entry.json freecad-sections.json
 opening-audit.json opening-corridor.tsv opening-events.json opening-exchange.tsv opening-given.json

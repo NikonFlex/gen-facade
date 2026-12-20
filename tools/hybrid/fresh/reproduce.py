@@ -56,7 +56,9 @@ def compare(dest, expected):
 def sources():
     included = {'.py', '.toml', '.mjs', '.html', '.js', '.css'}
     code = [p.name for p in CODE.iterdir() if p.suffix in included]
-    return {str(ROOT): fingerprints(ROOT, CONFIG['originals'].split()),
+    code.append('cottage-trace.json')
+    assets = CONFIG['originals'].split() + CONFIG['packages'].split()
+    return {str(ROOT): fingerprints(ROOT, assets),
             str(DOC): fingerprints(DOC, CONFIG['registries'].split()),
             str(CODE): fingerprints(CODE, code)}
 
@@ -99,7 +101,8 @@ async def versions(dest):
 
 
 def invocation(name):
-    if name in ('workshop_trials', 'workshop_geometry', 'edit_replay', 'edit_demo'):
+    if name in ('workshop_trials', 'workshop_geometry', 'edit_replay', 'edit_demo',
+                'trace_audit', 'glb_check'):
         return [NODE, str(CODE / (name+'.mjs'))]
     if name in ('lev_generate', 'lev_measure'):
         module = name.removeprefix('lev_')
@@ -147,7 +150,7 @@ async def main():
     inputs = prepare(dest)
     expected = expected_files() | extras()
     info = await versions(dest)
-    for key in ('main', 'models', 'transfer'):
+    for key in ('main', 'models', 'transfer', 'finish'):
         await branch(dest, key)
     changed = {k: compare(dest/k, values) for k, values in inputs.items()}
     bad = compare(dest, expected)

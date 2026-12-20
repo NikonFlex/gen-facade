@@ -105,3 +105,15 @@ test('Повтор многошаговой правки с верхнего э�
  assert.deepEqual(result.adjusted,['E2.1']);
  assert.equal(geometry(result,0).faces.length,8);
 });
+
+test('На развёртке обе ставни и обрамление лежат поверх всей стены',async()=>{
+ const {elevation}=await import('../tools/hybrid/fresh/paper.mjs');
+ const model=geometry(details(base(plan(),config),'wide'),0);
+ for(const side of 'SENW'){
+  const image=elevation(model,side,{palette:'chalk'});
+  const wall=image.lastIndexOf('fill="#f7f0dd"');
+  assert.ok(wall>=0);
+  assert.ok(image.indexOf('fill="#416963"')>wall);
+  assert.ok(image.indexOf('fill="#fcf7e9"')>wall);
+ }
+});

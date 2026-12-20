@@ -401,7 +401,7 @@ python -m pytest -c /dev/null --noconftest -q tests/test_fresh_storefront.py
 
 ### F19–20 · повтор из локальных первичных файлов
 
-[проверено] Для полного повтора нужен исходный кэш согласно полю originals в [reproduce.toml](../../tools/hybrid/fresh/reproduce.toml). В корне tmp/hybrid/fresh файл housing.html — сохранённая [страница NDSU](https://www.ag.ndsu.edu/high-tunnel/extension-abe/buildingplans/housing), в ifc/ два IFC из [Field-Viewer](field-viewer.tsv). Остальные документы описаны выше и в [протоколе](new-data.md). Права и назначение сохраняются у каждого источника. Повтор ничего не скачивает. Нужны основное окружение с PyTorch и Node в PATH, а также venv из раздела F16 в указанном месте. Из корня дерева в основном окружении выполнить
+[проверено] Для полного повтора нужен исходный кэш согласно полям originals и packages (подготовка пакетов описана в F27) в [reproduce.toml](../../tools/hybrid/fresh/reproduce.toml). В корне tmp/hybrid/fresh файл housing.html — сохранённая [страница NDSU](https://www.ag.ndsu.edu/high-tunnel/extension-abe/buildingplans/housing), в ifc/ два IFC из [Field-Viewer](field-viewer.tsv). Остальные документы описаны выше и в [протоколе](new-data.md). Права и назначение сохраняются у каждого источника. Повтор ничего не скачивает. Нужны основное окружение с PyTorch и Node в PATH, а также venv из раздела F16 в указанном месте. Из корня дерева в основном окружении выполнить
 
 ```bash
 export PYTHONPATH=.
@@ -526,3 +526,27 @@ cp "$D/export/files/trace-given.glb" "$D/viewer/cottage.glb"
 ```
 
 [проверено] [Сверка с размерами](trace-check.json). Поля axis и width в items заданы в миллиметрах, знак соответствует разности обмера и цепочки. В baseline поле edge означает худшую по модулю из двух кромок каждого проёма. [Результаты GLB](glb-check.json). Выгрузка GLB создаёт отдельные части модели, включая основание. При вычислении max_um проверяются стены с заполнениями, отделка и скаты до поворота сцены. Поворот корневого узла проверен отдельно. В DevBrowser при раздаче каталога viewer/ на порту 18784 сначала tests/trace.browser.js, затем tests/glb.browser.js. Второй сценарий сравнивает байты Cottage из Node и Chromium, открывает выгрузку и показывает результат.
+
+### F27 · от первичных файлов до галереи
+
+Для запуска по разделу F19–20 дополнительно нужны два архива npm. В окружении с Node и npm выполнить по одному разу, если архивов в кэше ещё нет.
+
+```bash
+D=tmp/hybrid/fresh
+mkdir -p "$D/export"
+(cd "$D/export" && npm pack three@0.160.0 --ignore-scripts && npm pack gltf-validator@2.0.0-dev.3.10 --ignore-scripts)
+```
+
+[проверено] Сборщик сверяет SHA-256 обоих архивов до чтения элементов. Явная установка npm install для этого пути не требуется. Порядок запуска из корня с теми же двумя окружениями, что в F19–20
+
+```bash
+set -eo pipefail
+export PYTHONPATH=.
+D=tmp/hybrid/fresh
+log=$(mktemp "$D/repeat-log-XXXXXX")
+python -m tools.hybrid.fresh.reproduce | tee "$log"
+result=$(head -1 "$log")
+python -m http.server 18784 --bind 127.0.0.1 --directory "$result/$D/viewer"
+```
+
+Открыть /study.html. При уже работающей раздаче выбрать свободный порт. [Манифест](gallery-check.json) фиксирует все 97 файлов каталога viewer, включая статические модули, планы, образец GLB и иллюстрации. [Конфигурация](../../tools/hybrid/fresh/reproduce.toml) и [проверки](../../tests/test_fresh_reproduce.py) относятся к повтору новых наблюдений. Подлинность источников и визуальная оценка не устанавливаются равенством байтов. В демонстрации содержатся примеры с ответами. Для независимого просмотра давать только соответствующее задание. В условиях пилота независимость сеансов требует отдельного контроля.

@@ -16,7 +16,9 @@ def prepare(package, viewer):
 
         for src, name in [('build/three.module.js', 'three.module.js'),
                           ('LICENSE', 'three-license.txt')]:
-            if (viewer/name).read_bytes() != file(src):
+            if not (viewer/name).exists():
+                (viewer/name).write_bytes(file(src))
+            elif (viewer/name).read_bytes() != file(src):
                 raise ValueError('Three.js или лицензия отличаются от исходной версии')
         for src in ('utils/TextureUtils.js', 'exporters/GLTFExporter.js',
                     'utils/BufferGeometryUtils.js', 'loaders/GLTFLoader.js'):
@@ -26,6 +28,16 @@ def prepare(package, viewer):
             code = code.replace(b"'../utils/BufferGeometryUtils.js'", b"'./BufferGeometryUtils.js'")
             banner = b'// Three.js r160 MIT, see three-license.txt\n'
             (viewer/Path(src).name).write_bytes(banner+code)
+
+
+def validator(package, dest):
+    pin = '4e03dbdc3bc0d1342afd5d2d7ae341a7e3474502ccb872b02dbbaddaee0fdec6'
+    if hashlib.sha256(package.read_bytes()).hexdigest() != pin:
+        raise ValueError('Нужен npm pack gltf-validator@2.0.0-dev.3.10')
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(package, 'r:gz') as archive:
+        for name in ('LICENSE', 'NOTICES', 'package.json', 'index.js', 'gltf_validator.dart.js'):
+            (dest/name).write_bytes(archive.extractfile('package/'+name).read())
 
 
 if __name__ == '__main__':

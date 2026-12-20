@@ -19,7 +19,8 @@ function hit(o,selection,p){
  return `<polygon data-window="${o.id}" points="${points(p)}" fill="transparent" ${attrs}/>`;
 }
 function elevationFace(r,colors,selected){
- const body=r.parts.map(p=>poly(p.points,colors[p.kind],p.kind==='wall'?0:.011)).join('');
+ const layers=[...r.parts].sort((a,b)=>Number(b.kind==='wall')-Number(a.kind==='wall'));
+ const body=layers.map(p=>poly(p.points,colors[p.kind],p.kind==='wall'?0:.011)).join('');
  const selection=r.windows.map(w=>{
   const [a,b]=span(w),lo=r.z+w.low,hi=r.z+w.high;
   return hit(w,selected,[[a,lo],[b,lo],[b,hi],[a,hi]]);

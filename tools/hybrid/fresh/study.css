@@ -1,0 +1,29 @@
+*{box-sizing:border-box}
+:root{color:#193e3b;background:#f6f5f0;font:16px/1.5 system-ui,sans-serif}
+body{max-width:1390px;padding:0 4vw;margin:auto}
+header,.guide,nav,#change{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.guide{justify-content:space-between}
+header,footer{padding:21px 0;font-size:14px}
+header{border-bottom:1px solid #cdd7cf}a{color:#176156;text-underline-offset:3px}
+a:hover{color:#8e4027}
+h1,h2{font:normal clamp(38px,4.6vw,65px)/1.08 Georgia,serif;margin:14px 0 20px;letter-spacing:-.03em}
+h2{font-size:26px;margin:0 0 16px}
+.intro,.grid{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:4vw;padding:32px 0}
+.intro article p{max-width:52ch;margin:15px 0 23px}
+small{font-size:12px;letter-spacing:1.55px;color:#527469;text-transform:uppercase;font-weight:650}
+button,nav a{font:inherit;font-size:14px;text-decoration:none;padding:10px 14px;border:1px solid #c5d3c9;border-radius:8px;cursor:pointer;background:#fff;color:#19443e}
+button[aria-pressed=true],.intro nav a:first-child{background:#19594f;color:#fff;border-color:#19594f}
+button:hover,nav a:hover{box-shadow:0 0 0 2px #c9824e}
+figure,.grid article{margin:0;padding:24px;border:1px solid #dfe5dc;border-radius:14px;background:white}
+figure{text-align:center}#view svg{width:100%;display:block;max-height:286px}
+#caption{font-size:14px;min-height:42px;margin:9px 0 4px}#change{justify-content:center;gap:6px;margin-top:8px}
+figcaption,.note,footer,.guide span{font-size:13px;color:#4d6662}
+.guide{border-top:1px solid #cdd7cf;padding-top:20px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:14px;padding-top:14px}
+.grid a{font-weight:550;font-size:15px}
+.grid p,.footer p{font-size:14px;color:#44615b;margin:5px 0 16px;max-width:90ch}
+.footer{padding:22px;border-radius:12px;background:#e4ede6}.footer h2{margin-bottom:6px}
+@media(max-width:900px){.intro,.grid{grid-template-columns:auto;gap:14px;padding:19px 0}
+h1{font-size:38px}figure,.grid article{padding:16px}.intro article p{max-width:none;margin-bottom:12px}
+#change button,nav a{padding:9px;font-size:13px}#caption{min-height:62px}#change{gap:4px}}
+@media(max-width:440px){header{font-size:13px}#change button{padding:8px 6px;font-size:12px}nav{gap:6px}figure{padding:10px}}
