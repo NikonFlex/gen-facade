@@ -85,8 +85,8 @@ def free(row):
     return result
 
 
-def main():
-    for directory in sorted(DATA.iterdir()):
+def main(root=DATA):
+    for directory in sorted(root.iterdir()):
         for mode, build in [('given', given), ('blind', free)]:
             rows = json.loads((directory / f'{mode}.json').read_text())
             result = [build(row) for row in rows]

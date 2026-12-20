@@ -65,8 +65,10 @@ def observations(house):
 
 
 def prepare(house, glazed):
-    rows = list(outline(house))
-    openings = list(observations(house))
+    return separate(list(outline(house)), list(observations(house)), glazed)
+
+
+def separate(rows, openings, glazed):
     if glazed:
         for o in openings:
             if o['kind'] == 'glazed_door':

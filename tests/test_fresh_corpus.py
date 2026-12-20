@@ -679,3 +679,105 @@ def test_cottage_uses_drawing_names_and_preserves_structural_door_gap():
     assert [w['id'] for w in house['walls']] == list('ENWS')
     with pytest.raises(ValueError):
         shell(3, dict(items, extra=dict(north, side='Z')))
+
+
+def test_lev_modes_hide_opening_attributes_and_respect_glazing():
+    from tools.hybrid.fresh.lev_cases import prepare
+
+    def item(side, x):
+        return dict(side=side, centre=x, gap=900, unit=[900, 2000], sill=500)
+
+    obs = dict(openings={'D102': dict(item('W', 2200), sill=None), 'W101': item('E', 3100)})
+    regular = prepare(3, obs, False)
+    glass = prepare(3, obs, True)
+    assert len(regular['truth']) == 1 and len(glass['truth']) == 2
+    assert sum(len(row['doors']) for row in regular['blind']) == 1
+    assert all(not row['doors'] and not row['windows'] for row in glass['blind'])
+    obs['openings']['W101']['unit'][1] = 900
+    assert prepare(3, obs, False)['given'] == regular['given']
+    del obs['openings']['W101']
+    assert prepare(3, obs, False)['blind'] == regular['blind']
+
+
+def test_hints_remove_exactly_one_target_and_do_not_leak_other_heights():
+    from tools.hybrid.fresh.anchors import trials
+
+    gaps = [dict(offset=x, width=1.) for x in (2., 4.)]
+    rows = [dict(level=0, side='W', windows=gaps, doors=[], length=6., edge=3., peak=3., pitch=3.)]
+    truth = [dict(gap, level=0, side='W', id=i, sill=.6, height=2.) for i, gap in enumerate(gaps)]
+    a, b = list(trials(rows, truth))
+    assert a['rows'][0]['windows'] == gaps[1:]
+    assert b['rows'][0]['windows'] == gaps[:1]
+    truth[1]['height'] = 1.
+    first, second = list(trials(rows, truth))
+    assert first['pool'] == a['pool'] and second['pool'] != b['pool']
+    assert first['scores']['copy']['mae_mm'] == 500
+    assert a['scores']['copy']['mae_mm'] == 0
+
+
+def test_anchor_may_cause_refusal_without_deleting_error():
+    from tools.hybrid.fresh.anchors import anchored
+
+    gap = dict(offset=1., width=1.)
+    row = dict(windows=[gap], doors=[], edge=1., peak=1., length=4.)
+    proposal = anchored(row, (.5, 2.), 0.)
+    assert proposal['flags'] == ['roof']
+    assert proposal['boxes'] == [] and proposal['raw'] == [dict(gap, sill=.5, height=2.)]
+
+
+def test_best_rectangular_iou_bound_for_tall_openings():
+    import pytest
+
+    from tools.hybrid.fresh.anchors import max_iou
+
+    p = dict(width=1.2, height=1.2)
+    assert max_iou(p, dict(width=.9, height=2.1)) == pytest.approx(.48)
+    assert max_iou(p, dict(width=.9, height=2.)) == pytest.approx(.50)
+
+
+def test_hint_overlay_does_not_count_or_draw_hint_as_prediction():
+    from tools.hybrid.fresh.anchors import trials
+    from tools.hybrid.fresh.compare import demo_page
+
+    gaps = [dict(offset=x, width=1.) for x in (2., 4.)]
+    rows = [dict(level=0, side='W', windows=gaps, doors=[], length=6., edge=3., peak=3., pitch=3.)]
+    truth = [dict(gap, level=0, side='W', id=i, sill=.6, height=2.) for i, gap in enumerate(gaps)]
+    d = demo_page(next(trials(rows, truth)), truth)
+    assert d['rows'][0]['hint'][0][0] == 1.5
+    assert len(d['rows'][0]['truth']) == d['scores']['total'] == 1
+    assert all(len(v['accepted']) == 1 for v in d['rows'][0]['variants'])
+
+
+def test_anchor_requires_exact_axis_match_before_exclusion():
+    import pytest
+
+    from tools.hybrid.fresh.anchors import paired_targets
+
+    gap = dict(offset=1., width=1.)
+    row = dict(side='W', level=0, windows=[dict(gap, offset=4.), gap])
+    targets = [dict(g, side='W', level=0, id=i) for i, g in enumerate(row['windows'])]
+    with pytest.raises(ValueError):
+        paired_targets([row], targets)
+
+
+def test_hint_errors_keep_raw_refusals_and_report_empty_denominator():
+    from tools.hybrid.fresh.transfer_audit import breakdown
+
+    hint = dict(side='N', level=0)
+    box = dict(offset=1., width=.9, sill=1., height=1.5)
+    target = dict(box, side='W', level=1, sill=.6)
+    pool = [dict(copy=dict(boxes=[], raw=[box], flags=['roof']))]
+    result = breakdown(pool, [[target]], hint)
+    assert result['copy']['other_side_other_level']['raw_mm'] == 400
+    assert result['copy']['other_side_other_level']['kept_mm'] is None
+    assert result['copy']['overall']['kept'] == 0
+
+
+def test_shape_ceiling_ignores_position_and_reports_rectangles_only():
+    from tools.hybrid.fresh.transfer_audit import format_ceiling
+
+    pool = [dict(grid=dict(raw=[dict(width=1.2, height=1.2, offset=2.)]))]
+    targets = [dict(id=i, width=.9, height=h, offset=8.) for i, h in enumerate([2., 2.1])]
+    stats = format_ceiling(pool, targets)
+    assert stats['possible50'] == 1 and stats['possible75'] == 0
+    assert stats['limits'][1]['best'] == .48

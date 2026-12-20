@@ -141,8 +141,8 @@ def certain_score(pool, targets):
     return score(reduced, [[t for t in ts if t['id'] != 'N2.1'] for ts in targets], 'given')
 
 
-def main():
-    for directory in sorted(DATA.iterdir()):
+def main(root=DATA):
+    for directory in sorted(root.iterdir()):
         for mode in ('given', 'blind'):
             result = assess(directory, mode)
             path = directory / f'{mode}-scores.json'

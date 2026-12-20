@@ -89,11 +89,35 @@ def comparison(path, page):
             append_result(page, name, boxes, truth)
 
 
+def demo_page(trial, truth):
+    hint, = [o for o in truth if o['id'] == trial['hint']]
+    rows = []
+    for row, variants in zip(trial['rows'], trial['pool'], strict=True):
+        targets = [o for o in truth if o['side'] == row['side'] and o['level'] == row['level']]
+        rows.append(dict(row, hint=polygon(hint) if hint in targets else None,
+                         truth=[polygon(o) for o in targets if o != hint],
+                         variants=[dict(accepted=list(map(polygon, v['boxes'])), trim=[],
+                                        raw=len(v['raw']),
+                                        rejected=[] if v['boxes'] else list(map(polygon, v['raw'])))
+                                   for v in variants.values()]))
+    stats = dict(names=list(trial['scores']), total=trial['total'], results=trial['scores'])
+    return dict(rows=rows, scores=stats, hint=hint['id'])
+
+
 def main():
-    report = {path.name: {mode: page(path, mode) for mode in ['given', 'blind']}
-              for path in sorted(DATA.iterdir())}
-    for path in sorted(DATA.iterdir()):
-        comparison(path, report[path.name]['blind'])
+    audit = json.loads((DATA.parent / "transfer-audit.json").read_text())
+    report = {}
+    for root in [DATA, DATA.parent / 'lev/cases']:
+        for path in sorted(root.iterdir()):
+            cases = {mode: page(path, mode) for mode in ['given', 'blind']}
+            if root == DATA:
+                comparison(path, cases['blind'])
+            else:
+                cases['blind']['scores']['upper'] = audit[path.name]['upper']
+            truth = json.loads((path / 'truth.json').read_text())
+            trials = json.loads((path / 'hint-trials.json').read_text())
+            cases['hints'] = [demo_page(trial, truth) for trial in trials]
+            report[path.name] = cases
     (VIEW / 'compare.json').write_text(json.dumps(report, allow_nan=False))
 
 

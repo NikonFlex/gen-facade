@@ -42,7 +42,7 @@ python -m http.server 18784 --bind 127.0.0.1 --directory "$D/viewer"
 
 [проверено] В tmp/hybrid/fresh сохраняются audit.jsonl (503 записи), skr/observations.json (25 привязок), viewer/skr.json (модель + исходные измерения), viewer/demo.json (два примера). Результат в браузере сверять выбором дома, стороны и проёма. «Проверить окно N2.1» показывает соответствующие участки двух листов. Развёртки S, E, N, W имеют локальную ось слева направо для стоящего снаружи, Z направлена вверх.
 
-## Сравнение F3
+## Сравнение F3–F5
 
 После получения kit.json и skr.json выполнить в корне с тем же PATH и PYTHONPATH=. У каждого варианта своя папка в tmp/hybrid/fresh/cases. Четыре варианта — два проекта с двумя трактовками стеклянных дверей. Процесс generate читает только входы blind.json и given.json. Сохранены сырые предложения, причины отсечения и принятые варианты. Метрики и эталон загружает отдельный процесс.
 
@@ -58,6 +58,14 @@ python -m tools.hybrid.fresh.rooms
 python -m tools.hybrid.fresh.room_scores >tmp/hybrid/fresh/room-scores.log
 python -m tools.hybrid.fresh.trim
 python -m tools.hybrid.fresh.trim_scores >tmp/hybrid/fresh/trim-scores.log
+python -m tools.hybrid.fresh.lev_cases
+python -c 'from tools.hybrid.fresh.generate import main, DATA; main(DATA.parent / "lev/cases")'
+python -c 'from tools.hybrid.fresh.measure import main, DATA; main(DATA.parent / "lev/cases")' >tmp/hybrid/fresh/lev/f5.log
+python -m tools.hybrid.fresh.anchors >tmp/hybrid/fresh/hints.log
+python -m tools.hybrid.fresh.transfer_audit >tmp/hybrid/fresh/transfer-audit.log
+diff -u docs/hybrid/transfer-audit.json tmp/hybrid/fresh/transfer-audit.json
+diff -u docs/hybrid/lev-f5.txt tmp/hybrid/fresh/lev/f5.log
+diff -u docs/hybrid/hints.json tmp/hybrid/fresh/hints.json
 python -m tools.hybrid.fresh.compare
 cp tools/hybrid/fresh/{index.html,compare.html,compare.js} tmp/hybrid/fresh/viewer/
 ```
@@ -78,3 +86,5 @@ diff -u docs/hybrid/inventory.json tmp/hybrid/fresh/inventory.log
 [проверено] Бесплатные ссылки [сайта автора](https://lev.au/plans/) ведут в папки Google Drive. Нужны Tasmanian Homestead.pdf и Tasmanian House 3.pdf, редакции зафиксированы SHA-256 в lev.py. До копирования файлов смотрелки собрать все модели, включая эти две. Сборка и просмотр остаются исследовательскими. Исходные файлы в директорию для просмотра не копировать.
 
 [проверено] По путям /?house=lev2 и /?house=lev3 выбрать план и стороны. У Cottage кнопка «Восток» показывает D101. При выборе двери в карточке ширина разрыва 880 мм, блок 860 мм. На северном виде Homestead слева W01, далее D02 и окна трёх спален. Все координаты относительно пола. Для просмотра измерений см. lev/observations.json, для 3D viewer/lev.json.
+
+[проверено] Для опыта с подсказкой в /compare.html включить «Проёмы заданы», затем выбрать образец. Прямые параметры ?house=lev2&mode=given&hint=W01 и ?house=skr&mode=given&hint=E1.2. Для второго варианта сравнить ошибку с той же подсказкой, выбрав правило «Низ 0,9 м · высота 1,2 м». При смене подсказки состав оцениваемых окон меняется. Файлы hint-trials.json лежат рядом с отдельными входами, контрольные сводки в hints.json. Условные заданные двери на графике не являются прогнозом их высоты.
