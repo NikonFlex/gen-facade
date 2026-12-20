@@ -33,6 +33,8 @@ def removed(full, perforated, cuts):
                           box_mm=[round(v * 1000, 3) for v in part.bounds],
                           shape=shapely.to_wkt(part, rounding_precision=5)))
     return dict(unclipped_groups=sorted(raw),
+                full_wkt=shapely.to_wkt(full, rounding_precision=5),
+                material_wkt=shapely.to_wkt(perforated, rounding_precision=5),
                 components=sorted(parts, key=lambda a: a['box_mm']),
                 full_mm2=mm2(full), remaining_mm2=mm2(perforated),
                 removed_mm2=mm2(actual), outside_mm2=mm2(intended - full),

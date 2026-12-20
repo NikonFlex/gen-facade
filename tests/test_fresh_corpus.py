@@ -1314,3 +1314,18 @@ def test_unclipped_void_count_distinguishes_depth_profile_from_wall_edge():
     result = removed(full, full - notch, {8: notch})
     assert result['unclipped_groups'] == [[8]]
     assert result['split'] == [8]
+
+
+def test_section_diagram_preserves_holes_and_common_scale():
+    import shapely
+
+    from tools.hybrid.fresh.od_diagram import frame, outline
+    from tools.hybrid.fresh.od_voids import removed
+
+    full = shapely.box(0, 0, 4, 3)
+    hole = shapely.box(1, 1, 3, 2)
+    result = removed(full, full-hole, {1: hole})
+    path = outline(shapely.from_wkt(result['material_wkt']))
+    assert path.count('M') == path.count('Z') == 2
+    low, y, width, height = frame([full, shapely.box(-2, -.5, 6, 3.5)])
+    assert low < -2 and low + width > 6 and y < -3.5 and y + height > .5
