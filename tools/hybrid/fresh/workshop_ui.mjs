@@ -245,8 +245,11 @@ function actions(){
   save(source.key+'-plan.json',JSON.stringify(file,null,2),'application/json');
  };
  $('open').onclick=()=>$('upload').click();
- $('upload').onchange=async e=>{
-  const file=e.target.files[0];e.target.value='';if(!file)return;
+ const upload=$('upload');
+ upload.onchange=async()=>{
+  const [file]=upload.files;
+  upload.value='';
+  if(!file)return;
   try{
    if(file.size>300000)throw Error('Слишком большой файл');
    await load(JSON.parse(await file.text()));

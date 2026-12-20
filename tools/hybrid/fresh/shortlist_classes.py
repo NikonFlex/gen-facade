@@ -2,7 +2,7 @@
 import json
 from statistics import median
 
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.formats import PARAMS, inputs
 from tools.hybrid.fresh.shortlist import EPS, checked, matrix
@@ -32,17 +32,17 @@ def buckets(values):
 def medoids(m, indices):
     if not indices:
         return []
-    average = m[np.ix_(indices,indices)].mean(axis=1)
+    average = m[numpy.ix_(indices,indices)].mean(axis=1)
     return sorted(i for i,v in zip(indices,average,strict=True) if v <= average.min()+EPS)
 
 
 def select(m, groups):
     chosen = [medoids(m, g) for g in groups]
-    rng = np.random.default_rng(PARAMS['first_seed'])
+    rng = numpy.random.default_rng(PARAMS['first_seed'])
     trials = []
-    cuts = np.cumsum([len(g) for g in groups])[:-1]
+    cuts = numpy.cumsum([len(g) for g in groups])[:-1]
     for _ in range(PARAMS['repeats']):
-        bins = np.split(rng.permutation(len(m)),cuts)
+        bins = numpy.split(rng.permutation(len(m)),cuts)
         trials.append([medoids(m, ids.tolist()) for ids in bins])
     return dict(groups=groups, medoids=chosen, shuffled=trials)
 

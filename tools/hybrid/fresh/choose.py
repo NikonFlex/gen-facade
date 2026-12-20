@@ -3,7 +3,7 @@ import hashlib
 import itertools
 import json
 
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.generate import DATA, runs
 
@@ -30,6 +30,13 @@ def mismatch(x, y):
     return prev[-1] / max(len(x), len(y))
 
 
+def cheapest(values, sides, order):
+    flat = values.reshape(sides, -1)
+    low, high = numpy.divmod(flat.argmin(axis=1), len(order))
+    path = [int(order[i]) for i in numpy.r_[low, high]]
+    return flat.min(axis=1).sum(), path
+
+
 def solve(unary, pair, weights, order):
     axis, common = weights
     sides = len(pair)
@@ -38,15 +45,12 @@ def solve(unary, pair, weights, order):
     cost = unary[:, order]
     cross = pair[:, order, :][:, :, order]
     base = cost[:sides, :, None] + cost[sides:, None, :] + axis * cross
-    local = np.arange(len(order))
+    local = numpy.arange(len(order))
     alternatives = []
     for anchor in range(len(order) if common else 1):
         penalties = common * (local != anchor)
         values = base + penalties[None, :, None] + penalties[None, None, :]
-        flat = values.reshape(sides, -1)
-        low, high = np.divmod(flat.argmin(axis=1), len(order))
-        path = [int(order[i]) for i in np.r_[low, high]]
-        alternatives.append((flat.min(axis=1).sum(), path))
+        alternatives.append(cheapest(values, sides, order))
     return min(alternatives, key=lambda a: a[0])[1]
 
 
@@ -59,15 +63,15 @@ def costs(rows, pool):
         raise ValueError('Неодинаковый порядок схем')
     boxes = [[v['boxes'] for v in row.values()] for row in pool]
     centers = [[[b['offset'] for b in group] for group in row] for row in boxes]
-    cross = np.array([[[mismatch(a, b) for b in centers[i + 4]] for a in centers[i]]
+    cross = numpy.array([[[mismatch(a, b) for b in centers[i + 4]] for a in centers[i]]
                       for i in range(4)])
-    lengths = np.array([available(row) for row in rows])[:, None]
-    heights = np.array([row['pitch'] for row in rows])[:, None]
-    counts = np.array([[len(group) for group in row] for row in boxes])
-    area = np.array([[sum(b['width'] * b['height'] for b in group) for group in row]
+    lengths = numpy.array([available(row) for row in rows])[:, None]
+    heights = numpy.array([row['pitch'] for row in rows])[:, None]
+    counts = numpy.array([[len(group) for group in row] for row in boxes])
+    area = numpy.array([[sum(b['width'] * b['height'] for b in group) for group in row]
                      for row in boxes])
     delta = abs(counts - lengths / 3)
-    return dict(linear=delta, saturated=np.minimum(delta, 1.),
+    return dict(linear=delta, saturated=numpy.minimum(delta, 1.),
                 glazing=abs(area - .2 * heights * lengths) / 1.8), cross
 
 
@@ -79,16 +83,20 @@ def choices(unary, pair):
     independent = result['pair_0.0_0.0']
     result['reverse'] = solve(unary, pair, (0., 0.), order[::-1])
     for seed in range(783, 815):
-        rng = np.random.default_rng(seed)
+        rng = numpy.random.default_rng(seed)
         result[f'order_{seed}'] = solve(unary, pair, (0., 0.), rng.permutation(order))
         result[f'shuffle_{seed}'] = rng.permutation(independent).tolist()
     return result
 
 
-def main():
+def blind_inputs():
     for path in sorted(DATA.iterdir()):
         raw = (path / 'blind-pool.json').read_bytes()
-        rows = json.loads((path / 'blind.json').read_text())
+        yield path, raw, json.loads((path / 'blind.json').read_text())
+
+
+def main():
+    for path, raw, rows in blind_inputs():
         unary, cross = costs(rows, json.loads(raw))
         result = {k: choices(v, cross) for k, v in unary.items()}
         out = dict(pool_sha=hashlib.sha256(raw).hexdigest(), paths=result,

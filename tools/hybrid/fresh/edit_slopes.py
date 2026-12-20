@@ -1,7 +1,7 @@
 """F23b. Контроль подрезки, в том числе ниже начальной отметки редактора."""
 import json
 
-from tools.hybrid.fresh import edits as e
+from tools.hybrid.fresh import edits
 from tools.hybrid.fresh.edit_budget import ROOT, benchmark, examples, inspect, items, write
 
 
@@ -45,7 +45,7 @@ def checks(edge):
         for tol in (1, 25):
             if not fit and min(o.cap for o in objects) < 2100:
                 continue
-            trial = inspect(objects, (900, 2100), ('fixed', e.Grid(tol, 1, fit), 4))
+            trial = inspect(objects, (900, 2100), ('fixed', edits.Grid(tol, 1, fit), 4))
             cases.append(dict(fit=fit, **trial))
     return dict(edge=edge, inputs=rows, aims=aims, trials=cases)
 

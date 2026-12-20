@@ -2,8 +2,7 @@
 import json
 from collections import Counter
 
-import numpy as np
-import torch
+import numpy
 
 from tools.hybrid.core import Box, P
 from tools.hybrid.data import load, rows
@@ -15,7 +14,7 @@ from tools.hybrid.synthetic import T, features
 
 def house_choice(estimates, sizes):
     bounded = estimates.copy()
-    bounded[..., 0] = np.clip(bounded[..., 0], 0, sizes)
+    bounded[..., 0] = numpy.clip(bounded[..., 0], 0, sizes)
     return int(select(bounded.sum(axis=0), sizes.sum(axis=0)))
 
 
@@ -24,7 +23,7 @@ def matrix(sheet, variants):
     for row in rows(sheet, False):
         key = f'{row.side}/{row.floor}'
         result.append([features(row, [Box(*b) for b in variants[k].get(key, [])]) for k in NAMES])
-    return np.asarray(result)
+    return numpy.asarray(result)
 
 
 def choices(x):
@@ -32,7 +31,7 @@ def choices(x):
     estimates = [predict(x, seed) for seed in T['seeds']]
     for name, est in zip(T['seeds'], estimates, strict=True):
         v[str(name)] = NAMES[house_choice(est, x[..., 4])]
-    v['ensemble'] = NAMES[house_choice(np.mean(estimates, axis=0), x[..., 4])]
+    v['ensemble'] = NAMES[house_choice(numpy.mean(estimates, axis=0), x[..., 4])]
     return v
 
 
@@ -44,17 +43,24 @@ def metrics(records, name):
     return s
 
 
-def main():
-    torch.set_num_threads(1)
-    homes, _, hashes = load()
+def load_records(homes, hashes):
     e2 = json.loads((OUT / 'e2.json').read_text())
     if e2['hashes'] != hashes:
         raise ValueError('Изменились условия E2')
     records = json.loads((OUT / 'e2-rows.json').read_text())
     if [r['id'] for r in records] != [h.id for h in homes]:
         raise ValueError('Изменился порядок домов')
+    return records
+
+
+def main():
+    import torch
+
+    torch.set_num_threads(1)
+    homes, _, hashes = load()
+    records = load_records(homes, hashes)
     picks = [choices(matrix(h.sheet, r['variants'])) for h, r in zip(homes, records, strict=True)]
-    rng = np.random.default_rng(P['seed'])
+    rng = numpy.random.default_rng(P['seed'])
     shuffled = rng.permutation([p['ensemble'] for p in picks])
     for i, record in enumerate(records):
         picks[i].update(shuffle=str(shuffled[i]), random=str(rng.choice(NAMES)))

@@ -182,7 +182,8 @@ $('vote').onsubmit=e=>{
  $('vote').hidden=true;$('verdict').textContent='Сохранено. А — '+labels[pair[0]]+'. Б — '+labels[pair[1]]+'.';
 };
 $('save').onclick=()=>{
+ const answersFile=new Blob([localStorage.getItem(storage)||'[]'],{type:'application/json'});
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([localStorage.getItem(storage)||'[]'],{type:'application/json'}));
+ link.href=URL.createObjectURL(answersFile);
  link.download='atelier-answers.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
 };

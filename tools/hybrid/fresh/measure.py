@@ -5,6 +5,7 @@ from statistics import mean
 
 import shapely
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.generate import DATA, interval
 
 METRICS = {'x50': ('x', .5), 'x75': ('x', .75), 'mask50': ('mask', .5),
@@ -31,7 +32,7 @@ def shape(o, mode):
     if mode == 'mask' and 'contour' in o:
         return shapely.Polygon(o['contour'])
     a, b = interval(o)
-    if mode == 'x':
+    if mode == vocab.X_AXIS:
         return shapely.box(a, 0, b, 1)
     return shapely.box(a, o['sill'], b, o['sill'] + o['height'])
 

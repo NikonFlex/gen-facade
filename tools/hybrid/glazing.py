@@ -4,9 +4,6 @@ import tomllib
 from pathlib import Path
 from random import Random
 
-import numpy as np
-import torch
-
 from tools.hybrid.core import Box, Row, count, error
 from tools.hybrid.e1 import OUT
 from tools.hybrid.e2 import NAMES
@@ -53,6 +50,9 @@ def glazed(n):
 
 
 def main():
+    import numpy
+    import torch
+
     torch.set_num_threads(1)
     data = []
     with (OUT / 'glazing.jsonl').open('w') as stream:
@@ -60,7 +60,7 @@ def main():
             stream.write(json.dumps([row, truth]) + '\n')
             pool = [proposals(row, k) for k in NAMES]
             data.append([features(row, v) + [count(v, truth)[0], len(truth)] for v in pool])
-    results = evaluate(np.asarray(data, dtype=np.float32))
+    results = evaluate(numpy.asarray(data, dtype=numpy.float32))
     (OUT / 'glazing.json').write_text(json.dumps(results, indent=2))
     print({k: round(v['f1'], 4) for k, v in results.items()})
 

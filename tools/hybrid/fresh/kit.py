@@ -3,7 +3,7 @@ import hashlib
 import json
 from collections import Counter
 
-import numpy as np
+import numpy
 import shapely
 
 from tools.hybrid.fresh.extract import ROOT
@@ -16,9 +16,9 @@ TOL = .001
 
 
 def footprint(points, faces):
-    p = np.asarray(points)
-    tris = p[np.asarray(faces).reshape(-1, 3)]
-    bottom = tris[np.all(abs(tris[:, :, 2] - p[:, 2].min()) < TOL, axis=1)]
+    p = numpy.asarray(points)
+    tris = p[numpy.asarray(faces).reshape(-1, 3)]
+    bottom = tris[numpy.all(abs(tris[:, :, 2] - p[:, 2].min()) < TOL, axis=1)]
     return shapely.union_all(shapely.polygons(bottom[:, :, :2]), grid_size=TOL)
 
 
@@ -48,7 +48,7 @@ def mesh(obj, settings):
     import ifcopenshell.geom
 
     shape = ifcopenshell.geom.create_shape(settings, obj)
-    points = np.reshape(shape.geometry.verts, (-1, 3)).round(6)
+    points = numpy.reshape(shape.geometry.verts, (-1, 3)).round(6)
     return dict(points=points.tolist(), faces=list(shape.geometry.faces),
                 lo=points.min(axis=0).tolist(), hi=points.max(axis=0).tolist())
 
@@ -68,7 +68,7 @@ def wall_data(obj, m):
 
 
 def profile(cut, axis):
-    triangles = np.asarray(cut['points'])[np.reshape(cut['faces'], (-1, 3))]
+    triangles = numpy.asarray(cut['points'])[numpy.reshape(cut['faces'], (-1, 3))]
     faces = shapely.polygons(triangles[:, :, [axis, 2]])
     projection = shapely.union_all(faces[shapely.area(faces) > 1e-10], grid_size=1e-6)
     if projection.geom_type != 'Polygon' or projection.interiors:
@@ -79,13 +79,13 @@ def profile(cut, axis):
 
 def slice_wall(part, z):
     segments = []
-    for tri in np.asarray(part['points'])[np.reshape(part['faces'], (-1, 3))]:
+    for tri in numpy.asarray(part['points'])[numpy.reshape(part['faces'], (-1, 3))]:
         hit = []
-        for p, q in zip(tri, np.roll(tri, 1, axis=0), strict=True):
+        for p, q in zip(tri, numpy.roll(tri, 1, axis=0), strict=True):
             if (p[2] < z) != (q[2] < z):
                 point = p + (q - p) * (z - p[2]) / (q[2] - p[2])
                 hit.append(point[:2].round(6))
-        if len(hit) == 2 and not np.array_equal(*hit):
+        if len(hit) == 2 and not numpy.array_equal(*hit):
             segments.append(shapely.LineString(hit))
     if not segments:
         return []
@@ -149,7 +149,7 @@ def opening(obj, settings, walls, regions):
     w = walls[void.RelatingBuildingElement.id()]
     m = mesh(cut, settings)
     level, axis = w['level'], w['axis']
-    lo, hi = np.array(m['lo']), np.array(m['hi'])
+    lo, hi = numpy.array(m['lo']), numpy.array(m['hi'])
     span = lo[axis], hi[axis]
     coverage = contacts(w['surfaces'], span, axis, regions[level])
     lo[1 - axis], hi[1 - axis] = w['surfaces']
@@ -163,7 +163,7 @@ def opening(obj, settings, walls, regions):
                   sill=lo[2] - 2.7 * level, height=size[2],
                   kind='glass' if obj.is_a('IfcWindow') else 'door')
     frame = mesh(obj, settings)
-    dims = np.subtract(frame["hi"], frame["lo"])
+    dims = numpy.subtract(frame["hi"], frame["lo"])
     assess(obj, result, (dims[axis], dims[2]), coverage)
     return result
 

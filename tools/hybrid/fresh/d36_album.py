@@ -1,11 +1,9 @@
 """A short illustrated reading guide for D36, printed from the same renders."""
-
 import csv
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
-
 from tools.hybrid.fresh.d36_sweep import ROOT
+from tools.hybrid.fresh.print_pages import print_page
 
 NAMES = [
     "Мастерская у сада",
@@ -148,18 +146,7 @@ def main():
     pages = [cover(), *map(house, range(1, 6)), lantern(), conclusion()]
     path = ROOT / "album.html"
     path.write_text(f'<!doctype html><meta charset="utf-8"><style>{STYLE}</style>' + "".join(pages))
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        page = browser.new_page(offline=True)
-        page.goto(path.as_uri())
-        page.evaluate("Promise.all(Array.from(document.images, i=>i.decode()))")
-        if page.evaluate(
-            "Array.from(document.querySelectorAll('section')).some("
-            "s=>s.scrollHeight>s.clientHeight+1)"
-        ):
-            raise ValueError("Переполнение страницы")
-        page.pdf(path=ROOT / "D36.pdf", prefer_css_page_size=True, print_background=True)
-        browser.close()
+    print_page(path, ROOT / "D36.pdf", check_height=True)
 
 
 if __name__ == "__main__":

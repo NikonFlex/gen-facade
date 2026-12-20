@@ -2,12 +2,11 @@
 import json
 from html import escape
 
-import numpy as np
-from defusedxml import ElementTree as ET
+import numpy
+from defusedxml import ElementTree
 from shapely import MultiPoint, union_all
 
-from tools.hybrid.fresh import measured_check as glb
-from tools.hybrid.fresh import portable
+from tools.hybrid.fresh import measured_check, portable, vocab
 from tools.hybrid.fresh.reproduce import DOC, ROOT, digest
 
 OUT = ROOT/'sheets'
@@ -29,9 +28,9 @@ def text(x, y, value, style=''):
 
 
 def outline(roof, side, size):
-    pts = np.vstack(roof).reshape(-1, 3)
-    spans = [glb.project(side, p, size) for p in pts]
-    hull = MultiPoint(np.round(np.array(spans)*10, 4)).convex_hull
+    pts = numpy.vstack(roof).reshape(-1, 3)
+    spans = [measured_check.project(side, p, size) for p in pts]
+    hull = MultiPoint(numpy.round(numpy.array(spans)*10, 4)).convex_hull
     return list(hull.exterior.coords)[:-1]
 
 
@@ -44,7 +43,7 @@ def glyph(key, item):
     xw = f'x="{a}" width="{c-a:.4f}"'
     shape = (f'<rect {xw} y="{-d}" height="{d-b:.4f}" fill="{fill}" '
              'stroke="#25465a" stroke-width=".34"/>')
-    if kind == 'window':
+    if kind == vocab.WINDOW:
         shape += (f'<rect {xw} y="-21" height="12" fill="none" stroke="#ad3b1a" '
                   'stroke-width=".47" stroke-dasharray="1.25 .65"/>')
     return f'<g id="{key}">'+shape+text((a+c)/2, 5, key, 'mid small')+'</g>'
@@ -104,7 +103,7 @@ def notes(key):
 
 
 def sheet(key, views, heads, roof):
-    size = glb.ENVELOPES[key][:2]
+    size = measured_check.ENVELOPES[key][:2]
     result = ('<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" '
               'viewBox="0 0 420 297"><style>'+STYLE+'</style>'
               '<rect width="420" height="297" fill="white"/>')
@@ -132,17 +131,20 @@ def project(key, info):
     path = ROOT/'measured'/(key+'.glb')
     if digest(path) != info['glb']:
         raise ValueError('Модель изменилась')
-    dims = glb.ENVELOPES[key]
-    _, pieces, heads, roof = glb.read_geometry(*glb.parse(path), dims[:2])
-    glb.verify_roof(roof, dims)
+    dims = measured_check.ENVELOPES[key]
+    _, pieces, heads, roof = measured_check.read_geometry(*measured_check.parse(path), dims[:2])
+    measured_check.verify_roof(roof, dims)
     for (name, side), parts in pieces.items():
         mark = info['sides'][side]['marks'][name]
-        bounds = np.array(union_all(parts).bounds)*1000
+        bounds = numpy.array(union_all(parts).bounds)*1000
         if max(abs(bounds-mark['block'])) > .0001 or mark['kind'] != heads[name]['kind']:
             raise ValueError(name)
     svg = sheet(key, info['sides'], heads, roof)
-    marks = [n.get('id') for n in ET.fromstring(svg).findall('.//{*}g') if n.find('{*}rect')
-             is not None and not n.get('id').startswith('view-')]
+    marks = [
+        n.get("id")
+        for n in ElementTree.fromstring(svg).findall(".//{*}g")
+        if n.find("{*}rect") is not None and not n.get("id").startswith("view-")
+    ]
     if sorted(marks) != sorted(heads):
         raise ValueError('Нарушен состав марок')
     return svg

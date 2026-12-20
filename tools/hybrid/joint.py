@@ -3,8 +3,7 @@ import json
 import tomllib
 from pathlib import Path
 
-import numpy as np
-import torch
+import numpy
 
 from genfacade import config
 from genfacade.schema import Mode
@@ -15,7 +14,7 @@ from tools.hybrid.e1 import OUT
 from tools.hybrid.e2 import NAMES, blind, coordinates, generate
 from tools.hybrid.learn import predict, rules
 from tools.hybrid.synthetic import T
-from tools.hybrid.transfer import matrix, metrics
+from tools.hybrid.transfer import load_records, matrix, metrics
 
 J = tomllib.loads(Path(__file__).with_suffix('.toml').read_text())
 
@@ -29,7 +28,7 @@ def pick(tp, n, truth, penalty):
         value = gain - q * n[:, :, None]
         anchor = value.max(axis=1).sum(axis=0).argmax()
         choices = value[:, :, anchor].argmax(axis=1)
-        idx = np.arange(len(choices)), choices
+        idx = numpy.arange(len(choices)), choices
         denom = truth + n[idx].sum()
         if denom == 0:
             return 0., choices
@@ -47,31 +46,31 @@ def same_penalty(sheet, variants):
         geometry = [sorted((key, boxes) for key, boxes in variants[k].items()
                            if key.startswith(prefix)) for k in NAMES]
         result.append([[a != b for b in geometry] for a in geometry])
-    return np.array(result, dtype=float)
+    return numpy.array(result, dtype=float)
 
 
 def wall_totals(sheet, x, estimates):
-    wall_ids = np.array([r.side for r in rows(sheet, False)])
-    group = np.array([wall_ids == w.side.index for w in sheet.facades], dtype=float)
+    wall_ids = numpy.array([r.side for r in rows(sheet, False)])
+    group = numpy.array([wall_ids == w.side.index for w in sheet.facades], dtype=float)
     n = x[..., 4]
-    tp = np.clip(estimates[..., 0], 0, n)
+    tp = numpy.clip(estimates[..., 0], 0, n)
     expected = estimates[..., 1].mean(axis=-1)
     return group @ tp, group @ n, group @ expected
 
 
 def assignments(sheet, variants):
     x = matrix(sheet, variants)
-    estimates = np.mean([predict(x, seed) for seed in T['seeds']], axis=0)
+    estimates = numpy.mean([predict(x, seed) for seed in T['seeds']], axis=0)
     tp, n, targets = wall_totals(sheet, x, estimates)
     mismatch = same_penalty(sheet, variants)
     denom = n + targets[:, None]
-    local = np.divide(tp, denom, out=np.zeros_like(tp), where=denom > 0)
+    local = numpy.divide(tp, denom, out=numpy.zeros_like(tp), where=denom > 0)
     plans = {'independent': local.argmax(axis=1)}
     for strength in [0., *J['penalties']]:
         _, choice = pick(tp, n, targets.sum(), mismatch * strength)
         plans[f'joint_{strength}'] = choice
-    ids = np.array([r.side for r in rows(sheet, False)])
-    group = np.array([ids == w.side.index for w in sheet.facades], dtype=float)
+    ids = numpy.array([r.side for r in rows(sheet, False)])
+    group = numpy.array([ids == w.side.index for w in sheet.facades], dtype=float)
     utility = group @ rules(x)['saturated']
     for strength in [0., *J['penalties']]:
         value = utility[:, :, None] - mismatch * strength
@@ -86,7 +85,7 @@ def hits(variant, truth, prefix):
 
 
 def oracle(sheet, record, n):
-    tp = np.array([[hits(record['variants'][k], record['truth'], f'{w.side.index}/')
+    tp = numpy.array([[hits(record['variants'][k], record['truth'], f'{w.side.index}/')
                     for k in NAMES] for w in sheet.facades])
     costs = same_penalty(sheet, record['variants'])
     return {f'wall_oracle_{s}': pick(tp, n, record['total'], costs * s)[1]
@@ -101,10 +100,15 @@ def assemble(pool, choice):
     return result
 
 
-def evaluate(home, record, cfg, shuffled):
+def blind_pool(home, cfg):
     walls, plan = blind(home.sheet, cfg)
     task = dev_measure.task(walls, Mode.BLIND)
     pool = [generate(plan, k) for k in NAMES]
+    return walls, task, pool
+
+
+def evaluate(home, record, cfg, shuffled):
+    walls, task, pool = blind_pool(home, cfg)
     variants = {k: coordinates(v) for k, v in zip(NAMES, pool, strict=True)}
     if json.loads(json.dumps(variants)) != record['variants']:
         raise ValueError(f'{home.id}: варианты отличаются от E2')
@@ -123,19 +127,17 @@ def evaluate(home, record, cfg, shuffled):
 def permute(homes, records):
     decisions = [assignments(h.sheet, r['variants'])[0]['joint_0.0']
                  for h, r in zip(homes, records, strict=True)]
-    sequence = np.random.default_rng(P['seed']).permutation(np.concatenate(decisions))
-    return np.split(sequence, np.cumsum([len(d) for d in decisions])[:-1])
+    sequence = numpy.random.default_rng(P['seed']).permutation(numpy.concatenate(decisions))
+    return numpy.split(sequence, numpy.cumsum([len(d) for d in decisions])[:-1])
 
 
 def main():
+    import torch
+
     torch.set_num_threads(1)
     homes, _, hashes = load()
     cfg = config.load()
-    if hashes != json.loads((OUT / 'e2.json').read_text())['hashes']:
-        raise ValueError('Изменились условия E2')
-    records = json.loads((OUT / 'e2-rows.json').read_text())
-    if [r['id'] for r in records] != [h.id for h in homes]:
-        raise ValueError('Порядок домов не совпадает с E2')
+    records = load_records(homes, hashes)
     shuffled = permute(homes, records)
     result = [evaluate(h, r, cfg, shuffled[i]) for i, (h, r) in
               enumerate(zip(homes, records, strict=True))]

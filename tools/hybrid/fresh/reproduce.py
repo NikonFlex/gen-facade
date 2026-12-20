@@ -167,8 +167,13 @@ async def main():
     actual = fingerprints(dest, set(expected)-{k for k in bad if not (dest/k).is_file()})
     result = dict(inputs=inputs, changed=changed, mismatch=bad, environment=info,
                   expected=expected, actual=actual)
+    finish(dest, result)
+
+
+def finish(dest, result):
+    bad, changed = result['mismatch'], result['changed']
     (dest/'check.json').write_text(json.dumps(result, indent=2)+'\n')
-    print(len(expected), 'reports', bad, changed)
+    print(len(result['expected']), 'reports', bad, changed)
     if bad or any(changed.values()):
         raise ValueError('Есть расхождения')
 

@@ -9,8 +9,6 @@ from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
-import requests
-
 from genfacade import config, schema
 from genfacade.render import hatch
 
@@ -53,6 +51,8 @@ def retrieve(name):
     url = f"https://ambientcg.com/get?file={name}_1K-JPG.zip"
     if not file.exists():
         part = file.with_suffix(".part")
+        import requests
+
         response = requests.get(url, timeout=120)
         response.raise_for_status()
         part.write_bytes(response.content)

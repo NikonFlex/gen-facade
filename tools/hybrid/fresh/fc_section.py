@@ -1,7 +1,7 @@
 """F16. Секущая плоскость отдельно для каждого тела кладки в исходном IFC."""
 import json
 
-import numpy as np
+import numpy
 import shapely
 
 from tools.hybrid.fresh.fc_mesh import PLAN_Z, roles
@@ -12,10 +12,10 @@ REPORT=REGISTRY.with_name('freecad-sections.json')
 
 
 def filled(triangles,z,items):
-    ids=np.asarray(items)
+    ids=numpy.asarray(items)
     if ids.shape!=(len(triangles),):
         raise ValueError('Нужно однозначное соответствие граней и тел')
-    bodies=[section(triangles[ids==key],z) for key in np.unique(ids)]
+    bodies=[section(triangles[ids==key],z) for key in numpy.unique(ids)]
     return shapely.union_all(bodies,grid_size=.00001)
 
 
@@ -30,9 +30,9 @@ def components(path):
     settings.set(settings.USE_WORLD_COORDS,True)
     shape=ifcopenshell.geom.create_shape(settings,wall)
     geom=shape.geometry
-    vertices=np.array(geom.verts).reshape(-1,3)
-    triangles=vertices[np.array(geom.faces).reshape(-1,3)]
-    groups=np.array(geom.item_ids)
+    vertices=numpy.array(geom.verts).reshape(-1,3)
+    triangles=vertices[numpy.array(geom.faces).reshape(-1,3)]
+    groups=numpy.array(geom.item_ids)
     solids={obj.id() for r in wall.Representation.Representations if r.RepresentationType=='Brep'
             for obj in r.Items}
     if solids and set(groups)!=solids:
@@ -71,7 +71,7 @@ def run(path):
     triangles,items=components(path)
     plan=filled(triangles,PLAN_Z,items)
     baseline=section(triangles,PLAN_Z)
-    np.savez(path.with_suffix('.bodies.npz'),triangles=triangles,items=items)
+    numpy.savez(path.with_suffix('.bodies.npz'),triangles=triangles,items=items)
     layers={h:verify(plan,triangles,items,h) for h in (.095,.19,.285)}
     return dict(bodies=len(set(items)),plan_delta_mm2=round((baseline^plan).area*1.e6,1),
                 layers=layers)

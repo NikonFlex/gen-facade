@@ -29,7 +29,7 @@ def test_clash_and_height():
 
 
 def test_messages():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.atelier_train import Model, pack
 
@@ -46,6 +46,7 @@ def test_messages():
 
 
 def test_no_vertical_in_input():
+    pytest.importorskip("torch")
     from tools.hybrid.fresh.atelier_train import pack
 
     house = collection()[7]
@@ -58,6 +59,7 @@ def test_no_vertical_in_input():
 
 
 def test_controls():
+    pytest.importorskip("torch")
     from tools.hybrid.fresh.atelier_train import control, pack
 
     x, g, y = pack(collection()[1])

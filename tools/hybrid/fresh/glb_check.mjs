@@ -1,3 +1,4 @@
+import {installFileReader} from './glb_export.mjs';
 // Проверка двоичных файлов из тех же модулей, что открываются в браузере.
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
@@ -16,11 +17,7 @@ const plans=read('workshop/projects.json');
 const report={};
 mkdirSync(root+'/export/files',{recursive:true});
 // r160 читает Blob через FileReader. В Node достаточно этого метода.
-globalThis.FileReader=class{
- async readAsArrayBuffer(blob){
-  this.result=await blob.arrayBuffer();this.onloadend();
- }
-};
+installFileReader();
 function unpack(bytes){
  const buffer=Buffer.from(bytes);
  assert.equal(buffer.toString('ascii',0,4),'glTF');

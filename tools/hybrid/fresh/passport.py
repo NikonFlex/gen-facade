@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from tools.hybrid.fresh import kit, lev, skr
+from tools.hybrid.fresh import kit, lev, skr, vocab
 from tools.hybrid.fresh.cases import DATA
 from tools.hybrid.fresh.extract import ROOT
 from tools.hybrid.fresh.lev_cases import CASES
@@ -31,7 +31,7 @@ def scheduled(name, item):
     width, height = item['unit']
     gap, sill = item['gap'], item['sill']
     role = 'window' if name.startswith('W') else 'door'
-    if (sill is None) != (role == 'door') or (item['leaf'] is None) != (role == 'window'):
+    if (sill is None) != (role == vocab.DOOR) or (item['leaf'] is None) != (role == vocab.WINDOW):
         raise ValueError('Не совпадает тип блока и ведомости')
     origin = dict(offset='plan_axis' if gap is None else 'plan_gap',
                   width='schedule_unit' if gap is None else 'plan_gap',
@@ -41,7 +41,7 @@ def scheduled(name, item):
         flags.append('gap_differs_from_unit')
     if gap is None:
         flags.append('no_plan_gap')
-    if role == 'door' and gap is None:
+    if role == vocab.DOOR and gap is None:
         flags.append('approximate_width')
     return dict(id=name, side=item['side'], level=0, origin=origin, flags=flags,
                 kind='glazed_door' if name in ('D02', 'D102') else role,
@@ -67,7 +67,7 @@ def swedish(item):
 
 
 def ifc(item, pitch):
-    role = 'window' if item['kind'] == 'glass' else 'door'
+    role = 'window' if item['kind'] == vocab.GLASS else 'door'
     outline = item['profile']['outline']
     xmin, xmax = min(x for x, _ in outline), max(x for x, _ in outline)
     zmin, zmax = min(z for _, z in outline), max(z for _, z in outline)
@@ -96,7 +96,7 @@ def card(deck, docs, hashes):
 
 
 def is_target(block, glazed):
-    return block['kind'] == 'window' or (glazed and block['kind'] == 'glazed_door')
+    return block['kind'] == vocab.WINDOW or (glazed and block['kind'] == 'glazed_door')
 
 
 def compare_truth(blocks, answers, glazed):
@@ -105,7 +105,7 @@ def compare_truth(blocks, answers, glazed):
         raise ValueError('Потеря или дубль целей')
     for a in answers:
         b = targets[a['id']]
-        if a['kind'] != 'window' or any(a[k] != b[k] for k in ('level', 'side')):
+        if a['kind'] != vocab.WINDOW or any(a[k] != b[k] for k in ('level', 'side')):
             raise ValueError('Изменены тип или адрес')
         for k in ('offset', 'width', 'height', 'sill'):
             expected = b['assumed_sill'] if b[k] is None else b[k]
@@ -113,7 +113,7 @@ def compare_truth(blocks, answers, glazed):
                 raise ValueError(f'Изменён размер {k} у {b["id"]}')
         if 'contour' in b and [[mm(x), mm(z)] for x, z in a['contour']] != b['contour']:
             raise ValueError('Изменился профиль выреза')
-        if 'frame' in b and list(map(mm, a['frame'])) != b['frame']:
+        if vocab.FRAME_FIELD in b and list(map(mm, a['frame'])) != b['frame']:
             raise ValueError('Изменилась рама')
 
 
@@ -165,7 +165,7 @@ def variants(path, blocks):
         consistent_shells(json.loads(raw['given']), json.loads(raw['blind']))
         consistent_shells(json.loads(raw['given']), read(path/'given.json'))
         for k in ['blind', 'given']:
-            check_inputs(json.loads(raw[k]), blocks, glazed, k == 'blind')
+            check_inputs(json.loads(raw[k]), blocks, glazed, k == vocab.BLIND)
         targets = [b['id'] for b in blocks if is_target(b, glazed)]
         hashes = {k: hashlib.sha256(v).hexdigest() for k, v in raw.items()}
         if base.name == 'kit':

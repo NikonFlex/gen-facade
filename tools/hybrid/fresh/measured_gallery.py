@@ -1,7 +1,7 @@
 """F31. Состав отдельного просмотра двух проектов и эскиза."""
-import json
 import shutil
 
+from tools.hybrid.fresh.gallery_check import write_manifest
 from tools.hybrid.fresh.reproduce import CODE, DOC, ROOT, fingerprints
 
 GENERATED = {'lev2.glb', 'lev3.glb'}
@@ -41,8 +41,7 @@ def main():
         shutil.copyfile(path, folder/name)
     check(folder)
     hashes = fingerprints(folder, files())
-    (DOC/'measured-gallery.json').write_text(json.dumps(hashes, indent=2)+'\n')
-    print(len(hashes), 'files')
+    write_manifest('measured-gallery.json', hashes)
 
 
 if __name__ == '__main__':

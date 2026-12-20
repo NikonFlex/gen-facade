@@ -1,9 +1,10 @@
 """F16b. Разные контуры проёмов в доме ИЖС-2022.0003. Привязка только для этих листов."""
 import json
 
-import numpy as np
+import numpy
 import shapely
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.fc_plans import REGISTRY, ROOT, SCALE, files
 from tools.hybrid.fresh.fc_section import filled, profiles
 
@@ -35,7 +36,7 @@ def sidelight(parts):
 def lines(page):
     for path in page.get_drawings():
         for item in path['items']:
-            if item[0]!='l':
+            if item[0]!=vocab.PDF_LINE:
                 continue
             p,q=item[1:]
             if abs(p.x-q.x)<.001 and abs(p.y-q.y)>40:
@@ -78,16 +79,16 @@ def frames(mesh,wall):
     u,v,z=mesh.transpose(2,0,1)
     for side,h,depth in [('N',u-x,v-y),('W',v-y,a-u),('S',a-u,b-v),('E',b-v,u-x)]:
         ids=(depth.min(axis=1)>-.1)&(depth.max(axis=1)<.38)
-        faces=shapely.polygons(np.stack([h[ids],z[ids]],axis=-1))
+        faces=shapely.polygons(numpy.stack([h[ids],z[ids]],axis=-1))
         projection=shapely.union_all(faces[shapely.area(faces)>1.e-10],grid_size=.00001)
         yield side,sorted(shapely.get_parts(projection),key=lambda p:p.bounds[0])
 
 
 def extract(tag):
-    with np.load(ROOT/f'{tag}.bodies.npz') as data:
+    with numpy.load(ROOT/f'{tag}.bodies.npz') as data:
         bodies,items=data['triangles'],data['items']
     wall=filled(bodies,1.35,items)
-    with np.load(ROOT/f'{tag}.npz') as data:
+    with numpy.load(ROOT/f'{tag}.npz') as data:
         parts=dict(frames(data['bottom'],wall))
     widths,heights,tops=[],[],[]
     for side,(_,solid,line) in profiles(bodies,items,wall,.19):

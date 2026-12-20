@@ -1,12 +1,20 @@
 """D21. Что меняет разрешение глухих участков и пар при фиксированных центрах."""
-
 import json
 import math
 from itertools import product
 
 from tools.hybrid.fresh.generate import runs, violations
 from tools.hybrid.fresh.measure import best_pool
-from tools.hybrid.fresh.room_choice import CLEAR, OUT, axes, even, export, inputs, limits, sections
+from tools.hybrid.fresh.room_choice import (
+    OUT,
+    axes,
+    even,
+    export,
+    limits,
+    room_cases,
+    sections,
+)
+from tools.hybrid.fresh.tables import group_targets
 
 
 def choices(row, parts, width, maximum=2):
@@ -79,9 +87,7 @@ def comparison(path, width):
             dict({k: [v] for k, v in rules.items()}, oracle01=singles, oracle012=all_pairs)
         )
     truth = json.loads((path / "truth.json").read_text())
-    groups = [
-        [w for w in truth if (w["side"], w["level"]) == (r["side"], r["level"])] for r in rows
-    ]
+    groups = group_targets(rows, truth)
     for tol in (150, 300):
         scores = {}
         for key in variants[0]:
@@ -104,9 +110,7 @@ if __name__ == "__main__":
     export(
         [
             s
-            for p in inputs()
-            if p.name.split("-")[0] in ("kit", *CLEAR)
-            for w in (0.9, 1.2, 1.8)
+            for p, w in room_cases()
             for s in comparison(p, w)
         ],
         OUT / "room-amount.tsv",
@@ -114,9 +118,7 @@ if __name__ == "__main__":
     export(
         [
             s
-            for p in inputs()
-            if p.name.split("-")[0] in ("kit", *CLEAR)
-            for w in (0.9, 1.2, 1.8)
+            for p, w in room_cases()
             for s in exact(p, w)
         ],
         OUT / "room-mobile.tsv",

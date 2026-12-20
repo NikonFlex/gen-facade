@@ -11,7 +11,11 @@ def main():
     shutil.copyfile(ROOT/'export/files/trace-given.glb', VIEW/'cottage.glb')
     check(VIEW)
     hashes = fingerprints(VIEW, viewer_files())
-    (DOC/'gallery-check.json').write_text(json.dumps(hashes, indent=2)+'\n')
+    write_manifest('gallery-check.json', hashes)
+
+
+def write_manifest(name, hashes):
+    (DOC/name).write_text(json.dumps(hashes, indent=2)+'\n')
     print(len(hashes), 'files')
 
 

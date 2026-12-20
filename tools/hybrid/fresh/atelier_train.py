@@ -6,6 +6,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.anchors import paired_targets
 from tools.hybrid.fresh.atelier import REPORT, collection, export
 from tools.hybrid.fresh.formats import inputs
@@ -17,7 +18,7 @@ SAVE = Path("tmp/hybrid/fresh/atelier_weights")
 def pack(h):
     x, g, y = [], [], []
     for o in h["openings"]:
-        if o["kind"] != "window":
+        if o["kind"] != vocab.WINDOW:
             continue
         i = "SENW".index(o["side"])
         length = h["w"] if i % 2 == 0 else h["d"]
@@ -192,7 +193,7 @@ def assess(items, nets, means):
 
 def run():
     homes = collection()
-    data = batch([h for h in homes if h["split"] == "train"])
+    data = batch([h for h in homes if h["split"] == vocab.TRAIN])
     _, _, y, s = data
     means = torch.stack([y[s == i].mean(0) for i in range(4)] + [y.mean(0)])
     nets = {
@@ -201,7 +202,7 @@ def run():
         for seed in (28, 128, 228)
         for style in (False, True)
     }
-    tasks = {"heldout": [h for h in homes if h["split"] == "test"]}
+    tasks = {"heldout": [h for h in homes if h["split"] == vocab.TEST]}
     tasks.update({p.name: [real(p)] for p in inputs() if "-" not in p.name})
     for key, items in tasks.items():
         for row in assess(items, nets, means):
@@ -212,8 +213,8 @@ def run():
 
 def controls():
     homes = collection()
-    x, g, y, labels = batch([h for h in homes if h["split"] == "train"])
-    tasks = {"heldout": [h for h in homes if h["split"] == "test"]}
+    x, g, y, labels = batch([h for h in homes if h["split"] == vocab.TRAIN])
+    tasks = {"heldout": [h for h in homes if h["split"] == vocab.TEST]}
     tasks.update({p.name: [real(p)] for p in inputs() if "-" not in p.name})
     for mode in ("turn", "widthless", "compassless", "masked"):
         for name in ("point", "group"):

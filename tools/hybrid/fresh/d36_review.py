@@ -1,9 +1,8 @@
 """Render one validated response in the private folder, outside the shared gallery."""
-
 import json
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from tools.hybrid.fresh.print_pages import print_page
 
 PRIVATE = Path("tmp/hybrid/fresh/d36/private").resolve()
 STYLE = """
@@ -78,15 +77,7 @@ def main():
         content += f"<section>{header(2 + i // 3)}{part}</section>"
     file = PRIVATE / "review.html"
     file.write_text(f'<!doctype html><meta charset="utf-8"><style>{STYLE}</style>' + content)
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        page = browser.new_page(offline=True)
-        page.goto(file.as_uri())
-        page.evaluate("Promise.all(Array.from(document.images, i=>i.decode()))")
-        if page.locator("img").count() != 24:
-            raise ValueError("Неполная анкета")
-        page.pdf(path=PRIVATE / "D36-session.pdf", print_background=True, prefer_css_page_size=True)
-        browser.close()
+    print_page(file, PRIVATE / "D36-session.pdf", images=24)
 
 
 if __name__ == "__main__":

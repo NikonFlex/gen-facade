@@ -2,9 +2,10 @@
 import json
 from collections import Counter
 
-import numpy as np
+import numpy
 import shapely
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.framing import DIGEST, ROOT
 from tools.hybrid.fresh.volume import VIEW
 
@@ -86,8 +87,8 @@ def mesh(length, wall, poly):
                 indices[key] = len(points)
                 points.append(key)
             faces.append(indices[key])
-    edges = Counter(tuple(sorted((a, b))) for face in np.reshape(faces, (-1, 3))
-                    for a, b in zip(face, np.roll(face, 1), strict=True))
+    edges = Counter(tuple(sorted((a, b))) for face in numpy.reshape(faces, (-1, 3))
+                    for a, b in zip(face, numpy.roll(face, 1), strict=True))
     if any(n != 2 for n in edges.values()):
         raise ValueError('Незамкнутая стенка')
     return dict(level=0, kind='outside', points=points, faces=faces, id=wall[0],
@@ -150,7 +151,7 @@ def build(length, data):
 
 def cut_stats(boxes):
     plans = [b['frame_data']['plan'] for b in boxes if b['frame_data']['plan']]
-    windows = [b for b in boxes if b['kind'] == 'glass']
+    windows = [b for b in boxes if b['kind'] == vocab.GLASS]
 
     def ids(z):
         return {i for i, b in enumerate(windows) if b['sill'] <= z < b['sill'] + b['height']}

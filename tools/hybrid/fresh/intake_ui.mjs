@@ -199,7 +199,8 @@ for(const k of ['plus','minus'])$(k).onclick=()=>{
 $('save').onclick=()=>{
  const link=document.createElement('a');
  link.download='review-'+session.id+'.json';
- link.href=URL.createObjectURL(new Blob([JSON.stringify(session,null,2)],{type:'application/json'}));
+ const file=new Blob([JSON.stringify(session,null,2)],{type:'application/json'});
+ link.href=URL.createObjectURL(file);
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 $('print').onclick=()=>window.print();
@@ -224,9 +225,10 @@ function overlayPins(hash){
 }
 $('overlay').onclick=()=>$('overlayFile').click();
 $('overlayFile').onchange=async e=>{
- const file=e.target.files[0];
- e.target.value='';
- if(!file||busy)return;
+ const input=e.currentTarget||e.target;
+ const [file]=input.files;
+ input.value='';
+ if(busy||!file)return;
  busy=true;
  $('evidence').hidden=true;
  $('error').textContent='';

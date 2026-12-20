@@ -3,7 +3,7 @@ import json
 from itertools import combinations, islice, product
 from pathlib import Path
 
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.alternatives import CONFIG, VIEW
 from tools.hybrid.fresh.factorial import COUNT, HOUSES, STEP, build
@@ -43,11 +43,11 @@ def select(losses, n, average=False):
     stream = combinations(range(len(losses)), min(n, len(losses)))
     best = None
     while group := list(islice(stream, 2048)):
-        value = losses[np.array(group)].min(axis=1)
+        value = losses[numpy.array(group)].min(axis=1)
         high, total = value.max(axis=1), value.sum(axis=1)
         if average:
             high, total = total, high
-        i = int(np.lexsort((total, high))[0])
+        i = int(numpy.lexsort((total, high))[0])
         key = (high[i], total[i], group[i])
         if best is None or key < best:
             best = key
@@ -88,16 +88,16 @@ def pooled(house, sides, step):
 
 def combine(house, parts, unique):
     left, right = parts
-    axes = np.array([a for a, _, _ in right])
-    scores = np.array([vector(house, (a, a), (m, -g)) for a, g, m in right])
+    axes = numpy.array([a for a, _, _ in right])
+    scores = numpy.array([vector(house, (a, a), (m, -g)) for a, g, m in right])
     for a, g, m in left:
-        rows = np.maximum(scores, vector(house, (a, a), (m, -g)))
-        rows[:, 2] = np.abs(axes-a).max(axis=1)
-        keep = np.ones(len(rows), dtype=bool)
+        rows = numpy.maximum(scores, vector(house, (a, a), (m, -g)))
+        rows[:, 2] = numpy.abs(axes-a).max(axis=1)
+        keep = numpy.ones(len(rows), dtype=bool)
         # Отсев только при строгом доминировании, ничьи сохраняем до выбора осей.
         for point in unique:
             keep &= (rows < point).any(1) | (rows == point).all(1)
-        for i in np.flatnonzero(keep):
+        for i in numpy.flatnonzero(keep):
             key = tuple(rows[i].tolist())
             pair = a, right[i][0]
             unique[key] = min(pair, unique.get(key, pair))
@@ -133,17 +133,17 @@ def with_default(train, first):
     others = [i for i in range(len(train)) if i != first]
     if not others:
         return [first]
-    chosen = select(np.minimum(train[others], train[first]), 2)
+    chosen = select(numpy.minimum(train[others], train[first]), 2)
     return [first, *(others[i] for i in chosen)]
 
 
 def evaluate(points):
-    values = np.array(points)
+    values = numpy.array(points)
     values -= values.min(0)
     size = values.shape[1]
-    train = regret(values, np.array(priorities(size, TRAIN)))
-    extra = np.array([w for w in priorities(size, HOLD) if max(w) != HOLD])
-    equal = np.argsort(values.sum(1), kind='stable')
+    train = regret(values, numpy.array(priorities(size, TRAIN)))
+    extra = numpy.array([w for w in priorities(size, HOLD) if max(w) != HOLD])
+    equal = numpy.argsort(values.sum(1), kind='stable')
     tables = [train, regret(values, extra), regret(values, extra, True)]
     results = {}
     for n in (1, 3):
@@ -188,7 +188,7 @@ def summarize(rows):
     for label in valid[0]['methods']:
         ratings = [r['methods'][label] for r in valid]
         measures = [m['worst']+[m['mean']] for m in ratings]
-        pool[label] = np.mean(measures, axis=0).round(2).tolist()
+        pool[label] = numpy.mean(measures, axis=0).round(2).tolist()
     return pool
 
 
@@ -197,7 +197,7 @@ def compare(rows):
     wide = [r for r in rows if len(r.get('points', [])) > 3]
     result['wide'] = summarize(wide)
     for baseline in ('equal3', 'average3'):
-        delta = np.array([np.subtract(r['methods']['robust3']['worst'],
+        delta = numpy.array([numpy.subtract(r['methods']['robust3']['worst'],
                                       r['methods'][baseline]['worst']) for r in wide])
         result[baseline+'_comparison'] = dict(better=(delta < 0).sum(0).tolist(),
                                               worse=(delta > 0).sum(0).tolist())
@@ -210,13 +210,13 @@ def cross_grid(coarse, fine):
     for src, dst in zip(coarse, fine, strict=True):
         if not src['count']:
             continue
-        union = np.array(src['points']+dst['points'])
+        union = numpy.array(src['points']+dst['points'])
         union -= union.min(0)
-        weights = np.array([w for w in priorities(union.shape[1], HOLD) if max(w) != HOLD])
+        weights = numpy.array([w for w in priorities(union.shape[1], HOLD) if max(w) != HOLD])
         costs = regret(union, weights)
         samples.append({k: float(costs[v['ids']].min(0).max())/HOLD
                         for k, v in src['methods'].items()})
-    return {k: round(float(np.mean([r[k] for r in samples])), 2) for k in samples[0]}
+    return {k: round(float(numpy.mean([r[k] for r in samples])), 2) for k in samples[0]}
 
 
 def viewer(rows):
@@ -240,15 +240,15 @@ def imperfect(rows):
     for r in rows:
         if len(r.get('points', [])) <= 3:
             continue
-        p = np.array(r['points'])
+        p = numpy.array(r['points'])
         w = [v for v in priorities(p.shape[1], HOLD) if max(v) != HOLD]
-        losses = regret(p, np.array(w))/HOLD
+        losses = regret(p, numpy.array(w))/HOLD
         for label, method in r['methods'].items():
             subset = losses[method['ids']]
             best, random = subset.min(0).mean(), subset.mean()
             values = [(1-e)*best+e*random for e in errors]
             summary.setdefault(label, []).append(values)
-    return {k: np.mean(v, axis=0).round(2).tolist() for k, v in summary.items()}
+    return {k: numpy.mean(v, axis=0).round(2).tolist() for k, v in summary.items()}
 
 
 def main():

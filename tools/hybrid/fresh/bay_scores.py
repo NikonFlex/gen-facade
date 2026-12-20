@@ -2,20 +2,19 @@
 import json
 from pathlib import Path
 
-import torch
-
-from tools.hybrid.fresh.aperture_scores import export
 from tools.hybrid.fresh.bays import choose, corpus, features, fit
-from tools.hybrid.fresh.completion import PARAMS
 from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.generate import free, runs
 from tools.hybrid.fresh.measure import evaluate, f1
+from tools.hybrid.fresh.tables import export, group_targets
 
 KINDS = ('varied', 'dense')
 RULES = ('grid', 'split_3.0_1.2', 'split_4.2_1.8')
 
 
 def train():
+    from tools.hybrid.fresh.completion import PARAMS
+
     for source in KINDS:
         data = corpus(source, 4096, 783121)
         for method in ('direct', 'rank'):
@@ -23,17 +22,18 @@ def train():
                 yield source, method, seed, fit(data, method, seed)
 
 
-@torch.no_grad()
 def proposals(rows, nets):
     if any(row['windows'] for row in rows):
         raise ValueError('Окна раскрыты')
     rules = [free(r) for r in rows]
     for name in RULES:
         yield ('rule', name, 0, 'post'), [pool[name] for pool in rules]
+    if not nets:
+        return
     spans = [[hi-lo for lo, hi in runs(r)] for r in rows]
     x = features([v for group in spans for v in group])
     for source, method, seed, net in nets:
-        scores = net(x).split([len(group) for group in spans])
+        scores = net(x).detach().split([len(group) for group in spans])
         for mode in ('post', 'pre'):
             result = [choose(r, s.numpy(), mode == 'pre')
                       for r, s in zip(rows, scores, strict=True)]
@@ -65,25 +65,31 @@ def compare(name, choices, groups, synthetic):
                       for m in ('x50', 'x75', 'mask50', 'mask75')})
 
 
-def main():
-    torch.set_num_threads(PARAMS['threads'])
-    torch.use_deterministic_algorithms(True)
-    nets = list(train())
+def benchmark(generate):
     records = []
     for kind in KINDS:
         data = corpus(kind, 512, 783122)
         rows = [dict(length=x, edge=3., peak=3., doors=[], windows=[]) for x, _ in data]
-        choices = list(proposals(rows, nets))
+        choices = list(generate(rows))
         records.extend(compare(kind, choices, [y for _, y in data], True))
     for path in inputs():
         rows = json.loads((path/'blind.json').read_text())
-        choices = list(proposals(rows, nets))
+        choices = list(generate(rows))
         truth = json.loads((path/'truth.json').read_text())
-        groups = [[o for o in truth if (o['side'], o['level']) == (r['side'], r['level'])]
-                  for r in rows]
-        if sum(map(len, groups)) != len(truth):
-            raise ValueError(path.name)
+        groups = group_targets(rows, truth)
         records.extend(compare(path.name, choices, groups, False))
+    return records
+
+
+def main():
+    import torch
+
+    from tools.hybrid.fresh.completion import PARAMS
+
+    torch.set_num_threads(PARAMS['threads'])
+    torch.use_deterministic_algorithms(True)
+    nets = list(train())
+    records = benchmark(lambda rows: proposals(rows, nets))
     export(records, Path('docs/hybrid/bays.tsv'))
 
 

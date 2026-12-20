@@ -7,15 +7,13 @@ from statistics import mean
 import shapely
 import torch
 
-from tools.hybrid.fresh import relations
-from tools.hybrid.fresh.anchors import paired_targets
-from tools.hybrid.fresh.aperture_limits import local, project, record
+from tools.hybrid.fresh import relations, vocab
+from tools.hybrid.fresh.aperture_limits import local, measured_batch, project, record
 from tools.hybrid.fresh.aperture_scores import baseline, export, score
-from tools.hybrid.fresh.aperture_transfer import aggregate, apply, cases
+from tools.hybrid.fresh.aperture_transfer import aggregate, apply
 from tools.hybrid.fresh.apertures import ROOT, sha
 from tools.hybrid.fresh.completion import CONFIG, PARAMS, draw, excluded
 from tools.hybrid.fresh.formats import inputs
-from tools.hybrid.fresh.generate import clearance
 from tools.hybrid.fresh.measure import shape
 from tools.hybrid.fresh.relations import DIR, Model, datasets
 
@@ -118,17 +116,12 @@ def finalize(records, values, targets):
 
 def datasets_for_scores():
     for name, batch in datasets().items():
-        if name in ('train', 'relative'):
+        if name in (vocab.TRAIN, 'relative'):
             continue
         hint, _ = draw(batch[2], torch.Generator().manual_seed(783))
         yield name, (batch, hint, batch[0][:, :, 2]), None
     for path in inputs():
-        rows = json.loads((path/'given.json').read_text())
-        groups = paired_targets(rows, json.loads((path/'truth.json').read_text()))
-        observed = [(o['sill'], o['sill']+o['height']) for g in groups for o in g]
-        batch, hint = cases(rows, observed)
-        limits = [clearance(r, w) for r in rows for w in r['windows']]
-        caps = torch.tensor(limits, dtype=torch.double)
+        rows, groups, batch, hint, caps = measured_batch(path)
         yield path.name, (batch, hint, caps), (rows, groups)
 
 
@@ -136,7 +129,7 @@ def compare(records):
     with Path('docs/hybrid/aperture-limits.tsv').open() as f:
         ref = {(r['dataset'], r['method']): r for r in csv.DictReader(f, delimiter='\t')}
     for r in records:
-        if r['source'] != 'rule' or r['dataset'] == 'relative_val':
+        if r['source'] != vocab.RULE_SOURCE or r['dataset'] == 'relative_val':
             continue
         old = ref[r['dataset'], r['method']+('_limit' if r['limit'] else '')]
         for col in ('mae', 'worst', 'kept_mm', 'kept', 'total', 'refused', 'f50', 'f75'):

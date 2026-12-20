@@ -4,6 +4,7 @@ import math
 import tarfile
 from collections import Counter, defaultdict
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.concepts import ARCHIVE, REV, TOL
 from tools.hybrid.fresh.extract import ROOT
 
@@ -48,7 +49,7 @@ def build_wall(d, w, cuts, verified):
     for o in cuts:
         a = o['offset'] - o['width'] / 2
         rect = (a, a + o['width'], o['sill'], o['sill'] + o['height'])
-        obj = block(w, rect, z, 'glass' if o['kind'] == 'window' else 'door')
+        obj = block(w, rect, z, 'glass' if o['kind'] == vocab.WINDOW else 'door')
         obj.update(id=o['id'], rooms=o['rooms'], sill=o['sill'], width=o['width'],
                    height=o['height'], dxf=verified.get(o['id'], {}).get('status'))
         yield obj

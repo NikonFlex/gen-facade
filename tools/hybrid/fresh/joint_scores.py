@@ -3,8 +3,7 @@
 import json
 from statistics import mean
 
-import numpy as np
-import torch
+import numpy
 
 from tools.hybrid.fresh.generate import runs, violations
 from tools.hybrid.fresh.joint_rooms import MODELS, SEEDS, balanced, network, predict
@@ -46,18 +45,20 @@ def prepare(path):
 
 
 def choose(rows, seg):
-    lengths = np.array([b - a for _, a, b, _ in seg])
-    walls = np.array([i for i, *_ in seg])
-    groups = np.unique([k for *_, k in seg], return_inverse=True)[1]
-    pool = np.zeros(len(seg), dtype=bool)
-    for i in np.unique(walls):
-        for g in np.unique(groups[walls == i]):
-            idx = np.flatnonzero((walls == i) & (groups == g))
+    import torch
+
+    lengths = numpy.array([b - a for _, a, b, _ in seg])
+    walls = numpy.array([i for i, *_ in seg])
+    groups = numpy.unique([k for *_, k in seg], return_inverse=True)[1]
+    pool = numpy.zeros(len(seg), dtype=bool)
+    for i in numpy.unique(walls):
+        for g in numpy.unique(groups[walls == i]):
+            idx = numpy.flatnonzero((walls == i) & (groups == g))
             pool[idx[lengths[idx].argmax()]] = True
-    ids = [np.flatnonzero(pool & (groups == g)) for g in np.unique(groups)]
-    other = np.zeros(len(seg))
-    long = np.zeros(len(seg), dtype=bool)
-    single = np.zeros(len(seg), dtype=bool)
+    ids = [numpy.flatnonzero(pool & (groups == g)) for g in numpy.unique(groups)]
+    other = numpy.zeros(len(seg))
+    long = numpy.zeros(len(seg), dtype=bool)
+    single = numpy.zeros(len(seg), dtype=bool)
     for idx in ids:
         long[idx[lengths[idx].argmax()]] = True
         if len(idx) == 1:
@@ -65,21 +66,21 @@ def choose(rows, seg):
         for j in idx:
             other[j] = max(lengths[idx[idx != j]], default=0.0)
     result = {
-        "all": np.ones_like(pool),
+        "all": numpy.ones_like(pool),
         "separate": pool,
         "long": long,
         "ratio": pool & (lengths >= 0.75 * other),
     }
-    mask = np.zeros_like(pool)
+    mask = numpy.zeros_like(pool)
     mask[pool] = balanced(lengths[pool], walls[pool], groups[pool])
     result["balance"] = mask
     for mode in ("local", "linked"):
         data = (
-            np.stack(
+            numpy.stack(
                 [
                     lengths,
                     [rows[i]["length"] for i in walls],
-                    other if mode == "linked" else np.zeros_like(other),
+                    other if mode == "linked" else numpy.zeros_like(other),
                 ],
                 axis=1,
             )
@@ -115,11 +116,16 @@ def omit(seg, i, x, mask=None):
     )
 
 
-def score(rows, boxes, truth):
+def by_side(rows, boxes, truth):
     pairs = [
         ([b for b in boxes if b["side"] == r["side"]], [t for t in truth if t["side"] == r["side"]])
         for r in rows
     ]
+    return pairs
+
+
+def score(rows, boxes, truth):
+    pairs = by_side(rows, boxes, truth)
     n, m = len(boxes), len(truth)
     hits = sum(axes(b, g, 0.15) for b, g in pairs)
     out = dict(
@@ -137,10 +143,15 @@ def score(rows, boxes, truth):
     return out
 
 
-def evaluate_project(path):
+def project_data(path):
     rows, seg = prepare(path)
     choices = choose(rows, seg)
     truth = [t for t in json.loads((path / "truth.json").read_text()) if t["level"] == 0]
+    return rows, seg, choices, truth
+
+
+def evaluate_project(path):
+    rows, seg, choices, truth = project_data(path)
     for name, mask in choices.items():
         for label, fmt in FORMATS.items():
             boxes = project(rows, seg, mask, fmt)
@@ -154,9 +165,7 @@ def evaluate_project(path):
 
 
 def hints(path):
-    rows, seg = prepare(path)
-    choices = choose(rows, seg)
-    truth = [t for t in json.loads((path / "truth.json").read_text()) if t["level"] == 0]
+    rows, seg, choices, truth = project_data(path)
     for name in ["all", "long", "ratio", "balance"]:
         records = {k: [] for k in (*FORMATS, "copy")}
         for j, t in enumerate(truth):
@@ -183,6 +192,8 @@ def hints(path):
 
 
 if __name__ == "__main__":
+    import torch
+
     torch.set_num_threads(1)
     paths = [p for p in inputs() if p.name in ("kit", *NAMES)]
     export([s for p in paths for s in evaluate_project(p)], OUT / "joint-projects.tsv")

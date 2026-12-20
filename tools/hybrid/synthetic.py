@@ -5,7 +5,7 @@ from pathlib import Path
 from random import Random
 from statistics import mean
 
-import numpy as np
+import numpy
 
 from tools.hybrid.core import Box, Row, count, error
 from tools.hybrid.e1 import OUT
@@ -81,11 +81,11 @@ def build(name, seed):
             stream.write(json.dumps([row, truth]) + '\n')
             variants = [proposals(row, k) for k in NAMES]
             data.append([features(row, v) + [count(v, truth)[0], len(truth)] for v in variants])
-    return np.array(data, dtype=np.float32)
+    return numpy.array(data, dtype=numpy.float32)
 
 
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True, parents=True)
     arrays = {k: build(k, T['seed'] + i) for i, k in enumerate(('train', 'val', 'shift'))}
     print({k: a.shape for k, a in arrays.items()})
-    np.savez_compressed(OUT / 'rooms.npz', **arrays)
+    numpy.savez_compressed(OUT / 'rooms.npz', **arrays)

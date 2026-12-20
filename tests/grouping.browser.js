@@ -1,7 +1,7 @@
 // DevBrowser, F22. Обе ширины и весь набор граничных переходов.
 const p=await browser.getPage("grouping-check");
 await p.setCacheEnabled(false);
-for(const width of [390,1390]){
+for(const width of [390,1024,1390]){
  await p.setViewport({width,height:900});
  await p.goto("http://127.0.0.1:18784/grouping.html");await p.waitForSelector("#ranking tr.best");
  console.log(await p.evaluate(async()=>{

@@ -7,6 +7,8 @@ from pathlib import Path
 import shapely
 from shapely import affinity
 
+from tools.hybrid.fresh import vocab
+
 ROOT=Path('tmp/hybrid/fresh/osarch')
 REGISTRY=Path('docs/hybrid/freecad-files.tsv')
 SCALE=.05*25.4/72
@@ -32,7 +34,7 @@ def bearing(drawings):
         if tuple(round(v*255) for v in draw['fill'] or [])!=COLOR:
             continue
         lines=draw['items']
-        if not lines or any(k[0]!='l' for k in lines):
+        if not lines or any(k[0]!=vocab.PDF_LINE for k in lines):
             raise ValueError('Ожидался контур из отрезков')
         coords=tuple((a.x,a.y) if hasattr(a,'x') else tuple(a) for _,a,b in lines)
         if any(tuple(b)!=pt for (_,a,b),pt in zip(lines,coords[1:]+coords[:1],strict=True)):

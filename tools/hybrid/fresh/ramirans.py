@@ -6,8 +6,10 @@ import json
 import math
 from pathlib import Path
 
-import numpy as np
+import numpy
 from PIL import Image
+
+from tools.hybrid.fresh import vocab
 
 DIR = Path('tmp/hybrid/fresh/csic')
 DOC = Path('docs/hybrid')
@@ -34,7 +36,7 @@ def original():
         item, = (x for x in page.get_images() if x[2:4] == (1464, 715))
         raw = doc.extract_image(item[0])['image']
         rect, = page.get_image_rects(item[0])
-    image = np.array(Image.open(io.BytesIO(raw)).convert('RGB'), dtype=np.int16)
+    image = numpy.array(Image.open(io.BytesIO(raw)).convert('RGB'), dtype=numpy.int16)
     ratio = (rect.width/1464)/(rect.height/715)
     return dict(source=record, jpeg=hashlib.sha256(raw).hexdigest(),
                 figure=10, pixel_aspect=ratio), image
@@ -42,7 +44,7 @@ def original():
 
 def lines(stripe, required, gap):
     spans = []
-    for i in np.flatnonzero(stripe.sum(axis=0) >= required).tolist():
+    for i in numpy.flatnonzero(stripe.sum(axis=0) >= required).tolist():
         if spans and i-spans[-1][1] <= gap+1:
             spans[-1][1] = i
         else:
@@ -107,7 +109,7 @@ def measure(rgb, ink, chroma, strips=STRIPS):
     dark = rgb.mean(axis=2) < ink
     bars = lines(dark[333:342], 7, 8)
     for name, (a, b, count, lo, hi) in strips.items():
-        x = name in ('top', 'bottom')
+        x = name in (vocab.TOP_EDGE, 'bottom')
         band = dark[a:b] if x else dark[:220, a:b].T
         color = rgb[lo:hi] if x else rgb[:220, lo:hi].transpose(1, 0, 2)
         axes = lines(band, count, 8)

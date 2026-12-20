@@ -1,7 +1,7 @@
 """F16. Сравнение редакций по всем границам разрывов, только локальные сетки."""
 import json
 
-import numpy as np
+import numpy
 from shapely import affinity
 
 from tools.hybrid.fresh.fc_plans import REGISTRY, ROOT, describe, files
@@ -56,7 +56,7 @@ def collect(path):
     parts={by_id[i]:p[t] for i,p,t in mesh(model,list(requested.values()))}
     if set(parts)!=set(requested):
         raise ValueError('Не все выбранные элементы удалось прочесть')
-    np.savez(path.with_suffix('.npz'),**parts)
+    numpy.savez(path.with_suffix('.npz'),**parts)
     wall=section(parts['wall'],PLAN_Z)
     x,y,_,_=wall.bounds
     return dict(**describe(wall),wall=affinity.translate(wall,-x,-y).wkt,

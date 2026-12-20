@@ -6,7 +6,7 @@ from itertools import product
 import numpy
 import shapely
 
-from tools.hybrid.fresh.od_links import local
+from tools.hybrid.fresh import od_links
 from tools.hybrid.fresh.od_mesh import DIR, projects
 from tools.hybrid.fresh.od_views import cluster, load
 
@@ -66,15 +66,19 @@ def measure(cut, wall, spaces):
     for fraction in FRACTIONS:
         z = bottom + fraction * (top - bottom)
         regions = {i: section(room, z) for i, room in spaces.items()}
-        for depth in DEPTHS:
-            sides = {'-': wall[1] - depth, '+': wall[4] + depth}
+        for sides in probes(wall):
             pair = {k: overlap((left, right), y, regions) for k, y in sides.items()}
             samples.append(pair)
     return dict(classify(samples), samples=samples)
 
 
+def probes(wall):
+    for depth in DEPTHS:
+        yield {'-': wall[1] - depth, '+': wall[4] + depth}
+
+
 def to_wall(rooms, pose, scale):
-    return {i: local(points, pose, scale)[faces] for i, (points, faces) in rooms.items()}
+    return {i: od_links.local(points, pose, scale)[faces] for i, (points, faces) in rooms.items()}
 
 
 def load_rooms(path, links):

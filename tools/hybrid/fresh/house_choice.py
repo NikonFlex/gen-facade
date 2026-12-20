@@ -2,12 +2,10 @@
 import random
 from itertools import product
 
-import numpy as np
-import torch
+import numpy
 
 from tools.hybrid.fresh.apertures import regime, sample
 from tools.hybrid.fresh.bays import OPTIONS, WIDTHS, box, corpus, features, fit, layouts
-from tools.hybrid.fresh.completion import PARAMS
 from tools.hybrid.fresh.generate import runs, violations
 
 SCHEMES = list(product((2.6, 3., 3.6, 4.2), WIDTHS))
@@ -39,7 +37,7 @@ def catalog(rows):
     if any(row['windows'] for row in rows):
         raise ValueError('Окна раскрыты')
     parts = spans(rows)
-    ids = np.zeros((len(SCHEMES), len(parts)), dtype=int)
+    ids = numpy.zeros((len(SCHEMES), len(parts)), dtype=int)
     for k, (i, lo, hi) in enumerate(parts):
         groups = layouts(lo, hi)
         for j, (step, width) in enumerate(SCHEMES):
@@ -52,17 +50,18 @@ def catalog(rows):
 
 
 def train():
+    from tools.hybrid.fresh.completion import PARAMS
+
     for source in ('varied', 'dense'):
         data = corpus(source, 4096, 783121)
         yield [fit(data, 'rank', seed) for seed in PARAMS['seeds']]
 
 
-@torch.no_grad()
 def estimates(rows, ids, nets):
     parts = spans(rows)
     x = features([hi-lo for _, lo, hi in parts])
     # Источник × запуск × схема × пролёт
-    return np.array([[net(x).numpy()[np.arange(len(parts)), ids] for net in family]
+    return numpy.array([[net(x).detach().numpy()[numpy.arange(len(parts)), ids] for net in family]
                      for family in nets])
 
 

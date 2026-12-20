@@ -1,11 +1,10 @@
 """Локальная раздача D28–33. Нужны запущенный HTTP-сервер, Chromium и pandoc."""
-
 import base64
 import subprocess
 import zipfile
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from tools.hybrid.fresh.print_pages import chromium
 
 DEST = Path("tmp/hybrid/fresh/handout/atelier")
 DOC = Path("docs/hybrid")
@@ -177,9 +176,7 @@ def archives():
 
 
 if __name__ == "__main__":
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    with chromium("--enable-unsafe-swiftshader") as browser:
         render(browser.new_page(viewport={"width": 1340, "height": 940}))
-        browser.close()
     archives()
     offline()

@@ -1,5 +1,4 @@
 """F7. После выбора раскрыть цели. Ожидание при ничьих точное, без усреднения рядов."""
-import csv
 import json
 from collections import defaultdict
 from statistics import mean
@@ -8,6 +7,7 @@ from tools.hybrid.fresh.formats import CONFIG, FACTORS, digest, inputs
 from tools.hybrid.fresh.generate import DATA
 from tools.hybrid.fresh.measure import best_pool, f1, frame_target
 from tools.hybrid.fresh.selection import table
+from tools.hybrid.fresh.tables import rounded, write_rows
 
 
 def optimize(rows, ids, total, sign=1):
@@ -117,7 +117,7 @@ def summary(name, metric, scores):
             out = data[key][method]
             for field in ('lo', 'mean', 'hi', 'ties'):
                 row[f'{label}_{method}_{field}'] = out[field]
-    return {k: round(v, 6) if isinstance(v, float) else v for k, v in row.items()}
+    return rounded(row)
 
 
 def main():
@@ -127,10 +127,7 @@ def main():
         report.extend(summary(path.name, k, v) for k, v in scores.items())
         by_factor = scores['mask50']['factors']
         print(path.name, 'mask50', [round(r['f1'], 3) for r in by_factor.values()], flush=True)
-    with (DATA.parent / 'formats.tsv').open('w') as stream:
-        writer = csv.DictWriter(stream, fieldnames=report[0], delimiter='\t', lineterminator='\n')
-        writer.writeheader()
-        writer.writerows(report)
+    write_rows(report, (DATA.parent / 'formats.tsv'))
 
 
 if __name__ == '__main__':

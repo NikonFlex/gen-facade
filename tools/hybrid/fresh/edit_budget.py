@@ -5,7 +5,7 @@ import json
 from itertools import product
 from pathlib import Path
 
-from tools.hybrid.fresh import edits as e
+from tools.hybrid.fresh import edits
 from tools.hybrid.fresh.anchors import paired_targets
 from tools.hybrid.fresh.generate import DATA, clearance, vertical
 from tools.hybrid.fresh.twins import fixture, schemes
@@ -38,7 +38,7 @@ def items(rows, aims):
     for (r, j, w), aim in zip(ids, aims, strict=True):
         key = f"{r['side']}{r['level']+1}.{j}"
         target = None if aim is None else tuple(1000*v for v in aim)
-        yield e.Item(key, r['level'], r['side'], 1000*clearance(r, w), target)
+        yield edits.Item(key, r['level'], r['side'], 1000*clearance(r, w), target)
 
 
 def edit(change, fit):
@@ -48,7 +48,7 @@ def edit(change, fit):
 
 def inspect(objects, initial, setting):
     rule, grid, depth = setting
-    curve = e.solve(objects, initial, grid, depth)
+    curve = edits.solve(objects, initial, grid, depth)
     points = {}
     for budget, (value, trail) in curve.items():
         if len(trail) != budget:
@@ -63,8 +63,8 @@ def hits(trial, limit):
 
 def monotone(trials):
     for (rule, grid, depth), attempt in trials.items():
-        wider = e.Grid(next((t for t in TOLS if t > grid.tol), grid.tol), grid.step, grid.fit)
-        settings = [(grid, depth+1), (wider, depth), (e.Grid(grid.tol, 1, grid.fit), depth)]
+        wider = edits.Grid(next((t for t in TOLS if t > grid.tol), grid.tol), grid.step, grid.fit)
+        settings = [(grid, depth+1), (wider, depth), (edits.Grid(grid.tol, 1, grid.fit), depth)]
         for other, d in settings:
             if (rule, other, d) not in trials:
                 continue
@@ -83,7 +83,7 @@ def benchmark(key, rows, aims, kind="plans"):
         base = vertical({}, pitch, rule)
         initial = tuple(round(v*1000, 7) for v in (base['sill'], base['sill']+base['height']))
         for depth in (1, 2, 3, 4):
-            config = rule, e.Grid(tol, step, kind == "projected"), depth
+            config = rule, edits.Grid(tol, step, kind == "projected"), depth
             trials[config] = inspect(objects, initial, config)
     monotone(trials)
     return dict(key=key, inputs=rows, aims=aims, trials=list(trials.values()))

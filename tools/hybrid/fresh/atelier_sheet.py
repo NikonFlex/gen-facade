@@ -11,6 +11,13 @@ from openpyxl.utils import get_column_letter
 from .atelier import DEST, REPORT, STYLES
 
 
+def style_cell(cell, i):
+    cell.alignment = Alignment(wrap_text=True, vertical="center")
+    cell.font = Font(
+        name="Calibri", size=11, bold=i == 1, color="FFFFFF" if i == 1 else "173934"
+    )
+
+
 def read(path):
     with Path(path).open(encoding="utf-8") as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
@@ -72,10 +79,7 @@ def workbook():
         for i, cells in enumerate(ws.rows, 1):
             ws.row_dimensions[i].height = 38 if i == 1 else 98 if ws == refs else 20
             for cell in cells:
-                cell.alignment = Alignment(wrap_text=True, vertical="center")
-                cell.font = Font(
-                    name="Calibri", size=11, bold=i == 1, color="FFFFFF" if i == 1 else "173934"
-                )
+                style_cell(cell, i)
                 color = {"Да": "D4EBDA", "Иначе": "F8E5CD", "—": "EAEEEE"}.get(
                     cell.value, "F3F7F5" if i % 2 == 0 else "FFFFFF"
                 )
@@ -115,10 +119,7 @@ def add_notes(book, questions):
     for i, cells in enumerate(notes.rows, 1):
         notes.row_dimensions[i].height = 35 if i == 1 else 112
         for cell in cells:
-            cell.alignment = Alignment(wrap_text=True, vertical="center")
-            cell.font = Font(
-                name="Calibri", size=11, bold=i == 1, color="FFFFFF" if i == 1 else "173934"
-            )
+            style_cell(cell, i)
             cell.fill = PatternFill(
                 "solid",
                 fgColor="193935" if i == 1 else "E1F0EA" if ((i - 2) // 6) % 2 else "FAF8EF",

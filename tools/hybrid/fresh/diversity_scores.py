@@ -1,11 +1,12 @@
 """F7b. Проверить достижимое качество после сокращения числа вариантов."""
-import csv
 import json
 from statistics import mean
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.format_scores import combination, evaluate_pool, read
 from tools.hybrid.fresh.formats import digest, inputs
 from tools.hybrid.fresh.generate import DATA
+from tools.hybrid.fresh.tables import write_rows
 
 
 def retained(choices, name):
@@ -17,7 +18,7 @@ def score(matrix, choices, previous, total):
     for key in choices[0]:
         rows = [r[key] for r in choices]
         data = combination(matrix, rows, total)
-        if key == 'base' and data['f1'] != previous['factors']['']['f1']:
+        if key == vocab.BASELINE and data['f1'] != previous['factors']['']['f1']:
             raise ValueError('Изменились результаты F3')
         if key.startswith('uniform_'):
             if data['f1'] != previous['samples'][int(key.split('_')[1])]['f1']:
@@ -66,10 +67,7 @@ def main():
             rows.extend(aggregate(path.name, key, values))
         print(path.name, *(round(row['ceiling'], 3)
                            for row in aggregate(path.name, 'mask50', data['mask50'])), flush=True)
-    with (DATA.parent / 'diversity.tsv').open('w') as stream:
-        writer = csv.DictWriter(stream, fieldnames=rows[0], delimiter='\t', lineterminator='\n')
-        writer.writeheader()
-        writer.writerows(rows)
+    write_rows(rows, (DATA.parent / 'diversity.tsv'))
 
 
 if __name__ == '__main__':

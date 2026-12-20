@@ -1,4 +1,4 @@
-import numpy as np
+import numpy
 import pytest
 
 from tools.hybrid.fresh.joint_rooms import balanced, features, plans, strategies
@@ -8,25 +8,25 @@ def test_each_side():
     x = plans(50, 1)
     assert x.shape == (50, 4, 2, 2)
     for i in range(4):
-        np.testing.assert_allclose(x[:, i, 0, 0] + x[:, (i + 1) % 4, 1, 0], x[:, i, 0, 1])
-    assert np.min(x[..., 0]) >= 2.1
-    assert np.array_equal(features(x, "local")[..., 2], np.zeros((50, 4, 2)))
+        numpy.testing.assert_allclose(x[:, i, 0, 0] + x[:, (i + 1) % 4, 1, 0], x[:, i, 0, 1])
+    assert numpy.min(x[..., 0]) >= 2.1
+    assert numpy.array_equal(features(x, "local")[..., 2], numpy.zeros((50, 4, 2)))
 
 
 def test_balance():
-    wall = np.array([0, 3, 1, 0, 2, 1, 3, 2])
-    lengths = np.array([5, 2, 2, 5, 5, 2, 2, 5])
-    kept = balanced(lengths, wall, np.repeat(np.arange(4), 2))
+    wall = numpy.array([0, 3, 1, 0, 2, 1, 3, 2])
+    lengths = numpy.array([5, 2, 2, 5, 5, 2, 2, 5])
+    kept = balanced(lengths, wall, numpy.repeat(numpy.arange(4), 2))
     assert set(wall[kept]) == set(range(4))
     assert kept.sum() == 6
-    assert np.all(kept[lengths == 5])
+    assert numpy.all(kept[lengths == 5])
 
 
 def test_policies():
     x = plans(24, 2)
-    choices = strategies(x, np.zeros((24, 4, 2)))
+    choices = strategies(x, numpy.zeros((24, 4, 2)))
     assert choices["protected"].sum() == 96
-    assert np.all(choices["long"] != choices["short"])
+    assert numpy.all(choices["long"] != choices["short"])
     with pytest.raises(ValueError):
         features(x, "truth")
 
@@ -61,21 +61,21 @@ def test_given_mode():
 def test_two_hints():
     from tools.hybrid.fresh.two_hints import trial
 
-    side = np.array([0, 1, 2])
-    y = np.array([[0.9, 2.1], [0.9, 2.1], [0.3, 2.5]])
+    side = numpy.array([0, 1, 2])
+    y = numpy.array([[0.9, 2.1], [0.9, 2.1], [0.3, 2.5]])
     r = trial(side, y, 3)
     assert r["fixed"]["pairs"] == 6
     assert r["agree100"]["mae"] == pytest.approx(500 / 3)
     assert r["agree100"]["applied"] == pytest.approx(1 / 3)
     assert r["first"]["mae"] > r["agree100"]["mae"]
-    assert trial(np.array([0, 1, 1]), y, 3) == {}
+    assert trial(numpy.array([0, 1, 1]), y, 3) == {}
 
 
 def test_side_weights():
     from tools.hybrid.fresh.two_hints import trial
 
-    y = np.array([[0.9, 2.1], [0.9, 2.1], [0.3, 2.5]])
-    side = np.array([0, 1, 2])
+    y = numpy.array([[0.9, 2.1], [0.9, 2.1], [0.3, 2.5]])
+    side = numpy.array([0, 1, 2])
     r = trial(side, y, 3)
     p = trial(side[[0, 0, 1, 2]], y[[0, 0, 1, 2]], 3, by_side=True)
     assert r["first"]["mae"] == pytest.approx(p["first"]["mae"])

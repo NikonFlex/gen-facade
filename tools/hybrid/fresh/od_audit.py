@@ -5,6 +5,7 @@ from statistics import median
 
 import numpy
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.od_mesh import DIR, REGISTER, projects
 from tools.hybrid.fresh.od_views import components, focus, load
 
@@ -81,8 +82,8 @@ def summary(report):
     tags = [o['tag'].lower() for o in items if o['category'] == 'no_cut']
     return dict(n=len(items), relations=Counter(o['category'] for o in items),
                 flags=Counter(o['external'] for o in items),
-                unlinked_skylight=sum('skylight' in t for t in tags),
-                unlinked_gutter=sum('gutter' in t for t in tags),
+                unlinked_skylight=sum(vocab.SKYLIGHT in t for t in tags),
+                unlinked_gutter=sum(vocab.GUTTER in t for t in tags),
                 main_external=len(products), contacts=Counter(o['contact'] for o in products),
                 edge_mm=dict(median=median(diff), maximum=max(diff)) if products else None,
                 min_iou=min((o['iou'] for o in products), default=None),

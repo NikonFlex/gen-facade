@@ -1,3 +1,4 @@
+import {analyze} from '../tools/hybrid/fresh/panel_report.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {start,submit,validate} from '../tools/hybrid/fresh/panel.mjs';
@@ -62,7 +63,6 @@ function completed(role){
  return state;
 }
 test('aggregation keeps the repeat separate, time, defect and group disagreements',async()=>{
- const {analyze}=await import('../tools/hybrid/fresh/panel_report.mjs');
  const a=completed('architect'),b=completed('owner');
  const repeated=a.order.find((k,i)=>a.order.indexOf(k)!==i);
  const second=a.answers[a.order.lastIndexOf(repeated)];
@@ -87,7 +87,6 @@ test('aggregation keeps the repeat separate, time, defect and group disagreement
  assert.ok(!JSON.stringify(report).includes(note));
 });
 test('aggregation rejects incomplete, wrong version and repeated exports',async()=>{
- const {analyze}=await import('../tools/hybrid/fresh/panel_report.mjs');
  const a=completed('architect');
  assert.throws(()=>analyze([a,structuredClone(a)],deck));
  assert.throws(()=>analyze([start(deck,'other')],deck));
@@ -109,7 +108,6 @@ test('common view frame grows with the largest roof and wall',async()=>{
  assert.ok(frame.width>24&&frame.height>frame.baseline&&frame.baseline>10);
 });
 test('confidence, time and changes remain flags, never architectural admission',async()=>{
- const {analyze}=await import('../tools/hybrid/fresh/panel_report.mjs');
  const a=completed('architect'),b=completed('owner');
  a.answers[0].confidence='low';
  a.answers[0].elapsed=0;

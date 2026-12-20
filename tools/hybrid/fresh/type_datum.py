@@ -3,9 +3,9 @@ import json
 from itertools import combinations
 from statistics import mean
 
-import numpy as np
+import numpy
 
-from tools.hybrid.fresh import type_scores as t
+from tools.hybrid.fresh import type_scores
 from tools.hybrid.fresh.od_rooms import load_rooms
 from tools.hybrid.fresh.od_types import verify
 
@@ -13,11 +13,11 @@ from tools.hybrid.fresh.od_types import verify
 def bottom(vertices, indices):
     triangles = vertices[indices]
     a, b, c = triangles.transpose(1, 0, 2)
-    down = np.cross(b-a, c-a)[:, 2] < -1e-8
+    down = numpy.cross(b-a, c-a)[:, 2] < -1e-8
     if not down.any():
         return None
     low = float(vertices[:, 2].min())
-    return low if np.max(np.abs(triangles[down, :, 2]-low)) <= 1e-6 else None
+    return low if numpy.max(numpy.abs(triangles[down, :, 2]-low)) <= 1e-6 else None
 
 
 def offsets(one, two, floors):
@@ -33,7 +33,7 @@ def offsets(one, two, floors):
 def compare(rows, data, floors, method):
     pairs = []
     skipped = 0
-    for group in t.partition(data, method):
+    for group in type_scores.partition(data, method):
         for i, j in combinations(group, 2):
             values = offsets(rows[i], rows[j], floors)
             if values is None:
@@ -50,7 +50,7 @@ def compare(rows, data, floors, method):
 
 
 def analyze(record):
-    base = t.DIR/record['id']
+    base = type_scores.DIR/record['id']
     data, labels, links = [json.loads(base.with_suffix(f'.{s}.json').read_text())
                            for s in ('types', 'levels', 'links')]
     verify(labels, data)
@@ -70,5 +70,7 @@ def analyze(record):
 
 
 if __name__ == '__main__':
-    data = {r['id']: analyze(r) for r in t.projects()}
-    t.REGISTER.with_name('opening-type-datum.json').write_text(json.dumps(data, indent=2)+'\n')
+    data = {r['id']: analyze(r) for r in type_scores.projects()}
+    type_scores.REGISTER.with_name("opening-type-datum.json").write_text(
+        json.dumps(data, indent=2) + "\n"
+    )

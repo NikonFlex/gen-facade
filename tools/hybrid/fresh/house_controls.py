@@ -1,14 +1,18 @@
 """D15. Три фиксированные схемы и контроль симметрии плана."""
-
 from collections import defaultdict
 
-import numpy as np
-import torch
+import numpy
 
-from tools.hybrid.fresh.aperture_scores import export
-from tools.hybrid.fresh.completion import PARAMS
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.house_choice import SCHEMES, SIDES, spans, train
-from tools.hybrid.fresh.house_scores import DOC, examples, scores, transfer_order
+from tools.hybrid.fresh.house_scores import (
+    DOC,
+    configure_training,
+    examples,
+    scores,
+    transfer_order,
+)
+from tools.hybrid.fresh.tables import export
 
 RECIPES = [(2.6, 0.9), (3.0, 1.2), (4.2, 1.8)]
 INDEX = [SCHEMES.index(key) for key in RECIPES]
@@ -43,27 +47,26 @@ def effects(side, pred, data, alt):
         observed = data[:, [s]]
         a, b, rev = predictions(side, s, pred, observed)
         kind = "present" if observed[0, 0, 0, 2] else "empty"
-        yield ("rest", kind, "all"), scores(data[:, np.arange(4) != s]), a, b, rev
-        if alt is None or kind == "empty":
+        yield ("rest", kind, "all"), scores(data[:, numpy.arange(4) != s]), a, b, rev
+        if alt is None or kind == vocab.EMPTY_SET:
             continue
         for pattern in ("ABAB", "AABB"):
             for length, recipe, t in relations(pattern, s):
-                target = data if recipe == "same" else alt
+                target = data if recipe == vocab.SAME_RECIPE else alt
                 if target[0, t, 0, 2]:
                     yield (pattern, length, recipe), scores(target[:, [t]]), a, b, rev
 
 
 def report(results, keys, columns):
     for key, values in results.items():
-        means = np.mean(values, axis=0).tolist()
+        means = numpy.mean(values, axis=0).tolist()
         yield dict(
             zip(keys, key, strict=True), cases=len(values), **dict(zip(columns, means, strict=True))
         )
 
 
 def main():
-    torch.set_num_threads(PARAMS["threads"])
-    torch.use_deterministic_algorithms(True)
+    PARAMS = configure_training()
     fixed_results, transfers = defaultdict(list), defaultdict(list)
     for name, rows, ids, pred, data, alt, metrics in examples(list(train())):
         indices = fixed(ids)
@@ -77,10 +80,10 @@ def main():
                     float(v[indices].max() == v.max()),
                 ]
             )
-        side = np.array([SIDES.index(rows[i]["side"]) for i, _, _ in spans(rows)])
+        side = numpy.array([SIDES.index(rows[i]["side"]) for i, _, _ in spans(rows)])
         for seed, net in zip(PARAMS["seeds"], pred.mean(0), strict=True):
             for key, values, a, b, rev in effects(side, net, data, alt):
-                if key[0] != "rest" and name == "mixed":
+                if key[0] != "rest" and name == vocab.MIXED_SAMPLE:
                     continue
                 for m, v in zip(metrics, values, strict=True):
                     transfers[name, seed, m, *key].append(

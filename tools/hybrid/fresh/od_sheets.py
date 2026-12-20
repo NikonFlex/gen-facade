@@ -5,8 +5,8 @@ from collections import Counter
 import numpy
 import shapely
 
-from tools.hybrid.fresh.od_links import local
-from tools.hybrid.fresh.od_mesh import DIR, REGISTER, projects
+from tools.hybrid.fresh import od_links
+from tools.hybrid.fresh.od_mesh import DIR, checked_data, run_report
 from tools.hybrid.fresh.od_plan import BASE, EXTRA, HEIGHTS_M
 from tools.hybrid.fresh.od_rooms import section
 from tools.hybrid.fresh.od_views import load
@@ -76,7 +76,7 @@ def contexts(record, rows):
         wall = links['walls'][str(host)]
         frame = numpy.asarray(wall['pose'])
         y = (wall['bounds'][1] + wall['bounds'][4]) / 2
-        result[host] = local(body, frame, links['scale']), y
+        result[host] = od_links.local(body, frame, links['scale']), y
     return result
 
 
@@ -87,10 +87,7 @@ def compare(rows, levels):
 
 
 def run(record):
-    path = (DIR / record['id']).with_suffix('.levels.json')
-    data = json.loads(path.read_text())
-    if data['source'] != record['sha256']:
-        raise ValueError('Другая редакция полостей')
+    data = checked_data(record, 'levels')
     floors = data['floors']
     rows = data['rows']
     names = FLOORS[record['id']]
@@ -104,9 +101,7 @@ def run(record):
 
 
 if __name__ == '__main__':
-    report = {r['id']: run(r) for r in projects()}
-    text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
-    REGISTER.with_name('opening-sheets.json').write_text(text + '\n')
+    report = run_report(run, 'opening-sheets.json')
     for key, item in report.items():
         print(key, item['verification'], item['chosen']['slices']['1.2'],
               item['chosen']['slices']['both'], item['all_levels']['slices']['both'])

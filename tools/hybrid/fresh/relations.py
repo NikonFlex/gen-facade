@@ -5,6 +5,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.apertures import ROOT, sha
 from tools.hybrid.fresh.completion import (
     CONFIG,
@@ -68,7 +69,7 @@ class Model(nn.Module):
     def forward(self, batch, hint, known, links=None):
         x, _, valid = batch
         z = self.stem(encode(batch, hint, known))
-        if self.kind == 'point':
+        if self.kind == vocab.POINT_MODEL:
             return self.ref+self.out(z)
         group = x if links is None else links
         local, context = z.chunk(2, dim=-1)
@@ -79,6 +80,12 @@ class Model(nn.Module):
         mask = valid[:, :, None]
         shared = (context*mask).sum(1, keepdim=True)/mask.sum(1, keepdim=True)
         return self.ref+self.out(torch.cat([local, shared.expand_as(context)], dim=-1))
+
+
+def update_model(opt, error):
+    opt.zero_grad(set_to_none=True)
+    error.backward()
+    opt.step()
 
 
 def fit(data, seed, method):
@@ -93,9 +100,7 @@ def fit(data, seed, method):
             batch = tuple(t[ids] for t in data)
             hint, known = draw(batch[2], rng)
             error = loss(net(batch, hint, known), batch[1], excluded(batch[2], hint))
-            opt.zero_grad(set_to_none=True)
-            error.backward()
-            opt.step()
+            update_model(opt, error)
             running += error.item()*len(ids)
         history.append(running*1000/len(data[0]))
     return net, history

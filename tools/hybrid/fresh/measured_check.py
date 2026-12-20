@@ -3,9 +3,10 @@ import json
 import struct
 from collections import defaultdict
 
-import numpy as np
+import numpy
 from shapely import Polygon, box, union_all
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.reproduce import DOC, ROOT, digest
 
 # В метрах по названиям видов. Привязка не зависит от порядка рёбер чертежа.
@@ -55,10 +56,10 @@ def array(doc, data, index):
     dtype = {5123: '<u2', 5125: '<u4', 5126: '<f4'}[info['componentType']]
     dim = {'SCALAR': 1, 'VEC3': 3}[info['type']]
     start = info.get('byteOffset', 0) + view.get('byteOffset', 0)
-    stride = np.dtype(dtype).itemsize * dim
+    stride = numpy.dtype(dtype).itemsize * dim
     if view.get('byteStride', stride) != stride or 'sparse' in info:
         raise ValueError('Неожиданный формат')
-    return np.frombuffer(data, dtype, info['count']*dim, start).reshape(-1, 3)
+    return numpy.frombuffer(data, dtype, info['count']*dim, start).reshape(-1, 3)
 
 
 def triangles(doc, data, mesh):
@@ -76,7 +77,7 @@ def face(shape, tag, size):
     dist = {'S': -z, 'E': w-x, 'N': z+d, 'W': x}[side]
     if min(dist) < -2e-6 or max(dist) > .090002:
         raise ValueError('Не на своей стороне')
-    if tag['kind'] == 'wall' and (min(dist) > 2e-6 or max(dist) < .089998):
+    if tag['kind'] == vocab.WALL and (min(dist) > 2e-6 or max(dist) < .089998):
         raise ValueError('Толщина каркаса')
     projected = [Polygon([project(side, p, size) for p in tri]) for tri in shape]
     return union_all([p for p in projected if p.area > 0])
@@ -100,9 +101,9 @@ def read_geometry(doc, data, size):
             active.extend(node['children'])
             continue
         shape = triangles(doc, data, node['mesh'])
-        if tag['kind'] == 'roof':
+        if tag['kind'] == vocab.ROOF:
             roof.append(shape)
-        elif tag['kind'] == 'wall':
+        elif tag['kind'] == vocab.WALL:
             walls[tag['side']].append(face(shape, tag, size))
         else:
             pieces[tag['mark'], tag['side']].append(face(shape, tag, size))
@@ -113,7 +114,7 @@ def read_geometry(doc, data, size):
 
 def verify_roof(roof, dims):
     w, d, z = dims
-    faces = np.vstack(roof)
+    faces = numpy.vstack(roof)
     pts = faces.reshape(-1, 3)
     if len(roof) != 4 or abs(pts[:, 1].max()-z) > 2e-6 or abs(pts[:, 1].min()-3) > 2e-6:
         raise ValueError('Отметки')

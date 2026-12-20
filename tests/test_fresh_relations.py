@@ -1,8 +1,11 @@
 """D11. Изоляция ответов, инвариантность и контроль агрегации."""
-import torch
+import pytest
 
 from tools.hybrid.fresh.apertures import generate, pad
-from tools.hybrid.fresh.relations import METHODS, Model, alternate, grouped
+
+pytestmark = pytest.mark.slow
+torch = pytest.importorskip("torch")
+from tools.hybrid.fresh.relations import METHODS, Model, alternate, grouped  # noqa: E402
 
 
 def batch():

@@ -2,7 +2,7 @@
 import hashlib
 import json
 
-from tools.hybrid.fresh import skr
+from tools.hybrid.fresh import skr, vocab
 from tools.hybrid.fresh.volume import VIEW
 
 VERSION = 'gf783-screen-v1'
@@ -24,12 +24,12 @@ def opening(block, pitch):
         height = block['size'][-1]
         width = max(block['size'][:2])
         values = [block['schedule']['centre'] / 1000, width, z - height / 2, height]
-    return [*(round(x, 6) for x in values), block['kind'] == 'door']
+    return [*(round(x, 6) for x in values), block['kind'] == vocab.DOOR]
 
 
 def crown(roof, short):
     length = roof['depth' if short else 'width']
-    hip = roof.get('type') == 'hip'
+    hip = roof.get('type') == vocab.HIP
     inset = roof['depth'] / 2 if hip or short else 0
     points = [[0., roof['eave']], [inset, roof['ridge']]]
     if not short:
@@ -51,7 +51,7 @@ def neutral(house):
         top = crown(roof, short)
         items = [opening(b, house.get('pitch')) for b in blocks if b['wall'] == key]
         views.append(dict(width=top[-1][0], crown=top, openings=sorted(items),
-                          gable=short and roof.get('type') != 'hip'))
+                          gable=short and roof.get('type') != vocab.HIP))
     if sum(len(r['openings']) for r in views) != len(blocks):
         raise ValueError('Потерян проём')
     return dict(views=views)

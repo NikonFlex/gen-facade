@@ -1,3 +1,4 @@
+import {capture,restore,realize} from '../tools/hybrid/fresh/workshop_file.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {base,details} from '../tools/hybrid/fresh/workshop.mjs';
@@ -52,7 +53,6 @@ test('Лист A3 и схема плана экспортируют все пр�
 });
 
 test('Повтор из JSON зависит от того же плана. Подмена готового результата не влияет на повтор',async()=>{
- const {capture,restore}=await import('../tools/hybrid/fresh/workshop_file.mjs');
  const source={key:'abc',hash:'a'.repeat(64),options:config};
  const record={changes:[{id:'W1.1',scope:'one',low:.4,high:2.55,fit:false}],profile:'wide',palette:'pine'};
  const item=capture(source,plan(),record);
@@ -77,7 +77,6 @@ test('Поворот конька, вершина шатра, ошибка об�
  assert.throws(()=>geometry(details(base(rows,config),'bare'),0));
 });
 test('Восстановление принимает перестановку полей, проверяет содержимое команд',async()=>{
- const {capture,restore}=await import('../tools/hybrid/fresh/workshop_file.mjs');
  const source={key:'abc',hash:'a'.repeat(64),options:config};
  const record={changes:[],profile:'flat',palette:'pine'};
  const item=capture(source,plan(),record);
@@ -87,7 +86,6 @@ test('Восстановление принимает перестановку �
  assert.throws(()=>restore(source,plan(),item));
 });
 test('Повтор многошаговой правки с верхнего этажа, подрезка и очистка профиля',async()=>{
- const {capture,restore,realize}=await import('../tools/hybrid/fresh/workshop_file.mjs');
  const source={key:'abc',hash:'a'.repeat(64),options:config};
  const changes=[
   {id:'W2.1',scope:'house',low:0,high:2.4,fit:false},

@@ -3,15 +3,10 @@ import csv
 import json
 from statistics import mean
 
-import torch
-
-from tools.hybrid.fresh.anchors import paired_targets
-from tools.hybrid.fresh.aperture_limits import variants
-from tools.hybrid.fresh.aperture_transfer import apply, cases
+from tools.hybrid.fresh.aperture_limits import measured_batch, variants
+from tools.hybrid.fresh.aperture_transfer import apply, without_hint
 from tools.hybrid.fresh.compare import polygon
 from tools.hybrid.fresh.formats import inputs
-from tools.hybrid.fresh.generate import clearance
-from tools.hybrid.fresh.identify import axes
 from tools.hybrid.fresh.measure import score
 from tools.hybrid.fresh.volume import VIEW
 from tools.hybrid.fresh.width_scores import REPORT, controls
@@ -21,9 +16,7 @@ KEYS = ['set_14_hint','set_14_hint_limit','inference_14_hint','masked_14_hint','
 
 def item(rows,groups,values,hint):
     proposed=apply(rows,values,hint)
-    i,j=axes(rows)[hint]
-    targets=list(groups)
-    targets[i]=groups[i][:j]+groups[i][j+1:]
+    targets,_=without_hint(rows,groups,hint)
     result=score([dict(net=p) for p in proposed],targets,'given')['results']['net']
     shapes=[dict(accepted=list(map(polygon,p['boxes'])),raw=len(p['raw']),trim=[],
                  rejected=[] if p['boxes'] else list(map(polygon,p['raw']))) for p in proposed]
@@ -42,11 +35,8 @@ def verify(section,reference):
 
 
 def page(path,nets):
-    rows=json.loads((path/'given.json').read_text())
-    groups=paired_targets(rows,json.loads((path/'truth.json').read_text()))
+    rows, groups, batch, hint, caps = measured_batch(path)
     windows=[w for group in groups for w in group]
-    batch,hint=cases(rows,[(w['sill'],w['sill']+w['height']) for w in windows])
-    caps=torch.tensor([clearance(r,w) for r in rows for w in r['windows']],dtype=torch.double)
     section=[dict(hint=o['id'],methods={}) for o in windows]
     for key,pred,_ in variants(nets,batch,hint,caps):
         if key in KEYS:

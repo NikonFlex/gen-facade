@@ -2,6 +2,7 @@
 import hashlib
 import json
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.generate import DATA
 from tools.hybrid.fresh.hip import NAMES, RISE
 from tools.hybrid.fresh.volume import VIEW
@@ -21,7 +22,7 @@ def export(path,target):
     for r in json.loads(data):
         if set(r)!=set('side level pitch edge peak length doors windows'.split()):
             raise ValueError('Неизвестный вход')
-        if path.stem=='blind' and r['windows']:
+        if path.stem==vocab.BLIND and r['windows']:
             raise ValueError('Заданы окна')
         for gap in r['windows']:
             if set(gap)!={'offset','width'}:

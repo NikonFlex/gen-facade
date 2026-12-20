@@ -1,9 +1,10 @@
 """F16c. Контроль по раздельным телам облицовки и двум линиям цоколя."""
 import json
 
-import numpy as np
+import numpy
 import shapely
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.fc_entry import COUNTS, LAYOUT, frame_pairs, frames, lines
 from tools.hybrid.fresh.fc_plans import REGISTRY, ROOT, SCALE, files
 from tools.hybrid.fresh.fc_section import filled
@@ -23,7 +24,7 @@ def vertical(edges,pair,base):
 def elevation(page):
     marks=list(lines(page))
     horizontal=[(p.x,p.y) for path in page.get_drawings() for op,*part in path['items']
-                if op=='l' for p,q in [part] if abs(p.y-q.y)<.01 and abs(p.x-q.x)>100]
+                if op==vocab.PDF_LINE for p,q in [part] if abs(p.y-q.y)<.01 and abs(p.x-q.x)>100]
     out={}
     for side,(a,b,head) in LAYOUT.items():
         base=sorted({y for x,y in horizontal if a<x<b and 63<y-head<67})[:2]
@@ -66,15 +67,15 @@ def facade(tris,wall,side):
     plane=(y,a,b,x)['NWSE'.index(side)]
     active=abs(tris[:,:,1-k]-plane).max(axis=1)<.3
     local=(tris[active,:,k]-origin)*(-1 if side in 'SE' else 1)
-    parts=shapely.polygons(np.stack([local,tris[active,:,2]],axis=-1))
+    parts=shapely.polygons(numpy.stack([local,tris[active,:,2]],axis=-1))
     return shapely.union_all(parts[shapely.area(parts)>1.e-10],grid_size=.00001)
 
 
 def components(tag):
-    with np.load(ROOT/f'{tag}.bodies.npz') as data:
+    with numpy.load(ROOT/f'{tag}.bodies.npz') as data:
         wall=filled(data['triangles'],1.35,data['items'])
     out={}
-    with np.load(ROOT/f'{tag}.npz') as data:
+    with numpy.load(ROOT/f'{tag}.npz') as data:
         base=data['floor'][:,:,2].max()
         clad=data['clad'][:,:,2].min()
         skirt=data['skirt'][:,:,2].max()

@@ -1,5 +1,5 @@
 """Новые процедурные задачи F14. Без доступа к собранным домам."""
-import numpy as np
+import numpy
 import pytest
 
 
@@ -8,14 +8,14 @@ def test_generated_projects_replay_and_validate_each_of_four_sides():
 
     for source in ('train','validation','shift'):
         x,y = generate(source, 19)
-        assert np.array_equal(x,generate(source,19)[0])
+        assert numpy.array_equal(x,generate(source,19)[0])
         assert x[:,1].min() == 0
         assert validate(x,y)
         with pytest.raises(ValueError):
-            validate(x, np.where(y>0, 100., y))
+            validate(x, numpy.where(y>0, 100., y))
         with pytest.raises(ValueError):
-            validate(np.vstack((x,x[:1])),np.vstack((y,y[:1])))
-    assert not np.array_equal(generate('train',19)[0],generate('validation',19)[0])
+            validate(numpy.vstack((x,x[:1])),numpy.vstack((y,y[:1])))
+    assert not numpy.array_equal(generate('train',19)[0],generate('validation',19)[0])
 
 
 def test_synthetic_files_save_mask_and_disjoint_plans(tmp_path):
@@ -23,15 +23,15 @@ def test_synthetic_files_save_mask_and_disjoint_plans(tmp_path):
 
     result=build(tmp_path,dict(train=20,validation=8,shift=9))
     assert len(result)==3
-    with np.load(tmp_path/'train.npz') as data:
+    with numpy.load(tmp_path/'train.npz') as data:
         assert data['x'].shape[:2]==data['valid'].shape
         assert data['y'].shape[:2]==data['valid'].shape
         assert data['valid'].sum()==result['train']['windows']
-        assert np.all(data['valid'].sum(1)>=2)
+        assert numpy.all(data['valid'].sum(1)>=2)
 
 
 def fixture():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.apertures import generate, pad
 
@@ -40,7 +40,7 @@ def fixture():
 
 
 def test_conditional_sets_ignore_hidden_targets_and_padding_and_permute_with_windows():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.completion import Network, encode
 
@@ -65,7 +65,7 @@ def test_conditional_sets_ignore_hidden_targets_and_padding_and_permute_with_win
 
 
 def test_hint_and_padding_do_not_enter_the_loss():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.completion import excluded, loss
 
@@ -80,6 +80,7 @@ def test_hint_and_padding_do_not_enter_the_loss():
 
 
 def test_generated_input_digest_is_checked(tmp_path):
+    pytest.importorskip("torch")
     from tools.hybrid.fresh.apertures import build
     from tools.hybrid.fresh.completion import read
 
@@ -91,7 +92,7 @@ def test_generated_input_digest_is_checked(tmp_path):
 
 
 def test_synthetic_score_refuses_whole_failed_row_and_skips_hint():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.aperture_scores import score
 
@@ -109,7 +110,7 @@ def test_synthetic_score_refuses_whole_failed_row_and_skips_hint():
 
 
 def test_swapped_hint_never_changes_plan_or_targets():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.aperture_scores import shuffled
 
@@ -122,7 +123,7 @@ def test_swapped_hint_never_changes_plan_or_targets():
 
 
 def test_inference_has_no_other_heights_and_preserves_every_gap():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.aperture_transfer import cases, predictions
     from tools.hybrid.fresh.completion import Network
@@ -156,16 +157,17 @@ def test_failure_is_for_entire_row_even_when_second_window_is_valid():
 
 
 def test_twins_bound_applies_to_maximum_for_each_queried_axis():
+    pytest.importorskip("torch")
     from tools.hybrid.fresh.aperture_twins import verify
 
-    answers = np.array([[[.6,2.1],[.5,2.]],[[.6,2.1],[1.5,2.]]])
-    verify(answers,np.array([[250,0],[250,0]]))
+    answers = numpy.array([[[.6,2.1],[.5,2.]],[[.6,2.1],[1.5,2.]]])
+    verify(answers,numpy.array([[250,0],[250,0]]))
     with pytest.raises(ValueError):
-        verify(answers,np.array([[249,0],[249,0]]))
+        verify(answers,numpy.array([[249,0],[249,0]]))
 
 
 def test_vertical_projection_handles_inversion_boundaries_and_impossible_short_wall():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.aperture_limits import project
 
@@ -178,7 +180,7 @@ def test_vertical_projection_handles_inversion_boundaries_and_impossible_short_w
 
 
 def test_local_height_copy_uses_inclusive_100mm_and_same_floor_or_row():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.aperture_limits import local
 
@@ -190,23 +192,22 @@ def test_local_height_copy_uses_inclusive_100mm_and_same_floor_or_row():
 
 
 def test_synthetic_exact_75_percent_is_inclusive_for_both_precisions():
-    import torch
-
-    from tools.hybrid.fresh.aperture_scores import score
+    torch = pytest.importorskip("torch")
+    from tools.hybrid.fresh import aperture_scores
 
     x=torch.tensor([[[0,0,3.,9.,2.,1.],[0,0,3.,9.,5.,1.]]])
     y=torch.tensor([[[1.20,2.25],[1.35,2.40]]])
     batch=x,y,torch.ones((1,2),dtype=torch.bool)
     copy=y[:,0:1].expand_as(y)
     for dtype in [torch.float32,torch.float64]:
-        assert score(batch,torch.tensor([0]),copy.to(dtype))['f75']==1
+        assert aperture_scores.score(batch,torch.tensor([0]),copy.to(dtype))['f75']==1
     short=copy.clone()
     short[:,1,1]-=.00001
-    assert score(batch,torch.tensor([0]),short)['f75']==0
+    assert aperture_scores.score(batch,torch.tensor([0]),short)['f75']==0
 
 
 def test_ablation_scrambles_only_heights_within_row_and_masks_only_network_width():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.width_train import alter
 
@@ -225,7 +226,7 @@ def test_ablation_scrambles_only_heights_within_row_and_masks_only_network_width
 
 
 def test_mask_width_at_inference_matches_training_and_leaves_features_unchanged():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.completion import Network, encode
     from tools.hybrid.fresh.width_scores import Masked
@@ -246,6 +247,7 @@ def test_mask_width_at_inference_matches_training_and_leaves_features_unchanged(
 
 
 def test_learning_view_omits_sample_and_rejects_whole_row():
+    pytest.importorskip("torch")
     from tools.hybrid.fresh.width_view import item
 
     windows=[dict(offset=x,width=1.) for x in (1.,3.,5.)]

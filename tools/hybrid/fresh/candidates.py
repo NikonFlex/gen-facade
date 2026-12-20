@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from tools.hybrid.fresh import framing, kit, lev
+from tools.hybrid.fresh import framing, kit, lev, vocab
 from tools.hybrid.fresh.reproduce import DOC, ROOT, compare
 
 RELATED = [
@@ -30,7 +30,7 @@ def references():
         yield r['id'], 'ifc/'+r['id']+'.ifc', r
     for r in read('skr-site'):
         key = r['key']
-        folder = 'skr/' if key in ('plan', 'facades', 'section') else 'skr/site/'
+        folder = 'skr/' if key in (vocab.PLAN, 'facades', 'section') else 'skr/site/'
         yield 'skr-wing' if key.startswith('add-') else 'skr', folder+key+'.pdf', r
     for r in read('freecad-files'):
         if r['local'].endswith('.pdf'):

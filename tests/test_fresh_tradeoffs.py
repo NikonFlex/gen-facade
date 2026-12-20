@@ -1,7 +1,7 @@
 """D10. Один и три варианта при неизвестных приоритетах."""
 from itertools import combinations
 
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.tradeoffs import frontier, priorities, select
 
@@ -16,7 +16,7 @@ def test_priority_grid():
 
 
 def test_selection():
-    losses = np.array([[0, 4, 7], [5, 0, 5], [7, 4, 0], [3, 3, 3]])
+    losses = numpy.array([[0, 4, 7], [5, 0, 5], [7, 4, 0], [3, 3, 3]])
     for n in (1, 2, 3):
         chosen = select(losses, n)
         brute = min(losses[list(p)].min(0).max() for p in combinations(range(4), n))

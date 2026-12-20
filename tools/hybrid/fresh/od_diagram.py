@@ -6,6 +6,7 @@ from string import Template
 
 import shapely
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.od_audit import packets
 from tools.hybrid.fresh.od_mesh import DIR, projects
 
@@ -69,7 +70,7 @@ def panels(host, source):
     view = frame([*boxes.values(), *(shapely.from_wkt(v['full_wkt']) for v in layers)])
     raw = ''.join(path(b, category([k], selected), f'Вырез {k}') for k, b in boxes.items())
     windows = [c for c in links['cuts'] if c['id'] in boxes
-               and category([c['id']], selected) == 'window']
+               and category([c['id']], selected) == vocab.WINDOW]
     measures = len(windows), len(packets(windows, .001))
     figures = []
     for layer in layers:
@@ -81,7 +82,7 @@ def panels(host, source):
             after += path(shapely.from_wkt(part['shape']), kind, str(part['cuts']))
         if layer['fraction'] == .5:
             after += evidence(rays['walls'].get(host, []))
-        count = sum(category(p['cuts'], selected) == 'window' for p in regions)
+        count = sum(category(p['cuts'], selected) == vocab.WINDOW for p in regions)
         figures.append(pair(svg(view, before+raw), svg(view, after), measures, count))
     return ''.join(figures)
 

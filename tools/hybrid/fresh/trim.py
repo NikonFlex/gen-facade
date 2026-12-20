@@ -3,14 +3,16 @@ import hashlib
 import json
 from collections import Counter
 
-import numpy as np
+import numpy
 
-from tools.hybrid.fresh.generate import DATA, interval, violations
+from tools.hybrid.fresh import vocab
+from tools.hybrid.fresh.choose import blind_inputs
+from tools.hybrid.fresh.generate import interval, violations
 from tools.hybrid.fresh.robust import problem, solve_grouped
 
 
 def extent(box, kind):
-    if kind in ('bare', 'na'):
+    if kind in ('bare', vocab.NOT_APPLICABLE):
         return box
     margin = .07 + (box['width'] / 2 if kind == 'wide' else 0)
     return dict(offset=box['offset'], width=box['width'] + 2 * margin, sill=box['sill'] - .08,
@@ -76,14 +78,14 @@ def restrict(table, base, preserve):
         best = min((v['bare'], -v['wide']) for v in variants if v['n'] == count)
         return [v['n'] == count and (v['bare'], -v['wide']) == best for v in variants]
 
-    return np.array([allowed(row, i) for row, i in zip(table, base, strict=True)])
+    return numpy.array([allowed(row, i) for row, i in zip(table, base, strict=True)])
 
 
 def runs(rows, pool):
     methods, pairs, labels = problem(rows, pool)
     table = [[profiles(r, v['boxes'], True) for v in choices.values()]
              for r, choices in zip(rows, pool, strict=True)]
-    order = np.arange(len(pool[0]))
+    order = numpy.arange(len(pool[0]))
     result = {}
     for method in ('linear', 'glazing'):
         price = methods[method]
@@ -91,8 +93,8 @@ def runs(rows, pool):
             base = solve_grouped(price, (pairs, labels), (weight, weight), order)
             variants = {'base': base}
             for keep, key in [(True, 'preserve'), (False, 'naive')]:
-                adjusted = np.where(restrict(table, base, keep), price, np.inf)
-                if not np.all(np.isfinite(adjusted).any(axis=1)):
+                adjusted = numpy.where(restrict(table, base, keep), price, numpy.inf)
+                if not numpy.all(numpy.isfinite(adjusted).any(axis=1)):
                     raise ValueError(f'Нет допустимого полного решения {key}')
                 variants[key] = solve_grouped(adjusted, (pairs, labels), (weight, weight), order)
             result[f'{method}_{weight}'] = variants
@@ -100,9 +102,7 @@ def runs(rows, pool):
 
 
 def main():
-    for path in sorted(DATA.iterdir()):
-        raw = (path / 'blind-pool.json').read_bytes()
-        rows = json.loads((path / 'blind.json').read_text())
+    for path, raw, rows in blind_inputs():
         fixed = json.loads((path / 'given-pool.json').read_text())
         given = [r['fixed']['boxes'] for r in fixed]
         if any(r['fixed']['flags'] for r in fixed):

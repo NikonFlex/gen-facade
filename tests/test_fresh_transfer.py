@@ -1,6 +1,9 @@
 """F15. Входы и контроль среза на выдуманной ступенчатой стене."""
 import pytest
 
+from tools.hybrid.fresh.od_given import prepare
+from tools.hybrid.fresh.od_predict import assess
+
 
 def wall():
     return {'4':[{},dict(full_wkt='POLYGON ((-1 -1, 4 -1, 4 2, 2 2, 2 4, -1 4, -1 -1))')]}
@@ -13,7 +16,6 @@ def examples():
 
 
 def test_slice_removes_hidden_and_respects_host_local_origin():
-    from tools.hybrid.fresh.od_given import prepare
 
     plan,answer=prepare(examples(),wall(),1.2)
     assert plan==[dict(length=5.,level=0,windows=[
@@ -29,8 +31,6 @@ def test_slice_removes_hidden_and_respects_host_local_origin():
 
 
 def test_one_prediction_outside_wall_rejects_all_others_of_same_row():
-    from tools.hybrid.fresh.od_given import prepare
-    from tools.hybrid.fresh.od_predict import assess
 
     plan,answer=prepare(examples(),wall(),1.2)
     pred=[answer['bounds'] for _ in range(3)]
@@ -50,10 +50,9 @@ def test_one_prediction_outside_wall_rejects_all_others_of_same_row():
 
 
 def test_prediction_api_reads_only_queried_heights_in_each_pass():
-    import torch
+    torch = pytest.importorskip("torch")
 
     from tools.hybrid.fresh.completion import Network
-    from tools.hybrid.fresh.od_given import prepare
     from tools.hybrid.fresh.od_predict import predict
 
     rows,answer=prepare(examples(),wall(),1.2)
@@ -72,21 +71,17 @@ def test_prediction_api_reads_only_queried_heights_in_each_pass():
 
 
 def test_float32_endpoint_does_not_count_as_section_crossing():
-    import numpy as np
+    import numpy
 
-    from tools.hybrid.fresh.od_given import prepare
-    from tools.hybrid.fresh.od_predict import assess
 
     plan,answer=prepare(examples(),wall(),.9)
-    pred=np.full((3,3,2),[.9,2.1],dtype=np.float32)
+    pred=numpy.full((3,3,2),[.9,2.1],dtype=numpy.float32)
     assert assess(plan,answer,pred,.9)['plane']==6
     pred[:,:,0]=.89999
     assert assess(plan,answer,pred,.9)['plane']==0
 
 
 def test_missed_wrong_row_cannot_raise_fixed_denominator_metric():
-    from tools.hybrid.fresh.od_given import prepare
-    from tools.hybrid.fresh.od_predict import assess
 
     windows=examples()[:2]+[dict(examples()[2],host=5)]
     plan,answer=prepare(windows,dict(wall(),**{'5':wall()['4']}),1.2)
@@ -113,14 +108,14 @@ def test_vertical_corridor_checks_inside_of_opening_not_just_jambs():
 
 
 def test_rectification_meets_both_bounds_and_minimizes_displacement():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_corridor import correct
 
-    values=np.array([[[1.,.8],[.9,1.3],[-.1,3.1],[.6,1.4]]])
-    limits=np.array([[0.,2.],[0.,2.],[.2,2.],[.8,1.]])
+    values=numpy.array([[[1.,.8],[.9,1.3],[-.1,3.1],[.6,1.4]]])
+    limits=numpy.array([[0.,2.],[0.,2.],[.2,2.],[.8,1.]])
     out,failed=correct(values,limits,.9)
-    assert np.allclose(out[0],[[.75,1.05],[.899,1.3],[.2,2.],[.6,1.4]])
+    assert numpy.allclose(out[0],[[.75,1.05],[.899,1.3],[.2,2.],[.6,1.4]])
     assert failed.tolist()==[False,False,False,True]
 
 
@@ -136,7 +131,7 @@ def test_corridor_shared_right_edge_has_same_precision_as_input():
 
 
 def test_uniform_domain_centre_uses_area_and_stays_within_bounds():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_corridor import MARGIN
     from tools.hybrid.fresh.od_silhouette import centre
@@ -146,18 +141,18 @@ def test_uniform_domain_centre_uses_area_and_stays_within_bounds():
     assert a<(1-MARGIN)/2
     # В треугольной области ограничения на высоту центр в трети от прямого угла.
     assert centre(0.,.39,.2)==pytest.approx((.03,.36))
-    assert np.isfinite(centre(.5,1.3,1.1)).all()
+    assert numpy.isfinite(centre(.5,1.3,1.1)).all()
     with pytest.raises(ValueError):
         centre(0.,.29,.2)
 
 
 def test_other_wall_baseline_exact_mean_excludes_own_and_reprojects():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_geometry_control import exchange
 
-    limits=np.array([[0.,2.],[0.,3.],[0.,1.5]])
-    values=np.array([[.4,1.9],[.1,2.4],[.2,1.4]])
+    limits=numpy.array([[0.,2.],[0.,3.],[0.,1.5]])
+    values=numpy.array([[.4,1.9],[.1,2.4],[.2,1.4]])
     goal=values.copy()
     result=exchange(values,limits,goal,1.)
     # Считаем шесть направленных переносов, включая повторные после обрезки.

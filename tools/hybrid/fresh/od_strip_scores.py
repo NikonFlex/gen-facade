@@ -6,7 +6,7 @@ from collections import Counter
 import shapely
 
 from tools.hybrid.fresh.measure import f1, iou, matches
-from tools.hybrid.fresh.od_mesh import DIR, REGISTER, projects
+from tools.hybrid.fresh.od_mesh import DIR, run_report
 from tools.hybrid.fresh.od_strips import reconstruct
 
 
@@ -83,8 +83,6 @@ def run(record):
 
 
 if __name__ == '__main__':
-    report = {r['id']: run(r) for r in projects()}
-    text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
-    REGISTER.with_name('opening-recovery.json').write_text(text + '\n')
+    report = run_report(run, 'opening-recovery.json')
     for name, result in report.items():
         print(name, result['scores']['connected']['double'])

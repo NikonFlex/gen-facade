@@ -5,6 +5,7 @@ from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.alternatives import CONFIG, VIEW, shell
 from tools.hybrid.fresh.factorial import COUNT, HOUSES, build
 
@@ -108,7 +109,7 @@ def revised(h, axes):
     centre, width, _ = house['zone']
     new = sorted(centre+sign*(x+width//2) for sign, row in zip((-1, 1), axes, strict=True)
                  for x in row)
-    windows = [c for c in house['rows'][0] if c[-1] == 'window']
+    windows = [c for c in house['rows'][0] if c[-1] == vocab.WINDOW]
     for cut, x in zip(windows, new, strict=True):
         cut[0] = x
     return house

@@ -5,13 +5,13 @@ from collections import Counter
 import numpy
 import shapely
 
-from tools.hybrid.fresh.od_mesh import DIR, REGISTER, projects
+from tools.hybrid.fresh.od_mesh import DIR, run_report
 from tools.hybrid.fresh.od_rooms import (
-    DEPTHS,
     FRACTIONS,
     classify,
     evidence,
     load_rooms,
+    probes,
     section,
     to_wall,
 )
@@ -33,8 +33,7 @@ def measure(region, wall, spaces):
     for fraction in FRACTIONS:
         z = bottom + fraction * (top - bottom)
         rooms = {k: section(body, z) for k, body in spaces.items()}
-        for depth in DEPTHS:
-            sides = {'-': wall[1] - depth, '+': wall[4] + depth}
+        for sides in probes(wall):
             samples.append({k: sample(region, z, y, rooms) for k, y in sides.items()})
     return samples
 
@@ -132,8 +131,6 @@ def run(record):
 
 
 if __name__ == '__main__':
-    report = {r['id']: run(r) for r in projects()}
-    text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
-    REGISTER.with_name('opening-sections.json').write_text(text + '\n')
+    report = run_report(run, 'opening-sections.json')
     for name, row in report.items():
         print(name, row['contacts'])

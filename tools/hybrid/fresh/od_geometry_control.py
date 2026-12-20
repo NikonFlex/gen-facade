@@ -1,14 +1,13 @@
 """F15c. Что даёт адресная привязка высот к собственной стене."""
-import json
 
-import numpy as np
+import numpy
 
-from tools.hybrid.fresh.aperture_scores import TOL_M, export
 from tools.hybrid.fresh.generate import interval
 from tools.hybrid.fresh.od_corridor import correct, corridor, domains
 from tools.hybrid.fresh.od_given import COVER, ROOT
-from tools.hybrid.fresh.od_predict import assess, load
+from tools.hybrid.fresh.od_predict import assess, load, slices
 from tools.hybrid.fresh.od_silhouette import geometry
+from tools.hybrid.fresh.tables import TOL_M, export
 
 REPORT=COVER.with_name('opening-exchange.tsv')
 
@@ -16,15 +15,15 @@ REPORT=COVER.with_name('opening-exchange.tsv')
 def exchange(values,limits,goal,plane):
     # Строка i предлагает остальным окнам пару отметок геометрической базы окна i.
     n=len(values)
-    raw=np.broadcast_to(values[:,None,:],(n,n,2))
+    raw=numpy.broadcast_to(values[:,None,:],(n,n,2))
     predictions,failed=correct(raw,limits,plane)
     if failed.any():
         raise ValueError('Недостижимая ось')
-    mask=~np.eye(n,dtype=bool)
-    error=np.abs(predictions-goal).mean(axis=-1)*1000
+    mask=~numpy.eye(n,dtype=bool)
+    error=numpy.abs(predictions-goal).mean(axis=-1)*1000
     b,u=predictions.transpose(2,0,1)
     c,d=goal.T
-    shared=np.maximum(0,np.minimum(u,d)-np.maximum(b,c))
+    shared=numpy.maximum(0,numpy.minimum(u,d)-numpy.maximum(b,c))
     matched=shared+TOL_M>=.75*(u-b+d-c-shared)
     return dict(pairs=n*(n-1),mae=error[mask].mean(),rate=matched[mask].mean())
 
@@ -32,9 +31,9 @@ def exchange(values,limits,goal,plane):
 def evaluate(project,plane,meta):
     plan,answer=load(ROOT/project/str(plane),meta)
     checks=answer['checks']
-    pure=np.array([corridor(check,interval(w),plane) for row,check in zip(
+    pure=numpy.array([corridor(check,interval(w),plane) for row,check in zip(
         plan,checks,strict=True) for w in row['windows']])
-    goal=np.array(answer['bounds'])
+    goal=numpy.array(answer['bounds'])
     for mode,limits in [('pure',pure),('bounded',domains(plan,checks,plane)['contour'])]:
         for name,value in geometry(limits,plane).items():
             output,failed=correct(value,limits,plane)
@@ -51,10 +50,8 @@ def evaluate(project,plane,meta):
 
 def main():
     rows=[]
-    for project,report in json.loads(COVER.read_text()).items():
-        for level,meta in report['parts'].items():
-            if not meta['skip']:
-                rows.extend(evaluate(project,float(level),meta))
+    for project, level, meta in slices():
+        rows.extend(evaluate(project, level, meta))
     export(rows,REPORT)
 
 

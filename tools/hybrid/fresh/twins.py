@@ -2,6 +2,7 @@
 import json
 from itertools import product
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.envelope import collisions
 from tools.hybrid.fresh.extract import ROOT
 from tools.hybrid.fresh.generate import violations
@@ -84,7 +85,7 @@ def geometry(rows, values):
 
 def validate_shell(rows, values):
     boxes = list(geometry(rows, values))
-    if sum(b['kind'] == 'glass' for b in boxes) != len(values):
+    if sum(b['kind'] == vocab.GLASS for b in boxes) != len(values):
         raise ValueError('Потерян проём')
     if any(collisions(boxes).values()):
         raise ValueError('Коллизия в оболочке')

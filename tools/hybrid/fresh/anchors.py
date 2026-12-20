@@ -2,6 +2,7 @@
 import json
 from statistics import mean
 
+from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.generate import DATA, given, violations
 from tools.hybrid.fresh.measure import score
 
@@ -94,10 +95,7 @@ def process(case):
 
 
 def main():
-    report = {}
-    for root in [DATA, DATA.parent / 'lev/cases']:
-        for case in sorted(root.iterdir()):
-            report[case.name] = process(case)
+    report = {case.name: process(case) for case in inputs()}
     out = DATA.parent / 'hints.json'
     out.write_text(json.dumps(report, indent=2, allow_nan=False))
 

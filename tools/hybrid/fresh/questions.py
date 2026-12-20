@@ -4,7 +4,7 @@ from collections import defaultdict
 from functools import cache
 from itertools import combinations
 
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.identify import pair_data
 from tools.hybrid.fresh.twins import DIR
@@ -93,7 +93,7 @@ def main():
     report, example = [], None
     for i in range(24):
         answers = json.loads((DIR / f'answers-{i:02}.json').read_text())
-        result = resolve(np.asarray(list(answers.values())))
+        result = resolve(numpy.asarray(list(answers.values())))
         report.append(result)
         if i == 0:
             rows = json.loads((DIR / 'plan-00.json').read_text())

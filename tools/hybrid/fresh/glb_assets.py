@@ -30,9 +30,11 @@ def prepare(package, viewer):
             (viewer/Path(src).name).write_bytes(banner+code)
 
 
+VALIDATOR_PIN = '4e03dbdc3bc0d1342afd5d2d7ae341a7e3474502ccb872b02dbbaddaee0fdec6'
+
+
 def validator(package, dest):
-    pin = '4e03dbdc3bc0d1342afd5d2d7ae341a7e3474502ccb872b02dbbaddaee0fdec6'
-    if hashlib.sha256(package.read_bytes()).hexdigest() != pin:
+    if hashlib.sha256(package.read_bytes()).hexdigest() != VALIDATOR_PIN:
         raise ValueError('Нужен npm pack gltf-validator@2.0.0-dev.3.10')
     dest.mkdir(parents=True, exist_ok=True)
     with tarfile.open(package, 'r:gz') as archive:

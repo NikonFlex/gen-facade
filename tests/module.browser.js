@@ -1,7 +1,7 @@
 // DevBrowser, F24c. Проверяем соответствие выделения на плане и разрезе.
 const p=await browser.getPage("module-check");
 await p.setCacheEnabled(false);
-for(const width of [390,1390]){
+for(const width of [390,960,1390]){
  await p.setViewport({width,height:900});
  await p.goto("http://127.0.0.1:18784/module.html");
  await p.waitForSelector("#markers rect");

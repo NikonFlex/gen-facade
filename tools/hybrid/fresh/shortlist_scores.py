@@ -1,5 +1,4 @@
 """F13. Сравнение готовых списков с чертежами без оптимизации по результату."""
-import csv
 import json
 from math import comb
 from pathlib import Path
@@ -9,6 +8,7 @@ from tools.hybrid.fresh.format_scores import evaluate_pool, optimize
 from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.measure import f1
 from tools.hybrid.fresh.shortlist import BUDGETS, checked
+from tools.hybrid.fresh.tables import rounded, save_audit, write_rows
 
 TABLE = Path('docs/hybrid/shortlist.tsv')
 
@@ -84,7 +84,7 @@ def summary(path, data, report):
                        random_mean=result['random_mean'])
             for k, stats in result['methods'].items():
                 row.update({k+'_'+v:stats[v] for v in ['best','mean','loss']})
-            yield {k:round(v, 6) if isinstance(v, float) else v for k,v in row.items()}
+            yield rounded(row)
 
 
 def main():
@@ -97,11 +97,8 @@ def main():
                                 **{k:data[k] for k in fields})
         rows.extend(summary(path, data, report))
         print(path.name, len(rows), flush=True)
-    with TABLE.open('w') as stream:
-        writer = csv.DictWriter(stream, fieldnames=rows[0], delimiter='\t', lineterminator='\n')
-        writer.writeheader()
-        writer.writerows(rows)
-    TABLE.with_suffix('.json').write_text(json.dumps(audit, indent=2)+'\n')
+    write_rows(rows, TABLE)
+    save_audit(TABLE, audit)
 
 
 if __name__ == '__main__':

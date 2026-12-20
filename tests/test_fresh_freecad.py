@@ -2,6 +2,8 @@
 import pytest
 import shapely
 
+from tools.hybrid.fresh.fc_datum import opening
+
 
 def test_repeated_fill_preserves_scale_and_flips_page_y():
     from tools.hybrid.fresh.fc_plans import bearing
@@ -44,27 +46,27 @@ def test_compare_every_edge_and_unmatched_gap_including_same_width_shift():
 
 
 def block(x,y,x1,y1):
-    import numpy as np
+    import numpy
 
-    p=np.array([[a,b,c] for c in (0.,1.) for a,b in [(x,y),(x1,y),(x1,y1),(x,y1)]])
+    p=numpy.array([[a,b,c] for c in (0.,1.) for a,b in [(x,y),(x1,y),(x1,y1),(x,y1)]])
     quads=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
     return p[[tri for a,b,c,d in quads for tri in ((a,b,c),(c,d,a))]]
 
 
 def test_brick_course_contacts_do_not_seal_window():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_rooms import section
 
-    mesh=np.concatenate([block(0,0,4,1),block(0,1,1,2),block(3,1,4,2),block(0,2,4,3)])
+    mesh=numpy.concatenate([block(0,0,4,1),block(0,1,1,2),block(3,1,4,2),block(0,2,4,3)])
     assert section(mesh,.5).area==pytest.approx(12.)
     from tools.hybrid.fresh.fc_section import filled
 
-    solid=filled(mesh,.5,np.repeat(np.arange(4),12))
+    solid=filled(mesh,.5,numpy.repeat(numpy.arange(4),12))
     assert solid.area==pytest.approx(10.)
     assert not solid.contains(shapely.Point(2.,1.5))
     assert solid.contains(shapely.Point(.5,1.5))
-    assert filled(mesh[:,::-1],.5,np.repeat(np.arange(4),12)).equals(solid)
+    assert filled(mesh[:,::-1],.5,numpy.repeat(numpy.arange(4),12)).equals(solid)
 
 
 def test_multi_body_profile_requires_face_to_body_map():
@@ -109,7 +111,6 @@ def test_datum_uses_both_ends_of_frame_and_retains_disputed_base():
 
 
 def test_window_has_independent_head_and_sill_above_local_base():
-    from tools.hybrid.fresh.fc_datum import opening
 
     block=shapely.box(0,.955,2,2.56)
     head=shapely.box(0,2.495,.95,2.87)|shapely.box(1.05,2.495,2,2.87)
@@ -120,7 +121,6 @@ def test_window_has_independent_head_and_sill_above_local_base():
 
 
 def test_sill_probe_rejects_step_off_the_centreline():
-    from tools.hybrid.fresh.fc_datum import opening
 
     block=shapely.box(0,.955,2,2.56)
     head=shapely.box(0,2.495,2,2.87)

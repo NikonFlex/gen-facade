@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.alternatives import CONFIG, VIEW, colored, shell
 
 HOUSES = [(2, 1, 7800, 1700), (3, 1, 9200, 2100),
@@ -43,7 +44,7 @@ def build(index, code):
 
 def check(house):
     cuts = house['rows'][0]
-    windows = [v for v in cuts if v[-1] == 'window']
+    windows = [v for v in cuts if v[-1] == vocab.WINDOW]
     if any(w*h != 1800000 or z+h != 2400 for _, w, z, h, _ in windows):
         raise ValueError('Изменилась площадь или верх окна')
     if sum(2*v[0]-house['size'][0] for v in windows):

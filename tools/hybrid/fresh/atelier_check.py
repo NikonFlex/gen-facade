@@ -4,7 +4,7 @@ import json
 import struct
 from statistics import mean
 
-import numpy as np
+import numpy
 from shapely import box, polygons, union_all
 from shapely.affinity import translate
 
@@ -25,7 +25,7 @@ def triangles(path):
         raise ValueError("Неожиданный формат")
     off = 28 + size + v.get("byteOffset", 0) + acc.get("byteOffset", 0)
     return (
-        np.frombuffer(data, "<f4", count=3 * acc["count"], offset=off)
+        numpy.frombuffer(data, "<f4", count=3 * acc["count"], offset=off)
         .reshape(-1, 3, 3)
         .astype(float)
     )
@@ -48,7 +48,7 @@ def measure(h):
     tri = triangles(DEST / "glb" / f"{h['id']}.glb")
     # Исключить фронтон, трубу и выступ парапета над верхом последнего ряда.
     tri = tri[tri[:, :, 1].max(axis=1) <= h["pitch"] * h["levels"] + 1e-6]
-    tri = tri[np.ptp(tri[:, :, 1], axis=1) > 1e-6]  # Без нижней грани парапета.
+    tri = tri[numpy.ptp(tri[:, :, 1], axis=1) > 1e-6]  # Без нижней грани парапета.
     x, z = tri[:, :, [0, 2]].reshape(-1, 2).T
     footprint = box(min(x), min(z), max(x), max(z))
     plan = box(-h["w"] / 2, -h["d"] / 2, h["w"] / 2, h["d"] / 2)
@@ -58,7 +58,7 @@ def measure(h):
         sign = 1 if i < 2 else -1
         depth = tri[:, :, axis] * sign
         length = h["w"] if i % 2 == 0 else h["d"]
-        face = tri[np.all(abs(depth - depth.max()) < 1e-6, axis=1)][:, :, [2 - axis, 1]].copy()
+        face = tri[numpy.all(abs(depth - depth.max()) < 1e-6, axis=1)][:, :, [2 - axis, 1]].copy()
         face[:, :, 0] = face[:, :, 0] * ([1, -1, -1, 1][i]) + length / 2
         material = union_all(polygons(face), grid_size=1e-5)
         holes = box(0, 0, length, full).difference(material, grid_size=1e-5)

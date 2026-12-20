@@ -1,13 +1,12 @@
 """D26. Размер образца с исключением целого фасада из оценки."""
-
 import json
 from statistics import mean
 
-import numpy as np
-import torch
+import numpy
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.generate import layout, runs, violations
-from tools.hybrid.fresh.joint_scores import FORMATS, choose, prepare, project
+from tools.hybrid.fresh.joint_scores import FORMATS, by_side, choose, prepare, project
 from tools.hybrid.fresh.measure import evaluate, f1
 from tools.hybrid.fresh.room_choice import OUT, axes, export, inputs
 
@@ -31,11 +30,11 @@ def sources(path):
         for i, r in enumerate(rows)
         for x in layout(runs(r), 4.2, 1.2)
     ]
-    yield "grid", seg, np.ones(len(seg), dtype=bool), rows
+    yield "grid", seg, numpy.ones(len(seg), dtype=bool), rows
     if path.name != "skr":
         _, seg = prepare(path)
         for key, mask in choose(rows, seg).items():
-            if key in ("all", "ratio") or "_safe_" in key:
+            if key in (vocab.ALL_SIDES, "ratio") or "_safe_" in key:
                 yield key, seg, mask, rows
     yield "given", [], None, known
 
@@ -50,11 +49,7 @@ def grid(rows, seg, fmt):
 
 
 def metrics(rows, truth, boxes, open_side):
-    pairs = [
-        ([b for b in boxes if b["side"] == r["side"]], [t for t in truth if t["side"] == r["side"]])
-        for r in rows
-        if r["side"] != open_side
-    ]
+    pairs = by_side([r for r in rows if r["side"] != open_side], boxes, truth)
     total = sum(len(g) for _, g in pairs)
     n = sum(len(b) for b, _ in pairs)
     hits = sum(evaluate(b, g, "mask75")[1] for b, g in pairs)
@@ -81,7 +76,7 @@ def trials(path):
                 for t in samples:
                     fmt = (
                         FORMATS["base"]
-                        if label == "base"
+                        if label == vocab.BASELINE
                         else (t["width"] if label == "copy" else 1.2, t["sill"], t["height"])
                     )
                     if key == "given":
@@ -120,12 +115,14 @@ def summary(rows):
             **{
                 key: mean(x[key] for x in data)
                 for key in data[0]
-                if key not in ("project", "method", "mode", "side", "samples")
+                if key not in ("project", "method", "mode", vocab.SIDE, "samples")
             },
         )
 
 
 if __name__ == "__main__":
+    import torch
+
     torch.set_num_threads(1)
     results = [x for p in inputs() if p.name in ("kit", "skr", "lev2", "lev3") for x in trials(p)]
     export(results, OUT / "joint-sides.tsv")

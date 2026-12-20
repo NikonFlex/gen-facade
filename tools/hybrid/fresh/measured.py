@@ -1,7 +1,7 @@
 """F29. Связать паспорт каждого проёма с телами стен, листом и ведомостью."""
 import json
 
-from tools.hybrid.fresh import lev
+from tools.hybrid.fresh import lev, vocab
 from tools.hybrid.fresh.reproduce import DOC, ROOT, digest
 
 
@@ -40,7 +40,7 @@ def project(home, registered):
     if ids != sorted(b['id'] for b in home['boxes'] if 'id' in b):
         raise ValueError('Нарушен состав заполнений')
     return dict(id=key, title=home['title'], roof=home['roof'], url=data['source'],
-                walls=[b for b in home['boxes'] if b['kind'] == 'outside'],
+                walls=[b for b in home['boxes'] if b['kind'] == vocab.OUTSIDE_FACE],
                 openings=data['openings'], passport=item['version'], pdf=home['sha256'])
 
 

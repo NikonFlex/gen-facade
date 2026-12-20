@@ -3,20 +3,20 @@ import json
 from pathlib import Path
 from statistics import mean
 
-import torch
-
 from tools.hybrid.fresh.anchors import paired_targets
-from tools.hybrid.fresh.aperture_scores import estimates, export, models
 from tools.hybrid.fresh.apertures import ROOT
 from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.generate import violations
 from tools.hybrid.fresh.identify import axes
 from tools.hybrid.fresh.measure import evaluate, f1
+from tools.hybrid.fresh.tables import export
 
 REPORT = Path('docs/hybrid/aperture-transfer.tsv')
 
 
 def cases(rows,answers):
+    import torch
+
     plan = [[i,r['level'],r['pitch'],r['length'],o['offset'],o['width']]
             for i,r in enumerate(rows) for o in r['windows']]
     if len(plan)!=len(answers):
@@ -30,6 +30,8 @@ def cases(rows,answers):
 
 
 def predictions(nets,rows,answers):
+    from tools.hybrid.fresh.aperture_scores import estimates
+
     batch,hint = cases(rows,answers)
     return estimates(nets,batch,hint,negative=False)
 
@@ -48,11 +50,16 @@ def apply(rows,values,hint):
     return out
 
 
-def trial(rows,groups,values,hint):
-    proposals = apply(rows,values,hint)
+def without_hint(rows, groups, hint):
     i,j = axes(rows)[hint]
     targets = list(groups)
     targets[i] = groups[i][:j]+groups[i][j+1:]
+    return targets, groups[i][j]
+
+
+def trial(rows,groups,values,hint):
+    proposals = apply(rows,values,hint)
+    targets, sample = without_hint(rows, groups, hint)
     raw,kept = [],[]
     hits = dict(mask50=0,mask75=0)
     for proposal,group in zip(proposals,targets,strict=True):
@@ -70,7 +77,7 @@ def trial(rows,groups,values,hint):
         raise ValueError('Число скрытых целей')
     f = {k:f1(len(kept),v,len(raw)) for k,v in hits.items()}
     return dict(mae=mean(raw),refused=sum(bool(p['flags']) for p in proposals),
-                kept=kept,n=len(raw),hint=groups[i][j]['id'],f50=f['mask50'],f75=f['mask75'])
+                kept=kept,n=len(raw),hint=sample['id'],f50=f['mask50'],f75=f['mask75'])
 
 
 def aggregate(records):
@@ -90,10 +97,15 @@ def compare(old,result):
             raise ValueError(f'Расхождение с F5 {k} {old[k]} и {result[v]}')
 
 
-def assess(nets,path,old):
+def observations(path):
     rows = json.loads((path/'given.json').read_text())
     groups = paired_targets(rows,json.loads((path/'truth.json').read_text()))
     observed = [(o['sill'],o['sill']+o['height']) for g in groups for o in g]
+    return rows, groups, observed
+
+
+def assess(nets,path,old):
+    rows, groups, observed = observations(path)
     pred = predictions(nets,rows,observed)
     output = {}
     for key,mat in pred.items():
@@ -107,6 +119,8 @@ def assess(nets,path,old):
 
 
 def main():
+    from tools.hybrid.fresh.aperture_scores import models
+
     nets,_ = models()
     old = json.loads((ROOT.parent/'hints.json').read_text())
     results = [r for p in inputs() for r in assess(nets,p,old[p.name])]

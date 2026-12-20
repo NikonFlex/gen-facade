@@ -1,5 +1,6 @@
 """Проверки нового корпуса без чтения прежней разметки."""
 from tools.hybrid.fresh.extract import external_status, storey_status
+from tools.hybrid.fresh.trim import profiles, restrict
 
 
 def test_independent_external_flags():
@@ -242,11 +243,11 @@ def test_matching_and_oracle():
 def test_oracle_agrees_with_exhaustive_search():
     import itertools
 
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.measure import best_pool, f1
 
-    rng = np.random.default_rng(783)
+    rng = numpy.random.default_rng(783)
     for count in range(1, 5):
         rows = []
         for _ in range(count):
@@ -310,12 +311,12 @@ def test_axis_pairing_does_not_reuse_centres():
 def test_global_pair_choice_vs_brute_force():
     import itertools
 
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.choose import solve
 
-    unary = np.array([[0, .7, .3], [0, .2, .5], [.3, .1, 0], [.2, 0, .4]])
-    pair = np.array([[[0, .45, .2], [.4, .9, .3], [.2, .6, .2]],
+    unary = numpy.array([[0, .7, .3], [0, .2, .5], [.3, .1, 0], [.2, 0, .4]])
+    pair = numpy.array([[[0, .45, .2], [.4, .9, .3], [.2, .6, .2]],
                      [[.2, 1, .6], [.1, .35, 1], [.8, .2, .4]]])
     for axis, common in [(0, 0), (.3, 0), (.55, .4), (.5, .15)]:
         def cost(seq, a=axis, c=common):
@@ -352,12 +353,12 @@ def test_room_split_and_adjacency():
 
 
 def test_saturation_not_rewarding_empty_wall():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.robust import corrected, distance
 
-    delta = np.array([[3., 1.5, 0.]])
-    assert corrected(delta, np.array([[0, 1, 3]])).tolist() == [[3., 1., 0.]]
+    delta = numpy.array([[3., 1.5, 0.]])
+    assert corrected(delta, numpy.array([[0, 1, 3]])).tolist() == [[3., 1., 0.]]
     assert distance([], [3.], True) == 1.
     assert distance([], [], True) == 0.
     assert distance([], [3.], False) == 0.
@@ -374,13 +375,13 @@ def test_consensus_equivalent_geometry():
 def test_grouped_solver_all_orders_against_full_enumeration():
     import itertools
 
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.robust import solve_grouped
 
-    unary = np.array([[0, .5, .5], [0, .1, .2], [.4, .4, 0], [.2, 0, .2]])
-    labels = np.array([[0, 1, 1], [0, 1, 2], [0, 0, 2], [0, 1, 0]])
-    pairs = np.array([[[0, 0, 1], [1, 1, 0], [1, 1, 0]],
+    unary = numpy.array([[0, .5, .5], [0, .1, .2], [.4, .4, 0], [.2, 0, .2]])
+    labels = numpy.array([[0, 1, 1], [0, 1, 2], [0, 0, 2], [0, 1, 0]])
+    pairs = numpy.array([[[0, 0, 1], [1, 1, 0], [1, 1, 0]],
                       [[.1, 0, .1], [.2, .15, .2], [0, .4, 0]]])
 
     def cost(seq):
@@ -391,7 +392,7 @@ def test_grouped_solver_all_orders_against_full_enumeration():
 
     expected = min(cost(seq) for seq in itertools.product(range(3), repeat=4))
     for order in itertools.permutations(range(3)):
-        result = solve_grouped(unary, (pairs, labels), (.3, .17), np.array(order))
+        result = solve_grouped(unary, (pairs, labels), (.3, .17), numpy.array(order))
         assert abs(cost(result) - expected) < 1e-8
 
 
@@ -412,11 +413,24 @@ def test_comparison_recovers_original_picks():
     assert selected(pool, [1, 0]) == [dict(boxes=[2]), dict(boxes=[3])]
 
 
-def test_trim_balances_shared_gap_and_refuses_strict():
-    from tools.hybrid.fresh.trim import profiles
+def trim_case(sill, height, **kwargs):
+    return trim_wall(), dict(offset=2., width=1., sill=sill, height=height, **kwargs)
 
-    row = dict(edge=3., peak=3., length=6., doors=[])
-    w = dict(offset=2., width=1., sill=.8, height=1.2)
+
+def trim_wall():
+    return dict(edge=3., peak=3., length=6., doors=[])
+
+
+def paired_wall():
+    gaps = [dict(offset=x, width=1.) for x in (2., 4.)]
+    rows = [dict(level=0, side='W', windows=gaps, doors=[], length=6., edge=3., peak=3., pitch=3.)]
+    truth = [dict(gap, level=0, side='W', id=i, sill=.6, height=2.) for i, gap in enumerate(gaps)]
+    return gaps, rows, truth
+
+
+def test_trim_balances_shared_gap_and_refuses_strict():
+
+    row, w = trim_case(.8, 1.2)
     result = profiles(row, [w, dict(w, offset=3.8)], True)
     assert result['refused']
     assert result['wide'] == result['flat'] == 1
@@ -426,7 +440,6 @@ def test_trim_balances_shared_gap_and_refuses_strict():
 
 
 def test_trim_still_blocks_door_and_roof():
-    from tools.hybrid.fresh.trim import profiles
 
     row = dict(length=10., edge=.5, peak=3.5, doors=[])
     w = dict(offset=3.5, width=1., sill=.9, height=1.2)
@@ -437,10 +450,8 @@ def test_trim_still_blocks_door_and_roof():
 
 
 def test_inapplicable_is_not_bare():
-    from tools.hybrid.fresh.trim import profiles
 
-    row = dict(edge=3., peak=3., length=6., doors=[])
-    w = dict(offset=2., width=1., sill=.8, height=1., applicable=False)
+    row, w = trim_case(.8, 1., applicable=False)
     result = profiles(row, [w], True)
     assert result['bare'] == result['flat'] == result['wide'] == 0
     assert result['na'] == 1
@@ -450,18 +461,15 @@ def test_inapplicable_is_not_bare():
 def test_trim_display_preserves_sorted_intervals():
     from tools.hybrid.fresh.compare import trim_overlay
 
-    row = dict(edge=3., peak=3., length=6., doors=[])
-    w = dict(offset=2., width=1., sill=.8, height=1.2)
+    row, w = trim_case(.8, 1.2)
     overlay = trim_overlay(row, [dict(w, offset=3.8), w])
     assert sorted(v['profile'] for v in overlay) == ['flat', 'wide']
     assert [v['offset'] for v in overlay] == [2., 3.8]
 
 
 def test_flat_request_is_not_wide_and_empty_not_success():
-    from tools.hybrid.fresh.trim import profiles, restrict
 
-    row = dict(edge=3., peak=3., length=6., doors=[])
-    w = dict(offset=2., width=1., sill=.8, height=1.2)
+    row, w = trim_case(.8, 1.2)
     flat = profiles(row, [w], True, ('flat',))
     empty = profiles(row, [], True)
     assert flat['refused'] is False
@@ -470,22 +478,20 @@ def test_flat_request_is_not_wide_and_empty_not_success():
 
 
 def test_empty_cannot_rescue_strict_request():
-    from tools.hybrid.fresh.trim import profiles, restrict
 
-    row = dict(edge=3., peak=3., length=6., doors=[])
-    w = dict(offset=2., width=1., sill=.02, height=1.2)
+    row, w = trim_case(.02, 1.2)
     impossible = profiles(row, [w], True)
     empty = profiles(row, [], True)
     assert restrict([[impossible, empty]], [0], False).tolist() == [[False, False]]
 
 
 def test_raster_landmark_ambiguous_nearby_lines():
-    import numpy as np
+    import numpy
     import pytest
 
     from tools.hybrid.fresh.framing import locate
 
-    im = np.full((90, 90), 255)
+    im = numpy.full((90, 90), 255)
     im[:, 42:45] = 0
     assert locate(im, 43, 6, 0) == 43.5
     with pytest.raises(ValueError):
@@ -530,11 +536,11 @@ def test_loft_cut_does_not_invent_full_height_side():
 
 
 def test_stroke_measures_raster_uncertainty():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.framing import stroke
 
-    im = np.full((90, 90), 255)
+    im = numpy.full((90, 90), 255)
     im[:, 42:45] = 0
     assert stroke(im, 43, 6, 0) == (42, 45)
 
@@ -702,9 +708,7 @@ def test_lev_modes_hide_opening_attributes_and_respect_glazing():
 def test_hints_remove_exactly_one_target_and_do_not_leak_other_heights():
     from tools.hybrid.fresh.anchors import trials
 
-    gaps = [dict(offset=x, width=1.) for x in (2., 4.)]
-    rows = [dict(level=0, side='W', windows=gaps, doors=[], length=6., edge=3., peak=3., pitch=3.)]
-    truth = [dict(gap, level=0, side='W', id=i, sill=.6, height=2.) for i, gap in enumerate(gaps)]
+    gaps, rows, truth = paired_wall()
     a, b = list(trials(rows, truth))
     assert a['rows'][0]['windows'] == gaps[1:]
     assert b['rows'][0]['windows'] == gaps[:1]
@@ -739,9 +743,7 @@ def test_hint_overlay_does_not_count_or_draw_hint_as_prediction():
     from tools.hybrid.fresh.anchors import trials
     from tools.hybrid.fresh.compare import demo_page
 
-    gaps = [dict(offset=x, width=1.) for x in (2., 4.)]
-    rows = [dict(level=0, side='W', windows=gaps, doors=[], length=6., edge=3., peak=3., pitch=3.)]
-    truth = [dict(gap, level=0, side='W', id=i, sill=.6, height=2.) for i, gap in enumerate(gaps)]
+    gaps, rows, truth = paired_wall()
     d = demo_page(next(trials(rows, truth)), truth)
     assert d['rows'][0]['hint'][0][0] == 1.5
     assert len(d['rows'][0]['truth']) == d['scores']['total'] == 1
@@ -837,11 +839,11 @@ def test_twins_change_vertical_only_and_have_no_volume_conflicts():
 
 
 def test_fixed_plan_information_limit_after_one_hint():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.identify import bound
 
-    versions = np.array([[[0, 1000], [0, 1000], [0, 1000]],
+    versions = numpy.array([[[0, 1000], [0, 1000], [0, 1000]],
                          [[0, 1000], [400, 1400], [0, 1000]]])
     assert bound(versions, [0]) == 100
     assert bound(versions, [1]) == 0
@@ -854,22 +856,22 @@ def test_identical_dimensions_do_not_force_matched_axis():
 
 
 def test_paired_random_delta_uses_only_common_unevaluated_windows():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.identify import paired_random
 
-    mat = np.array([[999., 8., 1.], [1., 999., 7.], [10., 2., 999.]])
-    assert np.allclose(paired_random(mat), [0., -1., 1.])
+    mat = numpy.array([[999., 8., 1.], [1., 999., 7.], [10., 2., 999.]])
+    assert numpy.allclose(paired_random(mat), [0., -1., 1.])
 
 
 def test_decision_depth_on_three_unique_signals():
-    import numpy as np
+    import numpy
     import pytest
 
     from tools.hybrid.fresh.questions import resolve
 
     # Если первый ответ мал, спросить второе окно, иначе третье.
-    versions = np.array([[[x, x + 1] for x in row] for row in
+    versions = numpy.array([[[x, x + 1] for x in row] for row in
                          [(0, 0, 0), (0, 1, 0), (1, 0, 0), (1, 0, 1)]])
     result = resolve(versions)
     assert len(result['fixed']) == 3
@@ -879,11 +881,11 @@ def test_decision_depth_on_three_unique_signals():
 
 
 def test_random_control_reports_expectation_without_self_comparison():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.identify import random_control
 
-    arr = np.array([[0., 120.], [1., 0.]])
+    arr = numpy.array([[0., 120.], [1., 0.]])
     assert random_control({'copy': arr}) == dict(mean_mm=60., mean_f75=.5)
 
 
@@ -902,14 +904,14 @@ def test_twin_metrics_equal_contour_matching_for_non_overlapping_gaps():
 
 
 def test_replay_rejects_answer_outside_catalogue():
-    import numpy as np
+    import numpy
     import pytest
 
     from tools.hybrid.fresh.questions import replay, resolve
 
-    versions = np.array([[[0., 2.]], [[1., 2.]]])
+    versions = numpy.array([[[0., 2.]], [[1., 2.]]])
     with pytest.raises(ValueError, match='вне каталога'):
-        replay(resolve(versions)['tree'], np.array([[.5, 2.]]))
+        replay(resolve(versions)['tree'], numpy.array([[.5, 2.]]))
 
 
 def test_expansion_cannot_save_partial_row_by_deleting_conflicting_opening():
@@ -997,7 +999,7 @@ def test_format_view_remaps_sparse_paths_without_reordering_rows():
 
 
 def test_row_distance_is_union_iou_not_best_window():
-    import numpy as np
+    import numpy
     import pytest
     import shapely
 
@@ -1008,8 +1010,8 @@ def test_row_distance_is_union_iou_not_best_window():
     c = dict(offset=1.7, width=2.2, sill=.6, height=1.1)
     groups = [[], [a], [b], [a, b], [c]]
     matrix = distances(groups)
-    assert np.allclose(matrix, matrix.T)
-    assert np.allclose(matrix.diagonal(), 0.)
+    assert numpy.allclose(matrix, matrix.T)
+    assert numpy.allclose(matrix.diagonal(), 0.)
     assert matrix[0, 3] == matrix[1, 2] == 1.
     assert matrix[1, 3] == pytest.approx(.5)
     joined = shapely.union_all([shape(w, 'mask') for w in [a, b]])
@@ -1018,20 +1020,20 @@ def test_row_distance_is_union_iou_not_best_window():
 
 
 def test_retention_rules_keep_empty_grid_budget_and_diversity():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.diversity import reduce_row
 
     base = [0, 1, 2, 3]
     # Вариант 2 почти совпадает с сеткой 1. Вариант 4 наиболее удалён.
-    x = np.array([0., .1, .11, .13, .8])
+    x = numpy.array([0., .1, .11, .13, .8])
     d = abs(x[:, None] - x[None, :])
     direct = reduce_row(d, base, 1, False)
     hybrid = reduce_row(d, base, 2, False)
     assert direct == [0, 1, 4, 3]
     assert hybrid == [0, 1, 3, 4]
-    assert reduce_row(np.zeros((1, 1)), [0], 0, False) == [0]
-    assert reduce_row(np.ones((5, 5)), base, 1, True) == [0, 1, 4, 3]
+    assert reduce_row(numpy.zeros((1, 1)), [0], 0, False) == [0]
+    assert reduce_row(numpy.ones((5, 5)), base, 1, True) == [0, 1, 4, 3]
 
 
 def test_neutral_views_strip_author_and_use_exterior_axes():
@@ -1058,17 +1060,17 @@ def test_screening_uses_visible_frame_and_does_not_hide_floor_dispute():
 
 
 def test_ifc_orthographic_views_are_exterior_and_share_scale():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_views import cameras, projected
 
-    p = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]])
+    p = numpy.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]])
     results = [projected(p, axis) for axis in cameras()]
     assert len(results) == 4
     for i, xyz in enumerate(results):
-        assert np.allclose(xyz[:, 1], p[:, 2])
-        assert np.allclose(xyz[:, 0], [p[:, 0], p[:, 1], -p[:, 0], -p[:, 1]][i])
-        assert np.allclose(xyz[:, 2], [p[:, 1], -p[:, 0], -p[:, 1], p[:, 0]][i])
+        assert numpy.allclose(xyz[:, 1], p[:, 2])
+        assert numpy.allclose(xyz[:, 0], [p[:, 0], p[:, 1], -p[:, 0], -p[:, 1]][i])
+        assert numpy.allclose(xyz[:, 2], [p[:, 1], -p[:, 0], -p[:, 1], p[:, 0]][i])
 
 
 def test_ifc_inventory_tracks_missing_and_partial_geometry():
@@ -1080,14 +1082,14 @@ def test_ifc_inventory_tracks_missing_and_partial_geometry():
 
 
 def test_ifc_views_depth_occludes_farther_facade(tmp_path):
-    import numpy as np
+    import numpy
     from PIL import Image
 
     from tools.hybrid.fresh.od_views import render
 
     planes = [[x, y, z] for y in [0., 1.] for x, z in [(0, 0), (1, 0), (1, 1), (0, 1)]]
-    data = dict(points=np.array(planes), offsets=[0, 4, 8], kinds=['IfcWindow', 'IfcDoor'],
-                faces=np.array([[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]]))
+    data = dict(points=numpy.array(planes), offsets=[0, 4, 8], kinds=['IfcWindow', 'IfcDoor'],
+                faces=numpy.array([[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]]))
     path = tmp_path / 'camera.png'
     assert render(data, path) == [1., 1., 1.]
     sheet = Image.open(path)
@@ -1098,15 +1100,15 @@ def test_ifc_views_depth_occludes_farther_facade(tmp_path):
 
 
 def test_ifc_focus_clips_distant_bodies_but_records_each_exclusion():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_views import focus
 
-    points = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 1]], dtype=float)
-    data = dict(points=np.vstack([points, points + 300, points + 1]),
-                offsets=[0, 3, 6, 9], ids=np.array([5, 6, 7]),
-                kinds=np.array(['IfcWall', 'IfcBeam', 'IfcWindow']),
-                faces=np.arange(9).reshape(3, 3))
+    points = numpy.array([[0, 0, 0], [1, 0, 0], [1, 1, 1]], dtype=float)
+    data = dict(points=numpy.vstack([points, points + 300, points + 1]),
+                offsets=[0, 3, 6, 9], ids=numpy.array([5, 6, 7]),
+                kinds=numpy.array(['IfcWall', 'IfcBeam', 'IfcWindow']),
+                faces=numpy.arange(9).reshape(3, 3))
     kept, omitted = focus(data, 2.)
     assert omitted == {'IfcBeam': [6]}
     assert kept['points'].shape == (6, 3)
@@ -1115,32 +1117,32 @@ def test_ifc_focus_clips_distant_bodies_but_records_each_exclusion():
 
 
 def test_component_detection_separates_distant_ifc_sample_walls():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_views import components
 
-    low = np.array([[0, 0, 0], [1, 0, 0], [2, 0, 4], [100, 100, 0], [101, 100, 0]])
+    low = numpy.array([[0, 0, 0], [1, 0, 0], [2, 0, 4], [100, 100, 0], [101, 100, 0]])
     high = low + 1
     assert components(low, high, .1) == [[0, 1, 2], [3, 4]]
 
 
 def test_wall_orientation_ignores_short_edges_and_reversed_walls():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_views import bearing
 
-    edges = np.array([[0., 0.], [2., 2.], [2.1, 1.9], [.1, -.1]])
-    assert abs(abs(bearing([edges, -edges])) - np.pi / 4) < 1e-8
+    edges = numpy.array([[0., 0.], [2., 2.], [2.1, 1.9], [.1, -.1]])
+    assert abs(abs(bearing([edges, -edges])) - numpy.pi / 4) < 1e-8
 
 
 def test_ifc_host_coordinates_rotate_about_scaled_origin():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.od_links import local
 
-    pose = np.array([[0, -1, 0, 10], [1, 0, 0, 20], [0, 0, 1, 0], [0, 0, 0, 1.]])
-    points = np.array([[3., 6., 1.], [3.1, 8., 2.]])
-    assert np.allclose(local(points, pose, .3), [[0., 0., 1.], [2., -.1, 2.]])
+    pose = numpy.array([[0, -1, 0, 10], [1, 0, 0, 20], [0, 0, 1, 0], [0, 0, 0, 1.]])
+    points = numpy.array([[3., 6., 1.], [3.1, 8., 2.]])
+    assert numpy.allclose(local(points, pose, .3), [[0., 0., 1.], [2., -.1, 2.]])
     assert pose[0, 3] == 10
 
 
@@ -1152,7 +1154,7 @@ def test_ifc_aggregate_coverage_distinguishes_unmeshed_container_and_missing_lea
 
 
 def test_space_slice_uses_actual_height_and_retains_hole():
-    import numpy as np
+    import numpy
     import pytest
     import shapely
 
@@ -1164,7 +1166,7 @@ def test_space_slice_uses_actual_height_and_retains_hole():
         return [[points[p] for p in tri] for i in range(4) for j in [(i+1) % 4]
                 for tri in [(i, j, i+4), (i+4, j, j+4)]]
 
-    faces = np.array(sides(0., 4., 5.) + sides(1., 1., 2.))
+    faces = numpy.array(sides(0., 4., 5.) + sides(1., 1., 2.))
     low = section(faces, .55)
     assert low.area == pytest.approx(15.)
     assert not low.covers(shapely.Point(1.5, 1.5))
@@ -1539,15 +1541,15 @@ def test_sweep_oblique_cut_can_be_invisible_between_two_vertex_probes():
 
 
 def test_site_road_projection_has_no_opening_input_and_is_invariant_to_pose():
-    import numpy as np
+    import numpy
     import pytest
 
     from tools.hybrid.fresh.skr_site import street
 
-    corners = np.array([[12.8, 0.], [0., 0.], [12.8, 9.4], [0., 9.4]])
-    line = np.array([[-10., -15.], [-10., 20.]])
-    transform = np.array([[0., 1.], [-1., 0.]])
-    for m in (np.eye(2), transform):
+    corners = numpy.array([[12.8, 0.], [0., 0.], [12.8, 9.4], [0., 9.4]])
+    line = numpy.array([[-10., -15.], [-10., 20.]])
+    transform = numpy.array([[0., 1.], [-1., 0.]])
+    for m in (numpy.eye(2), transform):
         result = street(corners @ m + 10., line @ m + 10., 1.)
         assert result['nearest'] == 'W'
         assert result['distance']['W'] == pytest.approx(10.)
@@ -1681,12 +1683,12 @@ def test_house_distances_are_area_weighted_including_empty_rows():
 
 
 def test_shortlists_greedy_average_improves_coverage_and_ties_are_explicit():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.fresh.shortlist import select
 
-    x = np.array([0., .1, .2, .8, .9])
-    m = np.abs(x[:, None] - x[None, :])
+    x = numpy.array([0., .1, .2, .8, .9])
+    m = numpy.abs(x[:, None] - x[None, :])
     results = select(m, False)
     assert results['cover'][:2] == [2, 3]
     assert results['far'][:2] == [2, 4]

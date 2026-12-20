@@ -6,6 +6,7 @@ from pathlib import Path
 
 from shapely import box, union_all
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.alternatives import VIEW, shell
 
 SIZE = [12600, 8050, 3000, 1850]
@@ -46,7 +47,9 @@ def visible(fields, holes):
 
 
 def measure(row, layout):
-    if len(row) != 6 or any(w <= 0 or h <= 0 or w % 2 or k != 'window' for _, w, _, h, k in row):
+    if len(row) != 6 or any(
+        w <= 0 or h <= 0 or w % 2 or k != vocab.WINDOW for _, w, _, h, k in row
+    ):
         raise ValueError('Некорректные размеры ряда')
     holes = [(x-w//2, z, x+w//2, z+h) for x, w, z, h, _ in row]
     fields = []

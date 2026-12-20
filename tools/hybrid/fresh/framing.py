@@ -2,7 +2,7 @@
 import hashlib
 import json
 
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.extract import ROOT
 
@@ -34,9 +34,9 @@ LABELS = {
 def stroke(image, guess, radius, axis):
     # axis=0 для вертикальной стойки. Единственная непрерывная полоса тёмных пикселей.
     values = (image < 170).mean(axis=axis)
-    near = abs(np.arange(len(values)) + .5 - guess) <= radius
-    indices = np.flatnonzero((values > (.8 if axis == 0 else .35)) & near)
-    if not len(indices) or np.any(np.diff(indices) > 1):
+    near = abs(numpy.arange(len(values)) + .5 - guess) <= radius
+    indices = numpy.flatnonzero((values > (.8 if axis == 0 else .35)) & near)
+    if not len(indices) or numpy.any(numpy.diff(indices) > 1):
         raise ValueError(f'Нет единственной границы {guess:.1f}, ось {axis}')
     return int(indices[0]), int(indices[-1] + 1)
 
@@ -52,7 +52,7 @@ def raster(page):
     matrix = pymupdf.Matrix(2550 / 468, 2550 / 468)
     pix = page.get_pixmap(matrix=matrix, clip=pymupdf.Rect(72, 72, 540, 540),
                           colorspace=pymupdf.csGRAY)
-    return np.frombuffer(pix.samples, dtype=np.uint8).reshape((pix.height, pix.width))
+    return numpy.frombuffer(pix.samples, dtype=numpy.uint8).reshape((pix.height, pix.width))
 
 
 def pixel(x):

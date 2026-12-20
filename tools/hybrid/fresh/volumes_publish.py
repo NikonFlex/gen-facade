@@ -1,10 +1,9 @@
 """Render D35 from the actual viewer and validate offline navigation."""
-
 import base64
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from playwright.sync_api import sync_playwright
+from tools.hybrid.fresh.print_pages import chromium
 
 DEST = Path("tmp/hybrid/fresh/handout/volumes").resolve()
 URL = "http://127.0.0.1:18787/volumes/"
@@ -135,9 +134,7 @@ def verify(browser):
 
 
 if __name__ == "__main__":
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    with chromium("--enable-unsafe-swiftshader") as browser:
         render(browser)
         offline()
         verify(browser)
-        browser.close()

@@ -1,5 +1,4 @@
 """F10d. Восстановление линейно меняющейся ширины по двум срезам."""
-import json
 from collections import Counter
 from itertools import pairwise
 
@@ -8,7 +7,7 @@ import shapely
 
 from tools.hybrid.fresh.measure import iou
 from tools.hybrid.fresh.od_events import event_edges
-from tools.hybrid.fresh.od_mesh import DIR, REGISTER, projects
+from tools.hybrid.fresh.od_mesh import checked_data, run_report
 from tools.hybrid.fresh.od_scan import extract, slice_at
 from tools.hybrid.fresh.od_strip_scores import assess, summarize
 
@@ -89,11 +88,8 @@ def evaluate(items, goals):
 
 
 def run(record):
-    path = DIR / record['id']
-    links, voids = [json.loads(path.with_suffix(f'.{s}.json').read_text())
-                    for s in ('links', 'voids')]
-    if not record['sha256'] == links['source'] == voids['source']:
-        raise ValueError('Другая редакция модели')
+    links = checked_data(record, 'links')
+    voids = checked_data(record, 'voids')
     keys = sorted(map(int, voids['walls']))
     bodies = extract(record, keys, links)
     items = [scan(b) for b in bodies]
@@ -105,8 +101,6 @@ def run(record):
 
 
 if __name__ == '__main__':
-    report = {r['id']: run(r) for r in projects()}
-    text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
-    REGISTER.with_name('opening-sweep.json').write_text(text + '\n')
+    report = run_report(run, 'opening-sweep.json')
     for key, item in report.items():
         print(key, item)

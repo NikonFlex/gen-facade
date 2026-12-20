@@ -49,13 +49,18 @@ def shell(number, openings):
                 boxes=boxes, walls=segments, rooms=[])
 
 
-def main():
+def observations():
     data = json.loads((DIR / 'observations.json').read_text())
-    models = []
     for number in LAYOUT:
         obs = data[str(number)]
         if obs['sha256'] != SHA[number]:
             raise ValueError('Не совпала редакция')
+        yield number, obs
+
+
+def main():
+    models = []
+    for number, obs in observations():
         models.append(shell(number, obs['openings']))
         print(number, Counter(b['kind'] for b in models[-1]['boxes']))
     (VIEW / 'lev.json').write_text(json.dumps(models, allow_nan=False))

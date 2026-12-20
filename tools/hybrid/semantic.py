@@ -7,6 +7,7 @@ from statistics import mean
 
 from tools.hybrid.e1 import OUT
 
+MAIN_SET = 'main'
 DATA = Path('docs/ijs')
 
 
@@ -58,7 +59,7 @@ def summarize(pairs, ctx, method):
 
 def matched(method):
     effect = float(read('matched-results.tsv')[0][method])
-    pairs = [p for p in read('matched-pairs.tsv') if p['set'] == 'main']
+    pairs = [p for p in read('matched-pairs.tsv') if p['set'] == MAIN_SET]
     levels = defaultdict(list)
     for pair in pairs:
         t = float(pair['delta_mm'])

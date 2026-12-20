@@ -1,6 +1,7 @@
 """Данные сравнения на четырёх сторонах. Смотрелка не участвует в выборе."""
 import json
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.generate import DATA, interval
 from tools.hybrid.fresh.measure import frame_target
 from tools.hybrid.fresh.volume import VIEW
@@ -32,7 +33,7 @@ def variant(row, v):
 def references(row, truth):
     targets = [o for o in truth if o['level'] == row['level'] and o['side'] == row['side']]
     row['truth'] = [polygon(o) for o in targets]
-    row['frames'] = [polygon(frame_target(o)) for o in targets if 'frame' in o]
+    row['frames'] = [polygon(frame_target(o)) for o in targets if vocab.FRAME_FIELD in o]
 
 
 def page(source, mode):

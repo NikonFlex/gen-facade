@@ -4,6 +4,7 @@ import pytest
 
 
 def test_audit_catches_shift_and_missing_window():
+    pytest.importorskip("torch")  # Проекция использует тензоры float64.
     from tools.hybrid.fresh.workshop_audit import verify_row
 
     gap=dict(width=1.2,offset=1.5)

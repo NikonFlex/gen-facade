@@ -4,6 +4,7 @@ import json
 from itertools import permutations
 from statistics import mean
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.od_mesh import DIR, REGISTER, projects
 from tools.hybrid.fresh.od_plan import BASE, limits
 from tools.hybrid.fresh.od_types import verify
@@ -14,7 +15,9 @@ KEYS = dict(one=(), row=('level', 'wall'), width=('width',), style=('style',),
 
 
 def forced(row, policy):
-    return row.get('compound', False) or ('style' in KEYS[policy] and row['style'] is None)
+    return row.get("compound", False) or (
+        vocab.STYLE_FIELD in KEYS[policy] and row["style"] is None
+    )
 
 
 def partition(rows, policy):

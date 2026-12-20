@@ -1,3 +1,4 @@
+import {installFileReader} from './glb_export.mjs';
 // Сборка обратно проверяемых GLB из данных F5/F20.
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
@@ -11,11 +12,7 @@ const validator=createRequire(root+'/export/package.json')('gltf-validator');
 const palette={wall:0xf0e3c9,frame:0xfaf8ef,leaf:0xb95032,glass:0x74a7b6,roof:0x425366};
 const mats=Object.fromEntries(Object.entries(palette).map(([name,color])=>
  [name,new T.MeshStandardMaterial({name,color,side:T.DoubleSide,roughness:.85})]));
-globalThis.FileReader=class{
- async readAsArrayBuffer(blob){
-  this.result=await blob.arrayBuffer();this.onloadend();
- }
-};
+installFileReader();
 function add(parent,g,tag){
  const material=({transom:'glass',jamb:'frame'})[tag.kind]||tag.kind;
  const mesh=new T.Mesh(g,mats[material]);

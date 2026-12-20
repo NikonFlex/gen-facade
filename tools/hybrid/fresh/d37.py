@@ -8,6 +8,7 @@ import torch
 
 from genfacade.color_harmony import score
 from genfacade.schema import PaletteRole
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.atelier import REPORT, collection, export
 from tools.hybrid.fresh.atelier_train import SAVE, Model, batch, control, metrics
 
@@ -25,7 +26,7 @@ def swap(p):
 
 @torch.no_grad()
 def probe():
-    homes = [h for h in collection() if h["split"] == "test"]
+    homes = [h for h in collection() if h["split"] == vocab.TEST]
     x, g, y, _ = batch(homes)
     for seed in (28, 128, 228):
         net = Model(True).eval()

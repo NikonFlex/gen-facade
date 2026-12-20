@@ -116,24 +116,24 @@ def test_features():
 
 
 def test_rank():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.learn import select
 
     # Второй ответ даёт дополнительное совпадение ценой семи лишних окон.
-    estimates = np.array([[[1., 2.], [2., 2.]], [[0., 0.], [0., 0.]]])
-    sizes = np.array([[1, 9], [0, 0]])
+    estimates = numpy.array([[[1., 2.], [2., 2.]], [[0., 0.], [0., 0.]]])
+    sizes = numpy.array([[1, 9], [0, 0]])
     assert select(estimates, sizes).tolist() == [0, 0]
 
 
 def test_house_selection():
-    import numpy as np
+    import numpy
 
     from tools.hybrid.transfer import house_choice
 
-    scores = np.array([[[1., 1.], [1., 1.]], [[0., 2.], [2., 2.]]])
-    assert house_choice(scores, np.array([[1, 3], [0, 2]])) == 1
-    assert house_choice(scores * 0, np.zeros((2, 2))) == 0
+    scores = numpy.array([[[1., 1.], [1., 1.]], [[0., 2.], [2., 2.]]])
+    assert house_choice(scores, numpy.array([[1, 3], [0, 2]])) == 1
+    assert house_choice(scores * 0, numpy.zeros((2, 2))) == 0
 
 
 def test_glazing():
@@ -149,13 +149,13 @@ def test_glazing():
 def test_joint():
     from itertools import product
 
-    import numpy as np
+    import numpy
 
     from tools.hybrid.joint import pick
 
-    tp = np.array([[0.3, 0.4, 0.6], [0.2, 0.7, 0.6], [0.2, 0.3, 0.5]])
-    n = np.array([[1, 2, 4], [1, 3, 4], [1, 2, 3]])
-    diff = np.broadcast_to(1 - np.eye(3), (3, 3, 3))
+    tp = numpy.array([[0.3, 0.4, 0.6], [0.2, 0.7, 0.6], [0.2, 0.3, 0.5]])
+    n = numpy.array([[1, 2, 4], [1, 3, 4], [1, 2, 3]])
+    diff = numpy.broadcast_to(1 - numpy.eye(3), (3, 3, 3))
     for penalty in [0., 0.05, 0.2]:
         score, ids = pick(tp, n, 5., penalty * diff)
         expected = max(2 * (sum(tp[i, j] for i, j in enumerate(combo))
@@ -187,16 +187,16 @@ def test_gallery():
 def test_saturation_sign(monkeypatch):
     from types import SimpleNamespace
 
-    import numpy as np
+    import numpy
 
     from tools.hybrid import joint
 
-    x = np.zeros((1, 2, 14))
+    x = numpy.zeros((1, 2, 14))
     x[0, :, 5] = [3.6, 8.]
     monkeypatch.setattr(joint, "matrix", lambda *_: x)
-    monkeypatch.setattr(joint, "predict", lambda *_: np.ones((1, 2, 2)))
+    monkeypatch.setattr(joint, "predict", lambda *_: numpy.ones((1, 2, 2)))
     monkeypatch.setattr(joint, "rows", lambda *_: [sample([])])
-    monkeypatch.setattr(joint, "same_penalty", lambda *_: np.zeros((1, 2, 2)))
+    monkeypatch.setattr(joint, "same_penalty", lambda *_: numpy.zeros((1, 2, 2)))
     sheet = SimpleNamespace(facades=[SimpleNamespace(side=SimpleNamespace(index=0))])
     picks, _ = joint.assignments(sheet, {})
     assert picks['sat_0.0'].tolist() == [0]

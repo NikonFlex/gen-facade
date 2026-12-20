@@ -1,8 +1,7 @@
 """F10. Достижимое пересечение связанных полостей одним или несколькими планами."""
-import json
 from itertools import combinations_with_replacement
 
-from tools.hybrid.fresh.od_mesh import DIR, REGISTER, projects
+from tools.hybrid.fresh.od_mesh import checked_data, run_report
 
 HEIGHTS_M = (.9, 1.2, 1.35, 1.5, 2.2)
 BASE, EXTRA = 1.2, 2.2
@@ -87,16 +86,11 @@ def analyze(rows):
 
 
 def run(record):
-    path = (DIR / record['id']).with_suffix('.levels.json')
-    data = json.loads(path.read_text())
-    if data['source'] != record['sha256']:
-        raise ValueError('Другая редакция модели')
+    data = checked_data(record, 'levels')
     return dict(source=data['source'], **analyze(data['rows']))
 
 
 if __name__ == '__main__':
-    report = {r['id']: run(r) for r in projects()}
-    text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
-    REGISTER.with_name('opening-plans.json').write_text(text + '\n')
+    report = run_report(run, 'opening-plans.json')
     for name, row in report.items():
         print(name, row)

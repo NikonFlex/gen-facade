@@ -1,5 +1,5 @@
 """D12. Сверка ускоренной оценки с двудольным сопоставлением F3."""
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.bays import OPTIONS, choose, corpus, layouts, targets
 from tools.hybrid.fresh.measure import evaluate, f1
@@ -25,7 +25,7 @@ def test_matching():
 
 def test_roof_fallback():
     row = dict(length=10., edge=.1, peak=3., doors=[])
-    pref = np.zeros(len(OPTIONS))
+    pref = numpy.zeros(len(OPTIONS))
     pref[OPTIONS.index((3, 1.2))] = 2
     pref[OPTIONS.index((1, .9))] = 1
     post = choose(row, [pref], False)

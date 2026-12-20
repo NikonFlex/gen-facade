@@ -5,6 +5,7 @@ from statistics import mean
 
 from tools.hybrid.fresh.generate import DATA
 from tools.hybrid.fresh.measure import best_pool, evaluate, f1
+from tools.hybrid.fresh.tables import blind_and_truth
 
 METRICS = ['x50', 'x75', 'mask50', 'mask75']
 
@@ -44,8 +45,7 @@ def score_directory(path, filename='choices.json'):
     if choices['pool_sha'] != hashlib.sha256(raw).hexdigest():
         raise ValueError('Пул изменён после выбора')
     pool = json.loads(raw)
-    rows = json.loads((path / 'blind.json').read_text())
-    truth = json.loads((path / 'truth.json').read_text())
+    rows, truth = blind_and_truth(path)
     total = len(truth)
     matrix = table(rows, pool, truth)
     fixed = [path_scores(matrix, [i] * len(rows), total) for i in range(len(pool[0]))]

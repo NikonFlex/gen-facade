@@ -1,6 +1,8 @@
-import torch
+import pytest
 
-from tools.hybrid.fresh.d37 import rotations, swap
+pytestmark = pytest.mark.slow
+torch = pytest.importorskip("torch")
+from tools.hybrid.fresh.d37 import rotations, swap  # noqa: E402
 
 
 def test_same_house_four_headings():

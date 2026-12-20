@@ -1,5 +1,4 @@
 """F13b. Точное ожидание максимума при одном независимом выборе на класс."""
-import csv
 import json
 from bisect import bisect_right
 from math import prod
@@ -9,6 +8,7 @@ from statistics import mean
 from tools.hybrid.fresh.formats import digest, inputs
 from tools.hybrid.fresh.shortlist_classes import partition
 from tools.hybrid.fresh.shortlist_scores import expected
+from tools.hybrid.fresh.tables import save_audit, write_rows
 
 TABLE = Path('docs/hybrid/strata.tsv')
 
@@ -61,11 +61,8 @@ def main():
                 numeric = {k:round(v, 6) for k,v in summary.items()}
                 report.append(dict(house=path.name,metric=metric,variable=label,**numeric))
         audit[path.name] = dict(strata=digest((path/'strata.json').read_bytes()), **fields)
-    with TABLE.open('w') as stream:
-        writer = csv.DictWriter(stream, fieldnames=report[0], delimiter='\t', lineterminator='\n')
-        writer.writeheader()
-        writer.writerows(report)
-    TABLE.with_suffix('.json').write_text(json.dumps(audit,indent=2)+'\n')
+    write_rows(report, TABLE)
+    save_audit(TABLE, audit)
 
 
 if __name__ == '__main__':

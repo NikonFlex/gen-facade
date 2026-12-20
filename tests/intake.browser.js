@@ -1,7 +1,15 @@
 // DevBrowser. Два технических сеанса, без опроса людей и переноса их материалов.
 const p=await browser.getPage('intake-check');
+await p.evaluateOnNewDocument(()=>{
+ window.testSheet=async (color,name)=>{
+    const canvas=document.createElement('canvas');canvas.width=900;canvas.height=600;
+    const c=canvas.getContext('2d');c.fillStyle=color;c.fillRect(0,0,900,600);
+    c.fillStyle='#135f57';c.fillRect(200,100,450,400);
+    return new File([await new Promise(r=>canvas.toBlob(r))],name,{type:'image/png'});
+ };
+});
 await p.setCacheEnabled(false);
-for(const width of [390,1390]){
+for(const width of [390,768,1390]){
  await p.setViewport({width,height:900});
  const cards=[];
  for(const role of ['owner','architect']){
@@ -17,12 +25,7 @@ for(const width of [390,1390]){
     const input=el(id);input.files=transfer.files;
     await input.onchange({target:input});
    };
-   const sheet=async color=>{
-    const canvas=document.createElement('canvas');canvas.width=900;canvas.height=600;
-    const c=canvas.getContext('2d');c.fillStyle=color;c.fillRect(0,0,900,600);
-    c.fillStyle='#135f57';c.fillRect(200,100,450,400);
-    return new File([await new Promise(r=>canvas.toBlob(r))],'private.png',{type:'image/png'});
-   };
+   const sheet=color=>window.testSheet(color,'private.png');
    const first=await sheet('#eee'),one=await sheet('#def'),two=await sheet('#fdf4d0'),three=await sheet('#acb');
    measure();
    el('role').value=role;
@@ -100,10 +103,7 @@ for(const width of [390,1390]){
   if(el('done').hidden||!msg.includes('После сверки — 1.')||!msg.includes('Разные итоговые'))throw Error(el('error').textContent||msg);
   if(el('results').querySelector('img')||document.body.scrollWidth>innerWidth)throw Error('Разметка');
   const show=async color=>{
-   const canvas=document.createElement('canvas');canvas.width=900;canvas.height=600;
-   const c=canvas.getContext('2d');c.fillStyle=color;c.fillRect(0,0,900,600);
-   c.fillStyle='#135f57';c.fillRect(200,100,450,400);
-   const file=new File([await new Promise(r=>canvas.toBlob(r))],'renamed.png');
+   const file=await window.testSheet(color,'renamed.png');
    const data=new DataTransfer();data.items.add(file);
    const input=el('overlayFile');input.files=data.files;await input.onchange({target:input});
   };

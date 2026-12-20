@@ -5,12 +5,11 @@ from pathlib import Path
 import torch
 
 from tools.hybrid.fresh import twins, width_train
-from tools.hybrid.fresh.aperture_limits import record, synthetic, transfer, variants
+from tools.hybrid.fresh.aperture_limits import benchmark, record, variants
 from tools.hybrid.fresh.aperture_scores import export, models, score
 from tools.hybrid.fresh.aperture_transfer import cases
 from tools.hybrid.fresh.apertures import ROOT, sha
 from tools.hybrid.fresh.completion import PARAMS, Network
-from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.width_train import DIR, METHODS
 
 REPORT = Path('docs/hybrid/width-effects.tsv')
@@ -62,11 +61,8 @@ def counterexamples(nets,index):
 
 
 def main():
-    nets,manifest=controls()
-    results=[r for s in ['validation','shift'] for r in synthetic(nets,manifest,s)]
-    for path in inputs():
-        results.extend(transfer(nets,path))
-        print(path.name,flush=True)
+    nets, manifest = controls()
+    results = benchmark(nets, manifest)
     for index in range(24):
         results.extend(counterexamples(nets,index))
     export(results,REPORT)

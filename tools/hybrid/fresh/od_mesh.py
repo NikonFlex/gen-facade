@@ -98,3 +98,18 @@ def process(record):
 if __name__ == '__main__':
     for record in projects():
         process(record)
+
+
+def run_report(run, filename):
+    report = {r['id']: run(r) for r in projects()}
+    text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
+    REGISTER.with_name(filename).write_text(text + '\n')
+    return report
+
+
+def checked_data(record, suffix):
+    path = (DIR / record['id']).with_suffix(f'.{suffix}.json')
+    data = json.loads(path.read_text())
+    if data['source'] != record['sha256']:
+        raise ValueError(f'Другая редакция модели {path.name}')
+    return data

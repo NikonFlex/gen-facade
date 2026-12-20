@@ -1,5 +1,5 @@
 """Полигон ската и проём на бумаге A3 в масштабе 1:100."""
-from xml.etree import ElementTree as ET
+from xml.etree import ElementTree
 
 import pytest
 
@@ -15,7 +15,7 @@ def test_roof_front_and_end_from_same_points():
 
 def test_projected_glazing_and_control_in_millimetres():
     mark = dict(kind='window', block=[600, 500, 1500, 2600])
-    node = ET.fromstring(proof.glyph('W01', mark))
+    node = ElementTree.fromstring(proof.glyph('W01', mark))
     assert node.attrib['id'] == 'W01'
     outer, fixed = node.findall('rect')
     def coords(r):
@@ -24,7 +24,7 @@ def test_projected_glazing_and_control_in_millimetres():
     assert coords(fixed) == [6, -21, 9, 12]
     mark['kind'] = 'glazed_door'
     mark['block'][1] = 0
-    assert len(ET.fromstring(proof.glyph('D', mark)).findall('rect')) == 1
+    assert len(ElementTree.fromstring(proof.glyph('D', mark)).findall('rect')) == 1
 
 
 @pytest.mark.parametrize('bad', [[0, 0, 0, 10], [0, -50, 900, 2000], [8, 460, 700, 300]])

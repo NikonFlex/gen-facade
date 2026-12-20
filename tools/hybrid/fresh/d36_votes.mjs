@@ -39,8 +39,8 @@ export function audit({role,seed,responses}){
  return {seed,role,a:count('a'),b:count('b'),singleView:responses.filter(r=>r.views.length===1).length,
   ms:responses.reduce((n,r)=>n+r.ms,0)};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const sessions=process.argv.slice(2).map(f=>JSON.parse(readFileSync(f,'utf8')));
+function summarizeFiles(files){
+ const sessions=files.map(f=>JSON.parse(readFileSync(f,'utf8')));
  const rows=summary(sessions);
  for(const session of sessions)console.error(JSON.stringify(audit(session)));
  if(rows.length){
@@ -48,3 +48,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   for(const r of rows)console.log(Object.values(r).join('\t'));
  }else console.log('Нет ответов');
 }
+
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)
+ summarizeFiles(process.argv.slice(2));

@@ -2,19 +2,21 @@
 const page=await browser.getPage("trace-check");
 await page.setViewport({width:1390,height:940});
 await page.setCacheEnabled(false);
+await page.evaluateOnNewDocument(()=>{
+ window.check=(v,msg)=>{if(!v)throw Error(msg)};
+ window.$=id=>document.getElementById(id);
+ const create=URL.createObjectURL;
+ URL.createObjectURL=b=>{window.blob=b;return create.call(URL,b)};
+ HTMLAnchorElement.prototype.click=()=>{};
+ window.blob=null;
+});
 await page.goto('http://127.0.0.1:18784/trace.html');
 await page.waitForSelector('.entry');
 console.log(await page.evaluate(async()=>{
- const $=id=>document.getElementById(id);
- function check(v,msg){if(!v)throw Error(msg)}
  const value=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))};
  function count(n){check(document.querySelectorAll('.entry').length===n,'Число проёмов '+n)}
  count(7);
  check(getComputedStyle($('upload')).display==='none','Двойная загрузка');
- let blob;
- const create=URL.createObjectURL;
- URL.createObjectURL=b=>{blob=b;return create.call(URL,b)};
- HTMLAnchorElement.prototype.click=()=>{};
  $('save').click();
  const saved=blob;
  const upload=async(id,file)=>{
@@ -54,14 +56,8 @@ console.log(await page.evaluate(async()=>{
 await page.click('#build');
 await page.waitForFunction(()=>location.pathname.endsWith('workshop.html')&&document.querySelector('#window')?.options.length>0,{timeout:5000});
 console.log(await page.evaluate(async()=>{
- const $=id=>document.getElementById(id);
- function check(v,msg){if(!v)throw Error(msg)}
  check($('project').value==='trace'&&$('mode').disabled,'Потерян обмер');
  check($('window').options.length===2&&$('model').querySelector('canvas'),'Нет объёма');
- let blob;
- const create=URL.createObjectURL;
- URL.createObjectURL=b=>{blob=b;return create.call(URL,b)};
- HTMLAnchorElement.prototype.click=()=>{};
  const save=async id=>{blob=null;$(id).click();return await blob.text()};
  $('scope').value='house';document.querySelector('[data-low="500"]').click();$('apply').click();
  const file=JSON.parse(await save('save'));

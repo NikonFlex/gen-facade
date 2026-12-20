@@ -7,7 +7,7 @@ import numpy
 import shapely
 
 from tools.hybrid.fresh.od_links import local
-from tools.hybrid.fresh.od_mesh import DIR, REGISTER, mesh, model_for, projects
+from tools.hybrid.fresh.od_mesh import DIR, mesh, model_for, run_report
 from tools.hybrid.fresh.od_rooms import FRACTIONS
 from tools.hybrid.fresh.od_views import load
 from tools.hybrid.fresh.od_voids import triangles
@@ -137,7 +137,5 @@ def run(record):
 
 
 if __name__ == '__main__':
-    report = {r['id']: run(r) for r in projects()}
-    text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
-    REGISTER.with_name('opening-rays.json').write_text(text + '\n')
-    print(text)
+    report = run_report(run, 'opening-rays.json')
+    print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))

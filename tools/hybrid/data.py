@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 
 from genfacade import config
-from genfacade.schema import OpeningKind
+from genfacade.schema import ElementClass, OpeningKind
 from tools import dev_targets
 from tools.hybrid.core import Box, Row
 
@@ -37,7 +37,7 @@ def labels(sheet, given):
     result = {}
     for face in sheet.facades:
         for e in face.elements:
-            if e.cls == 'window' and (not given or e.floor == 1):
+            if e.cls == ElementClass.WINDOW and (not given or e.floor == 1):
                 key = (face.side.index, e.floor)
                 result.setdefault(key, []).append(Box(e.x_m, e.y_m, e.w_m, e.h_m))
     return result

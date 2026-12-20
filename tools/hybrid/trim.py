@@ -4,13 +4,13 @@ import json
 from collections import Counter
 
 from genfacade import config, derive, validate
-from genfacade.schema import HouseTrim, Mode, Trim
+from genfacade.schema import ElementClass, HouseTrim, Trim
 from genfacade.snap import snap
 from tools import dev_measure
 from tools.hybrid.data import digest, labels, load
 from tools.hybrid.e1 import OUT, f1
-from tools.hybrid.e2 import NAMES, blind, generate, summarize
-from tools.hybrid.joint import assemble
+from tools.hybrid.e2 import NAMES, summarize
+from tools.hybrid.joint import assemble, blind_pool
 
 
 def pick_wall(stats, initial):
@@ -21,7 +21,7 @@ def pick_wall(stats, initial):
 
 def coverage(wall):
     flags = derive.flags(wall.elements)
-    windows = [e for e in wall.elements if e.cls == 'window']
+    windows = [e for e in wall.elements if e.cls == ElementClass.WINDOW]
     full = sum({Trim.CASING, Trim.SHUTTERS} <= flags.get(w.id, set()) for w in windows)
     return len(windows), full
 
@@ -30,7 +30,9 @@ def decorate(sheet, profile, cfg):
     result = sheet.model_copy(deep=True)
     result.spec.trim = HouseTrim(casing=profile, shutters='panel')
     for f in result.facades:
-        marks = {w.id: {Trim.CASING, Trim.SHUTTERS} for w in f.elements if w.cls == 'window'}
+        marks = {
+            w.id: {Trim.CASING, Trim.SHUTTERS} for w in f.elements if w.cls == ElementClass.WINDOW
+        }
         ctx = derive.Wall(result.spec, f.side.length_m, cfg.derive, f.side.index)
         f.elements = derive.place(f.elements, marks, ctx)
     if labels(sheet, False) != labels(result, False):
@@ -64,9 +66,7 @@ def audit(sheet, checks):
 
 
 def evaluate(home, row, cfg, method):
-    walls, plan = blind(home.sheet, cfg)
-    task = dev_measure.task(walls, Mode.BLIND)
-    pool = [generate(plan, k) for k in NAMES]
+    _, task, pool = blind_pool(home, cfg)
     ids = [NAMES.index(k) for k in row['choices'][method]]
     options, changed = variants(pool, ids, cfg)
     results = {k: dev_measure.score(home.sheet, s, task) for k, s in options.items()}

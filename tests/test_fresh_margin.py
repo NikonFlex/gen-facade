@@ -1,13 +1,13 @@
-import numpy as np
+import numpy
 import pytest
 
 from tools.hybrid.fresh.margin import decisions, summarize
 
 
 def test_decision_is_blind():
-    x = np.ones((2, 4, 3, 3), dtype=int)
-    x[:, 0, 1:, 1] = 0
-    x[:, 1:, 0, 1] = 0
+    x = numpy.ones((2, 4, 3, 3), dtype=int)
+    # Первая сторона и остальные требуют противоположных решений.
+    x[..., 1] = [[1, 0, 0], *([[0, 1, 1]] * 3)]
     assert list(decisions(x, 0, 1)) == [(1.0, 1.0, 0.0)]
     x[:, 1:, 0, 1] = 1
     assert list(decisions(x, 0, 1)) == [(1.0, 1.0, 1.0)]

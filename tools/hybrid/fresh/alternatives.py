@@ -4,6 +4,7 @@ import json
 import tomllib
 from pathlib import Path
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.envelope import contact_pairs
 from tools.hybrid.fresh.rebuild import walls
 from tools.hybrid.fresh.volume import VIEW, build_wall
@@ -33,14 +34,14 @@ def collection():
 def plan(case, option):
     rows = case['variants'][option]['rows']
     return [[[x, w, kind] for x, w, _, _, kind in row
-             if kind == 'door' or case['mode'] == 'given'] for row in rows]
+             if kind == vocab.DOOR or case['mode'] == 'given'] for row in rows]
 
 
 def wall_parts(wall, row, pitch):
     inset = wall['thickness'] if wall['id'] in 'EW' else 0
     cuts = []
     for i, (x, w, z, h, kind) in enumerate(row):
-        if w <= 0 or h <= 0 or kind not in ('window', 'door'):
+        if w <= 0 or h <= 0 or kind not in (vocab.WINDOW, vocab.DOOR):
             raise ValueError('Неверные размеры или тип')
         cuts.append(dict(offset=x-inset, width=w, sill=z, height=h, kind=kind, rooms=[],
                          id=f"{wall['level']}{wall['id']}-{i}"))
@@ -65,7 +66,7 @@ def shell(case, option):
 
 def colored(case, option):
     alt = case['variants'][option]
-    if case['mode'] == 'blind':
+    if case['mode'] == vocab.BLIND:
         if alt['zone'] is not None:
             raise ValueError('Изменение отделки при свободных осях')
         return 0
@@ -74,7 +75,7 @@ def colored(case, option):
         raise ValueError('Зона вне входа или этажа')
     door = None
     for a, b, z, height, kind in alt['rows'][0]:
-        if (a, kind) == (x, 'door') and b < w and z == 0 and height < h:
+        if (a, kind) == (x, vocab.DOOR) and b < w and z == 0 and height < h:
             door = b*height
         elif 2*abs(a-x) < w+b and z < h:
             raise ValueError('Зона заходит на другой проём')
@@ -92,7 +93,7 @@ def verify(case):
         for x, y in zip(first, second, strict=True):
             if x == y:
                 continue
-            if case['mode'] != 'blind' or x[1:] != y[1:] or x[-1] != 'window':
+            if case['mode'] != vocab.BLIND or x[1:] != y[1:] or x[-1] != vocab.WINDOW:
                 raise ValueError('Изменён запрещённый параметр')
             changed += 1
     area = colored(case, 0)

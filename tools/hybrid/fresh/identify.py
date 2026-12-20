@@ -2,7 +2,7 @@
 import json
 from itertools import combinations, product
 
-import numpy as np
+import numpy
 
 from tools.hybrid.fresh.generate import vertical, violations
 from tools.hybrid.fresh.local_hint import close_width, contenders
@@ -25,8 +25,8 @@ def policies(rows):
 
 
 def pair_data(versions):
-    a, b = np.triu_indices(len(versions), 1)
-    delta = np.abs(versions[a] - versions[b])
+    a, b = numpy.triu_indices(len(versions), 1)
+    delta = numpy.abs(versions[a] - versions[b])
     return delta.sum(axis=(1, 2)), (delta != 0).any(axis=2)
 
 
@@ -55,26 +55,28 @@ def information(rows, answers):
 
 def hits(boxes, targets):
     # Совпадающие X и ширина. Другие проёмы того же ряда не пересекаются по X.
-    lo = np.maximum(boxes[..., 0], targets[..., 0])
-    hi = np.minimum(boxes[..., 1], targets[..., 1])
-    span = np.maximum(boxes[..., 1], targets[..., 1]) - np.minimum(boxes[..., 0], targets[..., 0])
+    lo = numpy.maximum(boxes[..., 0], targets[..., 0])
+    hi = numpy.minimum(boxes[..., 1], targets[..., 1])
+    span = numpy.maximum(boxes[..., 1], targets[..., 1]) - numpy.minimum(
+        boxes[..., 0], targets[..., 0]
+    )
     return hi - lo + 1e-10 >= .75 * span
 
 
 def f75(boxes, targets):
-    return float(hits(np.asarray(boxes), np.asarray(targets)).mean())
+    return float(hits(numpy.asarray(boxes), numpy.asarray(targets)).mean())
 
 
 def controls(rows, answers):
     n = len(answers)
-    output = dict(copy=np.broadcast_to(answers[:, None, :], (n, n, 2)))
+    output = dict(copy=numpy.broadcast_to(answers[:, None, :], (n, n, 2)))
     for rule in ('fixed', 'proportional'):
         edges = []
         for i, j in axes(rows):
             row = rows[i]
             w = vertical(row['windows'][j], row['pitch'], rule)
             edges.append([w['sill'], w['sill'] + w['height']])
-        output[rule] = np.broadcast_to(np.array(edges)[None, :, :], (n, n, 2))
+        output[rule] = numpy.broadcast_to(numpy.array(edges)[None, :, :], (n, n, 2))
     return output
 
 
@@ -82,7 +84,7 @@ def verify(rows, arrays):
     for j, (ri, wi) in enumerate(axes(rows)):
         row = rows[ri]
         for predictions in arrays.values():
-            for bottom, top in np.unique(predictions[:, j], axis=0):
+            for bottom, top in numpy.unique(predictions[:, j], axis=0):
                 w = dict(row['windows'][wi], sill=bottom, height=top - bottom)
                 if violations(row, w):
                     raise ValueError('Условие полного сохранения не выполнено')
@@ -91,28 +93,28 @@ def verify(rows, arrays):
 def paired_random(values):
     # Для запроса i и контроля j исключаем i и j у обоих. При i=j разность ноль.
     off = values.copy()
-    np.fill_diagonal(off, 0)
+    numpy.fill_diagonal(off, 0)
     sums = off.sum(axis=1)
     diffs = sums[:, None] - off - (sums[None, :] - off.T)
     return diffs.mean(axis=1) / (len(values) - 2)
 
 
 def metrics(predictions, truth):
-    mask = ~np.eye(len(truth), dtype=bool)
+    mask = ~numpy.eye(len(truth), dtype=bool)
     result = {}
     for method, boxes in predictions.items():
-        mae = np.abs(boxes - truth).mean(axis=-1) * 1000
+        mae = numpy.abs(boxes - truth).mean(axis=-1) * 1000
         passed = hits(boxes, truth).astype(float)
-        result[method] = np.stack([np.mean(m, axis=1, where=mask) for m in (mae, passed)])
+        result[method] = numpy.stack([numpy.mean(m, axis=1, where=mask) for m in (mae, passed)])
         if method == 'copy':
-            result['random_delta'] = np.stack([paired_random(m) for m in (mae, passed)])
+            result['random_delta'] = numpy.stack([paired_random(m) for m in (mae, passed)])
     return result
 
 
 def compare(values, ids):
     mm, f = values['copy'][:, ids]
     comparisons = [values['copy'] - values[k] for k in ('fixed', 'proportional')]
-    deltas = np.stack([*comparisons, values['random_delta']])[:, :, ids]
+    deltas = numpy.stack([*comparisons, values['random_delta']])[:, :, ids]
     worst_mm = deltas[:, 0].max(axis=1)
     worst_f = deltas[:, 1].min(axis=1)
     wins = (worst_mm < -1e-8) & (worst_f > 1e-8)
@@ -140,9 +142,9 @@ def inspect(i):
     rows = json.loads((DIR / f'plan-{i:02}.json').read_text())
     choices = policies(rows)
     labels = json.loads((DIR / f'answers-{i:02}.json').read_text())
-    answers = np.asarray(list(labels.values()))
+    answers = numpy.asarray(list(labels.values()))
     limits = information(rows, answers)
-    stats = {k: evaluate(rows, np.asarray(v), choices) for k, v in labels.items()}
+    stats = {k: evaluate(rows, numpy.asarray(v), choices) for k, v in labels.items()}
     return dict(limits=limits, choices=choices, stats=stats)
 
 

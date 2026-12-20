@@ -6,6 +6,7 @@ import tarfile
 from collections import Counter
 from itertools import product
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.concepts import ARCHIVE, SHA, quality, stratum
 from tools.hybrid.fresh.envelope import inspect_levels, tile
 from tools.hybrid.fresh.extract import ROOT
@@ -63,7 +64,7 @@ def projects():
 
 def window_clashes(d, levels):
     axis = {w['id']: int(w['x1'] == w['x2']) for w in d['walls']}
-    windows = {o['id'] for o in d['openings'] if o['kind'] == 'window'}
+    windows = {o['id'] for o in d['openings'] if o['kind'] == vocab.WINDOW}
     return [event['overlap_mm'][axis[event['host']]] for level in levels
             for event in level['intrusions'] if event['opening'] in windows]
 

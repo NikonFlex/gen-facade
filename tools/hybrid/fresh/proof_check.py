@@ -2,6 +2,7 @@
 import json
 from collections import Counter
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.reproduce import DOC, ROOT, compare, fingerprints
 
 OUT = ROOT/'sheets'
@@ -30,7 +31,7 @@ def expected(openings, side, wall):
         right = left+w/100
         bottom = floor-(item['sill'] or 0)/100
         blocks.append([left, bottom-h/100, right, bottom])
-        if item['kind'] == 'window':
+        if item['kind'] == vocab.WINDOW:
             controls.append([left, floor-21, right, floor-9])
     return blocks, controls
 

@@ -1,6 +1,7 @@
 """Разделение независимых входов и наблюдаемых целей на этапе подготовки F3."""
 import json
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.volume import VIEW
 
 DATA = VIEW.parent / 'cases'
@@ -14,7 +15,7 @@ def inputs(rows, openings, given):
             if (o['side'], o['level']) != (row['side'], row['level']):
                 continue
             interval = dict(offset=o['offset'], width=o['width'])
-            if o['kind'] == 'window':
+            if o['kind'] == vocab.WINDOW:
                 if given:
                     rec['windows'].append(interval)
             else:
@@ -52,7 +53,7 @@ def observations(house):
                        offset=o['offset'], width=o['width'], sill=o['frame'][2], frame=o['frame'],
                        height=o['frame'][3] - o['frame'][2])
         elif box['side']:
-            role = 'window' if box['kind'] == 'glass' else 'door'
+            role = 'window' if box['kind'] == vocab.GLASS else 'door'
             if box['id'] == 31079:
                 role = 'glazed_door'
             data = {k: box[k] for k in ('id', 'level', 'side', 'offset', 'width', 'sill', 'height')}
@@ -73,13 +74,13 @@ def separate(rows, openings, glazed):
         for o in openings:
             if o['kind'] == 'glazed_door':
                 o['kind'] = 'window'
-    answers = [o for o in openings if o['kind'] == 'window']
+    answers = [o for o in openings if o['kind'] == vocab.WINDOW]
     given = inputs(rows, openings, True)
     blind = inputs(rows, openings, False)
     damaged = [dict(o, sill=99., height=99., contour=[]) for o in openings]
     if inputs(rows, damaged, True) != given:
         raise ValueError('Утечка вертикали')
-    if inputs(rows, [o for o in openings if o['kind'] != 'window'], False) != blind:
+    if inputs(rows, [o for o in openings if o['kind'] != vocab.WINDOW], False) != blind:
         raise ValueError('Утечка окон')
     return dict(truth=answers, blind=blind, given=given)
 

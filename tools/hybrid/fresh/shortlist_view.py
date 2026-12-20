@@ -6,6 +6,7 @@ from tools.hybrid.fresh.compare import polygon, references
 from tools.hybrid.fresh.format_scores import read
 from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.strata_scores import load
+from tools.hybrid.fresh.tables import blind_and_truth
 from tools.hybrid.fresh.volume import VIEW
 
 
@@ -22,8 +23,7 @@ def page(path):
     strata, results, cover = load(path)
     groups, _ = read(path)
     pool = json.loads((path/'shortlist.json').read_text())
-    rows = json.loads((path/'blind.json').read_text())
-    truth = json.loads((path/'truth.json').read_text())
+    rows, truth = blind_and_truth(path)
     for r in rows:
         references(r,truth)
     choices = dict(cover=cover[:3], far=pool['choices']['far'][:3])

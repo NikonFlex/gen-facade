@@ -1,16 +1,15 @@
 """D16. Контроль ценности одного указания на связанную сторону."""
-
 import json
 from statistics import mean
 
-import numpy as np
+import numpy
 
-from tools.hybrid.fresh.aperture_scores import export
 from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.house_choice import catalog, plans
 from tools.hybrid.fresh.house_controls import INDEX
 from tools.hybrid.fresh.house_scores import DOC, counts, scores
 from tools.hybrid.fresh.measure import f1
+from tools.hybrid.fresh.tables import export, group_targets
 
 NAMES = ("step26", "step3", "step42")
 
@@ -26,7 +25,7 @@ def scenarios(a, b, s):
 
 def policies(data, s, base, companion):
     quality = scores(data[:, [s]]).mean(0)
-    winners = np.flatnonzero(abs(quality - quality.max()) < 1e-10)
+    winners = numpy.flatnonzero(abs(quality - quality.max()) < 1e-10)
     rest = [t for t in range(4) if t != s]
     target = data[1, rest]
     default = target[:, base].sum(0)
@@ -74,11 +73,7 @@ def sets(seed=783131):
         rows = json.loads((path / "blind.json").read_text())
         ids = catalog(rows)[INDEX]
         truth = json.loads((path / "truth.json").read_text())
-        groups = [
-            [o for o in truth if (o["side"], o["level"]) == (r["side"], r["level"])] for r in rows
-        ]
-        if sum(map(len, groups)) != len(truth):
-            raise ValueError(path.name)
+        groups = group_targets(rows, truth)
         yield path.name, counts(rows, ids, groups, metrics), None
 
 

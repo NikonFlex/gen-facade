@@ -1,15 +1,14 @@
 """D18–19. Разделяем вклад числа окон и положения перегородок."""
-
 import json
 import random
 from pathlib import Path
 from statistics import mean
 
-from tools.hybrid.fresh.aperture_scores import export
 from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.generate import interval, layout, runs, violations
 from tools.hybrid.fresh.measure import evaluate, f1, matches
 from tools.hybrid.fresh.rooms import DIMS, PATH, spans
+from tools.hybrid.fresh.tables import export, group_targets
 
 OUT = Path("docs/hybrid")
 # Лист 03, мм в направлении развёртки снаружи, только сплошные перегородки.
@@ -146,11 +145,7 @@ def diagnostics(path, width, dashed=False):
     ]
     options = [proposals(r, s, width) for r, s in zip(rows, zones, strict=True)]
     truth = json.loads((path / "truth.json").read_text())
-    groups = [
-        [w for w in truth if (w["side"], w["level"]) == (r["side"], r["level"])] for r in rows
-    ]
-    if sum(map(len, groups)) != len(truth):
-        raise ValueError("Пропущенные цели")
+    groups = group_targets(rows, truth)
     available = sum(ceiling(b, g) for b, g in zip(bounds, groups, strict=True))
     by_wall = sum(min(len(b), len(g)) for b, g in zip(bounds, groups, strict=True))
     for key in options[0]:
@@ -242,13 +237,18 @@ def synthetic(size):
             yield record
 
 
+def room_cases():
+    for path in inputs():
+        if path.name.split("-")[0] in ("kit", *CLEAR):
+            for width in (0.9, 1.2, 1.8):
+                yield path, width
+
+
 if __name__ == "__main__":
     export(
         [
             s
-            for p in inputs()
-            if p.name.split("-")[0] in ("kit", *CLEAR)
-            for w in (0.9, 1.2, 1.8)
+            for p, w in room_cases()
             for d in ([False] if p.name.startswith("kit") else [False, True])
             for s in diagnostics(p, w, d)
         ],

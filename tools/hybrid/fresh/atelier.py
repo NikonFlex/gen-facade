@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-import numpy as np
+import numpy
 
-from tools.hybrid.fresh.aperture_scores import export
+from tools.hybrid.fresh.tables import export
 
 DEST = Path("tmp/hybrid/fresh/handout/atelier")
 REPORT = Path("docs/hybrid")
@@ -83,7 +83,7 @@ def make(plan, i, j, style):
 
 
 def collection():
-    order = np.random.default_rng(78328).permutation(80)
+    order = numpy.random.default_rng(78328).permutation(80)
     return [
         make(n, int(key % 10), int(key // 10), s) for n, key in enumerate(order) for s in range(4)
     ]

@@ -2,51 +2,50 @@
 
 from itertools import product
 
-import numpy as np
-import torch
-from torch import nn
+import numpy
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.generate import DATA
 from tools.hybrid.fresh.room_choice import OUT, export
 
 SEEDS = (22, 122, 222)
 MODELS = DATA.parent / "joint"
-WALLS = np.array([0, 3, 1, 0, 2, 1, 3, 2])
+WALLS = numpy.array([0, 3, 1, 0, 2, 1, 3, 2])
 
 
 def plans(n, seed):
-    rng = np.random.default_rng(seed)
+    rng = numpy.random.default_rng(seed)
     size = rng.uniform(7, 14, (n, 2))
     part = size * rng.uniform(0.3, 0.7, (n, 2))
     a, b = part.T
     c, d = (size - part).T
-    lengths = np.stack([a, b, b, c, c, d, d, a], axis=1)
-    return np.stack([lengths, size[:, WALLS % 2]], axis=-1).reshape(n, 4, 2, 2)
+    lengths = numpy.stack([a, b, b, c, c, d, d, a], axis=1)
+    return numpy.stack([lengths, size[:, WALLS % 2]], axis=-1).reshape(n, 4, 2, 2)
 
 
 def features(x, mode):
-    if mode not in ("local", "linked", "shuffle"):
+    if mode not in (vocab.LOCAL_FEATURES, "linked", "shuffle"):
         raise ValueError(mode)
     other = x[..., ::-1, 0]
-    if mode == "local":
-        other = np.zeros_like(other)
+    if mode == vocab.LOCAL_FEATURES:
+        other = numpy.zeros_like(other)
     if mode == "shuffle":
         # Противоположная комната, другая часть той же смежной стены.
-        other = np.roll(other, 2, axis=1)
-    return np.stack([x[..., 0], x[..., 1], other], axis=-1) / 10
+        other = numpy.roll(other, 2, axis=1)
+    return numpy.stack([x[..., 0], x[..., 1], other], axis=-1) / 10
 
 
 def balanced(lengths, walls, groups):
-    keep = np.zeros(len(groups), dtype=bool)
-    for k in np.unique(groups):
-        idx = np.flatnonzero(groups == k)
+    keep = numpy.zeros(len(groups), dtype=bool)
+    for k in numpy.unique(groups):
+        idx = numpy.flatnonzero(groups == k)
         keep[idx[lengths[idx].argmax()]] = True
 
     def variants():
         for bits in product([False, True], repeat=int((~keep).sum())):
             y = keep.copy()
             y[~keep] = bits
-            counts = np.bincount(walls[y], minlength=4)
+            counts = numpy.bincount(walls[y], minlength=4)
             yield (int((counts == 0).sum()), sum(bits), counts @ counts, -lengths[y].sum()), y
 
     return min(variants(), key=lambda z: z[0])[1]
@@ -64,18 +63,23 @@ def strategies(x, raw):
     return dict(
         long=long,
         short=~long,
-        both=np.ones_like(mask),
+        both=numpy.ones_like(mask),
         protected=mask | (~mask.any(-1, keepdims=True) & long),
     )
 
 
 def network():
+    from torch import nn
+
     return nn.Sequential(
         nn.Linear(3, 16), nn.ReLU(), nn.Linear(16, 16), nn.ReLU(), nn.Linear(16, 1)
     )
 
 
 def train(x, mode, seed):
+    import torch
+    from torch import nn
+
     torch.manual_seed(seed)
     model = nn.Linear(3, 1, bias=False) if mode == "linear" else network()
     opt = torch.optim.Adam(model.parameters(), lr=0.01)
@@ -93,9 +97,10 @@ def train(x, mode, seed):
     return model.eval()
 
 
-@torch.no_grad()
 def predict(net, data):
-    return net(torch.tensor(data, dtype=torch.float32)).squeeze(-1).numpy()
+    import torch
+
+    return net(torch.tensor(data, dtype=torch.float32)).squeeze(-1).detach().numpy()
 
 
 def score(y, p):
@@ -113,11 +118,11 @@ def experiment():
     train_x, x = plans(4096, 78322), plans(512, 78323)
     if set(map(tuple, train_x.reshape(len(train_x), -1))) & set(map(tuple, x.reshape(len(x), -1))):
         raise ValueError("Дубль плана")
-    base = strategies(x, np.zeros_like(x[..., 0]))
+    base = strategies(x, numpy.zeros_like(x[..., 0]))
     truth = dict(mixed=author(x), **{k: base[k] for k in ("long", "short", "both")})
     del base["protected"]
-    base["balance"] = np.stack(
-        [balanced(u[..., 0].flatten(), WALLS, np.repeat(np.arange(4), 2)) for u in x]
+    base["balance"] = numpy.stack(
+        [balanced(u[..., 0].flatten(), WALLS, numpy.repeat(numpy.arange(4), 2)) for u in x]
     ).reshape(len(x), 4, 2)
     for seed in SEEDS:
         options = base.copy() if seed == SEEDS[0] else {}
@@ -128,7 +133,7 @@ def experiment():
                 options[view] = logits > 0
                 protected = strategies(x, logits)["protected"]
                 options[view + "_safe"] = protected
-                options[view + "_reverse"] = np.where(
+                options[view + "_reverse"] = numpy.where(
                     protected.all(-1, keepdims=True), True, base["short"]
                 )
                 rank = x[..., 0].reshape(len(x), 8).argsort(kind="stable").argsort()
@@ -145,6 +150,8 @@ def experiment():
 
 
 if __name__ == "__main__":
+    import torch
+
     torch.set_num_threads(1)
     MODELS.mkdir(exist_ok=True)
     export(list(experiment()), OUT / "joint-synthetic.tsv")

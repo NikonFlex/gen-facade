@@ -1,16 +1,16 @@
 """F14. Общий прогон без обучения на известной и альтернативной синтетике."""
-import csv
 import json
 from pathlib import Path
 
 import torch
 
-from tools.hybrid.fresh import completion
+from tools.hybrid.fresh import completion, vocab
 from tools.hybrid.fresh.apertures import ROOT, sha
 from tools.hybrid.fresh.completion import PARAMS, REFERENCE, Network, encode, excluded, read
+from tools.hybrid.fresh.tables import TOL_M, export
 
 REPORT = Path('docs/hybrid/apertures.tsv')
-TOL_M = 1.e-6  # Граница IoU. Входные расстояния хранятся как float32.
+
 
 
 def models():
@@ -53,7 +53,7 @@ def estimates(nets,batch,hint,negative=True):
     out = baseline(batch,hint)
     for condition in (['none','hint','shuffle'] if negative else ['none','hint']):
         inputs = shuffled(batch,hint) if condition=='shuffle' else batch
-        known = torch.full((len(hint),),condition!='none')
+        known = torch.full((len(hint),),condition!=vocab.NO_HINT)
         data = encode(inputs,hint,known)
         for name,net in nets.items():
             out[name+'_'+condition] = net(data,batch[2])
@@ -90,21 +90,18 @@ def score(batch,hint,pred):
                 kept=int(keep.sum()),total=int(mask.sum()),refused=refused,**hits)
 
 
-def synthetic(nets,manifest,source):
+def sampled_batch(manifest, source):
     batch = read(ROOT/f'{source}.npz',manifest['splits'][source]['sha256'])
     hint,_ = completion.draw(batch[2],torch.Generator().manual_seed(783))
+    return batch, hint
+
+
+def synthetic(nets,manifest,source):
+    batch, hint = sampled_batch(manifest, source)
     if not torch.equal(batch[2].int(),batch[2].int().cummin(dim=1).values):
         raise ValueError('Нарушена плотность маски')
     for name,pred in estimates(nets,batch,hint).items():
         yield dict(dataset=source,method=name,**score(batch,hint,pred))
-
-
-def export(rows,path):
-    with path.open('w') as stream:
-        writer=csv.DictWriter(stream,fieldnames=rows[0],delimiter='\t',lineterminator='\n')
-        writer.writeheader()
-        for row in rows:
-            writer.writerow({k:round(v,6) if isinstance(v,float) else v for k,v in row.items()})
 
 
 def main():

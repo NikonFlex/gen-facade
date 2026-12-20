@@ -7,7 +7,7 @@ import numpy
 import shapely
 
 from tools.hybrid.fresh.od_links import local
-from tools.hybrid.fresh.od_mesh import DIR, projects
+from tools.hybrid.fresh.od_mesh import DIR, checked_data, projects
 from tools.hybrid.fresh.od_plan import BASE, EXTRA
 from tools.hybrid.fresh.od_rooms import section
 from tools.hybrid.fresh.od_sheets import FLOORS
@@ -69,10 +69,7 @@ def store(path, reports, index):
 
 def run(record):
     path = DIR / record['id']
-    links, voids, levels = [json.loads(path.with_suffix(f'.{s}.json').read_text())
-                            for s in ('links', 'voids', 'levels')]
-    if not links['source'] == voids['source'] == levels['source'] == record['sha256']:
-        raise ValueError('Другая редакция модели')
+    links, voids, levels = (checked_data(record, k) for k in ('links','voids','levels'))
     keys = sorted(map(int, voids['walls']))
     bodies = extract(record, keys, links)
     bounds = min(v[1]+v[2] for v in bodies), max(v[1]+v[3] for v in bodies)

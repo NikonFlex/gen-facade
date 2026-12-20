@@ -2,8 +2,8 @@
 import json
 
 from tools.hybrid.fresh.cases import separate
-from tools.hybrid.fresh.hip import HEIGHT
-from tools.hybrid.fresh.lev import DIR, LAYOUT, SHA, TOTALS
+from tools.hybrid.fresh.hip import HEIGHT, observations
+from tools.hybrid.fresh.lev import DIR, LAYOUT, TOTALS
 
 CASES = DIR / 'cases'
 
@@ -23,11 +23,7 @@ def prepare(number, obs, glazed):
 
 
 def main():
-    data = json.loads((DIR / 'observations.json').read_text())
-    for number in LAYOUT:
-        obs = data[str(number)]
-        if obs['sha256'] != SHA[number]:
-            raise ValueError('Не совпала редакция')
+    for number, obs in observations():
         for glazed in (False, True):
             directory = CASES / (f'lev{number}' + ('-glazed' if glazed else ''))
             directory.mkdir(exist_ok=True, parents=True)

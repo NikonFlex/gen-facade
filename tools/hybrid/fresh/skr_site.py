@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy
 
-from tools.hybrid.fresh import skr
+from tools.hybrid.fresh import skr, vocab
 
 DIR = skr.DIR / 'site'
 REGISTRY = Path('docs/hybrid/skr-site.tsv')
@@ -53,7 +53,7 @@ def site():
     ring, = rings
     corners = numpy.array([tuple(pt * matrix) for pt in ring])
     line, = [[tuple(pt * matrix) for pt in items] for p in paths
-             for kind, *items in p['items'] if kind == 'l' and p['rect'].width > 400
+             for kind, *items in p['items'] if kind == vocab.PDF_LINE and p['rect'].width > 400
              and abs((items[0]*matrix).x - 203.13) < .1]
     result = street(corners, numpy.asarray(line), skr.SCALE/2)
     if abs(result['width']-skr.LENGTH) > .1 or abs(result['depth']-skr.DEPTH) > .1:

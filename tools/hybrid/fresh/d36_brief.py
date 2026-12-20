@@ -1,12 +1,11 @@
 """One-page readout of the project-only checks, with no participant data."""
-
 import csv
 from collections import Counter
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
-
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.d36_sweep import ROOT
+from tools.hybrid.fresh.print_pages import print_page
 
 NAMES = {
     "fixed": "Фиксированные отметки",
@@ -43,7 +42,7 @@ def read(name):
 def bars():
     output = ""
     for row in read("transfer"):
-        if row["metric"] != "mae" or row["code"] != "none":
+        if row["metric"] != "mae" or row["code"] != vocab.NO_HINT:
             continue
         name = NAMES[row["method"]]
         output += f'<div class="row"><span>{name}</span>'
@@ -88,12 +87,7 @@ def main():
     Предпочтения людей и эстетическое качество здесь не измерялись.</footer></main></html>"""
     file = ROOT / "D36-method.html"
     file.write_text(html)
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        page = browser.new_page(offline=True)
-        page.goto(file.as_uri())
-        page.pdf(path=ROOT / "D36-method.pdf", prefer_css_page_size=True, print_background=True)
-        browser.close()
+    print_page(file, ROOT / "D36-method.pdf")
 
 
 if __name__ == "__main__":

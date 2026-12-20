@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from statistics import mean
 
-import numpy as np
+import numpy
 import torch
 
 from tools.hybrid.fresh.aperture_scores import export, models, score
@@ -27,7 +27,7 @@ def verify(truth,errors):
 def audit(nets,index):
     rows = json.loads((DIR/f'plan-{index:02}.json').read_text())
     answers = json.loads((DIR/f'answers-{index:02}.json').read_text())
-    full = np.asarray(list(answers.values()))
+    full = numpy.asarray(list(answers.values()))
     scores = {}
     seen = {}
     for name,y in answers.items():
@@ -47,7 +47,7 @@ def audit(nets,index):
     (ROOT/f'twins-{index:02}.json').write_text(json.dumps(scores,allow_nan=False))
     for key,items in scores.items():
         parts = list(items.values())
-        worst = verify(full,np.array([a['by_hint'] for a in parts]))
+        worst = verify(full,numpy.array([a['by_hint'] for a in parts]))
         yield dict(plan=index,method=key,minimax=worst,mae=mean(a['mae'] for a in parts),
                    f75=mean(a['f75'] for a in parts),refused=sum(a['refused'] for a in parts))
 

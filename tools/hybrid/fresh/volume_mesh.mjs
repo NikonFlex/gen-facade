@@ -227,11 +227,51 @@ export function build(h,site=false,white=false){
   }
  }
  for(const [c,vertices] of batches){
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  geo.computeVertexNormals();
   const material=new T.MeshStandardMaterial({color:white&&c!==glass&&c!==ink?'#efeee7':c,side:T.DoubleSide});
-  const m=new T.Mesh(geo,material);m.castShadow=m.receiveShadow=true;group.add(m);
+  const m=new T.Mesh(geometryFrom(vertices),material);m.castShadow=m.receiveShadow=true;group.add(m);
  }
  return group;
+}
+
+function geometryFrom(vertices){
+ if(vertices.length%9)throw Error('Неполный треугольник');
+ const attribute=new T.Float32BufferAttribute(vertices,3);
+ const geo=new T.BufferGeometry().setAttribute('position',attribute);
+ geo.computeVertexNormals();
+ return geo;
+}
+export function sunlight(extent=16){
+ const sun=new T.DirectionalLight('#fff0d6',2.24);
+ sun.position.set(13,23,16);
+ sun.castShadow=true;
+ Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:1,far:65});
+ sun.shadow.mapSize.set(2048,2048);
+ sun.shadow.normalBias=.018;
+ sun.shadow.bias=-.00015;
+ return sun;
+}
+function bounds(h){
+ const pts=h.parts.flatMap(p=>p.points.flatMap(([x,z])=>[p.y,p.Y].map(v=>new T.Vector3(x,v,z))));
+ for(const p of h.parts){
+  const [type,a,b]=p.roof;
+  if(type==='ridge'||type==='shed')for(const z of [p.z,p.Z]){
+   const x=type==='ridge'?p.x+(p.X-p.x)*a:a>0?p.X:p.x;
+   pts.push(new T.Vector3(x,p.Y+(b||Math.abs(a)),z));
+  }
+  if(type==='pyramid')pts.push(new T.Vector3(0,p.Y+a,3));
+ }
+ return pts;
+}
+export function point(camera,h,[theta,phi,zoom=1],aspect,y=0){
+ camera.position.set(42*Math.sin(theta)*Math.cos(phi),y+42*Math.sin(phi),42*Math.cos(theta)*Math.cos(phi));
+ camera.lookAt(0,y,0);
+ camera.updateMatrixWorld();
+ const box=new T.Box3().setFromPoints(bounds(h).map(p=>p.applyMatrix4(camera.matrixWorldInverse)));
+ const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
+ const extent=Math.max((size.x+3.3)/aspect,size.y+3.5)/zoom;
+ camera.left=center.x-extent*aspect/2;
+ camera.right=center.x+extent*aspect/2;
+ camera.top=center.y+extent/2;
+ camera.bottom=center.y-extent/2;
+ camera.updateProjectionMatrix();
 }

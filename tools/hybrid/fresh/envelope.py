@@ -1,7 +1,7 @@
 """Контроль геометрии 20Vision по контуру комнат и телам стен. Координаты в мм."""
 from collections import defaultdict
 
-import numpy as np
+import numpy
 import shapely
 
 
@@ -45,13 +45,13 @@ def boundary(walls, rooms):
 
 def contact_pairs(boxes):
     # Проверяем положительный объём после округления граней. Касание на плоскости допустимо.
-    center = np.array([b['pos'] for b in boxes])
-    half = np.array([b['size'] for b in boxes]) / 2
-    low, high = (np.rint(a * 1000).astype(int) for a in (center - half, center + half))
+    center = numpy.array([b['pos'] for b in boxes])
+    half = numpy.array([b['size'] for b in boxes]) / 2
+    low, high = (numpy.rint(a * 1000).astype(int) for a in (center - half, center + half))
     if (low >= high).any():
         raise ValueError('Пустое тело')
-    overlap = np.minimum(high[:, None], high) - np.maximum(low[:, None], low)
-    for i, j in zip(*np.where(np.triu((overlap > 0).all(axis=2), 1)), strict=True):
+    overlap = numpy.minimum(high[:, None], high) - numpy.maximum(low[:, None], low)
+    for i, j in zip(*numpy.where(numpy.triu((overlap > 0).all(axis=2), 1)), strict=True):
         yield boxes[i], boxes[j], overlap[i, j].tolist()
 
 

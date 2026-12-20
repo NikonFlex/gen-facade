@@ -3,6 +3,7 @@ import hashlib
 import json
 from collections import defaultdict
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.extract import ROOT
 
 DIR = ROOT / 'skr'
@@ -44,7 +45,7 @@ def lines(page):
         if round(path['width'] or 0, 2) != .54:
             continue
         for kind, *items in path['items']:
-            if kind == 'l':
+            if kind == vocab.PDF_LINE:
                 yield [tuple(round(v, 2) for v in point * page.rotation_matrix) for point in items]
 
 

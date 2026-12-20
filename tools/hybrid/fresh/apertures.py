@@ -4,7 +4,7 @@ import json
 import random
 from pathlib import Path
 
-import numpy as np
+import numpy
 
 ROOT = Path('tmp/hybrid/fresh/apertures')
 SEEDS = dict(train=783140, validation=783141, shift=783142)
@@ -84,8 +84,8 @@ def shifted(rng):
 
 
 def validate(x,y):
-    if (len(x)<2 or len(x)!=len(y) or not np.isfinite(x).all() or not np.isfinite(y).all()
-            or np.any(y[:,0]<0) or np.any(y[:,1]<=y[:,0]) or np.any(y[:,1]>x[:,2])):
+    if (len(x)<2 or len(x)!=len(y) or not numpy.isfinite(x).all() or not numpy.isfinite(y).all()
+            or numpy.any(y[:,0]<0) or numpy.any(y[:,1]<=y[:,0]) or numpy.any(y[:,1]>x[:,2])):
         raise ValueError('Неверные отметки')
     ends = {}
     for row,level,_pitch,length,center,w in sorted(x.tolist()):
@@ -99,16 +99,16 @@ def validate(x,y):
 def generate(source,index):
     rng = random.Random((SEEDS[source]<<32)+index)  # noqa: S311 — воспроизводимая синтетика
     recipe = shifted if source=='shift' else training
-    x,y = (np.array(v,dtype='float32') for v in zip(*recipe(rng),strict=True))
+    x,y = (numpy.array(v,dtype='float32') for v in zip(*recipe(rng),strict=True))
     validate(x,y)
     return x,y
 
 
 def pad(houses):
     n = max(len(x) for x,_ in houses)
-    x = np.zeros((len(houses),n,len(COLUMNS)),dtype=np.float32)
-    y = np.zeros((len(houses),n,2),dtype=np.float32)
-    valid = np.zeros((len(houses),n),dtype=bool)
+    x = numpy.zeros((len(houses),n,len(COLUMNS)),dtype=numpy.float32)
+    y = numpy.zeros((len(houses),n,2),dtype=numpy.float32)
+    valid = numpy.zeros((len(houses),n),dtype=bool)
     for i,(a,b) in enumerate(houses):
         x[i,:len(a)] = a
         y[i,:len(b)] = b
@@ -126,13 +126,13 @@ def build(root,sizes):
     for source,count in sizes.items():
         houses=[generate(source,i) for i in range(count)]
         for x,_ in houses:
-            key = np.round(x*1000).astype('int32').tobytes()
+            key = numpy.round(x*1000).astype('int32').tobytes()
             if key in seen:
                 raise ValueError('Повтор плана')
             seen.add(key)
         arrays = pad(houses)
         path = root/f'{source}.npz'
-        np.savez_compressed(path,**arrays)
+        numpy.savez_compressed(path,**arrays)
         records[source] = dict(seed=SEEDS[source], houses=count, windows=int(arrays['valid'].sum()),
                                sha256=sha(path))
     return records

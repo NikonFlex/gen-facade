@@ -2,12 +2,9 @@
 import random
 from statistics import mean
 
-import numpy as np
-import torch
-from torch import nn
+import numpy
 
 from tools.hybrid.fresh.apertures import regime, sample
-from tools.hybrid.fresh.completion import PARAMS
 from tools.hybrid.fresh.generate import runs, violations
 
 WIDTHS = (.9, 1.2, 1.8)
@@ -46,28 +43,30 @@ def layouts(lo, hi):
 def targets(data):
     # У целей строго положительные зазоры. Два попадания IoU >= 1/2
     # для одной цели возможны лишь при точном делении пополам без зазора.
-    length = np.array([x for x, _ in data])[:, None]
-    count = np.array([len(y) for _, y in data])[:, None]
-    x, w = np.zeros((2, len(data), int(count.max())+1))
+    length = numpy.array([x for x, _ in data])[:, None]
+    count = numpy.array([len(y) for _, y in data])[:, None]
+    x, w = numpy.zeros((2, len(data), int(count.max())+1))
     for i, (_, group) in enumerate(data):
         for j, b in enumerate(group):
             x[i, j], w[i, j] = b['offset'], b['width']
     result = []
     for n, width in OPTIONS:
         valid = length >= n*width
-        hits = np.zeros_like(length)
+        hits = numpy.zeros_like(length)
         for j in range(n):
             dist = abs(x-length*(j+.5)/n)
-            common = np.minimum(np.minimum(width, w), np.maximum(0, (width+w)/2-dist))
+            common = numpy.minimum(numpy.minimum(width, w), numpy.maximum(0, (width+w)/2-dist))
             iou = common/(width+w-common)
             for cut in (.5, .75):
                 hits[:, 0] += (iou+1e-10 >= cut).sum(1)
         denom = count+n*valid
-        result.append(np.where(denom, hits*valid/denom.clip(1), 1.))
-    return np.hstack(result).astype('float32')
+        result.append(numpy.where(denom, hits*valid/denom.clip(1), 1.))
+    return numpy.hstack(result).astype('float32')
 
 
 def classes(data):
+    import torch
+
     def label(group):
         if not group:
             return 0
@@ -77,10 +76,17 @@ def classes(data):
 
 
 def features(lengths):
+    import torch
+
     return torch.tensor(lengths, dtype=torch.float32).reshape(-1, 1)/8-1
 
 
 def fit(data, method, seed):
+    import torch
+    from torch import nn
+
+    from tools.hybrid.fresh.completion import PARAMS
+
     torch.manual_seed(seed)
     gen = torch.Generator().manual_seed(seed+5000)
     net = nn.Sequential(nn.Linear(1, 32), nn.SiLU(), nn.Linear(32, 32), nn.SiLU(),
@@ -90,7 +96,7 @@ def fit(data, method, seed):
     if method == 'direct':
         y, loss = classes(data), nn.CrossEntropyLoss()
     else:
-        valid = np.array([[length >= n*w for n, w in OPTIONS] for length, _ in data])
+        valid = numpy.array([[length >= n*w for n, w in OPTIONS] for length, _ in data])
         y, loss = torch.from_numpy(targets(data)*valid), nn.MSELoss()
     for _ in range(PARAMS['epochs']):
         for ids in torch.randperm(len(x), generator=gen).split(PARAMS['batch']):
@@ -104,7 +110,7 @@ def choose(row, scores, constrained):
     raw, rejected = [], 0
     for (lo, hi), pref in zip(runs(row), scores, strict=True):
         candidates = layouts(lo, hi)
-        for index in np.argsort(-pref, kind='stable'):
+        for index in numpy.argsort(-pref, kind='stable'):
             options = candidates[index]
             invalid = len(options) != OPTIONS[index][0]
             if constrained and (invalid or any(violations(row, b) for b in options)):

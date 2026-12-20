@@ -1,6 +1,6 @@
 import * as T from './three.module.js';
 import {homes,edges} from './volumes.mjs';
-import {build} from './volume_mesh.mjs';
+import {build,sunlight,point} from './volume_mesh.mjs';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,140);
 const renderer=document.createElement('canvas').getContext('webgl2')?new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true}):null;
@@ -11,10 +11,7 @@ if(renderer){
  $('still').hidden=false;$('scales').hidden=true;$('hint').textContent='Браузер без WebGL 2. Показан сохранённый вид. Дополнительные ракурсы есть в PDF.';
 }
 scene.background=new T.Color('#e8eadc');
-const sun=new T.DirectionalLight('#fff0d6',2.24);
-sun.position.set(13,23,16);sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:65});
-sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;
+const sun=sunlight(15);
 scene.add(sun,new T.HemisphereLight('#f0f8ff','#b3ac95',1.73));
 let h,model,theta,phi,zoom=1,plain=false,last;
 function draw(){
@@ -22,20 +19,7 @@ function draw(){
  const w=canvas.clientWidth,d=canvas.clientHeight,aspect=w/d;
  renderer.setSize(w,d,false);
  const y=[0,2.1,1.14,2.15,3.2,2.6,2][h.id];
- camera.position.set(42*Math.sin(theta)*Math.cos(phi),y+42*Math.sin(phi),42*Math.cos(theta)*Math.cos(phi));
- camera.lookAt(0,y,0);camera.updateMatrixWorld();
- const pts=h.parts.flatMap(p=>p.points.flatMap(([x,z])=>[p.y,p.Y].map(v=>new T.Vector3(x,v,z))));
- for(const p of h.parts){
-  const [type,a,b]=p.roof;
-  if(type==='ridge'||type==='shed')for(const z of [p.z,p.Z])pts.push(new T.Vector3(type==='ridge'?p.x+(p.X-p.x)*a:a>0?p.X:p.x,p.Y+(b||Math.abs(a)),z));
-  if(type==='pyramid')pts.push(new T.Vector3(0,p.Y+a,3));
- }
- const bounds=new T.Box3().setFromPoints(pts.map(p=>p.applyMatrix4(camera.matrixWorldInverse)));
- const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
- const extent=Math.max((size.x+3.3)/aspect,size.y+3.5)/zoom;
- camera.left=center.x-extent*aspect/2;camera.right=center.x+extent*aspect/2;
- camera.top=center.y+extent/2;camera.bottom=center.y-extent/2;
- camera.updateProjectionMatrix();renderer.render(scene,camera);
+ point(camera,h,[theta,phi,zoom],aspect,y);renderer.render(scene,camera);
 }
 function button(id,title,fn){
  const b=document.createElement('button');b.textContent=title;b.onclick=fn;$(id).append(b);return b;

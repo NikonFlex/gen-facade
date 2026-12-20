@@ -4,18 +4,18 @@ from collections import defaultdict
 from math import lcm
 from statistics import mean
 
-import numpy as np
+import numpy
 
-from tools.hybrid.fresh.aperture_scores import export
 from tools.hybrid.fresh.companion import NAMES, scenarios, sets
 from tools.hybrid.fresh.house_scores import DOC, scores
+from tools.hybrid.fresh.tables import export
 
 
 def decisions(data, s, base):
     visible = scores(data[:, [s]]).mean(0)
-    margin = visible.max() - np.sort(visible)[-2]
-    choices = np.flatnonzero(abs(visible - visible.max()) < 1e-10)
-    rest = scores(data[:, np.arange(4) != s])[1]
+    margin = visible.max() - numpy.sort(visible)[-2]
+    choices = numpy.flatnonzero(abs(visible - visible.max()) < 1e-10)
+    rest = scores(data[:, numpy.arange(4) != s])[1]
     for i in choices:
         yield None if i == base else (float(margin), float(rest[base]), float(rest[i]))
 

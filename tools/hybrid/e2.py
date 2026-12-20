@@ -3,7 +3,7 @@ import json
 from collections import Counter
 
 from genfacade import baselines, config
-from genfacade.schema import Mode
+from genfacade.schema import ElementClass, Mode, OpeningKind
 from genfacade.train import tokens
 from tools import dev_axes, dev_measure
 from tools.hybrid.core import P
@@ -29,7 +29,7 @@ def axes(length, level, name):
 
 
 def fill(wall, spec, name):
-    if any(e.cls == 'window' for e in wall.elements):
+    if any(e.cls == ElementClass.WINDOW for e in wall.elements):
         raise ValueError('Окна в скрытом входе')
     wall.zones[0].shape = wall.silhouette
     for level in range(1, spec.floors + 1):
@@ -53,7 +53,7 @@ def generate(plan, name):
 
 def blind(sheet, cfg):
     walls = tokens.bare(tokens.given_sides(sheet, Mode.BLIND))
-    if any(o.kind == 'window' for f in walls.facades for o in f.side.openings):
+    if any(o.kind == OpeningKind.WINDOW for f in walls.facades for o in f.side.openings):
         raise ValueError('Скрытые окна попали в план')
     return walls, baselines.genplan(walls, cfg)
 

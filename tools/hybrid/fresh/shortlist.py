@@ -2,8 +2,9 @@
 import itertools
 import json
 
-import numpy as np
+import numpy
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.diversity import areas
 from tools.hybrid.fresh.format_scores import read
 from tools.hybrid.fresh.formats import PARAMS, digest, inputs
@@ -67,14 +68,16 @@ def paths(groups, names):
 
 def matrix(variants, houses):
     n = len(houses)
-    common, union = np.zeros((n, n)), np.zeros((n, n))
+    common, union = numpy.zeros((n, n)), numpy.zeros((n, n))
     for pool, indices in zip(variants, zip(*houses, strict=True), strict=True):
-        ids, inverse = np.unique(indices, return_inverse=True)
+        ids, inverse = numpy.unique(indices, return_inverse=True)
         a, b = areas([pool[i] for i in ids])
-        index = np.ix_(inverse, inverse)
+        index = numpy.ix_(inverse, inverse)
         common += a[index]
         union += b[index]
-    return np.clip(1 - np.divide(common, union, out=np.ones_like(common), where=union > 0), 0., 1.)
+    return numpy.clip(
+        1 - numpy.divide(common, union, out=numpy.ones_like(common), where=union > 0), 0.0, 1.0
+    )
 
 
 def rank(m, method, reverse):
@@ -84,9 +87,9 @@ def rank(m, method, reverse):
         loss = center.copy()
         if chosen and method != 'center':
             closest = m[:, chosen].min(axis=1)
-            loss = -closest if method == 'far' else np.minimum(m, closest).mean(axis=1)
-        loss[chosen] = np.inf
-        tied = np.flatnonzero(loss <= loss.min()+EPS)
+            loss = -closest if method == 'far' else numpy.minimum(m, closest).mean(axis=1)
+        loss[chosen] = numpy.inf
+        tied = numpy.flatnonzero(loss <= loss.min()+EPS)
         chosen.append(int(tied[-1] if reverse else tied[0]))
     return chosen
 
@@ -96,7 +99,7 @@ def select(m, reverse):
 
 
 def prepare(groups, base):
-    names = [name for name in base[0] if name != 'empty']
+    names = [name for name in base[0] if name != vocab.EMPTY_SET]
     result = paths(groups, names)
     houses = result['houses']
     variants = [[v['boxes'] for v in group['variants']] for group in groups]

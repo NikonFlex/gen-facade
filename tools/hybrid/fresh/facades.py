@@ -3,6 +3,8 @@ from collections import defaultdict
 
 from shapely import box
 
+from tools.hybrid.fresh import vocab
+
 SCALE = 72 / 2540
 ORDER = {'lev2': 'NESW', 'lev3': 'ENWS'}
 
@@ -11,7 +13,7 @@ def lines(page):
     for o in page.get_drawings():
         if o['type'] != 's' or abs(o['width']-.283465) > .001 or len(o['items']) != 1:
             continue
-        if o['items'][0][0] == 'l':
+        if o['items'][0][0] == vocab.PDF_LINE:
             yield tuple(o['rect'])
 
 
@@ -133,7 +135,7 @@ def match(refs, observed):
 
 def summary(views):
     data = [v for r in views.values() for v in r['marks'].values()]
-    windows = [v for v in data if v['kind'] == 'window']
+    windows = [v for v in data if v['kind'] == vocab.WINDOW]
     details = dict(windows=len(windows), blocks=len(data),
                    mirrored_matches=sum(len(r['mirror']['pairs']) for r in views.values()),
                    axis_max_mm=max(abs(v['outer']['axis']) for v in data),

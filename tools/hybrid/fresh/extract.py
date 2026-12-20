@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-import numpy as np
+import numpy
 
 ROOT = Path('tmp/hybrid/fresh')
 REGISTER = Path('docs/hybrid/field-viewer.tsv')
@@ -38,8 +38,8 @@ def storey_status(level, bounds, levels, roofs=()):
 def envelope(parts):
     if not parts:
         return []
-    boxes = np.asarray(parts)
-    return np.r_[boxes[:, :3].min(axis=0), boxes[:, 3:].max(axis=0)].tolist()
+    boxes = numpy.asarray(parts)
+    return numpy.r_[boxes[:, :3].min(axis=0), boxes[:, 3:].max(axis=0)].tolist()
 
 
 def coordinates(obj, settings):
@@ -56,37 +56,39 @@ def coordinates(obj, settings):
 
 
 def direct(obj, settings):
-    import ifcopenshell.geom as geom
+    import ifcopenshell.geom
 
     try:
-        shape = geom.create_shape(settings, obj)
+        shape = ifcopenshell.geom.create_shape(settings, obj)
     except RuntimeError as err:
         return dict(bounds=[], geometry_error=str(err))
     if shape is None or not shape.geometry.verts:
         return dict(bounds=[], geometry_error='empty')
-    points = np.array(shape.geometry.verts).reshape(-1, 3) * MM
-    bounds = np.r_[points.min(axis=0), points.max(axis=0)].round(3).tolist()
+    points = numpy.array(shape.geometry.verts).reshape(-1, 3) * MM
+    bounds = numpy.r_[points.min(axis=0), points.max(axis=0)].round(3).tolist()
     return dict(bounds=bounds, geometry_error=None)
 
 
 def relations(obj):
-    import ifcopenshell.util.element as element
+    import ifcopenshell.util.element
 
     cuts = [r.RelatingOpeningElement for r in obj.FillsVoids]
     hosts = [v.RelatingBuildingElement for cut in cuts for v in cut.VoidsElements]
     host = hosts[0] if len(hosts) == 1 else None
-    own = element.get_pset(obj, f'Pset_{obj.is_a()[3:]}Common', 'IsExternal')
-    flag = element.get_pset(host, 'Pset_WallCommon', 'IsExternal') if host else None
+    own = ifcopenshell.util.element.get_pset(obj, f'Pset_{obj.is_a()[3:]}Common', 'IsExternal')
+    flag = (
+        ifcopenshell.util.element.get_pset(host, "Pset_WallCommon", "IsExternal") if host else None
+    )
     return dict(cuts=[c.id() for c in cuts], hosts=[h.id() for h in hosts],
                 own_external=own, host_external=flag, external_status=external_status(own, flag))
 
 
 def record(obj, levels, settings, scale):
-    import ifcopenshell.util.element as element
-    import ifcopenshell.util.placement as placement
+    import ifcopenshell.util.element
+    import ifcopenshell.util.placement
 
     levels, roofs = levels
-    parent = element.get_container(obj)
+    parent = ifcopenshell.util.element.get_container(obj)
     level = parent.id() if parent and parent.is_a('IfcBuildingStorey') else None
     data = dict(id=obj.id(), guid=obj.GlobalId, kind=obj.is_a(), name=obj.Name, level=level,
                 **coordinates(obj, settings))
@@ -100,26 +102,26 @@ def record(obj, levels, settings, scale):
         data['boundaries'] = len(obj.BoundedBy)
     if obj.is_a('IfcWall'):
         if obj.ObjectPlacement:
-            transform = placement.get_local_placement(obj.ObjectPlacement)
+            transform = ifcopenshell.util.placement.get_local_placement(obj.ObjectPlacement)
             transform[:3, 3] *= scale
             data['local_to_world'] = transform.tolist()
-        data['external'] = element.get_pset(obj, 'Pset_WallCommon', 'IsExternal')
+        data['external'] = ifcopenshell.util.element.get_pset(obj, 'Pset_WallCommon', 'IsExternal')
     return data
 
 
 def extract(meta):
-    import ifcopenshell as ifc
-    import ifcopenshell.geom as geom
-    import ifcopenshell.util.unit as unit
+    import ifcopenshell
+    import ifcopenshell.geom
+    import ifcopenshell.util.unit
 
     path = ROOT / 'ifc' / (meta['id'] + '.ifc')
     if hashlib.sha256(path.read_bytes()).hexdigest() != meta['sha256']:
         raise ValueError(f'Чужая ревизия {path}')
-    model = ifc.open(str(path))
-    scale = unit.calculate_unit_scale(model) * MM
+    model = ifcopenshell.open(str(path))
+    scale = ifcopenshell.util.unit.calculate_unit_scale(model) * MM
     levels = {x.id(): x.Elevation * scale for x in model.by_type('IfcBuildingStorey')
               if x.Elevation is not None}
-    settings = geom.settings()
+    settings = ifcopenshell.geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
     roofs = {int(meta['roof_level'])}
     if not all('Dak' in model.by_id(k).Name for k in roofs):
@@ -128,7 +130,9 @@ def extract(meta):
                for kind in TYPES for x in model.by_type(kind)]
     if len({x['guid'] for x in objects}) != len(objects):
         raise ValueError('Повтор GUID')
-    return dict(source=meta, version=ifc.version, units='mm', levels=levels, objects=objects)
+    return dict(
+        source=meta, version=ifcopenshell.version, units="mm", levels=levels, objects=objects
+    )
 
 
 def main():

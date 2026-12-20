@@ -75,7 +75,7 @@ function selections(rows){
  }));
 }
 
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+function writeTables(){
  const rows=[...cases()];
  const more=[...shifted()];
  writeFileSync('docs/hybrid/d38-shift.tsv',[Object.keys(more[0]),...more.map(Object.values)]
@@ -89,3 +89,5 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  writeFileSync('tmp/hybrid/fresh/D38.html',template.replace('/*DATA*/',
   JSON.stringify({plans,more,rows:rows.filter(r=>!r.turn)})));
 }
+
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)writeTables();

@@ -3,10 +3,11 @@ import json
 import tomllib
 from pathlib import Path
 
-import numpy as np
+import numpy
 import torch
 from torch import nn
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.apertures import ROOT, sha
 
 CONFIG = Path(__file__).with_suffix('.toml')
@@ -18,7 +19,7 @@ REFERENCE = (.9,2.1)
 def read(path,checksum):
     if sha(path)!=checksum:
         raise ValueError('Изменились данные обучения')
-    with np.load(path,allow_pickle=False) as data:
+    with numpy.load(path,allow_pickle=False) as data:
         return tuple(torch.from_numpy(data[k]) for k in ('x','y','valid'))
 
 
@@ -55,7 +56,7 @@ class Network(nn.Module):
         self.kind = kind
         if kind == 'linear':
             self.output = nn.Linear(FEATURES,2)
-        elif kind in ('point','set'):
+        elif kind in (vocab.POINT_MODEL,'set'):
             self.stem = nn.Sequential(nn.Linear(FEATURES,size),nn.SiLU())
             n = size*2 if kind=='set' else size
             self.output = nn.Sequential(nn.Linear(n,size),nn.SiLU(),nn.Linear(size,2))

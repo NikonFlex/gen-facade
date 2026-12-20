@@ -8,9 +8,10 @@ import tarfile
 from collections import Counter, defaultdict
 
 import ezdxf
-import numpy as np
+import numpy
 from ezdxf import units
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.extract import ROOT
 
 ARCHIVE = ROOT / 'concepts.tar.gz'
@@ -44,9 +45,9 @@ def traces(wall, opening):
 
 
 def bijection(predicted, observed):
-    p = np.asarray(predicted).reshape(-1, 4)
-    q = np.asarray(observed).reshape(-1, 4)
-    error = np.abs(p[:, None] - q[None, :]).max(axis=2)
+    p = numpy.asarray(predicted).reshape(-1, 4)
+    q = numpy.asarray(observed).reshape(-1, 4)
+    error = numpy.abs(p[:, None] - q[None, :]).max(axis=2)
     adj = error <= TOL
     forward, reverse = adj.sum(axis=1), adj.sum(axis=0)
     return dict(verified=bool((forward == 1).all() and (reverse == 1).all()),
@@ -78,7 +79,7 @@ def stratum(slug, d):
 def verify_levels(d, lines, walls):
     predicted = defaultdict(list)
     for o in d['openings']:
-        if o['kind'] in ('window', 'patio_door') and o['wall'] in walls:
+        if o['kind'] in (vocab.WINDOW, 'patio_door') and o['wall'] in walls:
             predicted[o['level']].extend(traces(walls[o['wall']], o))
     return {i: bijection(predicted[i], observed) for i, observed in lines.items()}
 
@@ -143,14 +144,14 @@ def inspect(archive, path):
     walls = {w['id']: w for w in d['walls']}
     results = {}
     for o in d['openings']:
-        if o['kind'] != 'window':
+        if o['kind'] != vocab.WINDOW:
             continue
         w = walls.get(o['wall'])
         if w is None or o['level'] not in lines:
             results[o['id']] = dict(status='missing')
         else:
             results[o['id']] = window_result(segment(w, o), lines[o['level']])
-    if len(results) != sum(o['kind'] == 'window' for o in d['openings']):
+    if len(results) != sum(o['kind'] == vocab.WINDOW for o in d['openings']):
         raise ValueError(f'{path}: duplicate window ID')
     return dict(slug=prefix.split('/')[-1], sha256=hashlib.sha256(raw).hexdigest(),
                 stratum=stratum(prefix.split('/')[-1], d), checks=verify_levels(d, lines, walls),

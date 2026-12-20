@@ -4,12 +4,12 @@ from random import Random
 
 import pytest
 
-from tools.hybrid.fresh import edits as e
+from tools.hybrid.fresh import edits
 
 
 def fixture(aims, limits):
     rows = [(0, 'S'), (0, 'S'), (0, 'N'), (1, 'W')]
-    return [e.Item(str(i), floor, side, cap, target) for i, ((floor, side), cap, target)
+    return [edits.Item(str(i), floor, side, cap, target) for i, ((floor, side), cap, target)
             in enumerate(zip(rows, limits, aims, strict=True))]
 
 
@@ -52,64 +52,64 @@ def test_brute_all_orders(fit):
         aims = [rng.choice([(150, 750), (0, 600), (0, 900), (300, 900), (600, 900)])
                 for _ in range(4)]
         items = fixture(aims, [rng.choice((600, 900)) for _ in aims])
-        curve = e.solve(items, (0, 600), e.Grid(tol, 300, fit), depth)
-        assert [e.best(curve, k)[0] for k in range(5)] == brute(items, tol, depth, fit)
+        curve = edits.solve(items, (0, 600), edits.Grid(tol, 300, fit), depth)
+        assert [edits.best(curve, k)[0] for k in range(5)] == brute(items, tol, depth, fit)
 
 
 def test_overwrite_and_impossible_intermediate():
     targets = [(100, 800)]*3 + [(0, 600)]
     for limit in (600, 900):
         items = fixture(targets, [900]*3+[limit])
-        curve = e.solve(items, (0, 600), e.Grid(0, 1), 4)
-        assert e.best(curve, 1)[0] == 4
+        curve = edits.solve(items, (0, 600), edits.Grid(0, 1), 4)
+        assert edits.best(curve, 1)[0] == 4
     targets[2], targets[3] = targets[3], targets[2]
     items = fixture(targets, [900]*4)
     for limit, hits in [(600, 3), (900, 3)]:
         items[2] = items[2]._replace(cap=limit)
-        assert e.best(e.solve(items, (0, 600), e.Grid(0, 1), 4), 1)[0] == hits
+        assert edits.best(edits.solve(items, (0, 600), edits.Grid(0, 1), 4), 1)[0] == hits
 
 
 def test_three_rows_one_low_cap():
     items = fixture([(0, 900)]*4, [900, 900, 600, 900])
-    curve = e.solve(items, (0, 600), e.Grid(0, 1), 4)
-    assert e.best(curve, 1)[0] == 2
-    assert e.best(curve, 2)[0] == 3
+    curve = edits.solve(items, (0, 600), edits.Grid(0, 1), 4)
+    assert edits.best(curve, 1)[0] == 2
+    assert edits.best(curve, 2)[0] == 3
 
 
 def test_intersection_is_not_a_target_and_ignore_still_binds():
     items = fixture([(0, 700), (100, 800), None, (100, 800)], [900]*4)
-    curve = e.solve(items, (0, 600), e.Grid(50, 1), 4)
-    assert e.best(curve, 1)[0] == 3
-    assert e.best(curve, 1)[1][0].pair == (50, 750)
+    curve = edits.solve(items, (0, 600), edits.Grid(50, 1), 4)
+    assert edits.best(curve, 1)[0] == 3
+    assert edits.best(curve, 1)[1][0].pair == (50, 750)
     items[2] = items[2]._replace(cap=700)
-    assert e.best(e.solve(items, (0, 600), e.Grid(50, 1), 4), 1)[0] == 2
+    assert edits.best(edits.solve(items, (0, 600), edits.Grid(50, 1), 4), 1)[0] == 2
 
 
 def test_invalid_initial_is_not_a_free_solution():
     items = fixture([(0, 900)]*4, [900, 900, 600, 900])
     with pytest.raises(ValueError):
-        e.solve(items, (0, 900), e.Grid(50, 50), 4)
+        edits.solve(items, (0, 900), edits.Grid(50, 50), 4)
 
 
 def test_initial_off_grid_only_by_inheritance():
     items = fixture([(0, 900)]*3 + [(5, 605)], [900]*4)
-    solved = e.solve(items, (5, 605), e.Grid(0, 50), 4)
-    assert e.best(solved, 1)[0] == 4
+    solved = edits.solve(items, (5, 605), edits.Grid(0, 50), 4)
+    assert edits.best(solved, 1)[0] == 4
     items[2], items[3] = items[2]._replace(target=(5, 605)), items[3]._replace(target=(0, 900))
     changed = [x._replace(side=str(i)) for i, x in enumerate(items)]
-    solved = e.solve(changed, (5, 605), e.Grid(0, 50), 4)
-    assert e.best(solved, 2)[0] == 3
-    assert e.best(solved, 3)[0] == 4
+    solved = edits.solve(changed, (5, 605), edits.Grid(0, 50), 4)
+    assert edits.best(solved, 2)[0] == 3
+    assert edits.best(solved, 3)[0] == 4
 
 
 def test_projected_start_and_crossing_height():
     items = fixture([(0, 900)]*3 + [(0, 600)], [900]*3+[600])
-    assert e.best(e.solve(items, (0, 900), e.Grid(0, 1, True), 4), 0)[0] == 4
+    assert edits.best(edits.solve(items, (0, 900), edits.Grid(0, 1, True), 4), 0)[0] == 4
     three = items[2]._replace(cap=600, target=(300, 600))
     items = [*items[:2], three, items[3]._replace(target=(600, 900), cap=900)]
     items = [v._replace(target=(600, 900)) if i < 2 else v for i, v in enumerate(items)]
     for fit, hits in ((False, 2), (True, 4)):
-        curve = e.solve(items, (0, 600), e.Grid(0, 1, fit), 4)
-        assert e.best(curve, 1)[0] == hits
+        curve = edits.solve(items, (0, 600), edits.Grid(0, 1, fit), 4)
+        assert edits.best(curve, 1)[0] == hits
     with pytest.raises(ValueError):
-        e.solve([three._replace(cap=299.5)], (0, 600), e.Grid(0, 1, True), 4)
+        edits.solve([three._replace(cap=299.5)], (0, 600), edits.Grid(0, 1, True), 4)

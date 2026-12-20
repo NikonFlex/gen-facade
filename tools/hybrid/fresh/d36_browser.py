@@ -7,6 +7,7 @@ import subprocess
 from defusedxml import ElementTree
 from playwright.sync_api import sync_playwright
 
+from tools.hybrid.fresh import vocab
 from tools.hybrid.fresh.d36_sweep import ROOT
 
 
@@ -41,7 +42,7 @@ def visit(page):
         for key in ["source", "center", "bottom", "free", "sparse", "dense", "chalk", "timber"]:
             page.select_option("#b", key)
             visible(page, "#ib")
-            check(page.is_disabled("#gray") == (key in ("chalk", "timber")), key)
+            check(page.is_disabled("#gray") == (key in ("chalk", vocab.TIMBER_TONE)), key)
         page.select_option("#b", "free")
         page.click("#gray")
         for j in range(7):

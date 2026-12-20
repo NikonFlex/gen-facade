@@ -3,7 +3,7 @@ import json
 from collections import defaultdict
 from statistics import mean
 
-import numpy as np
+import numpy
 
 from tools.hybrid.core import P
 from tools.hybrid.e1 import OUT
@@ -11,16 +11,16 @@ from tools.hybrid.e2 import counts, selected
 
 
 def micro(x):
-    tp, fp, fn = np.moveaxis(x, -1, 0)
+    tp, fp, fn = numpy.moveaxis(x, -1, 0)
     denom = 2 * tp + fp + fn
-    return np.divide(2 * tp, denom, out=np.zeros_like(tp, dtype=float), where=denom != 0)
+    return numpy.divide(2 * tp, denom, out=numpy.zeros_like(tp, dtype=float), where=denom != 0)
 
 
 def compare(a, b, is_count):
-    left, right = np.asarray(a), np.asarray(b)
+    left, right = numpy.asarray(a), numpy.asarray(b)
     if left.shape != right.shape or not len(left):
         raise ValueError('Нужны парные наблюдения')
-    rng = np.random.default_rng(P['seed'])
+    rng = numpy.random.default_rng(P['seed'])
     n = len(left)
     weights = rng.multinomial(n, [1 / n] * n, size=P['resamples'])
     if is_count:
@@ -31,8 +31,8 @@ def compare(a, b, is_count):
         paired = left - right
         diff = weights @ paired / n
         point = mean(paired)
-    signs = np.sign(np.round(paired * (1 if is_count else -1), 10))
-    return dict(n=n, delta=float(point), interval=np.percentile(diff, [2.5, 97.5]).tolist(),
+    signs = numpy.sign(numpy.round(paired * (1 if is_count else -1), 10))
+    return dict(n=n, delta=float(point), interval=numpy.percentile(diff, [2.5, 97.5]).tolist(),
                 wins_ties_losses=[int(sum(signs == i)) for i in [1, 0, -1]])
 
 

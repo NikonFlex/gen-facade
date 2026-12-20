@@ -1,18 +1,22 @@
 """F14b. Вертикальная проекция на допустимую область. Оси и ширина фиксированы."""
-import json
 from pathlib import Path
 
 import torch
 
-from tools.hybrid.fresh.anchors import paired_targets
-from tools.hybrid.fresh.aperture_scores import baseline, estimates, export, models, score
-from tools.hybrid.fresh.aperture_transfer import aggregate, cases, trial
-from tools.hybrid.fresh.apertures import ROOT
-from tools.hybrid.fresh.completion import draw, excluded, read
+from tools.hybrid.fresh.aperture_scores import (
+    baseline,
+    estimates,
+    export,
+    models,
+    sampled_batch,
+    score,
+)
+from tools.hybrid.fresh.aperture_transfer import aggregate, cases, observations, trial
+from tools.hybrid.fresh.completion import excluded
 from tools.hybrid.fresh.formats import inputs
 from tools.hybrid.fresh.generate import clearance
+from tools.hybrid.fresh.tables import MIN_HEIGHT
 
-MIN_HEIGHT = .3
 REPORT = Path('docs/hybrid/aperture-limits.tsv')
 
 
@@ -58,30 +62,35 @@ def variants(nets,batch,hint,caps):
 
 
 def synthetic(nets,manifest,source):
-    batch = read(ROOT/f'{source}.npz',manifest['splits'][source]['sha256'])
-    hint,_ = draw(batch[2],torch.Generator().manual_seed(783))
+    batch, hint = sampled_batch(manifest, source)
     for name,pred,change in variants(nets,batch,hint,batch[0][:,:,2]):
         yield record(source,name,score(batch,hint,pred),change)
 
 
-def transfer(nets,path):
-    rows = json.loads((path/'given.json').read_text())
-    groups = paired_targets(rows,json.loads((path/'truth.json').read_text()))
-    observed = [(o['sill'],o['sill']+o['height']) for g in groups for o in g]
+def measured_batch(path):
+    rows, groups, observed = observations(path)
     batch,hint = cases(rows,observed)
     caps = torch.tensor([clearance(r,w) for r in rows for w in r['windows']],dtype=torch.double)
+    return rows, groups, batch, hint, caps
+
+
+def transfer(nets,path):
+    rows, groups, batch, hint, caps = measured_batch(path)
     for name,pred,change in variants(nets,batch,hint,caps):
         records = [trial(rows,groups,values,i) for i,values in enumerate(pred.tolist())]
         yield record(path.name,name,aggregate(records),change)
 
 
-def main():
-    nets,manifest = models()
+def benchmark(nets, manifest):
     results = [r for s in ['validation','shift'] for r in synthetic(nets,manifest,s)]
     for path in inputs():
         results.extend(transfer(nets,path))
         print(path.name,flush=True)
-    export(results,REPORT)
+    return results
+
+
+def main():
+    export(benchmark(*models()), REPORT)
 
 
 if __name__ == '__main__':
