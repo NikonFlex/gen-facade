@@ -628,3 +628,9 @@ node --test tests/{screening,intake}.test.mjs
 ```
 
 [проверено] Готовый файл tmp/hybrid/fresh/intake/index.html открывается прямо с диска в Chromium. Для браузерного сценария tests/intake.browser.js запустить `python -m http.server 18786 --bind 127.0.0.1 --directory tmp/hybrid/fresh/intake`. Проверен также вариант сценария с адресом локального файла. Памятка составителю в [порядке просмотра](quality.md#новый-комплект-до-обмера--f32).
+
+### F33 · автономные страницы
+
+После F31 выполнить в корне дерева `PYTHONPATH=. python -m tools.hybrid.fresh.portable`. [Сборщик](../../tools/hybrid/fresh/portable.py) сверяет 12 файлов по описи F31. Результат в tmp/hybrid/fresh/portable, отдельно [два хеша](portable.json). Для просмотра открыть models.html в современном браузере с WebGL 2 и поддержкой карт импорта модулей. Для экспертизы нового проекта достаточно intake.html. Не давать рецензентам примеры с ответами до заполнения карточек.
+
+[проверено] `python -m pytest -q tests/test_fresh_portable.py`. Сценарий tests/portable.browser.js запускает локальный файл в Chromium на хосте этого дерева. Для переноса изменить путь file в сценарии. Лицензия MIT Three.js включена в HTML. Ссылки на сайт архитектора открываются только по выбору пользователя и требуют подключения.
