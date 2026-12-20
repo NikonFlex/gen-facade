@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обмер плана · Исследование фасадов</title>
+<link rel="stylesheet" href="trace.css">
+<header>
+ <div><small>План / 01</small><h1>Обмер по чертежу</h1></div>
+ <nav><button id="sample">Пример Cottage</button><button id="open">Открыть рисунок</button>
+ <input id="upload" type="file" accept="image/png,image/jpeg" hidden>
+ <button id="build" class="primary" disabled>Собрать 3D и фасады →</button></nav>
+</header>
+<p id="error" role="alert" hidden></p>
+<main>
+ <section>
+  <div class="toolbar">
+   <div id="kinds" aria-label="Вид проёма">
+    <button value="window" aria-pressed="true">Окно</button><button value="door">Дверь</button><button value="glazed_door">Стеклянная дверь</button>
+   </div>
+   <div><button id="less" aria-label="Уменьшить">−</button><button id="fit">100 %</button><button id="more" aria-label="Увеличить">+</button></div>
+  </div>
+  <div id="instructions" role="status"></div>
+  <div id="viewport"><div id="board"><img id="image" alt="План для обмера" draggable="false"><svg id="ink"></svg></div></div>
+  <div class="toolbar foot"><div><button id="undo">↶ Отменить</button><button id="clear">Заново</button></div>
+   <span id="density"></span></div>
+  <p id="origin"></p>
+ </section>
+ <aside>
+  <section>
+   <small>Калибровка</small>
+   <h2>Размеры, мм</h2>
+   <div id="fields">
+    <label>По горизонтали<input id="across" type="number" value="10000" min="3000" max="18000"></label>
+    <label>По вертикали<input id="down" type="number" value="6000" min="3000" max="18000"></label>
+    <label>Верх листа<select id="top"><option value="N">Север</option><option value="E">Восток</option><option value="S">Юг</option><option value="W">Запад</option></select></label>
+    <label>Крыша<select id="roof"><option value="hip">Вальмовая</option><option value="horizontal">Конёк вдоль ↔</option><option value="vertical">Конёк вдоль ↕</option></select></label>
+    <label>До карниза<input id="eave" type="number" value="3000"></label>
+    <label>Подъём конька<input id="rise" type="number" value="2353"></label>
+   </div>
+   <p class="hint">Один прямоугольный этаж с горизонтальными и вертикальными стенами длиной от 3 до 18 м. Высоту задайте по разрезу или как предположение.</p>
+  </section>
+  <section>
+   <small id="count">Проёмы</small>
+   <p class="hint">Оси отсчитываются слева при взгляде с улицы. Ширину можно ввести по размерной цепочке. Пустое поле вернёт обмер.</p>
+   <div id="marks"></div>
+  </section>
+  <section>
+   <small>Локальные файлы</small>
+   <p class="hint">Подходит PNG или JPEG до 12 МБ. Рисунок остаётся в браузере. В JSON входят размеры, точки, типы и отпечаток изображения. В мастерской доступны правки высот, сохранение проекта и лист А3.</p>
+   <nav><button id="save">Скачать обмер</button><button id="import">Вернуть обмер</button><input type="file" id="json" accept=".json" hidden></nav>
+  </section>
+ </aside>
+</main>
+<footer><a href="workshop.html">Мастерская</a><a href="index.html">Галерея</a><span>Измерения по растру приближённые. Для проектирования нужны подписанные размеры.</span></footer>
+<script type="module" src="trace_ui.mjs"></script>
+</html>

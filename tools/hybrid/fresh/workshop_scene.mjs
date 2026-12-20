@@ -16,7 +16,7 @@ function materials(key){
   color,side:T.DoubleSide,roughness:k==='glass'?.21:.87,metalness:k==='glass'?.08:0
  })]));
 }
-function build(model,view){
+export function build(model,view){
  const group=new T.Group(),mats=materials(view.palette);
  const {width:w,depth:d}=model;
  const slabs=[[w+.1,d+.1,.16,-.08,'base'],[w+1,d+1,.05,-.185,'ground']];

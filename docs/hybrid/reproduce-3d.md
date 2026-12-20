@@ -409,7 +409,7 @@ tmp/hybrid/fresh/venv/bin/python -m pip install Pillow==12.3.0 ezdxf==1.4.5
 python -m tools.hybrid.fresh.reproduce
 ```
 
-Первая строка вывода — новый каталог repeat-*. В нём logs/ содержит индикаторы завершения *.ok и stderr каждого вызова. В check.json сравнить mismatch с пустым списком, changed с пустыми списками по всем каталогам. Программа также проверяет это кодом возврата. Входы — первичные файлы, пять доверенных реестров, исследовательский код и настройки. Ожидаемые хеши снимаются отдельно из отчётов в docs/hybrid и [дополнительных сумм](replay-fixtures.json). Сверка байтов чувствительна к версии среды. Контрольные суммы RECORD описывают установочный манифест пакета. Никакой гарантии сетевой изоляции процесса это не даёт. Тексты, достоверность ручных измерений, опросы и правильность интерфейса требуют собственных проверок.
+Первая строка вывода — новый каталог repeat-*. В нём logs/ содержит индикаторы завершения *.ok и stderr каждого вызова. В check.json сравнить mismatch с пустым списком, changed с пустыми списками по всем каталогам. Программа также проверяет это кодом возврата. Входы — первичные файлы, шесть доверенных реестров в F24d, исследовательский код и настройки. Ожидаемые хеши снимаются отдельно из отчётов в docs/hybrid и [дополнительных сумм](replay-fixtures.json). Сверка байтов чувствительна к версии среды. Контрольные суммы RECORD описывают установочный манифест пакета. Никакой гарантии сетевой изоляции процесса это не даёт. Тексты, достоверность ручных измерений, опросы и правильность интерфейса требуют собственных проверок.
 
 Для пересборки только паспортов на уже рассчитанных случаях F3, F5 и колоде F8
 
@@ -492,3 +492,37 @@ python -m pytest -q tests/test_fresh_types.py
 ```
 
 [Таблица](opening-types.tsv) задаёт размер выборки n, обособленные замеры forced входят в queries. Знаменатель rate равен transferred. low, high, expected и random в единицах успешно перенесённых замеров. Метрика height оценивает разность высот, both требует допуска по обоим краям. [Пары](opening-type-pairs.json) даны без дублирования направлений. [Начала отсчёта](opening-type-datum.json) используют индексы полостей от нуля из файла levels.json соответствующего проекта. Нулевое число пар не даёт оценки точности.
+
+### F26 · обмер и GLB
+
+[проверено] Нужны данные мастерской F17 и модули браузера в viewer/, включая three.module.js и three-license.txt версии r160. Используется Node 22.23.3. Файл house3.pdf из F5, Tasmanian Cottage, Jiri Lev, architect. Паспорт ручного ввода лежит в tools/hybrid/fresh/cottage-trace.json. Зависимости доступны через публичный npm. Сначала подготовка, из корня дерева.
+
+```bash
+export PYTHONPATH=.
+D=tmp/hybrid/fresh
+mkdir -p "$D/export"
+(cd "$D/export" && npm pack three@0.160.0 --ignore-scripts && npm pack gltf-validator@2.0.0-dev.3.10 --ignore-scripts)
+(cd "$D/export" && npm install gltf-validator@2.0.0-dev.3.10 --prefix . --save-exact --no-fund --no-audit --ignore-scripts)
+python -m tools.hybrid.fresh.glb_assets
+tmp/hybrid/fresh/venv/bin/python - <<'PY'
+from tools.hybrid.fresh.lev import DIR, SHA
+from hashlib import sha256
+import pymupdf
+source=DIR/'house3.pdf'
+assert sha256(source.read_bytes()).hexdigest()==SHA[3]
+with pymupdf.open(source) as d:
+ page=d[2]
+ print(page.rect, page.get_text()[:60])
+ pix=page.get_pixmap(matrix=pymupdf.Matrix(2.5,2.5),clip=pymupdf.Rect(360,204,814,560))
+ out=DIR/'trace.png'
+ pix.save(out)
+ print(out,pix.width,pix.height,sha256(out.read_bytes()).hexdigest())
+PY
+D=tmp/hybrid/fresh; cp tools/hybrid/fresh/{glb.mjs,workshop_scene.mjs,trace.html,trace.mjs,trace.css,trace_ui.mjs,cottage-trace.json,workshop.html,workshop_ui.mjs,index.html} "$D/viewer"; cp "$D/lev/trace.png" "$D/viewer"
+node --test tests/trace.test.mjs
+node tools/hybrid/fresh/trace_audit.mjs
+node tools/hybrid/fresh/glb_check.mjs
+cp "$D/export/files/trace-given.glb" "$D/viewer/cottage.glb"
+```
+
+[проверено] [Сверка с размерами](trace-check.json). Поля axis и width в items заданы в миллиметрах, знак соответствует разности обмера и цепочки. В baseline поле edge означает худшую по модулю из двух кромок каждого проёма. [Результаты GLB](glb-check.json). Выгрузка GLB создаёт отдельные части модели, включая основание. При вычислении max_um проверяются стены с заполнениями, отделка и скаты до поворота сцены. Поворот корневого узла проверен отдельно. В DevBrowser при раздаче каталога viewer/ на порту 18784 сначала tests/trace.browser.js, затем tests/glb.browser.js. Второй сценарий сравнивает байты Cottage из Node и Chromium, открывает выгрузку и показывает результат.

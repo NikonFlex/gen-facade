@@ -1,0 +1,182 @@
+{
+  "skr-given": {
+    "vertices": 11304,
+    "parts": 314,
+    "max_um": 0.472,
+    "bytes": 451984,
+    "sha256": "6235c28f65734fd1bbf408e54055b7909d4f30380282988c793027add281e46b",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "skr-given-edited": {
+    "vertices": 8496,
+    "parts": 236,
+    "max_um": 0.472,
+    "bytes": 340388,
+    "sha256": "76ab1a87a4a6e662c240bf7d316b762a9f24a138e6dee3715a74f573ce4c42f9",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "skr-blind": {
+    "vertices": 14220,
+    "parts": 395,
+    "max_um": 0.4715,
+    "bytes": 567328,
+    "sha256": "33c2cf523dc5876ac2beb5622f9e08aa7a8553aa2ac1c44949bdeb5702af3937",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "skr-blind-edited": {
+    "vertices": 9252,
+    "parts": 257,
+    "max_um": 0.4715,
+    "bytes": 369580,
+    "sha256": "cdbf3dee190885506d90461feb759f9eee182b9157e80a5a0811d9476f2446ef",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "kit-given": {
+    "vertices": 6660,
+    "parts": 185,
+    "max_um": 0.4196,
+    "bytes": 267144,
+    "sha256": "16767c76cb2c8538c18a34ea1014b60d65f4eecd1d2abfd874659e4ec31ee787",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "kit-given-edited": {
+    "vertices": 4932,
+    "parts": 137,
+    "max_um": 0.4196,
+    "bytes": 197376,
+    "sha256": "ee0079c4c6aa071736e0adfc15361c13b0eb1801d768ec654cfe20d17ece05f4",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "kit-blind": {
+    "vertices": 8280,
+    "parts": 230,
+    "max_um": 0.4578,
+    "bytes": 331324,
+    "sha256": "65c4445c14cf84063beb3bd683431762506ce58de3499e097aa85c4222f9a2cf",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "kit-blind-edited": {
+    "vertices": 5904,
+    "parts": 164,
+    "max_um": 0.3967,
+    "bytes": 235632,
+    "sha256": "72f16e2e49c6b791030a593137ce85cc7e94aaf60b4e49626819dd3481ee3de4",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev2-given": {
+    "vertices": 6204,
+    "parts": 173,
+    "max_um": 0.8698,
+    "bytes": 250096,
+    "sha256": "c26ca10b500bf2678718c2797f5e7f486e6de76ca4bb0f97c677f72a08a8aea4",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev2-given-edited": {
+    "vertices": 4260,
+    "parts": 119,
+    "max_um": 0.8392,
+    "bytes": 172128,
+    "sha256": "a6eeb6e011c67326b5b251dbcdfe34ccf60ae40dfb7a807ece319132b32cc347",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev2-blind": {
+    "vertices": 8976,
+    "parts": 250,
+    "max_um": 0.8698,
+    "bytes": 359812,
+    "sha256": "30fe128934b232bbab5e63baf9c4cba49cc064c85d3ec2ef795e0b7a7debf5b1",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev2-blind-edited": {
+    "vertices": 6168,
+    "parts": 172,
+    "max_um": 0.8392,
+    "bytes": 247072,
+    "sha256": "b8370b1adbfbf74a26b418341888fff4ca37dc5a8656599fca98de88670701e3",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev3-given": {
+    "vertices": 3504,
+    "parts": 98,
+    "max_um": 0.4578,
+    "bytes": 142500,
+    "sha256": "a8cc221be02e7a854c824a50acf1e4dfa10866b3a946a489f4a32348e143a3a5",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev3-given-edited": {
+    "vertices": 2424,
+    "parts": 68,
+    "max_um": 0.4578,
+    "bytes": 99176,
+    "sha256": "a3b7eb9ff4b6d982cfde1410413c9f7ab4ce1063e0a51148e31b402e2215bd87",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev3-blind": {
+    "vertices": 5232,
+    "parts": 146,
+    "max_um": 0.4196,
+    "bytes": 210816,
+    "sha256": "ee9b15289b43c306c8c14bd3f29fcfcc51ab9d4ceb600137825b3a73125e425c",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "lev3-blind-edited": {
+    "vertices": 3720,
+    "parts": 104,
+    "max_um": 0.4196,
+    "bytes": 149980,
+    "sha256": "4b8a3109e07abfa0c125d10b942b403c54e2bdda94379e6d5db6b38e03234139",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "trace-given": {
+    "vertices": 3504,
+    "parts": 98,
+    "max_um": 0.3204,
+    "bytes": 142656,
+    "sha256": "5a4370f99f4d371eb337c2270f14f24521c8d7c465b9656303f9a1012b56f228",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "trace-given-edited": {
+    "vertices": 2424,
+    "parts": 68,
+    "max_um": 0.3204,
+    "bytes": 99336,
+    "sha256": "a674a4c7276c36b207ede6df7d4905e5337836cdd618775fcda59f4ac1078531",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  }
+}

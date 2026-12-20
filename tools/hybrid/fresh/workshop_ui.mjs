@@ -2,11 +2,13 @@ import {edit,scope} from './workshop.mjs';
 import {geometry,palettes,sides} from './drawing.mjs';
 import {diagram,elevation,sheet} from './paper.mjs';
 import {capture,fetchPlan,realize,restore} from './workshop_file.mjs';
+import {traceStorageName,prepare,decode,encode} from './trace.mjs';
 import {mount} from './workshop_scene.mjs';
 const $=id=>document.getElementById(id);
 const mm=v=>Math.round(v*1000);
 const projects=await (await fetch('workshop/projects.json')).json();
 const records=new Map();
+let trace;
 const profile={wide:'ставни',flat:'наличники',bare:'без отделки'};
 const why={roof:'не хватает высоты',floor:'нижний край пересекает пол',neighbor:'тесно между окнами',door:'мешает дверь',corner:'близко к углу',step:'пролёт меньше половины шага',width:'не хватает ширины'};
 const tones={chalk:'Мел и хвоя',ochre:'Охра и терракота',pine:'Шалфей и медь'};
@@ -30,12 +32,13 @@ function options(){
 function sync(){
  const {key,options}=input.source;
  $('project').value=key;
+ $('mode').disabled=key==='trace';
  for(const [id,value] of Object.entries(options))$(id).value=value;
  $('density').hidden=options.mode!=='blind';
 }
 function recordKey(data){
  const {key,options}=data.source;
- return JSON.stringify([key,options.mode,options.rule,options.step,options.width]);
+ return JSON.stringify([key,data.source.hash,options.mode,options.rule,options.step,options.width]);
 }
 function checkControls(opt){
  for(const [id,value] of Object.entries(opt)){
@@ -43,20 +46,35 @@ function checkControls(opt){
  }
  if(opt.mode==='given'&&(opt.step!==3||opt.width!==1.2))throw Error('Неверные параметры');
 }
+function register(data){
+ trace=data.trace;
+ projects.trace=data.info;
+ if(![...$('project').options].some(o=>o.value==='trace'))
+  $('project').add(new Option(data.info.title,'trace'));
+}
+async function resolveInput(file){
+ if(file?.version===2)return decode(file);
+ const opt=file?file.options:options();
+ const key=file?file.key:$('project').value;
+ if(!file&&key==='trace')return prepare(trace,{...opt,mode:'given',step:3,width:1.2});
+ if(key==='trace')throw Error('Для обмера нужен проект с исходными точками');
+ return fetchPlan(projects,key,opt);
+}
 async function load(file=null){
  const id=++ticket;
  document.body.classList.add('pending');
  document.querySelectorAll('header button').forEach(b=>b.disabled=true);
  error();
  try{
-  const opt=file?file.options:options();
-  const data=await fetchPlan(projects,file?file.key:$('project').value,opt);
+  const data=await resolveInput(file);
+  const opt=data.source.options;
   if(id!==ticket)return;
   const memo=recordKey(data);
-  const loaded=file?restore(data.source,data.rows,file):(records.get(memo)||fresh());
+  const loaded=data.record??(file?restore(data.source,data.rows,file):(records.get(memo)||fresh()));
   const before=realize(data.rows,opt,loaded);
-  geometry(before,projects[data.source.key].hip);
+  geometry(before,(data.info??projects[data.source.key]).hip);
   if(file)checkControls(opt);
+  if(data.trace)register(data);
   input=data;record=loaded;records.set(memo,record);
   sync();selected=null;$('level').value=0;
   refresh(true);scene?.aim();show(scene?'3d':'all');
@@ -151,8 +169,10 @@ function refresh(newPlan=false){
  if(newPlan){
   $('level').replaceChildren(...Array.from({length:state.rows.length/4},(_,i)=>new Option('Этаж '+(i+1),i)));
   $('source').textContent='По плану '+project.title+' · '+project.author+' ↗';$('source').href=project.url;
+  $('original').hidden=key==='trace';
   $('original').href='./?house='+({skr:'vitsippan',kit:'KIT-FZK'}[key]||key);
   $('limitations').textContent='Исследовательский эскиз. Известен силуэт дома. Окна прямоугольные, двери условно 2,10 м. Показаны наружные стены без внутренних помещений, свесов и балконов. Отметки от пола этажа. Правки хранятся до перезагрузки страницы отдельно для каждого сочетания входов.';
+  if(key==='trace')$('limitations').textContent='Разрывы по вашему обмеру. Исходные точки сохраняются в JSON. Высоты окон и дверей условны. '+$('limitations').textContent;
   $('planSize').textContent=`${model.width} × ${model.depth} м`.replaceAll('.',',');
  }
  for(const b of $('tones').children)b.setAttribute('aria-pressed',String(b.value===record.palette));
@@ -208,8 +228,22 @@ function actions(){
  $('undo').onclick=()=>{record.changes.pop();refresh()};
  $('reset').onclick=()=>{record.changes=[];refresh()};
  $('trim').onchange=e=>{record.profile=e.target.value;refresh()};
+ $('glb').onclick=async()=>{
+  const shell=model,meta=input.source,style={...view};
+  try{
+   $('glb').disabled=true;
+   const {glb}=await import('./glb.mjs');
+   const bytes=await glb(shell,style,meta);
+   save(meta.key+'-facades.glb',bytes,'model/gltf-binary');
+  }catch(e){error('Выгрузка GLB прервана. '+e.message)}
+  finally{$('glb').disabled=document.body.classList.contains('pending')}
+ };
  $('svg').onclick=()=>save(input.source.key+'-facades.svg',sheet(model,view),'image/svg+xml');
- $('save').onclick=()=>save(input.source.key+'-plan.json',JSON.stringify(capture(input.source,input.rows,record),null,2),'application/json');
+ $('save').onclick=()=>{
+  const {source,rows,trace}=input;
+  const file=trace?encode(input,record):capture(source,rows,record);
+  save(source.key+'-plan.json',JSON.stringify(file,null,2),'application/json');
+ };
  $('open').onclick=()=>$('upload').click();
  $('upload').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -237,4 +271,13 @@ const params=new URLSearchParams(location.search);
 if(Object.hasOwn(projects,params.get('house')))$('project').value=params.get('house');
 if(params.get('mode')==='blind')$('mode').value='blind';
 try{scene=mount($('model'),select)}catch{$('pose').firstElementChild.disabled=true}
-actions();await load();
+actions();
+if(params.get('house')==='trace'){
+ try{
+  const draft=JSON.parse(sessionStorage.getItem(traceStorageName));
+  if(!draft)throw Error('Нет обмера в этой вкладке. Откройте сохранённый JSON или начните новый обмер.');
+  register(await prepare(draft,{...options(),mode:'given',step:3,width:1.2}));
+  $('project').value='trace';
+  await load();
+ }catch(e){await load();error(e.message)}
+}else await load();
