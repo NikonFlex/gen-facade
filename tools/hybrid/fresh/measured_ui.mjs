@@ -1,3 +1,4 @@
+import {compare,connect} from './contours.mjs';
 import * as T from './three.module.js';
 import {GLTFLoader} from './GLTFLoader.js';
 const $=id=>document.getElementById(id);
@@ -47,7 +48,7 @@ function highlight(mark){
  }
 }
 function select(mark,align){
- state.mark=mark;
+ state.mark=mark;compare(state.id,mark.userData.id);
  const o=mark.userData,window=o.kind==='window';
  if(align)state.angle=angles[o.side]+.27;
  $('current').textContent=o.id+' · '+views[o.side];
@@ -85,7 +86,7 @@ function display(){
  if(shown)scene.remove(shown);
  floor.position.y=draft()?-.216:-.002;
  shown=draft()?models.sketch:model();scene.add(shown);
- $('detail').hidden=draft();$('guess').hidden=!draft();
+ $('comparison').hidden=draft();$('detail').hidden=draft();$('guess').hidden=!draft();
  $('guide').textContent=draft()?'Поверните эскиз и сравните с ведомостью.':'Тяните для поворота. Нажмите на окно или дверь.';
  $('download').href=(draft()?'cottage':state.id)+'.glb';
  $('download').download=draft()?'Cottage-sketch.glb':state.id+'-schedule.glb';
@@ -156,6 +157,8 @@ async function boot(){
  $('lev2').onclick=()=>choose('lev2');$('lev3').onclick=()=>choose('lev3');
  for(const k of ['draft','measured'])$(k).onclick=()=>{state.draft=k==='draft';display()};
  drag(renderer.domElement);new ResizeObserver(render).observe($('canvas'));
+ await connect(name=>select(model().getObjectByName(name),true));
  choose(location.hash==='#lev2'?'lev2':'lev3');$('status').hidden=true;
+ if(location.hash==='#comparison')$('comparison').scrollIntoView();
 }
 boot().catch(e=>{$('status').textContent='Ошибка просмотра. '+e.message;console.error(e)});

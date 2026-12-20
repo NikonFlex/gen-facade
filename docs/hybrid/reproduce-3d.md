@@ -582,7 +582,40 @@ node --test tests/measured.test.mjs
 cp "$D"/viewer/{GLTFLoader.js,BufferGeometryUtils.js,three.module.js,three-license.txt,cottage.glb} "$D/measured/"
 cp tools/hybrid/fresh/{measured_ui.mjs,measured.css} "$D/measured/"
 cp tools/hybrid/fresh/measured.html "$D/measured/index.html"
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+cp tools/hybrid/fresh/contours.mjs docs/hybrid/facade-check.json "$D/measured/"
 python -m http.server 18785 --bind 127.0.0.1 --directory "$D/measured"
 ```
 
-[проверено] Только для локального просмотра. В measured/ должны быть 10 файлов, включая три GLB. lev2.glb и lev3.glb — интерпретации по ведомостям Jiri Lev, architect, cottage.glb — эскиз с предложенными высотами из F26. В браузере открыть / или /#lev2. Сценарий tests/measured.browser.js запускается в DevBrowser на указанном порту. Сверка GLB в Python специализирована для этих версий. Поля max_edge_um и wall_delta_mm2 в [отчёте](measured-check.json) даны по маркам и сторонам соответственно.
+[проверено] Только для локального просмотра. В F29 до добавления F30 в measured/ 10 файлов, включая три GLB. lev2.glb и lev3.glb — интерпретации по ведомостям Jiri Lev, architect, cottage.glb — эскиз с предложенными высотами из F26. В браузере открыть / или /#lev2. Сценарий tests/measured.browser.js запускается в DevBrowser на указанном порту. Сверка GLB в Python специализирована для этих версий. Поля max_edge_um и wall_delta_mm2 в [отчёте](measured-check.json) даны по маркам и сторонам соответственно.
+
+### F30 · отклонения от линий фасадов
+
+После сборки F29 нужны те же оригиналы двух PDF. Повторить из корня дерева до запуска просмотра на 18785
+
+```bash
+export PYTHONPATH=.
+D=tmp/hybrid/fresh
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
+python -m pytest -q tests/test_fresh_facades.py
+cp tools/hybrid/fresh/contours.mjs docs/hybrid/facade-check.json "$D/measured/"
+```
+
+[проверено] В итоговой раздаче 12 файлов. При переходе к /#comparison доступны оба контура из PDF, прямоугольник из GLB и вариант с условными высотами. Метрики и соглашения описаны в [F30](new-data.md#f30--контроль-по-другому-листу). В каждом виде [отчёта](facade-check.json) для штрихов указаны bounds_pt с началом в левом верхнем углу листа, lines в мм от левого края стены и пола. В edges записаны отклонения линии от блока слева, снизу, справа и сверху. Округление до четырёх десятичных знаков после расчёта. В summary значения width_delta_max_mm показывают максимальное абсолютное отклонение разницы наружной ширины и блока от 140 мм у окон.

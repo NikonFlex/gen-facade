@@ -19,6 +19,18 @@ for(const width of [390,1390]){
     assert(document.body.scrollWidth<=innerWidth,'обрезка');
     if(b.textContent==='W104')assert(el('room').textContent.includes('ванная'),'комната');
     if(b.textContent==='D101')assert(el('gap').textContent.includes('880')&&el('schedule').textContent.includes('860'),'дверь');
+    assert(el('sample').value===b.textContent,'выбранная марка');
+    assert(el('compare').querySelectorAll('rect').length===3,'контуры');
+    if(b.textContent.startsWith('W')){
+     for(const fixed of [true,false]){
+      el(fixed?'fixed':'actual').click();
+      const test=(field,n)=>assert(el(field).dataset.count===String(n),field+' '+n);
+      test('inside',15);test('outside',fixed?1:15);
+      el('threshold').value='90';el('threshold').dispatchEvent(new Event('change'));
+      test('inside',fixed?0:15);test('outside',0);
+      el('threshold').value='50';el('threshold').dispatchEvent(new Event('change'));
+     }
+    }
     total++;
    }
    el('zero').click();

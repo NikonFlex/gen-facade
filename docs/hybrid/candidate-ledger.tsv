@@ -1,5 +1,5 @@
 id	basis	title	source	family	design	documents	use	route	note
-lev2	desk	Tasmanian Homestead	Jiri Lev	lev-tasmanian	discuss	bounded	research	next	Слабое место — глухое поле восточного торца. На плане и виде разные редакции. Для окон известны ширины блоков, разрывы не даны.
+lev2	desk	Tasmanian Homestead	Jiri Lev	lev-tasmanian	discuss	bounded	research	next	Слабое место — глухое поле восточного торца. Штампы плана 01 WIP и вида 02 WIP различаются, оси всех 13 блоков согласуются до 0,53 мм. Для окон известны ширины блоков, разрывы не даны.
 lev3	desk	Tasmanian Cottage	Jiri Lev	lev-tasmanian	discuss	bounded	research	next	Глухой торец и смещение окна на северном виде требуют проверки по участку. Цепь расходится на 1 мм, дверные зазоры шире блоков на 20 мм.
 skr	desk	Vitsippan 1:1	SKR	SKR-Vitsippan	discuss	conflict	research	probe	Учебный пример. Высота N2.1 расходится на двух листах. При оценке проверить оба прочтения.
 skr-wing	desk	Vitsippan 1:1 · веранда	SKR	SKR-Vitsippan	discuss	partial	research	probe	Нет нового западного вида. Рассматривать пару до и после пристройки.
