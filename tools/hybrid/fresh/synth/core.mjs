@@ -1,0 +1,312 @@
+// Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
+export class Constraint extends Error{}
+function check(ok,message){if(!ok)throw new Constraint(message)}
+const finite=Number.isFinite,eps=1e-8;
+const norm=([x,y])=>Math.hypot(x,y);
+const delta=([x,y],[a,b])=>[x-a,y-b];
+const cross=([x,y],[u,v])=>x*v-y*u;
+const turn=(a,b,c)=>cross(delta(b,a),delta(c,a));
+const mix=(a,b,f)=>a+(b-a)*f;
+const pair=(pts,i)=>[pts[i],pts[(i+1)%pts.length]];
+function intersects([a,b],[c,d]){
+ const separate=k=>Math.max(a[k],b[k])+eps<Math.min(c[k],d[k]) || Math.max(c[k],d[k])+eps<Math.min(a[k],b[k]);
+ return !separate(0)&&!separate(1)&&turn(a,b,c)*turn(a,b,d)<=eps&&turn(c,d,a)*turn(c,d,b)<=eps;
+}
+function polygon(points,c){
+ check(Array.isArray(points)&&points.length>=3&&points.length<=64,'Нужно 3–64 вершины');
+ const pts=points.map(p=>{
+  check(Array.isArray(p)&&p.length===2&&p.every(v=>finite(v)&&v>=0&&v<=1),'План вне прямоугольника 0…1');
+  return [p[0]*c.width,p[1]*c.depth];
+ });
+ const n=pts.length;
+ check(pts[0][0]===0&&pts[1][0]===c.width&&pts[0][1]===0&&pts[1][1]===0,'Первое ребро должно идти от [0,0] к [1,0]');
+ check(Math.max(...pts.map(p=>p[1]))===c.depth,'План не достигает заданной глубины');
+ for(let i=0;i<n;i++){
+  const [a,b]=pair(pts,i);
+  check(norm(delta(a,b))>=.5&&Math.abs(turn(a,b,pts[(i+2)%n]))>eps,'Короткое ребро или вырожденный угол');
+  for(let j=i+2;j<n;j++){
+   if(i===0&&j===n-1)continue;
+   check(!intersects([a,b],pair(pts,j)),'Контур пересекает себя');
+  }
+ }
+ return pts;
+}
+function options(lib,input){
+ check(input&&typeof input==='object'&&!Array.isArray(input),'Ожидается объект настроек');
+ for(const k of Object.keys(input))check(Object.hasOwn(lib.defaults,k),'Неизвестный параметр '+k);
+ const c={...lib.defaults,...input};
+ check(c.colors&&typeof c.colors==='object'&&!Array.isArray(c.colors),'Нужен словарь цветов');
+ for(const [k,v] of Object.entries(c.colors)){
+  check(['main','roof','trim','accent','door','glass','plinth'].includes(k)&&typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v),'Ожидается роль и цвет #RRGGBB');
+ }
+ for(const [k,[a,b]] of Object.entries(lib.limits))check(finite(c[k])&&c[k]>=a&&c[k]<=b,k+' вне диапазона '+a+'…'+b);
+ for(const k of ['floors','seed','theme'])check(Number.isInteger(c[k])&&c[k]>=0,'Нужно целое значение '+k);
+ for(const k of ['plan','profile','roof','deck'])check(typeof c[k]==='string'&&Object.hasOwn(lib[k+'s'],c[k]),'Нет варианта '+k);
+ check(typeof c.material==='string'&&/^[a-z0-9_]+$/.test(c.material),'Неверное покрытие');
+ check(c.floors>=2||!['both','balcony'].includes(c.deck),'Для балкона нужен второй этаж');
+ check(c.deck==='none'||c.span<=c.width-.8,'Площадка шире доступной стены');
+ check(c.base+Math.min(0,c.depth*c.grade/100)>=.12-eps,'Земля выше цоколя. Поднимите основание или уменьшите встречный уклон');
+ if(lib.materials)check(Object.hasOwn(lib.materials,c.material)&&lib.themes[c.theme],'Нет такой темы или покрытия');
+ return c;
+}
+export const roofAt=(planes,x,y)=>Math.min(...planes.map(([a,b,d])=>a*x+b*y+d));
+// Plan depth is -Z in Three. Intersect each triangle separately to preserve concavities.
+function clip(vertices,dist){
+ const kept=[];
+ for(let i=0;i<vertices.length;i++){
+  const [a,b]=pair(vertices,i),u=dist(a),v=dist(b);
+  if(u<=0)kept.push(a);
+  if(u*v<0)kept.push(a.map((x,j)=>mix(x,b[j],u/(u-v))));
+ }
+ return kept;
+}
+
+function peak(planes,pts){
+ let result=0;
+ for(const a of planes){
+  let cell=pts;
+  for(const b of planes)if(a!==b)cell=clip(cell,p=>roofAt([a],...p)-roofAt([b],...p));
+  for(const p of cell)result=Math.max(result,roofAt([a],...p));
+ }
+ return result;
+}
+function roofPlanes(pts,c,h){
+ const {width:w,depth:d,rise:r}=c;
+ if(c.roof==='flat')return [[0,0,h]];
+ if(c.roof==='shed')return [[0,r/d,h]];
+ if(c.roof==='gable')return [[2*r/w,0,h],[-2*r/w,0,h+2*r]];
+ // Hip planes from perimeter edges are valid only on convex footprints.
+ check(c.roof==='hip','Неизвестная конструкция');
+ const planes=pts.map((p,i)=>{
+  const [,q]=pair(pts,i),v=delta(q,p),L=norm(v);
+  check(pts.every(t=>turn(p,q,t)>=-eps),'Вальмовая крыша требует выпуклого плана');
+  return [-v[1]/L,v[0]/L,cross(v,p)*-1/L];
+ });
+ const height=peak(planes,pts);
+ check(height>eps,'Вырожденная вальма');
+ return planes.map(([a,b,e])=>[a*r/height,b*r/height,h+e*r/height]);
+}
+function profile(planes,w){
+ const {start:a,end:b,length:L}=w,values=[0,1];
+ for(let i=0;i<planes.length;i++)for(let j=0;j<i;j++){
+  const diff=p=>roofAt([planes[i]],...p)-roofAt([planes[j]],...p);
+  const t=diff(a)/(diff(a)-diff(b));
+  if(t>eps&&t<1-eps)values.push(t);
+ }
+ return [...new Set(values)].sort((u,v)=>u-v).map(t=>[L*t,roofAt(planes,...(t===1?b:a.map((x,i)=>mix(x,b[i],t))))]);
+}
+function clearance(pts,i,r){
+ const v=delta(pts[(i+pts.length-1)%pts.length],pts[i]),u=delta(pair(pts,i)[1],pts[i]);
+ return Math.max(r.corner,r.thickness*(norm(v)*norm(u)+v[0]*u[0]+v[1]*u[1])/Math.abs(cross(u,v)));
+}
+function layout(h,w,rng){
+ const {c,r,style}=h,{length:L,margins:[l,m]}=w;
+ const count=Math.min(Math.floor(L/1.85),Math.floor(L/c.pitch+rng()*.75));
+ const front=w.index===0,n=front?Math.max(1,2*Math.floor((count-1)/2)+1):count;
+ const spacing=L/n,width=Math.min(style.width*(.84+.3*rng()),spacing-r.pier,spacing-2*Math.max(l,m));
+ const row=[];
+ for(let f=0;f<c.floors;f++)for(let i=0;i<n;i++){
+  const central=front&&i===(n-1)/2;
+  const door=central&&(f===0||(f===1&&h.balcony));
+  if(!door&&width<.55)continue;
+  const u=(i+.5)*spacing,base=f*c.level;
+  row.push({u,width:door?r.door:width,b:base+(door?0:style.sill),t:base+(door?r.doorTop:style.head),
+   panes:door?1:style.panes,kind:door?(f?'exit':'entry'):'window'});
+ }
+ return row;
+}
+// All edges intersecting the outward clearance strip, including partial overlaps.
+function clearStrip(h,w,o){
+ const [dx,dz]=delta(w.end,w.start),L=w.length;
+ const local=p=>{
+  const [x,z]=delta(p,w.start);
+  return [(x*dx+z*dz)/L-o.u,(x*dz-z*dx)/L];
+ };
+ for(let i=0;i<h.pts.length;i++){
+  if(i===w.index)continue;
+  const [a,b]=pair(h.pts,i).map(local),v=b[0]-a[0];
+  const half=o.width/2;
+  if(Math.abs(v)<eps){
+   if(Math.abs(a[0])>half)continue;
+   if(Math.max(a[1],b[1])>eps&&Math.min(a[1],b[1])<h.r.clearance-eps)return false;
+  }else{
+   const limits=[(-half-a[0])/v,(half-a[0])/v];
+   const lo=Math.max(0,Math.min(...limits)),hi=Math.min(1,Math.max(...limits));
+   if(lo>hi)continue;
+   const y=[lo,hi].map(t=>mix(a[1],b[1],t));
+   if(Math.max(...y)>eps&&Math.min(...y)<h.r.clearance-eps)return false;
+  }
+ }
+ return true;
+}
+function validateRow(h,w){
+ const {c,r}=h;
+ check(Array.isArray(w.openings)&&w.openings.length<=100,'Неверный массив проёмов');
+ for(const [i,o] of w.openings.entries()){
+  check(o&&[o.u,o.width,o.b,o.t].every(finite)&&o.width>=.4&&o.b>=0&&o.t-o.b>=.4,'Размеры проёма');
+  check(Number.isInteger(o.panes)&&o.panes>0&&o.panes<=8&&o.width/o.panes>.12,'Переплёт');
+  const f=Math.floor(o.b/c.level),base=f*c.level;
+  check(f<c.floors&&o.t<=base+c.level-r.lintel,'Проём пересекает перекрытие или карниз');
+  check(o.u-o.width/2>=w.margins[0]-eps&&o.u+o.width/2<=w.length-w.margins[1]+eps,'Отступ от угла');
+  check(clearStrip(h,w,o),'Малый зазор перед проёмом');
+  if(o.kind==='window')check(o.b>=base+.12,'Низ окна');
+  else{
+   check(o.panes===1,'У двери одна створка');
+   check(w.index===0&&o.b===base&&o.t-o.b>=2&&((o.kind==='entry'&&f===0)||(o.kind==='exit'&&f===1&&h.balcony)),'Нет площадки или неверная роль двери');
+   const span=o.kind==='entry'?h.landing:c.span;
+   check(Math.abs(o.u-c.width/2)+o.width/2<=span/2-.1,'Дверь выходит за площадку');
+  }
+  for(const p of w.openings.slice(0,i)){
+   const gap=Math.abs(p.u-o.u)-(p.width+o.width)/2;
+   check(gap>=r.pier-eps||o.b>=p.t+r.pier-eps||p.b>=o.t+r.pier-eps,'Слишком узкий простенок');
+  }
+ }
+}
+export function generate(lib,input={}){
+ check(lib.materials&&lib.themes,'Не собран каталог D39/D40');
+ return geometryOnly(lib,input);
+}
+export function geometryOnly(lib,input={}){
+ const c=options(lib,input),r=lib.rules,style=lib.profiles[c.profile];
+ const pts=polygon(c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
+ const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
+ const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
+ if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===pts.length,'Не совпадает число стен');
+ let offset=0;
+ const rng=randomStream(c.seed);
+ for(let i=0;i<pts.length;i++){
+  const [start,end]=pair(pts,i),length=norm(delta(end,start));
+  const margins=[i,(i+1)%pts.length].map(j=>clearance(pts,j,r));
+  const ground=[start,end].map(p=>-c.base-p[1]*c.grade/100);
+  const w={index:i,start,end,length,ground,margins,offset};
+  w.top=profile(planes,w);
+  w.openings=c.fixed===null?layout(h,w,rng):structuredClone(c.fixed[i]);
+  validateRow(h,w);h.walls.push(w);offset+=length;
+ }
+ const doors=k=>h.walls[0].openings.filter(o=>o.kind===k).length;
+ check(doors('entry')===1&&doors('exit')===Number(balcony),'Нужен один вход и выход для каждого балкона');
+ h.platforms=platforms(h);
+ if(lib.materials){
+  const theme=lib.themes[c.theme];
+  h.material=lib.materials[c.material];
+  h.colors={...theme.colors,door:theme.accent_trim,glass:r.glass,...c.colors};
+ }
+ return h;
+}
+
+// Front appendages use the same boxes in a front projection and in the 3D scene.
+export function platforms(h){
+ const {c,r,balcony,terrace,landing}=h,x=c.width/2,out=[];
+ const add=(role,center,size)=>out.push({role,center,size});
+ const depth=terrace?c.projection:1,stepCount=Math.ceil(c.base/r.step),dh=c.base/stepCount;
+ add('accent',[x,-r.slab/2,depth/2],[landing,r.slab,depth]);
+ for(let i=1;i<stepCount;i++){
+  const height=c.base-i*dh;
+  add('plinth',[x,-c.base+height/2,depth+(i-.5)*r.tread],[Math.min(landing,2),height,r.tread]);
+ }
+ for(const s of [-1,1])for(const z of [.12,depth-.12]){
+  const ground=-c.base;
+  check(ground< -r.slab,'Площадка пересекает склон');
+  add('plinth',[x+s*(landing/2-.12),(ground-r.slab)/2,z],[.16,-ground-r.slab,.16]);
+ }
+ if(balcony){
+  const w=c.span,d=c.projection,y=c.level;
+  add('accent',[x,y-r.slab/2,d/2],[w,r.slab,d]);
+  add('trim',[x,y+r.rail,d],[w,.07,.07]);
+  for(const s of [-1,1])add('trim',[x+s*w/2,y+r.rail,d/2],[.07,.07,d]);
+  const post=(u,v)=>add('trim',[u,y+r.rail/2,v],[.042,r.rail,.042]);
+  for(let i=0;i<=24;i++)post(x-w/2+w*i/24,d);
+  for(const s of [-1,1])for(let i=0;i<8;i++)post(x+s*w/2,d*i/8);
+ }
+ return out.sort((a,b)=>(a.center[2]+a.size[2]/2)-(b.center[2]+b.size[2]/2));
+}
+const coords=pts=>pts.map(([x,y])=>x+','+(-y)).join(' ');
+const poly=(points,color)=>'<polygon points="'+coords(points)+'" fill="'+color+'"/>';
+const rect=(x,y,w,d,color)=>'<rect x="'+x+'" y="'+(-y-d)+'" width="'+w+'" height="'+d+'" fill="'+color+'"/>';
+function panes(o,colors){
+ const {u,width:w,b,t}=o,x=u-w/2,d=t-b;
+ let svg=rect(x,b,w,d,colors.trim)+rect(x+.07,b+.07,w-.14,d-.14,o.kind==='entry'?colors.door:colors.glass);
+ for(let i=1;i<o.panes;i++)svg+=rect(x+w*i/o.panes-.025,b,.05,d,colors.trim);
+ if(o.kind==='entry')svg+=rect(x+w*.78,b+.88,.045,.53,colors.trim);
+ else if(o.kind==='window')svg+=rect(x-.04,b-.055,w+.08,.055,colors.trim);
+ return svg;
+}
+function wallPattern(h){
+ const {material:m,colors:p}=h;
+ if(!m.svg)return {fill:p.main,def:''};
+ const id=m.svg.match(/id="([^"]+)"/)[1];
+ const ink='#'+p.main.slice(1).match(/../g).map(s=>Math.round(parseInt(s,16)*.69).toString(16).padStart(2,'0')).join('');
+ return {fill:'url(#'+id+')',def:m.svg.replace(/#[0-9a-f]{6}/ig,v=>v.toLowerCase()===m.color.toLowerCase()?p.main:ink)};
+}
+function wallMarkup(h,w,projection){
+ const {length:L,top,ground:g,offset}=w,{colors:p}=h;
+ const points=[[0,0],[L,0],...top.slice().reverse()];
+ const fill=wallPattern(h).fill;
+ const shifted=points.map(([x,y])=>[x+offset,y-h.eaves]);
+ let body=poly([[0,0],[0,g[0]],[L,g[1]],[L,0]],p.plinth);
+ body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+poly(shifted,fill)+'</g>';
+ body+=w.openings.map(o=>panes(o,p)).join('');
+ if(projection){
+  body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
+  if(!w.index)for(const {role,center:[x,y],size:[a,b]} of h.platforms)body+=rect(x-a/2,y-b/2,a,b,p[role]);
+ }
+ return body;
+}
+export function bounds(w){
+ const min=Math.min(...w.ground),max=Math.max(...w.top.map(t=>t[1]));
+ return {min,max,height:max-min};
+}
+export function wallImage(h,w){
+ const {height,max}=bounds(w),L=w.length,density=Math.min(128,2048/L);
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(L*density)+'" height="'+Math.ceil(height*density)+'" viewBox="0 '+(-max)+' '+L+' '+height+'" preserveAspectRatio="none"><defs>'+wallPattern(h).def+'</defs>'+wallMarkup(h,w,false)+'</svg>';
+}
+export function sheet(h){
+ const width=Math.max(...h.walls.map(w=>w.length))+1;
+ let y=.5,content='';
+ for(const w of h.walls){
+  const b=bounds(w);
+  const title='Стена '+(w.index+1)+' · '+w.length.toFixed(2)+' м'+(w.index?'':' · вход');
+  content+='<text x=".5" y="'+y+'" font-size=".32" font-family="sans-serif">'+title+'</text>';
+  y+=b.max+.35;
+  content+='<g transform="translate(.5 '+y+')">'+wallMarkup(h,w,true)+'</g>';
+  y+=1-b.min;
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(width*80)+'" height="'+Math.ceil(y*80)+'" viewBox="0 0 '+width+' '+y+'"><defs>'+wallPattern(h).def+'</defs><rect width="100%" height="100%" fill="white"/>'+content+'</svg>';
+}
+
+function randomStream(seed){
+ let state=seed;
+ return ()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+}
+// A sample is repeatable by its seed, independently of previous successes and rejections.
+export function sample(lib,seed){
+ const random=randomStream(Math.imul(seed+1,0x9e3779b1));
+ const pick=list=>list[Math.floor(random()*list.length)];
+ const keys=map=>pick(Object.keys(map));
+ const reasons=[];
+ for(let i=0;i<50;i++){
+  const c={seed,plan:keys(lib.plans),roof:keys(lib.roofs),profile:keys(lib.profiles),deck:keys(lib.decks),
+   material:keys(lib.materials),theme:Number(keys(lib.themes))};
+  for(const [k,list] of Object.entries(lib.sampling))c[k]=pick(list);
+  try{return {house:generate(lib,c),reasons}}catch(e){
+   if(!(e instanceof Constraint))throw e;
+   reasons.push(e.message);
+  }
+ }
+ throw new Constraint('50 отказов. '+reasons.at(-1));
+}
+
+export function roofTriangles(h,T){
+ const points=h.pts.map(p=>new T.Vector2(...p)),triangles=[];
+ for(const ids of T.ShapeUtils.triangulateShape(points,[])){
+  for(const a of h.planes){
+   let part=ids.map(i=>h.pts[i]);
+   for(const b of h.planes)if(b!==a)part=clip(part,p=>roofAt([a],...p)-roofAt([b],...p));
+   for(let i=2;i<part.length;i++){
+    const corners=[part[0],part[i-1],part[i]];
+    if(Math.abs(turn(...corners))>eps)triangles.push(corners.map(([x,z])=>[x,roofAt([a],x,z),-z]));
+   }
+  }
+ }
+ return triangles;
+}

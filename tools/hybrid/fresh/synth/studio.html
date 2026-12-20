@@ -1,0 +1,43 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 2.0 · Синтетические дома</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:20px 3vw;background:#f6f5f0;color:#163a36;font:15px/1.45 system-ui;max-width:1600px}
+header,nav,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}strong{font-size:23px;letter-spacing:-.7px}small{font-size:12px;color:#516c68}
+main{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:16px;align-items:start}
+aside,article,details{padding:16px;border-radius:16px;background:white;min-width:0}article{padding:0;overflow:hidden}
+aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{min-width:0;font:600 12px/1.6 system-ui;color:#47655e}.wide,h3{grid-column:1/-1}
+input,select,button,textarea{border-radius:8px;font:inherit;color:inherit;background:white;border:1px solid #ccd5d1;padding:8px}
+label input:not([type=checkbox]),select,textarea{width:100%;font-size:14px;color:#153a34;font-weight:450}
+a{color:#15584e;font-size:13px;margin-right:6px}button{cursor:pointer;font-size:14px}button:hover{border-color:#237866}button:disabled{opacity:.42;cursor:default}
+.primary{background:#15584e;color:white;border:1px solid #15584e;font-weight:600}
+#stage{height:clamp(390px,56vh,720px);background:#dce7ea;position:relative;overflow:hidden}
+canvas{width:100%;height:100%;touch-action:none;display:block}
+#footprint{position:absolute;right:14px;top:14px;background:#ffffffdf;width:17%;min-width:98px;padding:8px;border-radius:12px;pointer-events:none}
+#footprint svg,#drawing svg{display:block;width:100%;height:auto}
+nav{padding:12px 14px}#status{padding:14px;font-size:14px;font-weight:600}
+#error{position:sticky;top:6px;z-index:5;background:#fff1dc;color:#923916;padding:14px;border-radius:10px;margin-bottom:10px}
+#drawing{overflow:auto;max-height:68vh;padding:14px}#chips{display:flex;gap:4px}#chips input{height:32px;cursor:pointer;min-width:0;flex:1;padding:1px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:650}h3{margin:0;font-size:16px}
+textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;bottom:10px;left:12px;padding:5px 9px;background:#ffffffce;border-radius:8px;font-size:12px}
+@media(max-width:850px){main{grid-template-columns:1fr}#stage{height:365px}body{padding:12px}nav{gap:5px;padding:10px}button{font-size:13px}header{margin-bottom:10px}#footprint{min-width:75px}}
+</style>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 01</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<div id="error" hidden role="alert"></div>
+<main><div style="min-width:0"><article>
+<div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
+<div id="status" aria-live="polite">Сборка…</div>
+<nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
+</article>
+<details id="walls" open><summary>Развёртки стен · от входа по периметру</summary><div id="drawing"></div></details>
+<details><summary>Как устроен пример</summary><p>Все размеры в метрах. На плане цветом выделена стена с входом. Положительный уклон понижает участок к дальней стене. Перед домом ровная площадка. У двускатной крыши один общий конёк, обрезанный контуром. Для вальмы нужен выпуклый план.</p><p>Рисунок стен и проёмов в 3D строится по тем же SVG, что и развёртки. Рамки, площадки и кровля объёмные. Стены без толщины. Развёртки показывают профиль стены, на первой добавлена проекция площадок. Синтетический пример для исследования фасадов, без расчёта конструкций.</p></details>
+</div><aside id="form"><h3>План и участок</h3></aside></main>
+<details id="editor"><summary>Настройки JSON · повторить или изменить дом</summary><p>Вставьте содержимое файла настроек. Для своего контура замените points на координаты от 0 до 1, например [[0,0],[1,0],[0.8,1],[0.1,1]]. Первое ребро со входом. Сброс возвращает стандартные контуры. Нажмите на цвет для ручной замены. Смена палитры убирает ручные цвета. Для ручной раскладки сначала закрепите проёмы. В массиве fixed одна строка на каждую стену, u — центр от начала стены, b и t — высоты от пола первого этажа.</p><textarea id="code" rows="12" spellcheck="false"></textarea><button id="apply">Применить JSON</button></details>
+<script type="importmap">{"imports":/*MODULES*/}</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFExporter} from 'exporter';
+const lib=/*LIB*/;
+/*SCRIPT*/
+</script></html>

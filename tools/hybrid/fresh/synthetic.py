@@ -1,0 +1,84 @@
+"""Assemble the research generator locally or run a deterministic batch."""
+
+import argparse
+import base64
+import json
+import subprocess
+from pathlib import Path
+
+from tools.hybrid.fresh import d39, d40
+
+SRC = d39.SRC / "synth"
+OUT = d39.ROOT / "synthetic"
+
+
+def catalog(path):
+    lib = json.loads(path.read_text())
+    kinds, styles = d39.catalog()
+    kinds.update(d40.patterns())
+    lib["materials"] = kinds
+    lib["themes"] = [t for s in styles.values() for t in s["theme"]]
+    return lib
+
+
+def assemble(lib, three):
+    modules = {}
+    files = {
+        "three": "three.module.js",
+        "texture": "TextureUtils.js",
+        "exporter": "GLTFExporter.js",
+    }
+    for key, name in files.items():
+        source = (three / name).read_text()
+        for other, file in files.items():
+            source = source.replace(f"'./{file}'", f"'{other}'")
+        modules[key] = "data:text/javascript;base64," + base64.b64encode(source.encode()).decode()
+    license_text = (three / "three-license.txt").read_text()
+    script = "\n".join((SRC / name).read_text() for name in ("core.mjs", "scene.mjs", "ui.mjs"))
+    page = (SRC / "studio.html").read_text()
+    page = page.replace("/*SCRIPT*/", script).replace("/*MODULES*/", json.dumps(modules))
+    data = json.dumps(lib, ensure_ascii=False).replace("<", "\\u003c")
+    return page.replace("/*LIB*/", data) + "\n<!--" + license_text + "-->"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=SRC / "library.json")
+    parser.add_argument("--three", type=Path, default=d39.ROOT / "handout/volumes")
+    parser.add_argument("--batch", type=Path)
+    parser.add_argument("--settings", type=Path)
+    parser.add_argument("--count", type=int, default=1)
+    parser.add_argument("--mix", action="store_true")
+    parser.add_argument("--holdout", action="store_true", help="Only the held-out family in --mix")
+    args = parser.parse_args()
+    if args.holdout and not args.mix:
+        parser.error("--holdout requires --mix")
+    if args.mix and (args.settings or not args.batch):
+        parser.error("--mix requires --batch and generates its own settings")
+    if not 1 <= args.count <= 10000 or (not args.batch and (args.settings or args.count != 1)):
+        parser.error("Use --batch PATH with --count 1..10000 or --settings")
+    lib = catalog(args.config)
+    OUT.mkdir(parents=True, exist_ok=True)
+    if args.batch:
+        run_batch(lib, args)
+    else:
+        page = OUT / "index.html"
+        page.write_text(assemble(lib, args.three))
+        print(page)
+
+
+def run_batch(lib, args):
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as work:
+        path = Path(work) / "catalog.json"
+        path.write_text(json.dumps(lib))
+        cmd = ["node", str(SRC / "batch.mjs"), str(path), str(args.batch)]
+        mode = "holdout" if args.holdout else "mix" if args.mix else "layout"
+        cmd.extend([str(args.settings or ""), str(args.count), mode])
+        subprocess.run(cmd, check=True)  # noqa: S603 - fixed local module, no shell
+    print(args.batch)
+
+
+if __name__ == "__main__":
+    main()
