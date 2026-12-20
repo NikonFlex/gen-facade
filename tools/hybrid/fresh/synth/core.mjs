@@ -1,3 +1,4 @@
+import {recessPlan,recesses,recessImage} from './recesses.mjs';
 import {daylightStudy,fitCover} from './daylight.mjs';
 import {prepareTrim,fitTrim} from './casing.mjs';
 import {boundaries,boundaryImage} from './boundaries.mjs';
@@ -210,7 +211,7 @@ export function geometryOnly(lib,input={}){
 }
 function construct(lib,c){
  const r=lib.rules,style=lib.profiles[c.profile];
- const pts=polygon(c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
+ const pts=polygon(c.recess!==null?recessPlan(c):c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
  const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
 
@@ -237,6 +238,7 @@ function construct(lib,c){
  h.metrics.details=detailReport(h);
  if(trim)delete h.localTrim;
  h.metrics.boundaries=boundaries(h);
+ h.metrics.recesses=recesses(h);
  if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];

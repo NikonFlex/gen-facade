@@ -9,7 +9,7 @@ export function basis(w){
  const [x,z]=w.start,a=(w.end[0]-x)/w.length,b=(w.end[1]-z)/w.length;
  return {axis:[a,b],normal:[b,-a],point:(u,v)=>[x+a*u+b*v,z+b*u-a*v]};
 }
-function footprint(w,u,span,depth){
+export function footprint(w,u,span,depth){
  const {axis,normal,point}=basis(w),a=u-span/2,b=u+span/2;
  return {axis,normal,pts:[point(a,0),point(b,0),point(b,depth),point(a,depth)]};
 }
@@ -198,6 +198,9 @@ const polygonArea=pts=>Math.abs(signedArea(pts));
 function overhead(h,d){
  const upper=h.decks.filter(p=>p.floor>d.floor&&overlaps(p,d));
  if(d.cover)upper.unshift({...footprint(h.walls[d.wall],d.u,d.span,d.projection*h.c.coverRatio),floor:d.floor});
+ return Math.max(0,Math.min(d.span*d.projection,unionArea(d.pts,upper)));
+}
+export function unionArea(outline,upper){
  function union(pts,start,floor){
   let area=0;
   for(let i=start;i<upper.length;i++){
@@ -208,7 +211,7 @@ function overhead(h,d){
   }
   return area;
  }
- return Math.max(0,Math.min(d.span*d.projection,union(d.pts,0,d.floor-1)));
+ return union(outline,0,-1);
 }
 function endpoint(h,d){
  const {wall,floor}=d;

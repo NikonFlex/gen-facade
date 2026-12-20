@@ -26,16 +26,30 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;align-items:center}
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
-#lightInputs,#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#boundaryMap svg{width:100%;max-height:290px}#lightMap svg,#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
-#shadePlot svg{width:100%;max-height:350px}#screenDemo[hidden],#shadeHead[hidden]{display:none}</style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 15</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="lightExample">Свет по зонам</button><button id="trimExample">Наличники</button><button id="spacingExample">Две сетки</button><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+#notchInputs,#lightInputs,#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#boundaryMap svg{width:100%;max-height:290px}#notchMap svg,#lightMap svg,#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
+#shadePlot svg{width:100%;max-height:350px}#notchExamples[hidden],#screenDemo[hidden],#shadeHead[hidden]{display:none}</style>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="recessExample">Двор и ниша</button><button id="lightExample">Свет по зонам</button><button id="trimExample">Наличники</button><button id="spacingExample">Две сетки</button><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="notchBox"><summary>Углубления · контур этажа</summary>
+<div class="line" id="notchExamples">Загрузить пример <button data-pocket="niche">Ниша с выходом</button><button data-pocket="skew">Косые стены</button><button data-pocket="stack">Балконы</button><button data-pocket="bridge">Веранда</button></div>
+<div class="line"><label>Этаж<select id="notchFloor"></select></label><button id="saveNotch">↓ План SVG</button></div>
+<div class="windowView"><div id="notchMap"></div><div id="notchSummary" style="white-space:pre-line;line-height:1.55"></div></div>
+<p>Пунктир у устья, голубой под навесом или плитой выше, синие точки у дверей и линия между выходами одной веранды.</p>
+<fieldset id="notchShape"><legend>Два крыла и двор · координаты в метрах от левого края</legend>
+<div id="notchInputs"><label>Слева у устья<input id="notchLeft" type="number" step=".1"></label>
+<label>Справа у устья<input id="notchRight" type="number" step=".1"></label>
+<label>Слева в глубине<input id="notchBackLeft" type="number" step=".1"></label>
+<label>Справа в глубине<input id="notchBackRight" type="number" step=".1"></label>
+<label>Глубина<input id="notchDepth" type="number" step=".1"></label></div>
+<button id="applyNotch">Изменить контур</button> <button id="clearNotch">Типовой контур</button>
+<p>Веранда требует параллельных стен. Уберите её перед изменением наклона одной стороны.</p></fieldset>
+</details>
 <details id="lightBox"><summary>Свет от неба · точки в комнате</summary>
 <p>Только свет видимого неба на горизонтальной поверхности. Без солнца и отражений. Нужен план перегородок этого этажа в разделе сквозных осей.</p>
 <div id="lightInputs"><label>Этаж<input type="number" id="lightFloor"></label><label>Небо<select id="lightSky"><option value="overcast">Пасмурное</option><option value="uniform">Равномерное</option></select></label>

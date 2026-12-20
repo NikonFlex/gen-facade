@@ -1,3 +1,4 @@
+import {recessImage} from './recesses.mjs';
 import {viewImage} from './views.mjs';
 import {plotImage} from './orientation.mjs';
 import {sightImage} from './sightlines.mjs';
@@ -40,6 +41,7 @@ try{
   if(h.metrics.plot)writeFileSync(name+'.plot.svg',plotImage(h));
   if(h.metrics.sightlines)writeFileSync(name+'.axes.svg',sightImage(h));
   if(h.metrics.daylight)writeFileSync(name+'.light.svg',sightImage(h,true));
+  for(const r of h.metrics.recesses)if(r.items.length)writeFileSync(name+'.recess-'+r.floor+'.svg',recessImage(h,r.floor));
   if(h.metrics.approach)writeFileSync(name+'.site.svg',approachImage(h));
   h.metrics.shade?.hours.forEach((_,i)=>writeFileSync(name+'.shade-'+i+'.svg',shadeImage(h,i)));
   writeFileSync(name+'.settings.json',JSON.stringify(h.c,null,2));

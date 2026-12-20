@@ -90,7 +90,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -108,7 +108,8 @@ function syncLocks(c){
  el('lock').checked=locked!==null;
  el('trimScope').disabled=!locked;
  el('trimScope').value=c.casingFit?.scope??'';
- el('lightExample').disabled=el('trimExample').disabled=!!locked;
+ el('notchShape').disabled=el('recessExample').disabled=el('lightExample').disabled=el('trimExample').disabled=!!locked;
+ el('notchExamples').hidden=!!locked;
  for(const k of ['profile','composition','pitch','seed','variant','next','plan','width','depth','level','floors','deck'])el(k).disabled=!!locked;
  el('plan').disabled=!!locked||!!points;
  el('rhythm').disabled=!!locked||c.composition==='legacy';
@@ -125,7 +126,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -143,6 +144,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('notchSummary').textContent='';el('notchMap').replaceChildren();el('saveNotch').disabled=true;
  el('coverResult').textContent='';el('lightMap').replaceChildren();el('lightSummary').textContent='';el('saveLight').disabled=true;
  el('spaceRows').replaceChildren();el('spaceResult').replaceChildren();
  el('boundaryBox').hidden=true;el('saveBoundary').disabled=true;
@@ -173,6 +175,7 @@ async function update(input){
  }catch(e){if(rev===revision)failure(e.message||'Ошибка построения')}
 }
 form.onchange=e=>{
+ if(e.target.id==='plan')briefInput.recess=null;
  if(e.target.dataset.key==='across')el('deck'+e.target.dataset.index+'projection').disabled=e.target.value!=='';
  if(['rise','roof'].includes(e.target.id)&&briefInput.roofView){
   const {target,...camera}=briefInput.roofView;
@@ -304,6 +307,7 @@ el('trimExample').onclick=()=>{
  update({...h.c,roles:h.brief.roles,fixed:h.walls.map(w=>w.openings),casing:'crown',casingFit:{scope:'window'}});
 };
 function openExample(){
+ if(location.hash==='#recess'){el('recessExample').click();return}
  if(location.hash==='#daylight'){el('lightExample').click();return}
  if(location.hash==='#casing'){el('trimExample').click();return}
  if(location.hash==='#spacing'){el('spacingExample').click();return}
@@ -1018,5 +1022,40 @@ function showLight(h){
  el('lightBox').open=true;
  el('lightSummary').textContent=r.points.map((p,i)=>(i+1)+' · '+p.id+' · '+p.lux.toFixed(1)+' лк\n'+
   'Окна '+p.windowLux.toFixed(1)+' · выходы '+p.exitLux.toFixed(1)+' · '+(100*p.ratio).toFixed(2)+' % от наружной').join('\n\n');
+}
+const notchKeys=['left','right','backLeft','backRight','depth'];
+const notchInput=k=>el('notch'+k[0].toUpperCase()+k.slice(1));
+for(const btn of el('notchExamples').querySelectorAll('button'))btn.onclick=()=>{
+ if(locked)return;
+ angle=3.55;lift=.61;update({...lib.recessExample,...lib.recessVariants[btn.dataset.pocket]});
+};
+el('recessExample').onclick=()=>{
+ angle=3.55;lift=.61;el('notchBox').open=true;update(lib.recessExample);
+};
+el('applyNotch').onclick=()=>{
+ briefInput.recess=Object.fromEntries(notchKeys.map(k=>[k,notchInput(k).valueAsNumber]));
+ update(read());
+};
+el('clearNotch').onclick=()=>{briefInput.recess=null;update(read())};
+el('saveNotch').onclick=()=>download(recessImage(current,Number(el('notchFloor').value)),'recess.svg','image/svg+xml');
+function showNotch(h){
+ const {c}=h,box=el('notchShape'),pick=el('notchFloor');
+ box.hidden=!!c.points||c.plan!=='court';
+ const r=c.recess??{left:c.width*.3,right:c.width*.7,depth:c.depth*.54};
+ for(const k of notchKeys)notchInput(k).value=+(r[k]??r[k.slice(4).toLowerCase()]).toFixed(8);
+ const prior=pick.value;
+ pick.replaceChildren(...h.storeys.map(s=>new Option(s.floor,s.floor)));
+ if(prior&&Number(prior)<=c.floors)pick.value=prior;
+ el('saveNotch').disabled=false;
+ pick.onchange=()=>{
+  const floor=Number(pick.value),items=h.metrics.recesses[floor-1].items;
+  el('notchMap').innerHTML=recessImage(h,floor);
+  const title={corner:'Угловой участок',recess:'Вырез между стенами',complex:'Сложный контур'};
+  el('notchSummary').textContent=items.map((p,i)=>(i+1)+' · '+title[p.kind]+
+   '\nУстье '+p.mouth.toFixed(2)+' м · глубина '+p.depth.toFixed(2)+' м'+
+   '\nПлощадь '+p.area.toFixed(2)+' м² · накрыто '+p.covered.toFixed(2)+' м² ('+(100*p.share).toFixed(1)+' %)'+
+   '\nДверей '+p.doors.length+' · переходов '+p.crossings.length).join('\n\n')||'На этом этаже контур выпуклый.';
+ };
+ pick.onchange();
 }
 openExample();
