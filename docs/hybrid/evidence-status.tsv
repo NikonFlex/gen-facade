@@ -5,7 +5,7 @@ id	state	module	param	limit	related
 04	измерение	composition	windowMirror, mirror	Контур одной стены, без веса материала	-
 05	частично	rooms	zones.formats	Явные зоны по этажам, без восстановления назначения	E2
 06	измерение	openings	windowRatio, envelopeArea	До карниза, площадь с фронтоном отдельно	-
-07	частично	rooms	glassArea, glassToFloor, exitGlass	Нет климата и светопропускания	G036.1
+07	частично	daylight	daylight.transmission, outdoor, points	Вклад неба через стекло, без климата и тепловой модели	G036.1
 08	частично	views	viewStudy.observers, street	Одна точка комнаты и выбранные наблюдатели, без оценки жителями	J1 J2 F2 RM05
 09	частично	approach	entry, wallOffset, gateOffset	Главный вход первой стены, без прогноза по независимой разметке	E2 K1
 10	измерение	approach	length, ratio, stairAngle, doorAngle, turns	Плоская полоса перед первой стеной, квадратный габарит и прямоугольные преграды	-
@@ -53,7 +53,7 @@ id	state	module	param	limit	related
 52	измерение	linework	x.centres, edges, y.bands, repeat	Сравнение с известными осями, метод чувствителен к штриховке	D064.1 RY14
 53	измерение	details	inner, outer, outerRatio	Габариты на прямоугольных проёмах, без арочного завершения	-
 54	измерение	orientation	plot.front, density, sectors	Азимут задан, без вывода о влиянии климата и соседей	RY06 RY08
-55	частично	composition	formats.ratio, u	Положение известно, реакции не измерены	-
+55	частично	daylight	fixed, daylight.points	Две пропорции и три смещения, вклад неба без измерения реакции людей	-
 56	измерение	composition	gable.fromCentre, ridgeAt	Только вершина внутри ребра	RY01
 57	измерение	roofview	roofSection, ridgeAt, fold, breakRun	Двускатная крыша основного объёма с одинаковой отметкой карнизов	RY01
 58	измерение	boundaries	steps.excess, stepDelta, eavesDelta	Размеченные зоны, углы и перепад края кровли, без вывода о причине	D064.1
@@ -81,6 +81,6 @@ id	state	module	param	limit	related
 80	частично	rooms	id, zones.use	Границы вводятся явно, оборудование неизвестно	-
 81	частично	openings	rooms.wall, roles	Отрезки вместо связности всего плана	-
 82	частично	openings	rooms.floor	Не определяется смежность комнат	-
-83	частично	rooms	zones.glassArea	Площадь по зонам без глубины комнаты и расчёта света	G036.1
+83	измерение	daylight	daylight.points, sky, lightGoal.minimum	Прямой вклад неба в точках по явному плану, без солнца и отражений	G036.1
 84	частично	views	viewStudy.curtain, open, clear	Геометрия непрозрачной шторы, без разницы освещения и ответов жильцов	-
 85	измерение	operable	operable, openableArea, inversions	Сечение по заданной ведомости, без оценки расхода и частоты пользования	RY06 RM09 W04 W08

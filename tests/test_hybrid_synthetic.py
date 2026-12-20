@@ -305,3 +305,21 @@ def test_local_trim_batch(batch, tmp_path):
     assert len(svg.findall(".//*[@data-detail='head']")) == len(fit["items"]) - 2
     assert batch("again", load(path.with_suffix(".settings.json"))).returncode == 0
     assert (tmp_path / "again/house-23.json").read_bytes() == path.read_bytes()
+
+
+def test_daylight_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["lightExample"]
+    settings["canopy"] = True
+    settings["lightGoal"] = {
+        "minimum": {"Гостиная": 20, "Кухня": 125, "Центр": 10},
+        "ratios": [1, 0.6, 0.4],
+    }
+    assert batch("light", settings).returncode == 0
+    file = tmp_path / "light/house-23.json"
+    h = load(file)
+    assert h["c"]["coverRatio"] == 0.6
+    report = h["metrics"]["daylight"]
+    dots = ElementTree.parse(file.with_suffix(".light.svg")).findall(".//*[@data-lux]")
+    assert [float(p.get("data-lux")) for p in dots] == [p["lux"] for p in report["points"]]
+    assert batch("repeat", load(file.with_suffix(".settings.json"))).returncode == 0
+    assert (tmp_path / "repeat/house-23.json").read_bytes() == file.read_bytes()

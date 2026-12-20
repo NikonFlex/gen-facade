@@ -1,3 +1,4 @@
+import {daylightStudy,fitCover} from './daylight.mjs';
 import {prepareTrim,fitTrim} from './casing.mjs';
 import {boundaries,boundaryImage} from './boundaries.mjs';
 import {screenReport} from './screens.mjs';
@@ -203,6 +204,7 @@ export function generate(lib,input={}){
 }
 export function geometryOnly(lib,input={}){
  const c=options(lib,input);
+ if(c.lightGoal!==null)return fitCover(lib,c,construct);
  if(c.roofView&&Object.hasOwn(c.roofView,'target'))return fitRoof(lib,c,settings=>construct(lib,settings));
  return construct(lib,c);
 }
@@ -251,6 +253,7 @@ function construct(lib,c){
  h.metrics.roofSection=section(h);
  if(c.roofView!==null)h.metrics.roofView=projectRoof(h,c.roofView);
  if(c.sunStudy!==null)h.metrics.shade=shadeStudy(h);
+ if(c.daylight!==null)h.metrics.daylight=daylightStudy(h);
  if(c.lineStudy!=null)h.metrics.lines=study(h,c.lineStudy);
  return h;
 }

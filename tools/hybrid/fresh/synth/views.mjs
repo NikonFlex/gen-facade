@@ -1,7 +1,7 @@
 import {exposedRects} from './screens.mjs';
 import {basis,facing} from './decks.mjs';
 import {blockHit,finishBoxes,screen,siteBoxes} from './shade.mjs';
-import {hit,interior,pointInPlan} from './sightlines.mjs';
+import {partitionClear,interior,pointInPlan} from './sightlines.mjs';
 import {requireRule} from './rules.mjs';
 const eps=1e-8;
 const check=(ok,msg)=>requireRule(ok,'Обзор · '+msg);
@@ -45,12 +45,7 @@ function trace(h,c,target){
  const [X,Z]=at(x,v),p=[face[0],z,-face[1]],dir=[X-p[0],y-z,-Z-p[2]];
  if([h,...h.blocks].some(b=>blockHit(b,p,dir,1-eps)))return end('building');
  if(boxes.some(test=>test(p,dir)))return end('object');
- for(const part of plan?.known?plan.parts:[]){
-  const r=hit(inside,face,part.a,part.b);
-  if(!r)continue;
-  const height=mix(eye[2],z-base,r.t);
-  if(r.along||!part.doors.some(d=>between(r.u*part.length,d.from,d.to)&&between(height,d.bottom,d.top)))return end('partition');
- }
+ if(plan?.known&&!partitionClear(plan.parts,inside,face,eye[2],z-base))return end('partition');
  out.unshaded=plan?.known?'clear':'unknown';
  if(z>=mix(item.inner.t,item.inner.b,curtain)-eps)return end('curtain');
  return end(out.unshaded);

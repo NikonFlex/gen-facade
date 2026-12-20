@@ -105,7 +105,7 @@ export function screen(box,dir,limit=Infinity){
   return true;
  };
 }
-function terrainHit(h,[x,y,z],[dx,dy,dz]){
+export function terrainHit(h,[x,y,z],[dx,dy,dz]){
  const slope=h.c.grade/100,k=dz*slope-dy;
  if(k<=0)return false;
  const t=(y+h.c.base-z*slope)/k,X=x+t*dx,Z=z+t*dz;
@@ -144,7 +144,7 @@ function grid(cells,step){
 }
 const sum=(list,f)=>list.reduce((v,p)=>v+f(p),0);
 // Spread samples across the width of a strip, instead of always missing thin parallel shadows.
-function phase(i,n){
+export function phase(i,n){
  const a=.5+(i-(n-1)/2)*.6180339887498949;
  return a-Math.floor(a);
 }

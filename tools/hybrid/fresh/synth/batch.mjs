@@ -39,6 +39,7 @@ try{
   if(h.metrics.views)writeFileSync(name+'.views.svg',viewImage(h));
   if(h.metrics.plot)writeFileSync(name+'.plot.svg',plotImage(h));
   if(h.metrics.sightlines)writeFileSync(name+'.axes.svg',sightImage(h));
+  if(h.metrics.daylight)writeFileSync(name+'.light.svg',sightImage(h,true));
   if(h.metrics.approach)writeFileSync(name+'.site.svg',approachImage(h));
   h.metrics.shade?.hours.forEach((_,i)=>writeFileSync(name+'.shade-'+i+'.svg',shadeImage(h,i)));
   writeFileSync(name+'.settings.json',JSON.stringify(h.c,null,2));
