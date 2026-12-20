@@ -9,7 +9,7 @@ const at=([x,y],[a,b],t)=>[x+a*t,y+b*t];
 const keys=(v,names)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>names.includes(k));
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 // Closed segments. A collinear contact is never a transverse door crossing.
-function hit(a,b,p,q){
+export function hit(a,b,p,q){
  const r=sub(b,a),s=sub(q,p),v=sub(p,a),d=cross(r,s);
  if(Math.abs(d)<eps){
   if(Math.abs(cross(v,r))>eps)return null;
@@ -20,15 +20,20 @@ function hit(a,b,p,q){
  const t=cross(v,s)/d,u=cross(v,r)/d;
  return t>=-eps&&t<=1+eps&&u>=-eps&&u<=1+eps?{t,u}:null;
 }
-function interior(pts,a,b){
- const [x,y]=at(a,sub(b,a),.5);
+export function pointInPlan(pts,[x,y]){
  let inside=false;
  for(let i=0;i<pts.length;i++){
-  const p=pts[i],q=pts[(i+1)%pts.length],r=hit(a,b,p,q);
-  if(r&&r.t>eps&&r.t<1-eps)return false;
+  const p=pts[i],q=pts[(i+1)%pts.length];
+  if(hit(p,q,[x,y],[x,y]))return null;
   if((p[1]>y)!==(q[1]>y)&&x<p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]))inside=!inside;
  }
  return inside;
+}
+export function interior(pts,a,b){
+ return pointInPlan(pts,at(a,sub(b,a),.5))&&pts.every((p,i)=>{
+  const r=hit(a,b,p,pts[(i+1)%pts.length]);
+  return !r||r.t<=eps||r.t>=1-eps;
+ });
 }
 function segment(a,b,doors,level,wall=null){
  check(point(a)&&point(b)&&Array.isArray(doors),'отрезок и проёмы');
