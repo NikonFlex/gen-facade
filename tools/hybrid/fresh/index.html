@@ -1,0 +1,44 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дом по чертежам · 3D-разметка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163536;background:#f6f5f0;font:15px/1.5 system-ui,sans-serif}
+header,footer,nav,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding:18px 3vw;border-bottom:1px solid #c8d6cf}h1{font:normal clamp(27px,3vw,42px)/1.2 Georgia;margin:4px 0}
+small{font:12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;color:#3e716b}
+nav{padding:12px 3vw;gap:6px}button,select{font:inherit;background:white;border:1px solid #c2cec9;padding:7px 12px;border-radius:6px;cursor:pointer;color:inherit}
+button.on{color:white;background:#13534e;border-color:#13534e}button:hover,select:hover{border-color:#13534e}
+main{display:grid;grid-template-columns:1fr minmax(270px,23vw);margin:0 3vw;border:1px solid #c5d3cf;border-radius:12px;overflow:hidden;background:white}
+#view{position:relative;min-width:0;height:clamp(395px,64vh,850px);background:#e8ede8}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+aside{padding:18px;border-left:1px solid #d5dad6}p{margin:8px 0}#note,.fine{color:#496164;font-size:13px}h2{font-size:18px;margin:6px 0}a{color:#146963}hr{border:none;border-top:1px solid #d5dad6;margin:16px 0}
+footer{padding:14px 3vw;justify-content:space-between}.legend span:before{content:'';display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
+#note{position:absolute;bottom:7px;left:8px;pointer-events:none;background:#ffffffdc;border-radius:6px;padding:4px 9px}
+label{display:flex;align-items:center;gap:4px;margin-left:10px}input{accent-color:#13534e}#facts{font-variant-numeric:tabular-nums}
+@media(max-width:770px){main{grid-template-columns:1fr}#view{height:47vh;min-height:320px}aside{border-left:0;border-top:1px solid #d5dad6}button,select{font-size:13px;padding:6px 8px}#note{font-size:11px}nav{gap:4px}}
+
+#evidence{margin:14px 3vw;background:white;padding:16px;border:1px solid #c5d3cf;border-radius:12px}
+#sheets{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#sheets img{width:100%;display:block}
+#sheets figure{position:relative;margin:0}
+.sheet{position:relative}
+.mark{position:absolute;background:#ed672321;outline:2px solid #c13e0c;border-radius:2px;pointer-events:none}
+#alert{color:#943718;font-weight:600}
+#probe{display:block;color:#953715;margin-top:12px;font-size:14px}
+#probe[hidden],#jump[hidden]{display:none}
+@media(max-width:770px){#sheets{grid-template-columns:1fr}#home{max-width:92vw}}
+</style>
+<header><div><small>Исследование 783 · геометрия дома</small><h1>Один дом, пять проекций</h1></div><select id="home" aria-label="Проект"></select></header>
+<nav id="views"><button class="on">3D</button><button>План</button><button>−Y</button><button>+X</button><button>+Y</button><button>−X</button>
+<select id="level" aria-label="Этаж"></select><label><input id="spread" type="checkbox">Разнести этажи</label><button id="reset">Сброс</button></nav>
+<main><div id="view"><div id="note">Поворот мышью · Масштаб колёсиком · Выберите окно</div></div><aside>
+<small>Исходные данные</small><h2 id="title"></h2><p id="facts"></p><div id="info"></div><button id="probe" hidden>Проверить окно N2.1 ↓</button><a id="jump" href="#evidence" hidden>Сверить с чертежами ↓</a>
+<hr><small>Пределы модели</small><div id="limitations"><p class="fine">Стены и проёмы построены по JSON. Положение и ширина окон сверены с DXF. Вертикальные размеры взяты из того же проекта, без независимой проверки фасадами.</p>
+<p class="fine">Крыша и перекрытия не размечены. Цвет, тонкая вставка стекла и плоскости пола служат для просмотра. Это сгенерированный эскиз.</p></div>
+<a id="source" target="_blank" rel="noopener">Проект 20Vision ↗</a></aside></main>
+<section id="evidence" hidden>
+<small>Оригиналы SKR · Willers Arkitekter AB · 30 апреля 2024</small>
+<h2 id="comparison"></h2><p id="alert"></p>
+<div id="sheets"><figure><figcaption id="caption"></figcaption><div class="sheet"><img id="front" alt="Фасад, исходный лист"><span id="frame" class="mark"></span></div></figure>
+<figure><figcaption>А–А · разрез на восток, север слева</figcaption><div class="sheet"><img src="section.png" alt="Разрез A-05"><span id="cut" class="mark"></span></div></figure></div>
+<p class="fine">Слева отмечена видимая рама, на разрезе — границы проёма в стене. Из-за разных контуров небольшая разница естественна. Разрез пересекает четыре окна. <a href="#views">Вернуться к дому ↑</a></p></section>
+<footer><div class="legend"><span style="--c:#4897af">Окна</span><span style="--c:#ae693d">Двери</span><span style="--c:#fea938">Выбранный проём</span></div><div class="fine"><span id="credit"></span> · <a href="three-license.txt">Three.js</a></div></footer>
+<script type="module" src="view.js"></script></html>

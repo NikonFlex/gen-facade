@@ -1,0 +1,30 @@
+# Повтор сборки моделей · gf#783
+
+Только исследовательское дерево. Все команды из /root/dev/gen-facade-hybrid. Для прогона использованы Python из соседнего окружения, ezdxf 1.4.5, NumPy 2.5.2, PyMuPDF 2.3. Сырые проекты и библиотеку в git не включаем. Права и ограничения в [протоколе](new-data.md). В просмотре доступна только директория viewer. Не открывать для раздачи весь tmp.
+
+```bash
+export PATH=/root/dev/gen-facade/.venv/bin:$PATH PYTHONPATH=.
+D=tmp/hybrid/fresh
+mkdir -p "$D/skr" "$D/viewer"
+curl -fL https://codeload.github.com/20vision/house-plans/tar.gz/45652185832bb97ccd45fd67f560263f5b5f962b -o "$D/concepts.tar.gz"
+base=https://skr.se/download/18.1adb2f31199a3373631acf
+end=%20nybyggnad%20av%20enbostadshus.pdf
+curl -fL "${base}12/1759926341294/Planritningar$end" -o "$D/skr/plan.pdf"
+curl -fL "${base}15/1759926341514/Fasadritningar$end" -o "$D/skr/facades.pdf"
+curl -fL "${base}10/1759926341153/Sektionsritning$end" -o "$D/skr/section.pdf"
+python -m tools.hybrid.fresh.concepts
+python -m tools.hybrid.fresh.volume
+PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.skr
+PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.rebuild
+python -m pytest -q tests/test_fresh_corpus.py
+ruff check tools/hybrid/fresh tests/test_fresh_corpus.py
+cp tools/hybrid/fresh/{index.html,view.js,roof.js,evidence.js} "$D/viewer/"
+curl -fL https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js -o "$D/viewer/three.module.js"
+curl -fL https://cdn.jsdelivr.net/npm/three@0.160.0/LICENSE -o "$D/viewer/three-license.txt"
+sha256sum "$D/viewer"/three*
+python -m http.server 18784 --bind 127.0.0.1 --directory "$D/viewer"
+```
+
+[проверено] Контрольные суммы локальной копии Three.js r160 под MIT. Модуль 76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495, лицензия 852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d. SHA-256 исходных PDF и архива встроены в извлекатели. На этапе подготовки источников нужно получить ровно эти редакции. При повторном запуске на готовых локальных файлах загрузку и запуск второго сервера пропустить.
+
+[проверено] В tmp/hybrid/fresh сохраняются audit.jsonl (503 записи), skr/observations.json (25 привязок), viewer/skr.json (модель + исходные измерения), viewer/demo.json (два примера). Результат в браузере сверять выбором дома, стороны и проёма. «Проверить окно N2.1» показывает соответствующие участки двух листов. Развёртки S, E, N, W имеют локальную ось слева направо для стоящего снаружи, Z направлена вверх.

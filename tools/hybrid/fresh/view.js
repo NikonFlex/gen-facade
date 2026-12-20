@@ -1,0 +1,95 @@
+import * as T from './three.module.js';
+import {compare,describe} from './evidence.js';
+import {addRoof,clearRoof} from './roof.js';
+const $=id=>document.getElementById(id);
+const houses=[await (await fetch('skr.json')).json(),...await (await fetch('demo.json')).json()];
+const view=$('view'), level=$('level'), spread=$('spread'), home=$('home');
+const buttons=[...document.querySelectorAll('#views button:not(#reset)')];
+const engine=new T.WebGLRenderer({antialias:true,alpha:true});
+engine.setPixelRatio(Math.min(window.devicePixelRatio,2));
+view.append(engine.domElement);
+const scene=new T.Scene(),group=new T.Group(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,500);
+scene.add(group,new T.HemisphereLight(0xfffaf1,0xc0d5df,1.8));
+const sun=new T.DirectionalLight(0xfff9ef,1.85);
+sun.position.set(-6,-9,14);scene.add(sun);
+const unit=new T.BoxGeometry(),edge=new T.EdgesGeometry(unit),line=new T.LineBasicMaterial({color:0x516861,transparent:true,opacity:.43});
+const colors={outside:0xf7f1e2,inside:0xccc6b8,glass:0x4897af,door:0xb76f40,floor:0xe9e5d8,active:0xff9f16};
+const mats=Object.fromEntries(Object.entries(colors).map(([k,color])=>[k,new T.MeshLambertMaterial({color})]));
+const ray=new T.Raycaster(),center=new T.Vector3(),size=new T.Vector3();
+let model,angle=-1.05,tilt=.60,zoom=1,mode=0,down=null,selected=null;
+function block(box){
+ const mesh=new T.Mesh(unit,mats[box.kind]);
+ mesh.userData=box;mesh.position.fromArray(box.pos);mesh.scale.fromArray(box.size);
+ if(box.id){const axis=box.size[0]<box.size[1]?'x':'y';mesh.scale[axis]*=.22}
+ mesh.position.z+=spread.checked?box.level*model.pitch:0;
+ mesh.add(new T.LineSegments(edge,line));group.add(mesh);
+}
+function draw(){
+ const w=view.clientWidth,h=view.clientHeight;
+ engine.setSize(w,h,false);
+ const dir=new T.Vector3(Math.cos(angle)*Math.cos(tilt),Math.sin(angle)*Math.cos(tilt),Math.sin(tilt));
+ cam.up.set(0,0,1);if(mode===1)cam.up.set(0,1,0);
+ cam.position.copy(center).addScaledVector(dir,100);cam.lookAt(center);cam.updateMatrixWorld();
+ const right=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,0),up=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+ function extent(axis){return Math.abs(axis.x)*size.x+Math.abs(axis.y)*size.y+Math.abs(axis.z)*size.z}
+ const half=Math.max(extent(right)*h/w,extent(up))*.57/zoom;
+ cam.left=-half*w/h;cam.right=-cam.left;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();engine.render(scene,cam);
+}
+function rebuild(){
+ clearRoof(group);group.clear();$('jump').hidden=$('evidence').hidden=true;selected=null;$('info').textContent='Нажмите на окно или дверь для проверки размеров.';
+ const visible=b=>level.value==='all'||b.level===+level.value;
+ const rooms=model.rooms.filter(visible),boxes=model.boxes.filter(visible);
+ for(const r of rooms){
+  const {x,y,w,h}=r.cell;block({pos:[x+w/2,y+h/2,r.level*model.pitch-.025],size:[w,h,.05],kind:'floor',level:r.level});
+ }
+ boxes.forEach(block);
+ if(model.roof&&mode!==1&&level.value!=='0')addRoof(group,model.roof,spread.checked?model.pitch:0);
+ const bounds=new T.Box3().setFromObject(group);bounds.getCenter(center);bounds.getSize(size);
+ $('facts').textContent='Окон — '+boxes.filter(b=>b.kind==='glass').length+' · дверей — '+boxes.filter(b=>b.kind==='door').length+(model.roof?' · 12,8 × 9,4 м':' · помещений — '+rooms.length);
+ draw();
+}
+function preset(i){
+ mode=i;zoom=1;angle=[-1.05,-Math.PI/2,-Math.PI/2,0,Math.PI/2,Math.PI][i];tilt=[.6,Math.PI/2,0,0,0,0][i];
+ if(mode===1&&level.value==='all')level.value='0';
+ buttons.forEach((b,j)=>b.classList.toggle('on',i===j));rebuild();
+}
+function load(){
+ model=houses[home.selectedIndex];$('title').textContent=model.title;$('source').href=model.source;
+ level.replaceChildren(new Option('Все этажи','all'),...Array.from({length:model.levels},(_,i)=>new Option('Этаж '+(i+1),i)));
+ describe(model);
+ buttons.slice(2).forEach((b,i)=>b.textContent=(model.roof?['Юг','Восток','Север','Запад']:['−Y','+X','+Y','−X'])[i]);
+ spread.checked=false;spread.disabled=model.levels<2;preset(0);
+}
+function inspect(e){
+ const r=view.getBoundingClientRect();
+ ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
+ const hit=ray.intersectObjects(group.children,false)[0];if(!hit?.object.userData.id)return;
+ select(hit.object);
+}
+function select(object){
+ if(selected)selected.material=mats[selected.userData.kind];
+ selected=object;selected.material=mats.active;
+ const b=selected.userData, info=$('info');info.replaceChildren();
+ const text=b.observation?compare(model,b):[(b.kind==='glass'?'Окно ':'Дверь ')+b.id+' · '+b.wall,
+ 'Размер '+Math.round(b.width*1000)+' × '+Math.round(b.height*1000)+' мм',
+ 'Низ от пола '+Math.round(b.sill*1000)+' мм · этаж '+(b.level+1),
+ b.rooms.map(id=>model.rooms.find(r=>r.id===id)?.name||id).join(' / '),
+ b.dxf==='matched'?'Горизонталь сверена с DXF':'Только JSON'];
+ text.forEach((t,i)=>{const a=document.createElement(i?'p':'h2');a.textContent=t;info.append(a)});draw();
+}
+$('probe').onclick=()=>{
+ level.value='all';spread.checked=false;preset(4);
+ select(group.children.find(m=>m.userData.id==='N2.1'));
+ $('evidence').scrollIntoView({behavior:'smooth'});
+};
+const canvas=engine.domElement;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY,angle,tilt]};
+canvas.onpointermove=e=>{if(!down)return;
+ const dx=e.clientX-down[0],dy=e.clientY-down[1];if(Math.hypot(dx,dy)<4)return;
+ const plan=mode===1;mode=0;if(plan)rebuild();buttons.forEach((b,i)=>b.classList.toggle('on',!i));angle=down[2]-dx*.008;tilt=Math.min(1.54,Math.max(-.1,down[3]+dy*.008));draw()};
+canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<4)inspect(e);down=null};
+canvas.onpointercancel=()=>down=null;
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw()};
+buttons.forEach((b,i)=>b.onclick=()=>preset(i));$('reset').onclick=load;
+houses.forEach((h,i)=>home.add(new Option((i+1)+' · '+h.levels+' эт. · '+h.title.split(' ').slice(0,3).join(' '),i)));
+home.onchange=load;level.onchange=spread.onchange=rebuild;new ResizeObserver(draw).observe(view);load();
