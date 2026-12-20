@@ -1,0 +1,71 @@
+"""GenFacade 2.0. Batch contract using the actual project catalog."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from xml.etree import ElementTree
+
+import pytest
+
+from tools.hybrid.fresh import synthetic
+
+
+@pytest.fixture
+def batch(tmp_path):
+    if not shutil.which("node"):
+        pytest.skip("Node is required for the synthetic generator")
+    lib = synthetic.catalog(synthetic.SRC / "library.json")
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(json.dumps(lib))
+
+    def run(folder, values, n=1, mode="layout"):
+        settings = tmp_path / "config.json"
+        settings.write_text(json.dumps(values))
+        target = tmp_path / folder
+        args = ["node", synthetic.SRC / "batch.mjs", catalog, target, settings, str(n), mode]
+        return subprocess.run(args, capture_output=True, check=False)  # noqa: S603 - local fixture
+
+    return run
+
+
+def load(path: Path):
+    return json.loads(path.read_text())
+
+
+def test_settings_repeat(batch, tmp_path):
+    settings = {"seed": 999999, "material": "third", "colors": {"main": "#bad123"}}
+    assert batch("a", settings, 2).returncode == 0
+    home = tmp_path / "a/house-999999.json"
+    assert (tmp_path / "a/house-0.svg").exists()
+    assert batch("b", load(home.with_suffix(".settings.json"))).returncode == 0
+    assert (tmp_path / "b" / home.name).read_bytes() == home.read_bytes()
+    drawing = home.with_suffix(".svg")
+    assert "#bad123" in drawing.read_text()
+    assert len(ElementTree.parse(drawing).findall(".//{*}text")) == len(load(home)["walls"])
+    assert batch("a", {}).returncode != 0
+    assert batch("fixed", {"fixed": [w["openings"] for w in load(home)["walls"]]}, 2).returncode
+
+
+@pytest.mark.parametrize(
+    "bad", [{"theme": 999}, {"material": "missing"}, {"colors": {"main": "<"}}]
+)
+def test_bad_request_leaves_no_folder(batch, tmp_path, bad):
+    assert batch("bad", bad).returncode
+    assert not (tmp_path / "bad").exists()
+    assert not list(tmp_path.glob(".batch-*"))
+
+
+def test_mix(batch, tmp_path):
+    assert batch("mixed", {}, 16, "mix").returncode == 0
+    records = load(tmp_path / "mixed/manifest.json")
+    assert len(records) == 16
+    assert len({r["plan"] for r in records}) > 1
+    assert all("reasons" in r for r in records)
+
+
+def test_family_separation(batch, tmp_path):
+    for mode in ("mix", "holdout"):
+        assert batch(mode, {}, 20, mode).returncode == 0
+        records = load(tmp_path / mode / "manifest.json")
+        assert all((r["plan"] == "court") == (mode == "holdout") for r in records)
