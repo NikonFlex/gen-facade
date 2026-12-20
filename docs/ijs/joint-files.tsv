@@ -1,0 +1,33 @@
+file	status	note	source	sha256
+270.1.pdf	pdf	pair SE · Vitsippan 11	https://www.hassleholm.se/download/18.75f794cf1969f534bc417de1/1746696338853/Exempelritningar%20f%C3%B6r%20nybyggnad%20av%20enbostadshus.pdf	e031638f90e530fa3a448f3a1b2ba6a7b298888bda430bfe8adb3232b6b3df5d
+273.1.pdf	pdf	reserve · вне пяти пар	https://archi.fukuicompu.co.jp/products/architrendzero/pdf/drawing_sample_v11.pdf	4a5b84410a9fbffdccc3c291a76052897c4f0078e0e6000f4b1dae4d7fd0de99
+277.1.pdf	pdf	pair CA · Calgary	https://www.calgary.ca/content/dam/www/pda/pd/documents/carls/sample-drawings/DP-BP-new-home-sample-drawings.pdf	0e672a1eea4798a17a18998d8ca9b2282df779218bd86c8afd849f6e84e6288a
+474.0.pdf	pdf	control · RU-21 проход не подтверждён	https://stroydom-proekt.pro/images/projectpdf/26/pdf_05-2023_092300.pdf	3d3fabe0b166286ebe1b9680f19883ec6267e7bdc07c8f88ba78086ee7060885
+474.1.pdf	pdf	reserve · вне пяти пар	https://stroydom-proekt.pro/images/projectpdf/05/pdf_12-2023_131839.pdf	292a97c8b37653afa4f37ada92eed8e9a5d48c98d12729f9a8116097eb2c16d3
+474.5.pdf	pdf	reserve · отсутствие площадки не установлено	https://stroydom-proekt.pro/images/projectpdf/24/pdf_08-2022_145341.pdf	de508671d342f577a415fd0e0c7a3e01acaab2925812693e661de14755d87c31
+500.0.pdf	pdf	reserve · вне пяти пар	https://www.faluhus.se/wp-content/uploads/2019/05/Faluhus_Katalog_2019_245x315_190515.pdf	0e5ceb4ae4441f962a0eb170e26a6b70f096bb283fa7a5aa46820e8b2fd7b6da
+507.0.pdf	pdf	pair GB · Poplar	https://docs.planning.org.uk/20240923/171/SJN29SCSFKI00/f2ndkiuwvgfeb6wb.pdf	a7089fda914162cb2ceeb1055dc405b0d829c6a688ad3014a4d43c8e74f40e1e
+537.1.pdf	pdf	reserve · вне пяти пар	https://jr-pk.life/wp-content/uploads/2023/08/7A_Juniper_Ridge_PERMIT_REV1.pdf	ec9a7a4d599af511ab75b504bf00287920e9c46591ab2530f0e05fb0b287a8d9
+538.0.pdf	pdf	pair US · ID5 Sturgil	https://www.oldsferrynewhomes.com/wp-content/uploads/2023/12/231005-Sturgil-5-1-CD-Set-102523-1.pdf	2cabd65fdbc16f7057b829409a0ad03fb5bfb4bb82c836121ebdb7258b6af6f3
+553.0.pdf	pdf	control · CO12 два patio	https://develop.cityofwestminster.us/eTRAKiT/viewAttachment.aspx?ActivityNo=BLDG25-1025&Group=PERMIT&key=EPRS%3A250529112002296	724de8ba96f5ed88d86e99d69549da277e8ded592ed05f8e42c7ce263fce2e3c
+554.1.pdf	pdf	pair US · ID4 Cuddy	https://www.oldsferrynewhomes.com/wp-content/uploads/2023/12/231006-Cuddy-4-1-CD-Set-103123-1.pdf	e786b53399397ab15044b5f60b213a4274e0988184099f5af99c1930d2376870
+600.0.pdf	pdf	reserve · составные проёмы, нужна проверка марки	https://www.skadix.ru/upload/iblock/1c6/dw16bm34if8bpitwycn1z8yf2crabyoj.pdf	1d4d7722b072d0b2d83269a57a6b2a2b068b7bae4378e2c21094aa18b9c9136c
+622.0.pdf	pdf 200	JD01 · статья	https://www.jstage.jst.go.jp/article/jila/78/5/78_477/_pdf	a7bd4011437d409eb6062c7b9b4140c888a2301fbbfe191dd5424cf7dcded9be
+622.1.pdf	pdf 200	reserve · Каталония	https://www.jstage.jst.go.jp/article/aija/85/775/85_2037/_pdf	76d1d5cc57198380b6f71777221304d5b7ad340b6ac25d433905aeeb21eba7e5
+622.2.pdf	pdf 200	exclude · коллективное жильё	https://www.jstage.jst.go.jp/article/aija/65/538/65_KJ00004223784/_pdf	b2443d8baf6d0bff7acaf31c1f84a38882d93fc88837336b1c18237bc1e62ea0
+630.0.pdf	pdf 200	control · Woodstock	https://qualityhomes.ca/wp-content/uploads/2017/09/QH_FP_Woodstock_SingleStorey_09-08-17.pdf	606b19d7b6b82f4d0fb7f22529062768178d45f3411aed7d57b5585cefa2d485
+630.1.pdf	html 462	blocked · HTML	https://www.markham.ca/sites/default/files/2025-01/Staff%20Report%20-%20A.124.24%20-%2025%20Wilson%20Steet.pdf	89940b8242eabccbabf4a36246298cbe2a012f0d4fa3068cf7f83e5c69d86114
+630.3.pdf	html 462	blocked · HTML	https://www.markham.ca/sites/default/files/markhamcontent/A.184.17-36%252BSummerfeldt%252BCrescent.pdf	89940b8242eabccbabf4a36246298cbe2a012f0d4fa3068cf7f83e5c69d86114
+631.0.pdf	pdf 200	duplicate · байты 270.1	https://skr.se/download/18.1adb2f31199a3373631acf17/1759926342382/Exempelritningar%20f%C3%B6r%20nybyggnad%20av%20enbostadshus.pdf	e031638f90e530fa3a448f3a1b2ba6a7b298888bda430bfe8adb3232b6b3df5d
+631.1.pdf	pdf 200	duplicate · Vitsippan 11	https://kil.se/download/18.17f6af6193deb5e47237f23/1738679025776/Exempelritningar%20f%C3%B6r%20nybyggnad%20av%20enbostadshus.pdf	5a05211053e970d64024500640f0553179d40f8546dea246b30da76c59fb6076
+632.1.pdf	pdf 200	reserve · Норвегия	https://www.bergen.kommune.no/api/rest/filer/V91823	0b1e5be795d3842cec56eab19d91f4ca69813e86677e1157ae24905d6e1cf3e5
+638.1.pdf	pdf 200	exclude · дуплекс	https://sterlingcalgary.com/wp-content/uploads/219005-221-Chelsea-Court-Caspian-A-Chelsea-Duplex-1.pdf	c96e912d3fcb036e77a295f5b92f1bb774e538701bfa527e75389605a78fca1c
+638.3.pdf	pdf 200	reserve · варианты комплектации	https://www.excelhomes.ca/assets/homes_assets/showHome/collingwoodii-homestead/showhome_collingwoodII_287_homestead_grove_NE_brochure.pdf	62d0a7a01b6b092ae31bab00f95159015d477059899b30c7ab8c17d5e9ad541a
+639.0.pdf	pdf 200	variant · терраса на крыше	https://skr.se/download/18.1adb2f31199a3373631acf16/1759926341581/Exempelritningar%20f%C3%B6r%20tillbyggnad%20av%20enbostadshus.pdf	4d0523a47e6c92418a4d4cec57cd7821de7308fa86fd34fc422094e44f847fcd
+papers.1.html	html 403	JD02 · HTTP	https://journals.sagepub.com/doi/10.1177/0739456X08321799	76281024cb3cf443f34285fd726437b8fe614c87f006eccd730cab4b6475bbe8
+papers.2.html	html 403	JD03 · HTTP	https://www.mdpi.com/2413-8851/2/3/87	af9ef94e04852d8971ac09b350cecab1c8183687fad0d0cf2e024d4b7a5cd092
+papers.3.html	html 403	JD04 · HTTP	https://www.mdpi.com/2075-5309/11/6/262	bee4dc1dfaf0a5dca6151265f33f4371b40a660cde6beba1b7ba0ee29784c2a9
+papers.4.html	html 502	JD05 · HTTP	https://www.jstage.jst.go.jp/article/aija/77/676/77_1365/_article/-char/ja/	9124f2125ce5def2c15cc0d7e918a0304651bb845241f5ded98cec174cb22c3f
+papers.5.html	html 200	JD06 · HTTP	https://www.gla.ac.uk/schools/humanities/research/historyresearch/researchprojects/housingandwellbeing/onlineoralhistoryresource/	b97986ef142bc6c0cedde1dbc916a25e3b3a0573b607c9bf967accbba41fbb87
+skr.0.pdf	pdf 200	control · Vitsippan 11 исходный, копия se5	https://skr.se/download/18.1adb2f31199a3373631acf12/1759926341294/Planritningar%20nybyggnad%20av%20enbostadshus.pdf	454a6af19f53358192f767ad90a0bb7037ab8331b275b12e337be3b3eb9c5ae4
+skr.1.pdf	pdf 200	control · Vitsippan 11 пристройка, копия se9	https://skr.se/download/18.1adb2f31199a3373631acf11/1759926341213/Planritningar%20tillbyggnad%20av%20enbostadshus.pdf	ca3acbcd7c00e1f59b1f57193cd9cbb7883679eaf317bf0ff20a4f7e8a18b8de

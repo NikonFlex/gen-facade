@@ -1,0 +1,75 @@
+id	status	reason	source	sha256
+583.0	review	с. 9,11 план и набор окон на видах расходятся	https://www.pico-rivera.org/wp-content/uploads/2025/03/PICO-RIVERA-PRE-APPROVED-ADU-PLANS-03092025.pdf	e2422621e79f1d08d0ef3c6ad4f38d99166d9012a018d51c20d9e139c46ed82e
+583.1	review	с. 5,6,8 CP1 конфликт размеров на заднем фасаде, две ссылки одной серии	https://ggcity.org/sites/default/files/adugo-cp-1-447s.f.pdf	c99ecedaee1676220bf8d1c351e9d7e8099fde2968706d770f0d2197c44d0f47
+583.4	review	с. 12 санузел и кухня на разных стенах	https://www.cityofconcord.org/DocumentCenter/View/9075/Pre-Approved-ADU-Plan-1-Full-Drawings-Set-PDF	f39a942ca11c6c67096bde1ecbbcc2bcf0d41cbe302f336c761b760e774526d8
+583.5	review	с. 12,18 Concord 6 контроль спален	https://www.cityofconcord.org/DocumentCenter/View/9080/Pre-Approved-ADU-Plan-6-Full-Drawings-Set-PDF	c3f77fa261e22f5d391e3b64e74daea3b21075ea9199891f8f9d5e2f6ad490f6
+584.0	review	с. 9,10 Inyo 1A у кухни D и ванной C разные ширины	https://www.inyocounty.us/sites/default/files/2024-09/Inyo%20County%20ADU%20Plan%20Set%201%20Bedroom%20A.pdf	595d294ef6559408d05b9d0d95224531a72c9d1496d9bc81ffb7937619294028
+584.1	review	с. 2,3,8 Moreno Valley 6 Ranch, основной и контроль	https://www.moval.org/adu/pdf/plans/2-Bedroom-Plan6-T24.pdf	bcc1de1af9dd7c976c90deb4651db678d57deabe75d404a2537bc451328d1e08
+584.2	review	с. 9,10 Inyo 1B у ванной C и спальни D разные ширины	https://www.inyocounty.us/sites/default/files/2024-09/Inyo%20County%20ADU%20Plan%20Set%201%20Bedroom%20B.pdf	40d802ea34237b771a1eaf95c335252576ab5138c84c7e05549c4a508131f62e
+584.3	review	с. 9,10 Inyo 2B на задней стене B и D разной ширины, на других участках марки и назначения расходятся	https://www.inyocounty.us/sites/default/files/2024-09/Inyo%20County%20ADU%20Plan%20Set%202%20Bedroom%20B.pdf	f99ae00d7f2decd860e532d6ebd561551339802d0206ce142e89bbc76d341387
+584.4	review	с. 10 Workbench, бюро ранее изученной CentralCoast	https://plumascounty.us/DocumentCenter/View/48579	75e52c4ad140db3b024bc744be546cacd0363208bcae30ec2e80db93374e9395
+586.0	http403	—	https://archipro.co.nz/assets/MemberUploads/Tukura-Rd-Stamped-Plans.pdf	cacf2943f5596d10f05c35cf44153a759fd282d5dba8bd9a9f5e6d68ef1c591e
+586.2	review	с. 8 Stonewood, у ванной WA1112 и спальни WA1415T разные размеры на плане, нет подтверждённой пары	https://www.faringdon.co.nz/assets/Uploads/Lot-27-Faringdon-Green-SHC-Sales-Pack.pdf	93a394f110b3c733f09c51ff2668846be44d75323650e438c8bfa334f8f4a816
+586.3	review	с. 8 Stonewood, у ванной WA1112 и спальни WA1415T разные размеры на плане, нет подтверждённой пары	https://www.faringdon.co.nz/assets/Uploads/Lot-8-The-Link-Sales-Pack.pdf	5c3d3456652b645040b86cf35f8d1d75b261bb5757fffc0dc5a08d067967c852
+586.4	review	с. 8 Stonewood, у ванной WA1112 и спальни WA1415T разные размеры на плане, нет подтверждённой пары	https://www.faringdon.co.nz/assets/Uploads/Lot-12-The-Link-Sales-Pack.pdf	192863adc333012134bae853b82ccb34651729df14b17f09bc7f0cfce42f684d
+586.6	review	с. 8 Stonewood, у ванной WA1112 и спальни WA1415T разные размеры на плане, нет подтверждённой пары	https://www.faringdon.co.nz/assets/Uploads/Lot-36-The-Link-Flyer.pub-merged.pdf	7a67436068be80bfbf048d1567bacb099ce8c3d108771830b15f5db5b97c1a45
+588.0	review	с. 9,10,13 Canyon Lake, марки B и C на плане противоречат ведомости	https://www.canyonlakeca.gov/vertical/Sites/%7B914485A7-E93B-4BFA-A369-593050FBB784%7D/uploads/1_Bedroom_-_FOR_PUBLIC_DISTRIBUTION.pdf	8faa4e42711bc4576423bc9d01edd8b24940eaa8402c6a44a4b7621b61efc7e7
+588.1	review	с. 8,9,13 Orange Craftsman 2 bed 2 bath, основной и контроль	https://pwds.oc.gov/sites/ocpwocds/files/2024-12/2%20Bedroom%202%20Bath%20-%20Plans%20-%202024.10.02.pdf	6c07563f6f5b3945bbdbb950a6e3e6dcaf9bda1ab645d9c25c7d0b2e85c0fd9f
+588.2	review	с. 8,9 Riverside, C ванной шире остальных	https://riversideca.gov/cedd/sites/riversideca.gov.cedd/files/adu/3%20Bedroom%201200sf-public.pdf	33314e3fb6b7702821f17f2ea47eef1409f0cdc38bd9eccc2fe6afbe53556a92
+589.0	review	с. 3,5 Ukiah контроль спальни, W-08 шириной 36 дюймов между 42 и 30	https://cityofukiah.com/wp-content/uploads/2021/12/ADU-plans-Cottage.pdf	5cae661fb6d68911ff4d4c66498091b9d14768b970799e78438acadc5f9c6151
+589.1	http404	—	https://permits.kirklandwa.gov/WebDocs/2020121537/cddf183d-77fe-4702-a95d-9e30e86d8f2b.pdf	ce7127c38e30e92a021ed2bd09287713c6a923db9ffdb43f126e8965d777fbf0
+589.4	review	с. 3 Portland или с. 2 Imperial Beach, окно ванной одно на стене	https://www.portland.gov/ppd/residential-permitting/documents/adu-gable-roof-post-and-beam-foundation/download	0c610c71fc62982e7f440a95835597fb824a8d3982d055985f36bc4211b9a595
+590.0	http403	—	https://dmis.winnipeg.ca/DownloadMeetingDocument/678538/07.%20DAV%20233953A%202022C%20-%20134%20Morier%20Ave.pdf	d4896e087c81e877a9842ab6c10f245a596ab3c39781410182f5552bfd69fa30
+590.1	http403	—	https://dmis.winnipeg.ca/DownloadMeetingDocument/670409/Submitted%20Plans.pdf	d4896e087c81e877a9842ab6c10f245a596ab3c39781410182f5552bfd69fa30
+590.2	http403	—	https://dmis.winnipeg.ca/DownloadMeetingDocument/556898/27.%20Submission%20-%20Boris%20Mednikov.pdf	d4896e087c81e877a9842ab6c10f245a596ab3c39781410182f5552bfd69fa30
+591.4	review	с. 3 Portland или с. 2 Imperial Beach, окно ванной одно на стене	https://www.imperialbeachca.gov/DocumentCenter/View/2763/City-of-Imperial-Beach---Pre-Approved-ADU-Plans-600-SF	16533ef8eae0619af73132afbbf2b52a66166dc758d0e53c8e42bcc9f7f87646
+591.5	timeout	—	https://www.cityofpasadena.net/planning/wp-content/uploads/sites/30/Prototype-A-374-Sq-Ft-Studio-ADU.pdf?v=1748131200058	d4aa1dcba2f9f9dfd7238c9b5d0a9c4408c19a249503077712dee6d9056ccbf0
+591.6	http200	—	https://www.torranceca.gov/Government/Departments-Offices/Departments-Offices/Community-Development/Building-and-Safety/Pre-Approved-Accessory-Dwelling-Units	963108916e30f7e20e5f089249287cf14797d23a81b7e9edd594730c9c347759
+592.0	review	с. 5,8 CP2 и CP3, нет нужной пары равной ширины	https://ggcity.org/sites/default/files/adugo-cp-2-630sf.pdf	0228ce933d9b61fe57ccd5ab78823406cb7ebd6635aa9a59ffec2eb92cb443bd
+592.1	review	с. 5,6,8 CP4 конфликт отметок и марки, только чувствительность	https://ggcity.org/sites/default/files/adugo-cp-4-1000sf.pdf	cd54b4f4d800bce87679e1d830b0a88f2b8b55d6303ecf4b42dcd421d3860da4
+592.2	review	с. 5,6,8 CP1 конфликт размеров на заднем фасаде, две ссылки одной серии	https://ggcity.org/sites/default/files/adugo-cp-1-447sf.pdf	1e5e9af0fd0f1d2d75b58fe0aea473aa07be24b0f94e59f267a51e4a83fe24bf
+592.5	review	с. 5,8 CP2 и CP3, нет нужной пары равной ширины	https://ggcity.org/sites/default/files/adugo-cp-3-750sf.pdf	f48b02ab3b2fadff91529de0975f8530c3c9ce58033f59b47a7936c233a063d5
+594.0	review	с. 1 у ванной нет подходящего окна той же ширины на одной стене	https://apinwest.pl/wp-content/uploads/2024/10/Rzut-pomieszczen-Stodola-M-24-odbicie-lustrzane.pdf	8fec4ecca5ca381e177de61585eeb7515c460c366d20b8f5f7648f10c0f3b849
+595.0	review	с. 1 у ванной нет подходящего окна той же ширины на одной стене	https://euro-haus.com.pl/wp-content/uploads/2024/01/EUROHAUS_SWIT_parter.pdf	195697197c942ede90d5aa675bb3dd3d5a1427e45372860d5411c33e2dfafd51
+595.1	candidate	—	https://www.prestige-house.pl/wp-content/uploads/2019/01/HK_26_W.1_RS_RZUT-PARTERU.pdf	3a4b6e3263131d16d2686f31021299ddb114ee195264ce9979d3f21477d17083
+595.2	review	с. 1 MG Projekt, численного совпадения нужной пары не установлено	https://www.mgprojekt.com.pl/media/catalog/product/files/p/s/ps-projekt-domu-wymarzony-10-b-l.pdf	7be0a13ae8ceeb683478961c94ef99e6168e1cf921b4140c05cc869b7460a1be
+595.3	review	с. 1 MG Projekt, численного совпадения нужной пары не установлено	https://www.mgprojekt.com.pl/media/catalog/product/files/p/s/ps-projekt-domu-sensowny-2.pdf	c5942921f09531bde60f3852be6ffb7ffbd3cb5c1dc0d8d46d60bad4c5415e23
+595.4	candidate	—	https://www.prestige-house.pl/wp-content/uploads/2019/01/HomeKONCEPT_26_wariant_6.pdf	a2d0ac3738393c84f26bad899681259e15fabeb63ac1c200345aa8a1f544dd87
+595.5	candidate	—	https://www.mgprojekt.com.pl/media/catalog/product/files/p/s/ps-projekt-domu-sensowny-3-l.pdf	2d96d2b979501894f77081575ddbf3db07ceac3485a5a23f92ef73f784dc1b4f
+596.0	http202	—	https://psauction.se/modules/media/media/download/6733142	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+596.5	candidate	—	https://www.npnvillan.se/wp-content/uploads/2017/05/Produktblad-Villa-Gladje-2017.pdf	07afe59348c33cb762812fed053f9d3ba1fd4abd1465571f94a41cc3ea4e2cbf
+597.6	http200	—	https://www.newforestnpa.gov.uk/document/p574-201-rev-a-proposed/	6fc804657b120dc6ff579f59fc57cf4e8753860c11792d6683ec96e7355813bd
+598.0	review	с. 4 ванная 26 дюймов, спальня шире	https://www.habitat4humanity.org/wp-content/uploads/2024/04/SUGAR-PALM-1-3BDRM-LH.pdf	639d39e18b09739f4e74e5e255de6f073d1dd5cf3b921b022dd0000fa43702b1
+598.1	review	с. 4 ванная 26 дюймов, спальня шире	https://www.habitat4humanity.org/wp-content/uploads/2024/04/CAPE-PALM-1-3BDRM-LH.pdf	8cda410b710ece0e5e294eac13c3d1296325101ba7226ae4fd76675c16d94ca1
+598.5	review	с. 1,4 Cape Palm 2 контроль спален	https://www.habitat4humanity.org/wp-content/uploads/2024/04/CAPE-PALM-2-4BDRM-LH.pdf	957757534db8fb5a3d0cd61402ee30ff19dfaa00fa7759a8ab2a380f2e140873
+599.2	http200	—	https://building.saccounty.gov/Documents/ADU/plans/ps-a1_laurel.pdf	02df1594d3dc728488c0aa49fa7d384ac002b52f48312d8665fe73dbea049eba
+599.3	http200	—	https://www.redwoodadu.com/_files/ugd/784e21_cf3815c19d6b4fecba5ea48a532d8617.pdf	98a0c89ec1ad06316d01f1e9b2a23712cb71f47fdbdfd467df2458db54f5a5ed
+599.4	http200	—	https://building.saccounty.gov/Documents/ADU/plans/ps-a2_willow.pdf	02df1594d3dc728488c0aa49fa7d384ac002b52f48312d8665fe73dbea049eba
+600.0	review	с. 4 ширины санузла и спальни различны	https://www.skadix.ru/upload/iblock/1c6/dw16bm34if8bpitwycn1z8yf2crabyoj.pdf	1d4d7722b072d0b2d83269a57a6b2a2b068b7bae4378e2c21094aa18b9c9136c
+600.1	review	с. 4,5,7,9,14 контроль спален и отдельная проверка неуникальной марки	https://nwst.ru/f/razdel_ar_karkasnyj_dom_1.pdf	d6fb69c39250d053ad5acb8e84627fe72ecf7e89afba55c425d47199292857d6
+601.2	review	с. 3 окно ванной 900 мм, у общей зоны 1500 мм	https://71015.selcdn.ru/exchange/exchange_order_generic/5884642/original.pdf	2b9c940e4e3cb592624bea2e505d23f6c4ab0678fd8782d14a39048dca243853
+601.3	review	с. 3,7,8 Ок-4 и Ок-3 разной ширины	https://www.ccnova.ru/upload/iblock/3b3/zb9qcbupmqeule78yoovk3y0xws2yf2w/arkhitekturnyy_razdel.pdf	09acf96de81f74b91c48c4f498237c58a097c77a9639edd1c771111df129417f
+601.4	candidate	—	https://enco.ru/upload/iblock/e2e/a12l7g4oi4580e8lfv9pkb7z70fc49m2.pdf	e054b4433c6527fdf87767bc44c9d6979f1ad4f3c5fe3104833466e4030e4ab2
+602.0	candidate	—	https://www.knysna.gov.za/wp-content/uploads/2026/06/DIAGRAM4-SitePlanandElevations.pdf	dbd49770650505c158f0e95c3fa7c498cc7f4e7a9bafd15d11e4fbd34f5727e3
+602.2	review	с. 1 MDV, пара с кухней на том же участке не подтверждена	https://www.newdevelopments.co.za/uploads/pdfs/10588-MDV-159-BR-21.pdf	588e74883799a05c44beb9aae0a2af60d3c920710907f8917e62c2a5bed830da
+602.4	review	с. 1 MDV, один шаблон стены с PT99, основной	https://www.ngwenyariverestate.co.za/wp-content/uploads/MDV-106-BR-PATIO-25_A2.pdf	78d94fc020579bdd7ca567226f5fd0d7c8514fc450b3903debbb248c4bc8693b
+603.1	review	с. 1 Free State, план и южный фасад, основной	https://www.humansettlements.fs.gov.za/wp-content/uploads/2021/06/Annexure%20A3%20-%20Plan%20S%20for%2040m%20House.pdf	28b2181eedaaafcc9036bab93cc181e283ec3a46085f977379554df35db35478
+603.2	candidate	—	https://documentportal.george.gov.za/storage/land-use-submissions/July2021/8Aqj6EFW4GfXlISJXo2f.pdf	386eb163a75c0b0d6194007395a0f5e2813f0d05be85518c4f3b265db5d1c755
+604.0	candidate	—	https://web.iredellcountync.gov/EH/Septic/3783446313.a1.111b-23.pdf	234605b081bdfb56ce21615567c64dfc81f8aa8776d0fdbcb5c0658dfc857b0d
+604.5	http404	—	https://www.mendocinocounty.gov/home/showpublisheddocument/47758/637753399201500000	9600ffdac89700f1f27c71113e6bf42164a717570bc2651923bdb5f1719254a5
+606.0	candidate	—	https://www.builders.co.za/media/h67%2Fhc8%2F8797869342750.pdf	9edb16f6cb5029cc80ecf47f016f5392683d10f931a453f51de707c1fcd4775f
+606.1	review	с. 2 Jarida или с. 3 Go-To, размеры NE1 и NC1	https://www.jarida.co.za/wp-content/uploads/2019/09/JaridaSteel.pdf	75902a5298c070ad2268dcd789fef6305f04b20f3ed2842da0e6c5cab868d13c
+606.5	review	с. 2 Jarida или с. 3 Go-To, размеры NE1 и NC1	https://gotodoorandwindow.co.za/wp-content/uploads/2022/08/GO-TO-Steel-Catalogue-2.pdf	a83880319cc4df02c0422c373f219c16fe4bbf0064d4bc8ffd4b62ba8344ec8f
+608.0	candidate	—	https://www.saaluminium.co.za/wp-content/uploads/2019/03/SA-Aluminium-Catalogue.pdf	2154727586ad42248e4778c8c8501a777746115b51d746f10b759cd90aaa65da
+608.2	review	с. 14 Van Acht, пример системы PT99	https://vanacht.co.za/wp-content/uploads/Van-Acht-Aluminium-Catalogue-Edition-6-Web.pdf	7ce3ebfe86b502750316afd77ebd17d414c18e8cd0566573f5b192c4529f2ea1
+608.3	candidate	—	https://www.castleglass.co.za/Docs/Eagle_Aluminium_Windows921.pdf	b1d6a4d14ea624d90c69c7b1edc4bb70672a58b690f37b70f18d311746de29e4
+611.0	timeout	—	https://cdi.santacruzcountyca.gov/Portals/35/CDI/UnifiedPermitCenter/Building/Building%20Permits%20Index/Pre-Designed%20ADUs/ADU%20Plan%202%20Public%20Fillable.pdf	NA
+611.2	timeout	—	https://cdi.santacruzcountyca.gov/Portals/35/CDI/UnifiedPermitCenter/Building/Building%20Permits%20Index/Pre-Designed%20ADUs/ADU%20Plan%203%20Public%20Fillable.pdf	NA
+612.0	review	с. 69–73 Piedmont FA1 и AW1, 32 и 30 дюймов	https://www.ci.piedmont.ca.us/UserFiles/Servers/Server_13659739/File/Government/Commissions%20and%20Committees/Planning%20Commission/2023-08-14%20ADU%20Incentive%20%26%20Design%20Guidelines%20Staff%20report.pdf	679e38f0171e8e9fc44338d1d7d2a9fee6580e38056c6dbe39bd516ab2fa1e65
+614.0	candidate	—	https://ctycms.com/tn-memphis/docs/uptown-cottages-dev-loan-application-164-keel-701-third-st-final-v2.pdf	bd9fddfae4bc102b43656c20d4f2608b57e847be9560df7051ad37d0e9d378bd
+615.0	tls	—	https://sigomo.co.za/assets/Plan%2040.pdf	NA
+615.1	review	с. 1 MDV, один шаблон стены с PT99, основной	https://www.newdevelopments.co.za/uploads/pdfs/10588-MDV-92BR-21.pdf	80ccbe9dbc77e5136d62d5e751595ca2e36165e69990e3d7e665a3cdc837b012
+615.2	review	с. 1 MDV, пара с кухней на том же участке не подтверждена	https://www.newdevelopments.co.za/uploads/pdfs/10588-MDV-121-BR-21.pdf	005d01cad4a5a3fac3d9e7977abcdb8c443aa083a551cd903a8712eae21b49a5
+615.3	review	с. 1 Karoh, комплекс таунхаусов, отдельно стоящий статус не проверен	https://www.woodwind.co.za/_files/ugd/4ab965_3e86821b284a444bbeebf4b09f3a99ab.pdf	c15234714d5aabe4a5c7b525f79e559124f8b461fd96ae1970611d2930945d86
+615.4	review	с. 1 Karoh, комплекс таунхаусов, отдельно стоящий статус не проверен	https://www.woodwind.co.za/_files/ugd/4ab965_31a76cbae8db46e3b7df7d766e303880.pdf	beb4b5df092022087e8aa99906f52b8150ad78aedf3a3fc21ffcc79cfd06284a
+616.1	http403	—	https://www.dws.gov.za/Tenders/Docs/2016/A.01%20floor%20plan%20and%20schedule%20%282%29.pdf	ab768623070128ccef048c88def86155dbe776c3d8db423cc8fa89432673d8a8

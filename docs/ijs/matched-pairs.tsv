@@ -1,0 +1,16 @@
+id	set	group	project	file	wall	first	room_first	second	room_second	width_mm	height_first_mm	height_second_mm	delta_mm	basis
+M1	main	DPS	Moreno6	584.1	B	C	sanitary	B_at_sink	kitchen	914.4	457.2	914.4	-457.2	schedule
+M2	main	DPS	Orange2	588.1	B	B	sanitary	C	bed	762	609.6	1219.2	-609.6	schedule
+M3	main	FreeState	BNG40	603.1	south	NE1	sanitary	NC1	kitchen	533	654	949	-295	catalog_and_scale
+M4	main	MDV	MDV106	602.4	courtyard	PT99	sanitary	PT99	kitchen	NA	NA	NA	0	same_type_and_view
+M5	main	MDV	MDV92	615.1	SE	PT99	sanitary	PT99	kitchen	NA	NA	NA	0	same_type_and_view
+C1	control	DPS	Moreno6	584.1	C	A_left	bed	A_right	bed	914.4	609.6	609.6	0	schedule
+C2	control	DPS	Orange2	588.1	C	D_left	bed	D_right	bed	1524	609.6	609.6	0	schedule
+C3	control	Concord	Plan6	583.5	rear	02	bed	03	bed	914.4	1219.2	1219.2	0	schedule
+C4	control	Ukiah	Cottage	589.0	west	W-09	bed	W-10	bed	1066.8	457.2	457.2	0	rough_opening
+C5	control	Quattrone	CapePalm2	598.5	back	D	bed	F	bed	927.1	1593.85	1593.85	0	schedule
+C6	control	NWST	AR2022	600.1	5-1	ОК-2_107	bed	ОК-2_108	bed	1200	1300	1300	0	schedule
+X1	conflict	GardenGrove	CP1	583.1	rear	4	sanitary	2	kitchen	914.4	914.4	914.4	0	schedule_only
+X2	conflict	GardenGrove	CP4	592.1	left	4	sanitary	1	kitchen	914.4	914.4	1219.2	-304.8	schedule_only
+X3	conflict	GardenGrove	CP4	592.1	left	4	sanitary	1	bed	914.4	914.4	1219.2	-304.8	plan_role_schedule_size
+R1	other	NWST	AR2022	600.1	1-5	ОК-4_105	sanitary	ОК-4_104	utility	700	700	1300	-600	schedule_and_view

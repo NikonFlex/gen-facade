@@ -1,0 +1,17 @@
+id	floor	wall	mark	room	width_in	height_in	sill_in	head_in	evidence
+CO12	1	south	YY	Кухня, слева	72	18	36	54	plan_schedule_view
+CO12	1	south	YY	Кухня, в центре	72	18	36	54	plan_schedule_view
+CO12	1	south	MM	Кухня, справа	36	72	36	108	plan_schedule_view
+TX7	2	left	210D	Основная спальня	30	72	24	96	plan_schedule_view
+TX7	2	left	208	Спальня 2	30	72	24	96	plan_schedule_view
+TX7	2	left	207	Ванная 207	60	18	84	102	plan_schedule_view
+TX7	2	left	204	Ванная 204	60	18	84	102	plan_schedule_view
+TX7	2	left	202B	Спальня 3	24	96	0	96	plan_schedule_view
+ID4	1	rear	4040	Спальня 3	48	48	36	84	plan_schedule
+ID4	1	rear	3030	Кухня	36	36	48	84	plan_schedule
+ID4	1	rear	4040	Основная спальня	48	48	36	84	plan_schedule
+ID5	1	side	2040	Ванная	24	48	36	84	plan_schedule
+ID5	1	side	3050	Спальня 2	36	60	24	84	plan_schedule
+ID5	1	rear_bedrooms	4040	Основная спальня	48	48	36	84	plan_schedule
+ID5	1	rear_bedrooms	4040	Спальня 3	48	48	36	84	plan_schedule
+ID5	1	rear_kitchen	4040	Кухня, окно на крытое патио	48	48	42	90	plan_schedule

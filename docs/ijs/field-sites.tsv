@@ -1,0 +1,10 @@
+id	ground_any	connected_to_house	access_from_shared	feature	area_status	evidence
+CO12	yes	yes	yes	rear_patio	unknown	На плане участка и первого этажа отмечено патио, проём 130 из столовой. В ILC работы на участке продолжаются
+TX7	yes	yes	yes	carport_patio	combined	Совмещённая зона 102 у столовой 110. Площадь 344 кв. фута относится к двум функциям вместе
+ID5	yes	yes	yes	covered_patio	consistent	Кухня, дверь 2868. На плане покрытий 14 × 11 футов и 154 кв. фута
+ID4	yes	yes	yes	patio	conflict	Столовая, раздвижная дверь 5068. Размеры 10 × 10 футов и подпись 163 кв. фута
+GB8	?	?	yes	paved_rear	unknown	Заднее мощение, двери из гостиной и столовой. Использование для отдыха не указано
+GB34	yes	yes	yes	patio	unknown	Патио и дорожка для мытья окон из плит одного размера. Дверь из общей зоны с камином выходит на патио
+RU4	yes	?	?	separate_rest_zones	unknown	Зоны костровища, чайная и под перголу. Связь с проёмами дома неизвестна
+WA1	yes	yes	?	concrete_patio	unknown	На A1.3 патио огибает угол, отдельно подписан вход. Привязка дверей к комнатам не установлена
+TXD	?	?	?	porch_or_patio	conflict	451 кв. фут в Calculation Aid отнесены к крытому патио, на плане и в расчёте площади указано крыльцо. Назначение для отдыха неизвестно

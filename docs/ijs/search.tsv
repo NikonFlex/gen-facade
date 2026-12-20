@@ -1,0 +1,666 @@
+id	query	extracted_urls
+Q0	England vernacular houses window arrangement facade symmetry farmhouse England study historic England windows	17
+Q1	Sweden detached houses windows facades study daylight villa Sweden window area Lund	23
+Q2	Denmark single family houses windows window size orientation daylight energy research DTU	17
+Q3	Norway detached houses architecture verandas windows facade houses research wooden houses Norway	20
+Q4	индивидуальные жилые дома композиция фасадов окна традиционного жилого дома исследование Россия наличники фронтон	12
+Q5	site:jstage.jst.go.jp detached houses Japan facade windows composition street openings	11
+Q6	site:jstage.jst.go.jp outdoor terrace living rooms contemporary Japanese houses spatial composition	15
+Q7	single family house facades Ankara complexity preference architects university abstract	17
+Q8	Chinese detached house visual preference window wall ratio university China study	20
+Q9	Australia detached houses front porch verandah social interaction study suburbs university	12
+Q10	Brazil casas modernas varanda relação interior exterior casas arquitetura pesquisa varanda casas brasileiras	19
+Q11	Iran traditional houses window wall ratio courtyard orientation study facade openings	15
+Q12	USA single family houses front porch social interaction study Buffalo porch use	19
+Q13	England UK house facade preference windows domestic architecture house buyers research detached houses	19
+Q14	Swedish houses villa fasad fönstersättning småhus studie svenska villor fönster placering	22
+Q15	Finland detached houses windows placement privacy Finnish detached house study	17
+Q16	site:jstage.jst.go.jp entrance approach contemporary detached houses Japan entrance composition	9
+Q17	India traditional houses verandah use study Kerala houses verandah thermal comfort	21
+Q18	South Africa Cape Dutch houses facade symmetry windows gables heritage study	17
+Q19	Mexico vivienda unifamiliar fachada ventanas proporción estudio clima viviendas México	18
+Q20	site:historicengland.org.uk vernacular houses symmetrical windows Georgian farmhouse facade vernacular England	18
+Q21	site:ac.uk English houses domestic facade windows preference experiment house styles UK housing design detached	9
+Q22	site:lu.se windows detached houses Swedish daylight windows design single family Swedish homes	11
+Q23	site:diva-portal.org småhus fönsterarea dagsljus villa fönsterplacering Sverige	6
+Q24	site:ntnu.no window size detached house daylight Norway single family house research	6
+Q25	site:cyberleninka.ru композиция фасадов деревянных жилых домов декор окон сибирь усадебных	7
+Q26	site:edu.br arquitetura varanda casas unifamiliares varanda uso dissertação casas	8
+Q27	site:jstage.jst.go.jp "entrance" "approach" contemporary Japanese houses street entrance space approach path	16
+Q28	site:edu front porch interaction detached single family houses front porches united states study porches neighbors	14
+Q29	site:ac.uk English semi detached house facade preference window symmetry house facade aesthetic study	5
+Q30	site:dk single family houses window size daylight energy zero energy houses Denmark optimal windows orientation	17
+Q31	site:sciencedirect.com window placement view privacy detached house housing Japan windows study	10
+Q32	site:edu shape grammar houses windows facade Queen Anne houses rules openings	15
+Q33	site:pt gramática forma fachadas casas janelas moradias habitação arquitectura	13
+Q34	site:au front verandah dwelling use australia verandahs social study house front yards	9
+Q35	site:se villa småhus fönstersättning symmetri fasad villa 1920 arkitektur museum	17
+Q36	"Georgian" "symmetrical" "door" farmhouse site:gov.uk houses windows detached English vernacular guide	18
+Q37	site:byggogbevar.no sveitserstil vinduer veranda villa symmetrisk fasade	15
+Q38	site:bygningskultur.dk villa vinduer facade symmetri murermestervilla	8
+Q39	"в жилой" "окон" "фасад" деревянное зодчество Томска композиция жилых домов site:vestnik.tsuab.ru	0
+Q40	"фасадов" "деревянных" "жилых домов" типология фасадов Томска исследование архитектура Иркутска композиция оконных проемов	9
+Q41	site:jstage.jst.go.jp 住宅 玄関 アプローチ 戸建住宅 玄関 位置 玄関ドア 配置 道路	10
+Q42	site:jstage.jst.go.jp テラス 居間 現代住宅 屋外空間 デッキ 住宅 terrace	8
+Q43	site:mdpi.com single family homes porches United States Buffalo front yard social interaction porches	9
+Q44	"front porch" walkability social interaction single family home front porches study neighborhood journal USA porches researchers	17
+Q45	site:edu.tr "Architecture and engineering students" house complexity Ankara	11
+Q46	site:orbit.dtu.dk "windows" single family houses Vanhoutteghem window design rooms	6
+Q47	site:ac.uk detached houses windows curtains privacy England homes research windows net curtains	11
+Q48	"shape grammar" "windows" Palladian villas Stiny Mitchell plans elevations facade grammar Georgian houses	17
+Q49	site:scielo.cl casas patio fachada ventanas vivienda unifamiliar diseño Chile viviendas ventanas orientación	17
+Q50	site:kr detached houses Korea hanok windows facade composition courtyard main room study	14
+Q51	"Understanding the Importance of Front Yard" Subiaco site:mdpi.com	4
+Q52	"Neighbors, Households, and Front Porches" Salt Lake neighborhood site:utah.edu	0
+Q53	"декор" "жилых домов" "наличников" Томск архитектура site:earchive.tpu.ru OR site:elib.tsu.ru OR site:journals.tsu.ru	0
+Q54	"типология" "деревянных жилых домов" фасадов окон архитектура site:archvuz.ru OR site:marhi.ru OR site:vestnik.tsuab.ru	5
+Q55	site:jstage.jst.go.jp "detached houses" "entrances" street orientation japanese entrance gate exterior	9
+Q56	site:jstage.jst.go.jp "terraces" contemporary houses outdoor spaces living room detached terrace	10
+Q57	site:sciencedirect.com "verandah" traditional Kerala houses thermal performance verandah India measurements temperature	7
+Q58	site:edu.au australia detached houses window size orientation thermal comfort simulation housing glazing	14
+Q59	site:ac.uk "house" facade preferences window size house design visual preference housing architecture residents UK detached front doors	6
+Q60	site:sciencedirect.com Norwegian houses windows Norwegian detached house window size Norway daylight single family house	12
+Q61	site:mdpi.com Poland single family houses window ratio energy house windows orientation study	14
+Q62	site:mdpi.com single family houses facade preferences detached house survey architecture house facade Poland Slovakia preference	11
+Q63	site:etheses.whiterose.ac.uk "Unpopular Taste" housing England abstract design preferences house	7
+Q64	site:jstage.jst.go.jp Silaban veranda terrace houses Indonesia 2021 emper	7
+Q65	"window" "facade" "preference" detached houses aesthetics UK dwellings window styles experiments house facade British preferences buildings architecture experiment	13
+Q66	site:jstage.jst.go.jp "Pusan" garden gate approach entrance urban residences Korea 1992	7
+Q67	site:mdpi.com architectural aesthetics residential facades window arrangement typicality houses symmetry detached houses participants	10
+Q68	site:mdpi.com single family houses Sweden detached houses daylight simulation window area energy Swedish single-family houses windows	8
+Q69	site:sciencedirect.com "detached houses" "Norway" windows solar gains single family glazing building simulation Norwegian	9
+Q70	site:ac.uk "house" facade symmetry windows preference housing design visual preferences "detached" appearance UK England visual experiment preferences traditional house styles	7
+Q71	site:research.tue.nl Netherlands window street privacy terraced houses curtains Amsterdam privacy houses street windows study	6
+Q72	"Saudi" detached villas privacy window openings study villas privacy facades Saudi Arabia single family villas survey windows	17
+Q73	site:mdpi.com "single-family" detached houses windows facades "Japan" machine learning facade dataset window arrangement deep learning house elevation	10
+Q74	"Меркулова" "Красноярска" типология "деревянных" site:archvuz.ru/2012_1/	1
+Q75	site:archi.ru OR site:projectbaikal.com деревянные дома Иркутска композиция фасада окна наличники архитектура жилой дом	11
+Q76	site:cyberleninka.ru "окон" "фасадах" "деревянных домов" фасада наличники домов Томска домовая резьба типология	0
+Q77	site:portal.research.lu.se "single-family" houses windows passive solar glazing Swedish window design low energy houses Sweden solar gains	12
+Q78	site:orbit.dtu.dk "windows" "single-family" room daylight windows Vanhoutteghem design facade windows south daylight single family houses rooms windows Energy and buildings window size	4
+Q79	site:ntnuopen.ntnu.no "detached house" windows passive house daylight Norway single-family energy glazing	3
+Q80	site:jstage.jst.go.jp "facade" "detached houses" Japan facade composition windows exterior elements classification house elevations street	11
+Q81	site:mdpi.com rural houses China facade features residential houses windows entrance traditional facades rural houses deep learning features	16
+Q82	site:sciencedirect.com facade generation elevation detached house facade layout windows single family houses plan generation dataset deep learning facade plan	14
+Q83	site:arxiv.org facade generation from floor plans residential elevation window doors house facade floorplan villa	3
+Q84	"style mixing houses" facade Pohlmann affiliations houses dataset country houses USA	10
+Q85	"Unpopular Taste" Horn survey visual preferences traditional details preferences  houses England results doors windows sample	10
+Q86	site:pubmed.ncbi.nlm.nih.gov evaluation house facades attractiveness typicality house facade house preference Dutch homes	8
+Q87	site:research.chalmers.se "single-family houses" "windows" Sweden daylight window areas window sizes Swedish detached housing glass area study	7
+Q88	site:sciencedirect.com "Swedish single-family" "window" sensitivity area windows thermal comfort solar shading overheating window simulations	7
+Q89	site:mdpi.com "Norway" "single-family" detached house glazing areas overheating Norway windows passive houses design Norway overheating	5
+Q90	"visual preference" "detached houses" "Zhen" "window-wall" site:pmc.ncbi.nlm.nih.gov OR site:tandfonline.com OR site:researchgate.net	5
+Q91	site:gov.uk "detached houses" "windows" front door symmetry house design code local vernacular detached houses front elevation windows cottages village design England	17
+Q92	site:edu "house facades" windows architecture aesthetic preferences residential facade experiment United States house styles typicality preference house facades	8
+Q93	"現代日本のコートハウス" "作品" 村田 前面道路 事例 開放性 住宅特集 分析対象	9
+Q94	"現代日本のコートハウス" 居間 村田 分析対象 住宅 作品 中庭 事例数	11
+Q95	"detached houses" "window" Nordic windows size daylight Norway houses single family houses measured glazing ratio Norwegian detached houses	2
+Q96	site:se "småhus" fönsterarea fönsterstorlek småhus dagsljus nybyggda småhus typvillor studie fönster	16
+Q97	site:dk parcelhuse vinduesareal vinduer enfamiliehuse arkitektur vinduer dagslys typehuse forskning	15
+Q98	site:uk new build houses england design audit housing front doors windows elevations detached houses development character housing design audit England UCL	17
+Q99	"индивидуальных жилых домов" "фасадов" архитектура современного загородного дома коттеджных поселков исследование Россия архитектура типология	13
+Q100	"малоэтажных" "коттеджных поселков" архитектурно композиционные решения жилых домов исследование Россия фасады архитектура пригородных поселков	9
+Q101	"houses with" "without porches" front porch social interaction houses survey porches neighborhood comparison	13
+Q102	"with and without" "veranda" thermal comfort residential house veranda study shading simulation vernacular tropical	12
+Q103	"outdoor living" "patio" "single-family" houses survey preferences buyers patio deck outdoor living sample study USA housing research	16
+Q104	"single-family" "patio" "porch" survey of construction new homes decks porches US census houses data	15
+Q105	"single family" "terrace" garden patio preferences survey detached houses outdoor area garden terraces research usage garden house UK Norway Sweden Denmark	13
+Q106	"Style mixing houses" Pohlmann house facades previous study architectural features rating houses windows visual features	14
+Q107	"architecture and engineering students" "facades" replicated complexity housing façades preferences Akalin window effects study building facade experiments preference	15
+Q108	site:census.gov 2024 "Presence of Outdoor Features" 2024 new houses outdoorfeatures 2024 patio porch deck construction region	1
+Q109	site:eyeonhousing.org 2024 patios porches new homes regional data decks survey construction houses 2024	12
+Q110	site:orbit.dtu.dk "window" "single-family" daylight window size orientation Vanhoutteghem impact façade windows nearly zero homes	4
+Q111	site:sintef.no window area "detached" Norway house daylight overheating glazing norwegian building simulation single family homes overheating	10
+Q112	site:ntnu.no ZEB living lab Trondheim window design daylight shading windows single family house measurements	8
+Q113	site:diva-portal.org "villa" fönsterarea småhus övertemperaturer solavskärmning nybyggda småhus solinstrålning simulering villa	6
+Q114	site:se "småhus" "fönsterarea" övertemperaturer fönsterarean villa simulering solskydd rapport villor	7
+Q115	site:marhi.ru "индивидуальных жилых" архитектурных решений типовых индивидуальных домов загородной застройки Московской области поселков фасадов дома анализ	5
+Q116	site:archvuz.ru архитектура загородных индивидуальных домов современная коттеджного Екатеринбурга архитектура фасадов типология дома	8
+Q117	site:gov.uk overheating england detached house windows size glazing area homes orientation modelling overheating detached England houses glazing ratio	12
+Q118	site:ucl.ac.uk overheating detached house glazing orientation windows England house archetypes overheating window study London housing simulations detached	11
+Q119	site:pubmed.ncbi.nlm.nih.gov Pohlmann house facades architecture windows architectural features safety hominess house image	6
+Q120	site:mdpi.com "porches" "without" homes porches social interaction front porch survey neighborhood United States front porches outdoor space empirical	10
+Q121	site:edu "homes with" "front porches" neighbors social interaction study houses with and without front porches survey empirical neighbourhood	10
+Q122	site:sciencedirect.com front porch social interaction porch presence suburban street houses United States porch neighbors study observation social interaction	10
+Q123	"single-family houses" "window" "daylight" passive houses Lund Swedish detached houses solar shading window size Sweden measurements single-family detached simulations Swedish climate daylight window area Sweden glazing	17
+Q124	"detached house" "windows" Trondheim ZEB living lab ventilation thermal comfort users living Lab windows opening Norway study site:ntnuopen.ntnu.no OR site:sintef.no OR site:sciencedirect.com	11
+Q125	"ZEB Living Lab" "windows" experiences residents window bedroom opening overheating Trondheim living lab paper researchers Norway "Woods"	12
+Q126	"daylight" "single-family" detached house Denmark Home for Life Aarhus window area indoor conditions measurements post occupancy  active house journal	18
+Q127	"single-family houses" "daylight" "window" Denmark window design Vanhoutteghem dormer rooms glazing low energy 2015 article impact façade site:orbit.dtu.dk/en	6
+Q128	"villa" "dagsljus" "småhus" fönstersättning solavskärmning trä villa dagsljus småhustillverkare examensarbete site:diva-portal.org/smash/record.jsf	6
+Q129	"småhus" "övertemperaturer" moderna småhus husfabrik fönsterareor site:diva-portal.org/smash/record.jsf	6
+Q130	"front porch" "neighboring" porches social interaction front porch comparison homes porches empirical research front porches study neighborhoods comparisons front yard neighbors porch regression "porch" Kentlands	18
+Q131	site:sciencedirect.com "Creating safe walkable streetscapes" houses Perth results verandahs windows house perception safety association	3
+Q132	"private outdoor space" satisfaction terrace garden house without balcony UK satisfaction outdoor residential houses survey terraces preferences gardens housing research	18
+Q133	site:archi.ru архитектура поселков подмосковья стандартизация фасадов домов скатные крыши архитектурные исследования индивидуальные дома Россия типология загородного жилья Россия исследования журнал	12
+Q134	"индивидуальных жилых домов" "коттеджных поселков" архитектура анализ малоэтажного жилища уральского региона планировочные решения архитектуры дома типология архитектура коттеджного поселка научная статья	11
+Q135	"ZEB Living Laboratory" "window" bedroom "Trondheim" occupants results window opening bedroom heating thermal comfort living experiment residents Trondheim Woods post occupancy Andersen Norwegian detached house living lab experiment ventilation	14
+Q136	"ZEB Living Lab" "bedroom" window opened Trondheim experiences heating bedrooms windows site:ntnu.no OR site:sintef.no OR site:mdpi.com	3
+Q137	"ZEB Living Laboratory" "windows" Trondheim experiment expectations thermal comfort dwelling window opening users site:sciencedirect.com OR site:tandfonline.com OR site:researchgate.net	5
+Q138	site:mdpi.com Norway detached housing overheating "single-family" windows residential house overheating shading timber houses Norway windows simulation Bergen Oslo	8
+Q139	site:census.gov "Outdoor Features" new single family completed characteristics 2024 house porch patio Census Excel characteristics completed 2024	10
+Q140	site:gov.uk "detached" "windows" overheating Part O glazing area orientation overheating study detached house report England glazing area detached dwelling building regulations modelling England houses detached	15
+Q141	site:repository.lboro.ac.uk windows new homes overheating detached houses England temperatures housing glazing study detached windows shading England room orientation glazing	1
+Q142	site:marhi.ru "террасы" индивидуального дома современная архитектура загородный дом Подмосковья проект архитектурное бюро частного жилого дома Россия дома терраса архитектурные решения	5
+Q143	"частные дома" российская деревянная архитектура исследование загородных домов современных архитектура деревянные дома АРХИWOOD научная статья фасады	11
+Q144	"Pohlmann" "house facades" aesthetic judgments house facades neural networks facade hominess rating dataset aesthetic comfort variables housing "safety" house images first house stimulus set	14
+Q145	"house facades" "invitingness" architecture houses typicality dataset humans Pohlmann hominess houses single family houses image features	17
+Q146	"Architecture and engineering students" "complexity" house facades preference facade complexity house aesthetic visual preference objective facade complexity housing experiment window shapes site:edu.tr OR site:mdpi.com	10
+Q147	house facades detached home streetscape experiments preferences windows style design single family homes facade appearance house attractiveness "windows" house facade curb appeal study site:edu OR site:pubmed.ncbi.nlm.nih.gov	10
+Q148	site:jstage.jst.go.jp residential facades street composition window Japanese detached house Tokyo contemporary detached house architectural facade opening relation street "houses" window relationship street	17
+Q149	site:jstage.jst.go.jp detached house windows site street ground floor privacy visibility window facing road detached residential houses japan opening window survey curtains	18
+Q150	site:pubmed.ncbi.nlm.nih.gov "ZEB Living Lab" Trondheim experimental data house dataset Sartori windows measurements	0
+Q151	site:pmc.ncbi.nlm.nih.gov 109149 ZEB living lab variable data experiments windows Norway	3
+Q152	site:researchgate.net "Homemaking in a Living Laboratory" bedroom window comfort windows Woods "households"	2
+Q153	site:marhi.ru "Соснах" "Журавлев" Меганом террасы проект Григорян	2
+Q154	"CalHouses" "Pohlmann" osf github dataset 2000 houses ratings California repository images data availability	11
+Q155	"CalHouses" style mixing houses pohlmann facade San Francisco house size door visible entrance results aesthetics rating download dataset license	8
+Q156	"Visualising and understanding human evaluation of house facades" PDF repository max planck institute CalHouses OSF Pohlmann DOI	15
+Q157	"窓どうしの参照関係" 窓の 作品 形状 配列 PDF architecture windows similarity 住宅	8
+Q158	"building" "Composition" houses "windows" Japan windows repetition reference site:jstage.jst.go.jp houses windows facade types shape windows alignment relation Shi	11
+Q159	"Akalin" "perceptual evaluation of traditional turkish house" modified facade rating results house Konya facades aesthetics experiment pdf	6
+Q160	"A study of demographic difference in external visual preference" Zhen filetype:pdf Chinese detached houses images evaluation factors ratio	7
+Q161	facade window proportions preference experiment golden ratio building window shapes residential architecture aesthetic experiment facades windows proportion empirical	13
+Q162	site:jstage.jst.go.jp residential detached houses facade window proportion position preference facade evaluation window composition Japanese houses windows experiments	16
+Q163	facade window arrangement aesthetic preference building experiments windows position organization facade Gestalt eye tracking architecture window alignment facade windows	20
+Q164	"house facades" colour preferences detached houses colour harmony exterior house colour combinations experimental color architecture houses Scandinavia	19
+Q165	site:diva-portal.org facade colour perceived colour houses Karin Fridell Anter painted houses Swedish colour facades study	4
+Q166	"detached houses" "colour" facade colour roof colour combinations preferences Japan detached houses colour study colour roof	14
+Q167	site:jstage.jst.go.jp 戸建住宅 外壁 屋根 色彩 調和 評価 外観 戸建て住宅 色彩 住宅	9
+Q168	site:jstage.jst.go.jp 戸建て住宅 玄関 ポーチ アプローチ 配置 住宅作品 外部空間 玄関 アプローチ 空間構成 現代住宅	17
+Q169	house entrance location porch design visibility front door house facade wayfinding entrances residential empirical entrance identification design houses front door architecture visually impaired	18
+Q170	"front door" "house" facade preference colour residential entrance visibility front doors architectural aesthetics experiments door color style architecture university	18
+Q171	site:gov.uk detached houses front doors entrance legibility porches windows design codes residential entrances visibility houses uk homes design code entrance door canopies houses	18
+Q172	"entrance" "house façade" aesthetic impression building entrance house facades visual preference front door visibility house facades empirical study garage dominance	17
+Q173	architectural color harmony experiment facade colors roof walls residential color preference houses house exterior color combinations architectural facades building facades study Poland Europe	17
+Q174	colour preferences exterior facade house single family colour survey Slovenia Poland Germany Austria architecture exterior colours single family houses color roofs	20
+Q175	"windows" "facades" "proportions" aesthetic preference eye tracking architecture windows facade size golden section houses facade design experiment window placement	14
+Q176	"residential" building facade preference windows proportion window to wall ratio symmetry experiment eye tracking residential house facades window ratio preference China study	15
+Q177	site:jstage.jst.go.jp "approach" "entrance" contemporary Japanese detached house exterior entrance approach site house gate front entrance street approach spaces Japan	10
+Q178	site:research.tue.nl Netherlands colour brick housing facade preferences architecture residential façade preference facade materials housing architects residents detached houses	8
+Q179	site:edu "garage" "house" front facade garage dominance front porch preference streetscapes housing single family houses garage curb appeal study	13
+Q180	site:mdpi.com residential facade color preference experiment harmony buildings color facades traditional village dwellings roof color study China	13
+Q181	"Preference for void-to-solid ratio" percentage residents facade experiment villas Turkish pdf university	12
+Q182	"Would you rather live in the gray or pink building" colors study Poland sample pastel university facades preference experiment pdf	12
+Q183	"What colour is the red house" summary findings facade inherent colour perceived painted houses Sweden Karin KTH ncs colour colour Sweden study houses colour perceived observations	16
+Q184	"house colours" facades housing colour preference roof facade combination architectural color roof walls colour harmony preference housing experiment exterior Japan residential building Korea study color walls roofs housing color harmony	18
+Q185	"exterior colour" house architecture harmony "roof" "wall" Japanese study architecture colour harmony houses preferences experiment roof and wall colors houses architecture evaluation	11
+Q186	site:jstage.jst.go.jp 外壁 屋根 色彩 組み合わせ 住宅 配色 評価 住宅外観 戸建住宅 建築 色彩評価	6
+Q187	site:jstage.jst.go.jp "color" "detached houses" exterior colors appearance housing color facades residents Japanese exterior walls preferences color house	12
+Q188	"entrance" building "entrance" saliency detection human architecture experimental entrances visually locating entrance façade visibility eye tracking building entrance architectural features entrance canopy study identification	17
+Q189	"building entrances" "entrance" visual salience building wayfinding doors facade experiments find entrance cues building entrances eye tracking	17
+Q190	"residential" "building entrances" attention perception design eye tracking front door architecture entrance building entrance wayfinding cues study design visibility canopy identification	16
+Q191	"front door" garage presence American homes facade preference architecture garages dominate facade garage snout house residential streetscape aesthetic appeal study research visual preference streets	17
+Q192	site:mdpi.com color harmony building facades preferences color proportion roof wall house colors villages aesthetic perceptions experiment colors building colour scheme residential architectural color composition	12
+Q193	site:researchgate.net "detached houses" windows architectural style window-wall ratio detached chinese house preferences results Zhen aesthetic	11
+Q194	site:ac.uk visual architectural preference window arrangement house facades building facades empirical preference experiment proportion windows facade proportions Georgian houses	13
+Q195	site:mdpi.com "window" "proportion" residential facade design window proportions aesthetics visual preference shape façade arrangement ratio facades aesthetics experiment window position	10
+Q196	"Preference for void-to-solid ratio" site:edu.tr preference participants building facades optimum ratio houses residential facades ratio	1
+Q197	site:jstage.jst.go.jp "color harmony" facade natural landscape roof building roofs 1990 visual simulation colour landscape roof Japan 239	7
+Q198	site:pubmed.ncbi.nlm.nih.gov "building entrances" entrances architecture human wayfinding visibility eye tracking building entrance recognition entrance identification doors elder adults visual accessibility	8
+Q199	"locating" entrance "building entrances" facade wayfinding university entrances architectural cues identifying building entrances eye tracking approach streets pedestrian field visibility entrance identification experiment door legibility psychology entrance visibility	16
+Q200	site:sciencedirect.com front door housing entrance facade street interface porch garage fear crime single family housing entries entry way streets front doors street observation research front entrance housing design	12
+Q201	site:jstage.jst.go.jp "entrance" "detached houses" entrance door exterior entrance porch approach form houses street Japan approach building entrance houses relation to street surveys	13
+Q202	site:edu.au "garage" "front door" garage dominance single detached houses streetscape visibility surveillance Perth houses garages fronts research window door streetscapes audits residential Perth safe walkable	5
+Q203	site:ac.uk architecture house estate "front doors" "visibility" residential burglaries street visibility fronts front doors housing layout natural surveillance entrances houses buildings visibility London street study architecture entrance visibility	6
+Q204	site:mdpi.com residential buildings entrance design wayfinding navigation entrance location visibility "entrance" eye tracking wayfinding entrances residential outdoor entrance visibility recognition door building entrance landmarks	14
+Q205	site:jstage.jst.go.jp "facade" "entrance" front street "house" architecture spatial composition contemporary Japanese houses closed facade opening approach space entrance street privacy courtyard pedestrian detached houses	16
+Q206	site:ac.uk UK detached houses front garden privacy threshold front door entrance housing porches social interaction front gardens dwelling observed hedge door entrance front garden UK study England front garden entrance doorstep domestic housing	7
+Q207	site:edu "Preference for void-to-solid ratio" "residential facades" Iran Pakistan Jordan Israel facades windows ratio preferred Al khodmany	10
+Q208	architectural dataset "floor plans" "elevations" single family houses vector drawings dataset github paired elevations architectural floorplans	14
+Q209	site:huggingface.co/datasets architectural houses "elevations" "floor plans" architectural drawings residential house dataset elevations	12
+Q210	site:zenodo.org single family detached homes BIM IFC houses dataset residential single family house IFC architectural models doors windows	12
+Q211	site:github.com IFC dataset detached houses single family houses IFC building dataset IfcWindow sample buildings open houses residential	12
+Q212	site:loc.gov HABS farmhouse house floor plans elevations drawings east west north south house 1 story house floor plan elevations	18
+Q213	site:gov.uk detached dwelling proposed elevations floor plans pdf dwelling detached house bungalow planning application elevations floor plans	18
+Q214	site:se bygglov exempelritningar nybyggnad enbostadshus fasadritning planritning villa pdf fasader kommun	17
+Q215	site:no enebolig fasader plan tegning enebolig fasade pdf hus tegninger alle fasader hustegninger	17
+Q216	site:fi omakotitalo pääpiirustukset pohjapiirros julkisivut talomalli pdf talo julkisivut talomallisto	17
+Q217	site:dk typehus facader plantegning facadetegning pdf enfamiliehus facader plantegning typehuse hus	18
+Q218	site:govt.nz house plans "elevations" plans detached house free download building consent plans standard house design single level plans dimensions	11
+Q219	site:gov.au sample house design free plans elevations floor plan house complete drawings australian homes yourhome house design free elevations house	18
+Q220	site:ca housing design catalogue canada elevations architectural drawings pdf single detached house plans canada government free design download elevations	15
+Q221	site:gov single family house preapproved plans elevations plans detached dwelling standard plans floor plan elevations pdf ADU county government	18
+Q222	site:gov.ie rural house design house types plans elevations pdf county house design guide traditional houses contemporary house designs plans elevations	2
+Q223	site:github.com residential house architecture BIM IFC windows duplex single family IFC dataset international benchmark residential houses single family IFC windows IFC house Open BIM github	12
+Q224	site:gov.bc.ca standardized housing designs catalogue single detached homes CAD revit elevations plans download license designs floor plans	5
+Q225	site:edu "elevations" "floor plans" dataset single family residential house dataset facade 3D houses dataset drawings matching floorplans and exterior views	9
+Q226	site:gunb.gov.pl projekty za darmo dom do 70 m2 elewacje rzuty projekt pdf domy jednorodzinne pobierz	7
+Q227	site:budownictwo.gov.pl projekty domów 70m2 120 150 domy bezpłatne elewacje pobierz GUNB PDF	0
+Q228	site:gov.pl gotowe projekty domów jednorodzinnych bezpłatne pdf elewacje projekty domów architektoniczne pobrania elewacje	11
+Q229	site:gov.si tipski projekti hiš projekti enostanovanjske hiše tloris fasade PDF stanovanjska hiša poplave	11
+Q230	site:go.jp 木造住宅 標準設計図 立面図 平面図 モデルプラン 住宅 PDF 平屋 木の家 県産材	6
+Q231	site:go.kr 농촌주택 표준설계도 평면도 입면도 농촌주택표준설계도 다운로드 농촌 표준설계도 주택	15
+Q232	site:gov.in rural housing typologies compendium pdf house plans elevations rural house design India elevations typology PMAY house designs pdf	10
+Q233	site:gov.ph standard house plans single detached elevations architectural pdf drawings single storey residential	8
+Q234	site:gov.br projetos padrão casa popular térrea planta baixa fachadas habitação unifamiliar PDF habitação projetos arquitetônicos tipologia	18
+Q235	site:gob.cl vivienda tipo planos vivienda rural elevaciones arquitectura pdf viviendas unifamiliares planos elevaciones tipo	7
+Q236	site:gov.za standard housing house plans elevations residential house pdf standard plans house floor plan free building plans rural housing south africa	12
+Q237	site:gov.uk "all elevations" "bungalow" "proposed floor plan" single dwelling filetype:pdf elevations detached	7
+Q238	site:se filetype:pdf "fasad mot" "planritning" enbostadshus exempelritning nybyggnad villa bygglov typritningar	18
+Q239	site:gov.au "elevations" house model home PDF architectural plans tropical sustainable house pre-designed home plans elevations queensland free home drawings elevations single detached	8
+Q240	site:gov.in filetype:pdf house plans "rear elevation" "side elevation" "front elevation" Kerala low cost homes plans	6
+Q241	site:gov.tr yöresel mimari konut projeleri cepheler kat planı pdf örnek ev projeleri tek katlı mimari projeler indir	14
+Q242	site:gov.np model house designs typical architectural plans reconstruction houses elevations drawings pdf catalog house earthquake Nepal housing reconstruction	14
+Q243	Nepal design catalogue volume 1 earthquake residential house designs plans elevations 17 models volume I DUDBC PDF site:gov.np	14
+Q244	site:gov.np "Design Catalogue" "Volume II" models alternative construction technologies residential design catalogue Nepal houses DUDBC	11
+Q245	site:gov.np Nepal "design catalogue" volume III "elevation" reconstruction rural houses typologies designs pdf	0
+Q246	site:gov.np Nepal DUDBC design catalogue copyright terms of use open license Nepal housing designs catalogue rural houses	14
+Q247	site:gov.in "PMAY-G" "model" house "elevation" all models meghalaya house plan drawings official megcnrd new_pmay-g	4
+Q248	site:gov.in housing typologies filetype:pdf "rear elevation" "side elevation" "PMAY" house types rural housing Odisha Assam Bengal housing plans low cost multiple types	0
+Q249	site:se exempelritningar nybyggnad enbostadshus användning upphovsrätt ritningar SKR exempelritningar PBL kunskapsbanken bygglov enbostadshus licens	15
+Q250	site:yourhome.gov.au Design for place terms of use technical drawings download licence commercial use research creative commons Australia	8
+Q251	site:gov.bc.ca standard housing designs single-family detached accessory dwelling unit plans SSMUH provincial design files license plans dwg bc housing	5
+Q252	site:gov.uk 3 bedroom detached house "floor plans and elevations" proposed filetype:pdf 4 elevations north south east west house type planning England development house type drawings	18
+Q253	site:gov.uk "house type" "elevations and floor plans" proposed "side elevation" planning application site:gov.uk detached houses plans plots filetype:pdf	7
+Q254	site:ie rural house pattern book "floor plan" rear elevation county architect elevation detached filetype:pdf four elevations rural house design contemporary county Ireland	17
+Q255	site:gov.au "Standard" "house plans" floor plan free architect ready drawings NSW housing pattern book detached houses drawings elevations NSW design free stock drawings house elevation pdf	4
+Q256	site:gov.za "house plans" subsidised houses "side elevation" "rear elevation" proposed houses filetype:pdf typical 40m2 standard house plan type	1
+Q257	site:govt.nz "elevations" "floor plan" "type" standalone  house type plans council detached elevations bedroom architectural designs filetype:pdf development house types standalone	7
+Q258	site:gov.uk "elevations" "floor plan" "house type" "detached" street side gable elevation houses filetype:pdf plot detached dwellings plans 4 bed	7
+Q259	site:loc.gov "floor plan" "south elevation" "north elevation" "farmhouse" "west elevation" historic american buildings survey one story cottage  sheets measured drawings farmhouse elevations architectural plans cottage house front	0
+Q260	site:loc.gov "House" "East Elevation" "Floor Plan" "West Elevation" HABS 1 story plans elevations elevations house drawings sheet HABS one floor small house	8
+Q261	site:loc.gov HABS HAER rights and access public domain US government restrictions drawings historic American buildings survey	17
+Q262	site:gov.np filetype:pdf "DESIGN CATALOGUE FOR RECONSTRUCTION" "MODEL" "Volume I" Nepal 2015 17 models rural houses DUDBC house reconstruction brick drawings	0
+Q263	site:megcnrd.gov.in "RURAL HOUSE MODEL" models PMAY-G 1 11 new house floor plan rear side elevation schedule opening	2
+Q264	site:se "exempelritningar" SKR fri använda bygglov ritningar nybyggnad av enbostadshus användas fritt upphovsrätt SKR	15
+Q265	site:loc.gov "elevations" "plans" "elevations" "HABS" house four elevations drawings west elevations American small houses heritage plans HABS floor plan bungalow all elevations drawings measured sheets cottage housing	12
+Q266	site:usmodernist.org house plans architectural elevations dataset Eichler flat roof plans elevations archive drawings floorplan architectural elevations	10
+Q267	site:gov.au "Technical Drawings" "Design For Place" house "Elevation" window types yourhome pdf window schedule	6
+Q268	site:govt.nz residential open source architecture house plans creative commons elevations plans "open source" 3 bedroom design plans houses elevations	10
+Q269	"Creative Commons" "house plans" floor plans elevations single family house downloadable architectural plans creative commons open source drawing elevations house OBI wiki house house plans open source ecology buildings architecture	17
+Q270	filetype:pdf bygglov exempelritningar enbostadshus planritning fasader nybyggnad villa kommun	17
+Q271	filetype:pdf omakotitalo esimerkkipiirustukset pohjapiirros julkisivut rakennuslupa talo	16
+Q272	filetype:pdf UK detached dwelling house type plans elevations planning proposed floor plans elevations site:gov.uk	18
+Q273	filetype:pdf 住宅 木造 一戸建て 平面図 立面図 サンプル 図面 住宅 設計事務所	18
+Q274	filetype:pdf Bauantrag Einfamilienhaus Ansichten Grundriss Bemaßung Musterplanung Ansichten Süd	18
+Q275	filetype:pdf vrijstaande woning bouwtekening voorgevel achtergevel verdieping begane grond bouwaanvraag	11
+Q276	filetype:pdf single family house floor plan elevations window schedule permit example site:gov	18
+Q277	filetype:pdf single detached house elevations floor plans sample drawings permit Canada site:ca	18
+Q278	site:sandiegocounty.gov plan H plan A B C preapproved ADU standard plans single family dwelling 2026 county PDF	9
+Q279	eye tracking detached houses facades residential architecture windows entrances first fixation house preference	15
+Q280	visual balance asymmetry architecture house facades visual weight center experiment houses facade	19
+Q281	house facades architectural cues preference two story single family houses Stamps Nasar typicality complexity building exteriors	22
+Q282	architectural style typicality preference house facades single family houses Purcell Devlin architectural preference studies architects	23
+Q283	site:jstage.jst.go.jp 住宅 ファサード 注視 視線 構成 住宅 外観 評価	17
+Q284	住宅 外観 好み 単独住宅 イメージ ファサード デザイン 戸建 評価 site:jstage.jst.go.jp	10
+Q285	Brazil preferencia estetica fachadas residencias unifamiliares composicao ordem complexidade arquitetura pesquisa	19
+Q286	Indonesia visual preference residential house facade aesthetic elements roof facade single detached housing perception study	23
+Q287	"detached house" eye tracking facade windows Korea gaze residential entrance 김	13
+Q288	house facade visual preference villas Iran detached houses facade aesthetics visual balance	25
+Q289	Turkey single family house facades preference architecture house exterior complexity preference villas	24
+Q290	"house facades" visual balance asymmetry architectural aesthetics residential experiment symmetry houses	19
+Q291	UK "volume-built housing" beautiful house preference elevations windows front doors research	7
+Q292	Poland detached houses facade preference eye tracking architecture single family houses	22
+Q293	Malaysia residential facade visual preference terraced houses facade design preferences	26
+Q294	site:jstage.jst.go.jp 戸建住宅 外観 評価 好み 屋根 形態 意識 外観デザイン	9
+Q295	"facade" "detached house" eye tracking gaze "roof" Korea visual attention induced gaze detached image entrance	7
+Q296	"Architecture and engineering students" house preference complexity familiarity Turkish houses site:bilkent.edu.tr	0
+Q297	"Physical determinants" residential facades Stamps articulation surface complexity windows pdf	16
+Q298	"visual balance" facade houses architecture center of mass facade residential balance Larrosa architecture houses asymmetry	20
+Q299	"single-family" house facade visual preferences Norway Sweden houses Swedish preference detached houses color houses aesthetic research single family buildings	23
+Q300	UK house builders design consumer preferences front elevation windows symmetry doors british new homes preference study house buyers experimentally manipulated images	18
+Q301	"Zhen" "1723596" facade houses exterior appearance	1
+Q302	"fachadas" "residências" unifamiliares percepção estética preferência casas telhados muros Porto Alegre Reis casas	14
+Q303	Larrosa "visual equilibrium" architecture house facade visual forces houses architecture balance architectural house villa	9
+Q304	Larrosa equilibrio visual fachadas viviendas fuerzas visuales arquitectura casas peso visual fachada	10
+Q305	"House R" Bohinj "Miran Kambič" Bevk Perovic Slovenia house R architects	18
+Q306	English private gardens "patio" "gardens" presence survey proportions domestic gardens UK Sheffield patios decking gardens England household gardens	24
+Q307	UK garden use patio decking seating area housing survey private garden "patio" percentage gardens domestic gardens garden features	23
+Q308	Danmark parcelhuse "terrassen" haven brugen af haven undersøgelse terrasser enfamiliehuse boligejere	16
+Q309	Sverige villaträdgårdar undersökning andel uteplats altan trädgårdar villa uteplatsen SLU	16
+Q310	Norge eneboliger undersøkelse "terrasse" "hage" andel enebolig uteplass levekår bolig balkong	17
+Q311	Finland omakotitalo piha terassi tutkimus omakotitalojen pihat terassit oleskelu pihan käyttö	11
+Q312	England domestic gardens use outdoor seating patio adjacency house design kitchen post occupancy research private gardens housing developments	24
+Q313	Danish private gardens study garden features "terrace" garden size Denmark gardens questionnaire national private gardens	15
+Q314	site:ukdataservice.ac.uk patio "garden" physical survey English housing survey patio paved terrace	7
+Q315	site:ac.uk "patio" "gardens" domestic gardens survey garden features percentage gardens decking garden type Sheffield Leicester patios	9
+Q316	site:ku.dk "terrasse" "haven" haveejere undersøgelse havebrug private haver Danmark procent	9
+Q317	site:slu.se "uteplatsen" "villaträdgården" uteplats hus fasad trädgårdar undersökning placering	4
+Q318	site:ssb.no "enebolig" "balkong" terrasse veranda andel tabell tilgang egen uteplass	10
+Q319	site:gov.uk "patio" garden patio area garden features national survey England private garden proportion patio	12
+Q320	site:census.gov single family houses patio deck porch tables no outdoor features detached residential patios porches	12
+Q321	site:statbank.dk "terrasse" parcelhus altan levevilkår boliger adgang	0
+Q322	"gardens" "patio" "percentage" garden features patio decking UK surveyed UK households private garden survey site:rhs.org.uk OR site:yougov.co.uk OR site:hta.org.uk	5
+Q323	"gardens" "a patio" UK garden survey "of gardens" patios UK gardens decking survey proportion "patio" poll	16
+Q324	site:ssb.no "Tilgang til terrasse eller balkong" bygningstype enebolig tabell boligtype	6
+Q325	site:scb.se tillgång till uteplats balkong småhus andel ULF egen uteplats statistik	10
+Q326	site:realdania.dk parcelhuset terrassen haven danskernes brug terrassen parcelhus terrasse glasfacade	11
+Q327	site:slu.se villaträdgårdar "uteplatser" "inventering" trädgårdar uteplatser antal småhus villor	7
+Q328	site:researchgate.net OR site:sciencedirect.com OR site:springer.com "terrace" garden features "private gardens" garden survey Germany Netherlands patios presence garden paved outdoor seating	13
+Q329	site:jstage.jst.go.jp 現代 住宅 テラス 庭 リビング 連続性 戸建住宅 ウッドデッキ 構成	13
+Q330	site:jstage.jst.go.jp "terrace" "living room" Japanese contemporary houses semi outdoor space decks garden analysis	13
+Q331	site:sciencedirect.com "outdoor living" "patio" private gardens use domestic gardens outdoor seating preferences UK private gardens study use	1
+Q332	site:researchportal.bath.ac.uk OR site:etheses.whiterose.ac.uk OR site:oro.open.ac.uk "patio" "private gardens" garden design use patios housing gardens england garden sitting	6
+Q333	site:slu.se "uteplats" småhus privata trädgårdar användning trädgård intervjuer uteplatser boende bostad	7
+Q334	site:realdania.dk OR site:arkitektforeningen.dk "gårdhavehuse" terrasser placering læ sol atriumhuse gårdhavehus studie	9
+Q335	site:sciencedirect.com OR site:tandfonline.com OR site:link.springer.com Sweden "private gardens" use garden sitting homeowners Sweden garden activities survey respondents	12
+Q336	"private gardens" "patios" England domestic gardens audit survey Sheffield garden features patio hard surfaces Loram domestic gardens five UK cities extent	12
+Q337	"private gardens" garden activities England time UK use gardens "sitting" research nature frequency England Monitor Engagement gardens data University Exeter	14
+Q338	"outdoor living spaces" "courtyard houses" Murata 2011 number samples Japanese "outdoor spaces" garden	7
+Q339	"Bertel Udsen" terrasse eget hus plan terrasser site:realdania.dk filetype:pdf	9
+Q340	site:oulu.fi Karjasilta Nokela Höyhtyä ikääntyneiden pientaloissa 16 TSA omakotitalo tutkimus	6
+Q341	site:exeter.ac.uk "Spending time in the garden" England garden private space wellbeing adults England de bell	6
+Q342	site:pubmed.ncbi.nlm.nih.gov "garden" England 7814 de Bell private garden sitting garden use England	5
+Q343	site:ac.uk gardens patios gardens Sheffield "hard" surfaces domestic gardens Sheffield urban domestic gardens resource associated features survey 61 gardens	11
+Q344	"Spending time in the garden" "de Bell" 7814 garden access England study private gardens use England abstract Landscape and Urban Planning	18
+Q345	site:jstage.jst.go.jp 現代住宅 屋根 形態 構成 ファサード 勾配屋根 住宅作品 ヴォリューム	16
+Q346	site:jstage.jst.go.jp house roof shape typology composition contemporary Japanese houses pitched roofs exterior volume architectural design	18
+Q347	"roof shape" "house" facade architectural preference pitched roof detached houses visual preference study roof pitch	19
+Q348	"window rhythm" "facades" houses architectural facades irregular rhythm perception window spacing study experiment buildings facade aesthetics	12
+Q349	"window spacing" house facade aesthetics aesthetic preferences proportion windows facade visual perception house experiment architectural facade	19
+Q350	proportions of façades traditional houses windows ratio dimensions facade composition analysis vernacular houses Turkey architecture window proportions houses	23
+Q351	比例 窗户 立面 传统民居 开窗 比例 立面 构成 屋顶 民居 建筑 研究	16
+Q352	proporções fachadas casas janelas ritmo proporção arquitetura residencial vernacular fachadas vãos arquitetura portuguesa estudo casas	16
+Q353	architecture roof "house" preferences roof steep pitched flat house exterior preference pitched roofs architectural styles Nasar environmental psychology houses preference roofs study	21
+Q354	roof "pitched roofs" preference architectural style housing buyers preference england survey experiment pitched roofs windows preferences homes Nasar	20
+Q355	"facade" "rhythm" windows architecture quantifying visual rhythm facade windows regularity entropy computational facade building perception rhythm houses journal	21
+Q356	"facades" "windows" "regularity" eye tracking aesthetics experiment order complexity residential architectural windows arrangement irregular windows preference building architecture	18
+Q357	site:dergipark.org.tr geleneksel konut cephe oranları pencere oranı cephe düzeni evleri analizi	15
+Q358	site:jstage.jst.go.jp "屋根" "住宅" 勾配屋根 架構 屋根形態 構成 現代住宅 住宅作品 外形 屋根伏せ	17
+Q359	Malewczyk 2024 regularity facade patterns experiment participants visual regularity patterns architecture perception regularity facade types	13
+Q360	"Assessing architectural façade character" rhythm 108 drawings symmetry weight horizontal vertical 51 regularity index Lee	7
+Q361	"window" "proportion" aesthetic preferences facades houses golden rectangle windows building facade preference windows ratio experiment architects architectural windows study	18
+Q362	"proportions" residential "facades" houses architectural proportions windows golden section Le Corbusier villas measurement statistical evidence Palladio facade architectural proportions critics	21
+Q363	site:diva-portal.org villor "takform" fasad fönstersättning småhus kataloghus analys typhus svenska villor fasadutformning	6
+Q364	site:ntnuopen.ntnu.no OR site:sintef.no småhus enebolig takform fasader typologi ferdighus saltak hus katalog arkitektur bolig historie	12
+Q365	site:etheses.whiterose.ac.uk OR site:discovery.ucl.ac.uk English houses pattern books façade proportional analysis fenestration Georgian house proportions dimensions English houses windows facade Palladian villa investigation	8
+Q366	site:jstage.jst.go.jp proportion elevations windows British houses Edwin Lutyens Voysey elevation roof country houses composition roof form	11
+Q367	site:mdpi.com OR site:sciencedirect.com traditional house facade window proportion typology vernacular houses facade ratio window widths height proportion geometry measurements Turkey Iran vernacular façades	16
+Q368	site:jstage.jst.go.jp contemporary houses exterior volume addition extension composition existing houses Japanese architecture extension houses volumes annex	18
+Q369	site:jstage.jst.go.jp 住宅 ファサード 凹凸 住宅作品 外形 ヴォリューム 主従 分節 立面	14
+Q370	site:jstage.jst.go.jp 住宅 外部空間 入り隅 軒下 半外部空間 玄関 ポーチ 住宅作品	13
+Q371	site:dergipark.org.tr geleneksel evlerinde çıkmalar cephe çıkma tipolojisi cumba konut cepheleri analiz çıkma oranları	18
+Q372	"bay windows" traditional houses "projections" Turkish houses typology facade oriel rooms projection study cumba house dwellings Turkey	18
+Q373	"bay windows" English Victorian terraced house bay window analysis study architectural plan houses England typology facade university	23
+Q374	site:diva-portal.org tillbyggnader villor tillbyggnad underordna småhus arkitektur befintliga villa gestaltningsprinciper	7
+Q375	site:ac.uk architecture extension existing house domestic extensions design subordination house extension analysis London suburban housing changes extensions	14
+Q376	residential house extensions architectural typology changes suburban houses "extensions" suburban housing morphology additions UK study semi-detached housing extensions analysis plans	24
+Q377	"extensions" "houses" transformation user initiated extensions houses changes plans typology study low income dwelling extensions Malaysia housing terrace extensions measured plans	16
+Q378	site:jstage.jst.go.jp "entrance" "approach" contemporary japanese houses outside space entrance porch composition recessed approach	14
+Q379	site:mdpi.com traditional houses "bay windows" projection types overhang cumba facade projections traditional houses Turkey measurements	12
+Q380	site:gov.uk house design guide subordinate extension original house set back eaves ridge lower house extension guidance detached	18
+Q381	site:byggogbevar.no tilbygg enebolig underordne eksisterende opprinnelig hus tilbygg byggeskikk eksempler	18
+Q382	"recessed entrance" single family housing porches architectural typology entrance facade entrance recess morphology housing analysis site:jstage.jst.go.jp OR site:mdpi.com OR site:sciencedirect.com	13
+Q383	"玄関ポーチ" "住宅作品" アプローチ 玄関 住宅 半外部空間 入り込み 独立住宅 建築学会	13
+Q384	"bay window" house facade bay window geometry daylight performance residential "bay windows" hong kong depth study views	21
+Q385	"bay windows" "terraced houses" architectural history bay window plan terraced houses London typology facade study site:historicengland.org.uk OR site:ucl.ac.uk	18
+Q386	"bay window" "houses" "facade" Cumba projecting street rooms spatial analysis vernacular houses oriels daylight views empirical Cyprus bay windows	17
+Q387	дом эркер типология эркеров фасад индивидуальные жилые дома архитектура диссертация выступы ризалиты композиция site:cyberleninka.ru OR site:marhi.ru	11
+Q388	site:jstage.jst.go.jp Japanese contemporary houses "semi-enclosed" exterior interior semi outdoor space concave courtyards recess house façade connection composition houses	15
+Q389	site:jstage.jst.go.jp "住宅" ピロティ 半屋外空間 現代住宅 構成 軒下 テラス 外部空間	18
+Q390	site:jstage.jst.go.jp "住宅" 凹部 外形 中間領域 縁側 住宅 作品 半外部空間 形態 住居	17
+Q391	"recessed" "entry" entrance porch vernacular houses recessed entrance iwan spatial analysis traditional house facade shelter iwan housing plan Iran architecture	19
+Q392	"shape grammar" "facades" houses facade grammar architectural windows traditional houses shape grammar facade rules residential houses	15
+Q393	"facade grammar" traditional houses grammar windows vernacular facade house Turkey shape grammar houses grammar rules doors	13
+Q394	"shape grammar" houses facade elevations architecture Palladian villas Stiny Mitchell elevations facade generation windows grammar	18
+Q395	"shape grammar" Queen Anne house elevation grammar Flemming windows exterior prairie houses grammar elevations	17
+Q396	"shape grammar" Siza Malagueira housing facade grammar openings windows elevations Duarte rules pdf	16
+Q397	"shape grammar" "facades" traditional Portuguese houses Azulejos Malagueira townhouses design grammar facade openings Portugal	17
+Q398	"shape grammar" house facades architecture elevations windows bay houses facades historic houses grammar Iran traditional facade	15
+Q399	"shape grammar" Norwegian Swedish Scandinavian houses facades Norwegian timber houses grammar windows style shape grammar housing styles	18
+Q400	"shape grammar" "facades" houses grammar facades generation old mosul facade houses Iraqi houses old city windows rules	16
+Q401	"facade" "shape grammar"  historical houses architectural grammar generation historic houses facades houses Brazilian colonial style windows rules Recife Portugal pdf	18
+Q402	"shape grammar" facades windows generation traditional house facade rules grammar historic houses facade townhouses rules Chinese Taiwan 3D grammar	16
+Q403	"gramática da forma" fachadas casas janelas gramática das fachadas casas arquitetura casas coloniais Brasil fachadas parametrização	18
+Q404	"shape grammar" "facades"  architecture "houses" synthesis evaluation facades historical city new facades generated Palladian elevations Benros	18
+Q405	"shape grammar" facades dutch canal houses facades Amsterdam Parametric shape grammar windows door facades grammar generation architecture  Holland	19
+Q406	"grammar" "facades" generation historical district facade restoration grammar survey generated facade shape grammars windows validation design algorithm	18
+Q407	"grammar of Queen Anne houses" two stages elevations windows Flemming walls shape grammar site:cmu.edu OR site:sagepub.com	6
+Q408	"grammar" vernacular architecture houses procedural modeling traditional houses colombia heritage facades reconstruction 3D windows houses parametric balconies research	18
+Q409	"facade" "shape grammars" "houses" facades traditional generation window grammar turkish wooden houses Bosphorus grammar yalı façades models designs	17
+Q410	"grammar" "facades" "generated" visual turing test façade style facades generation evaluation architecture residential style preference shape grammars	17
+Q411	"Normalised Distance" shape grammar Lee Ostwald Gu style house grammar metric similarity architecture rules NSW	13
+Q412	"FaçAID" github facade reconstruction transformer repo code grammar facade datasets paper procedural reconstruction	14
+Q413	"A statistical shape grammar approach" "Murcutt" normalised distance interior elevations windows proportion housing site:unsw.edu.au OR site:researchgate.net OR site:edu.au	8
+Q414	"architectural style" "facade" grammar "single-family" houses "shape grammar" AI generative design architecture windows generative procedural residential architectural styles residential building facade layouts rules generation GitHub	12
+Q415	"A Generic Shape Grammar" Palladian villa Malagueira prairie house Benros site:ucl.ac.uk OR site:psu.edu OR site:scipedia.com OR site:sagepub.com	5
+Q416	"A Generic Shape Grammar" Palladian Malagueira prairie site:researchportal.bath.ac.uk OR site:scix.net OR site:ucl.ac.uk Benros generative grammar three housing floor plans pdf	3
+Q417	"A Shape Grammar: The Language of Traditional Turkish Houses" Çağdaş site:sagepub.com OR site:itu.edu.tr	14
+Q418	"grammar" traditional facade architectural style generative housing facade house historic façades Palladian windows site:degruyterbrill.com OR site:mdpi.com "rules" shape grammar residential parametric windows architectural heritage facade	18
+Q419	"window size" "living rooms" bedrooms survey measured detached houses windows area daylight windows room type actual data housing stock	13
+Q420	"living room" "bedroom" "window-to-floor ratio" measured dwellings rooms residential building stock houses window area survey daylight study field measurements	13
+Q421	site:jstage.jst.go.jp 戸建住宅 居間 寝室 窓 大きさ 方位 開口部 実態 窓面積 住宅 調査	18
+Q422	site:jstage.jst.go.jp 住宅 窓 開口部 構成 室 用途 窓 住宅作品 窓 高さ リビング	14
+Q423	"room function" windows facades dataset predicting window type room use floor plan windows inference bathroom bedroom kitchen windows house facade prediction	17
+Q424	"room type" "windows" facade inference interior floorplan exterior window type room types prediction building facades floor plans single family homes	18
+Q425	"window area" "bedrooms" "living rooms" house daylight measured English homes BRE building research window areas room survey UK living rooms bedrooms houses	13
+Q426	"living room" "bedroom" "window size" residential window preferences privacy daylight survey dwelling room type different windows view preferences living room bedroom bathroom window design	21
+Q427	"window" "living rooms" bedrooms "window-to-wall ratio" detached houses dataset "window-to-floor" nordic detached houses measured studies apartments room typology Norway Denmark	13
+Q428	"windows" "living room" "bedroom" preference window size study perception window size dwellings occupants preferences windows view access questionnaire window sill height rooms daylight window size	23
+Q429	residential windows privacy curtains window treatments living rooms bedrooms survey blinds housing privacy front windows street privacy windows actual use residents houses Netherlands UK	22
+Q430	site:jstage.jst.go.jp 戸建住宅 道路 窓 視線 プライバシー カーテン 居間 道路側 窓辺 開口部	14
+Q431	site:mdpi.com daylight residential building "bedrooms" "living rooms" "window area" daylight single family houses rooms measurements window dimensions residential housing stock Finnish Swedish dwellings	5
+Q432	site:research.tue.nl OR site:orbit.dtu.dk OR site:research.chalmers.se windows bedrooms living rooms Danish single family houses daylight window sizes residential room orientation bedrooms window size	9
+Q433	residential buildings window facade window types domestic rooms window "room type" relationship window dimensions housing living rooms windows database architectural research homes window sill room type bedrooms	18
+Q434	site:branz.co.nz glazing "bedrooms" "living rooms" house glazing area window area survey houses HEEP measurements windows area by room glazing	6
+Q435	site:canada.ca OR site:publications.gc.ca glazing window sizes bedrooms living rooms window area houses survey window sash windows measured daylight detached houses daylight CMHC	9
+Q436	"detached houses" "bedroom" "living room" measured windows window opening privacy residents Japan curtains room bedroom houses actual survey site:jstage.jst.go.jp	12
+Q437	site:jstage.jst.go.jp "detached houses" windows privacy curtains window facing street perception privacy houses living rooms survey windows japan	17
+Q438	site:orbit.dtu.dk "window design" "single-family" windows deep rooms large windows daylight low energy house window size orientation rooms performance Vanhoutteghem	3
+Q439	site:gov.uk OR site:gov.scot bedroom windows trickle vents occupants window survey living room new build private detached housing ventilation Scotland windows bedroom study	15
+Q440	site:jstage.jst.go.jp "housing" visual privacy living room 87 809 visibility outside windows 2022 estimated window treatments	10
+Q441	site:sandiegocounty.gov standard ADU floor plans standard accessory dwelling unit plan A B E H plan G 24x36 preapproved County San Diego	13
+Q442	site:jstage.jst.go.jp 住宅 開口部 光 温熱 細長い敷地 84 809 Matsumoto contemporary Japanese house in slender sites winter	8
+Q443	"house" architects laypeople aesthetic judgements house facades architects public agreement residential architecture house preference Gifford Nasar Devlin houses typicality	21
+Q444	house facades aesthetics building preferences experiment pairwise comparisons "houses" architecture facade crowdsourcing house pairs ratings agreement images preferences	18
+Q445	architectural quality house facades "inter-rater" agreement aesthetic evaluation detached houses architects non-architects preference reliability house exterior	12
+Q446	"house" aesthetic evaluation architects nonarchitects houses appearance trained untrained observers residential architecture typicality preference architects residential styles Purcell house style study	23
+Q447	site:jstage.jst.go.jp 戸建住宅 外観 評価 建築家 一般人 嗜好 住宅 外観 意識 住宅デザイン 一対比較	16
+Q448	"facade" "paired comparisons" residential architecture aesthetic preferences housing facades paired comparison architects residents facade design architectural preference agreement	15
+Q449	architectural preference residential house exteriors expert laypeople trained architects evaluation reliability retest facade houses visual preference architectural aesthetics reliability test retest	15
+Q450	"house facades" aesthetic preference Pohlmann dataset house facades preferences raters raw data agreement github osf	14
+Q451	"Psychological attributes of house facades" ratings interrater agreement house facade data github scores Pohlmann	12
+Q452	preferences "house styles" house exteriors architects vs lay people paired visual preference common houses architectural preferences detached home architects popular taste home buyers preferences study empirical houses Australia Purcell Devlin	19
+Q453	"house facades" aesthetic evaluation architects laypeople house prefer facades "agreement" architecture aesthetics house preference data stimuli houses images rating reliability crowdsourced	13
+Q454	"preferences" home architecture detached houses residential aesthetics "architects" Portland public preferences infill residential Stamps developer preference contextual style houses architectural evaluation houses San Francisco	19
+Q455	"DalHouses" "house facades" data ratings osf Denmark Canada Germany data access psychological attributes ratings github	13
+Q456	"house facades" ratings site:github.com k-pohlmann ratings visualising style mixing participants	4
+Q457	"style mixing" houses facades high-level low-level Pohlmann hominess style mixing dataset ratings houses 900	16
+Q458	architects users housing preferences "houses" aesthetic preferences Swedish architects houses detached homes preferences survey architecture architects Finland residential style detached houses	23
+Q459	住宅外観 好み 建築家 一般 住宅 外観 評価 住宅の外観 デザイン 好み 一戸建て 住宅 設計者 site:jstage.jst.go.jp	12
+Q460	"housing" "houses" "architects" house style architects consumers homebuyers popular house style architect-designed house preference Devlin Nasar aesthetic houses popular high architecture	23
+Q461	"house" "architects" house preference "high" "popular" Devlin Nasar high architecture popular residential experts liking 1989 architects houses site:journals.sagepub.com OR site:sciencedirect.com	9
+Q462	"detached houses" "preferences" architects users detached houses house facade preferences Finland Sweden homeowners houses architecture architectural preferences site:fi OR site:se	16
+Q463	"aesthetic" "houses" differences architects Brno 40 houses 109 participants aesthetics preference house rating dataset Czech Republic site:sciencedirect.com OR site:osf.io OR site:muni.cz	13
+Q464	住宅外観 住宅デザイン 専門家 非専門家 外観意匠 住宅 外観 評価 好み 建築家 戸建 評価 site:jstage.jst.go.jp/article	18
+Q465	"detached houses" "architects" laypersons houses facades preferences Korea Japan architects public preferences detached house image exterior house preference study houses typicality	18
+Q466	"småhus" "arkitekter" preferenser småhus fasader traditionell modern villa arkitektur enkät lekmän Sverige site:diva-portal.org	6
+Q467	"boligpreferanser" eneboliger arkitekter fasade stil hus preferanser arkitektur Norge undersøkelse byggeskikk enebolig hus folk	16
+Q468	"omakotitalon" "arkkitehdit" mieltymykset talon ulkonäkö omakotitalot talomallit arkkitehtuuri asukkaat tutkimus ulkonäkö	17
+Q469	"housing" preference house builders design appearance new homes architects "house types" uk housing preferences housebuyers survey design house exteriors architects peer reviewed Britain England housing popular taste house front style	18
+Q470	"inter-rater" "house facades" reliability aesthetic ratings agreement houses home preference interobserver agreement architecture typicality "houses" DalHouses data reliability houses	4
+Q471	"architecture" "interrater reliability" design quality architectural competition expert judgment reliability design creativity architecture design ratings judges architecture empirical reliability rating creativity architecture design quality	15
+Q472	"residential" "aesthetic" inter-rater reliability house facades residential streetscapes "reliability" buildings expertise rating experts design quality building facades agreement residential housing architecture scholars test retest	14
+Q473	filetype:pdf "Спецификация оконных" "Индивидуальный жилой дом" фасад план оконные блоки проект ИЖС типовой проект коттедж Россия	16
+Q474	filetype:pdf "ведомость оконных блоков" индивидуальный жилой дом пример проекта АР планы фасады частный дом Россия	18
+Q475	filetype:pdf "ведомость окон" "фасад" каркасный дом проект комплект чертежей дом архитектурные решения РФ	16
+Q476	site:gov.uk filetype:pdf "window schedule" "house type" floor plans elevations detached windows house type "front elevation" England planning	6
+Q477	"window schedule" "proposed elevations" detached dwelling floor plans width height new dwelling UK filetype:pdf -site:ie	8
+Q478	filetype:pdf "fasader" "fönsterförteckning" villa planritning fönster modulmått småhus nybyggnad sverige	8
+Q479	filetype:pdf "vindusskjema" "fasade" enebolig tegninger enebolig plan Norge vinduer bredde	12
+Q480	filetype:pdf "FACADE" "vinduer" enfamiliehus plantegning "vindues" tegningssæt typehus mål Danmark	7
+Q481	site:planningregister.cherwell.gov.uk 116 "Sunflower" proposed floor plans 116 181 house type sunflower floor plan dimensions	5
+Q482	site:planningregister.cherwell.gov.uk 116 "Nerine" plans 121 foxglove plans 082 "floor" proposed house type	8
+Q483	site:planningregister.cherwell.gov.uk AA2699C "floor plans" detached window schedule AA2699C elevations plans	7
+Q484	site:byggadmin.no "Enebolig Kinden" plan 1 etg vindu	1
+Q485	"BxH" "fasade" "plan 1. etasje" "enebolig" vinduer 12x12 10x12 ferdighus filetype:pdf	1
+Q486	"12x12" "fasad" planritning villa "nybyggnad" enbostadshus fönster modulmått 10x12 Sverige filetype:pdf	2
+Q487	site:se "FASAD MOT" "PLAN"  "F 12x12" nybyggnad enbostadshus filetype:pdf villa	0
+Q488	site:no filetype:pdf "fasade" "plan" "V-01" "BxH" enebolig fasader hus tegning vindu	4
+Q489	"FASAD MOT" "PLAN" "FÖNSTER" 11x13 enbostadshus ritningar filetype:pdf sweden villa fönster 10x21	19
+Q490	site:se filetype:pdf "bröstning" "fasader" "nybyggnad av enbostadshus"  fönster villa ritning 12x13	1
+Q491	site:no filetype:pdf "FASADE NORD" "FASADE SØR" "PLAN" enebolig husbankhus 12x12 12x14 BH	9
+Q492	"fasader" "enebolig" "12x12" "BH" norsk tegning bolig vindu filetype:pdf arkitekt	0
+Q493	"FACADE MOD" "VINDUESSKEMA" enfamiliehus Danmark "vindue" snit tegninger filetype:pdf	7
+Q494	site:dk "enfamiliehus" "vinduesoversigt" plantegning facader døre vinduer tegningssæt pdf nybyggeri	3
+Q495	site:planningregister.cherwell.gov.uk "Nerine V2" general arrangement "116" 121 general arrangement Foxglove 082	5
+Q496	site:no "BxH:" "Fasade Nord" "Plan 1. Etasje" enebolig vindu BxH: 12x12 arkitekt bolig nybygg filetype:pdf -site:notar.no	3
+Q497	"BxH:" "Fasade" "Fasade Vest" "Plan 1. Etasje" bolig enebolig arkitekt "BxH:" 9x21 filetype:pdf -site:notar.no -site:finncdn.no	2
+Q498	"skorven" "fasade" "enebolig" Vebo "fasadetegninger" Skorven Grønebrekka  5/146 filetype:pdf	0
+Q499	site:se filetype:pdf "Entréplan" "fasad" "Fönster" villa "Trivselhus" planlösning fasadritning husmodeller ritningar	15
+Q500	site:se filetype:pdf "fasad" "Planritning" hus villa 1-planshus fasadritningar katalog husmodeller Anebyhus hustillverkare fasader	15
+Q501	site:dk filetype:pdf "vinduer og døre" "Facade mod" nyt enfamiliehus plan 1212 elementer arkitekt nybyggeri facadetegning tegningsmateriale	8
+Q502	site:gov.uk "WINDOW SCHEDULE" "REAR ELEVATION" detached dwelling "sill" window schedule planning detached dwelling elevation cill height proposed window schedule Plot UK single dwelling filetype:pdf -site:cherwell.gov.uk	4
+Q503	site:grontmikrohus.no "Fasade" Tegninger Lev mer mikrohus PDF fasader	1
+Q504	site:vebo.no Skorven fasader vedlegg Salgsoppgave fasade Nord enebolig Erdal	3
+Q505	"Fasade Nord" "BxH" enebolig plan tegninger fasade Øst hus "Bh" filetype:pdf site:no hytte 9x21	2
+Q506	site:gov.uk "window schedule" "cill height" "floor plan" detached houses "proposed" plot type architectural drawings house types residential england filetype:pdf -site:cherwell.gov.uk	0
+Q507	site:uk filetype:pdf "window schedule" "house type" ground floor plan "elevations" plot new dwelling window schedules floor plans Shropshire Essex -site:cherwell.gov.uk	6
+Q508	site:dk typehus "facader" "plantegning" 1:100 typehuse eksempler facadeplan "hus" vinduer pdf enfamiliehus skitseforslag filetype:pdf	10
+Q509	site:dk "vinduer" "facader" "enfamiliehus" tegningsmateriale skitseprojekt tegninger vinduesmål arkitekt  plantegning "1:100" filetype:pdf	9
+Q510	"без террасы" "проект" дом планировка "площадь террас" дом без террасы проект фасады дом без террасы фото крыльцо Россия	19
+Q511	"проект дома без террасы" "фасады" проект без террасы одноэтажный дом планы площадь застройки террасы Россия	11
+Q512	"bez tarasu" projekt domu "bez tarasu" dom jednorodzinny elewacje projekt bez tarasu mały dom parterowy	20
+Q513	"ohne Terrasse" Haus "Terrasse: Nein" Einfamilienhaus mit Garten Exposé PDF Grundriss freistehend Balkon Nein	7
+Q514	"no deck" "no patio" detached house lot site plan proposed construction house "no deck or patio" floor plan home new dwelling PDF	8
+Q515	site:census.gov "no outdoor" no porch patio deck single family completed survey of construction "patio" "deck" porch neither outdoor features	1
+Q516	site:census.gov "None" "Patio" "Deck" New Single-Family Houses Completed Outdoor Features Patios Decks porches neither decks nor patios	1
+Q517	site:stroydom-proekt.pro/images/projectpdf "Высота Подоконника" "Высота Перемычки" 2100 1800 фасады ОК  окна PDF	6
+Q518	filetype:pdf "Высота Перемычки Окна" "Высота Подоконника" проект дома Россия ОК-1 -site:stroydom-proekt.pro	11
+Q519	"window schedule" house "head height" "sill height" single family residential house plans elevation filetype:pdf windows single family dwelling ADU	18
+Q520	"боковой вход" "план" "проект дома" вход расположен сбоку на боковом фасаде частного дома архитектор узкий участок	14
+Q521	"вход в дом" "с бокового фасада" "план" дом архитектор узкий участок главный вход сбоку проект дома Z500 альфаплан	12
+Q522	"entrance on the side" "floor plan" house plan side entry detached front facade narrow lot main entry architecture house architect site:archdaily.com	10
+Q523	"wejście z boku" projekt domu "elewacja frontowa" drzwi wejściowe z boku budynku projekt parterowy archon mgprojekt	18
+Q524	site:se "entré på gaveln" hus planlösning entré på långsidan gavelentré villa entré gavel fasadritning	18
+Q525	"без террасы" "проект" "без террасы" одноэтажный дом проект с крыльцом в базовой комплектации Дом с террасой и без террасы варианты планировка site:ru	16
+Q526	site:mgprojekt.com.pl "bez tarasu" "Sosenka" wariant bez tarasu tylnego tarasu z tarasem	4
+Q527	"no patio or deck" "existing" single family residence "no deck" home patio approved plans filetype:pdf patio area has no patio or deck currently	12
+Q528	"no deck or patio" "house" detached house planning residential application zoning deck addition existing site filetype:pdf house has no deck	12
+Q529	site:opti-dom.ru "КД-01" "с террасой" 50 наличие	0
+Q530	site:mgprojekt.com.pl "Sosenka 2" taras powierzchnia Sosenka wariant bez	13
+Q531	site:alfaplan.ru проект 597В вход главный фасад Арктур 597B	10
+Q532	site:trivselhus.se "Stella 150" pdf plan gaveln	10
+Q533	site:jstage.jst.go.jp contemporary Japanese detached houses facade composition openings elevation window arrangement asymmetry façade street houses	17
+Q534	site:jstage.jst.go.jp 現代 住宅 立面構成 窓 配列 ファサード 非対称 街路 開口部	18
+Q535	site:jstage.jst.go.jp 住宅 ファサード 立面 窓の配置 位置 住宅作品 開口部 外壁 日本建築学会	17
+Q536	site:jstage.jst.go.jp "住宅" "玄関" "街路" 玄関 位置 立面 一戸建て アプローチ 配置 現代住宅 日本建築学会	6
+Q537	filetype:pdf "WINDOW SCHEDULE" "8' - 0\"" "6' - 8\"" "Head Height" new single family residence floor plan elevations USA new build windows site plan	18
+Q538	filetype:pdf "HEAD HEIGHT" "SILL HEIGHT" "WINDOW SCHEDULE" new single family dwelling 7' 8' different heights house building plans residence plans	13
+Q539	filetype:pdf "window schedule" "Sill Height" "Head Height" "New dwelling" 2100 2400 New Zealand residential build plans	7
+Q540	filetype:pdf "landscape plan" "proposed residence" "impervious" "patio" "window schedule" single family new house California landscape plans hardscape	6
+Q541	site:gov.uk filetype:pdf "proposed landscaping" "proposed dwelling" "patio" hard landscaping materials single dwelling site plan area garden new dwelling	7
+Q542	filetype:pdf "план покрытий" "индивидуального жилого дома" благоустройство экспликация площадка отдыха генплан участок дом частный ландшафт	8
+Q543	filetype:pdf "PATIO" "0 SF" "DECK" "new single family residence" lot coverage site plan driveway patios walkways new construction proposed impervious area 0 sf	7
+Q544	filetype:pdf "proposed" "patio: 0" "Driveway" "single family" "site plan" residence calculation 0 SF patios decks	7
+Q545	filetype:pdf "no patio" "proposed dwelling" site plan landscaping "no patio" dwelling hard landscaping garden lawn new house planning proposed no patio area	7
+Q546	filetype:pdf "0.00" "deck" "patio" "NEW RESIDENCE" decks patios area lot coverage zoning plan site plan New Jersey township	7
+Q547	filetype:pdf "новое строительство" "Высота Перемычки Окна" "жилой дом" ОК-1 ОК-2 проект жилой дом АР -реконструкция	12
+Q548	site:oldsferrynewhomes.com filetype:pdf "T.O. WINDOW" "KITCHEN" "WINDOW SCHEDULE"	0
+Q549	filetype:pdf "T.O. WINDOW" "7'-6" "WINDOW SCHEDULE" kitchen main level single family house "4040" Idaho -site:oldsferrynewhomes.com	1
+Q550	filetype:pdf "WINDOW SCHEDULE" "8' - 0\"" "7' - 6\"" "HEAD HEIGHT" "KITCHEN" new house "bedroom" -site:scribd.com	6
+Q551	filetype:pdf "window schedule" "window head height" "new dwelling" varying "residence" house architectural floor plan windows bath kitchen 8 foot 7 foot residential -site:scribd.com	1
+Q552	filetype:pdf residential home "WINDOW SCHEDULE" "HEAD HEIGHT" "SILL HEIGHT" "CASEMENT" "BEDROOM" residential site elevations -site:scribd.com -site:kelowna.ca	10
+Q553	site:us "window schedule" "head height" "sill height" "residence" windows elevations kitchen house  filetype:pdf	5
+Q554	site:oldsferrynewhomes.com filetype:pdf "WINDOW SCHEDULE" house plan KITCHEN Idaho plans homes	2
+Q555	site:townofmountainvillage.com filetype:pdf "window schedule" "sill height" "head height" "new" construction residence elevations	0
+Q556	site:gov "single family residence" "PATIO 0" "DECK 0" lot coverage "proposed" lot structure site plan construction house filetype:pdf	2
+Q557	site:gov filetype:pdf "patios" "0 sq ft" "proposed" "impervious area" building lot calculation proposed new single family home patio deck walkways driveway	5
+Q558	site:gov.uk filetype:pdf "proposed dwelling" "landscaping" "rear garden" "turf" "gravel" "footpath" "schedule" site plan -patio -extension -apartments	2
+Q559	site:dk filetype:pdf "situationsplan" "belægningsplan" enfamiliehus "terrasse" areal fliser haveplan	5
+Q560	site:services.austintexas.gov/edims "UNCOVERED PATIO" "COVERED PATIOS" "UNCOVERED WOOD DECKS" "SITE PLAN" Austin TX residence -application.pdf	1
+Q561	site:services.austintexas.gov/edims "covered patios" "COVERED PORCH" "UNCOVERED PATIO" "0" architect new construction site plan deck Austin texas	6
+Q562	site:austintexas.gov/edims "COVERED WOOD DECKS" "COVERED PATIOS" "site plan" house residential drawings 0 SF driveway	3
+Q563	"UNCOVERED WOOD DECKS" "covered patios" "AUSTIN" drawings "COVERED PORCH" architect calculation aid new residence plans -application filetype:pdf	9
+Q564	site:services.austintexas.gov "uncovered patio" "covered patios" "RESIDENCE" AREA SITE CALCULATIONS building addition survey drawings 0 SF existing new combined	5
+Q565	"баланс территории" "план покрытий" "участка" "жилой дом" ландшафтный проект частного участка filetype:pdf -комплекс -многоквартирный	10
+Q566	filetype:pdf "ландшафтный проект" "экспликация" дом "план покрытий" участка частный коттедж мощения сад газон	8
+Q567	filetype:pdf "индивидуального жилого дома" "схема планировочной организации земельного участка" "покрытия" проект дом газон отмостка план первого этажа фасады -многоквартирного	18
+Q568	site:pl filetype:pdf "projekt zagospodarowania terenu" "budowa budynku mieszkalnego jednorodzinnego" powierzchnia utwardzona taras rzut parteru projekt architektoniczny	17
+Q569	site:gov.uk filetype:pdf "proposed hard and soft landscaping" "new dwelling" single house lawn paving garden new build dwelling plot schedule	14
+Q570	site:gov.uk filetype:pdf "proposed landscaping plan" "proposed dwelling" external works brick paving turf landscape drawings driveway new house landscape plan	6
+Q571	"no hard landscaping is proposed" "dwelling" garden new single dwelling house lawn planning "garden" rear	14
+Q572	"no hard landscaping" "rear garden" "proposed dwelling" site garden turf landscaping plan new house site:gov.uk	0
+Q573	"No decks" "no patios" proposed new dwelling "site plan" house planning drawings "residence" no patio new construction single family	6
+Q574	"No patio" "single family residence" "site plan" "proposed" porch new house -ordinance -permit -code setbacks lot coverage drawings	7
+Q575	filetype:pdf "no hardstanding" "rear garden" single proposed dwelling proposed landscaping plan turf proposed site plans single dwelling -extension -apartments	13
+Q576	site:jr-pk.life "7A" Juniper Ridge new construction lot 7A homes graford texas	1
+Q577	site:jr-pk.life "LOT 7A" Juniper ridge "plans" 7A duplex single family construction floor plans	1
+Q578	site:develop.cityofwestminster.us "BLDG25-1025" new residence Theobald lot 12 permit 2025	4
+Q579	site:oldsferrynewhomes.com "Cuddy" lot 4 block 1 site plan patio Olds Ferry Weiser Idaho	1
+Q580	site:atascadero.org "CENTRAL COAST" ADU "TWO BEDROOM" Atascadero schedule Workbench floorplans bedrooms	4
+Q581	site:atascadero.org "Central Coast" ADU "ONE BEDROOM" "window schedules" Workbench plans preapproved studio	5
+Q582	site:atascadero.org "Central coast" ADU "three bedroom" predesigned plans window schedule	1
+Q583	filetype:pdf "WINDOW SCHEDULE" "pre-approved" ADU 2 bedroom "bath" window schedule  windows floor plan detached  kitchen -atascadero -sandiegocounty	7
+Q584	filetype:pdf "window schedule" "ADU" "sill height" prefab 2 bedroom county standard ADU floor plans California -atascadero -sandiegocounty	10
+Q585	filetype:pdf "window schedule" "bath" "kitchen" "bedroom" house "3050" "3020" house plans floor plan 3 bedrooms house	11
+Q586	filetype:pdf house plans "WINDOW SCHEDULE" "kitchen" "bath" "bedroom"  "New Zealand" windows proposed single dwelling -extension NZ architect	18
+Q587	filetype:pdf "ведомость оконных блоков" "План" "Кухня" "Санузел" "ОК-1" одноэтажный жилой дом АР -stroydom-proekt	7
+Q588	filetype:pdf "window schedule" "bathroom" "kitchen" "head height" ADU "3'-0" preapproved california bedroom -site:inyocounty.us -site:atascadero.org -site:moval.org -scribd	6
+Q589	filetype:pdf "WINDOW SCHEDULE" "BATH" "kitchen" detached accessory dwelling unit "3'-0" "3'-0" preapproved ADU plans washington Oregon -scribd	7
+Q590	filetype:pdf "window schedule" "bedroom" "bath" "kitchen" "secondary suite" garden suite floor plan accessory dwelling unit standard plans canada BC Ontario	4
+Q591	filetype:pdf "approved ADU" "window schedule" detached accessory dwelling unit  bedroom kitchen bath elevations 3' 0" California city -scribd -site:cityofconcord.org -site:atascadero.org	16
+Q592	site:ggcity.org filetype:pdf adugo plan 2 bedrooms window schedule Garden Grove	10
+Q593	site:co.nz "WA1115" "WA1415" bathroom "window schedule" floor plan bath bed WA1415T new zealand	0
+Q594	filetype:pdf "rzut parteru" "zestawienie stolarki" "łazienka" "kuchnia" "hp" projekt budynek jednorodzinny dom 70m2 Polska okna	2
+Q595	filetype:pdf "kuchnia" "łazienka" "hp=" dom jednorodzinny "rzut parteru" okno 90 120 sypialnia projekt okolice	11
+Q596	filetype:pdf "FÖNSTER" "FASAD" "SOVRUM" "WC/D" nybyggnad enbostadshus ritning fönster 10x12 10x6 villa Sverige	13
+Q597	filetype:pdf "window schedule" "Bathroom" "Kitchen" "Bedroom 1" proposed dwelling window type schedule 900 UK site:gov.uk detached	7
+Q598	filetype:pdf "BEDROOM" "KITCHEN" "BATH" "window schedule" "Habitat for humanity" 3 bedroom Sill head height house plan window 	7
+Q599	filetype:pdf "BATH" "KITCHEN" "Window schedule" "3'-0" "sill" detached accessory dwelling unit city plans USA -california -designpathstudio -scribd	13
+Q600	"окна" "ОК-1" "санузел" "спальня" "Ведомость" окна дома из бруса 600 900 проект дома из бруса filetype:pdf -scribd	7
+Q601	filetype:pdf "санузел" "кухня" "спальня" "ОК-1" план "ОК-2" дома проект каркасного дома 6х8 "высота" окна -stroydom-proekt	11
+Q602	"elevations" "bathroom" "kitchen" "windows" 900x600 900x1200 floor plan bungalow filetype:pdf bedroom Kenya house plan windows South Africa	17
+Q603	site:gov.za "window schedule" house "kitchen" "bath" "bedroom" 40m2 plans elevations window schedule W1 W2 filetype:pdf	6
+Q604	"Bath" "kitchen" "Window schedule" "3'-0" "BEDROOM" new house plan window elevation small house filetype:pdf site:gov -ADU -remodel -addition -apartments	6
+Q605	site:gov "preapproved" "WINDOW SCHEDULE" plans ADU "KITCHEN" "BATH" "BEDROOM" "3'-0" -site:atascadero.org -site:cityofconcord.org -site:inyocounty.us -site:oc.gov -site:moval.org -site:sandiegocounty.gov filetype:pdf	0
+Q606	site:co.za "NC1" "NE1" standard steel windows dimensions NC1 ND2 catalog South Africa size filetype:pdf steel manufacturers	18
+Q607	site:co.za "NC1" "NE1" size steel window 533 654 NC1 Steel windows catalogue manufacturer South Africa width height	15
+Q608	site:co.za "PT99" "PT69"  window sizes 900 900 aluminium top hung South Africa catalogue pdf	18
+Q609	site:ngwenyariverestate.co.za "PT99" "BTH" kitchen house floor plan bedroom pdf MDV	0
+Q610	site:gov.za "NC1" "NE1" "KITCHEN" "BATHROOM" floor plan "ND2" building plans houses elevations window schedule dimensions pdf	3
+Q611	"WINDOW SCHEDULE" "BATHROOM" "KITCHEN" "head height" "ADU" "PLAN" county 3'x3' detached bedroom -designpathstudio -inyocounty -moval -riversideca -scribd -site:oc.gov -site:atascadero.org filetype:pdf	6
+Q612	"WINDOW SCHEDULE" "BATH" "kitchen" "ADU" filetype:pdf site:ca.us "bedroom" -site:sandiegocounty.gov pre reviewed free ADU plan	2
+Q613	"window schedule" kitchen "bathroom" "height" "3'-0" "egress" "building plans" house cabin plans -addition -ADU -scribd filetype:pdf	12
+Q614	filetype:pdf "KITCHEN" "BEDROOM" "bath" "window schedule" "house plans" cabin small house free plans pdf bedroom single floor Habitat 3030 -scribd	15
+Q615	site:co.za filetype:pdf "PT99" "PTT1515" "bedroom" "kitchen" "floor plan" bath new house MDV PT99 PT69	5
+Q616	site:gov.za "floor plan" "KITCHEN" "BATH" "PT99" bedroom south africa housing windows 40 m2 filetype:pdf	3
+Q617	architecture empirical study single family detached homes front porch back deck windows front door visibility street house facade social interaction residential journal windows	24
+Q618	site:jstage.jst.go.jp contemporary houses exterior terrace entrance "openings" relationship windows exterior space Japanese detached houses AIJ	17
+Q619	scholarly paper detached houses porches windows front doors streets "front yard" mapping observation architectural design Australia UK domestic threshold interface permeability	11
+Q620	site:sciencedirect.com study veranda porch door window natural surveillance houses visibility front porch single family residential street facade	14
+Q621	site:mdpi.com residential interface porch windows front door observation private public house threshold street frontage transparency setback	15
+Q622	site:jstage.jst.go.jp "住宅" "テラス" "開口部" 外部空間 居間 住宅作品 テラス 接続関係 庭 戸建住宅 建築学会	8
+Q623	site:jstage.jst.go.jp study "entrance" "approach" "detached houses" "window" street facade approach composition Japan modern house openings street entrance	11
+Q624	site:research.tue.nl door use backdoor front door everyday entrance use empirical homeowners back alley front entrance Netherlands housing	10
+Q625	site:edu "front door" "back door" entry through garage primary entry survey houses habitual use main entry houses garage residential design US house entrance study	12
+Q626	"庭" "接続" コートハウスにおける中庭の設えと居間との連繋 根山 住宅 接続 開口 site:jstage.jst.go.jp	7
+Q627	site:jstage.jst.go.jp "住宅" "庭" "接続" "開口部" "独立住宅" テラス 李 路陽 庭 玄関 住宅構成 アプローチ	2
+Q628	"windows" "front porch" and back porches in houses street entrance yards verandah house use field study visibility detached houses windows "front door" university research landscape architecture	22
+Q629	"vernacular" transitional spaces veranda terraces study house entrance windows "semi-open" courtyard traditional houses article Iran architecture veranda connectivity space syntax	16
+Q630	site:ca sample drawings "front porch" "rear deck" "floor plan" single detached house sample plan site plan Edmonton Ontario Canada filetype:pdf entrance	12
+Q631	site:se "UTEPLATS" "ENTRÉ" nybyggnad planritning enbostadshus altan skärmtak fasader bygglov exempelritningar villa filetype:pdf -vitsippan	18
+Q632	site:kommune.no "terrasse" "inngang" "enebolig" plan fasader vindu enebolig byggesak filetype:pdf kjøkken stue overdekket	18
+Q633	"back door" "front door" Paul Hess Fronts and Backs residents alley use questionnaire Toronto households Cornell Markham entrances PDF neighborhood	15
+Q634	"use the front door" "garage" survey households use garage primary entry house use data USA research how many homeowners survey entrance garage doors home builders garage entry	22
+Q635	site:ac.uk use of "back door" "front door" access routine family entrance homes housing design interviews ethnography study house doorstep UK	11
+Q636	site:qualityhomes.ca "DECK" "PORCH" "BEDROOM" plans "FOYER" filetype:pdf cottage "living room" Canada	6
+Q637	site:qualityhomes.ca "WOODSTOCK" "Deck" bedroom 3 floorplan exterior sliding door plan dimensions Canada	6
+Q638	"deck access" "primary bedroom" and "great room" plans house architect "floor plan" rear deck master bedroom doors to deck Canada plans same deck	16
+Q639	site:skr.se "Vitsippan" "VEranda" "uteplats" exempelritning tillbyggnad bygglov sida dörr	3
+Q640	"single-family" house IFC sample file download architecture IFC model residential openbim plan villa IfcWindow IFC free BIM project	18
+Q641	"Einfamilienhaus" "IFC" Beispieldatei download openBIM Einfamilienhaus Architektur IFC Datei zum Download Haus BIM	18
+Q642	ifc open house sample models "single family" house architecture .ifc test model buildingSMART github IFC villa AC house dataset	17
+Q643	enebolig eksempelmodell bolig modell .ifc Last ned eksempelbygg IFC arkitekt enebolig åpenBIM Norge	17
+Q644	IFC house building dataset "single-family houses" downloadable BIM files real IFC residential houses data zenodo ifc project 2025	9
+Q645	architecture IFC files house models open house ifc openmodel house IFC model free open source architecture Wikihouse IfcWindow building sample download villa file GitHub	20
+Q646	site:mgprojekt.com.pl/media/catalog/product/files/ filetype:pdf "Hp-" "elewacja frontowa" "parter" dom jednorodzinny MG PROJEKT	0
+Q647	site:mgprojekt.com.pl filetype:pdf "Hp-" "elewacja" "salon" dom parterowy MG PROJEKT domy	2
+Q648	filetype:pdf "Hp=" "ELEWACJA" "RZUT PARTERU" projekt domu jednorodzinnego architekt Polska -mgprojekt dom wolnostojący	18
+Q649	site:archon.pl filetype:pdf dom projekt okna Hp rzut parteru wymiary elewacja projekty domów	17
+Q650	filetype:pdf rodinný dům parapet okno pohledy 1500 (900) půdorys 1 NP rodinný dům bungalow -bytový	18
+Q651	filetype:pdf "WINDOW SCHEDULE" "HEAD HEIGHT" single family residence "REAR ELEVATION" "SILL HEIGHT" new home USA plans permit -site:jr-pk.life	8
+Q652	"HEAD HEIGHT" "WINDOW SCHEDULE" "PROPOSED RESIDENCE" filetype:pdf home plans "SILL" "WINDOW NUMBER" -duplex architecture single family town	0
+Q653	site:govt.nz filetype:pdf "Window Schedule" "Proposed Dwelling" windows doors schedule elevations house 2100	1
+Q654	site:bc.ca "WINDOW SCHEDULE" "SILL HEIGHT" "SINGLE FAMILY" filetype:pdf house plans elevation	0
+Q655	filetype:pdf "EXTERIOR WINDOW SCHEDULE" "Head Height" "SINGLE FAMILY" "FLOOR PLAN" residence permit elevations architect MA site:gov	2
+Q656	"window schedule" "sill height" residence "MARK" "Type Mark" house custom home  "head height" US -school -apartment -church filetype:pdf	8
+Q657	filetype:pdf "window schedule" "head height" "bedroom" "garage" "residence" Montana single family proposed new home permit site:us	2
+Q658	"window schedule" "sill height" "garage" "master bedroom" house "new residence" permit county drawings filetype:pdf -apartment	5
+Q659	site:gov.pl "zestawienie stolarki" budynek mieszkalny jednorodzinny dom do 70 m2 drzwi projekt domów za darmo gunb pdf	6
+Q660	site:gov.pl dom jednorodzinny projekt budowlany do pobrania projekty domów do 70m GUNB za darmo dokumentacja projekty	11
+Q661	site:mgprojekt.com.pl "Sosenka" "wariant E" bez tarasu rzut parteru wymiary taras "Sosenka 2"	11
+Q662	site:mgprojekt.com.pl "Sosenka 2" tarasem rzut parteru zadaszony plik szczegółowy	4
+Q663	site:mgprojekt.com.pl/media/ filetype:pdf "Sosenka" E tarasu rzut parteru	18
+Q664	"Sosenka" "wariant E" bez tarasu MG projekt rzut elewacje szerokość	12

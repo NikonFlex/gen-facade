@@ -1,0 +1,11 @@
+project	group	file	pdf_pages	role	evidence	zone	exterior	mechanism	door_tag	window	window_note
+ID5	Encompass	538.0.pdf	1,3	entry	label	ENTRY	PORCH	single	2868	1	4040 SLD Living
+ID5	Encompass	538.0.pdf	1,3	outside	label	KITCHEN	COVERED PATIO	single	2868	1	4040 SLD Kitchen
+ID4	Encompass	554.1.pdf	1,3	entry	path	LIVING ROOM	PORCH	single	3068	1	5050 SLD Living
+ID4	Encompass	554.1.pdf	1,3	outside	label	DINING	PATIO	slide	5068 SLDGD	1	3030 SLD Kitchen
+CA	Calgary	277.1.pdf	5,6,10,13	entry	steps	LIVING ROOM	WOOD PORCH AND STEPS	single	20	1	2 Living
+CA	Calgary	277.1.pdf	5,6,10,13	outside	deck_detail	NOOK	DECK	pair	23 PINNED	1	4 Kitchen
+SE	Vitsippan11	270.1.pdf	7,9,10	entry	label	ENTRÉ	SKÄRMTAK	single	?	1	WC/D
+SE	Vitsippan11	270.1.pdf	7,9,10	outside	label	KÖK	UTEPLATS	pair	?	1	Between two doors, no swing arc
+GB-P	Poplar	507.0.pdf	1	entry	enclosed_porch	Porch	threshold	single	?	0	W2 perpendicular, W1 offset
+GB-P	Poplar	507.0.pdf	1	outside	label	Family Room	Patio	pair	?	0	Side lights within 3000 opening

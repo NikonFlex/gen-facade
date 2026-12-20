@@ -1,0 +1,24 @@
+trim 0 valid 5 greedy ('M',) joint ('L', 'R')
+trim 10 valid 5 greedy ('M',) joint ('L', 'R')
+trim 20 valid 5 greedy ('M',) joint ('L', 'R')
+trim 21 valid 3 greedy ('M',) joint ('M',)
+radius 15 weight 0 heads [190]
+radius 15 weight 4 heads [190]
+radius 15 weight 8 heads [220]
+radius 15 weight 16 heads [220]
+radius 15 weight 32 heads [220]
+radius 30 weight 0 heads [190]
+radius 30 weight 4 heads [210]
+radius 30 weight 8 heads [210]
+radius 30 weight 16 heads [220]
+radius 30 weight 32 heads [220]
+radius 60 weight 0 heads [190]
+radius 60 weight 4 heads [190]
+radius 60 weight 8 heads [210]
+radius 60 weight 16 heads [210]
+radius 60 weight 32 heads [220]
+bonus 0 best [(0, 1)] score 13
+bonus 1 best [(0, 1)] score 13
+bonus 2 best [(0, 1), (1, 1)] score 13
+bonus 3 best [(1, 1)] score 14
+bonus 5 best [(1, 1)] score 16

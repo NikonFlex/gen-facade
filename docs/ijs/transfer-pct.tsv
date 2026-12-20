@@ -1,0 +1,7 @@
+project	segment	level_source_page	height_mm	top_pct	bottom_pct	height_diff_pct	at_0.5	at_1	at_2	at_5
+MP-R	F	3	3090	4.8544	8.0906	12.945	neither	neither	neither	top
+LD	West	15	3450	26.087	15.942	42.029	neither	neither	neither	neither
+LD	East	15	3450	0.0	18.8406	18.8406	top	top	top	top
+BH	S	142	3333.75	0.0	36.5714	36.5714	top	top	top	top
+BH	N	142	3333.75	0.0	27.4286	27.4286	top	top	top	top
+EL	B	13	3076.575	0.0	19.8142	19.8142	top	top	top	top

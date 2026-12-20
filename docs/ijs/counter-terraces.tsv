@@ -1,0 +1,12 @@
+id	country	family	variant	query	terrace_text	terrace_plan	result	ground_any	evidence	source
+RB464	RU	Rotenbau	464-60-1	Q511	no	yes	conflict	?	Обе версии плана показывают террасу 12 м² у кухни-гостиной вопреки полю и описанию	https://rotenbau.ru/projects/proekt-464-60-1/
+RB488	RU	Rotenbau	488-56-1	Q511	no	unmarked	no_supported	?	В двух зеркальных планах только крыльцо 4,80 м² у тамбура. Сверены четыре вида с зеркальными копиями	https://rotenbau.ru/projects/proekt-488-56-1/
+KD01	RU	OptiDom	КД-01.1	Q525	no	unmarked	no_supported	?	На плане 6400 × 7800 у прихожей показаны ступени	https://opti-dom.ru/glav-kd-011-bez-terrasi
+KD03	RU	OptiDom	КД-03.1	Q525	no	unmarked	no_supported	?	На плане 10000 × 6500 вход у тамбура	https://opti-dom.ru/kd-031-bez-terrasi
+ET	RU	OptiDom	Этерна	Q525	no	unmarked	no_supported	?	На плане 11700 × 9400 вход через тамбур	https://opti-dom.ru/glav-eterna
+SOE	PL	Sosenka	Sosenka wariant E	Q512	no	unchecked	no_text	?	Только явное описание варианта без террасы	https://www.mgprojekt.com.pl/projekty-domow-na-plytka-dzialke/sosenka-wariant-e
+SO2	PL	Sosenka	Sosenka 2	Q530	yes	unchecked	yes_text	?	В описании указана крытая терраса	https://www.mgprojekt.com.pl/sosenka-2
+V85	RU	Vasilich	85	Q511	yes	unchecked	yes_text	?	Из площади дома исключена терраса 8 м² с выходом из кухни-гостиной	https://www.vasilich-rnd.ru/proekty-domov/proekt-doma-85-98-m2.html
+A597	RU	Arktur	597A	Q521	yes	yes	yes_plan	yes	На плане первого этажа терраса 16,60 м² и боковой вход	https://cheboksary.alfaplan.ru/catalog/item_50065/
+B597	RU	Arktur	597B	Q531	yes	yes	yes_plan	yes	На плане первого этажа терраса 16,60 м² и вход рядом с гаражом	https://belgorod.alfaplan.ru/catalog/item_50054/
+SE150	SE	Trivselhus	Stella 150	Q524	?	yes	yes_plan	yes	На плане V1 (TERRASS) вдоль двух стен. Вход в торце	https://www.trivselhus.se/husmodeller/stella-150/

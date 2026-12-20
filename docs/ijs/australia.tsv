@@ -1,0 +1,46 @@
+family	city	pages	plan_pdf	east_pdf	north_pdf	south_pdf	west_pdf	schedule_pdf	url	check
+Acacia	Adelaide	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Adelaide.pdf	-
+Banksia	Adelaide	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Adelaide.pdf	-
+Grevillea	Adelaide	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Adelaide.pdf	-
+Mallee	Adelaide	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Adelaide.pdf	-
+Telopea	Adelaide	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Adelaide.pdf	-
+Acacia	Brisbane	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Brisbane.pdf	-
+Banksia	Brisbane	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Brisbane.pdf	-
+Grevillea	Brisbane	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Brisbane.pdf	-
+Mallee	Brisbane	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Brisbane.pdf	-
+Telopea	Brisbane	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Brisbane.pdf	p5 Eelevation-East
+Acacia	Cairns	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Cairns.pdf	-
+Banksia	Cairns	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Cairns.pdf	-
+Grevillea	Cairns	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Cairns.pdf	-
+Mallee	Cairns	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Cairns.pdf	-
+Telopea	Cairns	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Cairns.pdf	-
+Acacia	Canberra	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Canberra.pdf	-
+Banksia	Canberra	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Canberra.pdf	-
+Grevillea	Canberra	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Canberra.pdf	-
+Mallee	Canberra	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Canberra.pdf	Elevtion spelling
+Telopea	Canberra	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Canberra.pdf	-
+Acacia	Darwin	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Darwin.pdf	-
+Banksia	Darwin	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Darwin.pdf	-
+Grevillea	Darwin	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Darwin.pdf	-
+Mallee	Darwin	11	2,3	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Darwin.pdf	p3 repeats Floor Plan title, verify visually
+Telopea	Darwin	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Darwin.pdf	-
+Acacia	Hobart	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Hobart.pdf	-
+Banksia	Hobart	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Hobart.pdf	-
+Grevillea	Hobart	11	2	4	5	6	7		https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Hobart.pdf	p11 titled Site Plan, schedule unconfirmed
+Mallee	Hobart	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Hobart.pdf	Elevtion spelling
+Telopea	Hobart	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Hobart.pdf	-
+Acacia	Melbourne	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Melbourne.pdf	-
+Banksia	Melbourne	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Melbourne.pdf	-
+Grevillea	Melbourne	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Melbourne.pdf	-
+Mallee	Melbourne	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Melbourne.pdf	-
+Telopea	Melbourne	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Melbourne.pdf	-
+Acacia	Perth	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Perth.pdf	-
+Banksia	Perth	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Perth.pdf	-
+Grevillea	Perth	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Perth.pdf	-
+Mallee	Perth	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Perth.pdf	-
+Telopea	Perth	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Perth.pdf	-
+Acacia	Sydney	10	2	4	5	6	7	10	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Acacia%20Sydney.pdf	-
+Banksia	Sydney	15	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Banksia%20Sydney.pdf	-
+Grevillea	Sydney	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Grevillea%20Sydney.pdf	-
+Mallee	Sydney	11	2	4	5	6	7	11	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Mallee%20Sydney.pdf	-
+Telopea	Sydney	12	2,3	5	6	7	8	12	https://www.yourhome.gov.au/sites/default/files/2024-07/Technical%20drawings%20Telopea%20Sydney.pdf	-

@@ -1,0 +1,90 @@
+key	doi	year	title	refs	with_doi	has_abstract	status
+W238	10.1109/cadgraphics.2015.24	2015	Facade Layout Symmetrization	5	2	False	ok
+W239	10.1145/2421636.2421644	2013	Procedural facade variations from a single layout	29	27	True	ok
+W240	10.1007/978-3-319-64689-3_16	2017	Optimization of Facade Segmentation Based on Layout Priors	15	14	False	ok
+W241	10.17932/iau.arch.2015.017/arch_v010i1005	2015	Facade Layout Review Through Examples on Bitlis Traditional Houses	0	0	False	ok
+W242	10.1007/978-3-031-25477-2_2	2023	Facade Layout Completion with Long Short-Term Memory Networks	36	27	False	ok
+W243	10.3390/buildings13122981	2023	An Automated Prefabricated Facade Layout Definition for Residential Building Renovation	27	20	True	ok
+W244	10.1007/978-3-319-23219-5_36	2015	Open Packing for Facade-Layout Synthesis Under a General Purpose Solver	24	17	False	ok
+W245	10.1007/978-981-16-0115-6_82	2021	Parametric Facade Optimization Generation Method Under Performance-Driven	11	11	False	ok
+W246	10.1016/j.jobe.2026.117254	2026	Facade-3DGS: Purely vision-based facade orthophoto generation for buildings and streetscapes via 3D Gaussian Splatting	93	54	False	ok
+W247	10.1109/icbase51474.2020.00072	2020	Architectural Facade Recognition and Generation through Generative Adversarial Networks	7	1	False	ok
+W248	10.1111/cgf.70487	2026	Pro‐DG: Procedural Diffusion Guidance for Architectural Facade Generation	47	30	True	ok
+W249	10.35490/ec3.2025.461	2025	Auto-Modeling of BIM Facade Components Using Pattern Generation	0	0	False	ok
+W250	10.1145/3721250.3742991	2025	Taking Control: Procedural Diffusion Guidance for Architectural Facade Editing	6	4	False	ok
+W251	10.52842/conf.ecaade.2025.1.041	2025	Applying LoRA to Stable Diffusion for Architectural Facade Design Generation	0	0	False	ok
+W252	10.52842/conf.ecaade.2018.2.585	2018	Facade-Floor-Cluster - Methodology for Determining Optimal Building Clusters for Solar Access and Floor Plan Layout in Urban Environments	0	0	False	ok
+W253	10.29322/ijsrp.8.7.2018.p7952	2018	Facade Design Preferences of Generation Z by Using Sorting Method	0	0	False	ok
+W254	10.1007/s11263-016-0887-4	2016	Learning Grammars for Architecture-Specific Facade Parsing	72	52	False	ok
+W255	10.1016/j.buildenv.2022.108781	2022	Automatic generation of architecture facade for historical urban renovation using generative adversarial network	64	26	False	ok
+W256	10.1007/978-3-031-87312-6_61	2025	Digital Generative Approach Research on the Facade of Kulangsu Modern Western-Style Architecture Based on Shape Grammar	5	3	False	ok
+W257	10.52842/conf.caadria.2022.1.151	2022	Reinforcement Learning-Based Generative Design Methodology for Kinetic Facade	0	0	False	ok
+W258	10.1080/19401493.2010.549572	2012	A generative facade design method based on daylighting performance goals	25	10	False	ok
+W259	10.1080/15623599.2025.2568102	2025	A generative BIM approach for DfMA integration into building facade design	47	44	False	ok
+W260	10.1016/j.buildenv.2026.115041	2026	Generative artificial intelligence in building facade design: Models, applications, and future directions	148	84	False	ok
+W261	10.3280/oa-1180-c487	2024	AI-Enhanced Facade Design: Exploring the Synergy of Generative Models and Architectural Creativity	0	0	False	ok
+W262	10.24840/978-972-752-358-0_071	2026	INTEROPERABILITY BETWEEN BIM AND ROBOTIC FABRICATION PROCESSES: A CASE STUDY APPLIED TO GENERATIVE FACADE DESIGN	0	0	True	ok
+W263	10.3233/faia260333	2026	Research on Architectural Facade Style Transfer and Automatic Design System Based on Generative Adversarial Network	0	0	True	ok
+W264	10.15320/iconarp.2023.235	2023	Generative Facade Elements Recommendation for Diyarbakır Traditional U Plan Type Residences	0	0	True	ok
+W265	10.1109/acpr.2013.81	2013	Correlation-Based Facade Parsing Using Shape Grammar	14	10	False	ok
+W266	10.1016/j.cag.2012.02.003	2012	Grammar-based 3D facade segmentation and reconstruction	33	15	False	ok
+W267	10.1109/cvpr.2012.6247857	2012	Irregular lattices for complex shape grammar facade parsing	30	21	False	ok
+W268	10.21776/ub.ruas.2022.020.01.13	2022	Shape Grammar for House Facade along the Alley in Urban Kampung, Tambora, Jakarta	0	0	True	ok
+W269	10.2139/ssrn.6470543	2026	Code-Compliant Damaged Building Facade Grammar for Generating Synthetic Post-Earthquake Inspection Environments	61	18	True	ok
+W270	10.1145/2601097.2601162	2014	Inverse procedural modeling of facade layouts	36	32	True	ok
+W271	10.1007/978-3-319-27863-6_12	2015	User-Assisted Inverse Procedural Facade Modeling and Compressed Image Rendering	28	23	False	ok
+W272	10.1145/1280720.1280802	2007	From photographs to procedural facade models	2	2	False	ok
+W273	10.1007/978-3-319-16817-3_6	2015	Beyond Procedural Facade Parsing: Bidirectional Alignment via Linear Programming	22	17	False	ok
+W274	10.5194/isprsarchives-xxxviii-5-w16-177-2011	2012	REALTIME COMPOSITING OF PROCEDURAL FACADE TEXTURES ON THE GPU	0	0	True	ok
+W275	10.24306/aeprints.74	2022	Procedural Facade Scenarios as a Tool for Modernism Heritage Protection	0	0	False	ok
+W276	10.1109/access.2017.2784798	2018	Procedural Restoration of Texture and Restructuring Geometry From Facade Image	12	8	False	ok
+W277	10.1109/sbgames.2015.32	2015	Real-Time Procedural Generation of Personalized Facade and Interior Appearances Based on Semantics	27	23	False	ok
+W278	10.1038/s40494-026-02794-z	2026	From ruin to restoration: research on historical district facade generation based on shape grammar and stable diffusion	36	32	False	ok
+W279	10.1145/2661229.2661265	2014	Structure completion for facade layouts	32	31	True	ok
+W280	10.1109/icalip.2014.7009904	2014	Procedural modeling of buildings based on façade image segmentation	11	9	False	ok
+W281	10.1145/1276377.1276484	2007	Image-based procedural modeling of facades	40	29	True	ok
+W282	10.1016/j.autcon.2025.106750	2026	AI-driven conceptual optimization of building façade layouts using a fuzzy-logic-based morphological index	76	45	False	ok
+W283	10.26868/25222708.2021.31144	2021	Façade and building layout optimization	0	0	False	ok
+W284	10.47836/ac.19.3.paper06	2026	Daylight Assessment in High-Rise Low-Cost Housing: Effects of Height, Layout, and Facade Design in Kuala Lumpur.	38	33	True	ok
+W285	10.1111/phor.12425	2022	Efficient Procedural Modelling of Building Façades Based on Windows from Sketches	50	47	True	ok
+W286	10.12792/jiiae.1.61	2013	Generation of Building Facade from Sequential Urban Images for Polygonal Buildings on 3D Map	0	0	False	ok
+W287	10.1007/s11633-016-0965-7	2016	Towards automatic generation of as-built BIM: 3D building facade modeling and material recognition from images	29	21	False	ok
+W288	10.1117/12.3091006	2025	Building facade design based on deep learning image automatic generation technology	0	0	False	ok
+W289	10.1109/iehns68708.2026.11606937	2026	Automatic Generation and Aesthetic Constraint Optimization Model of Building Facade Patterns	7	6	False	ok
+W290	10.1016/j.autcon.2025.106449	2025	Deep learning-based Scalable Image-to-3D Facade Parser for generating thermal 3D building models	90	67	False	ok
+W291	10.1016/j.buildenv.2017.07.018	2017	Facade geometry generation from low-resolution aerial photographs for building energy modeling	77	26	False	ok
+W292	10.1080/2150704x.2026.2721645	2026	Deep generative modelling for building facade footprint extraction from ALS point clouds	24	22	False	ok
+W293	10.1111/j.1467-8659.2010.01745.x	2010	Grammar‐based Encoding of Facades	31	20	True	ok
+W294	10.1016/j.daach.2024.e00383	2024	Digital preservation of heritage urban facades: An integrated approach using historic building information modeling and shape grammar analysis	37	5	False	ok
+W295	10.1109/cvpr.2010.5540068	2010	Segmentation of building facades using procedural shape priors	21	16	False	ok
+W296	10.52842/conf.ecaade.2017.2.471	2017	A shape-grammar for double skin facades - A basis for generating context sensitive facades solution	0	0	False	ok
+R60	10.1007/978-1-4613-8476-2	1990	The Algorithmic Beauty of Plants	0	0	False	ok
+R61	10.1007/978-3-0348-6879-2	1975	Pictorial and Formal Aspects of Shape and Shape Grammars	0	0	False	ok
+R62	10.1007/978-3-642-33786-4_31	2012	A Three-Layered Approach to Facade Parsing	33	22	False	ok
+R63	10.1007/s11263-010-0370-6	2010	Random Exploration of the Procedural Space for Single-View 3D Modeling of Buildings	39	29	False	ok
+R64	10.1038/s40494-025-01826-4	2025	Preserving architectural heritage in urban renewal: a stable diffusion model framework for automated historical facade generation	60	44	False	ok
+R65	10.1068/b050005	1978	The Palladian Grammar	6	1	True	ok
+R66	10.1109/cvpr.2010.5540190	2010	Building reconstruction using manhattan-world grammars	27	23	False	ok
+R67	10.1109/cvpr.2011.5995319	2011	Shape grammar parsing via Reinforcement Learning	28	12	False	ok
+R68	10.1109/cvpr.2013.31	2013	Is There a Procedural Logic to Architecture?	28	17	False	ok
+R69	10.1109/cvpr.2013.33	2013	Bayesian Grammar Learning for Inverse Procedural Modeling	28	16	False	ok
+R70	10.1109/cvpr52688.2022.01042	2022	High-Resolution Image Synthesis with Latent Diffusion Models	105	13	False	ok
+R71	10.1109/iccv.2009.5459400	2009	Single view reconstruction using shape grammars for urban environments	19	11	False	ok
+R72	10.1109/tpami.2012.252	2013	Parsing Facades with Shape Grammars and Reinforcement Learning	44	24	False	ok
+R73	10.1109/tvcg.2020.3010694	2022	Large-Scale Architectural Asset Extraction from Panoramic Imagery	60	46	False	ok
+R74	10.1111/cgf.12077	2013	A Survey of Urban Reconstruction	287	203	True	ok
+R75	10.1111/j.1467-8659.2009.01636.x	2010	Inverse Procedural Modeling by Automatic Generation of L‐systems	26	20	True	ok
+R76	10.1111/j.1467-8659.2012.03045.x	2012	Interactive Coherence‐Based Façade Modeling	30	21	True	ok
+R77	10.1145/1141911.1141931	2006	Procedural modeling of buildings	31	20	True	ok
+R78	10.1145/1179352.1141931	2006	Procedural modeling of buildings	0	0	False	ok
+R79	10.1145/1360612.1360701	2008	Interactive visual editing of grammars for procedural architecture	23	18	True	ok
+R80	10.1145/1409060.1409114	2008	Image-based façade modeling	30	21	True	ok
+R81	10.1145/1778765.1778821	2010	By-example synthesis of architectural textures	19	12	True	ok
+R82	10.1145/1944846.1944851	2011	Metropolis procedural modeling	47	37	True	ok
+R83	10.1145/2070781.2024217	2011	Structure-preserving retargeting of irregular 3D architecture	23	22	True	ok
+R84	10.1145/2070781.2024218	2011	Adaptive partitioning of urban facades	26	21	True	ok
+R85	10.1145/2461912.2461923	2013	Layered analysis of irregular facades via symmetry maximization	28	25	True	ok
+R86	10.1145/3503250	2021	NeRF	25	13	True	ok
+R87	10.1145/383259.383292	2001	Procedural modeling of cities	34	18	False	ok
+R88	10.1145/882262.882324	2003	Instant architecture	32	18	True	ok
+R89	10.3390/s20185029	2020	Point Cloud Scene Completion of Obstructed Building Facades with Generative Adversarial Inpainting	69	54	True	ok
