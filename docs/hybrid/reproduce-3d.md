@@ -319,12 +319,12 @@ PY
 set -e
 dest=tmp/hybrid/fresh/osarch
 
-PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.fc_plans > "$dest/plans.log"
-PYTHONPATH=../gen-facade-ijs/tmp/781/transfer/worklibs:. python -m tools.hybrid.fresh.fc_mesh > "$dest/mesh.log"
-PYTHONPATH=../gen-facade-ijs/tmp/781/transfer/worklibs:. python -m tools.hybrid.fresh.fc_section > "$dest/section.log"
-PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.fc_entry > "$dest/entry.log"
-PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.fc_datum > "$dest/datum.log"
-python -m pytest -q tests/test_fresh_freecad.py
+python -m tools.hybrid.fresh.fc_plans > "$dest/plans.log"
+python -m tools.hybrid.fresh.fc_mesh > "$dest/mesh.log"
+python -m tools.hybrid.fresh.fc_section > "$dest/section.log"
+python -m tools.hybrid.fresh.fc_entry > "$dest/entry.log"
+python -m tools.hybrid.fresh.fc_datum > "$dest/datum.log"
+python -m pytest -c /dev/null --noconftest -q tests/test_fresh_freecad.py
 ```
 
 [проверено] freecad-check.json сопоставляет все сочетания на одной высоте. freecad-sections.json сравнивает два способа объединения тел с результатом на плане. freecad-entry.json разделяет ширину блока, видимого контура и вставки. freecad-datum.json даёт остатки по низу и верху в миллиметрах в порядке PDF минус IFC при двух способах привязки листа. header_fraction — доля материала на 1 мм выше нижней границы перемычки в проекции на ширину блока.
@@ -357,3 +357,44 @@ bb browser-automation run "$SESSION" --script "$(cat tests/workshop.browser.js)"
 ```
 
 [проверено] Открыть workshop.html. Выбрать дом, режим и начальное положение. Своё окно можно выбрать на миниатюре, плане, объёмной модели, в блоке «Фасады» или в списке. «План» проецирует проёмы этажа, включая верхние. Низ и верх отсчитываются в миллиметрах от пола. Для проверки отказа задать верх 3300 мм и область «Все окна дома». Разрешить коррекцию по контуру, применить. Выбрать окно с нулевым низом или задать низ 0 и проверить отказ от нижнего наличника. Повторить с изменённой палитрой и кнопкой отмены. JSON содержит хеш входа, действия и контрольный результат, при загрузке нужен тот же комплект планов. Загрузка заменяет текущую запись данного сочетания параметров. Данные не отправляются на сервер, после перезагрузки нужна сохранённая копия. SVG с четырьмя видами в масштабе 1:100 на листе 420 × 297 мм, печатать без автоподгонки. В сравнении ориентироваться на общий вид, не использовать для строительства.
+
+### Перенос окружения F16 и F18
+
+[проверено] На этом хосте Python 3.12.3, PyMuPDF 2.3, opencv-python-headless 5.0.0.93, IfcOpenShell 0.9.0.post1, Shapely 2.2.0, NumPy 2.5.5 в путях геометрии и 2.5.2 в базовой среде. Каталоги libs и worklibs в ранних командах — локальная установка библиотек. Для F16 и F18 можно использовать один интерпретатор с этими библиотеками и корнем проекта в PYTHONPATH. При установке в отдельную среду команды ниже заменяют привязку к соседнему дереву. [не проверено] Доступность всех версий на других платформах.
+
+```bash
+python3.12 -m venv tmp/hybrid/fresh/venv
+source tmp/hybrid/fresh/venv/bin/activate
+export PYTHONPATH=.
+python -m pip install PyMuPDF==2.3 opencv-python-headless==5.0.0.93 ifcopenshell==0.9.0.post1 shapely==2.2.0 numpy==2.5.5 pytest
+```
+
+### F18 · стена с фрамугами
+
+Для локального технического разбора только три файла из [описи](opening-supplement.tsv) в tmp/hybrid/fresh/od/page2, проверка SHA-256 перед чтением. Не переносить в viewer. [проверено] Вторая сборка совпала побайтно по четырём JSON. Первые две команды расчёта используют ручное соответствие проёмов. storefront_match из исходных PDF берёт только августовский лист, storefront_scores использует wall.json для оценки.
+
+```bash
+set -e
+python - <<'PY'
+import csv, subprocess
+from pathlib import Path
+dest = Path("tmp/hybrid/fresh/od/page2")
+dest.mkdir(parents=True, exist_ok=True)
+with open("docs/hybrid/opening-supplement.tsv") as f:
+    for row in csv.DictReader(f, delimiter="\t"):
+        path = dest / row["local"]
+        if path.name in ("aug.pdf", "oct.pdf", "s.ifc") and not path.exists():
+            subprocess.run(["curl", "-fLsS", row["source"], "-o", str(path)], check=True)
+PY
+dest=tmp/hybrid/fresh/od/page2
+for module in storefront storefront_pdf storefront_match storefront_scores storefront_posts storefront_repeat; do
+    python -m "tools.hybrid.fresh.$module"
+done
+cmp "$dest/storefront.json" docs/hybrid/storefront.json
+cmp "$dest/storefront-match.json" docs/hybrid/storefront-match.json
+cmp "$dest/posts.json" docs/hybrid/storefront-posts.json
+cmp "$dest/repeats.json" docs/hybrid/storefront-repeat.json
+python -m pytest -c /dev/null --noconftest -q tests/test_fresh_storefront.py
+```
+
+[проверено] Для F18 повторил установку в отдельную venv на этом хосте, pip check ошибок не нашёл, все четыре JSON совпали. В этом окружении 21 тест F16 и F18 проходит в изоляции. В общий tests/conftest.py входят зависимости основного продукта, включая pydantic, которые отсутствуют в минимальном окружении геометрии. В основном окружении тесты проверяются также с общим conftest.
