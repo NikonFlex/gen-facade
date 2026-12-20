@@ -21,6 +21,7 @@ function facade(T,h,w,texture){
  mesh.castShadow=mesh.receiveShadow=true;
  mesh.userData.boundaries=h.metrics.boundaries.flatMap(rows=>rows.filter(r=>r.wall===w.index));
  if(w.index===0)mesh.userData.recesses=h.metrics.recesses;
+ if(w.index===0&&h.metrics.wingLinks)mesh.userData.wingLinks=h.metrics.wingLinks;
  if(w.index===0&&h.metrics.daylight)mesh.userData.daylight=h.metrics.daylight;
  if(h.metrics.casingFit)mesh.userData.casingFit=h.metrics.casingFit.items.filter(i=>i.wall===w.index);
  if(h.metrics.spacing?.index===w.index)mesh.userData.spacing=h.metrics.spacing;

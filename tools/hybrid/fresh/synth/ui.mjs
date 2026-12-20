@@ -90,7 +90,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -126,7 +126,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -161,7 +161,7 @@ function failure(message){
  el('detailBox').hidden=true;el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
- current=null;showNeighbours(null);renderer.clear();
+ current=null;showJoins(null);showNeighbours(null);renderer.clear();
 }
 async function update(input){
  const rev=++revision;
@@ -307,6 +307,7 @@ el('trimExample').onclick=()=>{
  update({...h.c,roles:h.brief.roles,fixed:h.walls.map(w=>w.openings),casing:'crown',casingFit:{scope:'window'}});
 };
 function openExample(){
+ if(location.hash==='#joins'){el('joinExample').click();return}
  if(location.hash==='#neighbours'){el('neighbourExample').click();return}
  if(location.hash==='#recess'){el('recessExample').click();return}
  if(location.hash==='#daylight'){el('lightExample').click();return}
@@ -1094,4 +1095,40 @@ function showNeighbours(h){
  el('neighbourSummary').textContent=lines.join('\n');
 }
 
+function joinDemo(key){
+ const base=geometryOnly(lib,lib.wingExample);
+ const sightlines={floor:1,tolerance:.1,partitions:key==='unknown'?null:[]};
+ if(key!=='unknown')sightlines.joins=[{wall:1,doors:lib.joinExamples[key]}];
+ roleRestore=undefined;
+ el('joinBox').open=true;angle=1.6;lift=.82;
+ update({...lib.wingExample,fixed:base.walls.map(w=>w.openings),sightlines});
+}
+el('joinExample').onclick=()=>joinDemo('one');
+for(const btn of document.querySelectorAll('[data-join]'))btn.onclick=()=>joinDemo(btn.dataset.join);
+el('saveJoin').onclick=()=>download(joinImage(current),'wing-links.svg','image/svg+xml');
+function showJoins(h){
+ const report=h?.metrics.wingLinks,ready=report&&h.metrics.sightlines?.parts.some(p=>p.wall!==null);
+ el('joinMap').innerHTML=ready?joinImage(h):'';
+ el('saveJoin').disabled=!ready;
+ el('joinControls').hidden=!ready||JSON.stringify(h.c.wings)!==JSON.stringify(lib.wingExample.wings);
+ el('joinSummary').textContent=report?joinText(report):'';
+}
+
 openExample();
+function joinText(report){
+ const lines=['Зелёный · проход в общей стене. Охра · другой проём.', 'Проходы от пола · ширина от '+report.minWidth+' м, высота от '+report.minHeight+' м'];
+ for(const floor of report.floors){
+  for(const join of floor.joins){
+   if(!join.present)continue;
+   const name='Этаж '+floor.floor+' · стена '+(join.wall+1);
+   if(!join.known){lines.push(name+' · нет плана');continue}
+   lines.push(name+' · проходов '+join.count+' · '+join.totalWidth.toFixed(2)+' м');
+   if(join.blank)lines.push('Глухой стык');
+   if(join.highThresholds.length)lines.push('С порогом · '+join.highThresholds.length);
+   if(join.lowOpenings.length)lines.push('Низких · '+join.lowOpenings.length);
+   if(join.narrow.length)lines.push('Узких · '+join.narrow.length);
+  }
+ }
+ lines.push('Веранды между корпусами · '+report.external.count);
+ return lines.join('\n');
+}

@@ -1,3 +1,4 @@
+import {wingLinks} from './wing-links.mjs';
 import {neighbours} from './neighbours.mjs';
 import {recessPlan,recesses,recessImage} from './recesses.mjs';
 import {daylightStudy,fitCover} from './daylight.mjs';
@@ -7,7 +8,7 @@ import {screenReport} from './screens.mjs';
 import {views,viewImage} from './views.mjs';
 import {schedule,sashMarks} from './operable.mjs';
 import {plotImage,plotEdges,groundBounds} from './orientation.mjs';
-import {sightImage,partitionFaces} from './sightlines.mjs';
+import {joinImage,sightImage,partitionFaces} from './sightlines.mjs';
 import {connectivity,projected} from './veranda.mjs';
 import {shadeStudy,shadeImage,finishBoxes} from './shade.mjs';
 import {approachImage,stairSpec,approach} from './approach.mjs';
@@ -240,6 +241,7 @@ function construct(lib,c){
  if(trim)delete h.localTrim;
  h.metrics.boundaries=boundaries(h);
  h.metrics.recesses=recesses(h);
+ if(h.blocks.length)h.metrics.wingLinks=wingLinks(h,c.passageSize);
  neighbours(h);
  if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);

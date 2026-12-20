@@ -25,6 +25,7 @@ TEST = {
     "daylight": "-daylight",
     "recesses": "-recesses",
     "neighbours": "-neighbours",
+    "wing-links": "-wing-links",
     "finishes": "-finishes",
     "wings": "-wings",
     "rooms": "-rooms",
@@ -128,7 +129,7 @@ def render(rows):
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
         "[Связи с кодом](evidence-status.tsv) · "
-        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 89)),
+        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 90)),
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",
