@@ -217,3 +217,21 @@ def test_external():
     assert status(item, 41, 3000) == 'conflict'
     assert status(dict(item, external='-'), 41, 3000) == 'unknown'
     assert status(dict(item, z1=710, z2=2590), 41, 3000) == 'used'
+
+
+def test_permuted():
+    from itertools import permutations
+
+    from tools.hybrid.semantic import expected_error
+
+    values = [abs(2 - 3 * (a - b)) for a, b, _, _ in permutations([0, 0, 0, 1])]
+    assert expected_error(2, 3, 4, 1) == pytest.approx(sum(values) / len(values))
+    assert expected_error(-4, 1, 3, 0) == 4
+
+
+def test_matched_weights():
+    from tools.hybrid.semantic import matched, read
+
+    ref = next(r for r in read('matched-results.tsv') if r['scenario'] == 'main')
+    for method in ('wet', 'wet_median'):
+        assert matched(method)['original'] == pytest.approx(float(ref[method]), abs=0.001)
