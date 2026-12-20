@@ -5,7 +5,7 @@ export const targets={
 export const rowLabels={top:'Верх ряда',middle:'Центр ряда',low:'Низ ряда'};
 const toMm=x=>Math.round(x*1000);
 function select(h,[part,face,base]){
- return h.parts[part].rows[face].filter(o=>o[5]==='window'&&o[2]>=base&&o[2]<base+1)
+ return h.parts[part].rows[face].filter(o=>o[5]==='window'&&o[2]>=base&&o[2]<base+3.2)
   .sort((a,b)=>a[0]-b[0]);
 }
 export function observe(h,target){

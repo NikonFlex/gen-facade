@@ -33,3 +33,24 @@ test('with tolerance reject ties and patterns outside the three choices',()=>{
  assert.equal(diagnose([[.4,2.4],[.65,2.6],[.51,2.38]],25).choice,'other');
  assert.equal(diagnose([[.4,2.4],[.8,2.41]],25).choice,'top');
 });
+test('membership comes from the fixed floor even for a raised sill',()=>{
+ const h=structuredClone(homes[1]);
+ h.parts[0].rows[2][1][2]=1.01;
+ assert.equal(observe(h,targets[h.id]).length,3);
+});
+test('geometric controls have no unique rule, comparable spreads across houses',async()=>{
+ const {referenceRows}=await import('../tools/hybrid/fresh/d36_controls.mjs');
+ for(const h of homes.slice(0,5)){
+  const rows=referenceRows(h,240);
+  for(const [key,row] of Object.entries(rows)){
+   const answer=diagnose(row).choice;
+   if(['equal','steps','mixed'].includes(key)){
+    assert.equal(answer,key==='equal'?'ambiguous':'other');
+   }else{
+    assert.equal(answer,key);
+    const heights=row.map(([b,t])=>t-b);
+    assert.equal(Math.round((Math.max(...heights)-Math.min(...heights))*1000),240);
+   }
+  }
+ }
+});
