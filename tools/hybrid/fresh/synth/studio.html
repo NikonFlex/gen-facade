@@ -26,16 +26,23 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;align-items:center}
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
-#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
+#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#boundaryMap svg{width:100%;max-height:290px}#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
 #shadePlot svg{width:100%;max-height:350px}#screenDemo[hidden],#shadeHead[hidden]{display:none}</style>
 <header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 15</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="boundaryBox"><summary>Углы и шаг окон</summary>
+<div class="line"><select id="boundaryPick"></select><button id="saveBoundary">Скачать SVG</button></div>
+<div class="windowView"><div id="boundaryMap" style="max-height:300px"></div><div id="cornerInfo" style="white-space:pre-line"></div></div>
+<div class="scroll"><table><thead><tr><th>Оси, м</th><th>Положение</th><th>Шаг, м</th><th>Простенок, м</th><th>Разница с соседями, м</th></tr></thead><tbody id="boundaryRows"></tbody></table></div>
+<div id="boundaryDemo" hidden><button id="boundaryShift">Граница в 4 м</button> <button id="boundaryReset">Граница в 6 м</button> <button id="boundaryEven">Равный шаг</button></div>
+<p>Оранжевым отмечены границы размеченных зон. Из шага вычитается среднее двух соседних шагов, если оба известны. Дверь или скат на высоте нижнего из двух подоконников прерывают ряд. Разметка не доказывает причину изменения шага.</p>
+</details>
 <details id="viewBox"><summary>Что видно из комнаты</summary>
 <div id="screenInfo" style="white-space:pre-line"></div>
 <div id="screenDemo" class="line"><button id="panelWall">От стены</button><button id="panelFree">Отдельно</button><button id="panelLow">Низкий экран</button></div>

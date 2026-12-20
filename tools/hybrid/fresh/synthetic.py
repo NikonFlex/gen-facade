@@ -29,6 +29,7 @@ def assemble(lib, three):
         "gf-wings": "wings.mjs",
         "gf-finishes": "finishes.mjs",
         "gf-sightlines": "sightlines.mjs",
+        "gf-boundaries": "boundaries.mjs",
         "gf-screens": "screens.mjs",
         "gf-views": "views.mjs",
         "gf-operable": "operable.mjs",

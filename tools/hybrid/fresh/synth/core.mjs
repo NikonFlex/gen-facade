@@ -1,3 +1,4 @@
+import {boundaries,boundaryImage} from './boundaries.mjs';
 import {screenReport} from './screens.mjs';
 import {views,viewImage} from './views.mjs';
 import {schedule,sashMarks} from './operable.mjs';
@@ -229,6 +230,7 @@ function construct(lib,c){
  h.metrics.decks=deckMetrics(h);
  if(c.passages!==null||h.decks.some(d=>d.across!==undefined))h.metrics.links=connectivity(h);
  h.metrics.details=detailReport(h);
+ h.metrics.boundaries=boundaries(h);
  if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];

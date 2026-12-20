@@ -21,7 +21,7 @@ id	state	module	param	limit	related
 20	нужны данные	-	-	Нет оценок сложности людьми	-
 21	измерение	orientation	plot.bounds, streets, public	Улицы заданы для прямоугольного участка, частичное обращение засчитывает всю стену	E5 J1
 22	измерение	composition	levels.nearest	Расстояние размеров и перестановки внутри этажа	J3
-23	частично	composition	formats.edge	Ближайший край, без классификации угла	E2 J3
+23	измерение	boundaries	windows.edge, nearest, angle	До двух концов открытого участка этажа, формат и ширина отдельно	E2 J3
 24	измерение	composition	largest	Все максимумы одной стены по площади	J3
 25	измерение	shade	sunStudy, glass.without, delta	Сохраняются прямые лучи ясного неба, без расчёта освещённости комнат	G036.1 S4 S6
 26	частично	rooms	zones.role, zones.use	Назначение зоны вводится явно	A002.1
@@ -56,7 +56,7 @@ id	state	module	param	limit	related
 55	частично	composition	formats.ratio, u	Положение известно, реакции не измерены	-
 56	измерение	composition	gable.fromCentre, ridgeAt	Только вершина внутри ребра	RY01
 57	измерение	roofview	roofSection, ridgeAt, fold, breakRun	Двускатная крыша основного объёма с одинаковой отметкой карнизов	RY01
-58	частично	rooms	zones.gaps	Паузы внутри зон, границы крыла не определяются	D064.1
+58	измерение	boundaries	steps.excess, stepDelta, eavesDelta	Размеченные зоны, углы и перепад края кровли, без вывода о причине	D064.1
 59	частично	finishes	texture	Парные изображения, средняя яркость зависит от рисунка, восприятие сложности не проверено	RY03 RY09
 60	частично	wings	storeys.pts, blocks.pts	Разный контур этажей без сдвига верхнего блока	-
 61	измерение	wings	blocks.walls, metrics.blocks	Для заданных крыльев без распознавания эркера по чертежу	-

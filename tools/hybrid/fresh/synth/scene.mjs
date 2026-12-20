@@ -19,6 +19,7 @@ function facade(T,h,w,texture){
  texture.anisotropy=4;
  const mesh=new T.Mesh(geometry(T,verts,uv),new T.MeshStandardMaterial({map:texture,side:T.DoubleSide}));
  mesh.castShadow=mesh.receiveShadow=true;
+ mesh.userData.boundaries=h.metrics.boundaries.flatMap(rows=>rows.filter(r=>r.wall===w.index));
  if(h.metrics.views?.wall===w.index)mesh.userData.views=h.metrics.views;
  if(h.metrics.operable)mesh.userData.operable=h.metrics.operable.walls[w.index];
  return mesh;

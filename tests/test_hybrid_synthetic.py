@@ -264,3 +264,13 @@ def test_screens_batch(batch, tmp_path):
     svg = ElementTree.parse(file.with_suffix(".views.svg"))
     panel = svg.find(".//*[@data-screen='left']")
     assert float(panel.get("height")) == settings["screens"][0]["far"]
+
+
+def test_boundary_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["boundaryExample"]
+    assert batch("corner-rhythm", settings).returncode == 0
+    house = load(tmp_path / "corner-rhythm/house-23.json")
+    first = house["metrics"]["boundaries"][0]
+    assert len(first) == len(house["storeys"][0]["pts"])
+    rear = next(row for row in first if row["wall"] == 2)
+    assert [s["excess"] for s in rear["steps"] if s["kind"] == "room"] == [1]
