@@ -99,3 +99,12 @@ test('Полуцелое отношение 2,5 соответствует тр�
  const input=plan().map(r=>({...r,windows:[],length:7.5}));
  assert.ok(base(input,{...options,mode:'blind'}).rows.every(r=>r.windows.length===3));
 });
+test('Допуск у угла стены согласован с толщиной в 3D',()=>{
+ const rows=plan();
+ rows[2].windows[0].offset=.65;
+ assert.throws(()=>base(rows,options));
+ const blind=rows.map(r=>({...r,length:6,windows:[]}));
+ const state=base(blind,{...options,mode:'blind',step:2,width:1.9});
+ assert.equal(state.rows[0].windows.length,1);
+ assert.equal(state.skips.filter(w=>w.reason==='corner').length,16);
+});

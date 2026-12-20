@@ -1,4 +1,5 @@
 // F17. Прямоугольные этажи в метрах. Оси идут слева направо при взгляде снаружи.
+export const th=.07;
 const eps=1e-8, minHeight=.30;
 export const span=o=>[o.offset-o.width/2,o.offset+o.width/2];
 export const lengthwise=r=>'SN'.includes(r.side);
@@ -33,7 +34,7 @@ function checkRow(r,mode){
  let x=0;
  for(const gap of gaps){
   const [a,b]=span(gap);
-  check(range(gap.offset,0,r.length)&&range(gap.width,.1,r.length)&&a>=x-eps&&b<=r.length+eps,'Неверный разрыв');
+  check(range(gap.offset,0,r.length)&&range(gap.width,.1,r.length)&&a>=Math.max(x,th)-eps&&b<=r.length-th+eps,'Неверный разрыв');
   x=b;
  }
 }
@@ -77,6 +78,8 @@ export function base(rows,opt){
    if(high>limit+eps){
     check(opt.mode==='blind','Начальная высота выходит за границу стены');
     skips.push({side:r.side,level:r.level,...g,low,high,limit,reason:'roof'});
+   }else if(span(g)[0]<th-eps||span(g)[1]>r.length-th+eps){
+    skips.push({side:r.side,level:r.level,...g,low,high,limit,reason:'corner'});
    }else windows.push({...g,low,high,limit,id:code(r,windows.length),adjusted:false});
   }
   return {...r,windows,doors:r.doors.map(d=>({...d,low:0,high:2.1}))};
