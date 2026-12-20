@@ -182,3 +182,11 @@ python -m tools.hybrid.fresh.od_sheets
 python -m tools.hybrid.fresh.od_scan
 python -m tools.hybrid.fresh.od_strip_scores
 ```
+
+[проверено] Отдельные контроли F10c и F10d с доступом к сетке. Итоги [по одному сечению](opening-events.json) и [по двум](opening-sweep.json). Использовать окружение F9 с IfcOpenShell.
+
+```bash
+python -m tools.hybrid.fresh.od_events
+python -m tools.hybrid.fresh.od_sweep
+python -m pytest -q tests/test_fresh_corpus.py
+```

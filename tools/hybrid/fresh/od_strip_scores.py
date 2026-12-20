@@ -28,7 +28,10 @@ def tp(table, n, threshold):
 
 
 def score(data, targets, merge):
-    predicted = reconstruct(data, merge)
+    return assess(data, targets, reconstruct(data, merge))
+
+
+def assess(data, targets, predicted):
     graph = incidence(data, predicted, targets)
     counts = Counter(j for row in graph for j in row)
     table = [[iou(item, t) for t in targets] for item in predicted]

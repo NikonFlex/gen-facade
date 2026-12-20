@@ -1457,3 +1457,82 @@ def test_many_to_one_error_counts_targets_lost():
     assert stats['merge'] == 1 and stats['merge_excess'] == 4
     stats = score(data, [shapely.box(1., 0., 2., 5.)], False)
     assert stats['split'] == 1 and stats['split_excess'] == 4
+
+
+def test_mesh_vertex_layers_capture_six_mm_lintel_and_repeat_height():
+    import numpy
+
+    from tools.hybrid.fresh.od_events import event_edges, exact
+
+    vertices = numpy.zeros((2, 3, 3))
+    vertices[:, :, 2] = [[0., 1., 1.00635], [1.00000004, 1.00635, 3.]]
+    edges = event_edges([vertices, vertices.copy()])
+    assert edges == [0., 1., 1.00635, 3.]
+    layers = [[.5, [[0., 1.]]], [1.003175, []], [2., [[0., 1.]]]]
+    parts = exact(layers, edges)
+    assert len(parts) == 2
+    assert round(parts[0].distance(parts[1]), 6) == .00635
+
+
+def test_mesh_events_do_not_recover_triangle_from_one_mid_width():
+    import shapely
+
+    from tools.hybrid.fresh.measure import iou
+    from tools.hybrid.fresh.od_events import exact
+
+    triangle = shapely.Polygon([(0., 0.), (2., 0.), (1., 2.)])
+    part, = exact([[1., [[.5, 1.5]]]], [0., 2.])
+    assert iou(triangle, part) == .6
+
+
+def test_sweep_two_probes_recover_a_sloping_edge_and_flat_edge():
+    import shapely
+
+    from tools.hybrid.fresh.od_sweep import slab
+
+    layers = [[.5, [[.25, 1.75], [3., 4.]]], [1.5, [[.75, 1.25], [3., 4.]]]]
+    parts, reason = slab((0., 2.), layers)
+    assert not reason
+    assert parts[0].equals(shapely.Polygon([(0., 0.), (2., 0.), (1., 2.)]))
+    assert parts[1].equals(shapely.box(3., 0., 4., 2.))
+
+
+def test_sweep_falls_back_when_number_width_or_order_is_inconsistent():
+    from tools.hybrid.fresh.od_sweep import slab
+
+    def reason(left, right):
+        return slab((0., 2.), [[.5, left], [1.5, right]])[1]
+    assert reason([[1., 2.]], []) == 'count'
+    assert reason([[1., 3.]], [[1., 1.1]]) == 'width'
+    assert reason([[0., 1.], [1.1, 2.]], [[0., .7], [1.45, 2.]]) == 'overlap'
+
+
+def test_sweep_cannot_observe_a_short_void_between_two_probes():
+    from tools.hybrid.fresh.od_sweep import slab
+
+    assert slab((0., 2.), [[.5, []], [1.5, []]]) == ([], None)
+
+
+def test_sweep_oblique_cut_can_be_invisible_between_two_vertex_probes():
+    import numpy
+    import shapely
+
+    from tools.hybrid.fresh.od_scan import slice_at
+    from tools.hybrid.fresh.od_sweep import crossing_edges, scan
+
+    def sides(lo, hi, depth, slope):
+        vertices = [[x, y + slope*(z-1.), z] for z in (0., 2.) for x, y in
+                    ((lo, -depth), (hi, -depth), (hi, depth), (lo, depth))]
+        keys = [face for i in range(4) for j in [(i+1) % 4]
+                for face in [[i, j, j+4], [i, j+4, i+4]]]
+        return numpy.asarray(vertices)[keys]
+
+    full = sides(0., 3., 1.2, 0.)
+    cut = sides(1., 2., .1, 1.)
+    pair = full, numpy.vstack([full, cut])
+    body = pair, 0., 0., 2., 0.
+    assert slice_at(pair, 0., 1.) == [[1., 2.]]
+    assert scan(body)[3]['linear'] == []
+    assert {.9, 1.1} <= set(crossing_edges(pair, 0.))
+    resolved = scan(body, crossings=True)[3]['linear']
+    assert shapely.union_all(resolved).equals(shapely.box(1., .9, 2., 1.1))
