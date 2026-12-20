@@ -230,3 +230,14 @@ def test_plot_batch(batch, tmp_path):
         h["metrics"]["plot"]["streets"]
     )
     assert plot.find(".//*[@id='north']") is not None
+
+
+def test_sash_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["operableExample"]
+    assert batch("sash", settings).returncode == 0
+    file = tmp_path / "sash/house-23.json"
+    report = load(file)["metrics"]["operable"]
+    marks = ElementTree.parse(file.with_suffix(".svg")).findall(".//*[@data-sash]")
+    cells = [c for w in report["walls"] for o in w for c in o["cells"]]
+    assert [m.get("data-sash") for m in marks] == [c["mode"] for c in cells]
+    assert report["inversions"] == 1

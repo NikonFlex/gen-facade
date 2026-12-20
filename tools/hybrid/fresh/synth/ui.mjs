@@ -89,7 +89,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -99,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -121,7 +121,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -139,6 +139,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('operableList').replaceChildren();el('opNote').textContent='';
  el('plotMap').replaceChildren();el('plotStats').textContent='';el('plotTable').replaceChildren();el('savePlot').disabled=true;
  el('axisPlan').replaceChildren();el('axisStats').textContent='';el('saveAxes').disabled=true;
  el('shadeHead').hidden=true;el('noShade').disabled=false;
@@ -180,7 +181,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
@@ -285,6 +286,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#operable'){el('operableExample').click();return}
  if(location.hash==='#plot'){el('plotExample').click();return}
  if(location.hash==='#axes'){el('sightExample').click();return}
  if(location.hash==='#veranda'){el('verandaExample').click();return}
@@ -338,17 +340,17 @@ function showDetails(h){
  pick.onchange=()=>{
   const [wall,index]=pick.value.split(' ').map(Number);
   const d=h.metrics.details[wall],o=h.walls[wall].openings[index];
-  detailZoom(h,o,d.items[index],d.gaps.filter(g=>g.i===index||g.j===index));
+  detailZoom(h,o,d.items[index],h.metrics.operable?.walls[wall][index],d.gaps.filter(g=>g.i===index||g.j===index));
  };
  pick.onchange();
 }
-function detailZoom(h,o,d,gaps){
+function detailZoom(h,o,d,sashes,gaps){
  const size=v=>Math.round(1000*v);
  const dims=p=>size(p.width)+' × '+size(p.t-p.b)+' мм';
  const space=p=>size(p.before)+' → '+size(p.after)+' мм';
  const {u,b,t,width}=d.outer,x=u-width/2-.2;
  const view=[x,-t-.2,width+.4,t-b+.4].join(' ');
- el('detailZoom').innerHTML='<svg viewBox="'+view+'"><rect x="'+x+'" y="'+(-t-.2)+'" width="'+(width+.4)+'" height="'+(t-b+.4)+'" fill="'+h.colors.main+'"/>'+panes(o,h.colors,d)+'</svg>';
+ el('detailZoom').innerHTML='<svg viewBox="'+view+'"><rect x="'+x+'" y="'+(-t-.2)+'" width="'+(width+.4)+'" height="'+(t-b+.4)+'" fill="'+h.colors.main+'"/>'+panes(o,h.colors,d,sashes)+'</svg>';
  const near=gaps.slice().sort((a,b)=>a.after-b.after)[0];
  el('detailStats').textContent=['Проём '+dims(d.inner),'С обрамлением '+dims(d.outer),
   'Стёкол '+d.cells.length+' · '+d.glass.toFixed(2)+' м²','До угла '+space(d.edge),
@@ -763,5 +765,36 @@ function showPlot(h){
   for(const v of [names[k]??k,d.ids.length,d.windows,fmt(d.perMetre),fmt(d.medianArea),pct(d.openShare),pct(d.glassShare)])row.insertCell().textContent=v;
  }
  el('plotStats').textContent=Object.entries(r.streets).map(([k,d])=>names[k]+' · '+'окон '+d.windows+', проёмы '+pct(d.openShare)).join('\n');
+}
+el('operableExample').onclick=()=>update(lib.operableExample);
+el('noOp').onclick=()=>{briefInput.operable=null;update(read())};
+el('applyOp').onclick=()=>{
+ const rooms=Object.fromEntries([...el('opExceptions').querySelectorAll('select')].filter(s=>s.value).map(s=>[s.dataset.room,s.value]));
+ briefInput.operable={...briefInput.operable,preset:el('opMode').value,rooms};
+ update(read());
+};
+function showOperable(h){
+ const p=h.c.operable,r=h.metrics.operable,mode=el('opMode'),list=el('operableList'),box=el('opExceptions');
+ mode.value=p?.preset??'unknown';
+ box.replaceChildren();list.replaceChildren();el('opNote').textContent='';
+ for(const {id} of h.metrics.rooms??[]){
+  if(!id)continue;
+  const label=document.createElement('label'),select=mode.cloneNode(true);
+  select.removeAttribute('id');select.dataset.room=id;
+  select.add(new Option('Как в доме',''),0);
+  select.value=p?.rooms&&Object.hasOwn(p.rooms,id)?p.rooms[id]:'';
+  label.append(id,select);box.append(label);
+ }
+ if(!r)return;
+ el('operableBox').open=true;
+ for(const [i,row] of [...r.rooms,r].entries()){
+  const tr=list.insertRow();
+  tr.insertCell().textContent=i===r.rooms.length?'Дом целиком':row.id??'Зона '+(i+1);
+  for(const key of ['windowArea','glassArea','openableArea','exitGlass']){
+   tr.insertCell().textContent=row[key]===null?'Нет данных':row[key].toFixed(2);
+  }
+ }
+ el('opNote').textContent='Пар комнат с обратным порядком по площади проёмов и открыванию — '+r.inversions+
+  '. Не хватает данных для пар — '+r.unknownPairs+'. Явных настроек окон в JSON — '+(p.windows?.length??0)+'. Они имеют приоритет.';
 }
 openExample();

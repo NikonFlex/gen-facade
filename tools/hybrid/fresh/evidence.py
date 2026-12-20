@@ -16,6 +16,7 @@ TEST = {
     "veranda": "-veranda",
     "sightlines": "-sightlines",
     "orientation": "-orientation",
+    "operable": "-operable",
     "finishes": "-finishes",
     "wings": "-wings",
     "rooms": "-rooms",
@@ -119,7 +120,7 @@ def render(rows):
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
         "[Связи с кодом](evidence-status.tsv) · "
-        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 80)),
+        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 81)),
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",
