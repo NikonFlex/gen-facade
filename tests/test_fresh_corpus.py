@@ -1536,3 +1536,70 @@ def test_sweep_oblique_cut_can_be_invisible_between_two_vertex_probes():
     assert {.9, 1.1} <= set(crossing_edges(pair, 0.))
     resolved = scan(body, crossings=True)[3]['linear']
     assert shapely.union_all(resolved).equals(shapely.box(1., .9, 2., 1.1))
+
+
+def test_site_road_projection_has_no_opening_input_and_is_invariant_to_pose():
+    import numpy as np
+    import pytest
+
+    from tools.hybrid.fresh.skr_site import street
+
+    corners = np.array([[12.8, 0.], [0., 0.], [12.8, 9.4], [0., 9.4]])
+    line = np.array([[-10., -15.], [-10., 20.]])
+    transform = np.array([[0., 1.], [-1., 0.]])
+    for m in (np.eye(2), transform):
+        result = street(corners @ m + 10., line @ m + 10., 1.)
+        assert result['nearest'] == 'W'
+        assert result['distance']['W'] == pytest.approx(10.)
+        assert result['distance']['N'] == pytest.approx(16.4)
+
+
+def test_veranda_opens_only_on_three_new_walls_and_reverses_north_and_east():
+    import pytest
+
+    from tools.hybrid.fresh.skr_site import exterior
+
+    expected = {'VN': (.5, 2.), 'VE': (.8, 3.62), 'VS': (.65, 2.)}
+    edges = {'VN': [2., 3.5], 'VE': [2., 4.82], 'VS': [.65, 2.]}
+    for side, pair in exterior(edges).items():
+        assert pair == pytest.approx(expected[side])
+    with pytest.raises(ValueError):
+        exterior(dict(edges, VE=[2.]))
+
+
+def test_veranda_geometry_has_three_walls_and_open_join_with_main_volume():
+    import pytest
+
+    from tools.hybrid.fresh.skr_wing import apron
+
+    walls = {w['id']: w for w in apron()}
+    assert set(walls) == {'VE', 'VN', 'VS'}
+    assert walls['VN']['x2'] == walls['VS']['x1'] == 12.8
+    assert walls['VE']['x1'] + .155 == pytest.approx(16.8)
+    assert walls['VE']['y1'] == pytest.approx(3.48 + .31)
+    assert walls['VE']['y2'] == pytest.approx(9.10 - .31)
+
+
+def test_veranda_visibility_splits_ground_and_upper_windows_at_same_axis():
+    from tools.hybrid.fresh.skr_wing import obstruction
+
+    inside = dict(gap=[4.24, 5.15], level=0, sill=0., height=2.1, wall='E')
+    assert obstruction(inside)['wall'] == 1.
+    upper = obstruction(dict(inside, level=1))
+    assert upper['wall'] == 0. and .5 < upper['railing'] < .52
+    assert obstruction(dict(inside, gap=[1., 2.]))['wall'] == 0.
+    assert obstruction(dict(inside, wall='W'))['wall'] == 0.
+
+
+def test_skr_new_terrace_label_does_not_replace_an_old_window_by_assumption():
+    from tools.hybrid.fresh import skr
+    from tools.hybrid.fresh.skr_wing import compare_east
+
+    assert skr.TYPES[skr.LABELS['E'][1][1]] == 'glazed_door'
+    old = dict(wall='E', level=1, gap=[4., 5.], sill=1.5, height=.6, kind='window')
+    door = dict(old, kind='glazed_door', sill=0., height=2.1)
+    result = compare_east({'E2.2': old}, {'E2.2': door})['E2.2']
+    assert result['before']['railing'] == 0.
+    assert result['after']['railing'] > .50
+    assert result['raised']['railing'] > result['after']['railing']
+    assert result['kind'] == ['window', 'glazed_door']

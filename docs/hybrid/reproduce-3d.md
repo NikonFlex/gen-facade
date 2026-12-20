@@ -190,3 +190,32 @@ python -m tools.hybrid.fresh.od_events
 python -m tools.hybrid.fresh.od_sweep
 python -m pytest -q tests/test_fresh_corpus.py
 ```
+
+## F11a · пристройка Vitsippan
+
+[проверено] Требуются базовый SKR и просмотрщик выше. [Опись](skr-site.tsv) фиксирует все 9 файлов. Три базовых файла уже в skr, дополнительные 6 в skr/site. Данные и права описаны в [протоколе](new-data.md). Для проверки имеющихся копий команда ниже сверяет байты до разбора. Измерение выполнено на приложенных в описи версиях.
+
+```bash
+export PATH=/root/dev/gen-facade/.venv/bin:$PATH PYTHONPATH=../gen-facade-ijs/tmp/781/libs:.
+D=tmp/hybrid/fresh
+python - <<'PY'
+import csv, hashlib, subprocess
+from pathlib import Path
+root = Path("tmp/hybrid/fresh/skr")
+(root/"site").mkdir(parents=True, exist_ok=True)
+for r in csv.DictReader(open("docs/hybrid/skr-site.tsv"), delimiter="\t"):
+    key = r["key"]
+    folder = root if key in ("plan", "facades", "section") else root/"site"
+    file = folder / (key+".pdf")
+    data = file.read_bytes() if file.exists() else subprocess.check_output(["curl","-fsSL",r["url"]])
+    if hashlib.sha256(data).hexdigest() != r["sha256"]:
+        raise ValueError(file)
+    if not file.exists():
+        file.write_bytes(data)
+PY
+python -m tools.hybrid.fresh.skr_site
+python -m tools.hybrid.fresh.skr_wing
+cp tools/hybrid/fresh/{index.html,wing.html,wing.js} "$D/viewer/"
+```
+
+[проверено] В браузере открыть /wing.html на том же сервере. Ссылка с главной страницы «Веранда до и после». Поворот доступен в режиме «Объём».
