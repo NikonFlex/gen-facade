@@ -1,0 +1,5 @@
+id	side	runs	floor_levels_mm	windows_id_floor_y_mm_from_y	source_groups	metric_groups	source_pass	metric_pass
+st-34988	0	0	150,3650,7160	e0:1:228:1|e1:2:4013:2|e3:1:212:1|e4:2:3631:1	e0,e3|e1,e4	e0,e3,e4	[False, True]	[False]
+st-39840	5	0	300,3780,7450	e0:2:3171:1|e1:1:869:1	-	e0,e1	[]	[False]
+st-54392	3	0	500,3600,7500	e0:2:5323:2|e1:2:3520:1|e2:1:2226:1	e0,e1	e1,e2	[False]	[False]
+st-55603	2	1	750,4165,6050	e0:1:1821:1|e1:1:1821:1|e2:2:4709:2|e3:2:3008:1	e0,e1|e2,e3	e0,e1,e3	[True, True]	[False]

@@ -1,0 +1,22 @@
+wave queries with_URL URL_rows
+A 120 120 1509
+B 110 110 1561
+C 124 112 691
+D 106 100 1176
+E 120 111 1311
+F 54 53 544
+G 50 50 623
+H 12 11 71
+unique_queries 695 with_URL 666
+rows_URL 7486 exact_URL 6107 normalized 5457
+no_URL C005 C023 C036 C037 C038 C039 C041 C044 C047 C060 C084 C096 D049 D052 D055 D091 D104 D106 E031 E035 E036 E037 E040 E092 E094 E100 E101 F002 H003
+families {'adjacent': 18, 'alternatives': 10, 'catalog': 10, 'causality': 10, 'co-citation': 30, 'context': 10, 'control': 12, 'counter': 9, 'de': 6, 'diffusion': 10, 'direct': 45, 'editing': 10, 'es': 6, 'feedback': 10, 'follow-up': 12, 'forward': 10, 'fr': 6, 'geometry': 29, 'ifc': 10, 'indoor': 10, 'inverse': 20, 'it': 6, 'ja': 6, 'ko': 6, 'language': 19, 'learning': 10, 'library': 20, 'limitations': 10, 'mechanism': 22, 'metrics': 20, 'middle': 6, 'neural': 16, 'nordic': 6, 'optimization': 20, 'other': 9, 'plan': 10, 'preference': 10, 'prior-art': 28, 'procedural': 10, 'procedure': 20, 'pt': 6, 'regional': 10, 'release': 20, 'retrieval': 10, 'review': 10, 'ru': 10, 'rules': 20, 'sets': 8, 'soft': 20, 'synthesis': 10, 'tr': 6, 'verification': 9, 'zh': 10}
+prior_web 296 new_with_URL_vs_prior_web 666
+screen 89 repositories 15
+crossref_queries 92 rows 3680 distinct_DOI 2904
+crossref_records 89 ref_lists 69 edges 1785 target_DOI 1264
+arxiv 222 abstract_available 222
+cards 105
+by_basis {'a': 71, 'd': 3, 't': 12, 'f': 19}
+criteria 85
+roles {'R': 11, 'C': 37, 'V': 22, 'P': 6, 'L': 9}

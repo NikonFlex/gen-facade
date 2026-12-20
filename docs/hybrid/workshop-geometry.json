@@ -1,0 +1,9 @@
+{
+  "runs": 2808,
+  "faces": 16848,
+  "blocks": 452136,
+  "triangles": 5413536,
+  "svgWindows": 42276,
+  "skippedCommands": 876,
+  "maxAreaError": 1.7763568394002505e-14
+}

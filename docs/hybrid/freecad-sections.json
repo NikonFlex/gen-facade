@@ -1,0 +1,218 @@
+{
+  "house3": {
+    "bodies": 193,
+    "plan_delta_mm2": 0.0,
+    "layers": {
+      "0.095": {
+        "N": {
+          "before_mm": 1320.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 1700.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      },
+      "0.19": {
+        "N": {
+          "before_mm": 1320.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 1700.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      },
+      "0.285": {
+        "N": {
+          "before_mm": 1320.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 1700.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      }
+    }
+  },
+  "house4": {
+    "bodies": 1,
+    "plan_delta_mm2": 0.0,
+    "layers": {
+      "0.095": {
+        "N": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      },
+      "0.19": {
+        "N": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      },
+      "0.285": {
+        "N": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 0.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      }
+    }
+  },
+  "house7": {
+    "bodies": 194,
+    "plan_delta_mm2": 0.0,
+    "layers": {
+      "0.095": {
+        "N": {
+          "before_mm": 1320.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 1700.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      },
+      "0.19": {
+        "N": {
+          "before_mm": 1320.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 1700.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      },
+      "0.285": {
+        "N": {
+          "before_mm": 1320.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "W": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 2
+        },
+        "S": {
+          "before_mm": 2880.0,
+          "after_mm": 0.0,
+          "openings": 3
+        },
+        "E": {
+          "before_mm": 1700.0,
+          "after_mm": 0.0,
+          "openings": 1
+        }
+      }
+    }
+  }
+}

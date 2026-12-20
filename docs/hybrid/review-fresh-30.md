@@ -1,0 +1,13 @@
+### F12b (до 8 строк)
+1. **Что исправлено и проверено чисто:** утечка ключа входа устранена — `entry-*-0.json` не содержит `zone`, `entry-*-1.json` задаёт одну высокую зону и одну палитру; в [assignment.mjs](file:///root/dev/gen-facade-hybrid/tools/hybrid/fresh/assignment.mjs#L13-L25) снято смешение `show` и `color` с этажностью (проверено в [alternatives.test.mjs](file:///root/dev/gen-facade-hybrid/tests/alternatives.test.mjs#L67-L82)); развёртка планов в [pair_views.mjs](file:///root/dev/gen-facade-hybrid/tools/hybrid/fresh/pair_views.mjs#L36-L48) геометрически согласована с видами.
+2. **Major — `conflict` не агрегируется в сводке ([pair_report.mjs](file:///root/dev/gen-facade-hybrid/tools/hybrid/fresh/pair_report.mjs#L32-L68)):** противоречивые голоса (`pick` на «негодный» вариант при «годном» другом) считаются в сырых `votes`, но не вынесены в `cells`/`summary` и никак не отделены при подсчёте `majority()`.
+3. **Major — неполный сеанс проходит `report()` без флага ([pair_report.mjs](file:///root/dev/gen-facade-hybrid/tools/hybrid/fresh/pair_report.mjs#L9-L16)):** `validate()` принимает незавершённые сеансы (`answers.length < 10`), поэтому оборванный файл смешивается в `'missing'` с осознанными `'skip'` (лучше явно разделять `incomplete_session` и `skip`).
+4. **Major — сгущение и соседство контролей ([assignment.mjs](file:///root/dev/gen-facade-hybrid/tools/hybrid/fresh/assignment.mjs#L17-L18)):** `same` и `reverse` всегда попадают в позиции `5–9`, а в большинстве слотов (`slot = 0, 2, 4, 8` и др.) идут вообще **подряд**, что делает контрольную пару заметной.
+5. **Minor — остаточное смещение в стимулах и UI:** во всех 8 планах изменения по-прежнему только на `rows[0]` (юг), а в [pairs.js](file:///root/dev/gen-facade-hybrid/tools/hybrid/fresh/pairs.js#L91) прямая ссылка `other` позволяет участнику перейти с `pairs` на `entry` в том же браузере без отметки о пересечении задач.
+6. **Minor — `pair-files.json` ([pairs.js](file:///root/dev/gen-facade-hybrid/tools/hybrid/fresh/pairs.js#L119)):** сами файлы сверяются по SHA-256, а манифест `pair-files.json` — нет; в `tests/alternatives.test.mjs` покрыты `assignment.mjs` и `pair_report.mjs`, но не `pair_views.mjs` и `pairs.js`.
+
+---
+
+### Ночная проверка 7/14 (изменения с 04:40 UTC)
+- **Проверено:** F10c/F10d (`opening-events.json`, `opening-sweep.json` — `91/91` при `IoU ≥ 0.75`, добавлен тест на невидимый наклонный вырез), F11a (`skr-wing.json` — принимаю поправку по `E2.2`, он уже был `glazed_door` в базовом `Vitsippan 1:1`, в отчёт добавлены обе стадии), F12/F12b (замечания выше).
+- **Статус:** старые данные не затронуты, признаков остановки от хозяина нет.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>От плана к фасадам · Прототип</title>
+<link rel="stylesheet" href="study.css">
+<header><b>Фасады домов</b><a href="index.html">Галерея моделей ↗</a></header>
+<main>
+ <section class="intro">
+  <article>
+   <small>Исследование 783 / Прототип</small>
+   <h1>От плана к четырём фасадам</h1>
+   <p>План задаёт оси окон. Отметки подоконников и перемычек можно менять для одного окна, ряда, этажа или всего дома.</p>
+   <nav><a href="trace.html">Обмерить свой план →</a><a href="workshop.html?house=lev3">Открыть мастерскую</a></nav>
+   <p class="note">Для своего рисунка нужен прямоугольный одноэтажный дом. В мастерской есть и двухэтажные примеры. Доступны выгрузки GLB, SVG и JSON.</p>
+  </article>
+  <figure>
+   <div id="view"></div>
+   <div id="change"><button id="base" aria-pressed="true">Начальные высоты</button><button id="edit" aria-pressed="false">После одной правки</button></div>
+   <p id="caption" aria-live="polite"></p>
+   <figcaption>Обмер Cottage · <a href="https://lev.au/go/tasmanian-house-3">Jiri Lev, architect</a> · <a href="cottage.glb" download>↓ Исходный эскиз GLB</a></figcaption>
+  </figure>
+ </section>
+ <div class="guide"><small>Проверки</small><span>Четыре знакомых плана, три семейства. Результаты не дают рейтинга архитектуры.</span></div>
+ <div class="grid">
+  <article><h2>Что видно на чертеже</h2>
+   <a href="index.html?house=vitsippan">Сверить фасад и разрез</a>
+   <p>У северного окна одного дома расходятся отметки низа. Откройте проверку N2.1.</p>
+   <a href="module.html">Измерить дом по двум видам</a>
+   <p>Разрывы заливки на плане Ramiráns допускают разные заполнения.</p>
+   <a href="wing.html">Сравнить до и после пристройки</a>
+  </article>
+  <article><h2>Что можно предсказать</h2>
+   <a href="questions.html">Один план, восемь решений</a>
+   <p>Выберите окно для уточнения и проверьте, сколько вариантов ещё подходит.</p>
+   <a href="compare.html?house=lev2&amp;mode=given&amp;hint=W06&amp;rule=set_14_hint&amp;reject=1">Проверить ошибку модели</a>
+   <p>Обучение на синтетике связало ширину с высотой подоконника. Сравните с простым правилом.</p>
+   <a href="formats.html?home=skr&amp;method=glazing">Проверить выбор по площади</a>
+  </article>
+  <article><h2>Как оценить решение</h2>
+   <a href="steps.html">Сколько правок достаточно</a>
+   <p>Оптимальные команды рассчитаны по известному ответу. Это предел для редактора.</p>
+   <a href="grouping.html">Сравнить группировку окон</a>
+   <p>У двух схем одинаковы площадь и центр отделки. Какие окна выглядят объединёнными?</p>
+   <a href="workshop.html?house=kit&amp;mode=blind">Расставить окна заново</a>
+  </article>
+ </div>
+ <section class="footer"><h2>Оценки людей</h2><p>Для первого независимого просмотра отправляйте участнику только ссылку на его задание. Если он уже видел эти дома, знакомство нужно учитывать отдельно. Ответы сохраняются локально.</p>
+  <nav><a href="screening.html">Карточка проекта</a><a href="pairs.html">Сравнение пар</a><a href="pairs.html?task=entry">Поиск входа</a></nav>
+ </section>
+</main>
+<footer>Исследовательские эскизы. Высоты окон, крыши и оформление требуют проверки по документации проекта.</footer>
+<script type="module" src="study.mjs"></script>
+</html>

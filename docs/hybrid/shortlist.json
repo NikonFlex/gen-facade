@@ -1,0 +1,546 @@
+{
+  "kit": {
+    "paths": "2aeb6461dca5d4976137484360a02d963fc044abe20d0f228217b113c74c0857",
+    "truth": "4d29345c01371f87e4f21a58a6e6ba4ef209ef3d164b5cd7682752814cafa9bb",
+    "blank": [
+      2,
+      4
+    ],
+    "attempts": 540,
+    "rejected": 90,
+    "duplicates": 248,
+    "empty": 0,
+    "discarded": {
+      "grid": 15,
+      "split_2.4_1.2": 14,
+      "split_2.4_1.8": 14,
+      "split_3.0_1.2": 12,
+      "split_3.0_1.8": 12,
+      "split_3.6_1.2": 10,
+      "split_3.6_1.8": 10,
+      "split_4.2_1.2": 10,
+      "split_4.2_1.8": 10
+    },
+    "choices": {
+      "cover": [
+        166,
+        160,
+        67,
+        157,
+        44
+      ],
+      "far": [
+        166,
+        113,
+        38,
+        61,
+        177
+      ],
+      "center": [
+        166,
+        158,
+        164,
+        156,
+        134
+      ],
+      "cover_rev": [
+        166,
+        160,
+        67,
+        157,
+        44
+      ],
+      "far_rev": [
+        166,
+        177,
+        38,
+        61,
+        113
+      ],
+      "center_rev": [
+        166,
+        158,
+        164,
+        156,
+        198
+      ]
+    },
+    "sha256": "39941264bfb158d681ec8bbc27cfb1e83aa2ed1daef19f779f60f9f4f915a262"
+  },
+  "kit-glazed": {
+    "paths": "efc68cd3b6e81a81500f70264975d0295f51de3567fad8dd121f898d85c1790d",
+    "truth": "6f75b360647795024997b3bd354c73465c398f81f9a9c7b3dc4744475c152736",
+    "blank": [
+      2,
+      4
+    ],
+    "attempts": 540,
+    "rejected": 74,
+    "duplicates": 256,
+    "empty": 0,
+    "discarded": {
+      "grid": 13,
+      "split_2.4_1.2": 14,
+      "split_2.4_1.8": 14,
+      "split_3.0_1.2": 12,
+      "split_3.0_1.8": 12,
+      "split_3.6_1.2": 10,
+      "split_3.6_1.8": 10,
+      "split_4.2_1.2": 10,
+      "split_4.2_1.8": 10
+    },
+    "choices": {
+      "cover": [
+        71,
+        165,
+        73,
+        67,
+        22
+      ],
+      "far": [
+        71,
+        89,
+        13,
+        185,
+        149
+      ],
+      "center": [
+        71,
+        79,
+        174,
+        166,
+        70
+      ],
+      "cover_rev": [
+        71,
+        165,
+        73,
+        67,
+        22
+      ],
+      "far_rev": [
+        71,
+        185,
+        13,
+        89,
+        149
+      ],
+      "center_rev": [
+        71,
+        79,
+        174,
+        166,
+        70
+      ]
+    },
+    "sha256": "69973d36fe2b94c8b14aa24fde6022f2e91dc5a6e8c6abcf79f993ba91566f5b"
+  },
+  "skr": {
+    "paths": "4c36517da80fb854d249a2325c337a1c57c16fd5d3e82c2d2556a0dc274ffef0",
+    "truth": "c7b3ec83bf382855503c9864ea154748f28386fc8a92cd6e76a46d3828ef2580",
+    "blank": [
+      0,
+      0
+    ],
+    "attempts": 540,
+    "rejected": 64,
+    "duplicates": 264,
+    "empty": 0,
+    "discarded": {
+      "grid": 6,
+      "split_2.4_1.2": 0,
+      "split_2.4_1.8": 0,
+      "split_3.0_1.2": 0,
+      "split_3.0_1.8": 0,
+      "split_3.6_1.2": 0,
+      "split_3.6_1.8": 0,
+      "split_4.2_1.2": 0,
+      "split_4.2_1.8": 0
+    },
+    "choices": {
+      "cover": [
+        100,
+        106,
+        189,
+        13,
+        97
+      ],
+      "far": [
+        100,
+        11,
+        123,
+        199,
+        83
+      ],
+      "center": [
+        100,
+        99,
+        112,
+        101,
+        103
+      ],
+      "cover_rev": [
+        100,
+        106,
+        189,
+        13,
+        97
+      ],
+      "far_rev": [
+        100,
+        11,
+        199,
+        123,
+        83
+      ],
+      "center_rev": [
+        100,
+        99,
+        112,
+        101,
+        103
+      ]
+    },
+    "sha256": "89858e6121d9015c61a6a55558b8ded185c24b9430c30628a4dee66a7229a037"
+  },
+  "skr-glazed": {
+    "paths": "8993d074e80dde128f7e8b4dec8eec049eafc1067e82d269660e38f017a67fe5",
+    "truth": "65b8712f21421d96b6245d7259456058bae3ee1f41fbd333835ad9e1ad0410aa",
+    "blank": [
+      0,
+      0
+    ],
+    "attempts": 540,
+    "rejected": 64,
+    "duplicates": 264,
+    "empty": 0,
+    "discarded": {
+      "grid": 2,
+      "split_2.4_1.2": 0,
+      "split_2.4_1.8": 0,
+      "split_3.0_1.2": 0,
+      "split_3.0_1.8": 0,
+      "split_3.6_1.2": 0,
+      "split_3.6_1.8": 0,
+      "split_4.2_1.2": 0,
+      "split_4.2_1.8": 0
+    },
+    "choices": {
+      "cover": [
+        101,
+        107,
+        189,
+        13,
+        96
+      ],
+      "far": [
+        101,
+        123,
+        3,
+        67,
+        199
+      ],
+      "center": [
+        101,
+        100,
+        99,
+        104,
+        113
+      ],
+      "cover_rev": [
+        101,
+        107,
+        189,
+        13,
+        96
+      ],
+      "far_rev": [
+        101,
+        199,
+        67,
+        123,
+        3
+      ],
+      "center_rev": [
+        101,
+        100,
+        99,
+        104,
+        113
+      ]
+    },
+    "sha256": "8d54b30351c10e77a85fa55065bec9271ab008b26a1baad52ae5520e8b80dda6"
+  },
+  "lev2": {
+    "paths": "b3e41a396154a800fe6bdbdd1bdece28fddb4711e58b84b87ecc1971bc5e20c9",
+    "truth": "a15015e753438e14b102a970c4839eb4db7affc275fa9ac83eeb256d335391c1",
+    "blank": [
+      0,
+      0
+    ],
+    "attempts": 540,
+    "rejected": 180,
+    "duplicates": 212,
+    "empty": 0,
+    "discarded": {
+      "grid": 2,
+      "split_2.4_1.2": 0,
+      "split_2.4_1.8": 0,
+      "split_3.0_1.2": 0,
+      "split_3.0_1.8": 0,
+      "split_3.6_1.2": 0,
+      "split_3.6_1.8": 0,
+      "split_4.2_1.2": 0,
+      "split_4.2_1.8": 0
+    },
+    "choices": {
+      "cover": [
+        115,
+        35,
+        118,
+        39,
+        106
+      ],
+      "far": [
+        115,
+        19,
+        63,
+        79,
+        50
+      ],
+      "center": [
+        115,
+        114,
+        43,
+        117,
+        121
+      ],
+      "cover_rev": [
+        115,
+        35,
+        118,
+        39,
+        106
+      ],
+      "far_rev": [
+        115,
+        19,
+        63,
+        79,
+        50
+      ],
+      "center_rev": [
+        115,
+        114,
+        43,
+        117,
+        121
+      ]
+    },
+    "sha256": "23ae3bf65a475c645ffb2424ecdea845c5a6fb444503d0e7e53637080c32557d"
+  },
+  "lev2-glazed": {
+    "paths": "084a566241dc207893252e1ddf37e115ac627e885a9555554594b49db110324f",
+    "truth": "8042b28aff84a3089640b3e5ac1bd0f493c9fc4d912c61c37b069f0de6066726",
+    "blank": [
+      0,
+      0
+    ],
+    "attempts": 540,
+    "rejected": 164,
+    "duplicates": 216,
+    "empty": 0,
+    "discarded": {
+      "grid": 1,
+      "split_2.4_1.2": 0,
+      "split_2.4_1.8": 0,
+      "split_3.0_1.2": 0,
+      "split_3.0_1.8": 0,
+      "split_3.6_1.2": 0,
+      "split_3.6_1.8": 0,
+      "split_4.2_1.2": 0,
+      "split_4.2_1.8": 0
+    },
+    "choices": {
+      "cover": [
+        43,
+        127,
+        47,
+        131,
+        118
+      ],
+      "far": [
+        43,
+        83,
+        142,
+        30,
+        141
+      ],
+      "center": [
+        43,
+        127,
+        45,
+        57,
+        35
+      ],
+      "cover_rev": [
+        43,
+        127,
+        47,
+        131,
+        118
+      ],
+      "far_rev": [
+        43,
+        143,
+        82,
+        30,
+        81
+      ],
+      "center_rev": [
+        43,
+        127,
+        45,
+        57,
+        35
+      ]
+    },
+    "sha256": "dbad296827ecbe8de0e52585f24505ad50c6cf7eff4a36b74166e6d2af83f4fc"
+  },
+  "lev3": {
+    "paths": "841eaeb7a3dfe5a379ad4ad3d9a8071010dff4fafc50ba11a34d379959b0337e",
+    "truth": "eea9bd41b7439e6a86f73cec37e799b2b03e025aa34c9353c1ea3f2b98b44edc",
+    "blank": [
+      0,
+      0
+    ],
+    "attempts": 540,
+    "rejected": 116,
+    "duplicates": 208,
+    "empty": 0,
+    "discarded": {
+      "grid": 2,
+      "split_2.4_1.2": 0,
+      "split_2.4_1.8": 0,
+      "split_3.0_1.2": 0,
+      "split_3.0_1.8": 0,
+      "split_3.6_1.2": 0,
+      "split_3.6_1.8": 0,
+      "split_4.2_1.2": 0,
+      "split_4.2_1.8": 0
+    },
+    "choices": {
+      "cover": [
+        160,
+        166,
+        23,
+        161,
+        157
+      ],
+      "far": [
+        160,
+        143,
+        6,
+        55,
+        63
+      ],
+      "center": [
+        160,
+        170,
+        69,
+        73,
+        159
+      ],
+      "cover_rev": [
+        160,
+        166,
+        23,
+        161,
+        157
+      ],
+      "far_rev": [
+        160,
+        143,
+        54,
+        7,
+        63
+      ],
+      "center_rev": [
+        160,
+        170,
+        69,
+        73,
+        159
+      ]
+    },
+    "sha256": "d8ff5ca7aac300c0e29f56d6541e81bf7772dfec59819429cb60402eb7a6952a"
+  },
+  "lev3-glazed": {
+    "paths": "d022209fc8a3678c5640e7048a216c222b88465176da9609f974d4ae21135d77",
+    "truth": "16685fbce2223d36b452a1f098b3045bfcb354e402217711f20a5b23e36be634",
+    "blank": [
+      0,
+      0
+    ],
+    "attempts": 540,
+    "rejected": 96,
+    "duplicates": 244,
+    "empty": 0,
+    "discarded": {
+      "grid": 1,
+      "split_2.4_1.2": 0,
+      "split_2.4_1.8": 0,
+      "split_3.0_1.2": 0,
+      "split_3.0_1.8": 0,
+      "split_3.6_1.2": 0,
+      "split_3.6_1.8": 0,
+      "split_4.2_1.2": 0,
+      "split_4.2_1.8": 0
+    },
+    "choices": {
+      "cover": [
+        144,
+        150,
+        145,
+        13,
+        151
+      ],
+      "far": [
+        144,
+        127,
+        3,
+        39,
+        68
+      ],
+      "center": [
+        144,
+        53,
+        154,
+        143,
+        57
+      ],
+      "cover_rev": [
+        144,
+        150,
+        145,
+        13,
+        151
+      ],
+      "far_rev": [
+        144,
+        127,
+        39,
+        3,
+        168
+      ],
+      "center_rev": [
+        144,
+        53,
+        154,
+        143,
+        57
+      ]
+    },
+    "sha256": "f8b75b7bc895fe4f6a649b12e473bb48f9773dd983bca670ca7a1332d524e95d"
+  }
+}

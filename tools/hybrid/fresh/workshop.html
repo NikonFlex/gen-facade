@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мастерская фасадов · 783</title><link rel="stylesheet" href="workshop.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true"><rect width="42" height="42" rx="8" fill="#19584f"/><path stroke="#fff9eb" stroke-width="1.6" fill="none" d="M7 32V18l10-9 10 9v14H7Zm10-23h9l9 9v14h-8M12 32V22h9v10m6-14h8"/><path fill="#fabc59" d="M15 25h3v7h-3z"/></svg>
+ <div><small>Исследование 783</small><h1>Мастерская фасадов</h1></div></div>
+ <div class="buttons"><a href="trace.html">Обмерить план</a><button id="open">Открыть JSON</button><input id="upload" type="file" accept=".json,application/json" hidden>
+ <button id="save">Сохранить JSON</button><button id="glb">↓ 3D · GLB</button><button class="primary" id="svg">↓ Лист А3 · SVG</button></div>
+</header>
+<div id="error" role="alert" hidden></div>
+<main>
+ <section class="layout" aria-label="Генератор">
+  <article>
+   <div id="inputs" class="controls">
+    <label>Исходный план<select id="project"></select></label>
+    <label>Оси окон<select id="mode"><option value="given">Сохранить по плану</option><option value="blind">Расставить заново</option></select></label>
+    <label>Начальные отметки<select id="rule"><option value="fixed">900 — 2 100 мм</option><option value="proportional">30 — 75 % этажа</option></select></label>
+    <div class="controls" id="density" hidden><label>Шаг, м<select id="step"><option value="2.4">2,4</option><option selected value="3">3,0</option><option value="3.6">3,6</option><option value="4.2">4,2</option></select></label>
+     <label>Ширина, м<select id="width"><option value="1.2">1,2</option><option value="1.8">1,8</option></select></label></div>
+   </div>
+   <div class="stage">
+    <div class="tools"><div id="pose" class="segment"><button data-pose="3d" aria-pressed="true">3D</button><button data-pose="plan">План</button><button data-pose="all">Фасады</button></div>
+     <div class="buttons"><select id="level" hidden aria-label="Этаж плана"></select>
+     <button id="home">К общему виду</button></div></div>
+    <div id="model" aria-label="Модель дома"></div><div id="paper" hidden></div>
+    <div class="footnote"><span id="guide">Тяните для поворота · Колёсико меняет масштаб</span><strong id="planSize"></strong></div>
+   </div>
+   <div id="strip"></div>
+  </article>
+  <aside>
+   <section>
+    <div class="row"><small>Отметки окна</small><button class="link" id="undo">↶ Отменить</button></div>
+    <select id="window" aria-label="Окно"></select>
+    <p id="measure"></p>
+    <div class="values"><label>Низ, мм<input type="number" step="50" id="low" min="0" max="12000"></label><label>Верх, мм<input type="number" step="50" id="high" min="300" max="12000"></label></div>
+    <div class="buttons presets"><button data-low="500" data-high="2500">Высокое</button><button data-low="900" data-high="2100">Обычное</button><button data-low="1500" data-high="2200">Верхнее</button></div>
+    <label>Изменить<select id="scope"><option value="one">Это окно</option><option value="row">Ряд на фасаде</option><option value="floor">Этот этаж</option><option value="house">Все окна дома</option></select></label>
+    <label class="tick"><input id="fit" type="checkbox">Разрешить коррекцию по контуру</label>
+    <p id="preview" aria-live="polite"></p>
+    <button id="apply" class="primary">Применить</button>
+   </section>
+   <section>
+    <div class="row"><label>Оформление<select id="trim"><option value="wide">Ставни</option><option value="flat">Наличники</option><option value="bare">Без отделки</option></select></label>
+     <div><small>Палитра</small><div class="buttons" id="tones"></div></div></div>
+    <p id="detail"></p>
+   </section>
+  </aside>
+ </section>
+ <section id="report">
+   <div class="row"><h2>Проверка проекта</h2><button class="link" id="reset">Сбросить правки</button></div>
+   <div id="stats"></div>
+   <details id="more"><summary id="explain">Подробности</summary><div id="issues"></div></details>
+ </section>
+ <footer><div><a id="source" target="_blank" rel="noopener"></a><p id="limitations"></p></div><div>
+  <a href="steps.html">Разбор правок ↗</a><a href="grouping.html">Группы окон ↗</a><a id="original">Исходная модель ↗</a><a href="compare.html">Сравнение прогнозов ↗</a></div></footer>
+</main>
+<script type="module" src="workshop_ui.mjs"></script>
+</body></html>

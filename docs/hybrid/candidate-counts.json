@@ -1,0 +1,126 @@
+{
+  "sets": 29,
+  "files": 55,
+  "sources": 11,
+  "families": 21,
+  "passports": [
+    "kit",
+    "lev2",
+    "lev3",
+    "skr"
+  ],
+  "basis": "desk",
+  "by_source": {
+    "CSIC": {
+      "sets": 5,
+      "families": 5,
+      "routes": {
+        "probe": 1,
+        "hold": 3,
+        "outside": 1
+      }
+    },
+    "Field-Viewer": {
+      "sets": 2,
+      "families": 2,
+      "routes": {
+        "probe": 2
+      }
+    },
+    "FreeCAD Projects": {
+      "sets": 4,
+      "families": 1,
+      "routes": {
+        "probe": 4
+      }
+    },
+    "HABS": {
+      "sets": 2,
+      "families": 2,
+      "routes": {
+        "hold": 2
+      }
+    },
+    "Jiri Lev": {
+      "sets": 2,
+      "families": 1,
+      "routes": {
+        "next": 2
+      }
+    },
+    "KIT": {
+      "sets": 1,
+      "families": 1,
+      "routes": {
+        "probe": 1
+      }
+    },
+    "OpeningDesign": {
+      "sets": 5,
+      "families": 5,
+      "routes": {
+        "probe": 4,
+        "hold": 1
+      }
+    },
+    "Puuinfo": {
+      "sets": 2,
+      "families": 1,
+      "routes": {
+        "hold": 2
+      }
+    },
+    "SKR": {
+      "sets": 2,
+      "families": 1,
+      "routes": {
+        "probe": 2
+      }
+    },
+    "Studiolada": {
+      "sets": 1,
+      "families": 1,
+      "routes": {
+        "hold": 1
+      }
+    },
+    "TinyHouseDesign": {
+      "sets": 3,
+      "families": 1,
+      "routes": {
+        "probe": 2,
+        "hold": 1
+      }
+    }
+  },
+  "next": [
+    "lev2",
+    "lev3"
+  ],
+  "next_families": [
+    "lev-tasmanian"
+  ],
+  "routes": {
+    "next": 2,
+    "probe": 16,
+    "hold": 10,
+    "outside": 1
+  },
+  "design": {
+    "discuss": 5,
+    "unrated": 7,
+    "unclear": 11,
+    "split": 6
+  },
+  "documents": {
+    "bounded": 7,
+    "conflict": 6,
+    "partial": 12,
+    "complex": 4
+  },
+  "use": {
+    "research": 12,
+    "noncommercial": 7,
+    "view": 10
+  }
+}

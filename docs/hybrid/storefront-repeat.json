@@ -1,0 +1,592 @@
+{
+  "4_shift": {
+    "registered": [
+      [
+        2991.91,
+        3847.043
+      ],
+      [
+        4041.777,
+        4879.977
+      ],
+      [
+        5066.243,
+        5908.677
+      ],
+      [
+        6128.81,
+        7898.343
+      ],
+      [
+        8088.843,
+        8931.277
+      ],
+      [
+        9117.543,
+        10019.243
+      ],
+      [
+        10201.277,
+        11069.11
+      ]
+    ],
+    "reference": [
+      [
+        3016.25,
+        3909.48
+      ],
+      [
+        4089.4,
+        4927.6
+      ],
+      [
+        5135.03,
+        5966.88
+      ],
+      [
+        6172.2,
+        6908.8
+      ],
+      [
+        7186.08,
+        7916.33
+      ],
+      [
+        8121.65,
+        8959.85
+      ],
+      [
+        9165.17,
+        9997.02
+      ],
+      [
+        10204.45,
+        11044.77
+      ]
+    ],
+    "clean": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            62.437,
+            47.623
+          ]
+        ],
+        "consistent": 1
+      }
+    ],
+    "corrupted": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            62.437,
+            52.377
+          ]
+        ],
+        "consistent": 1
+      }
+    ]
+  },
+  "4_stretch": {
+    "registered": [
+      [
+        3016.25,
+        3866.23
+      ],
+      [
+        4059.789,
+        4892.938
+      ],
+      [
+        5078.082,
+        5915.438
+      ],
+      [
+        6134.244,
+        7893.113
+      ],
+      [
+        8082.465,
+        8919.821
+      ],
+      [
+        9104.965,
+        10001.231
+      ],
+      [
+        10182.167,
+        11044.77
+      ]
+    ],
+    "reference": [
+      [
+        3016.25,
+        3909.48
+      ],
+      [
+        4089.4,
+        4927.6
+      ],
+      [
+        5135.03,
+        5966.88
+      ],
+      [
+        6172.2,
+        6908.8
+      ],
+      [
+        7186.08,
+        7916.33
+      ],
+      [
+        8121.65,
+        8959.85
+      ],
+      [
+        9165.17,
+        9997.02
+      ],
+      [
+        10204.45,
+        11044.77
+      ]
+    ],
+    "clean": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 1,
+        "residuals": [
+          [
+            43.25,
+            34.662
+          ]
+        ],
+        "consistent": 1
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            43.25,
+            34.662
+          ]
+        ],
+        "consistent": 1
+      }
+    ],
+    "corrupted": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 1,
+        "residuals": [
+          [
+            43.25,
+            70.389
+          ]
+        ],
+        "consistent": 0
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            43.25,
+            70.389
+          ]
+        ],
+        "consistent": 1
+      }
+    ]
+  },
+  "6_shift": {
+    "registered": [
+      [
+        2989.439,
+        3844.572
+      ],
+      [
+        4039.306,
+        4880.328
+      ],
+      [
+        5063.772,
+        5930.194
+      ],
+      [
+        6124.928,
+        7897.283
+      ],
+      [
+        8089.194,
+        8933.039
+      ],
+      [
+        9116.483,
+        10019.594
+      ],
+      [
+        10203.039,
+        11069.461
+      ]
+    ],
+    "reference": [
+      [
+        3014.13,
+        3910.19
+      ],
+      [
+        4089.4,
+        4927.6
+      ],
+      [
+        5135.03,
+        5969.0
+      ],
+      [
+        6172.2,
+        6908.8
+      ],
+      [
+        7185.38,
+        7917.74
+      ],
+      [
+        8120.94,
+        8959.14
+      ],
+      [
+        9166.58,
+        10027.36
+      ],
+      [
+        10206.57,
+        11044.77
+      ]
+    ],
+    "clean": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 1,
+        "residuals": [
+          [
+            65.618,
+            50.094
+          ]
+        ],
+        "consistent": 0
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            65.618,
+            50.094
+          ]
+        ],
+        "consistent": 1
+      }
+    ],
+    "corrupted": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 1,
+        "residuals": [
+          [
+            65.618,
+            49.906
+          ]
+        ],
+        "consistent": 0
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            65.618,
+            49.906
+          ]
+        ],
+        "consistent": 1
+      }
+    ]
+  },
+  "6_stretch": {
+    "registered": [
+      [
+        3014.13,
+        3864.037
+      ],
+      [
+        4057.58,
+        4893.462
+      ],
+      [
+        5075.786,
+        5936.913
+      ],
+      [
+        6130.456,
+        7891.979
+      ],
+      [
+        8082.718,
+        8921.405
+      ],
+      [
+        9103.728,
+        10001.32
+      ],
+      [
+        10183.643,
+        11044.77
+      ]
+    ],
+    "reference": [
+      [
+        3014.13,
+        3910.19
+      ],
+      [
+        4089.4,
+        4927.6
+      ],
+      [
+        5135.03,
+        5969.0
+      ],
+      [
+        6172.2,
+        6908.8
+      ],
+      [
+        7185.38,
+        7917.74
+      ],
+      [
+        8120.94,
+        8959.14
+      ],
+      [
+        9166.58,
+        10027.36
+      ],
+      [
+        10206.57,
+        11044.77
+      ]
+    ],
+    "clean": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 1,
+        "residuals": [
+          [
+            46.153,
+            34.138
+          ]
+        ],
+        "consistent": 1
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            46.153,
+            34.138
+          ]
+        ],
+        "consistent": 1
+      }
+    ],
+    "corrupted": [
+      {
+        "tol": 5,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 15,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 30,
+        "solutions": 0,
+        "residuals": [],
+        "consistent": 0
+      },
+      {
+        "tol": 60,
+        "solutions": 1,
+        "residuals": [
+          [
+            46.153,
+            68.18
+          ]
+        ],
+        "consistent": 0
+      },
+      {
+        "tol": 120,
+        "solutions": 1,
+        "residuals": [
+          [
+            46.153,
+            68.18
+          ]
+        ],
+        "consistent": 1
+      }
+    ]
+  }
+}

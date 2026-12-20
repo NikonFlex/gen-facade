@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title · Проверка проёмов</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1280px,94%);font:16px/1.45 system-ui,sans-serif;background:#f6f5f0;color:#182f39}
+h1{font:500 clamp(26px,4.2vw,48px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:4px 0 18px}
+header{margin:28px 0 4px;letter-spacing:.15em;font-size:12px;font-weight:bold;text-transform:uppercase}
+nav,aside{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:15px 0}
+button,select{font:inherit;padding:8px 14px;background:white;border-radius:6px;border:1px solid #b8c5c6;color:inherit;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#193c49;border-color:#193c49}
+button:hover,select:hover{outline:2px solid #568c91}
+article:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:16px}
+figure{margin:0;background:#fff;border:1px solid #dfe3dd;border-radius:10px;overflow:hidden}
+figcaption{font-weight:550;padding:12px 20px;border-bottom:1px solid #e8ebe6}
+svg{display:block;width:100%;height:clamp(240px,32vw,422px)}
+path{stroke-width:1;vector-effect:non-scaling-stroke}
+.wall{fill:#dfdbd1;stroke:#928b7f}
+.window{fill:#86c9ce;stroke:#06575e}
+.door{fill:#efb67a;stroke:#a56225}
+.other{fill:#fafaf7;stroke:#9b9b97}
+figure:first-child path:not(.wall){fill-opacity:.55}
+path:not(.wall):hover{fill:#fbd65b}
+.hole{fill:#055761}.solid{fill:#a52647}
+body[data-hide] .rays{display:none}
+aside,footer{font-size:14px;color:#42555b}
+aside span{display:inline-flex;align-items:center;gap:6px}
+i{border:1px solid #687c80;width:15px;height:15px;border-radius:3px}
+footer{padding:15px 0 24px;border-top:1px solid #c8d0cc}
+a{color:#006970}
+@media(max-width:720px){article:not([hidden]){grid-template-columns:1fr}nav{gap:6px}button{padding:7px}svg{height:215px}}
+</style>
+<header>F9c · Проверка проёмов по IFC</header>
+<h1>$title</h1>
+<nav>
+<select aria-label="Идентификатор стены">$options</select>
+<span>Глубина</span><button>25%</button><button>50%</button><button>75%</button>
+<label><input type="checkbox" checked> Лучи по центру</label>
+</nav>
+<main>$panels</main>
+<aside>
+<span><i style="background:#86c9ce"></i>Окно</span>
+<span><i style="background:#efb67a"></i>Дверь</span>
+<span><i style="background:#dfdbd1"></i>Стена</span>
+<span><i style="background:#fafaf7"></i>Другой вырез</span>
+<span style="color:#055761">● Просвет</span><span style="color:#a52647">● Материал</span>
+</aside>
+<p>Слева полные габариты вырезов. Для окон на одной стене посчитаны группы с зазором до 1 мм по обеим осям. Справа виден материал после вычитания на выбранной глубине. Наведите курсор на область для сверки идентификаторов. Лучи проверяют среднюю плоскость стены.</p>
+<footer>Локальные проекции IFC по осям стены. Условные цвета, сечения и точки проверки добавлены для исследования.
+<br>© <a href="$source">OpeningDesign and the complete project team</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
+<script>
+const select=document.querySelector('select'), toggle=document.querySelector('input')
+const buttons=[...document.querySelectorAll('button')]
+const panels=[...document.querySelectorAll('article')]
+const [wall,layer]=location.hash.slice(1).split('-')
+if([...select.options].some(o=>o.value==='Стена '+wall)) select.value='Стена '+wall
+const start=buttons.findIndex(b=>b.textContent===layer+'%')
+let depth=start===-1?1:start
+function draw(){
+ panels.forEach((v,i)=>v.hidden=i!==select.selectedIndex*buttons.length+depth)
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===depth)))
+ toggle.disabled=depth!==1||!document.querySelector('article:not([hidden]) circle')
+ document.body.toggleAttribute('data-hide',!toggle.checked)
+}
+buttons.forEach((button,i)=>button.onclick=()=>{depth=i;draw()})
+select.onchange=toggle.onchange=draw
+draw()
+</script>
+</html>

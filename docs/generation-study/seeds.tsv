@@ -1,0 +1,60 @@
+key	doi	title
+W238	10.1109/cadgraphics.2015.24	facade layout symmetrization
+W239	10.1145/2421636.2421644	procedural facade variations from a single layout
+W240	10.1007/978-3-319-64689-3_16	optimization of facade segmentation based on layout priors
+W241	10.17932/iau.arch.2015.017/arch_v010i1005	facade layout review through examples on bitlis traditional houses
+W242	10.1007/978-3-031-25477-2_2	facade layout completion with long short-term memory networks
+W243	10.3390/buildings13122981	an automated prefabricated facade layout definition for residential building renovation
+W244	10.1007/978-3-319-23219-5_36	open packing for facade-layout synthesis under a general purpose solver
+W245	10.1007/978-981-16-0115-6_82	parametric facade optimization generation method under performance-driven
+W246	10.1016/j.jobe.2026.117254	facade-3dgs: purely vision-based facade orthophoto generation for buildings and streetscapes via 3d gaussian splatting
+W247	10.1109/icbase51474.2020.00072	architectural facade recognition and generation through generative adversarial networks
+W248	10.1111/cgf.70487	pro‐dg: procedural diffusion guidance for architectural facade generation
+W249	10.35490/ec3.2025.461	auto-modeling of bim facade components using pattern generation
+W250	10.1145/3721250.3742991	taking control: procedural diffusion guidance for architectural facade editing
+W251	10.52842/conf.ecaade.2025.1.041	applying lora to stable diffusion for architectural facade design generation
+W252	10.52842/conf.ecaade.2018.2.585	facade-floor-cluster - methodology for determining optimal building clusters for solar access and floor plan layout in urban environments
+W253	10.29322/ijsrp.8.7.2018.p7952	facade design preferences of generation z by using sorting method
+W254	10.1007/s11263-016-0887-4	learning grammars for architecture-specific facade parsing
+W255	10.1016/j.buildenv.2022.108781	automatic generation of architecture facade for historical urban renovation using generative adversarial network
+W256	10.1007/978-3-031-87312-6_61	digital generative approach research on the facade of kulangsu modern western-style architecture based on shape grammar
+W257	10.52842/conf.caadria.2022.1.151	reinforcement learning-based generative design methodology for kinetic facade
+W258	10.1080/19401493.2010.549572	a generative facade design method based on daylighting performance goals
+W259	10.1080/15623599.2025.2568102	a generative bim approach for dfma integration into building facade design
+W260	10.1016/j.buildenv.2026.115041	generative artificial intelligence in building facade design: models, applications, and future directions
+W261	10.3280/oa-1180-c487	ai-enhanced facade design: exploring the synergy of generative models and architectural creativity
+W262	10.24840/978-972-752-358-0_071	interoperability between bim and robotic fabrication processes: a case study applied to generative facade design
+W263	10.3233/faia260333	research on architectural facade style transfer and automatic design system based on generative adversarial network
+W264	10.15320/iconarp.2023.235	generative facade elements recommendation for diyarbakır traditional u plan type residences
+W265	10.1109/acpr.2013.81	correlation-based facade parsing using shape grammar
+W266	10.1016/j.cag.2012.02.003	grammar-based 3d facade segmentation and reconstruction
+W267	10.1109/cvpr.2012.6247857	irregular lattices for complex shape grammar facade parsing
+W268	10.21776/ub.ruas.2022.020.01.13	shape grammar for house facade along the alley in urban kampung, tambora, jakarta
+W269	10.2139/ssrn.6470543	code-compliant damaged building facade grammar for generating synthetic post-earthquake inspection environments
+W270	10.1145/2601097.2601162	inverse procedural modeling of facade layouts
+W271	10.1007/978-3-319-27863-6_12	user-assisted inverse procedural facade modeling and compressed image rendering
+W272	10.1145/1280720.1280802	from photographs to procedural facade models
+W273	10.1007/978-3-319-16817-3_6	beyond procedural facade parsing: bidirectional alignment via linear programming
+W274	10.5194/isprsarchives-xxxviii-5-w16-177-2011	realtime compositing of procedural facade textures on the gpu
+W275	10.24306/aeprints.74	procedural facade scenarios as a tool for modernism heritage protection
+W276	10.1109/access.2017.2784798	procedural restoration of texture and restructuring geometry from facade image
+W277	10.1109/sbgames.2015.32	real-time procedural generation of personalized facade and interior appearances based on semantics
+W278	10.1038/s40494-026-02794-z	from ruin to restoration: research on historical district facade generation based on shape grammar and stable diffusion
+W279	10.1145/2661229.2661265	structure completion for facade layouts
+W280	10.1109/icalip.2014.7009904	procedural modeling of buildings based on facade image segmentation
+W281	10.1145/1276377.1276484	image-based procedural modeling of facades
+W282	10.1016/j.autcon.2025.106750	ai-driven conceptual optimization of building facade layouts using a fuzzy-logic-based morphological index
+W283	10.26868/25222708.2021.31144	facade and building layout optimization
+W284	10.47836/ac.19.3.paper06	daylight assessment in high-rise low-cost housing: effects of height, layout, and facade design in kuala lumpur.
+W285	10.1111/phor.12425	efficient procedural modelling of building facades based on windows from sketches
+W286	10.12792/jiiae.1.61	generation of building facade from sequential urban images for polygonal buildings on 3d map
+W287	10.1007/s11633-016-0965-7	towards automatic generation of as-built bim: 3d building facade modeling and material recognition from images
+W288	10.1117/12.3091006	building facade design based on deep learning image automatic generation technology
+W289	10.1109/iehns68708.2026.11606937	automatic generation and aesthetic constraint optimization model of building facade patterns
+W290	10.1016/j.autcon.2025.106449	deep learning-based scalable image-to-3d facade parser for generating thermal 3d building models
+W291	10.1016/j.buildenv.2017.07.018	facade geometry generation from low-resolution aerial photographs for building energy modeling
+W292	10.1080/2150704x.2026.2721645	deep generative modelling for building facade footprint extraction from als point clouds
+W293	10.1111/j.1467-8659.2010.01745.x	grammar‐based encoding of facades
+W294	10.1016/j.daach.2024.e00383	digital preservation of heritage urban facades: an integrated approach using historic building information modeling and shape grammar analysis
+W295	10.1109/cvpr.2010.5540068	segmentation of building facades using procedural shape priors
+W296	10.52842/conf.ecaade.2017.2.471	a shape-grammar for double skin facades - a basis for generating context sensitive facades solution

@@ -1,0 +1,293 @@
+{
+  "Aalseth_Residence": {
+    "intersections": {
+      "fallback": {},
+      "linear": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 21,
+        "observations": 192,
+        "observed": 21,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 114,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 114,
+        "split": 0,
+        "split_excess": 0,
+        "total": 21,
+        "tp50": 21,
+        "tp75": 21
+      },
+      "min_best_iou": {
+        "linear": 0.9999702876158776,
+        "steps": 0.9999702876158785
+      },
+      "steps": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 21,
+        "observations": 192,
+        "observed": 21,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 114,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 114,
+        "split": 0,
+        "split_excess": 0,
+        "total": 21,
+        "tp50": 21,
+        "tp75": 21
+      }
+    },
+    "source": "02dcfe6aace74af3f226c67f74ebebd7f9ba70337a9c97948fb44f62acd212f1",
+    "vertices": {
+      "fallback": {},
+      "linear": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 21,
+        "observations": 72,
+        "observed": 21,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 66,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 66,
+        "split": 0,
+        "split_excess": 0,
+        "total": 21,
+        "tp50": 21,
+        "tp75": 21
+      },
+      "min_best_iou": {
+        "linear": 0.9999702876158776,
+        "steps": 0.9999702876158781
+      },
+      "steps": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 21,
+        "observations": 72,
+        "observed": 21,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 66,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 66,
+        "split": 0,
+        "split_excess": 0,
+        "total": 21,
+        "tp50": 21,
+        "tp75": 21
+      }
+    }
+  },
+  "Accessory_Dwelling_Unit": {
+    "intersections": {
+      "fallback": {},
+      "linear": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 9,
+        "observations": 160,
+        "observed": 9,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 58,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 58,
+        "split": 0,
+        "split_excess": 0,
+        "total": 9,
+        "tp50": 9,
+        "tp75": 9
+      },
+      "min_best_iou": {
+        "linear": 0.999997141918059,
+        "steps": 0.999997141918059
+      },
+      "steps": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 9,
+        "observations": 160,
+        "observed": 9,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 58,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 58,
+        "split": 0,
+        "split_excess": 0,
+        "total": 9,
+        "tp50": 9,
+        "tp75": 9
+      }
+    },
+    "source": "2c281793f3376d93be563e28edc36dc5a20a3202e9620d94b86bf27c10e0e9db",
+    "vertices": {
+      "fallback": {},
+      "linear": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 9,
+        "observations": 62,
+        "observed": 9,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 34,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 34,
+        "split": 0,
+        "split_excess": 0,
+        "total": 9,
+        "tp50": 9,
+        "tp75": 9
+      },
+      "min_best_iou": {
+        "linear": 0.999997141918059,
+        "steps": 0.9999971419180587
+      },
+      "steps": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 9,
+        "observations": 62,
+        "observed": 9,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 34,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 34,
+        "split": 0,
+        "split_excess": 0,
+        "total": 9,
+        "tp50": 9,
+        "tp75": 9
+      }
+    }
+  },
+  "Lake_Kegonsa_Home": {
+    "intersections": {
+      "fallback": {},
+      "linear": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 61,
+        "observations": 664,
+        "observed": 61,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 516,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 566,
+        "split": 0,
+        "split_excess": 0,
+        "total": 61,
+        "tp50": 61,
+        "tp75": 61
+      },
+      "min_best_iou": {
+        "linear": 0.9999846652829584,
+        "steps": 0.9497061167875153
+      },
+      "steps": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 61,
+        "observations": 664,
+        "observed": 61,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 516,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 566,
+        "split": 0,
+        "split_excess": 0,
+        "total": 61,
+        "tp50": 61,
+        "tp75": 61
+      }
+    },
+    "source": "e3c4e8df4826e8a86a962307fb6cfd2a20088047bd3a80b83e0c964ffdc96509",
+    "vertices": {
+      "fallback": {},
+      "linear": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 61,
+        "observations": 168,
+        "observed": 61,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 204,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 278,
+        "split": 0,
+        "split_excess": 0,
+        "total": 61,
+        "tp50": 61,
+        "tp75": 61
+      },
+      "min_best_iou": {
+        "linear": 0.9999838270618754,
+        "steps": 0.858304407013715
+      },
+      "steps": {
+        "f50": 1.0,
+        "f75": 1.0,
+        "merge": 0,
+        "merge_excess": 0,
+        "n": 61,
+        "observations": 168,
+        "observed": 61,
+        "p50": 1.0,
+        "p75": 1.0,
+        "planes": 204,
+        "r50": 1.0,
+        "r75": 1.0,
+        "slices": 278,
+        "split": 0,
+        "split_excess": 0,
+        "total": 61,
+        "tp50": 61,
+        "tp75": 61
+      }
+    }
+  }
+}

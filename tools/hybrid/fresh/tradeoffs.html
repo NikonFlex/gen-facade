@@ -1,0 +1,100 @@
+<style>
+.controls,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+select{max-width:100%;width:100%;margin-top:5px}
+.controls{margin:18px 0}
+input{display:block;width:100%;accent-color:#22584e;margin:10px 0}
+#sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;background:#e4e9e1;padding:14px;border-radius:12px}
+label,dt{font-size:14px}output{float:right;font-weight:600}
+dl{display:grid;grid-template-columns:auto auto;gap:7px;margin:12px 0 0}
+dd{text-align:right;font-size:14px;font-weight:600;margin:0}figure{padding:10px}
+.cards{margin:12px 0}figure.best{box-shadow:inset 0 0 0 2px #22584e}
+figure p{margin:6px 0}h2{margin-top:18px}summary{font-weight:550}
+#legend{margin-bottom:14px}
+</style>
+<h1>Какой фасад оставить?</h1>
+<p>Во всех вариантах сохранены размеры окон. От цветной вставки, между окнами и до угла оставлено хотя бы 800 мм. Разрешено сдвигать каждое окно первого ряда до 400 мм. Это условия опыта.</p>
+<div class="controls">
+<label>Исходный дом<select id="building"></select></label>
+<label>Как отбирать варианты<select id="rule">
+<option value="default3">Базовый и две альтернативы</option>
+<option value="robust3">Три · ограничить худшую потерю</option>
+<option value="equal3">Три · первые по сумме штрафов</option>
+<option value="average3">Три · снизить среднюю потерю</option>
+<option value="robust1">Один · ограничить худшую потерю</option>
+<option value="equal1">Один · по сумме штрафов</option>
+</select></label></div>
+<div id="legend" class="minor"></div>
+<div id="content">
+<div class="bar"><h2>Что важнее?</h2><button id="reset">Равные веса</button></div>
+<div id="sliders"></div>
+<p class="minor">Базовый вариант выбран при равных весах. Ползунки меняют оценку уже отобранных вариантов. Ноль отключает критерий. Если все веса нулевые, используются равные.</p>
+<div id="report" class="notice"></div>
+<div class="cards" id="cards"></div>
+<details id="more"><summary>Посмотреть лучший вариант для моих весов и исходник</summary>
+<div id="winner" class="cards"></div></details>
+<details><summary>Как читать числа</summary>
+<p>Сдвиг — наибольшее перемещение от исходного положения. Поле — самый узкий свободный участок стены. Зеркальность — насколько расходятся расстояния парных окон от оси двери. Шаг — наибольшее отклонение интервала между соседними осями от 2200 мм, включая дверь. Этажи — наибольшее расхождение с верхней осью. Больше желательно только для поля.</p>
+<p>Для каждого признака отсчитываем отклонение от его лучшего значения в пуле. Общий штраф — взвешенное среднее отклонений в миллиметрах. Потеря показывает, насколько лучший из показанных вариантов уступает лучшему во всём пуле при выбранных весах. Это расчётный компромисс. Он не измеряет вкус.</p>
+<p>Сдвиги перебраны с шагом 100 мм. Добавлены два решения с точностью 1 мм. Дубли по показателям объединены, варианты, проигрывающие другому по одному признаку без выигрыша в остальных, исключены. Для подбора троек использованы веса с шагом 25 процентных пунктов. Набор на экране не зависит от ползунков.</p>
+</details>
+</div>
+<script>
+const data=/*DATA*/, names=['Меньший сдвиг','Шире поле','Зеркальность','Ровный шаг','Оси этажей']
+const labels=['Сдвиг','Мин. поле','Зеркальность','Шаг','Этажи']
+const house=el('building'),rule=el('rule')
+data.forEach((v,i)=>house.add(new Option('Дом '+(v.index+1)+' · ряд '+(v.code+1)+' · '+(v.points?v.points.length+' вар.':'нет решения'),i)))
+function detail(i){
+ const h=houses[i],v=data[i]
+ const conditions=descriptions.slice(0,4).map((d,j)=>d[1+((v.code>>j)&1)])
+ return h.size[0]/1000+' м · '+h.rows.length/4+' эт. · '+conditions.join(' · ')
+}
+function setup(){
+ const i=house.selectedIndex,v=data[i]
+ el('legend').textContent=detail(i)
+ el('content').hidden=!v.count
+ if(!v.count){
+  el('legend').textContent+=' · Даже с точностью до 1 мм сдвига в 400 мм недостаточно. Раскладка не предложена.'
+  return
+ }
+ el('sliders').innerHTML=names.slice(0,v.points[0].length).map(n=>'<label>'+n+'<output>1</output><input type="range" min="0" max="10" value="1"></label>').join('')
+ for(const input of el('sliders').querySelectorAll('input'))input.oninput=score
+ score()
+}
+function adjusted(i,id){
+ const h=JSON.parse(JSON.stringify(houses[i]))
+ const [centre,width]=h.zone
+ const xs=data[i].layouts[id].flatMap((side,k)=>side.map(x=>centre+(k?1:-1)*(width/2+x))).sort((a,b)=>a-b)
+ h.rows[0].filter(c=>c[4]==='window').forEach((w,j)=>w[0]=xs[j])
+ return elevation(h)
+}
+function card(id,loss,leading){
+ const i=house.selectedIndex
+ const points=data[i].points[id]
+ const tag=rule.value==='default3'&&id===data[i].methods.equal1.ids[0]?'Базовый':'Вариант '+(id+1)
+ return '<figure class="'+(leading?'best':'')+'"><figcaption>'+tag+(leading?' · лучший из показанных':'')+'</figcaption>'+
+ adjusted(i,id)+'<p>Потеря '+loss.toFixed(1)+' мм</p><dl>'+points.map((value,j)=>'<dt>'+labels[j]+'</dt><dd>'+Math.abs(value)+' мм</dd>').join('')+'</dl></figure>'
+}
+function score(){
+ const i=house.selectedIndex,v=data[i]
+ if(!v.count)return
+ let weights=Array.from(el('sliders').querySelectorAll('input'),input=>{
+  input.previousElementSibling.textContent=input.value
+  return +input.value
+ })
+ if(!weights.some(Boolean))weights.fill(1)
+ const total=weights.reduce((a,b)=>a+b)
+ const values=v.points.map(row=>row.reduce((sum,c,j)=>sum+c*weights[j],0))
+ const ids=v.methods[rule.value].ids
+ const best=Math.min(...values),shown=Math.min(...ids.map(j=>values[j]))
+ const loss=j=>(values[j]-best)/total
+ el('report').textContent=(shown===best?'Лучший для ваших весов есть среди предложенных.':'Потеря при ваших весах — '+((shown-best)/total).toFixed(1)+' мм.')+
+ ' Допустимых раскладок — '+v.count+', после отбора по критериям — '+v.points.length+'.'
+ el('cards').innerHTML=ids.map(j=>card(j,loss(j),values[j]===shown)).join('')
+ el('winner').innerHTML=card(values.indexOf(best),0,false)+'<figure><figcaption>Исходник до изменений</figcaption>'+elevation(houses[i])+'</figure>'
+}
+house.onchange=setup
+rule.onchange=score
+el('reset').onclick=setup
+house.selectedIndex=39
+setup()
+</script>

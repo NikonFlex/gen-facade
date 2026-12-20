@@ -1,0 +1,159 @@
+{
+  "plans": {
+    "sha256": "78169db8df04fe3f326172abc8f3103ad47c7e2ae695cd070137d6069d8c4341",
+    "cases": 10,
+    "trials": 640,
+    "paths": 3808,
+    "commands": 15042,
+    "roundtrips": 640
+  },
+  "twins": {
+    "sha256": "d3b011422ccf5377f062fc57fcebc011a431f093ebca468529ff19420f09f7fd",
+    "cases": 192,
+    "trials": 3072,
+    "paths": 29952,
+    "commands": 225568,
+    "roundtrips": 0
+  },
+  "projected": {
+    "sha256": "be7a3a40565d6af712dba4317fca9e1a71980d3f11e66aca53abebf1c1a4acb2",
+    "cases": 10,
+    "trials": 640,
+    "paths": 3808,
+    "commands": 15042,
+    "roundtrips": 640
+  },
+  "slopes": {
+    "sha256": "14f3b2408686a7b638dc23296c6b2daf109691ad81a8a8c6c1e1920299e93821",
+    "cases": [
+      {
+        "edge": 2.1,
+        "accepted": true,
+        "fit": false,
+        "tol": 1,
+        "hits": [
+          {
+            "count": 0,
+            "hits": 0,
+            "adjusted": 0
+          },
+          {
+            "count": 1,
+            "hits": 4,
+            "adjusted": 0
+          },
+          {
+            "count": 2,
+            "hits": 5,
+            "adjusted": 0
+          },
+          {
+            "count": 3,
+            "hits": 6,
+            "adjusted": 0
+          }
+        ]
+      },
+      {
+        "edge": 2.1,
+        "accepted": true,
+        "fit": false,
+        "tol": 25,
+        "hits": [
+          {
+            "count": 0,
+            "hits": 0,
+            "adjusted": 0
+          },
+          {
+            "count": 1,
+            "hits": 4,
+            "adjusted": 0
+          },
+          {
+            "count": 2,
+            "hits": 5,
+            "adjusted": 0
+          },
+          {
+            "count": 3,
+            "hits": 6,
+            "adjusted": 0
+          }
+        ]
+      },
+      {
+        "edge": 2.1,
+        "accepted": true,
+        "fit": true,
+        "tol": 1,
+        "hits": [
+          {
+            "count": 0,
+            "hits": 0,
+            "adjusted": 0
+          },
+          {
+            "count": 1,
+            "hits": 6,
+            "adjusted": 4
+          }
+        ]
+      },
+      {
+        "edge": 2.1,
+        "accepted": true,
+        "fit": true,
+        "tol": 25,
+        "hits": [
+          {
+            "count": 0,
+            "hits": 0,
+            "adjusted": 0
+          },
+          {
+            "count": 1,
+            "hits": 6,
+            "adjusted": 4
+          }
+        ]
+      },
+      {
+        "edge": 1.4,
+        "accepted": false,
+        "fit": true,
+        "tol": 1,
+        "hits": [
+          {
+            "count": 0,
+            "hits": 0,
+            "adjusted": 4
+          },
+          {
+            "count": 1,
+            "hits": 6,
+            "adjusted": 4
+          }
+        ]
+      },
+      {
+        "edge": 1.4,
+        "accepted": false,
+        "fit": true,
+        "tol": 25,
+        "hits": [
+          {
+            "count": 0,
+            "hits": 0,
+            "adjusted": 4
+          },
+          {
+            "count": 1,
+            "hits": 6,
+            "adjusted": 4
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+id	basis	title	source	family	design	documents	use	route	note
+lev2	desk	Tasmanian Homestead	Jiri Lev	lev-tasmanian	discuss	bounded	research	next	Слабое место — глухое поле восточного торца. Штампы плана 01 WIP и вида 02 WIP различаются, оси всех 13 блоков согласуются до 0,53 мм. Для окон известны ширины блоков, разрывы не даны.
+lev3	desk	Tasmanian Cottage	Jiri Lev	lev-tasmanian	discuss	bounded	research	next	Глухой торец и смещение окна на северном виде требуют проверки по участку. Цепь расходится на 1 мм, дверные зазоры шире блоков на 20 мм.
+skr	desk	Vitsippan 1:1	SKR	SKR-Vitsippan	discuss	conflict	research	probe	Учебный пример. Высота N2.1 расходится на двух листах. При оценке проверить оба прочтения.
+skr-wing	desk	Vitsippan 1:1 · веранда	SKR	SKR-Vitsippan	discuss	partial	research	probe	Нет нового западного вида. Рассматривать пару до и после пристройки.
+kit	desk	FZK Haus	KIT	KIT-FZK	unrated	bounded	research	probe	Учебная модель. Проверять форму проёмов и связь с комнатами.
+model.0	desk	Lindehof	Field-Viewer	Lindehof	unrated	partial	research	probe	Демонстрационная модель без IfcSpace. Проверять составные стены.
+model.1	desk	Hulstveld	Field-Viewer	Hulstveld	unrated	conflict	research	probe	Два конфликта этажа окна. У помещений нет геометрии. Проверять эркер и вспомогательные уровни.
+th8x8	desk	Tiny House 8×8	TinyHouseDesign	tiny-frame	unrated	conflict	noncommercial	probe	Особая типология. Фронтонные окна расходятся со сметой и подписью каркаса.
+th8x16	desk	Tiny Solar House 8×16	TinyHouseDesign	tiny-frame	unrated	conflict	noncommercial	probe	Стена с двумя ярусами и уступ у двери. Подпись и смета переднего окна не совпадают.
+th8x20	desk	Tiny Solar House 8×20	TinyHouseDesign	tiny-frame	unrated	partial	noncommercial	hold	На листе 2 не видны однозначные оконные разрывы. Не восстанавливать оси по плану.
+va0437	desk	Pope–Leighey House	HABS	VA-638	unclear	complex	view	hold	Выделить крылья и стыки разновысоких частей. Ненадёжна привязка маршрута после переноса дома.
+ca4169	desk	Eames House	HABS	CA-2903	unclear	complex	view	hold	Развести корпус дома и студию. Установить заполнения ячеек и второй свет.
+Aalseth_Residence	desk	Aalseth	OpeningDesign	od-aalseth	unclear	partial	research	probe	Рельеф и вход не подтверждены. Проверять пропуски заполнений и привязку к уровням.
+Accessory_Dwelling_Unit	desk	Accessory Dwelling Unit	OpeningDesign	od-adu	unclear	partial	research	probe	Самостоятельная типология. Неясная полнота оболочки и пустые проёмы.
+Lake_Kegonsa_Home	desk	Lake Kegonsa	OpeningDesign	od-kegonsa	unclear	complex	research	probe	Реконструкция. Пандус перекрывает ворота в проекции. Проверять толщины стен и разные отметки пола.
+Schultz_Residence	desk	Barber House	OpeningDesign	od-schultz	split	complex	research	probe	Пристройка на склоне. Разногласие о силуэте и ритме. Проверять витраж при перепаде пола.
+IFCopenHouse_Lantern_Hollow	desk	Scheme 2	OpeningDesign	od-lantern	unclear	partial	view	hold	Переделка существующего дома. Просмотренные листы без фасадов, один план обрезан.
+Baccarat	desk	Maison à Baccarat	Studiolada	studiolada-baccarat	unclear	partial	view	hold	Не хватает ортогональных видов и размеров. По буклету нельзя подтвердить оба торца.
+house1	desk	ИЖС 2022 · редакция 1	FreeCAD Projects	fc-house	split	bounded	noncommercial	probe	Ритм спорный. Вставка северного входа слева. Проверять версию и четверти только внизу.
+house2	desk	ИЖС 2021 · редакция 2	FreeCAD Projects	fc-house	split	conflict	noncommercial	probe	Смена силуэта и мансарды. Пара с IFC 4 не подтверждена по осям первого этажа.
+house5	desk	ИЖС 2022 · редакция 5	FreeCAD Projects	fc-house	split	conflict	noncommercial	probe	Спорное дробление силуэта. Восточный проём отличается от проверенных IFC.
+house6	desk	ИЖС 2022 · редакция 6	FreeCAD Projects	fc-house	split	bounded	noncommercial	probe	Ритм спорный. Северная вставка справа. Не отождествлять с первой редакцией.
+ARK1A	desk	Helsinki-talo 123	Puuinfo	Helsinki-talo	discuss	bounded	view	hold	Сдвинутые оси связаны материалом. Нужна проверка входа и условий использования.
+ARK3A	desk	Helsinki-talo 160	Puuinfo	Helsinki-talo	split	bounded	view	hold	Разногласие по стороне с гаражом. На листе видов отсутствуют подписи ориентации.
+6118	desk	Ramiráns	CSIC	cs-6118	unclear	partial	research	probe	Сетка поддержана разрезом. Нет четырёх видов и надёжного абсолютного масштаба.
+4310	desk	Majadahonda	CSIC	cs-4310	unclear	partial	view	hold	Два вида. Условия в статье расходятся с сайтом.
+4847	desk	T. Gervais	CSIC	cs-4847	unclear	partial	view	hold	Фото и разрез наклонных стен без четырёх видов. Условия в статье расходятся с сайтом.
+1458	desk	Móstoles	CSIC	cs-1458	unrated	partial	view	outside	Блокированные дома. Другая типология. Условия в статье расходятся с сайтом.
+2500	desk	Sotogrande	CSIC	cs-2500	unclear	partial	view	hold	Веерный план без разреза дома и полного набора фасадов. Условия в статье расходятся с сайтом.

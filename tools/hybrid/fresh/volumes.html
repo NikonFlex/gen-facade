@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Шесть домов · План и объём</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ec;color:#193e37;font:16px/1.45 system-ui,sans-serif}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{background:#163b35;color:#f8f2de;padding:12px 4vw;font-size:13px;letter-spacing:.06em}
+main{width:min(94%,1460px);margin:18px auto}a{color:inherit;text-underline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);margin:12px 0 24px}
+button,.button{font:inherit;font-size:14px;color:inherit;background:#fffdf6;border:1px solid #d5dbd1;border-radius:7px;cursor:pointer;padding:7px 12px;text-decoration:none}
+button:hover,.button:hover{border-color:#205747}button[aria-pressed=true],.button{background:#205747;color:white}
+nav button{padding:0 0 8px;overflow:hidden;font-size:14px;font-weight:600;white-space:nowrap}nav img{display:block;width:100%;aspect-ratio:1.75;object-fit:contain;margin-bottom:8px;background:#dfe3d1}
+h1,h2,p{margin:0}h1{font:normal clamp(30px,3.8vw,60px)/1.07 Georgia;letter-spacing:-.03em}h2{font-size:18px}
+small,.small{font-size:13px;color:#586b63}#tag{font-size:14px;font-weight:600;color:#924327;letter-spacing:.04em}
+.layout{display:grid;grid-template-columns:2.2fr 1fr;gap:24px;margin-top:18px}
+#stage{position:relative;background:#dbe0ce;border-radius:12px;overflow:hidden;height:clamp(410px,42vw,650px)}
+canvas{cursor:grab;display:block;width:100%;height:100%;touch-action:none}
+#still{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#scales{position:absolute;bottom:12px;right:12px}#scales button{font-size:20px;min-width:42px}
+#views,#levels{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#plan{display:block;width:100%;height:215px;margin:6px auto}
+aside{padding:18px;background:#fffdf7;border:1px solid #dde0d6;border-radius:12px;align-self:start}
+#idea{margin:14px 0 0;font:normal 20px/1.42 Georgia}
+#read{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin:16px 0 24px}
+article{border-top:1px solid #aeb8a9;padding-top:12px}article a{font-weight:bold;color:#934826}
+article p{margin:6px 0}footer{margin-top:22px;border-top:1px solid #aeb8a9;padding-top:16px;font-size:14px}
+@media(max-width:980px){nav{grid-template-columns:repeat(3,1fr);gap:6px}.layout{grid-template-columns:1fr;gap:6px}#stage{height:55vw;min-height:290px}#read{grid-template-columns:1fr;gap:10px}nav button{font-size:12px;padding-bottom:4px}nav img{margin-bottom:4px}#idea{font-size:18px}button{padding:6px 9px}}
+@media(max-width:520px){header{font-size:11px}nav button{font-size:10px}nav img{aspect-ratio:1.6}main{margin:8px auto}nav{margin-bottom:12px}#views button{font-size:12px;padding:7px}.layout{margin-top:10px}#scales button{padding:4px}#stage{height:79vw}#read{font-size:15px}}
+</style>
+<header><strong>ФАСАДЫ　/　ПЛАН И ОБЪЁМ</strong><a href="album.pdf">Шесть эскизов · PDF</a></header>
+<main><nav id="list"></nav><div class="row"><div><div id="tag"></div><h1 id="name"></h1></div><a id="download" class="button" download>Скачать 3D · GLB</a></div>
+<div class="layout"><section><div id="stage"><canvas id="canvas"></canvas><img id="still" alt="Вид модели" hidden><div id="scales"><button id="minus" aria-label="Отдалить">−</button> <button id="plus" aria-label="Приблизить">+</button></div></div>
+<div id="views"></div><small id="hint">Вращайте мышью или пальцем. Колесо меняет масштаб. Передняя сторона на схеме внизу.</small></section>
+<aside><h2>Контур по уровням</h2><div id="levels"></div><svg id="plan" viewBox="-11 -11 22 22"></svg>
+<small>Охра — вход　·　Бирюза — выход на настил<br>Тёмные линии — окна　·　Пунктир — другие уровни</small><p id="idea"></p></aside></div>
+<h2 style="margin-top:22px">Как использованы карточки</h2><div id="read"></div>
+<p class="small">Номера открывают вопросы из картотеки. Размеры и формы выбраны для эксперимента. Это эскизы наружной оболочки. План показывает объёмы без внутренних стен. Связи внутри дома, конструктив, водоотвод и доступность требуют отдельной разработки.</p>
+<footer><a href="../library.html">Картотека исследований</a><a href="../atelier/">Первая серия · прямоугольные планы</a><a href="three-license.txt">Three.js MIT</a></footer>
+</main><script type="module" src="volume_ui.mjs"></script></html>

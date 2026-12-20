@@ -1,0 +1,68 @@
+home	name	geometry	fixed
+1	axis	pass	ось
+1	width	pass	ширина
+1	role	pass	роль
+1	count	pass	количество
+1	threshold	pass	дверь
+1	ceiling	высота	этаж
+1	below	высота	этаж
+1	exit	pass	дверь
+1	height	высота	этаж
+1	edge	край 1	ось
+1	division	pass	деление
+2	axis	pass	ось
+2	width	pass	ширина
+2	role	pass	роль
+2	count	pass	количество
+2	threshold	pass	дверь
+2	ceiling	высота	этаж
+2	below	высота	этаж
+2	exit	pass	дверь
+2	height	высота	этаж
+2	edge	край 2	ось
+2	division	pass	деление
+3	axis	pass	ось
+3	width	pass	ширина
+3	role	pass	роль
+3	count	pass	количество
+3	threshold	pass	дверь
+3	ceiling	высота	этаж
+3	below	высота	этаж
+3	exit	pass	дверь
+3	height	высота	этаж
+3	edge	край 3	ось
+3	division	pass	деление
+4	axis	pass	ось
+4	width	pass	ширина
+4	role	pass	роль
+4	count	pass	количество
+4	threshold	pass	дверь
+4	ceiling	высота	этаж
+4	below	высота	этаж
+4	exit	pass	дверь
+4	height	высота	этаж
+4	edge	край 4	ось
+4	division	pass	деление
+4	slab	pass	этаж
+4	storey	примыкание 4	этаж
+5	axis	pass	ось
+5	width	pass	ширина
+5	role	pass	роль
+5	count	pass	количество
+5	threshold	pass	дверь
+5	ceiling	высота	этаж
+5	below	высота	этаж
+5	exit	pass	дверь
+5	height	высота	этаж
+5	edge	край 5	ось
+5	division	pass	деление
+6	axis	pass	ось
+6	width	pass	ширина
+6	role	pass	роль
+6	count	pass	количество
+6	threshold	pass	дверь
+6	ceiling	высота	этаж
+6	below	высота	этаж
+6	height	высота	этаж
+6	edge	край 6	ось
+6	division	pass	деление

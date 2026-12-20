@@ -1,0 +1,26 @@
+kind	model	grain	color	period_m	styles
+plaster	plaster	plaster	#ece6da	-	classic,modern,scandinavian,chalet,russian,russian_timber,craftsman,prairie,mediterranean
+brick	brick	brick	#8c4a3a	(0.26, 0.15)	classic,modern,chalet,russian,russian_timber,american,craftsman,prairie,english
+siding	siding	wood	#c9d3d8	(0.15, 0.15)	classic,scandinavian,barnhouse,american
+wood	wood	wood	#a0703f	(0.1, 0.1)	classic,modern,scandinavian,barnhouse,chalet,russian,russian_timber,american,craftsman,prairie,mediterranean,english
+stone	stone	stone	#6f6a63	(1.2, 0.76)	classic,modern,scandinavian,chalet,russian,russian_timber,american,craftsman,prairie,mediterranean,english
+concrete	concrete	plaster	#9a9a96	-	classic,modern,scandinavian,barnhouse,russian,russian_timber,american,prairie
+metal	metal	metal	#33373b	-	modern,scandinavian,barnhouse,american,prairie,mediterranean
+metal_roof	metal_roof	metal_seam	#4a4f55	(0.5, 0.5)	modern,scandinavian,barnhouse,chalet,american,prairie,english
+tile_roof	tile_roof	tile	#7a3b2e	(0.3, 0.6)	classic,chalet,prairie,mediterranean,english
+log	log	wood	#b88a54	(0.22, 0.22)	russian,russian_timber
+board_batten	board_batten	wood_v	#a9b5a3	(0.25, 0.25)	scandinavian,barnhouse,american
+clinker	clinker	brick	#6a4a40	(0.25, 0.12)	classic,craftsman,english
+brick_1_5	brick	brick	#9a5440	(0.26, 0.196)	classic,russian,english
+brick_long	brick	brick	#6e5a4e	(0.305, 0.134)	modern,prairie
+siding_narrow	siding	wood	#c9d3d8	(0.102, 0.102)	scandinavian,american,craftsman
+siding_wide	siding	wood	#c9d3d8	(0.203, 0.203)	modern
+siding_dutch	siding	wood	#c9d3d8	(0.171, 0.171)	classic,american
+board_batten_narrow	board_batten	wood_v	#a9b5a3	(0.178, 0.178)	scandinavian,barnhouse,craftsman
+ashlar	stone	stone	#7a746b	(1.2, 0.681)	chalet,prairie,mediterranean,english
+blockhouse	log	wood	#b08050	(0.14, 0.14)	chalet,russian,russian_timber
+imitation_timber	wood	wood	#c0975f	(0.138, 0.138)	scandinavian,chalet,russian,russian_timber
+profiled_sheet	metal	corrugated	#4a5a66	(0.1, 0.1)	classic,modern,scandinavian,barnhouse,russian,russian_timber
+metal_tile	metal_roof	metal_tile	#44322d	(1.1, 0.35)	classic,modern,scandinavian,barnhouse,chalet,russian,russian_timber,craftsman
+shingle_roof	tile_roof	shingles	#3d3f44	(0.333, 0.286)	classic,modern,scandinavian,chalet,russian,russian_timber,american,craftsman,prairie,english
+ondulin	tile_roof	ondulin	#5a4a3c	(0.095, 0.095)	classic,russian

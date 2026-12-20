@@ -1,0 +1,11 @@
+sample	shift_mm	rows	top	center	bottom	either_edge	any_axis	center_only	none
+all	0	181	141	109	117	149	149	0	32
+all	50	181	164	132	124	165	167	2	14
+all	100	181	171	135	130	172	174	2	7
+all	150	181	173	144	134	175	176	1	5
+all	300	181	177	172	142	178	179	1	2
+unequal	0	61	28	0	2	30	30	0	31
+unequal	50	61	45	13	5	46	48	2	13
+unequal	100	61	52	16	11	53	55	2	6
+unequal	150	61	54	25	15	56	57	1	4
+unequal	300	61	57	52	22	58	59	1	2

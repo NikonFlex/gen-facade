@@ -1,0 +1,2450 @@
+{
+  "4": {
+    "5": {
+      "120": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "15": {
+      "120": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "30": {
+      "120": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "60": {
+      "120": {
+        "lines": {
+          "(0, 1)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(0, 1)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(0, 1)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "120": {
+      "120": {
+        "lines": {
+          "(0, 1)": 2,
+          "(2, 5)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(6, 8)": 3,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(0, 1)": 2,
+          "(2, 5)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(6, 8)": 2,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(0, 1)": 2,
+          "(2, 5)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(6, 8)": 2,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    }
+  },
+  "6": {
+    "5": {
+      "120": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "15": {
+      "120": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "30": {
+      "120": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "60": {
+      "120": {
+        "lines": {
+          "(0, 1)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(0, 1)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(0, 1)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    },
+    "120": {
+      "120": {
+        "lines": {
+          "(0, 1)": 2,
+          "(2, 5)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(6, 8)": 2,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "160": {
+        "lines": {
+          "(0, 1)": 2,
+          "(2, 5)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(6, 8)": 2,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      },
+      "200": {
+        "lines": {
+          "(0, 1)": 2,
+          "(2, 5)": 2,
+          "(3, 4)": 2,
+          "(4, 7)": 2,
+          "(5, 6)": 1,
+          "(6, 8)": 2,
+          "(7, 9)": 2,
+          "(8, 10)": 2,
+          "(9, 11)": 2,
+          "(10, 12)": 2,
+          "(11, 13)": 2
+        },
+        "counts": {
+          "plain": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "repeat": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "flip": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "shift": {
+            "observed": 1,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_0": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_1": {
+            "observed": 0,
+            "one": 0,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_2": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_3": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_4": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_5": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          },
+          "omit_6": {
+            "observed": 0,
+            "one": 1,
+            "added": 0,
+            "erased": 0
+          }
+        }
+      }
+    }
+  }
+}

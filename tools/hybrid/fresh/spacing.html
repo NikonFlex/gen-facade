@@ -1,0 +1,84 @@
+<style>
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
+.controls label{display:grid;gap:4px;color:#516760;font-size:14px}
+select{max-width:100%;width:100%;font-size:15px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:9px 5px;border-bottom:1px solid #d5dad3}
+td:first-child,th:first-child{text-align:left}
+tr.active{background:#dae7de}td button{font:inherit;border:0;background:transparent;text-align:left;padding:2px;text-decoration:underline;text-underline-offset:3px}
+figure strong{font-size:24px;font-weight:500;display:block}
+@media(max-width:720px){td,th{font-size:13px;padding:7px 3px}.controls{gap:6px;grid-template-columns:1fr 1fr}.controls label:last-child{grid-column:span 2}figure strong{font-size:18px}}
+</style>
+<h1>Сколько места оставить между окнами?</h1>
+<p>Проверяем, можно ли оставить по FIELD_MM мм свободной стены между проёмами, у углов и по бокам цветной вставки входа. Это условие эксперимента. Число и размеры окон сохраняются.</p>
+<div class="controls">
+<label>Дом<select id="building"></select></label>
+<label>Сдвиг каждого окна<select id="budget"></select></label>
+<label>Исходный ряд<select id="layout"></select></label>
+</div>
+<nav><button id="loss">Теснее после сдвига</button><button id="conflict">Расходятся этажи</button><button id="locked">Оси заданы планом</button></nav>
+<small id="context" style="display:block;margin-top:12px"></small><div class="grid" id="pictures"></div>
+<table><thead><tr><th>Выбрать способ</th><th>Мин. поле</th><th>Сдвиг</th><th>Этажи</th></tr></thead><tbody id="results"></tbody></table>
+<p class="minor">Все значения в мм. Красным под фасадом выделено самое узкое поле. Последний столбец — максимальное несовпадение осей с верхним этажом.</p>
+<div id="explain" class="notice"></div>
+<details><summary>Как читать способы</summary>
+<p>Из атласа — лучший из четырёх вариантов положения осей при заданных размерах и отделке. От входа — раздвигаем только ближайшие окна до нужного поля у вставки. Лучшая ближняя пара — двигаем те же окна, но учитываем соседние интервалы.</p>
+<p>Весь ряд — ищем наибольшее возможное минимальное поле по всему ряду. Из решений выбираем то, которому достаточно наименьшего максимального сдвига. С защитой осей — добавляем запрет увеличивать отклонение любого окна от соответствующей оси верхнего этажа. На одноэтажном доме это условие ничего не меняет.</p>
+<p>«До FIELD_MM мм» минимизирует максимальный сдвиг для достижения условия без защиты верхнего ряда. Если лимита недостаточно, показан лучший достижимый зазор.</p>
+<p>В эксперименте свободные оси допускают изменения плана. При заданных осях можно только проверить разрывы. Показаны эскизы без комнат и конструктивных узлов. Поля отсчитываются от границ проёмов без выступающих рам.</p>
+</details>
+<script>
+const data=/*DATA*/, budgets=/*BUDGETS*/, target=/*REQUEST*/
+const methods={fixed:'Исходный ряд',atlas:'Из атласа',local:'От входа',near:'Лучшая ближняя пара',guarded:'С защитой осей',joint:'Весь ряд',target:'До FIELD_MM мм'}
+function options(id,values){
+ values.forEach((v,i)=>el(id).add(new Option(v,i)))
+ el(id).onchange=refresh
+}
+options('building',[0,16,32,48].map((j,i)=>'№ '+(i+1)+' · '+data[j].house.size[0]/1000+' м · '+data[j].house.rows.length/4+' эт.'))
+options('layout',data.slice(0,16).map((_,j)=>descriptions.slice(0,4).map((d,i)=>d[1+((j>>i)&1)]).join(' / ')))
+options('budget',budgets.map((v,i)=>i===0?'0 · оси заданы':i===budgets.length-1?'Весь пролёт':v+' мм'))
+let method='joint'
+function picture(h,row,title){
+ const house=JSON.parse(JSON.stringify(h)), [centre,width]=h.zone
+ const xs=row.axes.flatMap((side,i)=>side.map(x=>centre+(i?1:-1)*(width/2+x))).sort((a,b)=>a-b)
+ const cuts=house.rows[0]
+ cuts.filter(w=>w[4]==='window').forEach((w,i)=>w[0]=xs[i])
+ const [w,,p,r]=h.size, base=r+p*h.rows.length/4
+ let marks='', last=0
+ for(const [x,b,,,kind] of [...cuts,[w,0,0,0,'window']]){
+  const half=(kind==='door'?width:b)/2, gap=x-half-last
+  if(gap===row.gap)marks+=rect(last,base+90,gap,120,'#bf4223')
+  last=x+half
+ }
+ return '<figure><figcaption>'+title+'</figcaption>'+elevation(house).replace('</svg>',marks+'</svg>')+
+ '<strong>'+row.gap+' мм</strong><small>'+(row.gap>=target?'Условие выполнено':'Не хватает '+(target-row.gap)+' мм')+'</small></figure>'
+}
+function refresh(){
+ const i=el('building').selectedIndex*16+el('layout').selectedIndex
+ const d=data[i], k=el('budget').selectedIndex, run=d.runs[k]
+ el('context').textContent=el('layout').selectedOptions[0].textContent
+ el('pictures').innerHTML=picture(d.house,run.fixed,methods.fixed)+picture(d.house,run[method],methods[method])
+ el('results').innerHTML=Object.entries(methods).map(([m,title])=>{
+  const v=run[m]
+  return '<tr class="'+(m===method?'active':'')+'"><td><button data-method="'+m+'">'+title+'</button></td><td>'+v.gap+'</td><td>'+v.move+'</td><td>'+(v.upper??'—')+'</td></tr>'
+ }).join('')
+ for(const btn of el('results').querySelectorAll('button'))btn.onclick=()=>{method=btn.dataset.method;refresh()}
+ let msg=k===0?'Оси зафиксированы. При смене формы вставки без движения окон минимальное поле составит '+d.other+' мм. ':
+ 'Для FIELD_MM мм при свободных осях нужен сдвиг до '+d.target.move+' мм без защиты верхнего ряда. '
+ if(k>0&&run.target.move<run.joint.move)msg+='Для выполнения условия можно сэкономить '+(run.joint.move-run.target.move)+' мм сдвига по сравнению с максимизацией поля. '
+ if(run[method].gap<run.fixed.gap)msg+='У входа стало просторнее, но соседний промежуток стал ещё уже. '
+ if(run[method].upper>run.fixed.upper)msg+='Несовпадение этажей выросло на '+(run[method].upper-run.fixed.upper)+' мм. '
+ if(k>0&&run.guarded.gap<target&&run.joint.gap>=target)msg+='При этом лимите для выполнения условия придётся ослабить защиту осей.'
+ el('explain').textContent=msg
+}
+function example(i,k,m){
+ el('building').selectedIndex=Math.floor(i/16)
+ el('layout').selectedIndex=i%16
+ el('budget').selectedIndex=k
+ method=m;refresh()
+}
+el('loss').onclick=()=>example(41,4,'local')
+el('conflict').onclick=()=>example(32,4,'joint')
+el('locked').onclick=()=>example(44,0,'fixed')
+example(41,5,'target')
+</script>

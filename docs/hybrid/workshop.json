@@ -1,0 +1,127 @@
+{
+  "sha256": "b545bc180ef813f3532fbeb3cb270eaea99e4ed6b1a711e839aba8183bfe9cbc",
+  "inputs": {
+    "skr": {
+      "title": "Vitsippan 1:1",
+      "author": "SKR · Willers Arkitekter AB",
+      "url": "https://skr.se/byggandeochbostaderplanering/exempelritningarforbygglov.9178.html",
+      "hash": {
+        "blind": "6b9da1044c8daababbc994d8113a0df4bdf768afca9c8d0c4a628ff1a975c373",
+        "given": "cef851228e258cd48775bdbbb5f9a0ca840476c60a749e2ebc7a925125ec9611"
+      },
+      "hip": 0
+    },
+    "kit": {
+      "title": "FZK Haus",
+      "author": "Institute for Automation and Applied Informatics (IAI) / KIT",
+      "url": "https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples",
+      "hash": {
+        "blind": "d5a8001de9875da59d9f8568f629303a9aeaea7bc9991ef121fc2eb5ccd4c4dc",
+        "given": "28af89e8be289b1ab72848f750eb13c3cb046dda23324a22cb182299c1809ac6"
+      },
+      "hip": 0
+    },
+    "lev2": {
+      "title": "Tasmanian Homestead",
+      "author": "Jiri Lev, architect",
+      "url": "https://lev.au/go/tasmanian-house-2",
+      "hash": {
+        "blind": "2b017763817935dc07225d5f9f0fe3561f56e4b440f46bab03bcdc353a7842a0",
+        "given": "2d1d1cc99f1f1a368b08f0e610a2b9d7f7d1f6dfd9a606c47b362d392e3e93c1"
+      },
+      "hip": 2.188
+    },
+    "lev3": {
+      "title": "Tasmanian Cottage",
+      "author": "Jiri Lev, architect",
+      "url": "https://lev.au/go/tasmanian-house-3",
+      "hash": {
+        "blind": "502e62513bf73795b0da924c3ad6c48899d337de2f10c3641b4a6c2ed5a5bab2",
+        "given": "c3c82a93a1bdc6696d4a6f57b8191d054b5d5ba321e3694a110ee5f1e545d410"
+      },
+      "hip": 2.353
+    }
+  },
+  "stats": {
+    "skr": {
+      "given": {
+        "runs": 78,
+        "refused": 24,
+        "wide": 290,
+        "flat": 570,
+        "bare": 622,
+        "windows": 1482,
+        "adjusted": 168
+      },
+      "blind": {
+        "runs": 624,
+        "refused": 192,
+        "wide": 2720,
+        "flat": 6288,
+        "bare": 6280,
+        "windows": 15288,
+        "adjusted": 1776
+      }
+    },
+    "kit": {
+      "given": {
+        "runs": 78,
+        "refused": 24,
+        "wide": 174,
+        "flat": 306,
+        "bare": 378,
+        "windows": 858,
+        "adjusted": 138
+      },
+      "blind": {
+        "runs": 624,
+        "refused": 204,
+        "wide": 1304,
+        "flat": 3552,
+        "bare": 4036,
+        "windows": 8892,
+        "adjusted": 1464
+      }
+    },
+    "lev2": {
+      "given": {
+        "runs": 78,
+        "refused": 24,
+        "wide": 188,
+        "flat": 232,
+        "bare": 360,
+        "windows": 780,
+        "adjusted": 150
+      },
+      "blind": {
+        "runs": 624,
+        "refused": 192,
+        "wide": 1274,
+        "flat": 3550,
+        "bare": 4068,
+        "windows": 8892,
+        "adjusted": 1656
+      }
+    },
+    "lev3": {
+      "given": {
+        "runs": 78,
+        "refused": 24,
+        "wide": 104,
+        "flat": 104,
+        "bare": 182,
+        "windows": 390,
+        "adjusted": 78
+      },
+      "blind": {
+        "runs": 624,
+        "refused": 192,
+        "wide": 650,
+        "flat": 2442,
+        "bare": 2602,
+        "windows": 5694,
+        "adjusted": 1056
+      }
+    }
+  }
+}

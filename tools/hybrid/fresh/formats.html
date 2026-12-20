@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Почему теряются окна · gf#783</title>
+<style>
+*{box-sizing:border-box}body{max-width:1530px;margin:auto;padding:20px 3.5vw;background:#f6f5f0;color:#163536;font:15px/1.45 system-ui,sans-serif}
+header,footer,.line,nav,figure figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px}
+a{color:#196562}small,footer,header{font-size:13px;color:#496164}
+h1{font:normal clamp(27px,4vw,47px)/1.1 Georgia;margin:9px 0}
+p{margin:8px 0 15px;max-width:92ch}
+nav{background:#144e49;color:white;border-radius:9px;padding:12px;justify-content:flex-start}
+select{max-width:100%;font:inherit;background:white;color:#163536;border:0;border-radius:5px;padding:8px}
+label,select,input{cursor:pointer}input{accent-color:#196562;vertical-align:-2px;width:16px;height:16px}
+.line{justify-content:flex-start;margin:11px 0}
+fieldset{display:contents}legend{float:left;font-weight:bold}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-variant-numeric:tabular-nums}
+section button{padding:10px 14px;text-align:left;background:#fff;border:1px solid #c5d3cf;border-radius:8px;color:#153837;cursor:pointer;font:inherit}
+section button[aria-pressed=true]{border:2px solid #146860;background:#e4f2ee;padding:9px 13px}
+section b{display:block;font:normal 30px Georgia}section small{display:block}
+#desc{background:#edece5;border-left:3px solid #a68a4d;padding:8px 12px;font-size:14px;margin:12px 0}
+main{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+figure{background:white;border:1px solid #d5dad6;padding:10px;border-radius:8px;margin:0}
+svg{display:block;width:100%;height:clamp(115px,23vh,320px)}
+footer{border-top:1px solid #c6d4ce;margin-top:18px;padding:12px 0;justify-content:flex-start}
+.key{border-left:11px solid var(--c);padding-left:6px;font-size:13px}
+[hidden]{display:none}
+@media(max-width:680px){section,main{grid-template-columns:1fr}section{gap:4px}section button{display:grid;align-items:center;grid-template-columns:auto 70px;gap:2px}section small{grid-column:1/3}section b{font-size:25px}nav,body{font-size:14px}.line{gap:6px 12px}}
+</style>
+<header><span>Исследование 783 · окна скрыты</span><a href="compare.html">Сравнение с чертежами ↗</a><a href="./">Объёмные модели ↗</a></header>
+<h1 id="heading">Почему теряются окна</h1>
+<p id="subtitle">Разрешите менять оси, ширину или высоту всего ряда. Сравните, что можно восстановить по известному ответу и что выберут два простых правила.</p>
+<nav><select id="mode" aria-label="Состав вариантов">
+<option value="">По рядам</option><option value="cover">Три дома · покрытие</option><option value="far">Три дома · различие</option>
+<option value="height">Три дома · высота</option><option value="width">Три дома · ширина</option><option value="shape">Три дома · пропорции</option>
+</select><select id="home" aria-label="Проект"><option value="lev2">Tasmanian Homestead</option><option value="lev3">Tasmanian Cottage</option><option value="skr">Vitsippan · SKR</option><option value="kit">FZK Haus · KIT</option></select>
+<select id="threshold" aria-label="Порог совпадения"><option value="50">IoU ≥ 0,50</option><option value="75">IoU ≥ 0,75</option></select>
+<label><input id="glazed" type="checkbox"> Включить остеклённые двери в цель</label><label id="frameLabel" hidden><input id="frame" type="checkbox"> По раме</label></nav>
+<div class="line" id="factors"><strong>Разрешить</strong><label><input id="X" type="checkbox" checked> Сдвиг ±30 см</label><label><input id="W" type="checkbox" checked> Другую ширину</label><label><input id="Z" type="checkbox" checked> Новые верх и низ</label><small id="size"></small></div>
+<div hidden class="line" id="list"><label><input id="reveal" type="checkbox"> Показать чертёж и оценки</label><small id="range"></small></div>
+<section id="cards" aria-live="polite"></section>
+<div id="desc"></div>
+<div class="line"><span class="key" style="--c:#1d3331">Чертёж</span><span class="key" style="--c:#149fa2">Вариант</span><span class="key" style="--c:#c89a55">Заданная дверь</span><label id="extreme" hidden><input type="checkbox" id="worst"> Худшая ничья</label><strong id="matches"></strong></div>
+<main id="sides"></main>
+<p><small id="note"></small></p>
+<footer>Размеры окон и дверей трактуются по протоколу соответствующего проекта.
+<a href="https://lev.au/plans/">Jiri Lev, architect · WIP</a>
+<a href="https://skr.se/byggandeochbostaderplanering/exempelritningarforbygglov.9178.html">SKR / Willers Arkitekter AB</a>
+<a href="https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples">Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT)</a></footer>
+<script type="module" src="formats.js?v=13"></script></html>

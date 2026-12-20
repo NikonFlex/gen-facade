@@ -1,0 +1,15 @@
+project	query	plan	facades	schedule	sha256	url
+US-A	Q278	4	6,7	4	c7e8356e4965bc92b82004f301dffd6f8a3594237633a55bf66f32a8141c1105	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/pds670_24x36.pdf
+US-B	Q278	4	6,7	4	5aa84361a9f3bca48ea48c6aeafe398636c752faa6e3b1f98f92bf6db9c996c3	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/pds673_24x36.pdf
+US-C	Q278	4	6,7	4	2e57608ce833c30d0afaff3ed1415c2b756b5ac401c3853b8234bff9327f5a20	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/pds675_24x36.pdf
+US-D	Q278	4	6,7	4	d2f2bc989656b9036cb475b4cd865026720e3405d61e34d2e997b06aabbecb77	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/pds674_24x36.pdf
+US-E	Q278	4	6,7	4	eaed22486bc8f30a00ea964bf51e44243b6b675b5b2e019c61b32ddbc2d31165	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/pds672_24x36.pdf
+US-F	Q278	4	6,7	4	09d1cf37c1b08d90a20d32c609fd433b2eb077737a7c32ccef25e9495e183075	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/pds671_24x36.pdf
+US-G	Q278	4	6,7	4	471f3d533688ac2bd9a196053ca6572de26967c98d4be41cb5609b957f565323	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf
+US-H	Q278	4	6,7	4	c003aebae64cdc64db0c437c1aaab08399c794d2dad9e80d75d10bb791a5641b	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanH_36x24.pdf
+JP-Zero	Q273	5	7	13	4a5b84410a9fbffdccc3c291a76052897c4f0078e0e6000f4b1dae4d7fd0de99	https://archi.fukuicompu.co.jp/products/architrendzero/pdf/drawing_sample_v11.pdf
+CA-Calgary	Q277	10,11	5-8	19	0e672a1eea4798a17a18998d8ca9b2282df779218bd86c8afd849f6e84e6288a	https://www.calgary.ca/content/dam/www/pda/pd/documents/carls/sample-drawings/DP-BP-new-home-sample-drawings.pdf
+GB-200B	Q272	1	1	-	02dd59cb733c54acee1f90e2a58ec64a18ff54ab35a66f06847c674bb618d11b	https://planning.welhat.gov.uk/Document/Download?fileName=252705290+-+200B+Plans+%26+Elevations+.pdf&imageId=35290&isPlan=True&module=PLA&planId=25290&recordNumber=83670
+DE-ZM	Q274	1	1	-	f145adbd6998a0a6fda922d07b9f2ea1edb45413fd0c169e854ea7caf6ad1fa0	https://zmplan.de/wp-content/uploads/2024/01/Eingabeplan_Einfamilienhaus.pdf
+NL-Oxford-E1	Q275	35	34	-	ae8972dbdba8271fbf9701e60ab203a31ab8bf03e352ecf7cac7c1e2d55bebb3	https://www.wijlens-bouw.nl/wp-content/uploads/2023/07/00_vrijstaand-2023-01.pdf
+SE-Vitsippan11	Q270	7,8	9,10	-	e031638f90e530fa3a448f3a1b2ba6a7b298888bda430bfe8adb3232b6b3df5d	https://www.hassleholm.se/download/18.75f794cf1969f534bc417de1/1746696338853/Exempelritningar%20f%C3%B6r%20nybyggnad%20av%20enbostadshus.pdf

@@ -1,0 +1,421 @@
+{
+  "geometry": 64,
+  "full_count": 128,
+  "target": 800,
+  "switch_only": 4,
+  "runs": [
+    {
+      "cap": 0,
+      "valid": {
+        "fixed": 4,
+        "atlas": 4,
+        "local": 4,
+        "near": 4,
+        "guarded": 4,
+        "joint": 4,
+        "target": 4
+      },
+      "sensitivity": {
+        "600": {
+          "fixed": 24,
+          "atlas": 24,
+          "local": 24,
+          "near": 24,
+          "guarded": 24,
+          "joint": 24
+        },
+        "700": {
+          "fixed": 16,
+          "atlas": 16,
+          "local": 16,
+          "near": 16,
+          "guarded": 16,
+          "joint": 16
+        },
+        "900": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 0,
+          "guarded": 0,
+          "joint": 0
+        },
+        "1000": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 0,
+          "guarded": 0,
+          "joint": 0
+        }
+      },
+      "saves": 0,
+      "upper_valid": {
+        "fixed": 2,
+        "atlas": 2,
+        "local": 2,
+        "near": 2,
+        "guarded": 2,
+        "joint": 2,
+        "target": 2
+      },
+      "worse": 0,
+      "improved": 0,
+      "upper_worse": 0
+    },
+    {
+      "cap": 50,
+      "valid": {
+        "fixed": 4,
+        "atlas": 4,
+        "local": 4,
+        "near": 4,
+        "guarded": 12,
+        "joint": 12,
+        "target": 12
+      },
+      "sensitivity": {
+        "600": {
+          "fixed": 24,
+          "atlas": 24,
+          "local": 28,
+          "near": 28,
+          "guarded": 36,
+          "joint": 36
+        },
+        "700": {
+          "fixed": 16,
+          "atlas": 16,
+          "local": 20,
+          "near": 20,
+          "guarded": 20,
+          "joint": 20
+        },
+        "900": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 0,
+          "guarded": 0,
+          "joint": 0
+        },
+        "1000": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 0,
+          "guarded": 0,
+          "joint": 0
+        }
+      },
+      "saves": 4,
+      "upper_valid": {
+        "fixed": 2,
+        "atlas": 2,
+        "local": 2,
+        "near": 2,
+        "guarded": 6,
+        "joint": 6,
+        "target": 6
+      },
+      "worse": 4,
+      "improved": 64,
+      "upper_worse": 8
+    },
+    {
+      "cap": 100,
+      "valid": {
+        "fixed": 4,
+        "atlas": 4,
+        "local": 8,
+        "near": 12,
+        "guarded": 14,
+        "joint": 16,
+        "target": 16
+      },
+      "sensitivity": {
+        "600": {
+          "fixed": 24,
+          "atlas": 24,
+          "local": 32,
+          "near": 40,
+          "guarded": 46,
+          "joint": 48
+        },
+        "700": {
+          "fixed": 16,
+          "atlas": 16,
+          "local": 24,
+          "near": 24,
+          "guarded": 26,
+          "joint": 28
+        },
+        "900": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 4,
+          "guarded": 6,
+          "joint": 8
+        },
+        "1000": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 0,
+          "guarded": 0,
+          "joint": 0
+        }
+      },
+      "saves": 12,
+      "upper_valid": {
+        "fixed": 2,
+        "atlas": 2,
+        "local": 4,
+        "near": 6,
+        "guarded": 6,
+        "joint": 8,
+        "target": 8
+      },
+      "worse": 4,
+      "improved": 64,
+      "upper_worse": 8
+    },
+    {
+      "cap": 150,
+      "valid": {
+        "fixed": 4,
+        "atlas": 8,
+        "local": 12,
+        "near": 16,
+        "guarded": 22,
+        "joint": 24,
+        "target": 24
+      },
+      "sensitivity": {
+        "600": {
+          "fixed": 24,
+          "atlas": 40,
+          "local": 36,
+          "near": 44,
+          "guarded": 50,
+          "joint": 52
+        },
+        "700": {
+          "fixed": 16,
+          "atlas": 32,
+          "local": 28,
+          "near": 28,
+          "guarded": 42,
+          "joint": 44
+        },
+        "900": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 4,
+          "guarded": 6,
+          "joint": 8
+        },
+        "1000": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 0,
+          "guarded": 0,
+          "joint": 0
+        }
+      },
+      "saves": 20,
+      "upper_valid": {
+        "fixed": 2,
+        "atlas": 4,
+        "local": 6,
+        "near": 8,
+        "guarded": 10,
+        "joint": 12,
+        "target": 12
+      },
+      "worse": 4,
+      "improved": 64,
+      "upper_worse": 8
+    },
+    {
+      "cap": 250,
+      "valid": {
+        "fixed": 4,
+        "atlas": 12,
+        "local": 16,
+        "near": 20,
+        "guarded": 34,
+        "joint": 40,
+        "target": 40
+      },
+      "sensitivity": {
+        "600": {
+          "fixed": 24,
+          "atlas": 44,
+          "local": 36,
+          "near": 56,
+          "guarded": 62,
+          "joint": 64
+        },
+        "700": {
+          "fixed": 16,
+          "atlas": 40,
+          "local": 36,
+          "near": 40,
+          "guarded": 52,
+          "joint": 56
+        },
+        "900": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 8,
+          "guarded": 18,
+          "joint": 24
+        },
+        "1000": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 4,
+          "guarded": 6,
+          "joint": 8
+        }
+      },
+      "saves": 40,
+      "upper_valid": {
+        "fixed": 2,
+        "atlas": 6,
+        "local": 8,
+        "near": 10,
+        "guarded": 14,
+        "joint": 20,
+        "target": 20
+      },
+      "worse": 4,
+      "improved": 64,
+      "upper_worse": 10
+    },
+    {
+      "cap": 400,
+      "valid": {
+        "fixed": 4,
+        "atlas": 16,
+        "local": 20,
+        "near": 28,
+        "guarded": 44,
+        "joint": 56,
+        "target": 56
+      },
+      "sensitivity": {
+        "600": {
+          "fixed": 24,
+          "atlas": 48,
+          "local": 36,
+          "near": 60,
+          "guarded": 62,
+          "joint": 64
+        },
+        "700": {
+          "fixed": 16,
+          "atlas": 48,
+          "local": 36,
+          "near": 48,
+          "guarded": 56,
+          "joint": 64
+        },
+        "900": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 12,
+          "guarded": 28,
+          "joint": 40
+        },
+        "1000": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 4,
+          "guarded": 11,
+          "joint": 18
+        }
+      },
+      "saves": 56,
+      "upper_valid": {
+        "fixed": 2,
+        "atlas": 8,
+        "local": 10,
+        "near": 14,
+        "guarded": 16,
+        "joint": 28,
+        "target": 28
+      },
+      "worse": 4,
+      "improved": 64,
+      "upper_worse": 21
+    },
+    {
+      "cap": 20000,
+      "valid": {
+        "fixed": 4,
+        "atlas": 16,
+        "local": 20,
+        "near": 28,
+        "guarded": 48,
+        "joint": 64,
+        "target": 64
+      },
+      "sensitivity": {
+        "600": {
+          "fixed": 24,
+          "atlas": 48,
+          "local": 36,
+          "near": 60,
+          "guarded": 62,
+          "joint": 64
+        },
+        "700": {
+          "fixed": 16,
+          "atlas": 48,
+          "local": 36,
+          "near": 48,
+          "guarded": 56,
+          "joint": 64
+        },
+        "900": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 12,
+          "guarded": 32,
+          "joint": 48
+        },
+        "1000": {
+          "fixed": 0,
+          "atlas": 0,
+          "local": 0,
+          "near": 4,
+          "guarded": 14,
+          "joint": 24
+        }
+      },
+      "saves": 64,
+      "upper_valid": {
+        "fixed": 2,
+        "atlas": 8,
+        "local": 10,
+        "near": 14,
+        "guarded": 16,
+        "joint": 32,
+        "target": 32
+      },
+      "worse": 4,
+      "improved": 64,
+      "upper_worse": 22
+    }
+  ]
+}

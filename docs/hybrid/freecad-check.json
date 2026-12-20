@@ -1,0 +1,154 @@
+{
+  "z": 1.35,
+  "stable": {
+    "house1": true,
+    "house2": true,
+    "house5": true,
+    "house6": true,
+    "house3": true,
+    "house4": true,
+    "house7": true
+  },
+  "checks": {
+    "house1": {
+      "house3": {
+        "extent_mm": 1.127,
+        "max_mm": 1.127,
+        "same": true,
+        "side_mm": {
+          "N": 0.789,
+          "W": 0.692,
+          "S": 0.937,
+          "E": 0.913
+        }
+      },
+      "house4": {
+        "extent_mm": 1948.909,
+        "max_mm": 1948.909,
+        "same": false,
+        "side_mm": {
+          "N": 1549.697,
+          "W": 624.625,
+          "S": 1149.063,
+          "E": 1505.913
+        }
+      },
+      "house7": {
+        "extent_mm": 1.127,
+        "max_mm": 1.127,
+        "same": true,
+        "side_mm": {
+          "N": 0.789,
+          "W": 0.692,
+          "S": 0.937,
+          "E": 0.913
+        }
+      }
+    },
+    "house2": {
+      "house3": {
+        "extent_mm": 1951.659,
+        "max_mm": 1951.659,
+        "same": false,
+        "side_mm": {
+          "N": 1430.653,
+          "W": 640.369,
+          "S": 1171.362,
+          "E": 1429.398
+        }
+      },
+      "house4": {
+        "extent_mm": 30.828,
+        "max_mm": 135.458,
+        "same": false,
+        "side_mm": {
+          "N": 119.429,
+          "W": 75.174,
+          "S": 91.461,
+          "E": 135.458
+        }
+      },
+      "house7": {
+        "extent_mm": 1951.659,
+        "max_mm": 1951.659,
+        "same": false,
+        "side_mm": {
+          "N": 1430.653,
+          "W": 640.369,
+          "S": 1171.362,
+          "E": 1429.398
+        }
+      }
+    },
+    "house5": {
+      "house3": {
+        "extent_mm": 1.127,
+        "max_mm": 519.151,
+        "same": false,
+        "side_mm": {
+          "N": 0.789,
+          "W": 0.692,
+          "S": 0.937,
+          "E": 519.151
+        }
+      },
+      "house4": {
+        "extent_mm": 1948.909,
+        "max_mm": 1948.909,
+        "same": false,
+        "side_mm": {
+          "N": 1549.697,
+          "W": 624.625,
+          "S": 1149.063,
+          "E": 1045.674
+        }
+      },
+      "house7": {
+        "extent_mm": 1.127,
+        "max_mm": 519.151,
+        "same": false,
+        "side_mm": {
+          "N": 0.789,
+          "W": 0.692,
+          "S": 0.937,
+          "E": 519.151
+        }
+      }
+    },
+    "house6": {
+      "house3": {
+        "extent_mm": 1.127,
+        "max_mm": 1.127,
+        "same": true,
+        "side_mm": {
+          "N": 0.789,
+          "W": 0.692,
+          "S": 0.937,
+          "E": 0.913
+        }
+      },
+      "house4": {
+        "extent_mm": 1948.909,
+        "max_mm": 1948.909,
+        "same": false,
+        "side_mm": {
+          "N": 1549.697,
+          "W": 624.625,
+          "S": 1149.063,
+          "E": 1505.913
+        }
+      },
+      "house7": {
+        "extent_mm": 1.127,
+        "max_mm": 1.127,
+        "same": true,
+        "side_mm": {
+          "N": 0.789,
+          "W": 0.692,
+          "S": 0.937,
+          "E": 0.913
+        }
+      }
+    }
+  }
+}

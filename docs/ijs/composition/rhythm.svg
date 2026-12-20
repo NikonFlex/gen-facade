@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="800" viewBox="0 0 1040 800"><rect width="1040" height="800" fill="#faf9f5"/>
+<text x="40" y="43" text-anchor="start" font-family="DejaVu Sans" font-size="29" fill="#17354b">Ритм окон первого этажа</text>
+<text x="40" y="75" text-anchor="start" font-family="DejaVu Sans" font-size="17" fill="#17354b">Числа над окнами показывают расстояние между их центрами в метрах. Масштаб рядов разный.</text>
+<text x="40" y="130.0" text-anchor="start" font-family="DejaVu Sans" font-size="23" fill="#17354b">Равные простенки</text>
+<text x="998" y="130.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#17354b">st-108060   /   сторона 2</text>
+<path d="M177.19566729603503,438 L862.804332703965,438" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="238.3702673159098" y="210.0" width="85.53115373149159" height="189.75454635794486" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M281.1358441816556,167.0 L281.1358441816556,216.0" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="343.72652290569414" y="210.0" width="86.09758521315707" height="189.75454635794486" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M386.7753155122727,167.0 L386.7753155122727,216.0" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="449.649209977144" y="210.0" width="142.74073337970782" height="189.75454635794486" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M521.0195766669979,167.0 L521.0195766669979,216.0" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="612.2150452151445" y="210.0" width="86.09758521315709" height="189.75454635794486" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M655.2638378217231,167.0 L655.2638378217231,216.0" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="718.1377322865943" y="210.0" width="86.09758521315716" height="189.75454635794486" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M761.1865248931729,167.0 L761.1865248931729,216.0" stroke="#bb552a" stroke-width="1.5"/>
+<path d="M281.1358441816556,172.0 L386.7753155122727,172.0" stroke="#bb552a" stroke-width="1.5"/>
+<text x="333.95557984696416" y="163.0" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">1,23</text>
+<path d="M386.7753155122727,172.0 L521.0195766669979,172.0" stroke="#bb552a" stroke-width="1.5"/>
+<text x="453.8974460896353" y="163.0" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">1,57</text>
+<path d="M521.0195766669979,172.0 L655.2638378217231,172.0" stroke="#bb552a" stroke-width="1.5"/>
+<text x="588.1417072443605" y="163.0" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">1,57</text>
+<path d="M655.2638378217231,172.0 L761.1865248931729,172.0" stroke="#bb552a" stroke-width="1.5"/>
+<text x="708.225181357448" y="163.0" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">1,24</text>
+<text x="40" y="475" text-anchor="start" font-family="DejaVu Sans" font-size="17" fill="#17354b">Все четыре промежутка между краями окон равны 0,23 м.</text>
+<text x="40" y="537.4870139126809" text-anchor="start" font-family="DejaVu Sans" font-size="23" fill="#17354b">Чередование шагов</text>
+<text x="998" y="537.4870139126809" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#17354b">st-39522   /   сторона 2</text>
+<path d="M45.0,729 L995.0,729" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="90.13064223916115" y="617.4870139126809" width="49.26232075401393" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M114.76180261616811,574.4870139126809 L114.76180261616811,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="174.353319657314" y="617.4870139126809" width="50.85142787511114" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M199.77903359486956,574.4870139126809 L199.77903359486956,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="303.0709964661891" y="617.4870139126809" width="49.262320754013885" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M327.70215684319606,574.4870139126809 L327.70215684319606,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="388.88278100543914" y="617.4870139126809" width="48.30885648135561" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M413.03720924611696,574.4870139126809 L413.03720924611696,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="516.0113506932171" y="617.4870139126809" width="48.626677905575036" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M540.3246896460046,574.4870139126809 L540.3246896460046,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="601.8231352324672" y="617.4870139126809" width="49.262320754013885" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M626.4542956094741,574.4870139126809 L626.4542956094741,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="728.9517049202451" y="617.4870139126809" width="49.89796360245281" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M753.9006867214715,574.4870139126809 L753.9006867214715,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="814.7634894594951" y="617.4870139126809" width="48.626677905574965" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M839.0768284122826,574.4870139126809 L839.0768284122826,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<rect x="906.931702483134" y="617.4870139126809" width="49.26232075401396" height="100.11374862912513" fill="#b9ddd8" stroke="#1b575a" stroke-width="2"/>
+<path d="M931.562862860141,574.4870139126809 L931.562862860141,623.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<path d="M114.76180261616811,579.4870139126809 L199.77903359486956,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="157.27041810551884" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">2,01</text>
+<path d="M199.77903359486956,579.4870139126809 L327.70215684319606,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="263.7405952190328" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">3,03</text>
+<path d="M327.70215684319606,579.4870139126809 L413.03720924611696,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="370.36968304465654" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">2,02</text>
+<path d="M413.03720924611696,579.4870139126809 L540.3246896460046,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="476.68094944606077" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">3,01</text>
+<path d="M540.3246896460046,579.4870139126809 L626.4542956094741,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="583.3894926277394" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">2,04</text>
+<path d="M626.4542956094741,579.4870139126809 L753.9006867214715,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="690.1774911654728" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">3,02</text>
+<path d="M753.9006867214715,579.4870139126809 L839.0768284122826,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="796.488757566877" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">2,02</text>
+<path d="M839.0768284122826,579.4870139126809 L931.562862860141,579.4870139126809" stroke="#bb552a" stroke-width="1.5"/>
+<text x="885.3198456362118" y="570.4870139126809" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#953d18">2,19</text>
+<text x="40" y="766" text-anchor="start" font-family="DejaVu Sans" font-size="17" fill="#17354b">Семь шагов чередуются. Восьмой шаг короче ожидаемых трёх метров.</text>
+</svg>

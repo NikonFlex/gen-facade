@@ -1,0 +1,6 @@
+id	file	pages	area	design_terrace	approach_or_door	window	destination	full_site_negative_verified
+SOE	pol.0	1,2,4,5	podcień	no	D3 100x210 cm	O1 O2	Входная площадка и ступень	no
+SO2	pol.1	1,2,4	taras zadaszony 26.52 m2	yes	D4 100x210 cm	O1 O1	Крытая терраса на входе	no
+RI	658.0	5,7,11	paved rear patio 200 sqft	yes	08	151	На заднее патио из обеденной зоны у прачечной	no
+EL	658.2	7,9,10,13	rear covered porch	unknown	4	C B	Крытое заднее крыльцо на стороне столовой	no
+LD	651.4	8,15,17	alfresco RL 87.16	yes	D5	W9	На площадку из Living. Окно столовой со стороны площадки	no

@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D39 · Мастерская фасадов</title>
+<style>
+*{box-sizing:border-box}body{max-width:1220px;margin:auto;padding:3vw;background:#f6f5f0;color:#223a36;font:16px/1.45 system-ui}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;line-height:1.04;margin:12px 0 24px}h2{margin:28px 0 8px}p{max-width:850px}small,label{display:block;color:#506960;font-weight:600;font-size:13px}header{display:flex;justify-content:space-between;align-items:center}#lab{display:grid;grid-template-columns: minmax(0,1fr) 295px;gap:12px}#stage{background:#e2e8e4;position:relative;min-height:320px;border-radius:16px;overflow:hidden}canvas{position:absolute;width:100%;height:100%;touch-action:pan-y}aside,article{background:white;border-radius:14px;padding:15px;min-width:0}select,button{padding:9px;border-radius:8px;font:inherit;border:1px solid #bccac4;color:inherit;background:white;max-width:100%}select{width:100%;margin:3px 0 10px;font-size:15px}button{cursor:pointer}#colors{display:flex;gap:4px}i{height:36px;border-radius:6px;flex:1}#tip{position:absolute;bottom:8px;left:8px;padding:5px 10px;background:#ffffffdb;border-radius:8px;pointer-events:none;font-size:13px}section{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}section svg,img{width:100%;height:110px;object-fit:cover;border-radius:6px}a{color:#235e53}details{margin-top:20px}summary{cursor:pointer;font-size:20px;font-weight:bold}article{overflow-wrap:anywhere}#elements article{font-size:14px}#info{font-size:14px}#title{margin:4px 0 10px}#swatch{margin-top:12px;font-size:12px}#swatch span{display:inline-block;margin:2px 6px 2px 0}
+@media(max-width:780px){#lab{grid-template-columns:1fr}#stage{min-height:265px}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}article{padding:10px;font-size:14px}section svg,img{height:83px}}
+</style>
+<header><small>D39а　 /　 ЛАБОРАТОРИЯ ФАСАДОВ</small><button id="reset">Сбросить</button></header>
+<h1>Материал, цвет и детали</h1>
+<div id="lab"><div id="stage"><canvas></canvas><div id="tip">Поверни дом мышью или пальцем</div></div>
+<aside>
+<label for="style">Стиль деталей</label><select id="style"></select>
+<label for="theme">Палитра</label><select id="theme"></select>
+<div id="colors"></div><div id="swatch"></div>
+<label for="surface">Стены</label><select id="surface"></select>
+<label for="roof">Кровля</label><select id="roof"><option value="plain">Цвет палитры</option><option value="RoofingTiles001">Сланец</option></select>
+<label for="rail">Ограждение террасы</label><select id="rail"></select>
+<button id="swap">Обменять цвета крыши и рам</button>
+</aside></div>
+<p id="info"></p>
+<p>Один демонстрационный дом. Стиль задаёт палитру, типы стоек, настила и ограждения. Форма крыши, окна и размеры фиксированы. Фототекстуры заменяют соответствующие цвета палитры. Рисунки SVG ниже показаны в цвете стены выбранной темы при переносе на дом.</p>
+<h2>Фактуры из ambientCG</h2>
+<p>Нажми на образец для просмотра в 3D. У кровли отдельная карта. Масштаб образцов подобран для демонстрации. <a href="https://docs.ambientcg.com/license/">Лицензия CC0</a>.</p><section id="photos"></section>
+<h2>25 материалов на чертеже</h2>
+<p>Нажми на карточку, чтобы примерить рисунок на стену. Одинаковый участок 2 × 1 м. Показаны базовые цвета и размеры повтора рисунка из конфигурации. У трёх материалов сплошная заливка. Под каждым указан профиль поверхности штатной 3D-смотрелки.</p>
+<section id="library"></section>
+<details><summary>14 групп деталей в схеме проекта</summary><p>Значения из словаря проекта, включая автоматический выбор и отсутствие элемента. Само наличие записи ещё не означает, что модель умеет выбрать её из текста.</p><section id="elements"></section></details>
+<p>Опыт D39а · собственная геометрия, Three.js r160 · без обучения и анкет.</p>
+<script>const data=/*DATA*/;</script><script type="module">/*SCRIPT*/</script></html>

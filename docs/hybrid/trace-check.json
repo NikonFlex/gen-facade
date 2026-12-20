@@ -1,0 +1,121 @@
+{
+  "trace": "3f25077fa62969ece3a2772e5c0e5e838365aba3bbc8d0feba4797a7c3b38b6a",
+  "reference": "c3c82a93a1bdc6696d4a6f57b8191d054b5d5ba321e3694a110ee5f1e545d410",
+  "image": "89848137407feb5c40184618be99bc4a718d646671052f9db11c22960e4081a1",
+  "unit": "mm",
+  "items": [
+    {
+      "side": "E",
+      "index": 1,
+      "role": "window",
+      "axis": 0.2821,
+      "width": -25.5289,
+      "left": 13.0465,
+      "right": -12.4824
+    },
+    {
+      "side": "E",
+      "index": 2,
+      "role": "door",
+      "axis": 2.426,
+      "width": -33.7377,
+      "left": 19.2948,
+      "right": -14.4429
+    },
+    {
+      "side": "E",
+      "index": 3,
+      "role": "window",
+      "axis": 0.3526,
+      "width": -39.6333,
+      "left": 20.1693,
+      "right": -19.464
+    },
+    {
+      "side": "N",
+      "index": 1,
+      "role": "window",
+      "axis": 3.5294,
+      "width": -10.5882,
+      "left": 8.8235,
+      "right": -1.7647
+    },
+    {
+      "side": "W",
+      "index": 1,
+      "role": "glazed_door",
+      "axis": 0.6474,
+      "width": -19.0409,
+      "left": 10.1678,
+      "right": -8.8731
+    },
+    {
+      "side": "W",
+      "index": 2,
+      "role": "window",
+      "axis": 5.4006,
+      "width": -11.4245,
+      "left": 11.1128,
+      "right": -0.3117
+    },
+    {
+      "side": "W",
+      "index": 3,
+      "role": "window",
+      "axis": -0.2821,
+      "width": -25.5289,
+      "left": 12.4824,
+      "right": -13.0465
+    }
+  ],
+  "baseline": {
+    "axis": {
+      "mae": 1.8457,
+      "max": 5.4006,
+      "within25": 7,
+      "within50": 7
+    },
+    "width": {
+      "mae": 23.6404,
+      "max": 39.6333,
+      "within25": 3,
+      "within50": 7
+    },
+    "edge": {
+      "mae": 13.6659,
+      "max": 20.1693,
+      "within25": 7,
+      "within50": 7
+    }
+  },
+  "corners": {
+    "count": 8,
+    "axis": {
+      "max": 14.0845,
+      "minHits25": 7
+    },
+    "width": {
+      "max": 40.8451,
+      "minHits25": 3
+    },
+    "edge": {
+      "max": 30.9859,
+      "minHits25": 5
+    }
+  },
+  "boundaries": {
+    "count": 28,
+    "axis": {
+      "max": 12.4528,
+      "minHits25": 7
+    },
+    "width": {
+      "max": 53.7377,
+      "minHits25": 2
+    },
+    "edge": {
+      "max": 34.2736,
+      "minHits25": 6
+    }
+  }
+}

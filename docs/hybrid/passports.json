@@ -1,0 +1,101 @@
+{
+  "edition": "gf783-observation-v1",
+  "projects": {
+    "kit": {
+      "family": "KIT-FZK",
+      "screen": null,
+      "scope": "technical_only",
+      "train": false,
+      "sha256": {
+        "ifc": "70cc8ff245fc0894201d96496c031005a5cbd7a96b22d8a1b87c5a883fb77994"
+      },
+      "count": 13,
+      "kinds": {
+        "window": 11,
+        "door": 1,
+        "glazed_door": 1
+      },
+      "widths": {
+        "ifc_cut": 13
+      },
+      "flags": {},
+      "version": "d03245e00197b401e245cf8eefffb0e5bc7690a909aa63819b8a6edb5a90d3f9"
+    },
+    "skr": {
+      "family": "SKR-Vitsippan",
+      "screen": "5a9aa361d2c9d4154ae6f16c0d9bc0541bb4c138a65428902f777521bccd7e42",
+      "scope": "technical_only",
+      "train": false,
+      "sha256": {
+        "plan": "454a6af19f53358192f767ad90a0bb7037ab8331b275b12e337be3b3eb9c5ae4",
+        "facades": "2f3fc00f51e4a9c7ea663aad3bc078da5a976d4f589de47bc1ccf155eb126346",
+        "section": "65e4aa732e80d5d16619b539966fbb76e9a47d41ec1fcf3c14e56f937308d9b2"
+      },
+      "count": 25,
+      "kinds": {
+        "door": 2,
+        "window": 19,
+        "glazed_door": 4
+      },
+      "widths": {
+        "plan_gap": 25
+      },
+      "flags": {
+        "axis": 18,
+        "width": 4,
+        "floor": 1,
+        "section": 1
+      },
+      "version": "abd4df539af658969535d48732f3d9a9fef06cc5d6ecefff11f36c4bf28be1ba"
+    },
+    "lev2": {
+      "family": "lev-tasmanian",
+      "screen": "f246d6c4945c9d1cf597d3a82489f16631172a85c52690ac5a00b48fcb5a235c",
+      "scope": "technical_only",
+      "train": false,
+      "sha256": {
+        "pdf": "b7096af92266eceabf8a664d0643c3d020d64d84018c08e998e4c476ca93a220"
+      },
+      "count": 13,
+      "kinds": {
+        "window": 10,
+        "door": 2,
+        "glazed_door": 1
+      },
+      "widths": {
+        "schedule_unit": 13
+      },
+      "flags": {
+        "no_plan_gap": 13,
+        "threshold_unknown": 3,
+        "approximate_width": 3
+      },
+      "version": "e86665ba0a3e04fc5eafc035496da1b33084e32af63549e0e2adbe8e195c3a66"
+    },
+    "lev3": {
+      "family": "lev-tasmanian",
+      "screen": "70212819d965e5f05a56a0d82090508e83174dedbb42f8a839f31227780d979d",
+      "scope": "technical_only",
+      "train": false,
+      "sha256": {
+        "pdf": "0c7dc0e7361290d33b997c165c3aa1c774167f6246e93be5d5e258c4f0b9ab28"
+      },
+      "count": 7,
+      "kinds": {
+        "window": 5,
+        "door": 1,
+        "glazed_door": 1
+      },
+      "widths": {
+        "plan_gap": 7
+      },
+      "flags": {
+        "threshold_unknown": 2,
+        "gap_differs_from_unit": 2
+      },
+      "version": "1df848e6d746e0dd130ebcb3ff1b5ab859e9d6b8a6d586002e94d80c96d21ea5"
+    }
+  },
+  "deck": "41eb7bfeb27061c8b4d3ca2b158aadec9a326feae40af6189098dba60a32f8b2",
+  "docs": "a0f08518f1545e0ed2af63693625d0859875900322e702b5d3fbf1ea0e3d6db5"
+}
