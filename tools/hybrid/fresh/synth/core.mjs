@@ -2,8 +2,9 @@ import {finishes} from './finishes.mjs';
 import {prepareDecks,validateAccess,deckMetrics,otherPlatforms} from './decks.mjs';
 // Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
 import {describe} from './composition.mjs';
-import {Constraint,compose,frame} from './openings.mjs';
+import {Constraint,compose} from './openings.mjs';
 import {attach,blocked,wallBase} from './wings.mjs';
+import {detailSpec,detailReport,validateDetails,defaultDetail} from './details.mjs';
 export {Constraint};
 function check(ok,message){if(!ok)throw new Constraint(message)}
 const finite=Number.isFinite,eps=1e-8;
@@ -127,7 +128,7 @@ function layout(h,w,rng){
  return row;
 }
 // All edges intersecting the outward clearance strip, including partial overlaps.
-function clearStrip(h,w,o){
+function clearStrip(h,w,o,gap=h.r.roofGap){
  const [dx,dz]=delta(w.end,w.start),L=w.length;
  const local=p=>{
   const [x,z]=delta(p,w.start);
@@ -139,7 +140,7 @@ function clearStrip(h,w,o){
   for(const distance of [([u])=>u-o.width/2,([u])=>-u-o.width/2,([,v])=>-v,([,v])=>v-h.r.clearance]){
    section=clip(section,p=>distance(local(p)));
   }
-  if(section.length&&peak(b.planes,section)+h.r.roofGap>o.b+eps)return false;
+  if(section.length&&peak(b.planes,section)+gap>o.b+eps)return false;
  }
  for(const other of h.walls){
   if(other===w||other.block)continue;
@@ -162,7 +163,7 @@ function validateRow(h,w){
  const {c,r}=h;
  check(Array.isArray(w.openings)&&w.openings.length<=100,'Неверный массив проёмов');
  for(const [i,o] of w.openings.entries()){
-  check(o&&[o.u,o.width,o.b,o.t].every(finite)&&o.width>=.4&&o.b>=0&&o.t-o.b>=.4,'Размеры проёма');
+  check(o&&[o.u,o.width,o.b,o.t].every(finite)&&o.width>=.4&&o.b>=0&&o.t-o.b>=.4-eps,'Размеры проёма');
   check(Number.isInteger(o.panes)&&o.panes>0&&o.panes<=8&&o.width/o.panes>.12,'Переплёт');
   const f=Math.floor(o.b/c.level),base=f*c.level;
   check(f<(w.floors??c.floors)&&o.t<=base+c.level-r.lintel,'Проём пересекает перекрытие или карниз');
@@ -181,6 +182,7 @@ function validateRow(h,w){
   }
  }
  validateAccess(h,w);
+ validateDetails(h,w,clearStrip);
 }
 export function generate(lib,input={}){
  check(lib.materials&&lib.themes,'Не собран каталог D39/D40');
@@ -192,6 +194,7 @@ export function geometryOnly(lib,input={}){
  const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
 
+ h.detail=detailSpec(lib,c);
  let offset=0;
  const rng=randomStream(Math.imul(c.seed+1,0x85ebca6b));
  for(let i=0;i<pts.length;i++){
@@ -208,6 +211,7 @@ export function geometryOnly(lib,input={}){
  const original=randomStream(c.seed);
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
  h.metrics.decks=deckMetrics(h);
+ h.metrics.details=detailReport(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
  if(lib.materials){
@@ -246,12 +250,13 @@ export function platforms(h){
 const coords=pts=>pts.map(([x,y])=>x+','+(-y)).join(' ');
 const poly=(points,color)=>'<polygon points="'+coords(points)+'" fill="'+color+'"/>';
 const rect=(x,y,w,d,color)=>'<rect x="'+x+'" y="'+(-y-d)+'" width="'+w+'" height="'+d+'" fill="'+color+'"/>';
-function panes(o,colors){
- const {u,width:w,b,t}=o,x=u-w/2,d=t-b;
- let svg=rect(x,b,w,d,colors.trim)+rect(x+frame.edge,b+frame.edge,w-2*frame.edge,d-2*frame.edge,o.kind==='entry'?colors.door:colors.glass);
- for(let i=1;i<o.panes;i++)svg+=rect(x+w*i/o.panes-.025,b,.05,d,colors.trim);
+function panes(o,colors,item){
+ const {u,width:w,b,t}=o,x=u-w/2;
+ let svg=rect(x,b,w,t-b,o.kind==='entry'?colors.door:colors.glass);
+ for(const p of (item??defaultDetail(o)).parts){
+  svg+='<g data-detail="'+p.layer+'">'+rect(p.x,p.y,p.width,p.height,colors.trim)+'</g>';
+ }
  if(o.kind==='entry')svg+=rect(x+w*.78,b+.88,.045,.53,colors.trim);
- else if(o.kind==='window')svg+=rect(x-.04,b-.055,w+.08,.055,colors.trim);
  return svg;
 }
 function wallPattern(h,z){
@@ -277,7 +282,7 @@ function wallMarkup(h,w,projection){
  const ground=u=>mix(g[0],g[1],u/L);
  let body=runs.map(([a,b])=>poly([[a,0],[a,ground(a)],[b,ground(b)],[b,0]],p.plinth)).join('');
  body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+surface+'</g>';
- body+=w.openings.map(o=>panes(o,p)).join('');
+ body+=w.openings.map((o,i)=>panes(o,p,h.metrics.details?.[w.index].items[i])).join('');
  if(projection){
   body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
   for(const box of h.platforms)if((box.wall??0)===w.index){
@@ -350,6 +355,13 @@ export function sample(lib,seed){
    const select=items=>items[Math.floor(palette()*items.length)];
    c.finish=select(c.wings?[...lib.finishSampling,'wings']:lib.finishSampling);
    c.secondary=select(Object.keys(lib.materials));
+  }
+  if(lib.detailSampling){
+   const draw=randomStream(Math.imul(seed+1,0x72626f));
+   for(const k of ['grid','casing']){
+    const list=lib.detailSampling[k];
+    c[k]=list[Math.floor(draw()*list.length)];
+   }
   }
   try{return {house:generate(lib,c),reasons}}catch(e){
    if(!(e instanceof Constraint))throw e;

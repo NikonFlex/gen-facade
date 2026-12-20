@@ -49,13 +49,10 @@ function details(T,group,h,w){
  const [dx,dz]=delta(w.end,w.start),a=Math.atan2(dz,dx),cs=Math.cos(a),sn=Math.sin(a);
  const project=(u,y,v)=>[w.start[0]+cs*u+sn*v,y,-w.start[1]-sn*u+cs*v];
  const trim=solid(T,group,h.colors.trim);
- for(const o of w.openings){
-  const {u,b,t,width}=o;
-  for(const sign of [-1,1]){
-   trim(project(u+sign*(width/2-frame.edge/2),(b+t)/2,.035),[frame.edge,t-b,.07],a);
-   trim(project(u,(b+t)/2+sign*((t-b)/2-frame.edge/2),.035),[width,frame.edge,.07],a);
-  }
-  if(o.kind==='window')trim(project(u,b-.03,.065),[width+.08,.06,.13],a);
+ for(const item of h.metrics.details[w.index].items)for(const p of item.parts){
+  const pos=project(p.x+p.width/2,p.y+p.height/2,p.depth/2);
+  trim(pos,[p.width,p.height,p.depth],a);
+  group.children.at(-1).name='window-'+w.index+'-'+p.layer;
  }
  for(let i=1;i<w.top.length;i++){
   const [u,y]=w.top[i-1],[v,t]=w.top[i];

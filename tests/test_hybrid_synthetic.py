@@ -120,3 +120,18 @@ def test_finish_catalog(batch, tmp_path):
     xml = ElementTree.parse(tmp_path / "finish/house-23.svg")
     ids = [node.get("id") for node in xml.findall(".//{*}pattern")]
     assert len(set(ids)) == len(ids) == 2
+
+
+def test_detail_export(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["detailExample"]
+    assert batch("details", settings).returncode == 0
+    file = tmp_path / "details/house-23.svg"
+    details = load(file.with_suffix(".json"))["metrics"]["details"]
+    parts = [p for w in details for item in w["items"] for p in item["parts"]]
+    shapes = ElementTree.parse(file).findall(".//*[@data-detail]")
+    assert {"head", "jamb", "sill", "frame", "mullion", "transom"} == {p["layer"] for p in parts}
+    for node, p in zip(shapes, parts, strict=True):
+        assert node.get("data-detail") == p["layer"]
+        for key in ("x", "width", "height"):
+            assert float(node[0].get(key)) == p[key]
+        assert float(node[0].get("y")) == pytest.approx(-p["y"] - p["height"])

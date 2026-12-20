@@ -35,5 +35,6 @@ def test_status_consistency():
 
 
 def test_experiment_links():
-    for name in ("d66.md", "d67.md", "d68.md", "d69.md", "d70.md", "d71.md", "evidence-status.tsv"):
+    reports = [f"d{day}.md" for day in range(66, 73)]
+    for name in [*reports, "evidence-status.tsv"]:
         assert evidence.REPORT.with_name(name).is_file()
