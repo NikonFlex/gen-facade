@@ -12,12 +12,12 @@ RIDGE = (482.10 - 261.48) / SCALE
 SOURCE = 'https://skr.se/byggandeochbostaderplanering/exempelritningarforbygglov.9178.html'
 
 
-def walls(level):
-    x, y, t = LENGTH, DEPTH, THICKNESS
-    # Торцы E/W подрезаны на толщину S/N, чтобы в углах не было двойного объёма.
+def walls(level, dimensions=(LENGTH, DEPTH, THICKNESS), names="SENW"):
+    x, y, t = dimensions
+    # Торцы подрезаны на толщину продольных стен, чтобы в углах не было двойного объёма.
     for side, start, end in [
-        ('S', (0., t / 2), (x, t / 2)), ('E', (x - t / 2, t), (x - t / 2, y - t)),
-        ('N', (x, y - t / 2), (0., y - t / 2)), ('W', (t / 2, y - t), (t / 2, t)),
+        (names[0], (0., t / 2), (x, t / 2)), (names[1], (x - t / 2, t), (x - t / 2, y - t)),
+        (names[2], (x, y - t / 2), (0., y - t / 2)), (names[3], (t / 2, y - t), (t / 2, t)),
     ]:
         dx, dy = end[0] - start[0], end[1] - start[1]
         length = math.hypot(dx, dy)

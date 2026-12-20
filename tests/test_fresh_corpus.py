@@ -614,3 +614,68 @@ def test_multiple_contacts_count_one_opening_by_host():
     events = [dict(opening=o, host=k) for o, k in [('a', 'n'), ('a', 'n'), ('c', 'w')]]
     assert contact_counts(walls, [dict(intrusions=events)]) == dict(
         exterior=1, interior=1, events=3)
+
+
+def test_dimension_chains_preserve_discrepancies_and_reversed_local_axis():
+    import pytest
+
+    from tools.hybrid.fresh.lev import chain
+
+    record = chain([1750, 900, 1581, 900, 1870, 1500, 1500], 10000, True, True)
+    assert record['error_mm'] == 1
+    assert record['centres_mm'] == [7800, 5319, 2249]
+    assert record['gaps_mm'] == [900, 900, 1500]
+    assert chain([1800, 2700, 1500], 6000, False, False)['centres_mm'] == [1800, 4500]
+    with pytest.raises(ValueError):
+        chain([100, 200, 300, 400], 1000, True, False)
+    with pytest.raises(ValueError):
+        chain([100, 200, 300], 1000, True, False)
+
+
+def test_schedule_distinguishes_transom_from_leaf_and_detects_conflicts():
+    import pytest
+
+    from tools.hybrid.fresh.lev import schedule
+
+    words = [(10, 5, 'D01'), (10, 15, '920×2,040'), (10, 25, '960×2,600')]
+    item = schedule(words, 8)['D01']
+    assert item['unit'] == [960, 2600]
+    assert item['leaf'] == [920, 2040]
+    with pytest.raises(ValueError):
+        schedule(words + [(10, 25, '900×2,500')], 8)
+    with pytest.raises(ValueError):
+        schedule(words[:2], 8)
+
+
+def test_outline_alignment_rejects_moved_sill_despite_identical_heads():
+    from tools.hybrid.fresh.lev import alignment
+
+    frames = [(1, 10, 3, 35), (5, 10, 10, 35), (13, 10, 15, 35)]
+    assert alignment(frames) == dict(top_spread_pt=0, bottom_spread_pt=0)
+    assert alignment(frames + [(17, 10, 20, 33)])['bottom_spread_pt'] == 2
+
+
+def test_schedule_outermost_ignores_nested_glass():
+    from tools.hybrid.fresh.lev import outermost
+
+    assert outermost([(0, 0, 2, 4), (0, 0, 1, 2), (3, 0, 5, 4)]) == [
+        (0, 0, 2, 4), (3, 0, 5, 4)]
+
+
+def test_cottage_uses_drawing_names_and_preserves_structural_door_gap():
+    import pytest
+
+    from tools.hybrid.fresh.hip import shell
+
+    record = dict(side='E', centre=4920., gap=880, leaf=[820, 2040], unit=[860, 2500], sill=None)
+    north = dict(side='N', centre=1500., gap=900, unit=[900, 2000], sill=500, leaf=None)
+    items = {'D101': record, 'W103': north}
+    house = shell(3, items)
+    door, pane = sorted((b for b in house['boxes'] if 'id' in b), key=lambda b: b['id'])
+    assert door['pos'] == pytest.approx([4.92, .045, 1.25])
+    assert door['width'] == .88
+    assert door['schedule']['unit'] == [860, 2500]
+    assert pane['pos'] == pytest.approx([9.955, 1.5, 1.5])
+    assert [w['id'] for w in house['walls']] == list('ENWS')
+    with pytest.raises(ValueError):
+        shell(3, dict(items, extra=dict(north, side='Z')))

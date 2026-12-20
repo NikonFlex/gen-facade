@@ -23,6 +23,12 @@ curl -fL "$tiny/03/8x8-tiny-house-plans-v3.pdf" -o "$D/sources/th8x8.pdf"
 curl -fL "$tiny/04/8x16-tiny-solar-house-plans-v2.pdf" -o "$D/sources/th8x16.pdf"
 PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.framing
 python -m tools.hybrid.fresh.carpentry
+D=tmp/hybrid/fresh
+mkdir -p "$D/lev" "$D/viewer"
+curl -fL 'https://drive.usercontent.google.com/download?id=1EaqTmimfty3_MP0DQM6Af9xBnTg855QC&export=download' -o "$D/lev/house2.pdf"
+curl -fL 'https://drive.usercontent.google.com/download?id=1AVIZrHP2pBo-1NJE6nInbtEKyqQSUj9h&export=download' -o "$D/lev/house3.pdf"
+PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.lev
+python -m tools.hybrid.fresh.hip
 python -m pytest -q tests/test_fresh_corpus.py
 ruff check tools/hybrid/fresh tests/test_fresh_corpus.py
 cp tools/hybrid/fresh/{index.html,view.js,roof.js,evidence.js,bim.js} "$D/viewer/"
@@ -66,3 +72,9 @@ cp tools/hybrid/fresh/{index.html,compare.html,compare.js} tmp/hybrid/fresh/view
 python -m tools.hybrid.fresh.inventory >tmp/hybrid/fresh/inventory.log
 diff -u docs/hybrid/inventory.json tmp/hybrid/fresh/inventory.log
 ```
+
+## Два комплекта Jiri Lev, architect
+
+[проверено] Бесплатные ссылки [сайта автора](https://lev.au/plans/) ведут в папки Google Drive. Нужны Tasmanian Homestead.pdf и Tasmanian House 3.pdf, редакции зафиксированы SHA-256 в lev.py. До копирования файлов смотрелки собрать все модели, включая эти две. Сборка и просмотр остаются исследовательскими. Исходные файлы в директорию для просмотра не копировать.
+
+[проверено] По путям /?house=lev2 и /?house=lev3 выбрать план и стороны. У Cottage кнопка «Восток» показывает D101. При выборе двери в карточке ширина разрыва 880 мм, блок 860 мм. На северном виде Homestead слева W01, далее D02 и окна трёх спален. Все координаты относительно пола. Для просмотра измерений см. lev/observations.json, для 3D viewer/lev.json.

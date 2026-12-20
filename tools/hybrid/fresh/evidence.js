@@ -4,13 +4,18 @@ const names={window:'Окно',door:'Дверь',glazed_door:'Остеклённ
 const mm=x=>Math.round(x*1000);
 const limitations=$('limitations').innerHTML;
 export function describe(model){
- const skr=Boolean(model.roof);
+ const skr=model.id==='vitsippan';
  $('credit').textContent=skr?'SKR / Willers Arkitekter AB':'20Vision GmbH / AI Architectures';
  $('source').textContent=skr?'Листы SKR ↗':'Проект 20Vision ↗';
  $('limitations').innerHTML=skr?
  '<p class="fine">Учебный проект. Контур и ширина проёмов взяты с планов, высота рам с фасадов, скаты с разреза. На плане показаны только наружные стены.</p><p class="fine">Балкон, навес, цоколь, перекрытия и отделка не восстановлены. Типы проёмов определены вручную. Цвет условный.</p>':limitations;
  $('probe').hidden=!skr;
- if(model.origin==='framing'){
+ if(model.origin==='schedule'){
+  $('credit').textContent='Jiri Lev, architect · исследовательская реконструкция';
+  $('source').textContent='Комплект чертежей ↗';
+  const caveat=model.roof.rise_alternative?'Конёк по отметкам на 20 мм выше размерной цепи.':'Ширины дверных блоков ориентировочные.';
+  $('limitations').innerHTML='<p class="fine">Рабочие чертежи Jiri Lev. Оси с плана, высоты из ведомостей. Показаны наружные стены и условная вальмовая крыша без свесов, цоколя и площадок.</p><p class="fine">'+caveat+' Это проверка разметки.</p>';
+ }else if(model.origin==='framing'){
   $('credit').textContent='© 2009 TinyHouseDesign.com · CC BY-NC 3.0 US';
   $('source').textContent='Оригинал PDF ↗';
   $('limitations').innerHTML='<p class="fine">Объёмная интерпретация по чертежам каркаса. Проёмы измерены по рисункам стен. Повторные отметки по высоте принадлежат одной стене. Перегородки, колёсные ниши, чердак и стропила не показаны.</p><p class="fine">Модель для исследования. <a href="https://creativecommons.org/licenses/by-nc/3.0/us/">CC BY-NC 3.0 US</a>. Автор оригинала не проверял реконструкцию.</p>';
@@ -63,4 +68,13 @@ export function frameInfo(b){
  ...(b.kind==='door'?['Низ по обвязке каркаса, не по готовому порогу.']:[]),
  'Подпись '+size(o.label)+(o.id.endsWith('G')?' (лист 11)':''),
  'В ведомости '+size(o.bill)+' (лист 12)',note];
+}
+
+export function scheduleInfo(b){
+ const o=b.schedule,unit=o.unit.join(' × ');
+ return [(o.leaf?'Дверь ':'Окно ')+b.id+' · '+sides[o.side],
+  'Ось с левого края снаружи '+o.centre+' мм',
+  'Блок '+unit+' мм · лист 0'+o.page,
+  ...(o.leaf?['Полотно '+o.leaf.join(' × ')+' мм','Низ блока принят по полу.']:['Подоконник '+o.sill+' мм']),
+  o.gap===null?'Ширина по ведомости.':('Разрыв плана '+o.gap+' мм'+(o.gap_delta?' · шире блока на '+o.gap_delta+' мм':''))];
 }

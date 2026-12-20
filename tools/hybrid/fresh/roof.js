@@ -13,6 +13,13 @@ export function addRoof(group,roof,lift){
   panel.add(new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:0x47615e})));
   top.add(panel);
  }
+ if(roof.type==='hip'){
+  const a=[0,0,e],b=[w,0,e],c=[w,d,e],f=[0,d,e],u=[d/2,d/2,r],v=[w-d/2,d/2,r];
+  const color=0x526667;
+  mesh([a,b,v,a,v,u],color);mesh([c,f,u,c,u,v],color);
+  mesh([b,c,v],color);mesh([f,a,u],color);
+  group.add(top);return;
+ }
  for(const y of [-o,d+o]){
   const a=[-o,y,z],b=[w+o,y,z],c=[w+o,d/2,r],h=[-o,d/2,r];
   mesh([a,b,c,a,c,h],0x526667);
