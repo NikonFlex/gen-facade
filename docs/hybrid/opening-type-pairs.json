@@ -1,0 +1,492 @@
+{
+  "Aalseth_Residence": {
+    "style": {
+      "stats": {
+        "never": {
+          "pairs": 0,
+          "mismatch": 0
+        },
+        "other": {
+          "pairs": 4,
+          "mismatch": 0
+        },
+        "plane": {
+          "pairs": 3,
+          "mismatch": 0
+        }
+      },
+      "failures": [],
+      "conditioned": {
+        "queries": 6,
+        "transferred": 5,
+        "expected": 5,
+        "random": 5.0
+      },
+      "plane_conditioned": {
+        "queries": 2,
+        "transferred": 2,
+        "expected": 2,
+        "random": 2.0
+      }
+    },
+    "style_level": {
+      "stats": {
+        "never": {
+          "pairs": 0,
+          "mismatch": 0
+        },
+        "other": {
+          "pairs": 4,
+          "mismatch": 0
+        },
+        "plane": {
+          "pairs": 3,
+          "mismatch": 0
+        }
+      },
+      "failures": [],
+      "conditioned": {
+        "queries": 6,
+        "transferred": 5,
+        "expected": 5,
+        "random": 5.0
+      },
+      "plane_conditioned": {
+        "queries": 2,
+        "transferred": 2,
+        "expected": 2,
+        "random": 2.0
+      }
+    }
+  },
+  "Accessory_Dwelling_Unit": {
+    "style": {
+      "stats": {
+        "never": {
+          "pairs": 0,
+          "mismatch": 0
+        },
+        "other": {
+          "pairs": 0,
+          "mismatch": 0
+        },
+        "plane": {
+          "pairs": 0,
+          "mismatch": 0
+        }
+      },
+      "failures": [],
+      "conditioned": {
+        "queries": 1,
+        "transferred": 0,
+        "expected": 0,
+        "random": 0
+      },
+      "plane_conditioned": {
+        "queries": 1,
+        "transferred": 0,
+        "expected": 0,
+        "random": 0
+      }
+    },
+    "style_level": {
+      "stats": {
+        "never": {
+          "pairs": 0,
+          "mismatch": 0
+        },
+        "other": {
+          "pairs": 0,
+          "mismatch": 0
+        },
+        "plane": {
+          "pairs": 0,
+          "mismatch": 0
+        }
+      },
+      "failures": [],
+      "conditioned": {
+        "queries": 1,
+        "transferred": 0,
+        "expected": 0,
+        "random": 0
+      },
+      "plane_conditioned": {
+        "queries": 1,
+        "transferred": 0,
+        "expected": 0,
+        "random": 0
+      }
+    }
+  },
+  "Lake_Kegonsa_Home": {
+    "style": {
+      "stats": {
+        "never": {
+          "pairs": 3,
+          "mismatch": 3
+        },
+        "other": {
+          "pairs": 20,
+          "mismatch": 4
+        },
+        "plane": {
+          "pairs": 41,
+          "mismatch": 4
+        }
+      },
+      "failures": [
+        {
+          "indices": [
+            11,
+            17
+          ],
+          "style": 5,
+          "visible": "plane",
+          "levels": [
+            162,
+            156
+          ],
+          "marks_mm": [
+            [
+              298.4454,
+              1819.2754
+            ],
+            [
+              381.0,
+              1901.83
+            ]
+          ]
+        },
+        {
+          "indices": [
+            11,
+            18
+          ],
+          "style": 5,
+          "visible": "plane",
+          "levels": [
+            162,
+            156
+          ],
+          "marks_mm": [
+            [
+              298.4454,
+              1819.2754
+            ],
+            [
+              377.82,
+              1898.65
+            ]
+          ]
+        },
+        {
+          "indices": [
+            17,
+            41
+          ],
+          "style": 5,
+          "visible": "plane",
+          "levels": [
+            156,
+            162
+          ],
+          "marks_mm": [
+            [
+              381.0,
+              1901.83
+            ],
+            [
+              298.4454,
+              1819.2754
+            ]
+          ]
+        },
+        {
+          "indices": [
+            18,
+            41
+          ],
+          "style": 5,
+          "visible": "plane",
+          "levels": [
+            156,
+            162
+          ],
+          "marks_mm": [
+            [
+              377.82,
+              1898.65
+            ],
+            [
+              298.4454,
+              1819.2754
+            ]
+          ]
+        },
+        {
+          "indices": [
+            32,
+            35
+          ],
+          "style": 12,
+          "visible": "never",
+          "levels": [
+            144,
+            144
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              282.58,
+              1082.68
+            ]
+          ]
+        },
+        {
+          "indices": [
+            32,
+            42
+          ],
+          "style": 12,
+          "visible": "other",
+          "levels": [
+            144,
+            156
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              871.85,
+              1671.95
+            ]
+          ]
+        },
+        {
+          "indices": [
+            33,
+            35
+          ],
+          "style": 12,
+          "visible": "never",
+          "levels": [
+            144,
+            144
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              282.58,
+              1082.68
+            ]
+          ]
+        },
+        {
+          "indices": [
+            33,
+            42
+          ],
+          "style": 12,
+          "visible": "other",
+          "levels": [
+            144,
+            156
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              871.85,
+              1671.95
+            ]
+          ]
+        },
+        {
+          "indices": [
+            34,
+            35
+          ],
+          "style": 12,
+          "visible": "never",
+          "levels": [
+            144,
+            144
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              282.58,
+              1082.68
+            ]
+          ]
+        },
+        {
+          "indices": [
+            34,
+            42
+          ],
+          "style": 12,
+          "visible": "other",
+          "levels": [
+            144,
+            156
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              871.85,
+              1671.95
+            ]
+          ]
+        },
+        {
+          "indices": [
+            35,
+            42
+          ],
+          "style": 12,
+          "visible": "other",
+          "levels": [
+            144,
+            156
+          ],
+          "marks_mm": [
+            [
+              282.58,
+              1082.68
+            ],
+            [
+              871.85,
+              1671.95
+            ]
+          ]
+        }
+      ],
+      "conditioned": {
+        "queries": 21,
+        "transferred": 31,
+        "expected": 26.2,
+        "random": 6.986742
+      },
+      "plane_conditioned": {
+        "queries": 13,
+        "transferred": 20,
+        "expected": 18,
+        "random": 8.133333
+      }
+    },
+    "style_level": {
+      "stats": {
+        "never": {
+          "pairs": 3,
+          "mismatch": 3
+        },
+        "other": {
+          "pairs": 16,
+          "mismatch": 0
+        },
+        "plane": {
+          "pairs": 37,
+          "mismatch": 0
+        }
+      },
+      "failures": [
+        {
+          "indices": [
+            32,
+            35
+          ],
+          "style": 12,
+          "visible": "never",
+          "levels": [
+            144,
+            144
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              282.58,
+              1082.68
+            ]
+          ]
+        },
+        {
+          "indices": [
+            33,
+            35
+          ],
+          "style": 12,
+          "visible": "never",
+          "levels": [
+            144,
+            144
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              282.58,
+              1082.68
+            ]
+          ]
+        },
+        {
+          "indices": [
+            34,
+            35
+          ],
+          "style": 12,
+          "visible": "never",
+          "levels": [
+            144,
+            144
+          ],
+          "marks_mm": [
+            [
+              1212.85,
+              2012.95
+            ],
+            [
+              282.58,
+              1082.68
+            ]
+          ]
+        }
+      ],
+      "conditioned": {
+        "queries": 23,
+        "transferred": 29,
+        "expected": 27.5,
+        "random": 14.062271
+      },
+      "plane_conditioned": {
+        "queries": 14,
+        "transferred": 19,
+        "expected": 19,
+        "random": 13.857143
+      }
+    }
+  }
+}

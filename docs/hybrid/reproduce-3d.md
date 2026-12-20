@@ -476,3 +476,19 @@ node --test tests/module_grid.test.mjs
 ```
 
 Открыть module.html. При несовпадении SHA-256 рисунка с извлечением PyMuPDF разбор прервётся. В DevBrowser tests/module.browser.js проверяет варианты масштаба, разметку и выбор, в том числе по щелчку в 3D.
+
+### F25 · перенос замеров одного типа
+
+[проверено] Поверх F9, F10 и opening-given.json из F15. Сохранены [проекты, лицензии и первичные файлы](opening-design.tsv) OpeningDesign and the complete project team, CC BY-SA 4.0. Добавлены анонимизация идентификаторов типов, пересчёт высот и анализ пар. Выполнять отдельно после F24d в корне рабочего дерева.
+
+```bash
+export PYTHONPATH=.
+set -e
+tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.od_types
+python -m tools.hybrid.fresh.type_scores
+python -m tools.hybrid.fresh.type_pairs
+python -m tools.hybrid.fresh.type_datum
+python -m pytest -q tests/test_fresh_types.py
+```
+
+[Таблица](opening-types.tsv) задаёт размер выборки n, обособленные замеры forced входят в queries. Знаменатель rate равен transferred. low, high, expected и random в единицах успешно перенесённых замеров. Метрика height оценивает разность высот, both требует допуска по обоим краям. [Пары](opening-type-pairs.json) даны без дублирования направлений. [Начала отсчёта](opening-type-datum.json) используют индексы полостей от нуля из файла levels.json соответствующего проекта. Нулевое число пар не даёт оценки точности.
