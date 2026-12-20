@@ -1,0 +1,40 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атлас фасадов · исследование 783</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px clamp(12px,3vw,54px);max-width:1700px;background:#f3f2ec;color:#192f34;font:15px/1.45 system-ui,sans-serif}
+header,nav,.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #b8c5c3;padding-bottom:14px}
+small,.meta{font:12px/1.55 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#386b67}
+h1{font:normal clamp(27px,3.8vw,52px) Georgia,serif;margin:4px 0}h2{font-size:17px;margin:0}p{margin:8px 0}
+button,select{font:inherit;background:#fff;color:inherit;border:1px solid #aeb9b6;border-radius:6px;padding:8px;cursor:pointer;max-width:100%}button{background:#154744;color:white;padding:8px 16px}
+nav{margin:15px 0}.top{justify-content:space-between}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{border:1px solid #d5dad6;background:white;padding:14px;border-radius:9px;min-width:0}article a{display:block;color:inherit}img{width:100%;display:block;object-fit:contain;height:clamp(245px,32vw,460px)}
+.stats{color:#174c49;font-weight:600;font-variant-numeric:tabular-nums}footer{max-width:1000px;margin:18px 0;color:#415655}.detail{font-size:13px;color:#415655;overflow-wrap:anywhere}
+@media(max-width:760px){main{grid-template-columns:1fr}nav{gap:7px}.top{gap:6px}img{height:auto;max-height:70vh}article{padding:10px}}
+</style>
+<header><div><small>ИТМО · исследование 783 / E2–E5</small><h1>Атлас фасадов</h1></div><div><span class="meta">Режим 1 · окна скрыты</span><p id="count"></p></div></header>
+<nav><button id="prev" aria-label="Предыдущий проект">←</button><select id="home" aria-label="Дом"></select><button id="next" aria-label="Следующий проект">→</button>
+<select id="order" aria-label="Сортировка"><option value="1">Где совместный выбор лучше сетки</option><option value="-1">Где сетка лучше</option><option value="0">По номеру проекта</option></select></nav>
+<main id="cards"></main>
+<footer><p>Нажми на чертёж, чтобы рассмотреть его в полном размере. План восстановлен из наружных стен и дверей. На всех вариантах сохранены параметры дома. В эталоне показана исходная разметка с её оформлением.</p>
+<p>F1 учитывает все эталонные окна при IoU ≥ 0,50. Оценка показывает совпадение с одним проектом. У варианта «С эталоном» есть доступ к ответу, он показывает возможности набора из восьми схем. Высокое совпадение само по себе не доказывает архитектурное качество.</p></footer>
+<script src="data.js"></script><script>
+const el=id=>document.getElementById(id), home=el('home')
+const methods={wide:'Ставни после выбора',reselect:'Выбор под ставни',grid:'Сетка 3 м',sparse:'Редкая сетка',independent:'Выбор по стенам','joint_0.0':'Совместный выбор','joint_0.05':'Согласование схем','sat_0.0':'Штраф за плотность','wall_oracle_0.0':'С эталоном'}
+const names={grid:'сетка',sparse:'редкая',dense:'частая',left:'влево',right:'вправо',stagger:'чередование',pairs:'пары',compact:'компактная'}
+const diff=h=>h.cards['joint_0.0'].f1-h.cards.grid.f1
+function reorder(){let dir=+el('order').value; houses.sort((a,b)=>dir*(diff(b)-diff(a))||a.id.localeCompare(b.id));home.replaceChildren(...houses.map(h=>new Option(h.id,h.id)));show()}
+function show(){const h=houses[home.selectedIndex];el('count').textContent=(home.selectedIndex+1)+' / '+houses.length+'   ·   Окон по разметке — '+h.total+'   ·   Выше стен — '+h.missing
+ el('cards').innerHTML=['plan','reference','grid','joint_0.0','sparse','wall_oracle_0.0','wide','reselect'].map((k,i)=>{
+ let title=['Входной план','Эталон'][i]||methods[k]
+ let head=i<2?'<h2>'+title+'</h2>':'<select aria-label="Метод '+(i-1)+'">'+Object.entries(methods).map(([v,s])=>'<option value="'+v+'" '+(v===k?'selected':'')+'>'+s+'</option>').join('')+'</select>'
+ return '<article><div class="top">'+head+'<span class="stats"></span></div><a target="_blank" rel="noopener"><img alt="'+title+'"></a><div class="detail"></div></article>'}).join('')
+ document.querySelectorAll('article').forEach((a,i)=>{const s=a.querySelector('select')
+ function draw(){let k=s?s.value:['plan','reference'][i],m=h.cards[k],img=a.querySelector('img')
+ img.src=a.querySelector('a').href=h.id+'/'+k+'.svg'; if(s)img.alt=methods[k]
+ a.querySelector('.stats').textContent=m?'F1 '+m.f1.toFixed(3).replace('.',',')+' · окон '+m.n+' · '+(m.passed?'PASS':'FAIL'):''
+ a.querySelector('.detail').textContent=m&&m.complete!=null?'С наличником и парой ставней — '+m.complete+' из '+m.n:h.choices[k]?'Стены по порядку — '+h.choices[k].map(c=>names[c]).join(' · '):''}
+ if(s)s.onchange=draw;draw()})}
+home.onchange=show; el('order').onchange=reorder
+function step(n){home.selectedIndex=(home.selectedIndex+n+houses.length)%houses.length;show()}
+el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);reorder()
+</script></html>

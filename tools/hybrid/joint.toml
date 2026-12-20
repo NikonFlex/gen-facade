@@ -1,0 +1,3 @@
+penalties = [0.01, 0.05, 0.20]
+max_steps = 128
+tolerance = 1e-10
