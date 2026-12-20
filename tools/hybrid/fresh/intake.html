@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; form-action 'none'; base-uri 'none'">
+<title>До обмера · Отбор домов</title>
+<style>/* style */</style>
+<body>
+<header><b>АРХИВ ДОМОВ　 /　 01</b><span>Карточка до обмера</span></header>
+<main>
+<section id="intro">
+ <div class="lead">
+  <small>Предварительный отбор　 /　 Один проект</small>
+  <h1>Стоит ли взять дом за образец?</h1>
+  <p>Оцените фасады дважды. Сначала по нейтральной схеме, затем по чертежам с отделкой. Сравните впечатления до работы над 3D.</p>
+ </div>
+ <div class="columns">
+  <section class="card">
+   <small>01　 /　 Свой просмотр</small>
+   <h2>Открыть схему</h2>
+   <p>Нужен один PNG или JPEG с четырьмя видами в общем масштабе. Уберите из изображения фамилии, адреса и логотипы заранее. Время просмотра отсчитывается с открытия листа.</p>
+   <label>Ваша роль<select id="role"><option value="">Выберите роль</option>
+    <option value="owner">Житель или заказчик</option><option value="architect">Практикующий архитектор</option><option value="other">Другой профиль</option></select></label>
+   <button id="open" class="primary">Выбрать рисунок →</button>
+  </section>
+  <section class="card tint">
+   <small>02　 /　 После двух просмотров</small>
+   <h2>Сверить мнения</h2>
+   <p>Дайте двум рецензентам одинаковые материалы. Сначала каждый должен сохранить свой ответ, не видя чужого.</p>
+   <p>Для сравнения выберите сразу два файла JSON от разных сеансов. Авторство и независимость оценок нужно проверить отдельно.</p>
+   <button id="join">Сравнить две карточки</button>
+  </section>
+ </div>
+ <p class="hint">Всё остаётся в этом окне. При обновлении страницы несохранённые ответы пропадут. Рисунки и имена файлов в карточку не попадают. Не указывайте личные данные в заметках.</p>
+</section>
+<input type="file" id="neutral" accept="image/png,image/jpeg" hidden>
+<input type="file" id="originals" accept="image/png,image/jpeg" hidden multiple>
+<input type="file" id="reviews" accept="application/json,.json" hidden multiple>
+<section id="observation" hidden>
+ <small id="pass"></small>
+ <div class="desk">
+  <div>
+   <div class="tools"><select id="page" aria-label="Лист"></select><button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button></div>
+   <div id="canvas"><div id="paper"><img id="image" alt="Рассматриваемый лист"><span id="pin" hidden></span></div></div>
+   <div class="tools"><span id="tip"></span><button id="clear" hidden>Снять метку</button></div>
+  </div>
+  <div class="card">
+   <nav id="nav" aria-label="Вопросы"></nav>
+   <div id="fields"></div>
+   <div class="tools"><button id="prev">Назад</button><button id="next" class="primary">Дальше →</button></div>
+  </div>
+ </div>
+</section>
+<section class="card" id="pause" hidden>
+ <small>Первая оценка сохранена в памяти вкладки</small><h2>Сверьте решение с оригиналами</h2>
+ <p>Выберите вместе изображения плана, фасадов и разреза в PNG или JPEG. Если части комплекта нет, отметьте это в итоге. Предыдущий ответ зафиксирован.</p>
+ <button id="more" class="primary">Выбрать исходные листы →</button>
+</section>
+<section id="done" hidden>
+ <small>Разбор проекта　 /　 Решение вручную</small>
+ <h2 id="heading"></h2>
+ <p id="summary"></p>
+ <button class="primary" id="save">Скачать карточку JSON</button>
+ <button id="print">Печать</button>
+ <button id="overlay">Показать метки на листе</button>
+ <input type="file" id="overlayFile" accept="image/png,image/jpeg" hidden>
+ <section id="evidence" hidden>
+  <div id="proof"><img id="sourceSheet" alt="Исходный лист с метками"><div id="dots"></div></div>
+  <p id="legend"></p>
+ </section>
+ <div id="results"></div>
+ <p class="hint">Сверьте причины разногласий, семейство, права и редакции листов до обмера. Автоматического допуска в подборку или обучение нет.</p>
+ <button id="reset">Вернуться к началу</button>
+</section>
+<p id="error" role="alert"></p>
+</main><script type="module">/* scripts */</script></body></html>

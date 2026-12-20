@@ -618,3 +618,13 @@ python -m pytest -q tests/test_fresh_{reproduce,supplement}.py
 [проверено] [Дополнение](../../tools/hybrid/fresh/supplement.py) использует ветвь supplement в [общем списке](../../tools/hybrid/fresh/reproduce.toml). До запуска проверяются все 104 результата сохранённой сборки F27 по отчёту и фактическим файлам. Требуется кэш всех 55 документов F28 из [описи](candidate-ledger.tsv), включая источники только для просмотра, и пакет gltf-validator из F27. Входы описаны в [протоколе повтора](replay-supplement.json). В отдельный пустой каталог переносятся 11 проверенных файлов из F27. Помимо них копируются текущие скрипты, реестры и первичные файлы. Все четыре результата F28–30 формируются заново, сравниваются с версиями в docs/hybrid и сохраняются в новом каталоге с собственным check.json. Обучение и извлечение из IFC не повторяются на этом шаге.
 
 [проверено] Для обновления локального каталога measured/ после отдельных шагов F29–30 вместо ручных копирований запустить `python -m tools.hybrid.fresh.measured_gallery`. Требуются две собранные модели в measured/, готовый viewer/ и facade-check.json. Сверить [состав каталога](measured-gallery.json). Другие файлы, ссылки и вложенные папки запрещены. Серверу указывать только каталог просмотра, без его родителей.
+
+### F32 · карточка до обмера
+
+```bash
+export PYTHONPATH=.
+python -m tools.hybrid.fresh.intake_page
+node --test tests/{screening,intake}.test.mjs
+```
+
+[проверено] Готовый файл tmp/hybrid/fresh/intake/index.html открывается прямо с диска в Chromium. Для браузерного сценария tests/intake.browser.js запустить `python -m http.server 18786 --bind 127.0.0.1 --directory tmp/hybrid/fresh/intake`. Проверен также вариант сценария с адресом локального файла. Памятка составителю в [порядке просмотра](quality.md#новый-комплект-до-обмера--f32).
