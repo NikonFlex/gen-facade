@@ -1,0 +1,23 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 2.0 · Окна до и после</title>
+<style>
+body{max-width:1080px;margin:0 auto;padding:24px 4vw;font:16px/1.5 system-ui;color:#123630;background:#f4f4ef}
+article,header{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}img{width:100%;height:min(38vh,33vw);object-fit:contain;display:block}
+article{background:white;border-radius:12px;padding:12px;text-align:center}header{position:sticky;top:0;background:#18483f;text-align:center;color:#fff;padding:9px;border-radius:12px}
+h1{line-height:1.04;letter-spacing:-.04em}h2{font-size:18px}h3{font-size:14px;margin:22px 0 7px}small{color:#4b615c}
+nav{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;background:white;border:1px solid #b1c8b7;border-radius:9px;padding:8px;cursor:pointer}button.active{background:#18483f;color:white}
+@media(max-width:600px){body{font-size:14px}article{padding:8px}small{font-size:12px}}
+</style>
+<small>GENFACADE 2.0　 /　 D66</small><h1>Сколько окон на стене?</h1>
+<p>Слева исходная сетка, справа выбор с учётом роли стены. Форма, двери, кровля и палитра в паре совпадают. Масштаб одинаков внутри пары. На картинках только стены и проёмы, без площадок. Знаменатель — стена до карниза.</p>
+<nav></nav>
+<!--examples-->
+<script>
+const sections=[...document.querySelectorAll('section')],nav=document.querySelector('nav');
+sections.forEach((s,i)=>{
+ const b=document.createElement('button');nav.append(b);
+ b.innerText=s.querySelector('h2').innerText.split(' · ')[0];
+ b.onclick=()=>sections.forEach((v,j)=>{v.hidden=i!==j;nav.children[j].classList.toggle('active',i===j)});
+});
+nav.firstChild.click();
+</script></html>

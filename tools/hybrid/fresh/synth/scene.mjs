@@ -44,8 +44,8 @@ function details(T,group,h,w){
  for(const o of w.openings){
   const {u,b,t,width}=o;
   for(const sign of [-1,1]){
-   trim(project(u+sign*(width/2-.035),(b+t)/2,.035),[.07,t-b,.07],a);
-   trim(project(u,(b+t)/2+sign*((t-b)/2-.035),.035),[width,.07,.07],a);
+   trim(project(u+sign*(width/2-frame.edge/2),(b+t)/2,.035),[frame.edge,t-b,.07],a);
+   trim(project(u,(b+t)/2+sign*((t-b)/2-frame.edge/2),.035),[width,frame.edge,.07],a);
   }
   if(o.kind==='window')trim(project(u,b-.03,.065),[width+.08,.06,.13],a);
  }
