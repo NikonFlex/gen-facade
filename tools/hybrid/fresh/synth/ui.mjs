@@ -49,6 +49,9 @@ field('plan','Контур',lib.plans,true);
 for(const [k,t] of Object.entries({width:'Ширина',depth:'Глубина',grade:'Уклон, %',base:'Цоколь у входа',floors:'Этажи',level:'Высота этажа'}))field(k,t);
 field('roof','Кровля',lib.roofs);field('rise','Подъём крыши');
 field('deck','У входа',lib.decks,true);field('span','Ширина площадки');field('projection','Вылет');
+heading('Оси · доля ширины слева');
+field('entryAt','Вход');field('ridgeAt','Конёк');
+field('order','Приоритет на первой стене',lib.layout.order,true);
 heading('Фасады');
 field('theme','Палитра',lib.themes,true);
 form.insertAdjacentHTML('beforeend','<div id="chips" class="wide"></div>');
@@ -77,6 +80,8 @@ function syncLocks(c){
  el('plan').disabled=!!locked||!!points;
  el('rhythm').disabled=!!locked||c.composition==='legacy';
  el('target').disabled=!!locked;
+ el('entryAt').disabled=el('order').disabled=!!locked||c.composition==='legacy';
+ el('ridgeAt').disabled=c.roof!=='gable';
  el('rise').disabled=c.roof==='flat';
  el('span').disabled=el('projection').disabled=c.deck==='none';
 }
@@ -117,6 +122,8 @@ async function update(input){
  }catch(e){if(rev===revision)failure(e.message||'Ошибка построения')}
 }
 form.onchange=e=>{
+ if(e.target.id==='roof'&&e.target.value!=='gable'&&el('order').value==='gable')el('order').value='observe';
+ if(e.target.id==='composition'&&e.target.value==='legacy'&&!locked)el('entryAt').value=.5;
  if(e.target.id==='theme')colors={};
  if(e.target.id==='lock')locked=e.target.checked&&current?current.walls.map(w=>w.openings):null;
  syncLocks(read());update(read());
@@ -185,10 +192,13 @@ function showMetrics(h){
  const goal=el('explain');
  goal.textContent=choice.mode!=='search'?'Сравнение вариантов выключено.':(h.brief.assumed?'Роли стен предположены по форме дома. ':'Роли стен заданы. ')+
   'Ритм · '+lib.layout.rhythm[h.brief.rhythm]+'. Меньше штраф за отклонения от настроек площади, частоты, ритма и совпадения осей — выше место. При равенстве берётся первый вариант. Это не оценка красоты.';
+ const f=h.composition.walls[0],meters=v=>v==null?'—':v.toFixed(2)+' м',sym=v=>v==null?'—':pct(v);
+ goal.textContent+=' Первая стена · середина '+meters(f.axis)+', вход '+meters(f.entry)+', вершина '+meters(f.gable?.u)+
+  '. Совпадение окон с отражением относительно середины '+sym(f.windowMirror)+', относительно входа '+sym(f.entryWindows)+'.';
  el('ranking').replaceChildren();
  for(const v of choice.candidates){
   const li=document.createElement('li');
-  li.textContent=v.name+' · '+(v.rejection??(v.windows+' окон, '+pct(v.ratio)+' стены, штраф '+v.score.toFixed(3)));
+  li.textContent=v.name+' · '+(v.rejection??(v.windows+' окон, '+pct(v.ratio)+' стены, штраф '+v.score.toFixed(3)+', в том числе за композицию '+(lib.layout.weights.order*v.loss.order).toFixed(3)));
   if(v.name===choice.selected)li.style.fontWeight='bold';
   el('ranking').append(li);
  }

@@ -1,0 +1,16 @@
+plan	order	n	changed	improved	before	after
+bar	entry	64	32	32	0.4955	0.3732
+bar	wall	64	32	32	0.4955	0.2706
+bar	gable	64	4	4	0.0681	0.0646
+cut	entry	64	12	12	0.4096	0.3732
+cut	wall	64	12	12	0.3461	0.2706
+cut	gable	64	14	14	0.0681	0.0563
+wing	entry	64	12	12	0.4096	0.3732
+wing	wall	64	12	12	0.3461	0.2706
+wing	gable	64	16	16	0.0681	0.0546
+bay	entry	64	32	32	0.4955	0.3732
+bay	wall	64	32	32	0.4955	0.2706
+bay	gable	64	0	0	0.0681	0.0681
+court	entry	64	28	28	0.4803	0.3732
+court	wall	64	28	28	0.4670	0.2706
+court	gable	64	16	16	0.0681	0.0543

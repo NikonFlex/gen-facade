@@ -1,3 +1,4 @@
+import {orderLoss} from './composition.mjs';
 // Dimensions in metres. The same cross sections drive SVG, 3D and clear glass area.
 export const frame={edge:.07,bar:.05};
 export class Constraint extends Error{}
@@ -86,6 +87,8 @@ function roomMap(h,layout){
 function brief(h,lib,rng){
  const {c}=h,layout=lib.layout;
  requireRule(typeof c.composition==='string'&&Object.hasOwn(lib.compositions,c.composition),'Неизвестная композиция');
+ requireRule(typeof c.order==='string'&&Object.hasOwn(layout.order,c.order),'Неизвестный ориентир');
+ requireRule(c.order!=='gable'||c.roof==='gable','Для ориентира нужен фронтон');
  const policy=lib.compositions[c.composition];
  const zones=roomMap(h,layout);
  requireRule(typeof c.rhythm==='string'&&Object.hasOwn(layout.rhythm,c.rhythm),'Неизвестный ритм');
@@ -120,7 +123,7 @@ function fillZones(list,length){
 function segments(ctx,w,f){
  const {h,layout,zones}=ctx;
  const level=h.c.level*f,pass=w.index===0&&(f===0||f===1&&h.balcony);
- const door=pass?{u:w.length/2,width:h.r.door,b:level,t:level+h.r.doorTop,panes:1,kind:f?'exit':'entry'}:null;
+ const door=pass?{u:w.length*h.c.entryAt,width:h.r.door,b:level,t:level+h.r.doorTop,panes:1,kind:f?'exit':'entry'}:null;
  const left=w.margins[0],right=w.length-w.margins[1];
  const split=door?[[left,lft(door)-h.r.pier],[rgt(door)+h.r.pier,right]]:[[left,right]];
  const rooms=fillZones(zones.get(w.index+'/'+(f+1)),w.length);
@@ -175,7 +178,7 @@ function proposal(ctx,w,variant,scale){
 function missedAxes(w,c){
  const windows=w.openings.filter(o=>o.kind==='window');
  const upper=windows.filter(o=>o.b>=c.level);
- return upper.filter(o=>!w.openings.some(p=>Math.floor(p.b/c.level)===Math.floor(o.b/c.level)-1&&Math.abs(p.u-o.u)<.01)).length;
+ return upper.filter(o=>!w.openings.some(p=>Math.floor(p.b/c.level)===Math.floor(o.b/c.level)-1&&Math.abs(p.u-o.u)<=c.tolerance)).length;
 }
 // Compare actual edge-to-edge gaps of consecutive pairs against surrounding space.
 function groupLoss(row,want){
@@ -190,14 +193,14 @@ function groupLoss(row,want){
 }
 function evaluate(ctx,metrics){
  const {h,policy,targets,layout}=ctx,{weights}=layout;
- const loss={area:0,density:0,axis:0,group:0};
+ const loss={order:orderLoss(h),area:0,density:0,axis:0,group:0};
  const contrast=h.brief.rhythm==='paired'?layout.pairContrast:0;
  for(const w of h.walls){
   const m=metrics.walls[w.index],target=targets[w.index];
   if(w.index!==0)loss.group+=avg(m.levels.map(row=>groupLoss(row,contrast)))*m.run/metrics.run;
   loss.area+=Math.abs(m.windowRatio-target.area)*m.run/metrics.run;
   loss.density+=Math.abs(m.windows-m.run*target.density*policy.count/h.c.pitch)*h.c.pitch/metrics.run;
-  loss.axis+=missedAxes(w,h.c)/Math.max(metrics.windows,1);
+  loss.axis+=missedAxes(w,{level:h.c.level,tolerance:h.r.axisTolerance})/Math.max(metrics.windows,1);
  }
  const score=sum(Object.keys(loss),k=>loss[k]*weights[k]);
  return {score,loss};

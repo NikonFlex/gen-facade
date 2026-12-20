@@ -24,20 +24,21 @@ def catalog(path):
 def assemble(lib, three):
     modules = {}
     files = {
+        "gf-composition": "composition.mjs",
+        "gf-openings": "openings.mjs",
         "three": "three.module.js",
         "texture": "TextureUtils.js",
         "exporter": "GLTFExporter.js",
     }
     for key, name in files.items():
-        source = (three / name).read_text()
+        source = ((SRC if name.endswith(".mjs") else three) / name).read_text()
         for other, file in files.items():
             source = source.replace(f"'./{file}'", f"'{other}'")
         modules[key] = "data:text/javascript;base64," + base64.b64encode(source.encode()).decode()
-    openings = base64.b64encode((SRC / "openings.mjs").read_bytes()).decode()
-    modules["gf-openings"] = "data:text/javascript;base64," + openings
     license_text = (three / "three-license.txt").read_text()
     script = "\n".join((SRC / name).read_text() for name in ("core.mjs", "scene.mjs", "ui.mjs"))
-    script = script.replace("'./openings.mjs'", "'gf-openings'")
+    for key, name in files.items():
+        script = script.replace(f"'./{name}'", f"'{key}'")
     page = (SRC / "studio.html").read_text()
     page = page.replace("/*SCRIPT*/", script).replace("/*MODULES*/", json.dumps(modules))
     data = json.dumps(lib, ensure_ascii=False).replace("<", "\\u003c")
