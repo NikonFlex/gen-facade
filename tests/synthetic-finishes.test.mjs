@@ -67,3 +67,23 @@ test('D71 · автоматическая вставка охватывает ш
  const report=make({bands,fixed:h.walls.map(w=>w.openings)}).metrics.finishes.walls[0];
  close(report.borders[idx].parts[0],o.t-o.b);
 });
+test('Видимая отделка вычитает обрамление по обеим сторонам стыка без повторного вычета углов',()=>{
+ const rows=make().walls.map(w=>w.openings);
+ const o={kind:'window',width:1.5,b:.8,t:2.4,u:3,panes:2};
+ rows[1]=[o];
+ const bands=[{...zone,wall:1,to:o.u,top:3}];
+ for(const casing of ['plain','board','crown']){
+  const h=make({bands,casing,fixed:rows});
+  const w=h.metrics.finishes.walls[1],s=lib.casings[casing],a=h.metrics.details[1].items[0].outer;
+  const trim=s.side?(a.width*(a.t-a.b)-o.width*(o.t-o.b)):a.width*.055;
+  close(w.zones[0].area-w.zones[0].exposed,trim/2);
+  close(w.visible.main+w.zones[0].exposed+trim,w.area);
+  const border=w.visible.borders[0];
+  close(border.main,border.parts[0]);
+  close(border.main,a.width+a.t-a.b);
+ }
+});
+test('Входная вставка учитывает наружную ширину надоконной доски',()=>{
+ const h=make({profile:'band',finish:'entry',casing:'crown'}),w=h.metrics.finishes.walls[0];
+ for(const p of w.zones[0].behind)close(w.visible.borders[p.index].main,0);
+});

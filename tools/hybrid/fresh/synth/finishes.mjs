@@ -55,7 +55,10 @@ function presets(h){
    const half=door.width/2+h.r.pier;
    z.from=Math.max(0,door.u-half);z.to=Math.min(w.length,door.u+half);
    // Expand only outwards. A wider upstairs row may expose another jamb.
-   const openings=w.openings.map(opening);
+   const openings=h.metrics.details[w.index].items.map(d=>{
+    const a=opening(d.outer),v=h.detail.paintReveal;
+    return {...a,from:Math.max(0,a.from-v),to:Math.min(w.length,a.to+v)};
+   });
    for(let i=0;i<openings.length;i++){
     const hits=openings.filter(o=>horizontal(z,o)>eps);
     const left=Math.min(z.from,...hits.map(o=>o.from)),right=Math.max(z.to,...hits.map(o=>o.to));
@@ -106,21 +109,41 @@ function zone(h,w,z,list){
  const ends=[z.from,z.to].map(u=>end(w,z,u,list));
  return {...z,points,gross,area,behind,ends};
 }
-// Lengths on the wall side of each jamb, head and sill. No bottom edge for doors.
-function boundaries(w,zones){
- return w.openings.map(o=>{
-  const a=opening(o),height=o.t-o.b;
-  const parts=zones.map(z=>{
-   let n=0;
-   if(z.from<a.from-eps&&z.to>=a.from-eps)n+=vertical(a,z);
-   if(z.from<=a.to+eps&&z.to>a.to+eps)n+=vertical(a,z);
-   if(z.bottom<=o.t+eps&&z.top>o.t+eps)n+=horizontal(a,z);
-   if(o.kind==='window'&&z.bottom<o.b-eps&&z.top>=o.b-eps)n+=horizontal(a,z);
-   return n;
-  });
-  const total=2*height+(o.kind==='window'?2:1)*o.width;
-  return {parts,main:Math.max(0,total-sum(parts,n=>n))};
- });
+// For the projecting sill alone the trim perimeter has two upward-facing returns.
+function edges(o,inner){
+ const a=opening(o),b=opening(inner??o);
+ const lines=[[0,a.top,a.from,a.to,1]];
+ if(o.kind==='window')lines.push([0,a.bottom,a.from,a.to,-1]);
+ for(const sign of [-1,1]){
+  const x=sign<0?a.from:a.to,u=sign<0?b.from:b.to;
+  if(!inner)lines.push([1,x,a.bottom,a.top,sign]);
+  else lines.push([1,x,a.bottom,b.bottom,sign],[1,u,b.bottom,a.top,sign],
+   [0,b.bottom,Math.min(x,u),Math.max(x,u),1]);
+ }
+ if(inner)lines[0]=[0,a.top,b.from,b.to,1];
+ return lines;
+}
+function boundary(lines,zones){
+ const parts=zones.map(z=>sum(lines,([vertical,pos,lo,hi,sign])=>{
+  const [a,b,x,y]=vertical?[z.from,z.to,z.bottom,z.top]:[z.bottom,z.top,z.from,z.to];
+  const outside=pos+sign*eps;
+  return a<=outside&&outside<b?overlap(x,y,lo,hi):0;
+ }));
+ const total=sum(lines,([,,lo,hi])=>hi-lo);
+ return {parts,main:Math.max(0,total-sum(parts,n=>n))};
+}
+function visible(items,area,zones,s){
+ const borders=items.map(d=>boundary(edges(d.outer,d.kind==='window'&&!s.side?d.inner:null),zones));
+ const pieces=items.flatMap(d=>d.parts.filter(p=>['jamb','head','sill'].includes(p.layer)));
+ const trim=sum(pieces,p=>p.width*p.height);
+ for(const z of zones){
+  const cover=sum(pieces,p=>overlap(p.x,p.x+p.width,z.from,z.to)*overlap(p.y,p.y+p.height,z.bottom,z.top));
+  valid(cover<=z.area+eps,'обрамление за контуром');
+  z.exposed=Math.max(0,z.area-cover);
+ }
+ const main=area-trim-sum(zones,z=>z.exposed);
+ valid(main>=-eps,'ошибка площади после обрамления');
+ return {area:area-trim,main:Math.max(0,main),trim,borders};
 }
 export function finishes(lib,h){
  const {c}=h;
@@ -134,7 +157,8 @@ export function finishes(lib,h){
   const {envelopeArea,openArea}=h.metrics.walls[i],area=envelopeArea-openArea;
   const main=area-sum(zones,z=>z.area);
   valid(main>=-eps,'ошибка площади');
-  return {wall:i,area,main:Math.max(0,main),zones,borders:boundaries(w,zones)};
+  const borders=w.openings.map(o=>boundary(edges(o),zones));
+  return {wall:i,area,main:Math.max(0,main),zones,borders,visible:visible(h.metrics.details[i].items,area,zones,h.detail)};
  });
  const palette=choose(lib,h,walls),p=h.colors;
  const zones=walls.flatMap(w=>w.zones);
@@ -143,7 +167,8 @@ export function finishes(lib,h){
   Object.assign(z,{color,roof:pair(color,p.roof),trim:pair(color,p.trim),main:pair(color,p.main)});
  }
  h.coatings=Object.fromEntries([...new Set(zones.map(z=>z.material))].map(k=>[k,lib.materials[k]]));
- return {area:sum(walls,w=>w.area),main:sum(walls,w=>w.main),walls,zones,palette,roof:pair(p.main,p.roof),trim:pair(p.main,p.trim)};
+ const exposed=sum(walls,w=>w.visible.area),exposedMain=sum(walls,w=>w.visible.main);
+ return {area:sum(walls,w=>w.area),main:sum(walls,w=>w.main),exposed,exposedMain,walls,zones,palette,roof:pair(p.main,p.roof),trim:pair(p.main,p.trim)};
 }
 
 // Weight wall/roof comparisons by exposed wall area and wall/trim by contact length.
@@ -155,8 +180,8 @@ function choose(lib,h,walls){
   v.area+=area;v.border+=border;weights.set(k,v);
  }
  for(const w of walls){
-  add('main',w.main,sum(w.borders,b=>b.main));
-  w.zones.forEach((z,i)=>add(z.role,z.area,sum(w.borders,b=>b.parts[i])));
+  add('main',w.visible.main,sum(w.visible.borders,b=>b.main));
+  w.zones.forEach((z,i)=>add(z.role,z.exposed,sum(w.visible.borders,b=>b.parts[i])));
  }
  const roles=[...weights.values()],area=sum(roles,v=>v.area),border=sum(roles,v=>v.border);
  const keys=target===null?[]:Object.keys(target);

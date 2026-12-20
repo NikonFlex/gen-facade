@@ -78,7 +78,7 @@ export function prepareDecks(h){
 export function doorsOn(h,w,floor){
  return h.decks.filter(d=>d.wall===w.index&&d.floor===floor).sort((a,b)=>a.u-b.u);
 }
-function railEnds(d){
+export function railEnds(d){
  return d.original&&d.floor===1?[]:[d.u-d.span/2,d.u+d.span/2];
 }
 // Project the part of each neighbouring deck inside the outward opening strip.
@@ -87,13 +87,13 @@ function neighbourCuts(h,w,floor,sill){
  for(const d of h.decks){
   if(d.original||d.wall===w.index||d.floor!==floor||!d.cover&&sill>=h.r.rail+.04)continue;
   const pts=d.pts.map(p=>[dot(p,axis)-dot(w.start,axis),dot(p,normal)-dot(w.start,normal)]);
-  const xs=[],lo=-.05,hi=h.r.clearance+.05;
+  const xs=[],lo=-.05,hi=h.r.clearance+.05,margin=.05+h.detail.side;
   for(let i=0;i<pts.length;i++){
    const [x,y]=pts[i],[u,v]=pts[(i+1)%pts.length];
    if(y>=lo&&y<=hi)xs.push(x);
    for(const k of [lo,hi])if((y-k)*(v-k)<0)xs.push(x+(u-x)*(k-y)/(v-y));
   }
-  if(xs.length)cuts.push([Math.min(...xs)-.05,Math.max(...xs)+.05]);
+  if(xs.length)cuts.push([Math.min(...xs)-margin,Math.max(...xs)+margin]);
  }
  return cuts;
 }
@@ -112,6 +112,10 @@ export function splitAtDoors(h,w,floor,left,right,sill){
  return ranges;
 }
 const matches=(d,o)=>o.kind===d.kind&&Math.abs(o.b-d.base)<eps&&Math.abs(o.u-d.u)+o.width/2<=d.span/2-.1+eps;
+export function deckObstructs(h,w,o,d,gap){
+ if(d.original||o.t<=d.base-h.r.slab||o.b>=d.base+(d.cover?h.c.level-.22:h.r.rail+.04))return false;
+ return overlaps(d,footprint(w,o.u,o.width,h.r.clearance),gap);
+}
 export function validateAccess(h,w){
  const places=h.decks.filter(d=>d.wall===w.index);
  for(const o of w.openings){
@@ -125,8 +129,7 @@ export function validateAccess(h,w){
      check(false,'Навес пересекает проём');
     continue;
    }
-   if(d.original||o.t<=d.base-h.r.slab||o.b>=d.base+(d.cover?h.c.level-.22:h.r.rail+.04))continue;
-   check(!overlaps(d,footprint(w,o.u,o.width,h.r.clearance),.04),'Площадка перекрывает зазор перед соседним проёмом');
+   check(!deckObstructs(h,w,o,d,.04),'Площадка перекрывает зазор перед соседним проёмом');
   }
  }
  for(const d of places)check(w.openings.filter(o=>matches(d,o)).length===1,'Площадке нужен один выход или вход');

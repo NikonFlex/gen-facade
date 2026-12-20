@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {geometryOnly} from './core.mjs';
 
 const lib=JSON.parse(readFileSync(new URL('./library.json',import.meta.url)));
+// Control: if every ratio is within tolerance, the original weighted score decides.
+if(process.argv[3]==='weighted')lib.layout.roomTolerance=1;
 const mean=xs=>(xs.reduce((s,x)=>s+x,0)/xs.length).toFixed(4);
 function probe(plan,profile,seed,target){
  const input=structuredClone(lib.roomExample);
- Object.assign(input,{seed,profile});
+ Object.assign(input,{seed,profile,grid:process.argv[2]??lib.defaults.grid});
  if(plan==='skew')input.points=[[0,0],[1,0],[.75,1],[0,1]];else input.plan=plan;
  delete input.rooms[0].glassTarget;
  const before=geometryOnly(lib,input).metrics.rooms[0].glassToFloor;

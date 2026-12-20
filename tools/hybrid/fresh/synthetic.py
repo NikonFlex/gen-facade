@@ -29,6 +29,7 @@ def assemble(lib, three):
         "gf-wings": "wings.mjs",
         "gf-finishes": "finishes.mjs",
         "gf-decks": "decks.mjs",
+        "gf-details": "details.mjs",
         "gf-rules": "rules.mjs",
         "gf-openings": "openings.mjs",
         "three": "three.module.js",

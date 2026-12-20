@@ -1,13 +1,13 @@
 # GenFacade 2.0 · применимость 85 вопросов
 
-измерение — 17 · частично — 44 · пробел — 8 · нужны данные — 16
+измерение — 21 · частично — 40 · пробел — 8 · нужны данные — 16
 
 Измерение означает расчёт на синтетической геометрии. Частично — доступен только указанный признак или параметр. Пробел требует разработки, данные — наблюдений.
 Ссылки на параметры ведут к тестам модуля. Тесты не доказывают научные выводы.
 Связи карточек взяты из библиотеки. Дополнительный контекст и методы подобраны вручную для проверки аналогий. Прочтение всех первоисточников не заявлено.
 Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.
 
-[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md)
+[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md)
 
 Пересборка · `python -m tools.hybrid.fresh.evidence`.
 
@@ -166,7 +166,7 @@
 
 ### 18 · Обрамление, створки и декор
 
-- **частично** · [openings](../../tools/hybrid/fresh/synth/openings.mjs) · [panes, frame](../../tests/synthetic-openings.test.mjs) · Вертикальные деления, без каталога обрамлений.
+- **измерение** · [details](../../tools/hybrid/fresh/synth/details.mjs) · [grid, casing, parts](../../tests/synthetic-details.test.mjs) · Прямоугольные профили, отдельные слои рам, делений и накладок, без резьбы.
 - Условие · Реальный слой деталей. Отличать отсутствие детали от отсутствия слоя
 - Маршрут «чертежи» · Отделить рисунок рамы от границ проёма и наличника по деталям.
 - Карточки · [S1](<https://stockholmslansmuseum.se/byggnadswebben/arkitekturstilar/byggnadsguide/egnahem-smahus-och-villor/1920-1950-tal/>) (Описание или архив), [C1](<https://www.mdpi.com/2075-5309/16/2/380>) (Работа или статистика)
@@ -274,7 +274,7 @@
 
 ### 30 · Пропорции окна, делений и стены
 
-- **частично** · [composition](../../tools/hybrid/fresh/synth/composition.mjs) · [ratio, relativeWidth, divisions](../../tests/synthetic-composition.test.mjs) · Не выделена пропорция каждой створки.
+- **измерение** · [details](../../tools/hybrid/fresh/synth/details.mjs) · [cells, ratio, inner](../../tests/synthetic-details.test.mjs) · Световые размеры и пропорции прямоугольных ячеек, режим открывания не задан.
 - Условие · Сохранить границы стены, оконной рамки и реальных делений
 - Маршрут «чертежи» · Измерять внутренние деления только при видимых переплётах.
 - Карточки · [RY05](<https://dergipark.org.tr/tr/download/article-file/28468>) (Разделы текста), [Z1](<https://resource.capetown.gov.za/documentcentre/Documents/Graphics%20and%20educational%20material/Heritage_Advice_Guidelines_Booklet_02.pdf#page=7>) (Руководство), [J4](<https://www.jstage.jst.go.jp/article/aija/75/651/75_651_1293/_article/-char/en>) (Аннотация)
@@ -481,7 +481,7 @@
 
 ### 53 · Проём и наружная рамка
 
-- **частично** · [openings](../../tools/hybrid/fresh/synth/openings.mjs) · [frame.edge, glassArea](../../tests/synthetic-openings.test.mjs) · Нет отдельного наружного обрамления.
+- **измерение** · [details](../../tools/hybrid/fresh/synth/details.mjs) · [inner, outer, outerRatio](../../tests/synthetic-details.test.mjs) · Габариты на прямоугольных проёмах, без арочного завершения.
 - Условие · Оба контура, масштаб и функция. У арки выделить прямоугольную часть
 - Маршрут «чертежи» · Измерить по отдельности проём и внешнюю границу обрамления.
 - Карточки · [R1](<https://odnt-tver.ru/%D0%BD%D0%B5%D0%BC%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%D1%8C%D0%BD%D0%BE%D0%B5-%D0%BD%D0%B0%D1%81%D0%BB%D0%B5%D0%B4%D0%B8%D0%B5/%D0%BE%D0%B1%D1%8A%D0%B5%D0%BA%D1%82-%D0%BE%D1%81%D0%BE%D0%B1%D0%B5%D0%BD%D0%BD%D0%BE%D1%81%D1%82%D0%B8-%D0%B0%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%BD%D0%BE%D0%B9-%D0%B4%D0%BE/>) (Описание или архив)
@@ -634,7 +634,7 @@
 
 ### 70 · Зазор после добавления декора
 
-- **частично** · [core](../../tools/hybrid/fresh/synth/core.mjs) · [corner, clearance](../../tests/synthetic.test.mjs) · Проверка проёмов без сложного декора.
+- **измерение** · [details](../../tools/hybrid/fresh/synth/details.mjs) · [edge, gaps, validateDetails](../../tests/synthetic-details.test.mjs) · Расстояния в плоскости стены по габаритам, отказы для препятствий, без расчёта крепежа.
 - Условие · Известны внешний контур, сосед и крайняя полоса, одинаковый порядок наложения
 - Маршрут «чертежи» · Проверить зазоры до и после обрамления для одной раскладки.
 - Карточки · —
