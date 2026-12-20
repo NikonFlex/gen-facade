@@ -781,3 +781,45 @@ def test_shape_ceiling_ignores_position_and_reports_rectangles_only():
     stats = format_ceiling(pool, targets)
     assert stats['possible50'] == 1 and stats['possible75'] == 0
     assert stats['limits'][1]['best'] == .48
+
+
+def test_local_hint_is_limited_by_storey_side_or_width():
+    from tools.hybrid.fresh.local_hint import propose
+
+    row = dict(side='S', level=0, windows=[dict(offset=1., width=.9), dict(offset=3., width=1.5)],
+               length=5., edge=3., peak=3., pitch=3., doors=[])
+    hint = dict(side='N', level=0, width=1., sill=.4, height=2.2)
+    result = propose(row, hint)
+    assert [b['sill'] for b in result['similar']['raw']] == [.4, .9]
+    assert result['row']['applied'] == 0
+    assert result['floor']['applied'] == 2
+    assert propose(dict(row, level=1), hint)['floor']['applied'] == 0
+    assert propose(dict(row, level=1), hint)['copy']['applied'] == 2
+
+
+def test_local_hint_query_has_no_vertical_input():
+    from tools.hybrid.fresh.local_hint import query
+
+    a, b = dict(width=1., offset=2.), dict(width=.9, offset=4.)
+    rows = [dict(level=0, side='W', windows=[a]), dict(level=1, side='E', windows=[a, b])]
+    assert query(rows) == (1, 0)
+    assert query(rows[::-1]) == (0, 0)
+
+
+def test_random_subset_exact_expected_loss():
+    from tools.hybrid.fresh.local_hint import expected
+
+    assert expected(1, 2, 50, 20) == 35
+    assert expected(0, 2, 50, 20) == 50
+    assert expected(2, 2, 50, 20) == 20
+
+
+def test_query_ties_separate_similar_width_from_row_count():
+    from tools.hybrid.fresh.local_hint import contenders
+
+    row = dict(level=0, side='W', windows=[dict(width=w, offset=x)
+                                          for x, w in enumerate([1., 1., 2.])])
+    other = dict(row, side='S', windows=[dict(width=w, offset=x)
+                                         for x, w in enumerate([1., 1.5, 2., 2.5])])
+    assert contenders([row, other], True) == [(0, 0), (0, 1)]
+    assert contenders([row, other], False) == [(1, i) for i in range(4)]
