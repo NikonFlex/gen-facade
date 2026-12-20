@@ -83,4 +83,4 @@ id	state	module	param	limit	related
 82	частично	openings	rooms.floor	Не определяется смежность комнат	-
 83	частично	rooms	zones.glassArea	Площадь по зонам без глубины комнаты и расчёта света	G036.1
 84	нужны данные	-	-	Нет поведения жильцов и положения штор	-
-85	частично	openings	panes, glassArea	Число секций не задаёт способ открывания	-
+85	измерение	operable	operable, openableArea, inversions	Сечение по заданной ведомости, без оценки расхода и частоты пользования	RY06 RM09 W04 W08

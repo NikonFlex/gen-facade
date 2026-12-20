@@ -1,3 +1,4 @@
+import {schedule,sashMarks} from './operable.mjs';
 import {plotImage,plotEdges,groundBounds} from './orientation.mjs';
 import {sightImage,partitionFaces} from './sightlines.mjs';
 import {connectivity,projected} from './veranda.mjs';
@@ -226,6 +227,7 @@ function construct(lib,c){
  h.metrics.decks=deckMetrics(h);
  if(c.passages!==null||h.decks.some(d=>d.across!==undefined))h.metrics.links=connectivity(h);
  h.metrics.details=detailReport(h);
+ if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
  if(c.site!==null)h.metrics.approach=approach(h);
@@ -271,12 +273,13 @@ export function platforms(h){
 const coords=pts=>pts.map(([x,y])=>x+','+(-y)).join(' ');
 const poly=(points,color)=>'<polygon points="'+coords(points)+'" fill="'+color+'"/>';
 const rect=(x,y,w,d,color)=>'<rect x="'+x+'" y="'+(-y-d)+'" width="'+w+'" height="'+d+'" fill="'+color+'"/>';
-function panes(o,colors,item){
+function panes(o,colors,item,sashes){
  const {u,width:w,b,t}=o,x=u-w/2;
  let svg=rect(x,b,w,t-b,o.kind==='entry'?colors.door:colors.glass);
  for(const p of (item??defaultDetail(o)).parts){
   svg+='<g data-detail="'+p.layer+'">'+rect(p.x,p.y,p.width,p.height,colors.trim)+'</g>';
  }
+ if(sashes)svg+=sashMarks(item,sashes);
  if(o.kind==='entry')svg+=rect(x+w*.78,b+.88,.045,.53,colors.trim);
  return svg;
 }
@@ -303,7 +306,7 @@ function wallMarkup(h,w,projection){
  const ground=u=>mix(g[0],g[1],u/L);
  let body=runs.map(([a,b])=>poly([[a,0],[a,ground(a)],[b,ground(b)],[b,0]],p.plinth)).join('');
  body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+surface+'</g>';
- body+=w.openings.map((o,i)=>panes(o,p,h.metrics.details?.[w.index].items[i])).join('');
+ body+=w.openings.map((o,i)=>panes(o,p,h.metrics.details?.[w.index].items[i],projection&&h.metrics.operable?.walls[w.index][i])).join('');
  if(projection){
   body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
   for(const box of projected(h,w)){

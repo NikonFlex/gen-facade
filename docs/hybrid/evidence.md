@@ -1,13 +1,13 @@
 # GenFacade 2.0 · применимость 85 вопросов
 
-измерение — 33 · частично — 37 · нужны данные — 15
+измерение — 34 · частично — 36 · нужны данные — 15
 
 Измерение означает расчёт на синтетической геометрии. Частично — доступен только указанный признак или параметр. Пробел требует разработки, данные — наблюдений.
 Ссылки на параметры ведут к тестам модуля. Тесты не доказывают научные выводы.
 Связи карточек взяты из библиотеки. Дополнительный контекст и методы подобраны вручную для проверки аналогий. Прочтение всех первоисточников не заявлено.
 Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.
 
-[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md) · [D73](d73.md) · [D74](d74.md) · [D75](d75.md) · [D76](d76.md) · [D77](d77.md) · [D78](d78.md) · [D79](d79.md)
+[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md) · [D73](d73.md) · [D74](d74.md) · [D75](d75.md) · [D76](d76.md) · [D77](d77.md) · [D78](d78.md) · [D79](d79.md) · [D80](d80.md)
 
 Пересборка · `python -m tools.hybrid.fresh.evidence`.
 
@@ -769,9 +769,9 @@
 
 ### 85 · Открываемая часть окна
 
-- **частично** · [openings](../../tools/hybrid/fresh/synth/openings.mjs) · [panes, glassArea](../../tests/synthetic-openings.test.mjs) · Число секций не задаёт способ открывания.
+- **измерение** · [operable](../../tools/hybrid/fresh/synth/operable.mjs) · [operable, openableArea, inversions](../../tests/synthetic-operable.test.mjs) · Сечение по заданной ведомости, без оценки расхода и частоты пользования.
 - Условие · Створки и доступная площадь открывания по комнатам. Для частоты открывания нужен опрос
 - Маршрут «чертежи» · Измерять открываемую площадь по ведомости створок.
 - Карточки · [RM09](<https://www.gov.scot/publications/research-identify-changes-guidance-standard-3-14-ventilation-2015-effective-improving-ventilation-indoor-air-quality/pages/5/>) (Разделы текста), [E7](<https://discovery.ucl.ac.uk/id/eprint/1508661/1/Mavrogianni_Manuscript.pdf#page=1>) (Работа или статистика), [S7](<https://www.sintef.no/en/latest-news/2017/living-with-zero-emission-technology/>) (Описание или архив)
-- Дополнительный контекст · — · Методы · —
+- Дополнительный контекст · [RY06](<https://dergipark.org.tr/en/download/article-file/795930>) (Разделы текста), [W04](<https://doc.ukdataservice.ac.uk/doc/6106/mrdoc/pdf/6106physical_survey_questionnaire.pdf>) (Руководство), [W08](<https://realdania.dk/nyhedsoverblik/nyheder/2023/06/kender-du-typen-altsaa-typehuset>) (Описание дома) · Методы · —
 - Повторно использовать · 18 · Сравнить · 07 18 47
