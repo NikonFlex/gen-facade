@@ -35,6 +35,8 @@ def assemble(lib, three):
         "gf-recesses": "recesses.mjs",
         "gf-neighbours": "neighbours.mjs",
         "gf-wing-links": "wing-links.mjs",
+        "gf-ridge-lock": "ridge-lock.mjs",
+        "gf-pediment": "pediment.mjs",
         "gf-screens": "screens.mjs",
         "gf-views": "views.mjs",
         "gf-operable": "operable.mjs",

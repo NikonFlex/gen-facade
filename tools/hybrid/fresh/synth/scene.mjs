@@ -20,6 +20,8 @@ function facade(T,h,w,texture){
  const mesh=new T.Mesh(geometry(T,verts,uv),new T.MeshStandardMaterial({map:texture,side:T.DoubleSide}));
  mesh.castShadow=mesh.receiveShadow=true;
  mesh.userData.boundaries=h.metrics.boundaries.flatMap(rows=>rows.filter(r=>r.wall===w.index));
+ const ped=h.metrics.pediments.find(g=>g.wall===w.index);
+ if(ped)mesh.userData.pediment=ped;
  if(w.index===0)mesh.userData.recesses=h.metrics.recesses;
  if(w.index===0&&h.metrics.wingLinks)mesh.userData.wingLinks=h.metrics.wingLinks;
  if(w.index===0&&h.metrics.daylight)mesh.userData.daylight=h.metrics.daylight;

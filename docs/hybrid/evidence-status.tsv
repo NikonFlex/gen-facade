@@ -61,7 +61,7 @@ id	state	module	param	limit	related
 60	частично	wings	storeys.pts, blocks.pts	Разный контур этажей без сдвига верхнего блока	-
 61	измерение	wings	blocks.walls, metrics.blocks	Для заданных крыльев без распознавания эркера по чертежу	-
 62	частично	decks	wall, pts, floor	Размещение на грани выступа без классификации типов эркера	-
-63	частично	wings	gable.fromCentre, blocks.axis	У крыла локальная ось, нет отдельного входа	-
+63	измерение	pediment	pediments, ridgeLock, ridgeAt	Физический фронтон, дверь, пристроенное крыло и стена, без декоративного фронтона	M01
 64	измерение	recesses	recess, mouth, depth, covered, doors, crossings	Участки между оболочкой и контуром этажа, только явные переходы по веранде, функция по форме не выводится	-
 65	нужны данные	-	-	Нет открытого низа и оценок	-
 66	измерение	wing-links	sightlines.joins, passageSize, compareWingLinks	Прямые проходы и сквозные веранды, без восстановления маршрутов по земле	G016.1
