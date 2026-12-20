@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Архитектура дома · Картотека</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1380px;padding:24px 4vw 60px;background:#f5f4ef;color:#202e31;font:16px/1.53 system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #d5dad5;border-radius:8px;padding:9px 14px;cursor:pointer;max-width:100%}
+button:hover,a:hover{color:#ad411e;border-color:#ad411e}button[aria-pressed=true]{color:white;background:#164e4b;border-color:#164e4b}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;line-height:1.04;font-weight:500;letter-spacing:-.03em}h1{font-size:clamp(34px,4.7vw,72px);margin:14px 0}
+header,nav,.line,.tools,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.line,.bar{justify-content:space-between}
+header{padding-bottom:22px;border-bottom:1px solid #b9c9c4}header p{max-width:670px}small,.tag{font-size:12px;letter-spacing:.07em;color:#446360;font-weight:650}
+nav{margin:22px 0 14px}nav button{font-weight:600}input{flex:1;min-width:210px;cursor:text}#topic{flex:0 1 270px}#status{flex:0 1 195px}
+#lead{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin:22px 0;background:#163e40;color:#fff;padding:clamp(20px,3vw,42px);border-radius:14px;align-items:center}
+#lead h2{font-size:clamp(28px,3.2vw,48px);margin:12px 0 16px}#lead button{margin-top:18px;background:transparent;color:white;border-color:#91aaa8}#lead small{color:#c6dbd6}
+#lead p{color:#dfefec}#lead button:hover{background:#275455}
+#chart{background:#f8f6f0;color:#163e40;padding:22px;border-radius:9px}#chart div{display:grid;grid-template-columns:57px 1fr 47px;align-items:center;margin-top:8px;font-size:14px}
+i{display:block;height:16px;border-radius:2px;background:#ba572e}i.door{background:#347975}#chart p{color:#415755;font-size:14px;margin-top:16px}#chart b{font-variant-numeric:tabular-nums;text-align:right}
+.bar{margin:22px 0 14px;color:#516465;font-size:14px}#grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
+article{background:white;border:1px solid #ddded8;border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:13px;overflow-wrap:anywhere;max-width:760px}
+h3{font-size:22px;line-height:1.21;letter-spacing:-.02em}article small{color:#a34825}.star{font-size:24px;line-height:1;padding:5px;border:0}
+.star[aria-pressed=true]{background:none;color:#b3481d}
+.tag{display:block;width:fit-content;padding:4px 8px;background:#e4f0e9;border-radius:4px}.caution{color:#8f381d;background:#fceada}.meta{color:#526060;font-size:14px}.note{border-left:3px solid #e7b994;padding-left:13px;font-size:15px}
+footer{padding-top:12px;margin-top:auto;border-top:1px solid #ecece8}a{color:#17665e;text-underline-offset:3px}footer a{display:block;font-size:14px;margin:7px 0}
+footer a:after{content:" ↗"}footer button{padding:5px 10px;font-size:14px;margin:5px 5px 0 0}
+#more{margin:24px auto;display:block}[hidden]{display:none!important}#hint{font-size:14px;color:#536663;margin-top:16px}
+@media(max-width:740px){body{padding:18px 14px}#lead{grid-template-columns:1fr;gap:16px}#topic,#status,input{flex:1 1 100%;width:100%}nav button,.tools button{font-size:14px;padding:8px}article{padding:18px}#chart{padding:15px}}
+</style>
+<header><div><small>КАРТОТЕКА　 /　 ИЖС　 /　 19–20 ДЕКАБРЯ 2026</small><h1>Архитектура дома</h1>
+<p>Как люди воспринимают фасады, как устроены дома и какие решения можно проверить на своих проектах.</p></div>
+<button id="saved">☆ Избранное</button></header>
+<nav id="tabs"></nav>
+<div class="tools"><input type="search" id="query" placeholder="Поиск по теме, автору, стране или коду" aria-label="Поиск">
+<select id="topic" aria-label="Тема"></select><select id="status" aria-label="Тип источника"></select><button id="clear">Сбросить</button></div>
+<section id="lead">
+<div><small>V01　 /　 ВНИМАНИЕ　 /　 H. CHO, 2016</small>
+<h2>Что изменилось, когда в окне появилось отражение дерева?</h2>
+<p>Две группы смотрели на один и тот же дом. На исходной фотографии дверь получила больше внимания, чем окно. На изменённой фотографии порядок средних поменялся.</p>
+<button id="open">Разобрать эксперимент →</button></div>
+<div id="chart"><strong>Среднее внимание к зоне фасада</strong>
+<p>Исходная фотография · 27 человек</p>
+<div>Окно<i style="width:48.9%"></i><b>4,89</b></div><div>Дверь<i class="door" style="width:81.6%"></i><b>8,16</b></div>
+<p>С отражением · 28 человек</p>
+<div>Окно<i style="width:91.2%"></i><b>9,12</b></div><div>Дверь<i class="door" style="width:78.9%"></i><b>7,89</b></div>
+<p>Единицы Gaze Data с поправкой на площадь. По этим значениям нельзя определить, какой вариант людям понравился больше.</p></div></section>
+<p id="hint"></p><div class="bar"><span id="count" aria-live="polite"></span><button hidden id="download">Скачать избранное ↓</button></div>
+<main id="grid"></main><button id="more">Показать ещё</button>
+<script>
+const data=__CARDS__;
+const el=id=>document.getElementById(id), q=el('query'),topic=el('topic'),statusBox=el('status');
+const labels=['Архитектура','Методы генерации','Гипотезы'],key='gf783-library-1';
+const hints=['В реестре есть исследования, руководства и описания домов. Несколько записей могут относиться к одной выборке. Пометки о чтении относятся к исходному обзору. Ссылки ведут на внешние сайты, часть публикаций доступна по подписке.',
+'Для каждого метода указаны механизм, предложенная проверка и ограничение. Предложенные проверки не равнозначны результатам авторов.',
+'Это вопросы для экспериментов. Номера под карточками ведут к связанным гипотезам.','Звёздочки сохраняются в этом браузере. Для переноса списка скачайте его текстовым файлом.'];
+let section=0,limit=12,fav=new Set(),focusId='';
+try{fav=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+const make=(tag,text,cls='')=>{let node=document.createElement(tag);node.textContent=text;node.className=cls;return node};
+const button=(txt,fn,cls)=>{let b=make('button',txt,cls);b.onclick=fn;return b};
+function options(node,name,values){
+ node.replaceChildren(new Option(name,''));for(const value of new Set(values))node.add(new Option(value,value))
+}
+function selected(){return data.filter(c=>section==3?fav.has(c.id):c.section==section)}
+function reset(n){
+ section=n;focusId='';q.value='';limit=12;
+ options(topic,'Все темы',selected().map(c=>c.topic));options(statusBox,'Все типы',selected().map(c=>c.status));
+ draw()
+}
+function hash(){
+ const c=data.find(c=>c.id===decodeURIComponent(location.hash.slice(1)));
+ reset(c?c.section:0);
+ if(c){focusId=c.id;draw()}window.scrollTo(0,0)
+}
+function jump(id){location.hash=id}
+function leave(){focusId='';if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+function card(c){
+ const a=make('article',''), row=make('div','','line');
+ let star=button(fav.has(c.id)?'★':'☆',()=>{
+  if(fav.has(c.id))fav.delete(c.id);else fav.add(c.id);
+  try{localStorage.setItem(key,JSON.stringify([...fav]))}catch{el('hint').textContent='Хранилище недоступно. Скачайте избранное до закрытия страницы.'}
+  if(section==3)draw();else {star.textContent=fav.has(c.id)?'★':'☆';star.setAttribute('aria-pressed',fav.has(c.id));update()}
+ },'star');
+ star.setAttribute('aria-label','В избранное '+c.id);star.setAttribute('aria-pressed',fav.has(c.id));
+ row.append(make('small',c.id+'  /  '+c.topic),star);
+ a.append(row,make('h3',c.title),make('div',c.status,/Аннотация|Гипотеза|Фрагмент/.test(c.status)?'tag caution':'tag'));
+ if(c.section===0)a.append(make('p',c.meta,'meta'));
+ a.append(make('p',c.body));
+ if(c.section===1)a.append(make('p','Как проверить — '+c.meta,'meta'));
+ if(c.note)a.append(make('p',c.note,'note'));
+ let foot=make('footer','');
+ for(let [label,url] of c.links){
+  let link=make('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';foot.append(link)
+ }
+ if(c.related)for(const id of c.related.split(' '))if(data.some(k=>k.id===id))foot.append(button('№ '+id,()=>jump(id)));
+ if(!focusId)foot.append(button('Карточка ↗',()=>jump(c.id)));
+ a.append(foot);return a
+}
+function update(){el('saved').textContent='★ Избранное · '+fav.size;el('saved').setAttribute('aria-pressed',section===3)}
+function draw(){
+ update();const words=q.value.trim().toLowerCase().split(/\s+/);
+ const all=selected().filter(c=>(!focusId||c.id===focusId)&&(!topic.value||c.topic===topic.value)&&(!statusBox.value||c.status===statusBox.value)&&words.every(w=>Object.values(c).join(' ').toLowerCase().includes(w)));
+ [...el('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===section));
+ el('lead').hidden=!!(section||focusId||q.value||topic.value||statusBox.value);
+ el('hint').textContent=hints[section];el('download').hidden=section!==3||!fav.size;
+ el('count').textContent=all.length?'Показано '+Math.min(limit,all.length)+' из '+all.length:'Карточек нет. '+(section===3&&!fav.size?'Отметьте интересные работы звёздочкой.':'Попробуйте изменить фильтры.');
+ el('grid').replaceChildren(...all.slice(0,limit).map(card));el('more').hidden=limit>=all.length;
+ el('clear').textContent=focusId?'К разделу':'Сбросить'
+}
+labels.forEach((s,i)=>el('tabs').append(button(s+' · '+data.filter(c=>c.section===i).length,()=>{leave();reset(i)})));
+el('saved').onclick=()=>{leave();reset(3)};el('more').onclick=()=>{limit+=24;draw()};
+el('open').onclick=()=>jump('V01');el('clear').onclick=()=>{leave();reset(section)};
+el('download').onclick=()=>{
+ const link=make('a','');link.download='facades.txt';link.href=URL.createObjectURL(new Blob([data.filter(c=>fav.has(c.id)).map(c=>[c.id,c.title,c.meta,c.body,c.note,...c.links.map(x=>x[1])].join('\n')).join('\n\n')],{type:'text/plain;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+};
+for(const input of [q,topic,statusBox])input.oninput=()=>{leave();limit=12;draw()};
+window.onhashchange=hash;hash();
+</script></html>
