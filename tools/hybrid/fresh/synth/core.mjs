@@ -1,3 +1,4 @@
+import {neighbours} from './neighbours.mjs';
 import {recessPlan,recesses,recessImage} from './recesses.mjs';
 import {daylightStudy,fitCover} from './daylight.mjs';
 import {prepareTrim,fitTrim} from './casing.mjs';
@@ -239,6 +240,7 @@ function construct(lib,c){
  if(trim)delete h.localTrim;
  h.metrics.boundaries=boundaries(h);
  h.metrics.recesses=recesses(h);
+ neighbours(h);
  if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
@@ -256,6 +258,7 @@ function construct(lib,c){
  if(c.roofView!==null)h.metrics.roofView=projectRoof(h,c.roofView);
  if(c.sunStudy!==null)h.metrics.shade=shadeStudy(h);
  if(c.daylight!==null)h.metrics.daylight=daylightStudy(h);
+ if(h.metrics.daylight&&h.metrics.neighbours)h.metrics.neighbours.without=daylightStudy(h,false);
  if(c.lineStudy!=null)h.metrics.lines=study(h,c.lineStudy);
  return h;
 }

@@ -36,6 +36,16 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="neighbourBox"><summary>Соседние дома · свет на разных этажах</summary>
+<div class="line"><button id="neighbourExample">Пример на трёх этажах</button><button id="removeNeighbours">Убрать соседей</button><button id="saveNeighbours">↓ Участок SVG</button></div>
+<fieldset id="neighbourDemo"><legend>Опыт с тремя одинаковыми окнами</legend>
+<div class="line"><label>Этаж<select id="neighbourFloor"><option>1</option><option>2</option><option>3</option></select></label>
+<label>Между стенами, м<input id="neighbourGap" type="number" step=".5" min="2" max="40" value="4"></label>
+<label>Верх от пола дома, м<input id="neighbourTop" type="number" min="0" max="40" step=".5" value="6"></label>
+<button id="applyNeighbour">Пересчитать пример</button></div></fieldset>
+<div class="windowView"><div id="neighbourMap"></div><div id="neighbourSummary" style="white-space:pre-line;line-height:1.55;overflow-wrap:anywhere"></div></div>
+<p>Серым показаны соседние здания. Угол измерен от центра проёма по нормали к стене. Свет рассчитан отдельно по всему стеклу для пасмурного неба, без отражений и прямого солнца. Несколько зданий можно задать в JSON через neighbours.</p>
+</details>
 <details id="notchBox"><summary>Углубления · контур этажа</summary>
 <div class="line" id="notchExamples">Загрузить пример <button data-pocket="niche">Ниша с выходом</button><button data-pocket="skew">Косые стены</button><button data-pocket="stack">Балконы</button><button data-pocket="bridge">Веранда</button></div>
 <div class="line"><label>Этаж<select id="notchFloor"></select></label><button id="saveNotch">↓ План SVG</button></div>

@@ -33,6 +33,7 @@ def assemble(lib, three):
         "gf-spacing": "spacing.mjs",
         "gf-boundaries": "boundaries.mjs",
         "gf-recesses": "recesses.mjs",
+        "gf-neighbours": "neighbours.mjs",
         "gf-screens": "screens.mjs",
         "gf-views": "views.mjs",
         "gf-operable": "operable.mjs",

@@ -93,9 +93,9 @@ function measure(h,ctx,p){
  const lux=windowLux+exitLux;
  return {...p,lux,windowLux,exitLux,ratio:lux/outdoor,sources};
 }
-export function daylightStudy(h){
+export function daylightStudy(h,includeNeighbours=true){
  const v=settings(h);
- const tests=[...h.platforms,...siteBoxes(h),...h.walls.flatMap(w=>finishBoxes(h,w))].map(b=>screen(b,null));
+ const tests=[...h.platforms,...siteBoxes(h,includeNeighbours),...h.walls.flatMap(w=>finishBoxes(h,w))].map(b=>screen(b,null));
  const blocks=[h,...h.blocks];
  const blocked=(p,d)=>terrainHit(h,p,d)||blocks.some(b=>blockHit(b,p,d))||tests.some(f=>f(p,d));
  const ctx={...v,blocked,base:(v.floor-1)*h.c.level};

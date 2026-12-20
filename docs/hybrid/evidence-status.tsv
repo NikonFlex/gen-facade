@@ -80,7 +80,7 @@ id	state	module	param	limit	related
 79	измерение	rooms	primary, crossWall, crossWallSpan	По ID помещения, угловой блок из двух рам не распознаётся	-
 80	частично	rooms	id, zones.use	Границы вводятся явно, оборудование неизвестно	-
 81	частично	openings	rooms.wall, roles	Отрезки вместо связности всего плана	-
-82	частично	openings	rooms.floor	Не определяется смежность комнат	-
+82	измерение	neighbours	plot.bounds, neighbours, windows, daylight	Просвет по нормали, свет в точках по этажам и комнатам, без отражений и вывода о комфорте	RM03
 83	измерение	daylight	daylight.points, sky, lightGoal.minimum	Прямой вклад неба в точках по явному плану, без солнца и отражений	G036.1
 84	частично	views	viewStudy.curtain, open, clear	Геометрия непрозрачной шторы, без разницы освещения и ответов жильцов	-
 85	измерение	operable	operable, openableArea, inversions	Сечение по заданной ведомости, без оценки расхода и частоты пользования	RY06 RM09 W04 W08
