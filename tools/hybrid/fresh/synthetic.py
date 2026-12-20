@@ -34,6 +34,7 @@ def assemble(lib, three):
         "gf-strokes": "strokes.mjs",
         "gf-roofview": "roofview.mjs",
         "gf-approach": "approach.mjs",
+        "gf-shade": "shade.mjs",
         "gf-rules": "rules.mjs",
         "gf-openings": "openings.mjs",
         "three": "three.module.js",

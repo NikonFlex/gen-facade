@@ -49,6 +49,7 @@ field('plan','Контур',lib.plans,true);
 for(const [k,t] of Object.entries({width:'Ширина',depth:'Глубина',grade:'Уклон, %',base:'Цоколь у входа',floors:'Этажи',level:'Высота этажа'}))field(k,t);
 field('roof','Кровля',lib.roofs);field('rise','Подъём крыши');
 field('breakRun','Излом · доля пути от края');field('fold','Усиление уклона · 0 без излома');
+field('coverRatio','Доля вылета навесов',null,true);
 field('deck','У входа',lib.decks,true);field('span','Ширина площадки');field('projection','Вылет');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="canopy"> Козырёк у входа</label><div class="fields" id="deckFields"></div><button id="addDeck" class="wide">+ Терраса или балкон</button><div class="fields" id="wingFields"></div><button class="wide" id="addWing">+ Пристроить крыло</button>');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="keepOther" checked> При добавлении сохранить окна остальных стен дома</label><button class="wide" id="freeOther" hidden>Освободить сохранённые стены</button>');
@@ -88,7 +89,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -98,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -120,7 +121,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -138,6 +139,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('shadeHead').hidden=true;el('noShade').disabled=false;
  el('noSite').disabled=false;el('sitePlot').replaceChildren();el('siteStats').textContent='';el('saveSite').disabled=true;
  el('roofBox').hidden=true;el('lineBox').hidden=true;
  el('error').hidden=false;el('error').textContent=message;
@@ -175,7 +177,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
@@ -234,6 +236,16 @@ el('settings').onclick=()=>download(JSON.stringify(current.c,null,2),'settings.j
 el('lineExample').onclick=()=>selectLine(0,[]);
 el('lineWall').onchange=e=>selectLine(+e.target.value,[]);
 el('saveLines').onclick=()=>download(lineImage(current),'lines.svg','image/svg+xml');
+el('shadeExample').onclick=()=>{
+ angle=.32;lift=.34;zoom=1;el('zoom').textContent='Ближе';
+ update(lib.shadeExample);
+};
+el('shadeHour').onchange=()=>renderHour(current);
+el('saveShade').onclick=()=>download(shadeImage(current,+el('shadeHour').value),'shade.svg','image/svg+xml');
+el('noShade').onclick=()=>{briefInput.sunStudy=null;update(read())};
+el('applyShade').onclick=()=>{
+ try{briefInput.sunStudy=readShade();update(read())}catch(e){cancel(e)}
+};
 el('siteExample').onclick=()=>{
  angle=.38;lift=.61;zoom=1;el('zoom').textContent='Ближе';
  update(lib.siteExample);
@@ -267,6 +279,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#shade'){el('shadeExample').click();return}
  if(location.hash==='#site'){el('siteExample').click();return}
  if(location.hash==='#roof'){el('roofExample').click();return}
  if(location.hash==='#lines'){el('lineExample').click();return}
@@ -610,4 +623,50 @@ function showSite(h){
   'Со старта видно '+(r.visible*100).toFixed(1)+'% точек двери',
   ...r.candidates.map(c=>(c.mode==='short'?'Кратчайший':'Прямоугольный')+' · '+(c.reason??m(c.length)))
  ].join('\n');
+}
+function readShade(){
+ const num=k=>el('s'+k).valueAsNumber;
+ const list=k=>el('s'+k).value.split(',').map(p=>p.trim()?Number(p):NaN);
+ const s={latitude:num('Lat'),longitude:num('Lon'),utc:num('Utc'),front:num('Front'),day:num('Day'),
+  step:num('Step'),wall:num('Wall')-1,deck:num('Deck')-1,part:el('sPart').value,hours:list('Hours')};
+ if(el('sSeat').value.trim()){
+  const a=list('Seat');
+  if(a.length!==5)throw Error('Тень · зона задаётся пятью числами');
+  const [deck,from,to,near,far]=a;
+  s.seat={deck:deck-1,from,to,near,far};
+ }
+ return s;
+}
+function showShade(h){
+ const r=h.metrics.shade,s=h.c.sunStudy??{...lib.shadeExample.sunStudy,part:'none',seat:null};
+ const z=s.seat;
+ for(const [k,v] of Object.entries({Lat:s.latitude,Lon:s.longitude,Utc:s.utc,Day:s.day,Step:s.step,Front:s.front,
+  Wall:s.wall+1,Deck:s.deck+1,Part:s.part,Hours:s.hours.join(', '),Seat:z?[z.deck+1,z.from,z.to,z.near,z.far].join(', '):''}))
+  el('s'+k).value=v;
+ el('sList').textContent=h.decks.map(d=>'№'+(d.id+1)+' · стена '+(d.wall+1)+', этаж '+d.floor+(d.cover?', с навесом':'')).join(' / ');
+ el('shadeHead').hidden=el('shadeLegend').hidden=el('noShade').disabled=!r;
+ if(!r){sun.position.set(-14,21,11);sun.intensity=2.25;paint();return}
+ el('shadeBox').open=true;
+ const select=el('shadeHour'),prev=select.selectedOptions[0]?.text;
+ select.replaceChildren(...s.hours.map((v,i)=>new Option(v+' ч',i)));
+ const i=s.hours.findIndex(t=>t+' ч'===prev);
+ select.value=i>=0?i:Math.floor(s.hours.length/2);
+ renderHour(h);
+}
+function renderHour(h){
+ const i=+el('shadeHour').value,t=h.metrics.shade.hours[i],s=h.c.sunStudy;
+ const pct=v=>v===null?'—':(100*v).toFixed(1)+'%';
+ const amounts=v=>v.state==='empty'?'нет площади':v.state==='night'?'ночь':v.state==='back'?'за стеной':
+  pct(v.shade)+(s.part==='none'?'':' / '+pct(v.without));
+ el('shadePlot').innerHTML=shadeImage(h,i);
+ el('shadeStats').textContent=[
+  'Солнце · высота '+t.altitude.toFixed(1)+'° · азимут '+t.azimuth.toFixed(1)+'°',
+  s.part==='none'?'В тени':'В тени · с элементом / без него',
+  'Окна · '+amounts(t.glass),'Все выходы · '+amounts(t.exit),
+  ...(t.detachedExit?['В том числе дверь снятого балкона · '+amounts(t.detachedExit)]:[]),
+  'Площадка №'+(s.deck+1)+' · '+amounts(t.decks[s.deck]),
+  ...(t.seat?['Зона настила · '+amounts(t.seat)]:[])
+ ].join('\n');
+ sun.position.set(...t.dir.map(v=>v*40));sun.intensity=t.altitude>0?2.25:0;
+ paint();
 }

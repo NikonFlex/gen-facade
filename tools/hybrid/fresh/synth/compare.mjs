@@ -1,3 +1,5 @@
+// f571b3df predates deck IDs. Compare every original platform field, including geometry.
+const platformGeometry=h=>h.platforms.map(({deck,...box})=>box);
 // Feed unmodified --mix outputs of f571b3df. Never resample a rejected input.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -29,7 +31,7 @@ function pair(old){
   try{
    const same=generate(catalog,{...input,...settings});
    assert.deepEqual(same.walls,old.walls);
-   assert.deepEqual(same.platforms,old.platforms);
+   assert.deepEqual(platformGeometry(same),old.platforms);
   }catch(e){
    if(!(e instanceof Constraint)||!e.message.includes('Ограждение'))throw e;
    replay[mode]=e.message;
@@ -38,7 +40,7 @@ function pair(old){
  const fresh=generate(catalog,input);
  assert.deepEqual(fresh.pts,old.pts);
  assert.equal(JSON.stringify(fresh.planes),JSON.stringify(old.planes));
- assert.deepEqual(fresh.platforms,old.platforms);
+ assert.deepEqual(platformGeometry(fresh),old.platforms);
  assert.deepEqual(fresh.colors,old.colors);
  assert.deepEqual(generate(catalog,{...input,roles:fresh.brief.roles,fixed:fresh.walls.map(w=>w.openings)}).walls,fresh.walls);
  old.metrics=measureHouse({...old,brief:fresh.brief});

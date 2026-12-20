@@ -13,7 +13,7 @@ id	state	module	param	limit	related
 12	частично	approach	levels, stairs, threshold, doorWidth	Известны отметки до входа, нет узла порога и данных об удобстве	-
 13	частично	decks	type, wall, projection, cover	Пристенные настилы без отдельного портика	-
 14	пробел	-	-	Нет настила между объёмами	-
-15	частично	decks	coveredArea	Проекция покрытия без инсоляции и времени пребывания	-
+15	измерение	shade	coverRatio, shade.hours.decks, seat	Выбранная зона и часы прямого солнца, нет наблюдений за людьми	I1 S2
 16	нужны данные	-	-	Нет журнала пользования настилом	-
 17	частично	wings	blocks.planes, join.top	Стыки низких крыльев без свесов и ендов	G016.1
 18	измерение	details	grid, casing, parts	Прямоугольные профили, отдельные слои рам, делений и накладок, без резьбы	-
@@ -23,7 +23,7 @@ id	state	module	param	limit	related
 22	измерение	composition	levels.nearest	Расстояние размеров и перестановки внутри этажа	J3
 23	частично	composition	formats.edge	Ближайший край, без классификации угла	E2 J3
 24	измерение	composition	largest	Все максимумы одной стены по площади	J3
-25	пробел	-	-	Нет сопоставимых инсоляционных условий	G036.1
+25	измерение	shade	sunStudy, glass.without, delta	Сохраняются прямые лучи ясного неба, без расчёта освещённости комнат	G036.1 S4 S6
 26	частично	rooms	zones.role, zones.use	Назначение зоны вводится явно	A002.1
 27	частично	decks	room, use, door	Установлен выход по заданной зоне без проверки проходов внутри	-
 28	измерение	composition	inside, outside, controlMean	Перестановки внутри этажа, вырожденный случай constant	J3
