@@ -328,3 +328,18 @@ python -m pytest -q tests/test_fresh_freecad.py
 ```
 
 [проверено] freecad-check.json сопоставляет все сочетания на одной высоте. freecad-sections.json сравнивает два способа объединения тел с результатом на плане. freecad-entry.json разделяет ширину блока, видимого контура и вставки. freecad-datum.json даёт остатки по низу и верху в миллиметрах в порядке PDF минус IFC при двух способах привязки листа. header_fraction — доля материала на 1 мм выше нижней границы перемычки в проекции на ширину блока.
+
+### F17a · редактор, независимая проверка
+
+После cases и lev_cases. Входы не содержат целевых отметок. Вторая команда пишет полный журнал проверок вне раздачи, третья перепроверяет его по исходным файлам и пишет компактные итоги.
+
+```bash
+set -e
+python -m tools.hybrid.fresh.workshop_inputs
+node tools/hybrid/fresh/workshop_trials.mjs >tmp/hybrid/fresh/workshop.jsonl
+python -m tools.hybrid.fresh.workshop_audit
+node --test tests/workshop.test.mjs
+python -m pytest -q tests/test_fresh_workshop.py
+```
+
+[проверено] В [отчёте](workshop.json) hash — суммы отдельных входов, sha256 — сумма всего потока состояний. runs — число тестовых условий, refused — число отказов в правке (исходная схема сохранена), adjusted — число окон с коррекцией. В bare входит также осознанное отключение оформления. Это повторные проверки одних и тех же входов.
