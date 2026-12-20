@@ -77,3 +77,30 @@ def test_against_f3():
                      for row, group in zip(rows, truth, strict=True)]
             n, tp = map(sum, zip(*parts, strict=True))
             assert result[SCHEMES.index((step, w))] == f1(n, tp, sum(map(len, truth)))
+
+
+def test_control_recipes():
+    from tools.hybrid.fresh.house_controls import fixed, relations
+
+    assert list(relations('AABB', 0)) == [('different', 'same', 1),
+                                           ('same', 'different', 2),
+                                           ('different', 'different', 3)]
+    assert list(relations('ABAB', 3))[1] == ('same', 'same', 1)
+    assert len(fixed(np.zeros((12, 4), dtype=int))) == 1
+    assert len(fixed(np.arange(12)[:, None])) == 3
+
+
+def test_mechanism_and_hint_filter():
+    from tools.hybrid.fresh.house_controls import effects
+
+    data = np.ones((2, 4, 12, 3), dtype=int)
+    alt = data.copy()
+    alt[..., 1] = 0
+    data[:, 3] = alt[:, 3] = 0
+    pred = np.zeros((12, 4))
+    records = list(effects(np.arange(4), pred, data, alt))
+    assert len(records) == 4+2*3*2
+    for (pattern, _, mode), values, a, b, rev in records:
+        if pattern != 'rest':
+            assert np.all(values == (mode == 'same'))
+        assert a == b == 0 and rev == 11
