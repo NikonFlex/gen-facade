@@ -90,7 +90,7 @@ test('Верхний этаж · отрезок над скатом учитыв
 });
 test('Смешанная серия включает крылья и воспроизводится по seed',async()=>{
  const {sample}=await import('../tools/hybrid/fresh/synth/core.mjs');
- const catalog={...lib,materials:{slats:{}},themes:[{colors:{}}]};
+ const catalog={...lib,materials:{slats:{}},themes:[{colors:{main:"#ffffff",trim:"#333333",roof:"#545454",accent:"#888888"}}]};
  const seeds=Array.from({length:32},(_,i)=>i);
  const sizes=seeds.map(seed=>sample(catalog,seed).house.blocks.length);
  assert.ok(sizes.includes(1)&&sizes.includes(0));

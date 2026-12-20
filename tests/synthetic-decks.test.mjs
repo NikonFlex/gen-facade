@@ -87,7 +87,7 @@ test('Верх окна под навесом, высокое крыло и ба
  assert.throws(()=>make([side],{wings:[wing]}),/крыл|площадк/i);
 });
 test('Пакетная выборка даёт дополнительные выходы, воспроизводимые по seed',()=>{
- const catalog={...lib,themes:[{colors:{}}],materials:{slats:{}}};
+ const catalog={...lib,themes:[{colors:{main:"#ffffff",trim:"#333333",roof:"#545454",accent:"#888888"}}],materials:{slats:{}}};
  const houses=Array.from({length:24},(_,i)=>sample(catalog,i).house);
  const h=houses.find(h=>h.c.decks.length>0);
  assert.ok(h);

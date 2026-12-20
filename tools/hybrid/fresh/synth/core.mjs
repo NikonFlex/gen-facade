@@ -1,3 +1,4 @@
+import {finishes} from './finishes.mjs';
 import {prepareDecks,validateAccess,deckMetrics,otherPlatforms} from './decks.mjs';
 // Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
 import {describe} from './composition.mjs';
@@ -210,9 +211,8 @@ export function geometryOnly(lib,input={}){
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
  if(lib.materials){
-  const theme=lib.themes[c.theme];
   h.material=lib.materials[c.material];
-  h.colors={...theme.colors,door:theme.accent_trim,glass:r.glass,...c.colors};
+  h.metrics.finishes=finishes(lib,h);
  }
  return h;
 }
@@ -254,22 +254,29 @@ function panes(o,colors){
  else if(o.kind==='window')svg+=rect(x-.04,b-.055,w+.08,.055,colors.trim);
  return svg;
 }
-function wallPattern(h){
- const {material:m,colors:p}=h;
- if(!m.svg)return {fill:p.main,def:''};
- const id=m.svg.match(/id="([^"]+)"/)[1];
- const ink='#'+p.main.slice(1).match(/../g).map(s=>Math.round(parseInt(s,16)*.69).toString(16).padStart(2,'0')).join('');
- return {fill:'url(#'+id+')',def:m.svg.replace(/#[0-9a-f]{6}/ig,v=>v.toLowerCase()===m.color.toLowerCase()?p.main:ink)};
+function wallPattern(h,z){
+ const m=z?h.coatings[z.material]:h.material,color=z?z.color:h.colors.main;
+ if(!m.svg||h.c.texture===false)return {fill:color,def:''};
+ const id='paint-'+(z?z.material:h.c.material)+'-'+color.slice(1);
+ const ink='#'+color.slice(1).match(/../g).map(s=>Math.round(parseInt(s,16)*.69).toString(16).padStart(2,'0')).join('');
+ const def=m.svg.replace(/id="[^"]+"/,'id="'+id+'"').replace(/#[0-9a-f]{6}/ig,v=>v.toLowerCase()===m.color.toLowerCase()?color:ink);
+ return {fill:'url(#'+id+')',def};
+}
+function patterns(h){
+ const zones=h.metrics.finishes?.zones??[];
+ return [...new Set([wallPattern(h).def,...zones.map(z=>wallPattern(h,z).def)])].join('');
 }
 function wallMarkup(h,w,projection){
  const {length:L,top,ground:g,offset}=w,{colors:p}=h;
  const points=[...wallBase(w,false),...top.slice().reverse()];
  const fill=wallPattern(h).fill;
- const shifted=points.map(([x,y])=>[x+offset,y-h.eaves]);
+ const patch=(pts,paint)=>poly(pts.map(([x,y])=>[x+offset,y-h.eaves]),paint);
+ const zones=h.metrics.finishes?.walls[w.index].zones??[];
+ const surface=patch(points,fill)+zones.map(z=>patch(z.points,wallPattern(h,z).fill)).join('');
  const runs=w.join?[[0,w.join.from],[w.join.to,L]]:[[0,L]];
  const ground=u=>mix(g[0],g[1],u/L);
  let body=runs.map(([a,b])=>poly([[a,0],[a,ground(a)],[b,ground(b)],[b,0]],p.plinth)).join('');
- body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+poly(shifted,fill)+'</g>';
+ body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+surface+'</g>';
  body+=w.openings.map(o=>panes(o,p)).join('');
  if(projection){
   body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
@@ -289,7 +296,7 @@ export function bounds(w){
 }
 export function wallImage(h,w){
  const {height,max}=bounds(w),L=w.length,density=Math.min(128,2048/L);
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(L*density)+'" height="'+Math.ceil(height*density)+'" viewBox="0 '+(-max)+' '+L+' '+height+'" preserveAspectRatio="none"><defs>'+wallPattern(h).def+'</defs>'+wallMarkup(h,w,false)+'</svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(L*density)+'" height="'+Math.ceil(height*density)+'" viewBox="0 '+(-max)+' '+L+' '+height+'" preserveAspectRatio="none"><defs>'+patterns(h)+'</defs>'+wallMarkup(h,w,false)+'</svg>';
 }
 export function sheet(h){
  const width=Math.max(...h.walls.map(w=>w.length))+1;
@@ -303,7 +310,7 @@ export function sheet(h){
   const bottoms=h.platforms.filter(box=>box.wall===w.index).flatMap(box=>box.feet?.map(p=>p[1])??[box.center[1]-box.size[1]/2]);
   y+=1-Math.min(b.min,...bottoms);
  }
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(width*80)+'" height="'+Math.ceil(y*80)+'" viewBox="0 0 '+width+' '+y+'"><defs>'+wallPattern(h).def+'</defs><rect width="100%" height="100%" fill="white"/>'+content+'</svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(width*80)+'" height="'+Math.ceil(y*80)+'" viewBox="0 0 '+width+' '+y+'"><defs>'+patterns(h)+'</defs><rect width="100%" height="100%" fill="white"/>'+content+'</svg>';
 }
 
 function randomStream(seed){
@@ -337,6 +344,12 @@ export function sample(lib,seed){
    const {wall,length}=sampleSide(lib,c,random);
    c.decks=[{wall,floor:1+Math.floor(random()*c.floors),u:length/2,span:pick(outdoor.span),
     projection:pick(outdoor.projection),cover:random()<outdoor.coverChance}];
+  }
+  if(lib.finishSampling){
+   const palette=randomStream(Math.imul(seed+1,0x71aeca1));
+   const select=items=>items[Math.floor(palette()*items.length)];
+   c.finish=select(c.wings?[...lib.finishSampling,'wings']:lib.finishSampling);
+   c.secondary=select(Object.keys(lib.materials));
   }
   try{return {house:generate(lib,c),reasons}}catch(e){
    if(!(e instanceof Constraint))throw e;

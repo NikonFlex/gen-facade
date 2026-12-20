@@ -109,3 +109,14 @@ def test_deck_batch(batch, tmp_path):
     assert keys == {"0", "1", "2"}
     assert batch("decks-copy", data["c"]).returncode == 0
     assert file.read_bytes() == (tmp_path / "decks-copy" / file.name).read_bytes()
+
+
+def test_finish_catalog(batch, tmp_path):
+    settings = {"finish": "base", "secondary": "slats", "material": "slats"}
+    assert batch("finish", settings).returncode == 0
+    data = load(tmp_path / "finish/house-23.json")
+    assert len(data["metrics"]["finishes"]["zones"]) == len(data["walls"])
+    assert batch("reload", data["c"]).returncode == 0
+    xml = ElementTree.parse(tmp_path / "finish/house-23.svg")
+    ids = [node.get("id") for node in xml.findall(".//{*}pattern")]
+    assert len(set(ids)) == len(ids) == 2

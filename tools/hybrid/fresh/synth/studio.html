@@ -24,14 +24,19 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 #stats{padding:0 14px;font-size:14px;color:#226452}.scroll{overflow:auto}table{border-collapse:collapse;font-size:13px;width:100%;text-align:right}td,th{padding:6px;white-space:nowrap}th{background:#e2eee8}td:first-child,th:first-child{text-align:left}tbody tr:nth-child(even){background:#f4f6f5}
 .fields{display:contents}.fields h3{margin-top:8px}.fields button{font-size:12px}
 </style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 06</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Пример с кухней-гостиной</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 07</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="finishBox" hidden><summary>Отделка стен и цвета</summary>
+<div id="finishList"></div>
+<p id="paintSelection"></p><ol id="shortlist"></ol>
+<nav><button id="swapPaint">Поменять цвета крыши и рам</button><button id="toggleTexture">Без рисунка</button></nav>
+<p>Площадь по стенам до ската, за вычетом проёмов и примыканий. Разница цветов ΔE OK измерена по исходным краскам в OKLab. Швы, тени и освещение меняют видимый цвет.</p></details>
 <details id="deckBox" hidden open><summary>Площадки и выходы</summary>
 <div class="scroll"><table><thead><tr><th>Тип</th><th>Стена</th><th>Этаж</th><th>Вылет, м</th><th>Площадь, м²</th><th>Перекрыто, м²</th><th>Помещение</th></tr></thead><tbody id="deckList"></tbody></table></div>
 <p>Перекрытие в плане учитывает навес или верхние настилы на всех стенах. На дополнительные террасы выходят из дома. Лестница на участок есть только у входа.</p></details>
@@ -47,7 +52,7 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <details id="walls" open><summary>Развёртки стен · от входа по периметру</summary><div id="drawing"></div></details>
 <details><summary>Как устроен пример</summary><p>Все размеры в метрах. На плане цветом выделена стена с входом. Положительный уклон понижает участок к дальней стене. Перед домом ровная площадка. У двускатной крыши один общий конёк, обрезанный контуром. Для вальмы нужен выпуклый план.</p><p>Рисунок стен и проёмов в 3D строится по тем же SVG, что и развёртки. Рамки, площадки и кровля объёмные. Стены без толщины. Развёртки показывают профиль стены, на первой добавлена проекция площадок. Синтетический пример для исследования фасадов, без расчёта конструкций.</p></details>
 </div><aside id="form"><h3>План и участок</h3></aside></main>
-<details id="editor"><summary>Настройки JSON · повторить или изменить дом</summary><p>Вставьте содержимое файла настроек. Для своего контура замените points на координаты от 0 до 1, например [[0,0],[1,0],[0.8,1],[0.1,1]]. Первое ребро со входом. Сброс возвращает стандартные контуры. Нажмите на цвет для ручной замены. Смена палитры убирает ручные цвета. Для ручной раскладки сначала закрепите проёмы. В массиве fixed одна строка на каждую стену, u — центр от начала стены, b и t — высоты от пола первого этажа.</p><textarea id="code" rows="12" spellcheck="false"></textarea><button id="apply">Применить JSON</button></details>
+<details id="editor"><summary>Настройки JSON · повторить или изменить дом</summary><p>Вставьте содержимое файла настроек. Для своего контура замените points на координаты от 0 до 1, например [[0,0],[1,0],[0.8,1],[0.1,1]]. Первое ребро со входом. Сброс возвращает стандартные контуры. Нажмите на цвет для ручной замены. Цели ΔE OK от 0 до 1 включают подбор по ближайшим цветовым расстояниям с сохранением ручных цветов. Смена палитры вручную убирает цели и ручные цвета. Для ручной раскладки сначала закрепите проёмы. В массиве fixed одна строка на каждую стену, u — центр от начала стены, b и t — высоты от пола первого этажа.</p><textarea id="code" rows="12" spellcheck="false"></textarea><button id="apply">Применить JSON</button></details>
 <script type="importmap">{"imports":/*MODULES*/}</script>
 <script type="module">
 import * as T from 'three';
