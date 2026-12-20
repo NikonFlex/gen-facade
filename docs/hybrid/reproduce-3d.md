@@ -550,3 +550,19 @@ python -m http.server 18784 --bind 127.0.0.1 --directory "$result/$D/viewer"
 ```
 
 Открыть /study.html. При уже работающей раздаче выбрать свободный порт. [Манифест](gallery-check.json) фиксирует все 97 файлов каталога viewer, включая статические модули, планы, образец GLB и иллюстрации. [Конфигурация](../../tools/hybrid/fresh/reproduce.toml) и [проверки](../../tests/test_fresh_reproduce.py) относятся к повтору новых наблюдений. Подлинность источников и визуальная оценка не устанавливаются равенством байтов. В демонстрации содержатся примеры с ответами. Для независимого просмотра давать только соответствующее задание. В условиях пилота независимость сеансов требует отдельного контроля.
+
+### F28 · отдельная сверка описи
+
+Для агрегирования [таблицы](candidate-ledger.tsv) из корня достаточно основной среды и репозитория. Сверку 55 локальных файлов запускать отдельно, если полный кэш просмотра доступен. Опись в функции documents() модуля candidates содержит точные пути в tmp/hybrid/fresh. Файлы HABS, Puuinfo, Studiolada и исторические PDF CSIC в зрительской части не требуются.
+
+```bash
+export PYTHONPATH=.
+python -m pytest -q tests/test_fresh_candidates.py
+python - <<'PY'
+import json
+from tools.hybrid.fresh import candidates as c
+assert c.audit(c.read('candidate-ledger')) == json.loads((c.DOC/'candidate-counts.json').read_text())
+PY
+# Дополнительно при полном кэше
+python -m tools.hybrid.fresh.candidates
+```
