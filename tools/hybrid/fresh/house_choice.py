@@ -14,8 +14,8 @@ SCHEMES = list(product((2.6, 3., 3.6, 4.2), WIDTHS))
 SIDES = 'SENW'
 
 
-def plans(size):
-    rng = random.Random(783131)  # noqa: S311
+def plans(size, seed=783131):
+    rng = random.Random(seed)  # noqa: S311
     for _ in range(size):
         lengths = [rng.uniform(6., 15.) for _ in range(2)]*2
         rows, varied, dense = [], [], []

@@ -61,9 +61,9 @@ def sample(a, b, base):
             yield policies(data, s, base, t)
 
 
-def sets():
+def sets(seed=783131):
     metrics = ("x50", "x75")
-    for rows, versions in plans(256):
+    for rows, versions in plans(256, seed):
         ids = catalog(rows)[INDEX]
         varied = counts(rows, ids, versions["varied"], metrics)
         dense = counts(rows, ids, versions["dense"], metrics)
