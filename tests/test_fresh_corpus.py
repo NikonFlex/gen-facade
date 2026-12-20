@@ -477,3 +477,74 @@ def test_empty_cannot_rescue_strict_request():
     impossible = profiles(row, [w], True)
     empty = profiles(row, [], True)
     assert restrict([[impossible, empty]], [0], False).tolist() == [[False, False]]
+
+
+def test_raster_landmark_ambiguous_nearby_lines():
+    import numpy as np
+    import pytest
+
+    from tools.hybrid.fresh.framing import locate
+
+    im = np.full((90, 90), 255)
+    im[:, 42:45] = 0
+    assert locate(im, 43, 6, 0) == 43.5
+    with pytest.raises(ValueError):
+        locate(im, 75, 4, 0)
+    im[:, 48] = 0
+    with pytest.raises(ValueError):
+        locate(im, 45, 6, 0)
+
+
+def test_polygon_shell_accepts_two_tiers_and_rejects_crossing():
+    import pytest
+
+    from tools.hybrid.fresh.carpentry import pierce
+
+    shape = [(0, 0), (12, 0), (12, 26), (0, 20)]
+    holes = [[1, 1, 10, 5], [1, 8, 10, 11]]
+    wall = pierce(shape, holes)
+    assert len(wall.interiors) == 2
+    assert wall.area == 12 * 23 - 9 * 7
+    with pytest.raises(ValueError):
+        pierce(shape, holes + [[2, 4, 11, 6]])
+    with pytest.raises(ValueError):
+        pierce(shape, [[1, 20, 10, 24]])
+
+
+def test_plan_interval_outside_orientation():
+    from tools.hybrid.fresh.framing import plan_interval
+
+    assert plan_interval([10, 106], [16, 48], 96, False) == [6., 38.]
+    assert plan_interval([10, 106], [16, 48], 96, True) == [58., 90.]
+
+
+def test_loft_cut_does_not_invent_full_height_side():
+    import shapely
+
+    from tools.hybrid.fresh.carpentry import plan_cut
+
+    wall = ('R', (96, 0), (0, 1), (0, 96))
+    side = shapely.box(0, 0, 96, 86.5)
+    assert plan_cut(side, wall, 2.6) == []
+    assert len(plan_cut(side, wall, 1.35)) == 1
+
+
+def test_stroke_measures_raster_uncertainty():
+    import numpy as np
+
+    from tools.hybrid.fresh.framing import stroke
+
+    im = np.full((90, 90), 255)
+    im[:, 42:45] = 0
+    assert stroke(im, 43, 6, 0) == (42, 45)
+
+
+def test_repeated_axes_are_not_unique_plan_gaps():
+    from tools.hybrid.fresh.carpentry import cut_stats
+
+    low = dict(kind='glass', sill=.8, height=1.2, frame_data=dict(plan=dict(id='R1')))
+    upper = dict(low, sill=2.3)
+    gable = dict(upper, frame_data=dict(plan=None))
+    stats = cut_stats([low, upper, gable])
+    assert stats == dict(gaps=1, linked=2, windows=3, lower=1, upper=2, missed_both=0)
+    assert cut_stats([dict(low, height=.1)])['missed_both'] == 1

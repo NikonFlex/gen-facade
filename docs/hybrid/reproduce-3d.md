@@ -18,6 +18,11 @@ python -m tools.hybrid.fresh.concepts
 python -m tools.hybrid.fresh.volume
 PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.skr
 PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.rebuild
+tiny=https://tinyhousedesign.com/wp-content/uploads/2009
+curl -fL "$tiny/03/8x8-tiny-house-plans-v3.pdf" -o "$D/sources/th8x8.pdf"
+curl -fL "$tiny/04/8x16-tiny-solar-house-plans-v2.pdf" -o "$D/sources/th8x16.pdf"
+PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.framing
+python -m tools.hybrid.fresh.carpentry
 python -m pytest -q tests/test_fresh_corpus.py
 ruff check tools/hybrid/fresh tests/test_fresh_corpus.py
 cp tools/hybrid/fresh/{index.html,view.js,roof.js,evidence.js,bim.js} "$D/viewer/"
@@ -52,3 +57,5 @@ cp tools/hybrid/fresh/{index.html,compare.html,compare.js} tmp/hybrid/fresh/view
 ```
 
 [проверено] Открыть /compare.html в том же просмотре. В режиме «Окна скрыты» можно показать отсечённые проёмы. Порог задаётся по пересечению и объединению контуров. Два потолка получены разными выборами из общего пула. В SKR доступно переключение на чистый контур рамы. Цифры в файлах *-scores.json, полные привязки в truth.json, ответы по рядам в *-pool.json. Данные оценки не передавать на вход.
+
+[проверено] Для двух проектов TinyHouseDesign.com (2009, CC BY-NC 3.0 US) нужны Shapely с constrained_delaunay_triangles и PyMuPDF. Измерения хранятся в framing.json, сборки в viewer/tiny.json. В списке выбрать проекты 3 и 4, «План», по очереди 1,35 м и 2,60 м. Проверяем число окон в cut_stats, отсутствие низких боковых стен на верхнем срезе и наличие верхнего ряда справа в 8×16. Нажатие на проём показывает замеры и надписи оригинала. Единицы размеров на листах — дюймы.

@@ -31,6 +31,7 @@ label{display:flex;align-items:center;gap:4px;margin-left:10px}input{accent-colo
 </style>
 <header><div><small>Исследование 783 · геометрия дома</small><h1>Один дом, пять проекций</h1></div><select id="home" aria-label="Проект"></select></header>
 <nav id="views"><button class="on">3D</button><button>План</button><button>−Y</button><button>+X</button><button>+Y</button><button>−X</button>
+<select id="slice" aria-label="Высота сечения" hidden><option value="1.35">Срез 1,35 м</option><option value="2.6">Срез 2,60 м</option></select>
 <select id="level" aria-label="Этаж"></select><label><input id="spread" type="checkbox">Разнести этажи</label><button id="reset">Сброс</button></nav>
 <main><div id="view"><div id="names"></div><div id="note">Поворот мышью · Масштаб колёсиком · Выберите окно</div></div><aside>
 <a href="compare.html">Сравнить прогнозы ↗</a><hr><small>Исходные данные</small><h2 id="title"></h2><p id="facts"></p><div id="info"></div><button id="probe" hidden>Проверить окно N2.1 ↓</button><a id="jump" href="#evidence" hidden>Сверить с чертежами ↓</a>

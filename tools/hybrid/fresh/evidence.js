@@ -10,7 +10,11 @@ export function describe(model){
  $('limitations').innerHTML=skr?
  '<p class="fine">Учебный проект. Контур и ширина проёмов взяты с планов, высота рам с фасадов, скаты с разреза. На плане показаны только наружные стены.</p><p class="fine">Балкон, навес, цоколь, перекрытия и отделка не восстановлены. Типы проёмов определены вручную. Цвет условный.</p>':limitations;
  $('probe').hidden=!skr;
- if(model.meshes){
+ if(model.origin==='framing'){
+  $('credit').textContent='© 2009 TinyHouseDesign.com · CC BY-NC 3.0 US';
+  $('source').textContent='Оригинал PDF ↗';
+  $('limitations').innerHTML='<p class="fine">Объёмная интерпретация по чертежам каркаса. Проёмы измерены по рисункам стен. Повторные отметки по высоте принадлежат одной стене. Перегородки, колёсные ниши, чердак и стропила не показаны.</p><p class="fine">Модель для исследования. <a href="https://creativecommons.org/licenses/by-nc/3.0/us/">CC BY-NC 3.0 US</a>. Автор оригинала не проверял реконструкцию.</p>';
+ }else if(model.meshes){
   $('credit').textContent='Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT)';
   $('source').textContent='Пример IFC4 от KIT ↗';
   $('limitations').innerHTML='<p class="fine">Демонстрационная BIM-модель. Стены, скаты и перекрытия взяты из IFC. Цветом показаны проёмы, заполнение условное. В плане видны помещения на выбранном этаже.</p><p class="fine">Привязку к комнате из IFC проверяем пересечением с контуром пола. Показаны и внутренние двери.</p>';
@@ -46,4 +50,17 @@ export function compare(model,b){
   'Смещение оси '+o.center_mm+' мм · разница ширины '+o.width_mm+' мм',
   ...(o.flags.includes('floor')?['В 3D низ ограничен уровнем пола.']:[]),
   ...(o.section?[$('alert').textContent]:[])];
+}
+
+export function frameInfo(b){
+ const o=b.frame_data;
+ const size=pair=>pair.map(v=>Number(v.toFixed(1))+'″').join(' × ');
+ const note=o.conflict||o.differs_from_note?'Есть расхождение. Однозначный размер не установлен.':'Невязка с надписью в пределах 0,75″.';
+ return [(b.kind==='glass'?'Окно ':'Дверь ')+o.id+' · лист '+o.page,
+ 'По осям линий '+size(o.size_in)+' · низ '+mm(b.sill)+' мм',
+ 'Между кромками '+size(o.inner_in),
+ o.plan?'Сдвиг оси к плану '+o.plan.delta_mm+' мм':'Выше плана каркаса',
+ ...(b.kind==='door'?['Низ по обвязке каркаса, не по готовому порогу.']:[]),
+ 'Подпись '+size(o.label)+(o.id.endsWith('G')?' (лист 11)':''),
+ 'В ведомости '+size(o.bill)+' (лист 12)',note];
 }

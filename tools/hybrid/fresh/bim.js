@@ -10,12 +10,12 @@ export function addBim(group,parts,spread){
   g.setIndex(m.faces);
   const shape=g.toNonIndexed();
   g.dispose();shape.computeVertexNormals();
-  const panel=new T.Mesh(shape,new T.MeshLambertMaterial({color:colors[m.kind],side:T.DoubleSide}));
+  const panel=new T.Mesh(shape,new T.MeshLambertMaterial({color:colors[m.kind],side:T.DoubleSide,polygonOffset:m.kind==='roof',polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   panel.add(new T.LineSegments(new T.EdgesGeometry(shape,25),new T.LineBasicMaterial({color:0x647470})));
-  panel.position.z=spread*m.level;
+  panel.position.z=spread*m.level+(m.kind==='roof' && m.points.length===4 ? .002 : 0);
   shell.add(panel);
  }
- group.add(shell);
+ group.add(shell);return shell;
 }
 export function roomLabels(rooms,cam){
  const node=document.getElementById('names');
@@ -34,17 +34,17 @@ function surface(points,material){
  const outline=new T.Shape(points.map(p=>new T.Vector2(...p)));
  return new T.Mesh(new T.ShapeGeometry(outline),material);
 }
-export function planarCut(group,meshes,boxes,lift){
+export function planarCut(group,meshes,boxes,lift,height){
  const section=new T.Group();
  for(const m of meshes){
-  for(const polygon of m.sections||[]){
+  for(const polygon of (height===2.6?m.loft:m.sections)||[]){
    const wall=surface(polygon,new T.MeshBasicMaterial({color:0x38504e,side:T.DoubleSide}));
-   wall.position.z=(2.7+lift)*m.level+1.34;
+   wall.position.z=(2.7+lift)*m.level+height-.01;
    section.add(wall);
   }
  }
  for(const box of boxes){
-  const z=box.level*2.7+1.35;
+  const z=box.level*2.7+height;
   const [x,y,h]=box.pos;
   if(Math.abs(h-z)>box.height/2)continue;
   const a=box.size[0]/2,b=box.size[1]/2;

@@ -1,9 +1,9 @@
 import * as T from './three.module.js';
-import {compare,describe} from './evidence.js';
+import {compare,describe,frameInfo} from './evidence.js?v=3';
 import {addRoof,clearRoof} from './roof.js';
-import {addBim,roomLabels,planarCut,pane} from './bim.js';
+import {addBim,roomLabels,planarCut,pane} from './bim.js?v=4';
 const $=id=>document.getElementById(id);
-const houses=[await (await fetch('skr.json')).json(),await (await fetch('kit.json')).json(),...await (await fetch('demo.json')).json()];
+const houses=[await (await fetch('skr.json')).json(),await (await fetch('kit.json')).json(),...await (await fetch('tiny.json')).json(),...await (await fetch('demo.json')).json()];
 const view=$('view'), level=$('level'), spread=$('spread'), home=$('home');
 const buttons=[...document.querySelectorAll('#views button:not(#reset)')];
 const engine=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -45,19 +45,29 @@ function rebuild(){
  const visible=b=>level.value==='all'||b.level===+level.value;
  const rooms=model.rooms.filter(visible),boxes=model.boxes.filter(visible);
  const lift=spread.checked?model.pitch:0;
- const slice=(model.pitch+lift)*Number(level.value)+(model.roof?1.65:1.35);
+ const tiny=model.origin==='framing';
+ $('slice').hidden=mode!==1||!tiny;
+ const height=tiny?Number($('slice').value):(model.roof?1.65:1.35);
+ const slice=(model.pitch+lift)*Number(level.value)+height;
  engine.clippingPlanes=mode===1?[new T.Plane(new T.Vector3(0,0,-1),slice)]:[];
- if(model.meshes)addBim(group,model.meshes.filter(visible),lift);
+ if(model.meshes){
+  const shown=addBim(group,model.meshes.filter(visible),lift);
+  shown.visible=!(tiny&&mode===1);
+ }
  for(const r of rooms.filter(r=>r.cell)){
   const {x,y,w,h}=r.cell;block({pos:[x+w/2,y+h/2,r.level*model.pitch-.025],size:[w,h,.05],kind:'floor',level:r.level});
  }
  if(model.meshes){
-  if(mode===1)planarCut(group,model.meshes.filter(visible),boxes,lift);
+  if(mode===1)planarCut(group,model.meshes.filter(visible),boxes,lift,height);
   else boxes.forEach(b=>group.add(pane(b,mats[b.kind],lift)));
  }else boxes.forEach(block);
  if(model.roof&&mode!==1&&level.value!=='0')addRoof(group,model.roof,spread.checked?model.pitch:0);
  const bounds=new T.Box3().setFromObject(group);bounds.getCenter(center);bounds.getSize(size);
- $('facts').textContent='Окон — '+boxes.filter(b=>b.kind==='glass').length+' · дверей — '+boxes.filter(b=>b.kind==='door').length+(model.roof?' · 12,8 × 9,4 м':' · помещений — '+rooms.length);
+ $('facts').textContent='Окон — '+boxes.filter(b=>b.kind==='glass').length+' · дверей — '+boxes.filter(b=>b.kind==='door').length+(model.origin==='framing'?' · каркас':model.roof?' · 12,8 × 9,4 м':' · помещений — '+rooms.length);
+ if(tiny&&mode===1){
+  const count=boxes.filter(b=>b.kind==='glass'&&b.sill<=height&&height<b.sill+b.height).length;
+  $('facts').textContent='Сечение пересекает '+count+' из '+boxes.filter(b=>b.kind==='glass').length+' окон.';
+ }
  draw();
 }
 function preset(i){
@@ -69,14 +79,14 @@ function preset(i){
 function load(){
  model=houses[home.selectedIndex];$('title').textContent=model.title;$('source').href=model.source;
  level.replaceChildren(new Option('Все этажи','all'),...Array.from({length:model.levels},(_,i)=>new Option('Этаж '+(i+1),i)));
- describe(model);
- buttons.slice(2).forEach((b,i)=>b.textContent=(model.roof?['Юг','Восток','Север','Запад']:['−Y','+X','+Y','−X'])[i]);
+ $('slice').value='1.35';describe(model);
+ buttons.slice(2).forEach((b,i)=>b.textContent=(model.origin==='framing'?['Перед','Справа','Сзади','Слева']:model.roof?['Юг','Восток','Север','Запад']:['−Y','+X','+Y','−X'])[i]);
  spread.checked=false;spread.disabled=model.levels<2;preset(0);
 }
 function inspect(e){
  const r=view.getBoundingClientRect();
  ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
- const hits=ray.intersectObjects(group.children,true);
+ const hits=ray.intersectObjects(group.children.filter(o=>o.visible),true);
  const hit=hits.find(h=>h.object.isMesh&&engine.clippingPlanes.every(p=>p.distanceToPoint(h.point)>=0));
  if(!hit?.object.userData.id)return;
  select(hit.object);
@@ -85,7 +95,7 @@ function select(object){
  if(selected)selected.material=selected.userData.original;
  selected=object;selected.userData={...selected.userData,original:selected.material};selected.material=mats.active;
  const b=selected.userData, info=$('info');info.replaceChildren();
- const text=b.observation?compare(model,b):[(b.kind==='glass'?'Окно ':'Дверь ')+b.id+' · '+b.wall,
+ const text=b.frame_data?frameInfo(b):b.observation?compare(model,b):[(b.kind==='glass'?'Окно ':'Дверь ')+b.id+' · '+b.wall,
  (b.profile&&!b.profile.rectangular?'Габарит непрямоугольного проёма ':'Размер ')+Math.round(b.width*1000)+' × '+Math.round(b.height*1000)+' мм',
  'Низ от пола '+Math.round(b.sill*1000)+' мм · этаж '+(b.level+1),
  ...(b.profile?['Площадь проёма '+b.profile.area_m2.toFixed(3)+' м²']:[]),
@@ -108,5 +118,5 @@ canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<
 canvas.onpointercancel=()=>down=null;
 canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw()};
 buttons.forEach((b,i)=>b.onclick=()=>preset(i));$('reset').onclick=load;
-houses.forEach((h,i)=>home.add(new Option((i+1)+' · '+h.levels+' эт. · '+h.title.split(' ').slice(0,3).join(' '),i)));
-home.onchange=load;level.onchange=spread.onchange=rebuild;new ResizeObserver(draw).observe(view);load();
+houses.forEach((h,i)=>home.add(new Option((i+1)+' · '+h.levels+' эт. · '+(h.origin==='framing'?h.title:h.title.split(' ').slice(0,3).join(' ')),i)));
+home.onchange=load;level.onchange=spread.onchange=$('slice').onchange=rebuild;new ResizeObserver(draw).observe(view);load();
