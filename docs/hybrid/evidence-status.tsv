@@ -6,7 +6,7 @@ id	state	module	param	limit	related
 05	частично	rooms	zones.formats	Явные зоны по этажам, без восстановления назначения	E2
 06	измерение	openings	windowRatio, envelopeArea	До карниза, площадь с фронтоном отдельно	-
 07	частично	rooms	glassArea, glassToFloor, exitGlass	Нет климата и светопропускания	G036.1
-08	частично	openings	roles, privacy	Роль задана или предположена, нет соседей и поведения	-
+08	частично	orientation	plot.streets, other	Видимость гостиной и поведение жильцов не измерены	J1 J2 F2
 09	частично	approach	entry, wallOffset, gateOffset	Главный вход первой стены, без прогноза по независимой разметке	E2 K1
 10	измерение	approach	length, ratio, stairAngle, doorAngle, turns	Плоская полоса перед первой стеной, квадратный габарит и прямоугольные преграды	-
 11	частично	approach	visible, gateVisible	Доля видимых точек двери, нет времени и ошибок поиска	M12
@@ -19,7 +19,7 @@ id	state	module	param	limit	related
 18	измерение	details	grid, casing, parts	Прямоугольные профили, отдельные слои рам, делений и накладок, без резьбы	-
 19	измерение	finishes	finish, bands, area	Зоны в координатах стен, без толщины слоёв и подрезки плит	RY03
 20	нужны данные	-	-	Нет оценок сложности людьми	-
-21	частично	openings	roles	Нет карты границ участка и перекрёстка	-
+21	измерение	orientation	plot.bounds, streets, public	Улицы заданы для прямоугольного участка, частичное обращение засчитывает всю стену	E5 J1
 22	измерение	composition	levels.nearest	Расстояние размеров и перестановки внутри этажа	J3
 23	частично	composition	formats.edge	Ближайший край, без классификации угла	E2 J3
 24	измерение	composition	largest	Все максимумы одной стены по площади	J3
@@ -44,7 +44,7 @@ id	state	module	param	limit	related
 43	нужны данные	-	-	Нет рангов предпочтения	-
 44	нужны данные	-	-	Нет независимых групп участников	-
 45	частично	decks	floor, area	Наличие настила по этажам, неизвестна граница участка	-
-46	частично	decks	normal, projection	Локальная нормаль без севера и отдельно стоящих настилов	-
+46	частично	orientation	plot.decks, azimuth, other	Настилы при доме, нет отдельно стоящих	-
 47	частично	decks	door, threshold, area	Выход задан, видимость и мебель неизвестны	-
 48	нужны данные	-	-	Нет вариантов экрана и оценок	-
 49	нужны данные	-	-	Нет мест сидения и наблюдений	-
@@ -52,7 +52,7 @@ id	state	module	param	limit	related
 51	измерение	openings	lag1, lag2	По простенкам, недостаточный ряд исключается	-
 52	измерение	linework	x.centres, edges, y.bands, repeat	Сравнение с известными осями, метод чувствителен к штриховке	D064.1 RY14
 53	измерение	details	inner, outer, outerRatio	Габариты на прямоугольных проёмах, без арочного завершения	-
-54	частично	openings	roles, windows, windowArea	Локальная роль стены без азимута	-
+54	измерение	orientation	plot.front, density, sectors	Азимут задан, без вывода о влиянии климата и соседей	RY06 RY08
 55	частично	composition	formats.ratio, u	Положение известно, реакции не измерены	-
 56	измерение	composition	gable.fromCentre, ridgeAt	Только вершина внутри ребра	RY01
 57	измерение	roofview	roofSection, ridgeAt, fold, breakRun	Двускатная крыша основного объёма с одинаковой отметкой карнизов	RY01

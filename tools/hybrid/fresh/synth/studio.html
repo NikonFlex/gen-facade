@@ -26,16 +26,27 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;align-items:center}
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
-#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
+#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
 #shadePlot svg{width:100%;max-height:350px}#shadeHead[hidden]{display:none}</style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 14</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 15</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="plotBox"><summary>Улицы и стороны света</summary>
+<div class="windowView"><div id="plotMap"></div><div><div id="plotStats" style="white-space:pre-line"></div>
+<p>Рыжим отмечены улицы и номера выходящих на них стен. Голубым — окна первого этажа. Таблица учитывает все этажи.</p>
+<button id="savePlot" disabled>↓ Схема SVG</button></div></div>
+<div class="scroll"><table><thead><tr><th>Направление</th><th>Стен</th><th>Окон</th><th>Окон/м</th><th>Медиана, м²</th><th>Проёмы</th><th>Стекло окон</th></tr></thead><tbody id="plotTable"></tbody></table></div>
+<div id="plotControls"><label>Азимут входа, ° · пусто для неизвестного севера<input type="number" step="any" id="plotNorth"></label>
+<label>Границы в метрах · слева, спереди, справа, сзади<input id="plotBounds"></label>
+<label>Улицы и номера стен с единицы<textarea rows="2" id="plotStreets" style="width:100%"></textarea></label>
+<label>Множители плотности по направлениям<input id="plotDensity"></label></div>
+<small>front — передняя улица, right — справа, rear — сзади, left — слева. Стена может выходить на две улицы. Явные роли стен в настройках дома имеют приоритет.</small>
+<div class="line"><button id="applyPlot">Применить</button><button id="noPlot">Убрать разметку</button></div></details>
 <details id="axisBox"><summary>Сквозные оси окон</summary>
 <div class="windowView"><div id="axisPlan"></div><div><div id="axisStats" style="white-space:pre-line"></div>
 <p>Зелёный — свободная ось. Красный — преграда или двор. Охра — нет общей высоты. Фиолетовый — план неизвестен.</p>

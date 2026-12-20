@@ -1,3 +1,4 @@
+import {plotSettings,plotReport} from './orientation.mjs';
 import {sightlines,sightPlan,snapAxes} from './sightlines.mjs';
 import {doorsOn,splitAtDoors} from './decks.mjs';
 import {blocked,contactArea,lowerMissing} from './wings.mjs';
@@ -102,9 +103,9 @@ function exposed(h,w){
  const [x,y]=w.start,[a,b]=w.end;
  return h.storeys[0].pts.every(([u,v])=>(a-x)*(v-y)-(b-y)*(u-x)>=-1e-8);
 }
-function assumedRoles(h,policy,rng){
+function assumedRoles(h,policy,rng,orientation){
  const roles=h.walls.map(w=>{
-  if(!w.index)return 'street';
+  if(!w.index||orientation?.[w.index].streets.length)return 'street';
   return w.start[0]-w.end[0]>w.length*.65?'garden':'side';
  });
  const sides=h.walls.filter(w=>roles[w.index]==='side'&&exposed(h,w)&&!h.decks.some(d=>d.wall===w.index||d.across===w.index)&&!h.c.keep.some(item=>item.wall===w.index)&&!h.c.rooms.some(z=>z?.wall===w.index));
@@ -150,7 +151,8 @@ function brief(h,lib,rng){
  const policy=lib.compositions[c.composition];
  const zones=roomMap(h,layout);
  requireRule(typeof c.rhythm==='string'&&Object.hasOwn(layout.rhythm,c.rhythm),'Неизвестный ритм');
- const roles=c.roles??assumedRoles(h,policy,rng);
+ const orientation=c.plot!==null?plotSettings(h):null;
+ const roles=c.roles??assumedRoles(h,policy,rng,orientation);
  requireRule(Array.isArray(roles)&&roles.length===h.walls.length&&roles.every(r=>typeof r==='string'&&Object.hasOwn(layout.roles,r)),'Проверьте роли всех стен');
  requireRule(roles[0]==='street','У входа задайте улицу');
  requireRule(c.target===null||Number.isFinite(c.target)&&c.target>0&&c.target<1,'Цель окон должна быть между 0 и 1');
@@ -159,6 +161,7 @@ function brief(h,lib,rng){
  checkRooms(h,layout,roles,frame);
  for(const z of c.rooms)requireRule(roles[z.wall]!=='blank'||z.optional||layout.uses[z.use].limit===0,'Назначение комнаты противоречит стене без окон');
  const targets=roles.map(role=>({...layout.roles[role],area:layout.roles[role].area*policy.area}));
+ if(orientation)for(const [i,t] of targets.entries())t.density*=c.plot.density?.[orientation[i].sector]??1;
  if(c.target!==null){
   const area=sum(h.walls,w=>wallArea(w,c)*targets[w.index].area);
   const factor=c.target*sum(h.walls,w=>wallArea(w,c))/area;
@@ -167,6 +170,7 @@ function brief(h,lib,rng){
  }
  const rhythm=c.rhythm==='auto'?(rng()<.5?'paired':'regular'):c.rhythm;
  h.brief={roles,assumed:c.roles===null,targets,rhythm};
+ if(orientation)h.brief.orientation=orientation;
  return {h,policy,layout,zones,targets,kept};
 }
 function fillZones(list,length){
@@ -392,6 +396,7 @@ export function compose(h,lib,callbacks){
   search(ctx,validate,scales);
  }
  h.metrics=measureHouse(h);
+ if(h.c.plot!==null)h.metrics.plot=plotReport(h);
  if(h.c.sightlines!==null)h.metrics.sightlines=sightlines(h,ctx.sight);
  roomLoss(ctx,h.metrics);
  if(h.c.target!==null)requireRule(Math.abs(h.metrics.windowRatio-h.c.target)<=ctx.layout.targetTolerance,'Цель несовместима с проёмами');

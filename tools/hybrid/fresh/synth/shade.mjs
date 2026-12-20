@@ -1,3 +1,4 @@
+import {groundBounds} from './orientation.mjs';
 import {frame} from './details.mjs';
 import {basis} from './decks.mjs';
 import {requireRule} from './rules.mjs';
@@ -106,7 +107,8 @@ function terrainHit(h,[x,y,z],[dx,dy,dz]){
  const slope=h.c.grade/100,k=dz*slope-dy;
  if(k<=0)return false;
  const t=(y+h.c.base-z*slope)/k,X=x+t*dx,Z=z+t*dz;
- return t>eps&&Z<0&&Z>=-h.extent.depth-5&&X>=h.extent.left-6&&X<=h.extent.right+6;
+ const [left,,right,rear]=groundBounds(h);
+ return t>eps&&Z<0&&Z>=-rear&&X>=left&&X<=right;
 }
 function blockers(h,s,dir){
  const blocks=[h,...h.blocks],fixed=[],removed=[];

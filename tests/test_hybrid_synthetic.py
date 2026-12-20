@@ -218,3 +218,15 @@ def test_sightline_export(batch, tmp_path):
         "wall",
         "height",
     }
+
+
+def test_plot_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["plotExample"]
+    assert batch("corner", settings).returncode == 0
+    file = tmp_path / "corner/house-23.json"
+    h = load(file)
+    plot = ElementTree.parse(file.with_suffix(".plot.svg"))
+    assert {edge.get("data-street") for edge in plot.findall(".//*[@data-street]")} == set(
+        h["metrics"]["plot"]["streets"]
+    )
+    assert plot.find(".//*[@id='north']") is not None
