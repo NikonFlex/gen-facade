@@ -284,3 +284,18 @@ cp tools/hybrid/fresh/compare.{html,js} tmp/hybrid/fresh/viewer/
 ```
 
 [проверено] Для compare.html теперь нужны оба файла compare.json и learning.json. Пример пути после запуска сервера — /compare.html?house=lev2&mode=given&hint=W06&rule=set_14_hint&reject=1. Варианты исходного обучения обозначены set, обнуление трёх производных от ширины признаков на применении — inference, переобучение с тем же преобразованием — masked, перемешивание высот в пределах ряда на обучении — permuted. Суффикс limit означает проекцию, changed считает только изменённые при этой проекции скрытые окна. Для twins каждая строка охватывает все версии одного плана и каждый возможный выбор подсказки. В таблице width-effects.tsv все MAE относятся к результату указанного метода до отбраковки рядов.
+
+### F15 · оконные полости OpeningDesign
+
+После od_levels, обучения F14 и width_train. Нужны только локальные файлы. Сборка выводит численные агрегаты, производную геометрию в общую галерею не копировать.
+
+```bash
+python -m tools.hybrid.fresh.od_given
+python -m tools.hybrid.fresh.od_predict
+python -m tools.hybrid.fresh.od_corridor
+python -m tools.hybrid.fresh.od_silhouette
+python -m tools.hybrid.fresh.od_geometry_control
+python -m pytest -q tests/test_fresh_transfer.py
+```
+
+[проверено] У opening-given.json есть контрольные суммы планов и ответов в tmp/hybrid/fresh/od/given. В opening-predictions.tsv binary обозначает замену номера этажа на двоичный признак. В opening-corridor.tsv plane и contour в столбце mode различают привязку к срезу и дополнительное ограничение по стене. В opening-silhouette.tsv ограничение только по срезу и реальной стене. visible, full, retained, checked — совпадение среди видимых, со всеми целями, с отказами при фиксированном знаменателе и обычный F1 с отказами соответственно. Числа после имени относятся к порогу IoU. plane и wall в отдельных числовых столбцах считают нарушения до снятия ряда, одно окно может иметь обе причины. В opening-slack.tsv даны вклады групп в общий retained75 и собственные доли совпадений. В opening-exchange.tsv поля other отражают ожидание для равновероятного чужого окна того же дома. Сопоставлять варианты при одинаковых ограничениях pure или bounded.

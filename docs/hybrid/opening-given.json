@@ -1,0 +1,164 @@
+{
+  "Aalseth_Residence": {
+    "inputs": [
+      "6e8af90c00294ca041ad97ab7e84adaaf22ad9c720b5ca88b3a92fbb6cf56742",
+      "b81a8016861b9f1b3d677ddf51ff3ef913833c9cac046c809d21540d2444767a"
+    ],
+    "parts": {
+      "0.9": {
+        "answer": "74335a1760fe202d8d6ee9b52fbd520551179fb8b0e8fe4d84774c2b0ba213f0",
+        "ceiling": 0.46153846153846156,
+        "plan": "60599efe95256fcaf9eea9e17e716676475e6a0408feec4a1310bd01bf44b872",
+        "rows": 2,
+        "skip": null,
+        "total": 11,
+        "visible": 4
+      },
+      "1.2": {
+        "answer": "74335a1760fe202d8d6ee9b52fbd520551179fb8b0e8fe4d84774c2b0ba213f0",
+        "ceiling": 0.46153846153846156,
+        "plan": "60599efe95256fcaf9eea9e17e716676475e6a0408feec4a1310bd01bf44b872",
+        "rows": 2,
+        "skip": null,
+        "total": 11,
+        "visible": 4
+      },
+      "1.35": {
+        "answer": "74335a1760fe202d8d6ee9b52fbd520551179fb8b0e8fe4d84774c2b0ba213f0",
+        "ceiling": 0.46153846153846156,
+        "plan": "60599efe95256fcaf9eea9e17e716676475e6a0408feec4a1310bd01bf44b872",
+        "rows": 2,
+        "skip": null,
+        "total": 11,
+        "visible": 4
+      },
+      "1.5": {
+        "answer": "74335a1760fe202d8d6ee9b52fbd520551179fb8b0e8fe4d84774c2b0ba213f0",
+        "ceiling": 0.46153846153846156,
+        "plan": "60599efe95256fcaf9eea9e17e716676475e6a0408feec4a1310bd01bf44b872",
+        "rows": 2,
+        "skip": null,
+        "total": 11,
+        "visible": 4
+      },
+      "2.2": {
+        "answer": "c50c406fc2995d44e5ef6ac89545c96875fc8e6ddf5cd41b69cb40d9a1858c85",
+        "ceiling": null,
+        "plan": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "rows": 0,
+        "skip": "fewer_than_two",
+        "total": 11,
+        "visible": 0
+      }
+    },
+    "source": "02dcfe6aace74af3f226c67f74ebebd7f9ba70337a9c97948fb44f62acd212f1"
+  },
+  "Accessory_Dwelling_Unit": {
+    "inputs": [
+      "e1df24fc39ece99c17de10da50c312194fd3da5acac433a90f157e111c743f95",
+      "cf2460f76e1223d0344ae5f05e8688337a73998a7b28f24dd914c53fff6c046d"
+    ],
+    "parts": {
+      "0.9": {
+        "answer": "c5151f126e48c987cca8b123b1b272eaaef45e32c04d006fcaf2f7e2066861f1",
+        "ceiling": null,
+        "plan": "20717a737594f60f4b44417f60db2ea0bdb2dfbd968c34584fc5aaae42a4a738",
+        "rows": 1,
+        "skip": "fewer_than_two",
+        "total": 1,
+        "visible": 1
+      },
+      "1.2": {
+        "answer": "c5151f126e48c987cca8b123b1b272eaaef45e32c04d006fcaf2f7e2066861f1",
+        "ceiling": null,
+        "plan": "20717a737594f60f4b44417f60db2ea0bdb2dfbd968c34584fc5aaae42a4a738",
+        "rows": 1,
+        "skip": "fewer_than_two",
+        "total": 1,
+        "visible": 1
+      },
+      "1.35": {
+        "answer": "c5151f126e48c987cca8b123b1b272eaaef45e32c04d006fcaf2f7e2066861f1",
+        "ceiling": null,
+        "plan": "20717a737594f60f4b44417f60db2ea0bdb2dfbd968c34584fc5aaae42a4a738",
+        "rows": 1,
+        "skip": "fewer_than_two",
+        "total": 1,
+        "visible": 1
+      },
+      "1.5": {
+        "answer": "c5151f126e48c987cca8b123b1b272eaaef45e32c04d006fcaf2f7e2066861f1",
+        "ceiling": null,
+        "plan": "20717a737594f60f4b44417f60db2ea0bdb2dfbd968c34584fc5aaae42a4a738",
+        "rows": 1,
+        "skip": "fewer_than_two",
+        "total": 1,
+        "visible": 1
+      },
+      "2.2": {
+        "answer": "ad704985c10e3bd6de3ec0d1d5c7a46f3747dca05b9cc56ab36ba20a400eae4d",
+        "ceiling": null,
+        "plan": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "rows": 0,
+        "skip": "fewer_than_two",
+        "total": 1,
+        "visible": 0
+      }
+    },
+    "source": "2c281793f3376d93be563e28edc36dc5a20a3202e9620d94b86bf27c10e0e9db"
+  },
+  "Lake_Kegonsa_Home": {
+    "inputs": [
+      "e018e9a649abeae55abdcca47b1d6042ec4ea0eac871a77bba7a8a49019e87e5",
+      "9915a01a6245d378003dd87c5951d78e369927c4aff157ae106aa59a62414119"
+    ],
+    "parts": {
+      "0.9": {
+        "answer": "f1f1b063367beb6fb0f95fe7ef4b6a8b8ddbb9d151d4eff3e019e0af402922b4",
+        "ceiling": 0.6923076923076923,
+        "plan": "68ab2f9f900013d976279e472e0a5167c090478a1eb378407c165b49d2a878ee",
+        "rows": 13,
+        "skip": null,
+        "total": 52,
+        "visible": 28
+      },
+      "1.2": {
+        "answer": "3ab63180cd9e407b8b1ae3d69b02144bb9e0ef344f8d5c82ddd951b3140887a9",
+        "ceiling": 0.7710843373493976,
+        "plan": "117587b3302b5dc123196d66705e360186c640ed7915f4e26ace4c0bb8383baf",
+        "rows": 15,
+        "skip": null,
+        "total": 52,
+        "visible": 33
+      },
+      "1.35": {
+        "answer": "40e92ec90cc4ff128fcdf25f2ba9b10b9588b134566fbe77ff4749b8d42e3db7",
+        "ceiling": 0.8409090909090909,
+        "plan": "345bb6302403b693a2387d7a20d28e670c643885a9cadd68268cabee6f17e743",
+        "rows": 18,
+        "skip": null,
+        "total": 52,
+        "visible": 38
+      },
+      "1.5": {
+        "answer": "40e92ec90cc4ff128fcdf25f2ba9b10b9588b134566fbe77ff4749b8d42e3db7",
+        "ceiling": 0.8409090909090909,
+        "plan": "345bb6302403b693a2387d7a20d28e670c643885a9cadd68268cabee6f17e743",
+        "rows": 18,
+        "skip": null,
+        "total": 52,
+        "visible": 38
+      },
+      "2.2": {
+        "answer": "f968010ef78ab2e7209b790efcafad82174d4316b46b51e0df369054544030e8",
+        "ceiling": 0.3548387096774194,
+        "plan": "d7cfac17964c6a0a2b533d998487a925d5ab42bb02c9f90a9751c89ed64acefd",
+        "rows": 5,
+        "skip": null,
+        "total": 52,
+        "visible": 12
+      }
+    },
+    "source": "e3c4e8df4826e8a86a962307fb6cfd2a20088047bd3a80b83e0c964ffdc96509"
+  }
+}
