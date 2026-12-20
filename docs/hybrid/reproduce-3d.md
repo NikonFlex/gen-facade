@@ -583,23 +583,6 @@ cp "$D"/viewer/{GLTFLoader.js,BufferGeometryUtils.js,three.module.js,three-licen
 cp tools/hybrid/fresh/{measured_ui.mjs,measured.css} "$D/measured/"
 cp tools/hybrid/fresh/measured.html "$D/measured/index.html"
 tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
-tmp/hybrid/fresh/venv/bin/python -m tools.hybrid.fresh.facade_check
 cp tools/hybrid/fresh/contours.mjs docs/hybrid/facade-check.json "$D/measured/"
 python -m http.server 18785 --bind 127.0.0.1 --directory "$D/measured"
 ```
