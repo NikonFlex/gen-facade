@@ -175,3 +175,10 @@ python -m tools.hybrid.fresh.od_levels
 python -m tools.hybrid.fresh.od_plan
 python -m tools.hybrid.fresh.od_sheets
 ```
+
+[проверено] После F10 извлечь обезличенные срезы и рассчитать оценку. .scan.json содержит прямоугольные границы по высоте и полосы без идентификаторов. .scan-key.json с ключами стен и SHA-256 нужен для оценки. Оба файла локальные. [Отчёт](opening-recovery.json) содержит все фазы.
+
+```bash
+python -m tools.hybrid.fresh.od_scan
+python -m tools.hybrid.fresh.od_strip_scores
+```

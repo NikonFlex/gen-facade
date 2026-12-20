@@ -1388,3 +1388,72 @@ def test_best_height_pair_preserves_separate_xz_stories():
     summary = analyze([pane(.6, 1.4), pane(2.4, 2.8)])
     assert summary['added'] == 0
     assert summary['oracle_pairs'] == [[0, 1, 1000.]]
+
+
+def test_anonymous_sections_same_for_tall_pane_and_stack_except_at_lintel():
+    from tools.hybrid.fresh.od_strips import reconstruct, twins
+
+    high, stack = twins([1.2, 2.2])
+    assert high == stack
+    assert len(reconstruct(high, True)) == 1
+    high, stack = twins([1.2, 1.65, 2.2])
+    assert high != stack
+    assert len(reconstruct(high, True)) == 1
+    assert len(reconstruct(stack, True)) == 2
+
+
+def test_strip_recovery_does_not_merge_diagonal_touch_or_empty_layer():
+    from tools.hybrid.fresh.od_strips import reconstruct
+
+    data = dict(bounds=[0., 4.], layers=[[.5, [[0., 1.]]], [1.5, [[1., 2.]]],
+                                        [2.5, []], [3.5, [[1., 2.]]]])
+    assert len(reconstruct(data, True)) == 3
+    data['layers'][1][1] = [[.9, 2.]]
+    assert len(reconstruct(data, True)) == 2
+    assert len(reconstruct(data, False)) == 3
+
+
+def test_sections_score_splits_and_merges_on_observed_rows():
+    import shapely
+
+    from tools.hybrid.fresh.od_strip_scores import score
+    from tools.hybrid.fresh.od_strips import twins
+
+    tall = shapely.box(1., .3, 2., 2.7)
+    separated = [shapely.box(1., .3, 2., 1.5), shapely.box(1., 1.8, 2., 2.7)]
+    data, _ = twins([1.2, 2.2])
+    assert score(data, separated, True)['merge'] == 1
+    assert score(data, [tall], False)['split'] == 1
+    assert score(data, [tall], True)['split'] == 0
+
+
+def test_scan_index_checks_identity_and_extra_metadata_rejected(tmp_path):
+    import pytest
+
+    from tools.hybrid.fresh.od_scan import store
+    from tools.hybrid.fresh.od_strip_scores import checked
+    from tools.hybrid.fresh.od_strips import reconstruct, twins
+
+    wall = twins([1.2])[0]
+    with pytest.raises(ValueError):
+        reconstruct(dict(wall, level=5), True)
+    p = tmp_path / 'case'
+    data = dict(test=dict(n=1, walls=[wall]))
+    store(p, data, dict(walls=[1], source='example'))
+    assert checked(p, 'example')[0] == data
+    p.with_suffix('.scan.json').write_text('{}')
+    with pytest.raises(ValueError):
+        checked(p, 'example')
+
+
+def test_many_to_one_error_counts_targets_lost():
+    import shapely
+
+    from tools.hybrid.fresh.od_strip_scores import score
+
+    stack = [shapely.box(1., z, 2., z + .8) for z in range(5)]
+    data = dict(bounds=[0., 5.], layers=[[z+.4, [[1., 2.]]] for z in range(5)])
+    stats = score(data, stack, True)
+    assert stats['merge'] == 1 and stats['merge_excess'] == 4
+    stats = score(data, [shapely.box(1., 0., 2., 5.)], False)
+    assert stats['split'] == 1 and stats['split_excess'] == 4
