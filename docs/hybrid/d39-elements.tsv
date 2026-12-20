@@ -1,0 +1,15 @@
+schema	n	values
+RoofKind	6	flat,gable,hip,shed,mansard,half_hip
+DormerRoof	2	gable,shed
+PorchKind	5	flat,gable,hip,shed,main
+StairsSide	5	auto,none,front,left,right
+ColumnStyle	4	classic,timber,craftsman,steel
+RailingStyle	4	balusters,cross,vertical,glass
+DeckMaterial	3	wood,stone,concrete
+WindowGrid	7	none,casement,colonial,craftsman,prairie,arch_fan,transom
+SillShape	2	shelf,wedge
+CasingShape	3	frame,pediment,segment
+ShutterShape	4	panel,louver,board,batten_z
+CanopyShape	5	slab,gable,bracket,arched,posts
+DoorShape	9	plain,panels,double,sidelights,craftsman_glass,modern_strip,scandi_top_glass,arched_plank,colonial_transom
+WallDecorKind	4	none,half_timber,quoins,pilasters
