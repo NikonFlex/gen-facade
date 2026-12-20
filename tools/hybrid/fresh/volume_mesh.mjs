@@ -27,7 +27,7 @@ export function build(h,site=false,white=false){
   const {x,z,dx,dz,len,row}=e,H=p.Y-p.y;
   const P=(u,y,v)=>[x+dx*u-dz*v,p.y+y,z+dz*u+dx*v];
   const B=(...a)=>box(...a,P);
-  const c=palette[p.finish],trim=h.id===4?light:ink;
+  const c=h.tone?.[p.finish]??palette[p.finish],trim=h.id===4?light:ink;
   const horizontal=['brick','stone','zinc'].includes(p.finish);
   const step={brick:.11,stone:.34,zinc:.19,oak:.15,coal:.17,cedar:.14,sage:.2}[p.finish];
   function panel(a,b,l,t){
@@ -35,7 +35,7 @@ export function build(h,site=false,white=false){
    if(b-a<.00001||t-l<.00001)return;
    B(c,(a+b)/2,(l+t)/2,-.08,b-a,t-l,.16);
    if(!step||white)return;
-   const shade={stone:'#90877a',brick:'#d49978',zinc:'#333d3f',coal:'#343936',cedar:'#764126',oak:'#92633c',sage:'#697c68'}[p.finish];
+   const shade=h.tone?new T.Color(c).multiplyScalar(.69).getStyle():{stone:'#90877a',brick:'#d49978',zinc:'#333d3f',coal:'#343936',cedar:'#764126',oak:'#92633c',sage:'#697c68'}[p.finish];
    if(horizontal){
     for(let i=Math.ceil((l+.01)/step);i*step<t-.005;i++){
      B(shade,(a+b)/2,i*step,.001,b-a,.009,.006);
@@ -73,7 +73,7 @@ export function build(h,site=false,white=false){
     for(let i=1;i<n;i++)B(trim,u-w/2+i*w/n,m,-.014,.055,hh,.082);
     if([4,6].includes(h.id)){
      B(trim,u,t-.54,-.003,w,.052,.09);
-     if(h.id===4)B(trim,u,m,-.01,.042,hh,.07);
+     if(h.id===4&&n%2)B(trim,u,m,-.01,.042,hh,.07);
     }
     if(kind==='window')B(h.id===4?light:steel,u,b-.045,.044,w+.18,.075,.19);
     if(!white)B('#769097',u,t-.23,-.042,w-.16,.19,.004);
@@ -114,7 +114,7 @@ export function build(h,site=false,white=false){
   for(const [l,r] of facets){
    for(const v of [z,Z]){
     const f=[[l,Y,v],[r,Y,v],[r,Y+height(r),v],[l,Y+height(l),v]];
-    face(palette[p.finish],...f.filter((q,i)=>i<2||q[1]>Y));
+    face(h.tone?.[p.finish]??palette[p.finish],...f.filter((q,i)=>i<2||q[1]>Y));
    }
    const lo=l-(l===x&&!(h.id===3&&x===0)?.24:0),hi=r+(r===X&&!(h.id===3&&X===0)?.24:0);
    const pt=(u,v,d=0)=>[u,Y+.17+height(u)+d,v];
@@ -129,12 +129,12 @@ export function build(h,site=false,white=false){
      for(let j=-2;j<=2;j++)box(steel,peak,Y+.97+.123*j,v+sign*.12,.54,.07,.045);
     }else if(!white){
      for(let u=x+.09;u<X;u+=.17)
-      box('#343936',u,Y+height(u)/2,v+sign*.018,.026,height(u),.029);
+      box(h.tone?new T.Color(h.tone[p.finish]).multiplyScalar(.69).getStyle():'#343936',u,Y+height(u)/2,v+sign*.018,.026,height(u),.029);
     }
    }
   }
   for(const u of [x,X])if(height(u)>0)
-   box(palette[p.finish],u+(u===x?.06:-.06),Y+height(u)/2,(z+Z)/2,.12,height(u),D);
+   box(h.tone?.[p.finish]??palette[p.finish],u+(u===x?.06:-.06),Y+height(u)/2,(z+Z)/2,.12,height(u),D);
  }
  for(const p of h.parts){
   edges(p).forEach(e=>wall(p,e));roof(p);
