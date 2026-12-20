@@ -48,6 +48,7 @@ const heading=t=>{const h=document.createElement('h3');h.textContent=t;form.appe
 field('plan','Контур',lib.plans,true);
 for(const [k,t] of Object.entries({width:'Ширина',depth:'Глубина',grade:'Уклон, %',base:'Цоколь у входа',floors:'Этажи',level:'Высота этажа'}))field(k,t);
 field('roof','Кровля',lib.roofs);field('rise','Подъём крыши');
+field('breakRun','Излом · доля пути от края');field('fold','Усиление уклона · 0 без излома');
 field('deck','У входа',lib.decks,true);field('span','Ширина площадки');field('projection','Вылет');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="canopy"> Козырёк у входа</label><div class="fields" id="deckFields"></div><button id="addDeck" class="wide">+ Терраса или балкон</button><div class="fields" id="wingFields"></div><button class="wide" id="addWing">+ Пристроить крыло</button>');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="keepOther" checked> При добавлении сохранить окна остальных стен дома</label><button class="wide" id="freeOther" hidden>Освободить сохранённые стены</button>');
@@ -87,7 +88,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -97,7 +98,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -108,7 +109,7 @@ function syncLocks(c){
  el('rhythm').disabled=!!locked||c.composition==='legacy';
  el('target').disabled=!!locked;
  el('entryAt').disabled=el('order').disabled=!!locked||c.composition==='legacy';
- el('ridgeAt').disabled=c.roof!=='gable';
+ el('breakRun').disabled=el('fold').disabled=el('ridgeAt').disabled=c.roof!=='gable';
  el('rise').disabled=c.roof==='flat';
  el('span').disabled=el('projection').disabled=c.deck==='none';
 }
@@ -119,7 +120,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -137,7 +138,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
- el('lineBox').hidden=true;
+ el('roofBox').hidden=true;el('lineBox').hidden=true;
  el('error').hidden=false;el('error').textContent=message;
  el('status').textContent='Настройки отклонены. Экспорт отключён.';
  el('detailBox').hidden=true;el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
@@ -157,6 +158,11 @@ async function update(input){
  }catch(e){if(rev===revision)failure(e.message||'Ошибка построения')}
 }
 form.onchange=e=>{
+ if(['rise','roof'].includes(e.target.id)&&briefInput.roofView){
+  const {target,...camera}=briefInput.roofView;
+  briefInput.roofView=camera;
+ }
+ if(e.target.id==='roof'&&e.target.value!=='gable')el('fold').value=0;
  if(e.target.id==='roof'&&e.target.value!=='gable'&&el('order').value==='gable')el('order').value='observe';
  if(e.target.id==='composition'&&e.target.value==='legacy'&&!locked)el('entryAt').value=.5;
  if(e.target.id==='theme'){
@@ -168,7 +174,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput=roleRestore;roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
@@ -227,7 +233,26 @@ el('settings').onclick=()=>download(JSON.stringify(current.c,null,2),'settings.j
 el('lineExample').onclick=()=>selectLine(0,[]);
 el('lineWall').onchange=e=>selectLine(+e.target.value,[]);
 el('saveLines').onclick=()=>download(lineImage(current),'lines.svg','image/svg+xml');
+el('roofExample').onclick=()=>{
+ angle=1.05;lift=.35;zoom=1;el('zoom').textContent='Ближе';
+ update({...lib.wingExample,roof:'gable',ridgeAt:.42,fold:.55,roofView:cameraSettings()});
+};
+el('fitRoof').onclick=()=>{
+ const input=el('roofTarget');
+ if(input.value===''||!input.reportValidity()){input.focus();return}
+ compareRoof({...current.c.roofView,target:input.valueAsNumber/100});
+};
+el('clearRoof').onclick=()=>{
+ const {target,...camera}=current.c.roofView;
+ compareRoof(camera);
+};
+el('cameraView').onclick=()=>compareRoof(cameraSettings());
+el('roofFront').onclick=()=>compareRoof({azimuth:0,elevation:0});
+el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
+el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
+el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#roof'){el('roofExample').click();return}
  if(location.hash==='#lines'){el('lineExample').click();return}
  if(location.hash==='#details')el('detailExample').click();
  else if(location.hash==='#finishes')el('finishExample').click();
@@ -516,4 +541,34 @@ function showLines(h){
   'Занятые клетки до и после сдвига сетки · '+[0,2,4].map(i=>r.boxes[i].size*1000+' мм — '+r.boxes[i].total+' / '+r.boxes[i+1].total).join('     '),
   'На кнопках указано, сколько клеток 200 мм освободится при отключении слоя на исходной сетке.'
  ].join('\n');
+}
+function cameraSettings(){
+ return {azimuth:(angle*180/Math.PI)%360,elevation:lift*180/Math.PI};
+}
+function compareRoof(camera){
+ if(!current)return;
+ update({...current.c,roofView:{...camera,step:current.metrics.roofView?.step??.02}});
+}
+function showRoof(h){
+ el('roofBox').hidden=false;
+ const r=h.metrics.roofView,s=h.metrics.roofSection,text=[];
+ el('fitRoof').disabled=!r;
+ el('clearRoof').disabled=!r?.search;
+ el('roofTarget').value=r?.search?+(r.search.target*100).toFixed(8):'';
+ el('saveRoof').hidden=!r;
+ el('roofPlot').innerHTML=r?roofImage(h):'';
+ if(r){
+  el('roofBox').open=true;
+  text.push('Доля крыши · '+(100*r.share).toFixed(1)+'%','Поворот '+r.azimuth.toFixed(1)+'°   Подъём '+r.elevation.toFixed(1)+'°',
+   'Крыша '+r.roof.toFixed(2)+' м²   Корпус '+r.body.toFixed(2)+' м²');
+  for(const b of r.blocks.slice(1))text.push('Из них крыло '+b.id+' · '+b.roof.toFixed(2)+' и '+b.body.toFixed(2)+' м²');
+ }
+ if(r?.search){
+  const {candidates,constant,error}=r.search;
+  text.push('Подъём '+h.c.rise+' м · отклонение '+(100*error).toFixed(2)+' п. п.',
+   'Допустимо '+candidates.filter(v=>!v.reason).length+' из '+candidates.length);
+  if(constant)text.push('Доля одинакова для всех допустимых высот. Попробуйте другой ракурс.');
+ }
+ if(s)text.push('Уклоны слева и справа от карнизов к коньку',s.sides.map(p=>p.lower.toFixed(1)+'°'+(s.folded?' → '+p.upper.toFixed(1)+'°':'')).join('   /   '));
+ el('roofStats').textContent=text.join('\n');
 }
