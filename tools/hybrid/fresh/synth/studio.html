@@ -27,14 +27,17 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
 </style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 08</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 09</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="lineBox"><summary>Линии фасада · ритм и слои</summary>
+<div class="line"><select id="lineWall" aria-label="Стена для разбора"></select><button id="saveLines">↓ Линии SVG</button></div>
+<div id="lineKeys" class="line"></div><div id="linePlot"></div><div id="lineStats" style="white-space:pre-line;line-height:1.6"></div></details>
 <details id="detailBox" hidden><summary>Окно крупно · стекло и обрамление</summary>
 <div class="windowView"><div id="detailZoom"></div><div><label>Проём<select id="windowPick"></select></label>
 <div id="detailStats"></div></div></div></details>

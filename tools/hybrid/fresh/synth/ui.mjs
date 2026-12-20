@@ -87,7 +87,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -119,7 +119,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -137,6 +137,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('lineBox').hidden=true;
  el('error').hidden=false;el('error').textContent=message;
  el('status').textContent='Настройки отклонены. Экспорт отключён.';
  el('detailBox').hidden=true;el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
@@ -223,7 +224,11 @@ function download(text,ext,type,seed=current.c.seed){
 el('svg').onclick=()=>download(sheet(current),'svg','image/svg+xml');
 el('json').onclick=()=>download(JSON.stringify(current,null,2),'json','application/json');
 el('settings').onclick=()=>download(JSON.stringify(current.c,null,2),'settings.json','application/json');
+el('lineExample').onclick=()=>selectLine(0,[]);
+el('lineWall').onchange=e=>selectLine(+e.target.value,[]);
+el('saveLines').onclick=()=>download(lineImage(current),'lines.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#lines'){el('lineExample').click();return}
  if(location.hash==='#details')el('detailExample').click();
  else if(location.hash==='#finishes')el('finishExample').click();
  else if(location.hash==='#decks')el('deckExample').click();
@@ -479,3 +484,36 @@ el('addWing').onclick=()=>{
  next.wings.push({wall:w.index,from:.5,to:Math.floor((w.length-.5)*10)/10,depth:3,floors:1,roof:'flat',rise:0});
  partFields(next,'wing');update(next);
 };
+function selectLine(wall,hide){
+ el('lineBox').open=true;
+ update({...(current?.c??lib.detailExample),lineStudy:wall<0?null:{wall,hide}});
+ el('lineBox').scrollIntoView({block:'start'});
+}
+function showLines(h){
+ const r=h.metrics.lines,pick=el('lineWall'),keys=el('lineKeys');
+ el('lineBox').hidden=false;
+ pick.replaceChildren(new Option('Выберите стену',-1),...h.walls.map(w=>new Option('Стена '+(w.index+1),w.index)));
+ pick.value=r?.wall??-1;
+ keys.replaceChildren();
+ el('saveLines').hidden=!r;
+ el('linePlot').innerHTML=r?lineImage(h):'';
+ el('lineStats').textContent='';
+ if(!r)return;
+ el('lineBox').open=true;
+ for(const [k,name] of Object.entries(lineLabels)){
+  const button=document.createElement('button'),off=r.hide.includes(k);
+  button.textContent=(off?'＋ ':'✓ ')+name+' · '+r.boxes[2].delta[k];
+  button.setAttribute('aria-pressed',String(!off));
+  button.onclick=()=>selectLine(r.wall,off?r.hide.filter(v=>v!==k):[...r.hide,k]);
+  keys.append(button);
+ }
+ const count=p=>p.total?p.hits+' из '+p.total:'—';
+ el('lineStats').textContent=[
+  'Оранжевый график показывает длину линий по полосам. Зелёные метки — оси окон.',
+  'Пики по X · '+r.x.peaks.length+'   Совпало осей · '+count(r.x.centres)+'   Краёв · '+count(r.x.edges),
+  'Пики по Y · '+r.y.peaks.length+'   Совпало отметок окон · '+count(r.y.edges)+'   Интервалы в этаж · '+(r.repeat??'—'),
+  'Длина в метрах · горизонтали '+r.horizontal.toFixed(1)+'   вертикали '+r.vertical.toFixed(1)+'   наклонные '+r.sloping.toFixed(1),
+  'Занятые клетки до и после сдвига сетки · '+[0,2,4].map(i=>r.boxes[i].size*1000+' мм — '+r.boxes[i].total+' / '+r.boxes[i+1].total).join('     '),
+  'На кнопках указано, сколько клеток 200 мм освободится при отключении слоя на исходной сетке.'
+ ].join('\n');
+}

@@ -1,3 +1,4 @@
+import {lineImage} from './linework.mjs';
 import {readFileSync,writeFileSync,mkdirSync,renameSync,mkdtempSync,existsSync,rmSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {generate,sheet,sample} from './core.mjs';
@@ -27,6 +28,7 @@ try{
   const name=join(tmp,'house-'+h.c.seed);
   writeFileSync(name+'.json',JSON.stringify(h,null,2));
   writeFileSync(name+'.svg',sheet(h));
+  if(h.metrics.lines)writeFileSync(name+'.lines.svg',lineImage(h));
   writeFileSync(name+'.settings.json',JSON.stringify(h.c,null,2));
  }
  writeFileSync(join(tmp,'manifest.json'),JSON.stringify(log,null,2));

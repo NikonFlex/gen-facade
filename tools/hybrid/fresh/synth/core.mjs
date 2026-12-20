@@ -1,3 +1,4 @@
+import {lineImage,study,labels as lineLabels} from './linework.mjs';
 import {finishes} from './finishes.mjs';
 import {prepareDecks,validateAccess,deckMetrics,otherPlatforms} from './decks.mjs';
 // Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
@@ -218,6 +219,7 @@ export function geometryOnly(lib,input={}){
   h.material=lib.materials[c.material];
   h.metrics.finishes=finishes(lib,h);
  }
+ if(c.lineStudy!=null)h.metrics.lines=study(h,c.lineStudy);
  return h;
 }
 
