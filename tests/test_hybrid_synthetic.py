@@ -241,3 +241,13 @@ def test_sash_batch(batch, tmp_path):
     cells = [c for w in report["walls"] for o in w for c in o["cells"]]
     assert [m.get("data-sash") for m in marks] == [c["mode"] for c in cells]
     assert report["inversions"] == 1
+
+
+def test_view_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["viewExample"]
+    assert batch("visibility", settings).returncode == 0
+    file = tmp_path / "visibility/house-23.json"
+    r = load(file)["metrics"]["views"]
+    drawing = ElementTree.parse(file.with_suffix(".views.svg"))
+    assert len(drawing.findall(".//{*}rect")) == r["deck"]["total"]
+    assert len(drawing.findall(".//{*}circle")) == r["street"]["total"] + 1

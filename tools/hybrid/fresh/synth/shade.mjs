@@ -41,8 +41,8 @@ function settings(h){
 }
 // A rising ray may pass over an eave and still enter a slope.
 // Clip by all roof half-spaces, then intersect the remaining ray with the plan.
-export function blockHit(block,[x,y,z],[dx,dy,dz]){
- let lo=eps,hi=Infinity;
+export function blockHit(block,[x,y,z],[dx,dy,dz],limit=Infinity){
+ let lo=eps,hi=limit;
  for(const [a,b,c] of block.planes){
   const k=dy-a*dx+b*dz,q=a*x-b*z+c-y;
   if(Math.abs(k)<1e-12){if(q<0)return false}
@@ -83,17 +83,18 @@ export function finishBoxes(h,w){
  }
  return boxes;
 }
-function screen(box,dir){
+export function screen(box,dir,limit=Infinity){
  const {center,size,angle=0,tilt=0}=box,a=cos(angle),b=sin(angle),c=cos(tilt),d=sin(tilt);
  const faces=[[a*c,d,-b*c],[-a*d,c,b*d],[b,0,a]].map((axis,i)=>{
   const m=dot(center,axis),r=size[i]/2;
-  return {axis,low:m-r,high:m+r,speed:dot(dir,axis)};
+  return {axis,low:m-r,high:m+r,speed:dir&&dot(dir,axis)};
  });
  const top=center[1]+(Math.abs(d)*size[0]+c*size[1])/2;
- return p=>{
-  if(p[1]>=top-eps)return false;
-  let lo=eps,hi=Infinity;
-  for(const {axis,low,high,speed} of faces){
+ return (p,ray=dir)=>{
+  if(ray[1]>=0&&p[1]>=top-eps)return false;
+  let lo=eps,hi=limit;
+  for(const {axis,low,high,speed:cached} of faces){
+   const speed=cached??dot(ray,axis);
    const q=dot(p,axis);
    if(Math.abs(speed)<1e-12){if(q<low||q>high)return false;continue}
    const x=(low-q)/speed,y=(high-q)/speed;
@@ -110,6 +111,17 @@ function terrainHit(h,[x,y,z],[dx,dy,dz]){
  const [left,,right,rear]=groundBounds(h);
  return t>eps&&Z<0&&Z>=-rear&&X>=left&&X<=right;
 }
+export function siteBoxes(h){
+ const boxes=[];
+ for(const [x,z,u,v,height] of h.c.site?.obstacles??[]){
+  boxes.push({center:[(x+u)/2,height/2-h.c.base,(z+v)/2],size:[u-x,height,v-z]});
+ }
+ if(h.c.site){
+  const {gate,gateWidth,depth}=h.c.site;
+  for(const sign of [-1,1])boxes.push({center:[gate+sign*(gateWidth/2+.05),.65-h.c.base,depth+.05],size:[.1,1.3,.1]});
+ }
+ return boxes;
+}
 function blockers(h,s,dir){
  const blocks=[h,...h.blocks],fixed=[],removed=[];
  for(const b of h.platforms){
@@ -117,13 +129,7 @@ function blockers(h,s,dir){
   (drop?removed:fixed).push(screen(b,dir));
  }
  for(const w of h.walls)for(const b of finishBoxes(h,w))fixed.push(screen(b,dir));
- for(const [x,z,u,v,height] of h.c.site?.obstacles??[]){
-  fixed.push(screen({center:[(x+u)/2,height/2-h.c.base,(z+v)/2],size:[u-x,height,v-z]},dir));
- }
- if(h.c.site){
-  const {gate,gateWidth,depth}=h.c.site;
-  for(const sign of [-1,1])fixed.push(screen({center:[gate+sign*(gateWidth/2+.05),.65-h.c.base,depth+.05],size:[.1,1.3,.1]},dir));
- }
+ for(const box of siteBoxes(h))fixed.push(screen(box,dir));
  return p=>{
   if(terrainHit(h,p,dir)||blocks.some(b=>blockHit(b,p,dir))||fixed.some(hit=>hit(p)))return 'other';
   return removed.some(hit=>hit(p))?'added':'lit';

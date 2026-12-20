@@ -1,3 +1,4 @@
+import {views,viewImage} from './views.mjs';
 import {schedule,sashMarks} from './operable.mjs';
 import {plotImage,plotEdges,groundBounds} from './orientation.mjs';
 import {sightImage,partitionFaces} from './sightlines.mjs';
@@ -231,6 +232,7 @@ function construct(lib,c){
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
  if(c.site!==null)h.metrics.approach=approach(h);
+ if(c.viewStudy!=null)h.metrics.views=views(h);
  if(lib.materials){
   h.material=lib.materials[c.material];
   h.metrics.finishes=finishes(lib,h);

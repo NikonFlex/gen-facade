@@ -6,7 +6,7 @@ id	state	module	param	limit	related
 05	частично	rooms	zones.formats	Явные зоны по этажам, без восстановления назначения	E2
 06	измерение	openings	windowRatio, envelopeArea	До карниза, площадь с фронтоном отдельно	-
 07	частично	rooms	glassArea, glassToFloor, exitGlass	Нет климата и светопропускания	G036.1
-08	частично	orientation	plot.streets, other	Видимость гостиной и поведение жильцов не измерены	J1 J2 F2
+08	частично	views	viewStudy.observers, street	Одна точка комнаты и выбранные наблюдатели, без оценки жителями	J1 J2 F2 RM05
 09	частично	approach	entry, wallOffset, gateOffset	Главный вход первой стены, без прогноза по независимой разметке	E2 K1
 10	измерение	approach	length, ratio, stairAngle, doorAngle, turns	Плоская полоса перед первой стеной, квадратный габарит и прямоугольные преграды	-
 11	частично	approach	visible, gateVisible	Доля видимых точек двери, нет времени и ошибок поиска	M12
@@ -45,7 +45,7 @@ id	state	module	param	limit	related
 44	нужны данные	-	-	Нет независимых групп участников	-
 45	частично	decks	floor, area	Наличие настила по этажам, неизвестна граница участка	-
 46	частично	orientation	plot.decks, azimuth, other	Настилы при доме, нет отдельно стоящих	-
-47	частично	decks	door, threshold, area	Выход задан, видимость и мебель неизвестны	-
+47	частично	views	views.deck, door, threshold	Видимость настила и дверь, без проверки мебели и полного маршрута	W08
 48	нужны данные	-	-	Нет вариантов экрана и оценок	-
 49	нужны данные	-	-	Нет мест сидения и наблюдений	-
 50	нужны данные	-	-	Нет сценариев пользования площадкой	-
@@ -82,5 +82,5 @@ id	state	module	param	limit	related
 81	частично	openings	rooms.wall, roles	Отрезки вместо связности всего плана	-
 82	частично	openings	rooms.floor	Не определяется смежность комнат	-
 83	частично	rooms	zones.glassArea	Площадь по зонам без глубины комнаты и расчёта света	G036.1
-84	нужны данные	-	-	Нет поведения жильцов и положения штор	-
+84	частично	views	viewStudy.curtain, open, clear	Геометрия непрозрачной шторы, без разницы освещения и ответов жильцов	-
 85	измерение	operable	operable, openableArea, inversions	Сечение по заданной ведомости, без оценки расхода и частоты пользования	RY06 RM09 W04 W08
