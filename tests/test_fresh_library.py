@@ -19,3 +19,21 @@ def test_library():
 
 def test_escape():
     assert "</script><img" not in render([dict(title="</script><img")])
+
+
+def test_explanations():
+    data = cards()
+    for c in data:
+        assert c["about"] and c["about"] != c["title"]
+        assert c["check"] and c["use"]
+    assert len({c["about"] for c in data}) == len(data)
+
+
+def test_trail():
+    index = {c["id"]: c for c in cards()}
+    for c in index.values():
+        for ref in c.get("studies", []):
+            assert c["section"] == 2 and index[ref]["section"] == 0
+            assert c["id"] in index[ref]["related"].split()
+    assert {"V03", "T1", "X5"} <= set(index["43"]["studies"])
+    assert index["V01"]["documented"] and not index["V02"]["documented"]

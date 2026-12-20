@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from tools.hybrid.fresh.reading import explain
+
 IJS = Path("docs/ijs")
 GEN = Path("docs/generation-study")
 TOPICS = dict(
@@ -188,7 +190,8 @@ def cards():
             )
         )
     routes = {r["id"]: r for r in table(IJS / "routes.tsv")}
-    for r in table(IJS / "criteria.tsv"):
+    criteria = table(IJS / "criteria.tsv")
+    for r in criteria:
         route = routes[r["id"]]
         items.append(
             dict(
@@ -204,7 +207,7 @@ def cards():
                 related=r["compare"],
             )
         )
-    return items
+    return explain(items, routes, criteria)
 
 
 def render(items):
