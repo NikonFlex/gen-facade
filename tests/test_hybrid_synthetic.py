@@ -274,3 +274,15 @@ def test_boundary_batch(batch, tmp_path):
     assert len(first) == len(house["storeys"][0]["pts"])
     rear = next(row for row in first if row["wall"] == 2)
     assert [s["excess"] for s in rear["steps"] if s["kind"] == "room"] == [1]
+
+
+def test_spacing_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["spacingExample"]
+    settings["spacing"]["mode"] = "rooms"
+    assert batch("spacing", settings).returncode == 0
+    house = load(tmp_path / "spacing/house-23.json")
+    report = house["metrics"]["spacing"]
+    assert report["selected"] == "rooms"
+    assert len(report["rooms"]["grids"]) == 2
+    windows = house["walls"][report["index"]]["openings"]
+    assert sorted(o["u"] for o in windows if o["b"] < 3.2) == report["rooms"]["axes"]
