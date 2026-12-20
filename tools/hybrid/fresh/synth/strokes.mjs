@@ -97,7 +97,7 @@ export function layers(h,w,hide=[]){
   }
  }
  const zones=h.metrics.finishes?.walls[w.index].zones??[],holes=items.flatMap(d=>{
-  if(h.detail.side)return [edges(hole(d.outer))];
+  if(d.parts.some(p=>p.layer==='jamb'))return [edges(hole(d.outer))];
   const sill=d.parts.find(p=>p.layer==='sill');
   return [edges(hole(d.inner)),...(sill?[edges(rect(sill.x,sill.y,sill.width,sill.height))]:[])];
  });

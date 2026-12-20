@@ -1,3 +1,4 @@
+import {prepareTrim,fitTrim} from './casing.mjs';
 import {boundaries,boundaryImage} from './boundaries.mjs';
 import {screenReport} from './screens.mjs';
 import {views,viewImage} from './views.mjs';
@@ -212,6 +213,7 @@ function construct(lib,c){
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
 
  h.detail=detailSpec(lib,c);
+ const trim=c.casingFit===null?null:prepareTrim(lib,h);
  let offset=0;
  const rng=randomStream(Math.imul(c.seed+1,0x85ebca6b));
  for(let i=0;i<pts.length;i++){
@@ -227,9 +229,11 @@ function construct(lib,c){
  if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===h.walls.length,'Не совпадает число стен');
  const original=randomStream(c.seed);
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
+ if(trim)fitTrim(h,trim,clearStrip);
  h.metrics.decks=deckMetrics(h);
  if(c.passages!==null||h.decks.some(d=>d.across!==undefined))h.metrics.links=connectivity(h);
  h.metrics.details=detailReport(h);
+ if(trim)delete h.localTrim;
  h.metrics.boundaries=boundaries(h);
  if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);

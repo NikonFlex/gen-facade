@@ -132,8 +132,8 @@ function boundary(lines,zones){
  const total=sum(lines,([,,lo,hi])=>hi-lo);
  return {parts,main:Math.max(0,total-sum(parts,n=>n))};
 }
-function visible(items,area,zones,s){
- const borders=items.map(d=>boundary(edges(d.outer,d.kind==='window'&&!s.side?d.inner:null),zones));
+function visible(items,area,zones){
+ const borders=items.map(d=>boundary(edges(d.outer,d.kind==='window'&&!d.parts.some(p=>p.layer==='jamb')?d.inner:null),zones));
  const pieces=items.flatMap(d=>d.parts.filter(p=>['jamb','head','sill'].includes(p.layer)));
  const trim=sum(pieces,p=>p.width*p.height);
  for(const z of zones){
@@ -158,7 +158,7 @@ export function finishes(lib,h){
   const main=area-sum(zones,z=>z.area);
   valid(main>=-eps,'ошибка площади');
   const borders=w.openings.map(o=>boundary(edges(o),zones));
-  return {wall:i,area,main:Math.max(0,main),zones,borders,visible:visible(h.metrics.details[i].items,area,zones,h.detail)};
+  return {wall:i,area,main:Math.max(0,main),zones,borders,visible:visible(h.metrics.details[i].items,area,zones)};
  });
  const palette=choose(lib,h,walls),p=h.colors;
  const zones=walls.flatMap(w=>w.zones);
