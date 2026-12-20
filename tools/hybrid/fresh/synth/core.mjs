@@ -1,3 +1,4 @@
+import {connectivity,projected} from './veranda.mjs';
 import {shadeStudy,shadeImage,finishBoxes} from './shade.mjs';
 import {approachImage,stairSpec,approach} from './approach.mjs';
 import {fitRoof,roofImage,gablePlanes,section,projectRoof} from './roofview.mjs';
@@ -221,6 +222,7 @@ function construct(lib,c){
  const original=randomStream(c.seed);
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
  h.metrics.decks=deckMetrics(h);
+ if(c.passages!==null||h.decks.some(d=>d.across!==undefined))h.metrics.links=connectivity(h);
  h.metrics.details=detailReport(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
@@ -302,7 +304,7 @@ function wallMarkup(h,w,projection){
  body+=w.openings.map((o,i)=>panes(o,p,h.metrics.details?.[w.index].items[i])).join('');
  if(projection){
   body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
-  for(const box of h.platforms)if((box.wall??0)===w.index){
+  for(const box of projected(h,w)){
    const [x,y]=box.local??box.center,[a,b]=box.size;
    const color=p[box.role],feet=box.feet?.map(q=>q[1]);
    const mark=feet?poly([[x-a/2,y+b/2],[x-a/2,Math.min(feet[0],feet[1])],
@@ -329,7 +331,7 @@ export function sheet(h){
   content+='<text x=".5" y="'+y+'" font-size=".32" font-family="sans-serif">'+title+'</text>';
   y+=b.max+.35;
   content+='<g transform="translate(.5 '+y+')">'+wallMarkup(h,w,true)+'</g>';
-  const bottoms=h.platforms.filter(box=>box.wall===w.index).flatMap(box=>box.feet?.map(p=>p[1])??[box.center[1]-box.size[1]/2]);
+  const bottoms=projected(h,w).filter(box=>box.wall!==undefined).flatMap(box=>box.feet?.map(p=>p[1])??[box.center[1]-box.size[1]/2]);
   y+=1-Math.min(b.min,...bottoms);
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(width*80)+'" height="'+Math.ceil(y*80)+'" viewBox="0 0 '+width+' '+y+'"><defs>'+patterns(h)+'</defs><rect width="100%" height="100%" fill="white"/>'+content+'</svg>';

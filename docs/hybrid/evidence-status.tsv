@@ -12,7 +12,7 @@ id	state	module	param	limit	related
 11	частично	approach	visible, gateVisible	Доля видимых точек двери, нет времени и ошибок поиска	M12
 12	частично	approach	levels, stairs, threshold, doorWidth	Известны отметки до входа, нет узла порога и данных об удобстве	-
 13	частично	decks	type, wall, projection, cover	Пристенные настилы без отдельного портика	-
-14	пробел	-	-	Нет настила между объёмами	-
+14	измерение	veranda	decks.across, passages, links	Число переходов по заданной смежности одного этажа, без проверки пути внутри комнат	B1
 15	измерение	shade	coverRatio, shade.hours.decks, seat	Выбранная зона и часы прямого солнца, нет наблюдений за людьми	I1 S2
 16	нужны данные	-	-	Нет журнала пользования настилом	-
 17	частично	wings	blocks.planes, join.top	Стыки низких крыльев без свесов и ендов	G016.1

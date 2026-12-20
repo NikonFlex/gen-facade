@@ -32,11 +32,26 @@ function validate(h,d){
  check(typeof d.cover==='boolean','Проверьте навес');
  check(Number.isFinite(d.u)&&Number.isFinite(d.span)&&d.span>=2&&d.span<=8&&
   d.u-d.span/2>=.4-eps&&d.u+d.span/2<=w.length-.4+eps,'Площадка выходит за границы стены');
- check(Number.isFinite(d.projection)&&d.projection>=1&&d.projection<=4,'Недопустимый вылет площадки');
+ check(Number.isFinite(d.projection)&&d.projection>=1&&(d.across!==undefined||d.projection<=4),'Недопустимый вылет площадки');
+}
+export function facing(d,index,ratio=1,depth=0){
+ return d.across===index?{...d,wall:index,u:d.otherU,cover:d.cover&&(1-ratio)*d.projection<=depth+eps}:d;
+}
+function bridge(h,d){
+ const a=h.walls[d.wall],b=h.walls[d.across];
+ check(Number.isInteger(d.wall)&&Number.isInteger(d.across)&&a&&b&&!('projection' in d),'Веранда требует пару стен без заданного вылета');
+ const {point,normal}=basis(a),opposite=basis(b);
+ check(Math.hypot(normal[0]+opposite.normal[0],normal[1]+opposite.normal[1])<eps,'Стены веранды не встречные');
+ const p=point(d.u,0);
+ d.projection=dot(b.start,normal)-dot(p,normal);
+ d.otherU=dot(p,opposite.axis)-dot(b.start,opposite.axis);
+ check(d.projection>=h.r.clearance,'Малый пролёт веранды');
+ validate(h,facing(d,b.index));
 }
 function place(h,input,kind,original){
  const {c,r}=h;
  const d={...input,kind,original,id:h.decks.length};
+ if(d.across!==undefined)bridge(h,d);
  validate(h,d);
  const w=h.walls[d.wall];
  d.base=(d.floor-1)*c.level;
@@ -46,15 +61,19 @@ function place(h,input,kind,original){
  if(!original){
   if(w.block)check(d.pts.every(p=>p[1]>=-eps),'Площадка крыла выходит перед входной стеной');
   for(const other of h.walls){
-   if(w===other)continue;
+   if(w===other||other.index===d.across)continue;
    check(!touchesEdge(d,other.start,other.end),'Площадка касается стены или крыла');
   }
-  for(const b of h.blocks)if(b.id!==w.block)check(!overlaps(d,{...b,normal:[b.axis[1],-b.axis[0]]},.05),'Площадка пересекает крыло');
+  for(const b of h.blocks)if(b.id!==w.block&&b.id!==h.walls[d.across]?.block)check(!overlaps(d,{...b,normal:[b.axis[1],-b.axis[0]]},.05),'Площадка пересекает крыло');
  }
  for(const p of h.decks){
   if(!overlaps(d,p,.10))continue;
   check(d.floor!==p.floor,'Площадки пересекаются на этаже');
-  if(Math.abs(d.floor-p.floor)===1)check(!(d.floor>p.floor?p:d).cover,'Навес под верхней площадкой');
+  const [low,high]=d.floor>p.floor?[p,d]:[d,p];
+  if(high.floor-low.floor===1&&low.cover){
+   const roof=footprint(h.walls[low.wall],low.u,low.span,low.projection*c.coverRatio);
+   check(!overlaps(roof,high,.10),'Навес под верхней площадкой');
+  }
  }
  h.decks.push(d);
 }
@@ -66,7 +85,7 @@ export function prepareDecks(h){
  place(h,{wall:0,floor:1,u,span:h.landing,projection:h.terrace?c.projection:1,cover:c.canopy},'entry',true);
  if(h.balcony)place(h,{wall:0,floor:2,u,span:c.span,projection:c.projection,cover:false},'exit',true);
  for(const d of c.decks){
-  check(d&&Object.keys(d).every(k=>['wall','floor','u','span','projection','cover'].includes(k)),'Параметры площадки');
+  check(d&&Object.keys(d).every(k=>['wall','floor','u','span','projection','cover','across'].includes(k)),'Параметры площадки');
   place(h,{cover:false,...d},'exit',false);
  }
  const e=h.extent;
@@ -76,7 +95,7 @@ export function prepareDecks(h){
  e.width=e.right-e.left;
 }
 export function doorsOn(h,w,floor){
- return h.decks.filter(d=>d.wall===w.index&&d.floor===floor).sort((a,b)=>a.u-b.u);
+ return h.decks.map(d=>facing(d,w.index,h.c.coverRatio)).filter(d=>d.wall===w.index&&d.floor===floor).sort((a,b)=>a.u-b.u);
 }
 export function railEnds(d){
  return d.original&&d.floor===1?[]:[d.u-d.span/2,d.u+d.span/2];
@@ -90,7 +109,7 @@ function obstruction(h,d,sill){
 function neighbourCuts(h,w,floor,sill){
  const {axis,normal}=basis(w),cuts=[];
  for(const d of h.decks){
-  if(d.original||d.wall===w.index||d.floor!==floor)continue;
+  if(d.original||d.wall===w.index||d.across===w.index||d.floor!==floor)continue;
   const shape=obstruction(h,d,sill);
   if(!shape)continue;
   const pts=shape.pts.map(p=>[dot(p,axis)-dot(w.start,axis),dot(p,normal)-dot(w.start,normal)]);
@@ -125,10 +144,11 @@ export function deckObstructs(h,w,o,d,gap){
  return !!shape&&overlaps(shape,footprint(w,o.u,o.width,h.r.clearance),gap);
 }
 export function validateAccess(h,w){
- const places=h.decks.filter(d=>d.wall===w.index);
+ const sides=h.decks.map(d=>facing(d,w.index,h.c.coverRatio));
+ const places=sides.filter(d=>d.wall===w.index);
  for(const o of w.openings){
   if(o.kind!=='window')check(o.t-o.b>=2&&places.filter(d=>matches(d,o)).length===1,'Нет площадки или неверная роль двери');
-  for(const d of h.decks){
+  for(const d of sides){
    if(d.wall===w.index){
     if(o.t>d.base&&o.b<d.base+h.r.rail+.10)for(const x of railEnds(d)){
      check(Math.abs(x-o.u)>=o.width/2+.1-eps,'Ограждение пересекает проём');
@@ -175,15 +195,19 @@ function overhead(h,d){
  }
  return Math.max(0,Math.min(d.span*d.projection,union(d.pts,0,d.floor-1)));
 }
+function endpoint(h,d){
+ const {wall,floor}=d;
+ const o=h.walls[wall].openings.find(o=>matches(d,o));
+ const z=h.c.rooms.find(z=>z.wall===wall&&z.floor===floor&&o.u-o.width/2>=z.from-eps&&o.u+o.width/2<=z.to+eps);
+ return {wall,room:z?.id??null,use:z?.use??null,door:{kind:o.kind,u:o.u,width:o.width},threshold:o.b-d.base};
+}
 export function deckMetrics(h){
  return h.decks.map(d=>{
   const {id,wall,floor,span,projection,base,normal,cover}=d;
-  const o=h.walls[wall].openings.find(o=>matches(d,o));
-  const z=h.c.rooms.find(z=>z.wall===wall&&z.floor===floor&&o.u-o.width/2>=z.from-eps&&o.u+o.width/2<=z.to+eps);
   const area=span*projection;
   return {id,wall,floor,span,projection,normal,area,cover,coverDepth:cover?projection*h.c.coverRatio:0,coveredArea:overhead(h,d),
-   type:floor>1?'balcony':id===0&&!h.terrace?'porch':'terrace',room:z?.id??null,use:z?.use??null,
-   door:{kind:o.kind,u:o.u,width:o.width},threshold:o.b-base,drop:d.ground.map(y=>base-y)};
+   type:d.across!==undefined?'veranda':floor>1?'balcony':id===0&&!h.terrace?'porch':'terrace',
+   ...endpoint(h,d),...(d.across!==undefined?{other:endpoint(h,facing(d,d.across))}:{}),drop:d.ground.map(y=>base-y)};
  });
 }
 function appendBoxes(h,d,out){
@@ -208,8 +232,10 @@ function appendBoxes(h,d,out){
  }
  const post=(x,v)=>add('post','trim',x,y+r.rail/2,v,[.042,r.rail,.042]);
  const count=Math.ceil(span/.2),side=Math.ceil(depth/.2);
- add('rail','trim',u,y+r.rail,depth,[span,.07,.07]);
- for(let i=0;i<=count;i++)post(u+span*(i/count-.5),depth);
+ if(d.across===undefined){
+  add('rail','trim',u,y+r.rail,depth,[span,.07,.07]);
+  for(let i=0;i<=count;i++)post(u+span*(i/count-.5),depth);
+ }
  for(const sign of [-1,1]){
   const x=u+sign*span/2;
   add('rail','trim',x,y+r.rail,depth/2,[.07,.07,depth]);

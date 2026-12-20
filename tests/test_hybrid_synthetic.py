@@ -193,3 +193,14 @@ def test_sun_hours(batch, tmp_path):
         root = ElementTree.parse(file.with_suffix(f".shade-{i}.svg"))
         if t["glass"]["delta"] > 0:
             assert root.find(".//*[@data-light='added']") is not None
+
+
+def test_veranda_sheet(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["verandaExample"]
+    assert batch("bridge", settings).returncode == 0
+    file = next((tmp_path / "bridge").glob("house-*.svg"))
+    h = load(file.with_suffix(".json"))
+    assert h["metrics"]["links"][0]["without"] == 2
+    parts = sum(p["deck"] == 1 for p in h["platforms"])
+    drawn = sum(g.get("data-deck") == "1" for g in ElementTree.parse(file).iter())
+    assert drawn == 2 * parts

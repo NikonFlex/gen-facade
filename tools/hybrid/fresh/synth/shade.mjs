@@ -175,7 +175,16 @@ function deckSample(h,d,s,ctx,zone){
  const rect=(x,end,y)=>({x,y,width:end-x,height:far-y});
  const regions=near>=frame.edge||a>=b?[rect(from,to,near)]:
   [rect(from,a,near),rect(a,b,frame.edge),rect(b,to,near)];
- const cells=grid(regions.filter(c=>c.width>eps&&c.height>eps),s.step);
+ const other=h.metrics.decks[d.id].other;
+ function trim(r){
+  if(!other)return [r];
+  const mid=d.span/2+d.otherU-other.door.u;
+  const x=Math.max(r.x,mid-other.door.width/2),end=r.x+r.width,b=Math.min(end,mid+other.door.width/2);
+  const t=d.projection-frame.edge;
+  if(x>=b||far<=t)return [r];
+  return [rect(r.x,x,r.y),{x,y:r.y,width:b-x,height:t-r.y},rect(b,end,r.y)];
+ }
+ const cells=grid(regions.flatMap(trim).filter(c=>c.width>eps&&c.height>eps),s.step);
  const value=sample(cells,ctx,(x,v)=>at(d.u-d.span/2+x,d.base+eps,v),ctx.day?'sun':'night');
  if(s.part==='balcony'&&s.deck===d.id){value.without=null;value.delta=null}
  return {deck:d.id,...value};
@@ -192,9 +201,9 @@ function measure(h,s,hour,draw,offset=phase){
  const decks=h.decks.map(d=>deckSample(h,d,s,ctx));
  const seat=s.seat?deckSample(h,h.decks[s.seat.deck],s,ctx,s.seat):null;
  const target=h.decks[s.deck];
- const detachedExit=s.part==='balcony'&&target.wall===s.wall?items.find(it=>{
+ const detachedExit=s.part==='balcony'&&(target.wall===s.wall||target.across===s.wall)?items.find(it=>{
   const o=w.openings[it.index];
-  return o.kind==='exit'&&Math.abs(o.b-target.base)<eps&&Math.abs(o.u-target.u)<target.span/2;
+  return o.kind==='exit'&&Math.abs(o.b-target.base)<eps&&Math.abs(o.u-(target.wall===s.wall?target.u:target.otherU))<target.span/2;
  })??null:null;
  return {...position,incidence,items,detachedExit,glass:byKind(items,'window',state),exit:byKind(items,'exit',state),decks,seat};
 }

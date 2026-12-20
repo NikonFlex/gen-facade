@@ -1,6 +1,6 @@
 import {requireRule as check} from './rules.mjs';
 import {blocked} from './wings.mjs';
-import {railEnds,deckObstructs} from './decks.mjs';
+import {facing,railEnds,deckObstructs} from './decks.mjs';
 const eps=1e-8;
 export const frame={edge:.07,bar:.05,sill:.055,projection:.13,lip:.04};
 export function detailSpec(lib,c){
@@ -77,7 +77,8 @@ function validateEdge(h,w,o,clear){
  check(edgeGap(p,w)>=-eps&&clear(h,w,p,0),'Обрамление выходит за стену или перекрыто');
  const floor=Math.floor(o.b/h.c.level);
  check(p.t<=(floor+1)*h.c.level-.07+eps,'Обрамление пересекает перекрытие или карниз');
- for(const d of h.decks){
+ for(const deck of h.decks){
+  const d=facing(deck,w.index,h.c.coverRatio,Math.max(frame.projection,h.detail.depth));
   if(d.wall!==w.index){
    check(!deckObstructs(h,w,p,d,0),'Обрамление в зазоре соседней площадки');
    continue;

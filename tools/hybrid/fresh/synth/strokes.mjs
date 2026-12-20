@@ -1,3 +1,4 @@
+import {projected} from './veranda.mjs';
 import {wallBase} from './wings.mjs';
 import {requireRule as check} from './rules.mjs';
 export const labels={outline:'Стена',base:'Цоколь',openings:'Проёмы',frames:'Рамы',bars:'Переплёты',trim:'Обрамления',decks:'Площадки',bands:'Зоны',hatch:'Фактура'};
@@ -74,7 +75,7 @@ function texture(out,h,w,m,points,holes){
  }
 }
 function platforms(h,w){
- return h.platforms.filter(p=>(p.wall??0)===w.index).flatMap(p=>{
+ return projected(h,w).flatMap(p=>{
   const [x,y]=p.local??p.center,[a,b]=p.size,f=p.feet?.map(q=>q[1]),l=x-a/2,r=x+a/2;
   return edges(f?[[l,y+b/2],[l,Math.min(f[0],f[1])],[r,Math.min(f[2],f[3])],[r,y+b/2]]:rect(l,y-b/2,a,b));
  });

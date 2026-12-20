@@ -29,7 +29,7 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 #shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
 #shadePlot svg{width:100%;max-height:350px}#shadeHead[hidden]{display:none}</style>
 <header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 12</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
@@ -87,7 +87,7 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <p>Площадь по стенам до ската, за вычетом проёмов, примыканий, подоконников и наличников. Разница цветов ΔE OK измерена по исходным краскам в OKLab. Швы, тени и освещение меняют видимый цвет.</p></details>
 <details id="deckBox" hidden open><summary>Площадки и выходы</summary>
 <div class="scroll"><table><thead><tr><th>Тип</th><th>Стена</th><th>Этаж</th><th>Вылет, м</th><th>Площадь, м²</th><th>Перекрыто, м²</th><th>Помещение</th></tr></thead><tbody id="deckList"></tbody></table></div>
-<p>Перекрытие в плане учитывает навес или верхние настилы на всех стенах. На дополнительные террасы выходят из дома. Лестница на участок есть только у входа.</p></details>
+<div id="passageReport"></div><p>Перекрытие в плане учитывает навес или верхние настилы на всех стенах. На дополнительные террасы выходят из дома. Лестница на участок есть только у входа.</p></details>
 <details id="roomBox" open hidden><summary>Помещения · стекло и высоты</summary>
 <div id="roomList"></div>
 <p>Цель задаёт отношение чистого стекла окон к площади пола. Стекло дверей учитывается отдельно. Освещённость не рассчитывается. Границы зон и отметки окон задаются в настройках JSON.</p>
