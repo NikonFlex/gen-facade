@@ -23,6 +23,7 @@ TEST = {
     "spacing": "-spacing",
     "casing": "-casing",
     "daylight": "-daylight",
+    "recesses": "-recesses",
     "finishes": "-finishes",
     "wings": "-wings",
     "rooms": "-rooms",
@@ -126,7 +127,7 @@ def render(rows):
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
         "[Связи с кодом](evidence-status.tsv) · "
-        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 87)),
+        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 88)),
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",

@@ -87,7 +87,7 @@ def test_corner_room(batch, tmp_path):
 def test_wings_export(batch, tmp_path):
     settings = synthetic.catalog(synthetic.SRC / "library.json")["wingExample"]
     assert batch("wings", settings).returncode == 0
-    file = next((tmp_path / "wings").glob("house-*.svg"))
+    file = tmp_path / "wings/house-23.svg"
     data = load(file.with_suffix(".json"))
     assert [s["area"] for s in data["storeys"]] == [167.5, 108]
     assert len(data["blocks"]) == 2
@@ -100,7 +100,7 @@ def test_wings_export(batch, tmp_path):
 def test_deck_batch(batch, tmp_path):
     settings = synthetic.catalog(synthetic.SRC / "library.json")["deckExample"]
     assert batch("decks", settings).returncode == 0
-    file = next((tmp_path / "decks").glob("house-*.svg"))
+    file = tmp_path / "decks/house-23.svg"
     data = load(file.with_suffix(".json"))
     rows = data["metrics"]["decks"]
     assert [r["area"] for r in rows] == pytest.approx([2, 15, 7.2])
@@ -198,7 +198,7 @@ def test_sun_hours(batch, tmp_path):
 def test_veranda_sheet(batch, tmp_path):
     settings = synthetic.catalog(synthetic.SRC / "library.json")["verandaExample"]
     assert batch("bridge", settings).returncode == 0
-    file = next((tmp_path / "bridge").glob("house-*.svg"))
+    file = tmp_path / "bridge/house-23.svg"
     h = load(file.with_suffix(".json"))
     assert h["metrics"]["links"][0]["without"] == 2
     parts = sum(p["deck"] == 1 for p in h["platforms"])
@@ -323,3 +323,18 @@ def test_daylight_batch(batch, tmp_path):
     assert [float(p.get("data-lux")) for p in dots] == [p["lux"] for p in report["points"]]
     assert batch("repeat", load(file.with_suffix(".settings.json"))).returncode == 0
     assert (tmp_path / "repeat/house-23.json").read_bytes() == file.read_bytes()
+
+
+def test_recess_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["recessExample"]
+    assert batch("court", settings).returncode == 0
+    file = tmp_path / "court/house-23.json"
+    h = load(file)
+    first, second = h["metrics"]["recesses"]
+    assert first["items"][0]["covered"] == pytest.approx(5.28)
+    assert second["items"][0]["covered"] == 0
+    for floor, doors in [(1, 2), (2, 0)]:
+        image = ElementTree.parse(file.with_suffix(f".recess-{floor}.svg"))
+        assert len(image.findall(".//*[@fill='#1756ab']")) == doors
+    assert batch("copy", load(file.with_suffix(".settings.json"))).returncode == 0
+    assert file.read_bytes() == (tmp_path / "copy/house-23.json").read_bytes()

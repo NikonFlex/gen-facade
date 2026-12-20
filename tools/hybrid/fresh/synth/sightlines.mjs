@@ -160,7 +160,7 @@ export function partitionFaces(h){
  return out;
 }
 export function sightImage(h,light=false){
- const r=h.metrics.sightlines,{left,width,depth}=h.extent,pts=h.storeys[r.floor-1].pts;
+ const r=h.metrics.sightlines,pts=h.storeys[r.floor-1].pts;
  const color={clear:'#087764',outside:'#b33629',wall:'#b33629',joint:'#b33629',height:'#a5670b',unknown:'#656281'};
  const line=([x,y],[u,v],stroke,size,extra='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+stroke+'" stroke-width="'+size+'" '+extra+'/>';
  let s='<polygon points="'+pts.join(' ')+'" fill="#f3f0e9" stroke="#264446" stroke-width=".14"/>';
@@ -185,7 +185,7 @@ export function sightImage(h,light=false){
   const extra='data-axis="'+p.status+'"'+(p.status==='clear'?'':' stroke-dasharray=".19 .11"');
   s+=line(p.a,p.b,color[p.status],.065,extra);
  }
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(left-.5)+' -.5 '+(width+1)+' '+(depth+1)+'"><g transform="translate(0 '+depth+') scale(1 -1)">'+s+'</g></svg>';
+ return planSvg(h.extent,s);
 }
 
 // A directed sweep keeps earlier walls as anchors. Locked walls always act as anchors.
@@ -239,4 +239,8 @@ export function partitionClear(parts,a,b,low,high){
   if(r.along||!part.doors.some(d=>d.from+eps<u&&u<d.to-eps&&d.bottom+eps<height&&height<d.top-eps))return false;
  }
  return true;
+}
+
+export function planSvg({left,width,depth},s){
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(left-.5)+' -.5 '+(width+1)+' '+(depth+1)+'"><g transform="translate(0 '+depth+') scale(1 -1)">'+s+'</g></svg>';
 }
