@@ -1,3 +1,4 @@
+import {plotImage} from './orientation.mjs';
 import {sightImage} from './sightlines.mjs';
 import {shadeImage} from './shade.mjs';
 import {approachImage} from './approach.mjs';
@@ -34,6 +35,7 @@ try{
   writeFileSync(name+'.svg',sheet(h));
   if(h.metrics.lines)writeFileSync(name+'.lines.svg',lineImage(h));
   if(h.metrics.roofView)writeFileSync(name+'.roof.svg',roofImage(h));
+  if(h.metrics.plot)writeFileSync(name+'.plot.svg',plotImage(h));
   if(h.metrics.sightlines)writeFileSync(name+'.axes.svg',sightImage(h));
   if(h.metrics.approach)writeFileSync(name+'.site.svg',approachImage(h));
   h.metrics.shade?.hours.forEach((_,i)=>writeFileSync(name+'.shade-'+i+'.svg',shadeImage(h,i)));

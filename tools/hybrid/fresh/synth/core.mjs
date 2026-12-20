@@ -1,3 +1,4 @@
+import {plotImage,plotEdges,groundBounds} from './orientation.mjs';
 import {sightImage,partitionFaces} from './sightlines.mjs';
 import {connectivity,projected} from './veranda.mjs';
 import {shadeStudy,shadeImage,finishBoxes} from './shade.mjs';

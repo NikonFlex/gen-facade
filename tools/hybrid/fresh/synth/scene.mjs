@@ -22,10 +22,10 @@ function facade(T,h,w,texture){
  return mesh;
 }
 function terrain(T,h){
- const {base:b,grade:g}=h.c,{left,right:w,depth:d}=h.extent;
+ const {base:b,grade:g}=h.c,[left,front,right,rear]=groundBounds(h);
  const p=(x,z)=>[x,-b-Math.max(0,z)*g/100,-z],triangles=[];
- for(const [a,f] of [[-Math.max(8,(h.c.site?.depth??0)+1),0],[0,d+5]]){
-  const A=p(left-6,a),B=p(w+6,a),C=p(w+6,f),D=p(left-6,f);
+ for(const [a,f] of [[front,0],[0,rear]]){
+  const A=p(left,a),B=p(right,a),C=p(right,f),D=p(left,f);
   triangles.push([A,B,C],[A,C,D]);
  }
  return geometry(T,triangles);
@@ -64,6 +64,14 @@ async function model(T,h){
  group.add(roof,land);
  h.walls.forEach((w,i)=>{group.add(facade(T,h,w,images[i]));details(T,group,h,w)});
  for(const box of h.platforms)solid(T,group,h.colors[box.role])(box.center,box.size,box.angle,box.feet);
+ if(h.metrics.plot){
+  for(const [key,line] of Object.entries(plotEdges(h.c.plot))){
+   const pts=line.map(([x,z])=>new T.Vector3(x,-h.c.base-Math.max(z,0)*h.c.grade/100+.025,-z));
+   const stroke=new T.LineBasicMaterial({color:h.c.plot.streets[key]?'#a34629':'#446555'});
+   const edge=new T.Line(new T.BufferGeometry().setFromPoints(pts),stroke);
+   edge.name='plot-'+key;group.add(edge);
+  }
+ }
  if(h.metrics.sightlines){
   const triangles=[];
   for(const {a:[x,y],b:[u,v],low,high} of partitionFaces(h)){

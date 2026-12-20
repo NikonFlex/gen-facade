@@ -89,7 +89,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -99,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -121,7 +121,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -139,6 +139,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('plotMap').replaceChildren();el('plotStats').textContent='';el('plotTable').replaceChildren();el('savePlot').disabled=true;
  el('axisPlan').replaceChildren();el('axisStats').textContent='';el('saveAxes').disabled=true;
  el('shadeHead').hidden=true;el('noShade').disabled=false;
  el('noSite').disabled=false;el('sitePlot').replaceChildren();el('siteStats').textContent='';el('saveSite').disabled=true;
@@ -179,7 +180,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
@@ -284,6 +285,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#plot'){el('plotExample').click();return}
  if(location.hash==='#axes'){el('sightExample').click();return}
  if(location.hash==='#veranda'){el('verandaExample').click();return}
  if(location.hash==='#shade'){el('shadeExample').click();return}
@@ -718,5 +720,48 @@ function showAxes(h){
   r.known?'Свободно в плане · '+r.planClear+' · с учётом высоты · '+r.clear:'Перегородки неизвестны',
   ...r.pairs.filter(p=>p.a).map(p=>'Стены '+p.walls.map(i=>i+1).join(' ↔ ')+' · '+status[p.status]+
    (p.interval?' · '+p.interval.map(n=>n.toFixed(2)).join('…')+' м':''))].join('\n');
+}
+el('plotExample').onclick=()=>{
+ angle=.75;lift=.54;zoom=1;el('zoom').textContent='Ближе';update(lib.plotExample);
+};
+el('savePlot').onclick=()=>download(plotImage(current),'plot.svg','image/svg+xml');
+el('noPlot').onclick=()=>{briefInput.plot=null;update(read())};
+function streetNumbers(streets,delta){
+ if(!streets||typeof streets!=='object'||Array.isArray(streets))throw Error('Проверьте список улиц');
+ return Object.fromEntries(Object.entries(streets).map(([k,ids])=>{
+  if(!Array.isArray(ids)||!ids.every(Number.isInteger))throw Error('Нужны целые номера стен');
+  return [k,ids.map(i=>i+delta)];
+ }));
+}
+el('applyPlot').onclick=()=>{
+ try{
+  const north=el('plotNorth');
+  const bounds=JSON.parse('['+el('plotBounds').value+']');
+  const streets=streetNumbers(JSON.parse(el('plotStreets').value),-1);
+  briefInput.plot={front:north.value===''?null:north.valueAsNumber,bounds,streets,density:JSON.parse(el('plotDensity').value)};
+  update(read());
+ }catch(e){cancel(e)}
+};
+function showPlot(h){
+ const r=h.metrics.plot,p=h.c.plot??{front:h.c.sunStudy?.front??null,streets:{front:[0]},
+  bounds:[h.extent.left-3,-(h.c.site?.depth??8),h.extent.right+3,h.extent.depth+3]};
+ el('plotNorth').value=p.front??'';
+ el('plotBounds').value=p.bounds.join(', ');
+ el('plotStreets').value=JSON.stringify(streetNumbers(p.streets,1));
+ el('plotDensity').value=JSON.stringify(p.density??{});
+ el('savePlot').disabled=!r;
+ el('plotMap').innerHTML=r?plotImage(h):'';
+ const table=el('plotTable');
+ table.replaceChildren();el('plotStats').textContent='';
+ if(!r)return;
+ el('plotBox').open=true;
+ const names={front:'Передняя улица',right:'Правая улица',rear:'Задняя улица',left:'Левая улица',unknown:'Без севера'};
+ const fmt=v=>v===null?'—':v.toFixed(2),pct=v=>v===null?'—':(100*v).toFixed(1)+'%';
+ for(const [k,d] of [...Object.entries(r.streets),['Все уличные',r.public],['Остальные',r.other],...Object.entries(r.sectors)]){
+  if(!d.ids.length)continue;
+  const row=table.insertRow();
+  for(const v of [names[k]??k,d.ids.length,d.windows,fmt(d.perMetre),fmt(d.medianArea),pct(d.openShare),pct(d.glassShare)])row.insertCell().textContent=v;
+ }
+ el('plotStats').textContent=Object.entries(r.streets).map(([k,d])=>names[k]+' · '+'окон '+d.windows+', проёмы '+pct(d.openShare)).join('\n');
 }
 openExample();
