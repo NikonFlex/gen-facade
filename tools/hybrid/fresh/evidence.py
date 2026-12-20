@@ -18,6 +18,7 @@ TEST = {
     "orientation": "-orientation",
     "operable": "-operable",
     "views": "-views",
+    "screens": "-screens",
     "finishes": "-finishes",
     "wings": "-wings",
     "rooms": "-rooms",
@@ -121,7 +122,7 @@ def render(rows):
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
         "[Связи с кодом](evidence-status.tsv) · "
-        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 82)),
+        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 83)),
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",

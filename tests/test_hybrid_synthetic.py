@@ -251,3 +251,16 @@ def test_view_batch(batch, tmp_path):
     drawing = ElementTree.parse(file.with_suffix(".views.svg"))
     assert len(drawing.findall(".//{*}rect")) == r["deck"]["total"]
     assert len(drawing.findall(".//{*}circle")) == r["street"]["total"] + 1
+
+
+def test_screens_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["screenExample"]
+    assert batch("screens", settings).returncode == 0
+    file = tmp_path / "screens/house-23.json"
+    h = load(file)
+    seat = h["metrics"]["views"]["seat"]
+    assert (seat["clear"], seat["without"]) == (8, 11)
+    assert h["metrics"]["screens"][0]["kind"] == "extension"
+    svg = ElementTree.parse(file.with_suffix(".views.svg"))
+    panel = svg.find(".//*[@data-screen='left']")
+    assert float(panel.get("height")) == settings["screens"][0]["far"]
