@@ -139,3 +139,19 @@ python -m pytest -q tests/test_fresh_corpus.py
 ```
 
 [проверено] Для офлайн-сопоставления передать выгрузки командой `node tools/hybrid/fresh/panel_report.mjs tmp/hybrid/fresh/answers/*.json`. Файлы ответов не размещать в viewer. Команда проверена на технической записи, отчёт не содержит свободного текста респондента. Учетные записи и сервер сбора отсутствуют. Черновик текущего незавершённого ответа не сохраняется.
+
+## F9 · три собственных IFC OpeningDesign
+
+[проверено] Только для локального разбора. Из [реестра](opening-design.tsv) взять строки с ifc, сохранить по адресу tmp/hybrid/fresh/od/{id}.ifc. Проверка SHA-256 до разбора встроена. Для каждой проекции сохранять соседний файл .credit.json с указанием авторства OpeningDesign и всех участников проекта, ссылкой на ревизию, описанием изменений и CC BY-SA 4.0. Не переносить в viewer. Использованы IfcOpenShell 0.9.0.post1, NumPy, Shapely и Pillow. Первое построение занимает несколько минут.
+
+```bash
+export PATH=../gen-facade/.venv/bin:$PATH
+export PYTHONPATH=../gen-facade-ijs/tmp/781/transfer/worklibs:.
+python -m tools.hybrid.fresh.od_mesh
+python -m tools.hybrid.fresh.od_views
+python -m tools.hybrid.fresh.od_links
+python -m tools.hybrid.fresh.od_rooms
+python -m tools.hybrid.fresh.od_audit
+```
+
+[проверено] Полный вид, .focus.png и .core.png имеют одинаковую раскладку, но разный масштаб. Отчёт .links.json оставляет все исходные идентификаторы. В .contacts.json хранятся девять проб на каждом вырезе главной группы. В .audit.json есть группы при четырёх допусках и смещение краёв в мм в порядке лево, низ, право, верх. Отдельно строится [общая сводка](opening-audit.json). Никаких IFC в git.

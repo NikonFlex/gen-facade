@@ -1055,3 +1055,155 @@ def test_screening_uses_visible_frame_and_does_not_hide_floor_dispute():
     block = dict(kind='door', size=[1., .25, 2.], pos=[3., 0., 3.9], level=1,
                  observation=dict(frame=[2.5, 3.5, -.074, 1.93]))
     assert opening(block, 2.9) == [3., 1., 2.826, 2.004, True]
+
+
+def test_ifc_orthographic_views_are_exterior_and_share_scale():
+    import numpy as np
+
+    from tools.hybrid.fresh.od_views import cameras, projected
+
+    p = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]])
+    results = [projected(p, axis) for axis in cameras()]
+    assert len(results) == 4
+    for i, xyz in enumerate(results):
+        assert np.allclose(xyz[:, 1], p[:, 2])
+        assert np.allclose(xyz[:, 0], [p[:, 0], p[:, 1], -p[:, 0], -p[:, 1]][i])
+        assert np.allclose(xyz[:, 2], [p[:, 1], -p[:, 0], -p[:, 1], p[:, 0]][i])
+
+
+def test_ifc_inventory_tracks_missing_and_partial_geometry():
+    from tools.hybrid.fresh.od_mesh import coverage
+
+    counts = coverage({1: 'IfcWall', 2: 'IfcWall', 3: 'IfcWindow'}, [1, 3])
+    assert counts['IfcWall'] == dict(total=2, drawn=1, missing=[2])
+    assert counts['IfcWindow'] == dict(total=1, drawn=1, missing=[])
+
+
+def test_ifc_views_depth_occludes_farther_facade(tmp_path):
+    import numpy as np
+    from PIL import Image
+
+    from tools.hybrid.fresh.od_views import render
+
+    planes = [[x, y, z] for y in [0., 1.] for x, z in [(0, 0), (1, 0), (1, 1), (0, 1)]]
+    data = dict(points=np.array(planes), offsets=[0, 4, 8], kinds=['IfcWindow', 'IfcDoor'],
+                faces=np.array([[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]]))
+    path = tmp_path / 'camera.png'
+    assert render(data, path) == [1., 1., 1.]
+    sheet = Image.open(path)
+    near = sheet.getpixel((sheet.width // 4, sheet.height // 4))
+    far = sheet.getpixel((sheet.width // 4, 3 * sheet.height // 4))
+    assert near[2] > near[0]
+    assert far[0] > far[2]
+
+
+def test_ifc_focus_clips_distant_bodies_but_records_each_exclusion():
+    import numpy as np
+
+    from tools.hybrid.fresh.od_views import focus
+
+    points = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 1]], dtype=float)
+    data = dict(points=np.vstack([points, points + 300, points + 1]),
+                offsets=[0, 3, 6, 9], ids=np.array([5, 6, 7]),
+                kinds=np.array(['IfcWall', 'IfcBeam', 'IfcWindow']),
+                faces=np.arange(9).reshape(3, 3))
+    kept, omitted = focus(data, 2.)
+    assert omitted == {'IfcBeam': [6]}
+    assert kept['points'].shape == (6, 3)
+    assert kept['faces'].tolist() == [[0, 1, 2], [3, 4, 5]]
+    assert list(kept['ids']) == [5, 7]
+
+
+def test_component_detection_separates_distant_ifc_sample_walls():
+    import numpy as np
+
+    from tools.hybrid.fresh.od_views import components
+
+    low = np.array([[0, 0, 0], [1, 0, 0], [2, 0, 4], [100, 100, 0], [101, 100, 0]])
+    high = low + 1
+    assert components(low, high, .1) == [[0, 1, 2], [3, 4]]
+
+
+def test_wall_orientation_ignores_short_edges_and_reversed_walls():
+    import numpy as np
+
+    from tools.hybrid.fresh.od_views import bearing
+
+    edges = np.array([[0., 0.], [2., 2.], [2.1, 1.9], [.1, -.1]])
+    assert abs(abs(bearing([edges, -edges])) - np.pi / 4) < 1e-8
+
+
+def test_ifc_host_coordinates_rotate_about_scaled_origin():
+    import numpy as np
+
+    from tools.hybrid.fresh.od_links import local
+
+    pose = np.array([[0, -1, 0, 10], [1, 0, 0, 20], [0, 0, 1, 0], [0, 0, 0, 1.]])
+    points = np.array([[3., 6., 1.], [3.1, 8., 2.]])
+    assert np.allclose(local(points, pose, .3), [[0., 0., 1.], [2., -.1, 2.]])
+    assert pose[0, 3] == 10
+
+
+def test_ifc_aggregate_coverage_distinguishes_unmeshed_container_and_missing_leaf():
+    from tools.hybrid.fresh.od_links import leaves
+
+    assert leaves(2, {2: [10, 11], 11: [13, 14]}) == {10, 13, 14}
+    assert leaves(7, {}) == {7}
+
+
+def test_space_slice_uses_actual_height_and_retains_hole():
+    import numpy as np
+    import pytest
+    import shapely
+
+    from tools.hybrid.fresh.od_rooms import section
+
+    def sides(x, width, top):
+        points = [[i, j, z] for z in [0., top] for i, j in
+                  [(x, x), (x + width, x), (x + width, x + width), (x, x + width)]]
+        return [[points[p] for p in tri] for i in range(4) for j in [(i+1) % 4]
+                for tri in [(i, j, i+4), (i+4, j, j+4)]]
+
+    faces = np.array(sides(0., 4., 5.) + sides(1., 1., 2.))
+    low = section(faces, .55)
+    assert low.area == pytest.approx(15.)
+    assert not low.covers(shapely.Point(1.5, 1.5))
+    assert section(faces, 3.5).area == pytest.approx(16.)
+    assert section(faces, 5.5).is_empty
+
+
+def test_ifc_contact_requires_stability_side_and_full_width():
+    from tools.hybrid.fresh.od_rooms import classify
+
+    full = {'-': {23: 1.}, '+': {}}
+    expected = dict(status='stable', room=23, side='-')
+    assert classify([full] * 9) == expected
+    assert classify([full] * 8 + [{'-': {}, '+': {23: 1.}}])['status'] != 'stable'
+    assert classify([full] * 8 + [{'-': {23: .94}, '+': {}}])['status'] != 'stable'
+    assert classify([full] * 8 + [{'-': {23: .96, 24: .04}, '+': {}}])['status'] != 'stable'
+    assert classify([{'-': {}, '+': {}}] * 9)['status'] == 'none'
+
+
+def test_cut_spacing_uses_local_xz_and_host_even_for_stacked_glazing():
+    from tools.hybrid.fresh.od_audit import packets
+
+    def cut(key, host, x, z):
+        return dict(id=key, host=host, bounds=[x, -.2, z, x+1, 0., z+1])
+
+    cuts = [cut(5, 1, 1, 1), cut(3, 1, 1, 2.01), cut(4, 1, 2.02, 2.01),
+            cut(1, 2, 1, 1), cut(2, 1, 1, 4)]
+    assert packets(cuts, .025) == [[1], [2], [3, 4, 5]]
+    assert len(packets(cuts, .001)) == 5
+
+
+def test_cut_fill_comparison_uses_coordinates_not_size_or_depth():
+    import pytest
+
+    from tools.hybrid.fresh.od_audit import compare
+
+    cut = [0., -.2, 1., 1., 0., 2.]
+    fill = [.25, -.1, 1., 1.25, .1, 2.]
+    assert compare(cut, fill) == dict(mm=[250., 0., 250., 0.], iou=.6)
+    assert compare(cut, [2., -.2, 1., 3., 0., 2.])['iou'] == 0.
+    with pytest.raises(ValueError):
+        compare(cut, [0.] * 6)

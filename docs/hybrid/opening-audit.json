@@ -1,0 +1,301 @@
+{
+  "Aalseth_Residence": {
+    "IfcDoor": {
+      "contacts": {
+        "no_space_data": 9
+      },
+      "edge_mm": {
+        "maximum": 333.375,
+        "median": 42.774
+      },
+      "flags": {
+        "both_external": 9,
+        "both_internal": 25
+      },
+      "main_external": 9,
+      "min_iou": 0.796426,
+      "n": 34,
+      "packet_sizes": {
+        "1": {
+          "1": 9
+        },
+        "25": {
+          "1": 9
+        },
+        "100": {
+          "1": 3,
+          "2": 3
+        },
+        "200": {
+          "1": 3,
+          "2": 3
+        }
+      },
+      "relations": {
+        "both_external": 9,
+        "both_internal": 25
+      },
+      "unlinked_gutter": 0,
+      "unlinked_skylight": 0
+    },
+    "IfcWindow": {
+      "contacts": {
+        "no_space_data": 11
+      },
+      "edge_mm": {
+        "maximum": 38.894,
+        "median": 38.894
+      },
+      "flags": {
+        "both_external": 11,
+        "both_internal": 3,
+        "opening_only": 32
+      },
+      "main_external": 11,
+      "min_iou": 0.831748,
+      "n": 46,
+      "packet_sizes": {
+        "1": {
+          "1": 11
+        },
+        "25": {
+          "1": 11
+        },
+        "100": {
+          "1": 6,
+          "2": 1,
+          "3": 1
+        },
+        "200": {
+          "1": 3,
+          "2": 1,
+          "3": 2
+        }
+      },
+      "relations": {
+        "both_external": 11,
+        "both_internal": 3,
+        "no_cut": 32
+      },
+      "unlinked_gutter": 2,
+      "unlinked_skylight": 0
+    },
+    "cuts": 72,
+    "groups": {
+      "containers": 29,
+      "incomplete_focus": [
+        609600,
+        609836
+      ],
+      "incomplete_raw": []
+    },
+    "main": 72,
+    "main_no_fill": 24,
+    "no_fill": 24,
+    "source": "02dcfe6aace74af3f226c67f74ebebd7f9ba70337a9c97948fb44f62acd212f1",
+    "spaces": 0
+  },
+  "Accessory_Dwelling_Unit": {
+    "IfcDoor": {
+      "contacts": {
+        "none": 3
+      },
+      "edge_mm": {
+        "maximum": 317.5,
+        "median": 0.0
+      },
+      "flags": {
+        "both_external": 3,
+        "both_internal": 5,
+        "conflict": 3
+      },
+      "main_external": 3,
+      "min_iou": 0.809819,
+      "n": 11,
+      "packet_sizes": {
+        "1": {
+          "1": 3
+        },
+        "25": {
+          "1": 3
+        },
+        "100": {
+          "1": 3
+        },
+        "200": {
+          "1": 3
+        }
+      },
+      "relations": {
+        "both_external": 3,
+        "both_internal": 4,
+        "conflict": 1,
+        "outside": 3
+      },
+      "unlinked_gutter": 0,
+      "unlinked_skylight": 0
+    },
+    "IfcWindow": {
+      "contacts": {
+        "none": 1
+      },
+      "edge_mm": {
+        "maximum": 0.0,
+        "median": 0.0
+      },
+      "flags": {
+        "both_external": 2
+      },
+      "main_external": 1,
+      "min_iou": 1.0,
+      "n": 2,
+      "packet_sizes": {
+        "1": {
+          "1": 1
+        },
+        "25": {
+          "1": 1
+        },
+        "100": {
+          "1": 1
+        },
+        "200": {
+          "1": 1
+        }
+      },
+      "relations": {
+        "both_external": 1,
+        "outside": 1
+      },
+      "unlinked_gutter": 0,
+      "unlinked_skylight": 0
+    },
+    "cuts": 28,
+    "groups": {
+      "containers": 4,
+      "incomplete_focus": [
+        175450,
+        176358
+      ],
+      "incomplete_raw": []
+    },
+    "main": 23,
+    "main_no_fill": 14,
+    "no_fill": 15,
+    "source": "2c281793f3376d93be563e28edc36dc5a20a3202e9620d94b86bf27c10e0e9db",
+    "spaces": 5
+  },
+  "Lake_Kegonsa_Home": {
+    "IfcDoor": {
+      "contacts": {
+        "multiple": 5,
+        "stable": 1
+      },
+      "edge_mm": {
+        "maximum": 139.7,
+        "median": 50.8
+      },
+      "flags": {
+        "both_external": 6,
+        "both_internal": 21
+      },
+      "main_external": 6,
+      "min_iou": 0.813067,
+      "n": 27,
+      "packet_sizes": {
+        "1": {
+          "1": 4,
+          "2": 1
+        },
+        "25": {
+          "1": 4,
+          "2": 1
+        },
+        "100": {
+          "1": 4,
+          "2": 1
+        },
+        "200": {
+          "1": 4,
+          "2": 1
+        }
+      },
+      "relations": {
+        "both_external": 6,
+        "both_internal": 21
+      },
+      "unlinked_gutter": 0,
+      "unlinked_skylight": 0
+    },
+    "IfcWindow": {
+      "contacts": {
+        "multiple": 9,
+        "none": 1,
+        "partial": 10,
+        "stable": 33
+      },
+      "edge_mm": {
+        "maximum": 90.488,
+        "median": 0.0
+      },
+      "flags": {
+        "both_external": 53,
+        "opening_only": 11
+      },
+      "main_external": 53,
+      "min_iou": 0.9,
+      "n": 64,
+      "packet_sizes": {
+        "1": {
+          "1": 22,
+          "2": 3,
+          "3": 3,
+          "4": 2,
+          "8": 1
+        },
+        "25": {
+          "1": 22,
+          "2": 3,
+          "3": 3,
+          "4": 2,
+          "8": 1
+        },
+        "100": {
+          "1": 16,
+          "2": 4,
+          "3": 1,
+          "4": 3,
+          "6": 1,
+          "8": 1
+        },
+        "200": {
+          "1": 16,
+          "2": 4,
+          "3": 1,
+          "4": 3,
+          "6": 1,
+          "8": 1
+        }
+      },
+      "relations": {
+        "both_external": 53,
+        "no_cut": 11
+      },
+      "unlinked_gutter": 0,
+      "unlinked_skylight": 6
+    },
+    "cuts": 139,
+    "groups": {
+      "containers": 30,
+      "incomplete_focus": [
+        449682
+      ],
+      "incomplete_raw": []
+    },
+    "main": 133,
+    "main_no_fill": 53,
+    "no_fill": 59,
+    "source": "e3c4e8df4826e8a86a962307fb6cfd2a20088047bd3a80b83e0c964ffdc96509",
+    "spaces": 20
+  }
+}
