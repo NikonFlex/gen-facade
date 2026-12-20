@@ -1,4 +1,5 @@
 // Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
+import {describe} from './composition.mjs';
 import {Constraint,compose,frame} from './openings.mjs';
 export {Constraint};
 function check(ok,message){if(!ok)throw new Constraint(message)}
@@ -46,6 +47,9 @@ function options(lib,input){
  check(typeof c.material==='string'&&/^[a-z0-9_]+$/.test(c.material),'Неверное покрытие');
  check(c.floors>=2||!['both','balcony'].includes(c.deck),'Для балкона нужен второй этаж');
  check(c.deck==='none'||c.span<=c.width-.8,'Площадка шире доступной стены');
+ const reach=Math.min(c.entryAt,1-c.entryAt)*c.width;
+ check(reach>=(c.deck==='none'?1:c.span/2)+.4-eps,'У края стены не помещается площадка');
+ check(c.composition!=='legacy'||c.entryAt===.5||c.fixed!==null,'Для исходной сетки оставьте вход в центре');
  check(c.base+Math.min(0,c.depth*c.grade/100)>=.12-eps,'Земля выше цоколя. Поднимите основание или уменьшите встречный уклон');
  if(lib.materials)check(Object.hasOwn(lib.materials,c.material)&&lib.themes[c.theme],'Нет такой темы или покрытия');
  return c;
@@ -75,7 +79,10 @@ function roofPlanes(pts,c,h){
  const {width:w,depth:d,rise:r}=c;
  if(c.roof==='flat')return [[0,0,h]];
  if(c.roof==='shed')return [[0,r/d,h]];
- if(c.roof==='gable')return [[2*r/w,0,h],[-2*r/w,0,h+2*r]];
+ if(c.roof==='gable'){
+  const left=w*c.ridgeAt,right=w-left;
+  return [[r/left,0,h],[-r/right,0,h+r/(1-c.ridgeAt)]];
+ }
  // Hip planes from perimeter edges are valid only on convex footprints.
  check(c.roof==='hip','Неизвестная конструкция');
  const planes=pts.map((p,i)=>{
@@ -155,7 +162,7 @@ function validateRow(h,w){
    check(o.panes===1,'У двери одна створка');
    check(w.index===0&&o.b===base&&o.t-o.b>=2&&((o.kind==='entry'&&f===0)||(o.kind==='exit'&&f===1&&h.balcony)),'Нет площадки или неверная роль двери');
    const span=o.kind==='entry'?h.landing:c.span;
-   check(Math.abs(o.u-c.width/2)+o.width/2<=span/2-.1,'Дверь выходит за площадку');
+   check(Math.abs(o.u-c.width*c.entryAt)+o.width/2<=span/2-.1,'Дверь выходит за площадку');
   }
   for(const p of w.openings.slice(0,i)){
    const gap=Math.abs(p.u-o.u)-(p.width+o.width)/2;
@@ -187,6 +194,7 @@ export function geometryOnly(lib,input={}){
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
  const doors=k=>h.walls[0].openings.filter(o=>o.kind===k).length;
  check(doors('entry')===1&&doors('exit')===Number(balcony),'Нужен один вход и выход для каждого балкона');
+ h.composition=describe(h);
  h.platforms=platforms(h);
  if(lib.materials){
   const theme=lib.themes[c.theme];
@@ -198,7 +206,7 @@ export function geometryOnly(lib,input={}){
 
 // Front appendages use the same boxes in a front projection and in the 3D scene.
 export function platforms(h){
- const {c,r,balcony,terrace,landing}=h,x=c.width/2,out=[];
+ const {c,r,balcony,terrace,landing}=h,x=c.width*c.entryAt,out=[];
  const add=(role,center,size)=>out.push({role,center,size});
  const depth=terrace?c.projection:1,stepCount=Math.ceil(c.base/r.step),dh=c.base/stepCount;
  add('accent',[x,-r.slab/2,depth/2],[landing,r.slab,depth]);
