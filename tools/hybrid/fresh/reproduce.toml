@@ -18,7 +18,10 @@ grouping edit_budget edit_slopes edit_replay edit_demo ramirans
 transfer = "od_predict od_corridor od_silhouette od_geometry_control"
 finish = "od_types type_scores type_pairs type_datum gallery trace_audit glb_check gallery_check"
 packages = "export/three-0.160.0.tgz export/gltf-validator-2.0.0-dev.3.10.tgz"
-geometry = "od_types gallery extract kit skr rebuild framing lev skr_site skr_wing ramirans"
+supplement = "candidates measured measured_export measured_check facade_check measured_gallery"
+extra_registries = "candidate-ledger.tsv quality.md habs.tsv helsinki.tsv"
+extra_reports = "candidate-counts.json measured-check.json facade-check.json measured-gallery.json"
+geometry = "measured facade_check od_types gallery extract kit skr rebuild framing lev skr_site skr_wing ramirans"
 registries = "field-viewer.tsv skr-site.tsv freecad-files.tsv opening-design.tsv opening-supplement.tsv csic.tsv"
 originals = """
 housing.html concepts.tar.gz ifc/model.0.ifc ifc/model.1.ifc sources/KIT-FZK.ifc

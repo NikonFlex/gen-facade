@@ -36,8 +36,14 @@ def fingerprints(base, names):
 
 def stage(base, dest, expected):
     dest.mkdir(parents=True, exist_ok=False)
+    copy_verified(base, dest, expected)
+
+
+def copy_verified(base, dest, expected):
     for name, sha in expected.items():
         path = local(dest, name)
+        if path.exists() or path.is_symlink():
+            raise FileExistsError(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(local(base, name), path)
         if digest(path) != sha:
@@ -53,14 +59,18 @@ def compare(dest, expected):
     return bad
 
 
-def sources():
+def code_sources():
     included = {'.py', '.toml', '.mjs', '.html', '.js', '.css'}
     code = [p.name for p in CODE.iterdir() if p.suffix in included]
     code.append('cottage-trace.json')
+    return fingerprints(CODE, code)
+
+
+def sources():
     assets = CONFIG['originals'].split() + CONFIG['packages'].split()
     return {str(ROOT): fingerprints(ROOT, assets),
             str(DOC): fingerprints(DOC, CONFIG['registries'].split()),
-            str(CODE): fingerprints(CODE, code)}
+            str(CODE): code_sources()}
 
 
 def expected_files():
@@ -102,7 +112,7 @@ async def versions(dest):
 
 def invocation(name):
     if name in ('workshop_trials', 'workshop_geometry', 'edit_replay', 'edit_demo',
-                'trace_audit', 'glb_check'):
+                'trace_audit', 'glb_check', 'measured_export'):
         return [NODE, str(CODE / (name+'.mjs'))]
     if name in ('lev_generate', 'lev_measure'):
         module = name.removeprefix('lev_')
