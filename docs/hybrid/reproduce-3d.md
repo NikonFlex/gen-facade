@@ -299,3 +299,32 @@ python -m pytest -q tests/test_fresh_transfer.py
 ```
 
 [проверено] У opening-given.json есть контрольные суммы планов и ответов в tmp/hybrid/fresh/od/given. В opening-predictions.tsv binary обозначает замену номера этажа на двоичный признак. В opening-corridor.tsv plane и contour в столбце mode различают привязку к срезу и дополнительное ограничение по стене. В opening-silhouette.tsv ограничение только по срезу и реальной стене. visible, full, retained, checked — совпадение среди видимых, со всеми целями, с отказами при фиксированном знаменателе и обычный F1 с отказами соответственно. Числа после имени относятся к порогу IoU. plane и wall в отдельных числовых столбцах считают нарушения до снятия ряда, одно окно может иметь обе причины. В opening-slack.tsv даны вклады групп в общий retained75 и собственные доли совпадений. В opening-exchange.tsv поля other отражают ожидание для равновероятного чужого окна того же дома. Сопоставлять варианты при одинаковых ограничениях pure или bounded.
+
+### F16 · сверка по несущему слою и заполнению проёмов
+
+[проверено] [Исходники и суммы](freecad-files.tsv), rmavrichev, CC BY-NC-SA 4.0. Только локальный исследовательский разбор. В PDF используются листы 4 и 2. В IFC используется геометрия конкретных групп модели. Привязка по цвету, координатам листа и названиям групп относится только к зафиксированным редакциям. В скачанных ранее файлах проверяются SHA-256 и Git blob. Исходная геометрия и промежуточные сетки остаются в tmp.
+
+```bash
+python - <<'PY'
+import csv, subprocess
+from pathlib import Path
+dest = Path("tmp/hybrid/fresh/osarch")
+dest.mkdir(parents=True, exist_ok=True)
+with open("docs/hybrid/freecad-files.tsv") as f:
+    for row in csv.DictReader(f, delimiter="\t"):
+        path = dest / row["local"]
+        if not path.exists():
+            subprocess.run(["curl", "-fLsS", row["source"], "-o", str(path)], check=True)
+PY
+set -e
+dest=tmp/hybrid/fresh/osarch
+
+PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.fc_plans > "$dest/plans.log"
+PYTHONPATH=../gen-facade-ijs/tmp/781/transfer/worklibs:. python -m tools.hybrid.fresh.fc_mesh > "$dest/mesh.log"
+PYTHONPATH=../gen-facade-ijs/tmp/781/transfer/worklibs:. python -m tools.hybrid.fresh.fc_section > "$dest/section.log"
+PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.fc_entry > "$dest/entry.log"
+PYTHONPATH=../gen-facade-ijs/tmp/781/libs:. python -m tools.hybrid.fresh.fc_datum > "$dest/datum.log"
+python -m pytest -q tests/test_fresh_freecad.py
+```
+
+[проверено] freecad-check.json сопоставляет все сочетания на одной высоте. freecad-sections.json сравнивает два способа объединения тел с результатом на плане. freecad-entry.json разделяет ширину блока, видимого контура и вставки. freecad-datum.json даёт остатки по низу и верху в миллиметрах в порядке PDF минус IFC при двух способах привязки листа. header_fraction — доля материала на 1 мм выше нижней границы перемычки в проекции на ширину блока.
