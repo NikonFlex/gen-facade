@@ -99,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('boundaryExample').disabled=el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -121,7 +121,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -139,6 +139,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('boundaryBox').hidden=true;el('saveBoundary').disabled=true;
  el('screenInfo').textContent='';
  el('viewMap').replaceChildren();el('viewStats').textContent='';el('saveView').disabled=true;
  el('operableList').replaceChildren();el('opNote').textContent='';
@@ -288,6 +289,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#boundaries'){el('boundaryExample').click();return}
  if(location.hash==='#screens'){el('screenExample').click();return}
  if(location.hash==='#views'){el('viewExample').click();return}
  if(location.hash==='#operable'){el('operableExample').click();return}
@@ -858,5 +860,53 @@ for(const [id,near,height] of [['panelWall',0,1.9],['panelFree',.5,1.9],['panelL
   briefInput.screens=[{...base,height,near,far:near+base.far}];
   update(read());
  };
+}
+function boundaryDemo(u,even,reset=false){
+ if(locked)return;
+ const c=structuredClone(reset?lib.boundaryExample:current.c);
+ c.rooms[0].to=c.rooms[1].from=u;
+ const row=c.keep.find(k=>k.wall===2).openings;
+ for(const [i,o] of row.entries())o.u=even?1+2*i:lib.boundaryExample.keep[0].openings[i].u;
+ el('boundaryBox').open=true;
+ el('boundaryPick').dataset.demo='1';
+ angle=3.45;update(c);
+}
+el('boundaryExample').onclick=()=>boundaryDemo(6,false,true);
+el('boundaryReset').onclick=()=>boundaryDemo(6,false);
+el('boundaryShift').onclick=()=>boundaryDemo(4,false);
+el('boundaryEven').onclick=()=>boundaryDemo(6,true);
+function showBoundaries(h){
+ const pick=el('boundaryPick'),list=h.metrics.boundaries.flat(),old=pick.value;
+ const names={main:'Корпус',end:'Торец крыла',flank:'Бок крыла'};
+ const labels={room:'Между комнатами',zone:'Между зонами',inside:'Внутри зоны',unknown:'Нет разметки'};
+ const demo=pick.dataset.demo==='1';
+ delete pick.dataset.demo;
+ const source=h.c.keep?.find(k=>k.wall===2);
+ el('boundaryDemo').hidden=!!locked||source?.openings.length!==5||h.c.rooms.length!==2||
+  !lib.boundaryExample.rooms.every((r,i)=>h.c.rooms[i].id===r.id&&h.c.rooms[i].wall===2&&h.c.rooms[i].floor===1);
+ el('boundaryBox').hidden=false;el('saveBoundary').disabled=false;
+ pick.replaceChildren();
+ const key=r=>[r.floor,r.wall,r.from].join('/');
+ for(const r of list){
+  pick.add(new Option('Этаж '+r.floor+' · '+names[r.face]+' '+(r.wall+1)+' · '+r.from.toFixed(1)+'–'+r.to.toFixed(1)+' м',key(r)));
+ }
+ if(demo)pick.value='1/2/0';
+ else if(list.some(r=>key(r)===old))pick.value=old;
+ const corner=(side,c)=>side+' · '+c.angle.toFixed(1)+'°'+(c.joint?' · перепад кровли '+c.eavesDelta.toFixed(2)+' м':'')+
+  (c.stepDelta===null?'':' · шаг '+c.stepBefore.toFixed(2)+' → '+c.stepAfter.toFixed(2)+' м');
+ pick.onchange=()=>{
+  const r=list[pick.selectedIndex]??list[0],svg=boundaryImage(h,r);
+  el('saveBoundary').onclick=()=>download(svg,'boundary.svg','image/svg+xml');
+  el('boundaryMap').innerHTML=svg;
+  const lines=[corner('Начало',r.left),corner('Конец',r.right)];
+  for(const w of r.windows)lines.push('Ось '+w.u.toFixed(2)+' · ширина '+w.width.toFixed(2)+' · до края '+w.edge.toFixed(2)+' м');
+  el('cornerInfo').textContent=lines.join('\n');
+  const table=el('boundaryRows');table.replaceChildren();
+  for(const s of r.steps){
+   const tr=table.insertRow();
+   for(const v of [s.a.toFixed(2)+'–'+s.b.toFixed(2),labels[s.kind],s.step.toFixed(2),s.pier.toFixed(2),s.excess===null?'—':s.excess.toFixed(2)])tr.insertCell().textContent=v;
+  }
+ };
+ pick.onchange();
 }
 openExample();
