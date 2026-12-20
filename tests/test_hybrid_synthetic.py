@@ -135,3 +135,13 @@ def test_detail_export(batch, tmp_path):
         for key in ("x", "width", "height"):
             assert float(node[0].get(key)) == p[key]
         assert float(node[0].get("y")) == pytest.approx(-p["y"] - p["height"])
+
+
+def test_lines_export(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["detailExample"]
+    assert batch("lines", dict(settings, lineStudy={"wall": 0})).returncode == 0
+    file = tmp_path / "lines/house-23.json"
+    lines = load(file)["metrics"]["lines"]
+    assert lines["boxes"][0]["delta"]["hatch"] > 0
+    svg = ElementTree.parse(file.with_suffix(".lines.svg"))
+    assert svg.find(".//*[@data-layer='hatch']") is not None
