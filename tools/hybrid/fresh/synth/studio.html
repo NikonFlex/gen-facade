@@ -26,16 +26,27 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;align-items:center}
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
-#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
+#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
 #shadePlot svg{width:100%;max-height:350px}#shadeHead[hidden]{display:none}</style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 12</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 14</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="axisBox"><summary>Сквозные оси окон</summary>
+<div class="windowView"><div id="axisPlan"></div><div><div id="axisStats" style="white-space:pre-line"></div>
+<p>Зелёный — свободная ось. Красный — преграда или двор. Охра — нет общей высоты. Фиолетовый — план неизвестен.</p>
+<button id="saveAxes" disabled>↓ План SVG</button></div></div>
+<div class="line"><label>Этаж <input id="axisFloor" type="number" min="1" max="3"></label>
+<label>Допуск, мм <input id="axisTol" type="number" min="0" max="500"></label>
+<label>Выбор раскладки <select id="axisGoal"><option value="observe">Только измерить</option><option value="clear">Больше свободных осей</option><option value="avoid">Меньше свободных осей</option></select></label></div>
+<label>Перегородки этажа · null для неизвестного плана, [] для открытого
+<textarea rows="4" id="axisWalls" style="width:100%"></textarea></label>
+<small>Точки a и b в метрах от левого угла у входной стены, вторая координата направлена вглубь. Границы проёма от точки a, высоты от пола этажа. Примыкания крыльев задаются в JSON через joins.</small>
+<div class="line"><button id="applyAxes">Рассчитать</button><button id="noAxes">Выключить</button></div></details>
 <details id="shadeBox"><summary>Прямая тень · стекло и площадки</summary>
 <div id="shadeHead" class="windowView"><div id="shadePlot"></div><div>
 <label>Местный час<select id="shadeHour"></select></label>

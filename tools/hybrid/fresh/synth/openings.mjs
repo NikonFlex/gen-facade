@@ -1,3 +1,4 @@
+import {sightlines,sightPlan,snapAxes} from './sightlines.mjs';
 import {doorsOn,splitAtDoors} from './decks.mjs';
 import {blocked,contactArea,lowerMissing} from './wings.mjs';
 import {orderLoss} from './composition.mjs';
@@ -301,11 +302,41 @@ function targetWidths(ctx,variant,scales){
  }
  return scales.map(v=>v*hi);
 }
+// Only move windows in the winning layout. Counts, dimensions and room assignments stay fixed.
+function chooseAxes(ctx,base,candidates,validate){
+ const {h,layout}=ctx;
+ const bands=(w,i)=>segments(ctx,w,i).bands;
+ const moves=layout.axisShifts.map(shift=>({shift,name:'сдвиг '+shift}));
+ if(layout.snapAxes)moves.push({name:'привязка →',reverse:false},{name:'привязка ←',reverse:true});
+ candidates.find(c=>c.name===base.name).axisBase=true;
+ let best=base;
+ for(const move of moves){
+  const name=base.name+' · '+move.name;
+  try{
+   h.walls.forEach((w,i)=>{w.openings=structuredClone(base.rows[i])});
+   snapAxes(ctx,move,bands);
+   for(const w of h.walls)validate(h,w);
+   const m=measureHouse(h),r=sightlines(h,ctx.sight);
+   const entry={name,axisMove:true,through:r.clear,axisRank:r.goal==='clear'?-r.clear:r.clear,
+    windows:m.windows,ratio:m.windowRatio,outside:base.outside,...evaluate(ctx,m)};
+   candidates.push(entry);
+   if(entry.axisRank<best.axisRank||entry.axisRank===best.axisRank&&entry.score<best.score)
+    best={...entry,rows:h.walls.map(w=>w.openings)};
+  }catch(e){
+   if(!(e instanceof Constraint))throw e;
+   candidates.push({name,axisMove:true,rejection:e.message});
+  }
+ }
+ return best;
+}
 function search(ctx,validate,scales){
  const {h,layout}=ctx,candidates=[];
  let best=null;
  const adapt=h.c.rooms.some(z=>z.glassTarget!==undefined);
  requireRule(!adapt||Number.isFinite(layout.roomTolerance)&&layout.roomTolerance>=0&&layout.roomTolerance<=1,'Неверный допуск комнаты');
+ const aim=h.c.sightlines?.goal;
+ if(aim==='clear'||aim==='avoid')requireRule(Array.isArray(layout.axisShifts)&&layout.axisShifts.length<=12&&
+  layout.axisShifts.every(v=>Number.isFinite(v)&&Math.abs(v)<=1),'Оси · сдвиги от −1 до 1');
  const variants=adapt?layout.candidates.flatMap(v=>[v,{...v,name:v.name+' · комнаты',fitted:true}]):layout.candidates;
  for(const v of variants){
   try{
@@ -319,6 +350,11 @@ function search(ctx,validate,scales){
    requireRule(m.windows>0,'Дом без окон');
    if(h.c.target!==null)requireRule(Math.abs(h.c.target-m.windowRatio)<=layout.targetTolerance,'Цель вне допуска для этой раскладки');
    const entry={name:v.name,outside:0,windows:m.windows,ratio:m.windowRatio,...evaluate(ctx,m)};
+   if(h.c.sightlines!==null){
+    const r=sightlines(h,ctx.sight);
+    entry.through=r.clear;
+    entry.axisRank=r.goal==='clear'?-r.clear:r.goal==='avoid'?r.clear:0;
+   }
    if(adapt){
     const outside=Math.max(0,...m.rooms.map(r=>(r.error??0)-layout.roomTolerance));
     Object.assign(entry,{fitted:!!v.fitted,roomRatios:m.rooms.map(r=>r.glassToFloor),outside});
@@ -332,12 +368,14 @@ function search(ctx,validate,scales){
   }
  }
  requireRule(best,'Нет раскладки. '+candidates[0]?.rejection);
+ if(aim==='clear'||aim==='avoid')best=chooseAxes(ctx,best,candidates,validate);
  h.walls.forEach((w,i)=>{w.openings=best.rows[i]});
  h.choice={mode:'search',selected:best.name,candidates};
 }
 export function compose(h,lib,callbacks){
  const {rng,validate,legacy}=callbacks;
  const ctx=brief(h,lib,rng);
+ if(h.c.sightlines!==null)ctx.sight=sightPlan(h);
  if(h.c.fixed!==null||h.c.composition==='legacy'){
   for(const w of h.walls){
    w.openings=h.c.fixed===null?legacy(h,w):structuredClone(h.c.fixed[w.index]);
@@ -354,6 +392,7 @@ export function compose(h,lib,callbacks){
   search(ctx,validate,scales);
  }
  h.metrics=measureHouse(h);
+ if(h.c.sightlines!==null)h.metrics.sightlines=sightlines(h,ctx.sight);
  roomLoss(ctx,h.metrics);
  if(h.c.target!==null)requireRule(Math.abs(h.metrics.windowRatio-h.c.target)<=ctx.layout.targetTolerance,'Цель несовместима с проёмами');
 }
