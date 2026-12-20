@@ -1,3 +1,4 @@
+import {shadeStudy,shadeImage,finishBoxes} from './shade.mjs';
 import {approachImage,stairSpec,approach} from './approach.mjs';
 import {fitRoof,roofImage,gablePlanes,section,projectRoof} from './roofview.mjs';
 import {lineImage,study,labels as lineLabels} from './linework.mjs';
@@ -230,6 +231,7 @@ function construct(lib,c){
  }
  h.metrics.roofSection=section(h);
  if(c.roofView!==null)h.metrics.roofView=projectRoof(h,c.roofView);
+ if(c.sunStudy!==null)h.metrics.shade=shadeStudy(h);
  if(c.lineStudy!=null)h.metrics.lines=study(h,c.lineStudy);
  return h;
 }
@@ -237,7 +239,8 @@ function construct(lib,c){
 // Front appendages use the same boxes in a front projection and in the 3D scene.
 export function platforms(h){
  const {c,r,balcony,terrace,landing}=h,x=c.width*c.entryAt,out=[];
- const add=(role,center,size)=>out.push({role,center,size});
+ let deck=0;
+ const add=(role,center,size)=>out.push({role,center,size,deck});
  const {depth,risers:stepCount,rise:dh}=stairSpec(h);
  add('accent',[x,-r.slab/2,depth/2],[landing,r.slab,depth]);
  for(let i=1;i<stepCount;i++){
@@ -250,6 +253,7 @@ export function platforms(h){
   add('plinth',[x+s*(landing/2-.12),(ground-r.slab)/2,z],[.16,-ground-r.slab,.16]);
  }
  if(balcony){
+  deck=1;
   const w=c.span,d=c.projection,y=c.level;
   add('accent',[x,y-r.slab/2,d/2],[w,r.slab,d]);
   add('trim',[x,y+r.rail,d],[w,.07,.07]);

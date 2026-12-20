@@ -118,7 +118,7 @@ export function fitRoof(lib,c,build){
  let best=null,loss=Infinity;
  for(const rise of rises){
   try{
-   const h=build({...c,rise,lineStudy:null});
+   const h=build({...c,rise,lineStudy:null,sunStudy:null});
    const share=h.metrics.roofView.share,error=Math.abs(share-target);
    candidates.push({rise,share,error});
    if(error<loss-1e-10){best=h;loss=error}
@@ -130,7 +130,7 @@ export function fitRoof(lib,c,build){
  check(best,'Проекция · нет допустимого подъёма. '+candidates[0].reason);
  const valid=candidates.filter(x=>!x.reason);
  const constant=valid.every(x=>Math.abs(x.share-valid[0].share)<1e-10);
- if(c.lineStudy!==null)best=build({...c,rise:best.c.rise});
+ if(c.lineStudy!==null||c.sunStudy!==null)best=build({...c,rise:best.c.rise});
  best.metrics.roofView.search={target,error:loss,constant,candidates};
  return best;
 }

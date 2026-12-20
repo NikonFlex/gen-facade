@@ -26,16 +26,36 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;align-items:center}
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
-#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
-</style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 11</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
+#shadePlot svg{width:100%;max-height:350px}#shadeHead[hidden]{display:none}</style>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 12</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="shadeBox"><summary>Прямая тень · стекло и площадки</summary>
+<div id="shadeHead" class="windowView"><div id="shadePlot"></div><div>
+<label>Местный час<select id="shadeHour"></select></label>
+<div id="shadeStats" style="line-height:1.55;white-space:pre-line"></div>
+<button id="saveShade">↓ Маска SVG</button></div></div>
+<p id="shadeLegend">Жёлтый — солнце. Кирпичный — тень только от выбранного элемента. Синий — прочая тень. Серый — солнце за стеной. Ночью маска тёмная.</p>
+<div id="shadeInputs">
+<label>Широта, °<input id="sLat" type="number" step="any"></label>
+<label>Долгота, °<input id="sLon" type="number" step="any"></label>
+<label>Пояс от UTC, ч<input id="sUtc" type="number" step="any"></label>
+<label>День года<input id="sDay" type="number"></label>
+<label>Азимут входа, °<input id="sFront" type="number" step="any"></label>
+<label>Шаг сетки, м<input id="sStep" type="number" step=".01"></label>
+<label>Стена №<input id="sWall" type="number"></label>
+<label>Площадка №<input id="sDeck" type="number"></label>
+<label>Убрать для сравнения<select id="sPart"><option value="none">Ничего</option><option value="cover">Навес</option><option value="balcony">Балкон</option></select></label></div>
+<label>Часы через запятую<input id="sHours"></label>
+<label>Зона настила в метрах · площадка №, от левого края начало и конец, от стены начало и конец. Можно оставить пустым<input id="sSeat"></label>
+<p id="sList"></p>
+<div class="line"><button id="applyShade">Рассчитать</button><button id="noShade">Выключить расчёт</button></div></details>
 <details id="siteBox"><summary>Участок · от калитки до двери</summary>
 <div class="windowView"><div id="sitePlot"></div><div style="line-height:1.55;white-space:pre-line" id="siteStats"></div></div>
 <div class="line"><button id="saveSite">↓ План SVG</button><button id="noSite">Убрать участок</button></div>

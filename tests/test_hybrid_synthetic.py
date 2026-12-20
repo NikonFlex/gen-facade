@@ -181,3 +181,15 @@ def test_approach_export(batch, tmp_path):
     points = plan.find(".//*[@id='route']").get("points")
     assert [[float(x) for x in p.split(",")] for p in points.split()] == route["path"]
     assert route["length"] > 9
+
+
+def test_sun_hours(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["shadeExample"]
+    assert batch("sun", settings).returncode == 0
+    file = tmp_path / "sun/house-23.json"
+    h = load(file)
+    for i, t in enumerate(h["metrics"]["shade"]["hours"]):
+        assert t["hour"] == settings["sunStudy"]["hours"][i]
+        root = ElementTree.parse(file.with_suffix(f".shade-{i}.svg"))
+        if t["glass"]["delta"] > 0:
+            assert root.find(".//*[@data-light='added']") is not None

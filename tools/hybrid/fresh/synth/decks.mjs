@@ -4,7 +4,7 @@ import {signedArea} from './wings.mjs';
 const eps=1e-8;
 const dot=([a,b],[x,y])=>a*x+b*y;
 const ground=(c,[,z])=>-c.base-Math.max(z,0)*c.grade/100;
-function basis(w){
+export function basis(w){
  const [x,z]=w.start,a=(w.end[0]-x)/w.length,b=(w.end[1]-z)/w.length;
  return {axis:[a,b],normal:[b,-a],point:(u,v)=>[x+a*u+b*v,z+b*u-a*v]};
 }
@@ -81,12 +81,19 @@ export function doorsOn(h,w,floor){
 export function railEnds(d){
  return d.original&&d.floor===1?[]:[d.u-d.span/2,d.u+d.span/2];
 }
+function obstruction(h,d,sill){
+ if(sill<h.r.rail+.04)return d;
+ if(!d.cover||sill>=h.c.level-.22)return null;
+ return footprint(h.walls[d.wall],d.u,d.span,d.projection*h.c.coverRatio);
+}
 // Project the part of each neighbouring deck inside the outward opening strip.
 function neighbourCuts(h,w,floor,sill){
  const {axis,normal}=basis(w),cuts=[];
  for(const d of h.decks){
-  if(d.original||d.wall===w.index||d.floor!==floor||!d.cover&&sill>=h.r.rail+.04)continue;
-  const pts=d.pts.map(p=>[dot(p,axis)-dot(w.start,axis),dot(p,normal)-dot(w.start,normal)]);
+  if(d.original||d.wall===w.index||d.floor!==floor)continue;
+  const shape=obstruction(h,d,sill);
+  if(!shape)continue;
+  const pts=shape.pts.map(p=>[dot(p,axis)-dot(w.start,axis),dot(p,normal)-dot(w.start,normal)]);
   const xs=[],lo=-.05,hi=h.r.clearance+.05,margin=.05+h.detail.side;
   for(let i=0;i<pts.length;i++){
    const [x,y]=pts[i],[u,v]=pts[(i+1)%pts.length];
@@ -113,8 +120,9 @@ export function splitAtDoors(h,w,floor,left,right,sill){
 }
 const matches=(d,o)=>o.kind===d.kind&&Math.abs(o.b-d.base)<eps&&Math.abs(o.u-d.u)+o.width/2<=d.span/2-.1+eps;
 export function deckObstructs(h,w,o,d,gap){
- if(d.original||o.t<=d.base-h.r.slab||o.b>=d.base+(d.cover?h.c.level-.22:h.r.rail+.04))return false;
- return overlaps(d,footprint(w,o.u,o.width,h.r.clearance),gap);
+ if(d.original||o.t<=d.base-h.r.slab)return false;
+ const shape=obstruction(h,d,o.b-d.base);
+ return !!shape&&overlaps(shape,footprint(w,o.u,o.width,h.r.clearance),gap);
 }
 export function validateAccess(h,w){
  const places=h.decks.filter(d=>d.wall===w.index);
@@ -154,6 +162,7 @@ const polygonArea=pts=>Math.abs(signedArea(pts));
 // Disjoint within a level. Partition the union by inclusion/exclusion across levels.
 function overhead(h,d){
  const upper=h.decks.filter(p=>p.floor>d.floor&&overlaps(p,d));
+ if(d.cover)upper.unshift({...footprint(h.walls[d.wall],d.u,d.span,d.projection*h.c.coverRatio),floor:d.floor});
  function union(pts,start,floor){
   let area=0;
   for(let i=start;i<upper.length;i++){
@@ -164,7 +173,7 @@ function overhead(h,d){
   }
   return area;
  }
- return Math.max(0,Math.min(d.span*d.projection,union(d.pts,0,d.floor)));
+ return Math.max(0,Math.min(d.span*d.projection,union(d.pts,0,d.floor-1)));
 }
 export function deckMetrics(h){
  return h.decks.map(d=>{
@@ -172,7 +181,7 @@ export function deckMetrics(h){
   const o=h.walls[wall].openings.find(o=>matches(d,o));
   const z=h.c.rooms.find(z=>z.wall===wall&&z.floor===floor&&o.u-o.width/2>=z.from-eps&&o.u+o.width/2<=z.to+eps);
   const area=span*projection;
-  return {id,wall,floor,span,projection,normal,area,cover,coveredArea:cover?area:overhead(h,d),
+  return {id,wall,floor,span,projection,normal,area,cover,coverDepth:cover?projection*h.c.coverRatio:0,coveredArea:overhead(h,d),
    type:floor>1?'balcony':id===0&&!h.terrace?'porch':'terrace',room:z?.id??null,use:z?.use??null,
    door:{kind:o.kind,u:o.u,width:o.width},threshold:o.b-base,drop:d.ground.map(y=>base-y)};
  });
@@ -185,7 +194,8 @@ function appendBoxes(h,d,out){
   const [a,b]=point(x,v);
   out.push({deck:d.id,wall:d.wall,part,role,center:[a,height,-b],angle,size,local:[x,height,v]});
  }
- if(d.cover)add('cover','roof',u,y+h.c.level-.3,depth/2,[span,.16,depth]);
+ const reach=h.metrics.decks[d.id].coverDepth;
+ if(d.cover)add('cover','roof',u,y+h.c.level-.3,reach/2,[span,.16,reach]);
  if(d.original)return;
  add('slab','accent',u,y-r.slab/2,depth/2,[span,r.slab,depth]);
  if(d.floor===1)for(const s of [-1,1])for(const v of [.12,depth-.12]){

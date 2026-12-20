@@ -46,21 +46,12 @@ function solid(T,group,color){
  };
 }
 function details(T,group,h,w){
- const [dx,dz]=delta(w.end,w.start),a=Math.atan2(dz,dx),cs=Math.cos(a),sn=Math.sin(a);
- const project=(u,y,v)=>[w.start[0]+cs*u+sn*v,y,-w.start[1]-sn*u+cs*v];
- const trim=solid(T,group,h.colors.trim);
- for(const item of h.metrics.details[w.index].items)for(const p of item.parts){
-  const pos=project(p.x+p.width/2,p.y+p.height/2,p.depth/2);
-  trim(pos,[p.width,p.height,p.depth],a);
-  group.children.at(-1).name='window-'+w.index+'-'+p.layer;
- }
- for(let i=1;i<w.top.length;i++){
-  const [u,y]=w.top[i-1],[v,t]=w.top[i];
-  if(v-u<eps)continue;
-  const strip=new T.Group();
-  solid(T,strip,h.colors.roof)([0,0,0],[Math.hypot(v-u,t-y),.14,.20]);
-  strip.rotation.order='YXZ';strip.rotation.y=a;strip.rotation.z=Math.atan2(t-y,v-u);
-  strip.position.set(...project((u+v)/2,(y+t)/2,0));group.add(strip);
+ for(const box of finishBoxes(h,w)){
+  const eave=box.layer==='eave',color=eave?h.colors.roof:h.colors.trim;
+  solid(T,group,color)(box.center,box.size,box.angle);
+  const mesh=group.children.at(-1);
+  if(eave)mesh.rotation.set(0,box.angle,box.tilt,'YXZ');
+  else mesh.name='window-'+w.index+'-'+box.layer;
  }
 }
 async function model(T,h){
