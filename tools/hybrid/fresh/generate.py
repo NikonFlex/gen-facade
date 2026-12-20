@@ -11,6 +11,12 @@ def interval(o):
     return o['offset'] - o['width'] / 2, o['offset'] + o['width'] / 2
 
 
+def clearance(row, o):
+    a, b = interval(o)
+    length = row['length']
+    return row['edge'] + (row['peak'] - row['edge']) * 2 * min(a, length - b) / length
+
+
 def violations(row, o):
     a, b = interval(o)
     length = row['length']
@@ -19,7 +25,7 @@ def violations(row, o):
         errors.append('wall')
     if o['sill'] < 0 or o['height'] <= 0:
         errors.append('vertical')
-    limit = row['edge'] + (row['peak'] - row['edge']) * 2 * min(a, length - b) / length
+    limit = clearance(row, o)
     if o['sill'] + o['height'] > limit + 1e-8:
         errors.append('roof')
     if any(min(b, y) - max(a, x) > 1e-8 for x, y in map(interval, row['doors'])):

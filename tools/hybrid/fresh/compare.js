@@ -1,6 +1,21 @@
 import {elevation} from './elevation.js';
 const $=id=>document.getElementById(id);
-const db=await (await fetch('compare.json')).json();
+const [db,learning]=await Promise.all(['compare','learning'].map(async name=>(await fetch(name+'.json')).json()));
+const nets={set_14_hint:'Сеть · исходная',set_14_hint_limit:'Сеть · ограничить по полу и крыше',
+ inference_14_hint:'Сеть · скрыть ширину при прогнозе',masked_14_hint:'Сеть · обучить без ширины',
+ permuted_14_hint:'Сеть · перемешать высоты при обучении'};
+for(const [id,homeData] of Object.entries(db)){
+ for(const trial of homeData.hints){
+  const extra=learning[id].find(x=>x.hint===trial.hint);
+  for(const key of Object.keys(nets)){
+   const [stats,views]=extra.methods[key];
+   if(views.length!==trial.rows.length||stats.raw_n!==trial.scores.total)throw Error('Разные входы сравнения');
+   trial.scores.names.push(key);
+   trial.scores.results[key]=stats;
+   trial.rows.forEach((row,i)=>row.variants.push(views[i]));
+  }
+ }
+}
 const rule=$('rule'),home=$('home'),mode=$('mode'),frame=$('frame');
 const titles={copy:'По образцу',lower:'Образец − 150 мм',higher:'Образец + 150 мм',grid:'Сетка 3 м',fixed:'Низ 0,9 м · высота 1,2 м',proportional:'По высоте этажа',width_center:'По ширине · общий центр',width_head:'По ширине · общий верх',empty:'Без окон'};
 Object.assign(titles,{rooms_0:'По центрам комнат',rooms_1:'Сетка по комнатам',wall_0:'По центрам пролётов',wall_1:'Сетка по пролётам',move_2301_0:'Контроль · комнаты с противоположной стороны'});
@@ -15,7 +30,7 @@ for(const [id,title] of Object.entries({linear:'Число',glazing:'Площа�
   titles[id+'_'+weight+'_naive']=title+' · '+weight+' · ставни без ограничений';
  }
 }
-const label=k=>titles[k]||'Пролёты · шаг '+k.split('_')[1]+' м · ширина '+k.split('_')[2]+' м';
+const label=k=>nets[k]||titles[k]||'Пролёты · шаг '+k.split('_')[1]+' м · ширина '+k.split('_')[2]+' м';
 const names={S:'Юг',E:'Восток',N:'Север',W:'Запад'};
 const hint=$('hint');
 let data,trial;
@@ -30,7 +45,7 @@ function choose(){
  const prev=rule.value;
  rule.replaceChildren(...data.scores.names.map(k=>new Option(label(k),k)));
  if(data.scores.names.includes(prev))rule.value=prev;
- if(trial&&!['lower','higher','copy'].includes(prev))rule.value='copy';
+ if(trial&&!data.scores.names.includes(prev))rule.value='copy';
  if(home.value!=='skr'||trial)frame.checked=false;
  $('frameLabel').hidden=home.value!=='skr'||trial;
  if(trial)$('trim').checked=false;
@@ -69,6 +84,10 @@ function draw(){
   return '<figure><figcaption><b>'+(home.value!=='kit'?title:({S:'−Y',E:'+X',N:'+Y',W:'−X'})[k])+'</b><small>'+rows[0].length+' м</small></figcaption><svg viewBox="-0.4 -'+height+' '+(width+.8)+' '+(height+.4)+'"  role="img" aria-label="Сторона '+k+'"><g transform="scale(1 -1)">'+rows.map(row).join('')+'</g></svg></figure>';
  }).join('');
  $('notes').textContent=trial?'Золотым отмечен образец. Его высота и низ известны, само окно исключено из оценки. Ошибка отметок учитывает и отклонённые прогнозы.':rooms?'Отдельная проверка с планом помещений KIT. Для каждого участка используется центр или шаг около 3 м. Эти варианты не входят в базовый пул.':'Если выбирать для каждого ряда лучший вариант по известному ответу, потолок F1 составит '+val(bound.mask50)+' при пороге 0,50 и '+val(bound.mask75)+' при 0,75. Это два отдельных оптимума.';
+ if(nets[name]){
+  $('summary').textContent='Первый запуск сети, обученной на 8192 синтетических домах. На этих проектах веса не обучались. Ширина проёма на чертеже всегда сохранена.';
+  if(v.refused_rows)$('summary').textContent+=' Отклонено рядов — '+v.refused_rows+'. Одно нарушение снимает весь ряд.';
+ }
  if(stats.upper){
   const upper=stats.upper,max=Math.max(...upper.limits.map(o=>o.best));
   $('notes').textContent+=' Даже при свободном переносе прямоугольников без изменения размера порог 0,50 достижим для '+upper.possible50+' из '+stats.total+' целей, 0,75 для '+upper.possible75+'. Наибольший возможный IoU '+max.toFixed(3)+'.';
@@ -78,6 +97,7 @@ function draw(){
 for(const id of ['mode','home','glazed','hint'])$(id).onchange=choose;
 for(const id of ['rule','reject','frame','trim'])$(id).onchange=draw;
 const query=new URLSearchParams(location.search);
+$('reject').checked=query.get('reject')==='1';
 if(Object.hasOwn(db,query.get('house'))&&!query.get('house').endsWith('-glazed'))home.value=query.get('house');
 if(query.get('mode')==='given')mode.value='given';
 $('glazed').checked=query.get('glazed')==='1';

@@ -1,0 +1,9 @@
+models = ['linear','point','set']
+seeds = [14, 114, 214]
+epochs = 12
+batch = 128
+hidden = 32
+lr = 0.003
+decay = 0.0001
+known = 0.67
+threads = 2

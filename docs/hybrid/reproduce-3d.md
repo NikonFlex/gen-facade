@@ -252,3 +252,35 @@ python -m pytest -q tests/test_fresh_corpus.py
 ```
 
 [проверено] В /formats.html?home=lev3&mode=height&reveal=1 сравнить три карточки по высоте. Затем выбрать в первом списке «Три дома · пропорции». В /formats.html?home=skr&mode=cover&reveal=1 увидеть разницу между первым вариантом и максимумом по трём. [Итоги](shortlist.tsv), [по классам](strata.tsv). Списки, варианты и совместимые способы их получения для каждой папки дома сохраняются в shortlist.json, числа совпадений для всех вариантов в shortlist-scores.json, классы и перестановки в strata.json.
+
+## F14 · независимое обучение на процедурных оконных оболочках
+
+[проверено] Веса сохраняются в tmp/hybrid/fresh/apertures. Первые три команды не требуют чертежей. Для переноса нужны новые примеры и контроли F5, для одинаковых планов — F6.
+
+```bash
+export PATH=/root/dev/gen-facade/.venv/bin:$PATH PYTHONPATH=.
+python -m tools.hybrid.fresh.apertures
+python -m tools.hybrid.fresh.completion
+python -m tools.hybrid.fresh.aperture_scores
+diff -u docs/hybrid/aperture-training.json tmp/hybrid/fresh/apertures/fit.json
+python -m tools.hybrid.fresh.aperture_transfer
+python -m tools.hybrid.fresh.aperture_twins
+python -m pytest -q tests/test_fresh_learning.py
+```
+
+[проверено] В имени метода linear — линейный прогноз, point — сеть на отдельном проёме с признаками подсказки, set — с дополнительным средним по всем проёмам. Число обозначает инициализацию. Суффиксы hint, none и shuffle указывают на показ подсказки, её скрытие и подмену отметками другого дома. Столбец mae включает последующие отказы, сначала усреднение на дом или на запрос. kept_mm — по выжившим отдельным окнам, состав меняется вместе с методом. worst — максимальная средняя ошибка на дом в синтетике или на выбор подсказки в переносе. Пример в поле example — один из худших запросов.
+
+### Проверки F14b и F14c
+
+После F14 и сборки compare.json выполнить из того же каталога
+
+```sh
+python -m tools.hybrid.fresh.aperture_limits
+python -m tools.hybrid.fresh.width_train
+diff -u docs/hybrid/width-training.json tmp/hybrid/fresh/apertures/width/fit.json
+python -m tools.hybrid.fresh.width_scores
+python -m tools.hybrid.fresh.width_view
+cp tools/hybrid/fresh/compare.{html,js} tmp/hybrid/fresh/viewer/
+```
+
+[проверено] Для compare.html теперь нужны оба файла compare.json и learning.json. Пример пути после запуска сервера — /compare.html?house=lev2&mode=given&hint=W06&rule=set_14_hint&reject=1. Варианты исходного обучения обозначены set, обнуление трёх производных от ширины признаков на применении — inference, переобучение с тем же преобразованием — masked, перемешивание высот в пределах ряда на обучении — permuted. Суффикс limit означает проекцию, changed считает только изменённые при этой проекции скрытые окна. Для twins каждая строка охватывает все версии одного плана и каждый возможный выбор подсказки. В таблице width-effects.tsv все MAE относятся к результату указанного метода до отбраковки рядов.
