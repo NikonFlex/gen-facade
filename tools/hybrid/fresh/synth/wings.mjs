@@ -3,7 +3,7 @@ const eps=1e-8;
 const options=['wall','from','to','depth','floors','roof','rise'];
 const dot=([a,b],[x,y])=>a*x+b*y;
 const direction=({start:[x,y],end:[a,b],length:L})=>[(a-x)/L,(b-y)/L];
-function area(pts){
+export function signedArea(pts){
  return pts.reduce((s,[x,y],i)=>{
   const [a,b]=pts[(i+1)%pts.length];
   return s+x*b-y*a;
@@ -80,7 +80,7 @@ export function attach(h,api){
    const b=h.blocks.find(b=>b.wall===j&&b.floors>i);
    return b?[p,...b.pts]:[p];
   });
-  return {floor:i+1,pts,area:area(pts)};
+  return {floor:i+1,pts,area:signedArea(pts)};
  });
  const xs=h.storeys[0].pts.map(p=>p[0]),ys=h.storeys[0].pts.map(p=>p[1]);
  const left=Math.min(...xs),right=Math.max(...xs);

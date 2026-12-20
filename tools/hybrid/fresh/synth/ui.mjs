@@ -49,7 +49,7 @@ field('plan','Контур',lib.plans,true);
 for(const [k,t] of Object.entries({width:'Ширина',depth:'Глубина',grade:'Уклон, %',base:'Цоколь у входа',floors:'Этажи',level:'Высота этажа'}))field(k,t);
 field('roof','Кровля',lib.roofs);field('rise','Подъём крыши');
 field('deck','У входа',lib.decks,true);field('span','Ширина площадки');field('projection','Вылет');
-form.insertAdjacentHTML('beforeend','<div id="wingFields"></div><button class="wide" id="addWing">+ Пристроить крыло</button>');
+form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="canopy"> Козырёк у входа</label><div class="fields" id="deckFields"></div><button id="addDeck" class="wide">+ Терраса или балкон</button><div class="fields" id="wingFields"></div><button class="wide" id="addWing">+ Пристроить крыло</button>');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="keepOther" checked> При добавлении сохранить окна остальных стен дома</label><button class="wide" id="freeOther" hidden>Освободить сохранённые стены</button>');
 let roleRestore;
 heading('Оси · доля ширины слева');
@@ -65,7 +65,7 @@ form.insertAdjacentHTML('beforeend','<label class="wide">Цель по площ�
 field('profile','Окна',lib.profiles,true);field('pitch','Шаг осей');field('seed','Seed');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="lock"> Закрепить проёмы на стенах</label>');
 function read(){
- const c={...briefInput,wings:readWings(),fixed:locked,points,colors};
+ const c={...briefInput,wings:readParts("wing"),decks:readParts("deck"),canopy:el("canopy").checked,fixed:locked,points,colors};
  c.target=el('target').value===''?null:el('target').valueAsNumber/100;
  for(const [k,node] of Object.entries(controls))c[k]=typeof lib.defaults[k]==='number'?(node.value===''?NaN:Number(node.value)):node.value;
  return c;
@@ -73,15 +73,17 @@ function read(){
 function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  briefInput={roles:c.roles,rooms:c.rooms,keep:c.keep};
- wingFields(c);
+ el('canopy').checked=c.canopy;
+ partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
  points=c.points;colors=c.colors;locked=c.fixed;
  syncLocks(c);
 }
 function syncLocks(c){
- el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('addDeck').disabled=!!locked||c.composition==='legacy';
+ el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
- for(const item of el('wingFields').querySelectorAll('input,button,select'))item.disabled=!!locked;
+ for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
  el('freeOther').disabled=el('keepOther').disabled=!!locked;
  el('lock').checked=locked!==null;
@@ -100,10 +102,12 @@ function display(h){
  const total=h.walls.reduce((n,w)=>n+w.openings.length,0);
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
- showMetrics(h);showRooms(h);
+ showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
- el('footprint').innerHTML='<svg viewBox="'+(e.left-1)+' -1 '+(e.width+2)+' '+(e.depth+2)+'"><polygon points="'+outline+'" fill="#aec6b8" stroke="#185449" stroke-width=".2"/><path d="M0 '+e.depth+'h'+c.width+'" stroke="#b85127" stroke-width=".5"/></svg>';
+ const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
+ const front=Math.max(0,...h.decks.flatMap(d=>d.pts.map(p=>-p[1])));
+ el('footprint').innerHTML='<svg viewBox="'+(e.left-1)+' -1 '+(e.width+2)+' '+(e.depth+front+2)+'"><polygon points="'+outline+'" fill="#aec6b8" stroke="#185449" stroke-width=".2"/>'+patches+'<path d="M0 '+e.depth+'h'+c.width+'" stroke="#b85127" stroke-width=".5"/></svg>';
  if(c.keep.length)el('status').textContent+='　/　закреплены стены '+c.keep.map(v=>v.wall+1).join(', ');
  if(c.wings.length)el('status').textContent+='　/　площади этажей '+h.storeys.map(s=>s.area.toFixed(1)).join(' · ')+' м²';
  el('drawing').innerHTML=sheet(h);
@@ -118,7 +122,7 @@ function cancel(e){
 function failure(message){
  el('error').hidden=false;el('error').textContent=message;
  el('status').textContent='Настройки отклонены. Экспорт отключён.';
- el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
+ el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
  current=null;renderer.clear();
@@ -156,6 +160,9 @@ el('apply').onclick=()=>{
  try{roleRestore=undefined;update(JSON.parse(el('code').value))}
  catch(e){cancel(e)}
 };
+el('deckExample').onclick=()=>{
+ angle=2.49;lift=.34;zoom=1;el('zoom').textContent='Ближе';el('deckBox').open=true;update(lib.deckExample);
+};
 el('wingExample').onclick=()=>{
  angle=2.1;lift=.44;zoom=1;el('zoom').textContent='Ближе';update(lib.wingExample);
 };
@@ -179,7 +186,8 @@ el('svg').onclick=()=>download(sheet(current),'svg','image/svg+xml');
 el('json').onclick=()=>download(JSON.stringify(current,null,2),'json','application/json');
 el('settings').onclick=()=>download(JSON.stringify(current.c,null,2),'settings.json','application/json');
 function openExample(){
- if(location.hash==='#wings')el('wingExample').click();
+ if(location.hash==='#decks')el('deckExample').click();
+ else if(location.hash==='#wings')el('wingExample').click();
  else if(location.hash==='#rooms')el('roomExample').click();
  else update({});
 }
@@ -285,42 +293,64 @@ function showRooms(h){
  }
 }
 
-function readWings(){
- const wings=[];
- for(const node of el('wingFields').querySelectorAll('[data-key]')){
-  const {key,index}=node.dataset;
-  wings[index]??={};
-  wings[index][key]=key==='roof'?node.value:node.valueAsNumber-(key==='wall'?1:0);
+function showDecks(h){
+ const table=el('deckList'),names={porch:'Крыльцо',balcony:'Балкон',terrace:'Терраса'};
+ el('deckBox').hidden=!h.c.decks.length&&!h.c.canopy;
+ table.replaceChildren();
+ for(const d of h.metrics.decks){
+  const row=table.insertRow();
+  for(const v of [names[d.type],d.wall+1,d.floor,d.projection,d.area.toFixed(2),d.coveredArea.toFixed(2),d.room??lib.layout.uses[d.use]?.name??'—'])row.insertCell().textContent=v;
  }
- return wings;
 }
-function wingFields(c){
- const panel=el('wingFields');
+function readParts(kind){
+ const parts=[];
+ for(const node of el(kind+'Fields').querySelectorAll('[data-key]')){
+  const {key,index}=node.dataset;
+  parts[index]??={};
+  if(key==='cover')parts[index][key]=node.checked;
+  else parts[index][key]=key==='roof'?node.value:node.valueAsNumber-(key==='wall'?1:0);
+ }
+ return parts;
+}
+function partFields(c,kind){
+ const panel=el(kind+'Fields'),wing=kind==='wing',title=wing?'Крыло':'Площадка';
  panel.replaceChildren();
- const labels={wall:'Стена №',floors:'Этажей',from:'Начало, м',to:'Конец, м',depth:'Глубина, м',rise:'Подъём, м',roof:'Крыша'};
- c.wings.forEach((wing,i)=>{
+ const labels=wing?{wall:'Стена №',floors:'Этажей',from:'Начало, м',to:'Конец, м',depth:'Глубина, м',rise:'Подъём, м',roof:'Крыша'}:
+  {wall:'Стена №',floor:'Этаж',u:'Ось от края, м',span:'Ширина, м',projection:'Вылет, м',cover:'Навес '};
+ c[kind+'s'].forEach((part,i)=>{
   const heading=document.createElement('h3');
-  heading.textContent='Крыло '+(i+1);
+  heading.textContent=title+' '+(i+1);
   panel.append(heading);
   for(const [key,name] of Object.entries(labels)){
    const label=document.createElement('label'),node=document.createElement(key==='roof'?'select':'input');
    label.textContent=name;
    if(key==='roof')for(const [id,title] of Object.entries(lib.roofs))node.add(new Option(title,id));
-   else Object.assign(node,{type:'number',step:['floors','wall'].includes(key)?1:.1});
-   node.value=key==='wall'?wing.wall+1:wing[key];
-   node.dataset.key=key;node.dataset.index=i;node.id='wing'+i+key;
+   else if(key==='cover')Object.assign(node,{type:'checkbox',checked:!!part.cover});
+   else Object.assign(node,{type:'number',step:['floor','floors','wall'].includes(key)?1:.1});
+   node.value=key==='wall'?part.wall+1:part[key];
+   node.dataset.key=key;node.dataset.index=i;node.id=kind+i+key;
    label.append(node);panel.append(label);
   }
   const del=document.createElement('button');
-  del.textContent='Убрать крыло';
+  del.textContent=wing?'Убрать крыло':'Убрать площадку';
   del.onclick=()=>{
    const next=read();
-   next.wings.splice(i,1);
-   wingFields(next);update(next);
+   next[kind+'s'].splice(i,1);
+   partFields(next,kind);update(next);
   };
   panel.append(del);
  });
 }
+el('addDeck').onclick=()=>{
+ if(!current)return;
+ const next=read();
+ const eligible=current.walls.filter(w=>w.index&&!w.join&&w.length>=3&&!next.keep.some(k=>k.wall===w.index)&&next.roles?.[w.index]!=='blank');
+ const w=eligible.find(w=>!current.decks.some(d=>d.wall===w.index))??eligible[0];
+ if(!w){el('error').textContent='Нет свободной стены. Проверьте закрепление проёмов.';el('error').hidden=false;return}
+ const floor=current.decks.some(d=>d.wall===w.index&&d.floor===1)&&((w.floors??next.floors)>1)?2:1;
+ next.decks.push({wall:w.index,floor,u:w.length/2,span:Math.min(4,w.length-.9),projection:1.6,cover:false});
+ partFields(next,'deck');update(next);
+};
 el('freeOther').onclick=()=>{
  briefInput.keep=[];update(read());
 };
@@ -334,5 +364,5 @@ el('addWing').onclick=()=>{
   briefInput.keep=next.keep;el('freeOther').hidden=false;
  }
  next.wings.push({wall:w.index,from:.5,to:Math.floor((w.length-.5)*10)/10,depth:3,floors:1,roof:'flat',rise:0});
- wingFields(next);update(next);
+ partFields(next,'wing');update(next);
 };

@@ -1,3 +1,4 @@
+import {splitAtDoors} from './decks.mjs';
 // Inputs are explicit wall intervals. No inference of interior partitions or solar exposure.
 import {requireRule} from './rules.mjs';
 import {contactArea,blocked} from './wings.mjs';
@@ -42,12 +43,13 @@ function glassCeiling(h,z,edge,use){
  const sill=z.sill??(free?use.sill??h.style.sill:null);
  if(w.join&&sill!==null){
   const cut=blocked(w,(z.floor-1)*c.level+sill,r.corner,r.roofGap);
-  if(cut)return height*(glassWidth(Math.min(right,cut[0])-left)+glassWidth(right-Math.max(left,cut[1])));
+  if(cut){
+   const bands=free?splitAtDoors(h,w,z.floor,left,right,sill):[[left,right]];
+   return height*bands.reduce((s,[a,b])=>s+glassWidth(Math.min(b,cut[0])-a)+glassWidth(b-Math.max(a,cut[1])),0);
+  }
  }
- const pass=free&&z.wall===0&&(z.floor===1||z.floor===2&&h.balcony);
- if(!pass)return glassWidth(right-left)*height;
- const u=w.length*c.entryAt,d=r.door/2+r.pier;
- return height*(glassWidth(Math.min(right,u-d)-left)+glassWidth(right-Math.max(left,u+d)));
+ const bands=free?splitAtDoors(h,w,z.floor,left,right,sill):[[left,right]];
+ return height*bands.reduce((s,[a,b])=>s+glassWidth(b-a),0);
 }
 export function checkRooms(h,layout,roles,edge){
  const floors=new Map();
@@ -128,6 +130,8 @@ function adjustable(ctx,z){
   const left=Math.max(z.from+pier/2,w.margins[0]);
   const right=Math.min(z.to-pier/2,w.length-w.margins[1]);
   let max=2*Math.min(o.u-left,right-o.u);
+  const band=splitAtDoors(h,w,z.floor,left,right,o.b-(z.floor-1)*h.c.level).find(([a,b])=>o.u>=a&&o.u<=b);
+  if(band)max=Math.min(max,2*(o.u-band[0]),2*(band[1]-o.u));
   for(const p of [floor[i-1],floor[i+1]])if(p){
    const spare=Math.abs(o.u-p.u)-(o.width+p.width)/2-pier;
    max=Math.min(max,o.width+spare);

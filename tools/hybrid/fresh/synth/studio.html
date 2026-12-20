@@ -22,16 +22,19 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:650}h3{margin:0;font-
 textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;bottom:10px;left:12px;padding:5px 9px;background:#ffffffce;border-radius:8px;font-size:12px}
 @media(max-width:850px){main{grid-template-columns:1fr}#stage{height:365px}body{padding:12px}nav{gap:5px;padding:10px}button{font-size:13px}header{margin-bottom:10px}#footprint{min-width:75px}}
 #stats{padding:0 14px;font-size:14px;color:#226452}.scroll{overflow:auto}table{border-collapse:collapse;font-size:13px;width:100%;text-align:right}td,th{padding:6px;white-space:nowrap}th{background:#e2eee8}td:first-child,th:first-child{text-align:left}tbody tr:nth-child(even){background:#f4f6f5}
-#wingFields{display:contents}#wingFields h3{margin-top:8px}#wingFields button{font-size:12px}
+.fields{display:contents}.fields h3{margin-top:8px}.fields button{font-size:12px}
 </style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 05</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="wingExample">Дом с крыльями</button><button id="roomExample">Пример с кухней-гостиной</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 06</small></div>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Пример с кухней-гостиной</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="deckBox" hidden open><summary>Площадки и выходы</summary>
+<div class="scroll"><table><thead><tr><th>Тип</th><th>Стена</th><th>Этаж</th><th>Вылет, м</th><th>Площадь, м²</th><th>Перекрыто, м²</th><th>Помещение</th></tr></thead><tbody id="deckList"></tbody></table></div>
+<p>Перекрытие в плане учитывает навес или верхние настилы на всех стенах. На дополнительные террасы выходят из дома. Лестница на участок есть только у входа.</p></details>
 <details id="roomBox" open hidden><summary>Помещения · стекло и высоты</summary>
 <div id="roomList"></div>
 <p>Цель задаёт отношение чистого стекла окон к площади пола. Стекло дверей учитывается отдельно. Освещённость не рассчитывается. Границы зон и отметки окон задаются в настройках JSON.</p>
