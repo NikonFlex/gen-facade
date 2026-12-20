@@ -75,6 +75,7 @@ function fill(c){
  syncLocks(c);
 }
 function syncLocks(c){
+ el('roomExample').disabled=!!locked;
  el('lock').checked=locked!==null;
  for(const k of ['profile','composition','pitch','seed','variant','next','plan','width','depth','level','floors','deck'])el(k).disabled=!!locked;
  el('plan').disabled=!!locked||!!points;
@@ -91,7 +92,7 @@ function display(h){
  const total=h.walls.reduce((n,w)=>n+w.openings.length,0);
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
- showMetrics(h);
+ showMetrics(h);showRooms(h);
  el('footprint').innerHTML='<svg viewBox="-1 -1 '+(c.width+2)+' '+(c.depth+2)+'"><polygon points="'+coords(h.pts.map(([x,z])=>[x,z-c.depth]))+'" fill="#aec6b8" stroke="#185449" stroke-width=".2"/><path d="M0 '+c.depth+'h'+c.width+'" stroke="#b85127" stroke-width=".5"/></svg>';
  el('drawing').innerHTML=sheet(h);
  el('code').value=JSON.stringify(c,null,2);
@@ -105,7 +106,7 @@ function cancel(e){
 function failure(message){
  el('error').hidden=false;el('error').textContent=message;
  el('status').textContent='Настройки отклонены. Экспорт отключён.';
- el('report').hidden=true;el('stats').replaceChildren();
+ el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
  current=null;renderer.clear();
@@ -131,6 +132,10 @@ form.onchange=e=>{
 el('apply').onclick=()=>{
  try{update(JSON.parse(el('code').value))}
  catch(e){cancel(e)}
+};
+el('roomExample').onclick=()=>{
+ angle=.58;lift=.28;zoom=1;el('zoom').textContent='Ближе';
+ el('roomBox').open=true;update(lib.roomExample);
 };
 el('reset').onclick=()=>{angle=.56;lift=.36;zoom=1;el('zoom').textContent='Ближе';update({})};
 el('variant').onclick=()=>{const c=read();c.seed=(c.seed+7919)%1000000;update(c)};
@@ -198,8 +203,52 @@ function showMetrics(h){
  el('ranking').replaceChildren();
  for(const v of choice.candidates){
   const li=document.createElement('li');
-  li.textContent=v.name+' · '+(v.rejection??(v.windows+' окон, '+pct(v.ratio)+' стены, штраф '+v.score.toFixed(3)+', в том числе за композицию '+(lib.layout.weights.order*v.loss.order).toFixed(3)));
+  li.textContent=v.name+' · '+(v.rejection??(v.windows+' окон, '+pct(v.ratio)+' стены, штраф '+v.score.toFixed(3)+', в том числе за композицию '+(lib.layout.weights.order*v.loss.order).toFixed(3)+(v.roomRatios?', за комнаты '+(lib.layout.weights.rooms*v.loss.rooms).toFixed(3):'')));
   if(v.name===choice.selected)li.style.fontWeight='bold';
   el('ranking').append(li);
+ }
+}
+
+function roomTarget(r,index,h){
+ const label=document.createElement('label'),input=document.createElement('input');
+ label.textContent='Цель по стеклу, % пола';
+ Object.assign(input,{type:'number',step:.5,min:.5,placeholder:'Без цели',disabled:!!locked});
+ if(r.glassTarget!==null)input.value=+(100*r.glassTarget).toFixed(6);
+ input.onchange=()=>{
+  const rooms=structuredClone(h.c.rooms);
+  const items=rooms.filter(z=>r.id!==null?z.id===r.id:
+   z.wall===r.zones[0].wall&&z.floor===r.floor&&z.from===r.zones[0].from);
+  for(const z of items)delete z.glassTarget;
+  if(input.value!=='')items[0].glassTarget=input.valueAsNumber/100;
+  const settings={...h.c,rooms};
+  el('code').value=JSON.stringify(settings,null,2);
+  update(settings);
+ };
+ input.id='roomGoal'+index;
+ label.append(input);
+ return label;
+}
+function showRooms(h){
+ const list=el('roomList'),pct=x=>x===null?'—':(100*x).toFixed(1)+'%';
+ el('roomBox').hidden=!h.metrics.rooms.length;
+ list.replaceChildren();
+ for(const [i,r] of h.metrics.rooms.entries()){
+  const title=document.createElement('h3');
+  title.textContent=(r.id??'Комната '+(i+1))+' · этаж '+r.floor;
+  list.append(title);
+  const info=document.createElement('p');
+  info.textContent='Окна '+r.windowArea.toFixed(2)+' м² · стекло '+r.glassArea.toFixed(2)+' м² · стекло выхода '+r.exitGlass.toFixed(2)+' м²';
+  if(r.floorArea!==null)info.textContent+=' · пол '+r.floorArea+' м² · стекло к полу '+pct(r.glassToFloor);
+  if(r.error!==null)info.textContent+=' · отклонение от цели '+(100*r.error).toFixed(2)+' п. п.';
+  list.append(info);
+  if(r.floorArea!==null)list.append(roomTarget(r,i,h));
+  const zones=document.createElement('ul');
+  for(const z of r.zones){
+   const li=document.createElement('li');
+   const heights=z.formats.map(o=>o.sill.toFixed(2)+'–'+o.head.toFixed(2)).join(', ');
+   li.textContent=(lib.layout.uses[z.use].name??z.use)+' · стена '+(z.wall+1)+' · стекло '+z.glassArea.toFixed(2)+' м² · '+(heights?'низ и верх, м '+heights:'без окон');
+   zones.append(li);
+  }
+  list.append(zones);
  }
 }

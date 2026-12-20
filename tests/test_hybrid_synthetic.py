@@ -69,3 +69,16 @@ def test_family_separation(batch, tmp_path):
         assert batch(mode, {}, 20, mode).returncode == 0
         records = load(tmp_path / mode / "manifest.json")
         assert all((r["plan"] == "court") == (mode == "holdout") for r in records)
+
+
+def test_corner_room(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["roomExample"]
+    assert batch("corner", settings, 2).returncode == 0
+    for home in (tmp_path / "corner").glob("house-*.svg"):
+        data = load(home.with_suffix(".json"))
+        room = data["metrics"]["rooms"][0]
+        assert len(room["zones"]) == 2
+        assert room["glassToFloor"] == pytest.approx(room["glassArea"] / 20)
+        assert room["crossWallSpan"] == pytest.approx(0.95)
+        assert data["c"]["rooms"] == settings["rooms"]
+    assert len(list((tmp_path / "corner").glob("house-*.svg"))) == 2
