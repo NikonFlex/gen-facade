@@ -7,7 +7,7 @@ function geometry(T,triangles,uv){
 }
 function facade(T,h,w,texture){
  const {length:L,top,start:[x,z],ground:g}=w,[dx,dz]=delta(w.end,w.start);
- const polygon=[[0,g[0]],[L,g[1]],...top.slice().reverse()];
+ const polygon=[...wallBase(w,true),...top.slice().reverse()];
  const indices=T.ShapeUtils.triangulateShape(polygon.map(p=>new T.Vector2(...p)),[]);
  const {height,min}=bounds(w),uv=[];
  const verts=indices.map(tri=>tri.map(i=>{
@@ -22,10 +22,10 @@ function facade(T,h,w,texture){
  return mesh;
 }
 function terrain(T,h){
- const {width:w,depth:d,base:b,grade:g}=h.c;
+ const {base:b,grade:g}=h.c,{left,right:w,depth:d}=h.extent;
  const p=(x,z)=>[x,-b-Math.max(0,z)*g/100,-z],triangles=[];
  for(const [a,f] of [[-8,0],[0,d+5]]){
-  const A=p(-6,a),B=p(w+6,a),C=p(w+6,f),D=p(-6,f);
+  const A=p(left-6,a),B=p(w+6,a),C=p(w+6,f),D=p(left-6,f);
   triangles.push([A,B,C],[A,C,D]);
  }
  return geometry(T,triangles);
@@ -68,7 +68,7 @@ async function model(T,h){
  group.add(roof,land);
  h.walls.forEach((w,i)=>{group.add(facade(T,h,w,images[i]));details(T,group,h,w)});
  for(const box of h.platforms)solid(T,group,h.colors[box.role])(box.center,box.size);
- group.position.set(-h.c.width/2,0,h.c.depth/2);
+ group.position.set(-(h.extent.left+h.extent.right)/2,0,h.extent.depth/2);
  return group;
 }
 function release(group){

@@ -82,3 +82,16 @@ def test_corner_room(batch, tmp_path):
         assert room["crossWallSpan"] == pytest.approx(0.95)
         assert data["c"]["rooms"] == settings["rooms"]
     assert len(list((tmp_path / "corner").glob("house-*.svg"))) == 2
+
+
+def test_wings_export(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["wingExample"]
+    assert batch("wings", settings).returncode == 0
+    file = next((tmp_path / "wings").glob("house-*.svg"))
+    data = load(file.with_suffix(".json"))
+    assert [s["area"] for s in data["storeys"]] == [167.5, 108]
+    assert len(data["blocks"]) == 2
+    assert len(ElementTree.parse(file).findall(".//{*}text")) == len(data["walls"]) == 10
+    assert "Крыло 2" in file.read_text()
+    assert batch("again", data["c"]).returncode == 0
+    assert file.read_bytes() == (tmp_path / "again" / file.name).read_bytes()

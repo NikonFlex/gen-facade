@@ -1,7 +1,9 @@
+import {blocked,contactArea,lowerMissing} from './wings.mjs';
 import {orderLoss} from './composition.mjs';
 // Dimensions in metres. The same cross sections drive SVG, 3D and clear glass area.
 export const frame={edge:.07,bar:.05};
-import {Constraint,requireRule,checkRooms,roomReports,fitRooms} from './rooms.mjs';
+import {Constraint,requireRule} from './rules.mjs';
+import {checkRooms,roomReports,fitRooms,runCut} from './rooms.mjs';
 export {Constraint};
 const sum=(list,fn)=>list.reduce((v,o)=>v+fn(o),0);
 const avg=list=>list.length?sum(list,x=>x)/list.length:null;
@@ -14,17 +16,33 @@ function ratios(m){
  const {wallArea,windowArea,glassArea,exitGlass,openArea,windows,run}=m;
  return {...m,windowRatio:windowArea/wallArea,glassRatio:glassArea/wallArea,
   allGlassRatio:(glassArea+exitGlass)/wallArea,openRatio:openArea/wallArea,
-  openToSolid:wallArea>openArea?openArea/(wallArea-openArea):null,frequency:10*windows/run};
+  openToSolid:wallArea>openArea?openArea/(wallArea-openArea):null,frequency:run?10*windows/run:null};
 }
-export function measureRow(row,length,level){
+function freeGaps(row,length,cuts){
+ const result=[];
+ let end=0;
+ for(const o of [...row,{u:length,width:0}]){
+  const next=lft(o);
+  for(const [a,b] of cuts){
+   if(next<=a||end>=b)continue;
+   result.push(Math.max(0,a-end));
+   end=Math.min(b,next);
+  }
+  result.push(next-end);
+  end=rgt(o);
+ }
+ return result;
+}
+export function measureRow(row,length,level,cut=null,covered=0){
  const ordered=row.slice().sort((a,b)=>a.u-b.u);
  const win=ordered.filter(o=>o.kind==='window');
  const piers=ordered.slice(1).map((o,i)=>lft(o)-rgt(ordered[i]));
- const gaps=ordered.length?[lft(ordered[0]),...piers,length-rgt(ordered.at(-1))]:[length];
+ const gaps=cut?freeGaps(ordered,length,cut):ordered.length?[lft(ordered[0]),...piers,length-rgt(ordered.at(-1))]:[length];
  const steps=win.slice(1).map((o,i)=>o.u-win[i].u);
  const exitGlass=sum(ordered.filter(o=>o.kind==='exit'),glass);
  const heights=win.map(o=>o.t);
- return ratios({run:length,wallArea:length*level,windows:win.length,openings:row.length,
+ const run=cut?sum(gaps,x=>x)+sum(ordered,o=>o.width):length;
+ return ratios({run,wallArea:length*level-covered,windows:win.length,openings:row.length,
   windowArea:sum(win,area),glassArea:sum(win,glass),exitGlass,openArea:sum(ordered,area),
   steps,piers,gaps,lag1:lag(piers,1),lag2:lag(piers,2),longestBlank:Math.max(...gaps),
   meanWidth:avg(win.map(o=>o.width)),meanStep:avg(steps),
@@ -38,17 +56,36 @@ function withTop(stat,envelopeArea){
  return {...stat,envelopeArea,windowRatioWithTop:stat.windowArea/envelopeArea,
   openRatioWithTop:stat.openArea/envelopeArea};
 }
-function wallReport(w,c,role){
- const levels=Array.from({length:c.floors},(_,i)=>{
-  const items=w.openings.filter(o=>Math.floor(o.b/c.level)===i);
-  return {...measureRow(items,w.length,c.level),floor:i+1};
- });
+function floorRow(w,h,i){
+ const {c}=h;
+ const items=w.openings.filter(o=>Math.floor(o.b/c.level)===i),j=w.join;
+ if(j&&i<j.floors){
+  const parts=[[0,j.from],[j.to,w.length]].map(([a,b])=>{
+   const row=items.filter(o=>o.u>=a&&o.u<b).map(o=>({...o,u:o.u-a}));
+   return measureRow(row,b-a,c.level);
+  });
+  return {...totals(parts),parts,longestBlank:Math.max(...parts.map(p=>p.longestBlank))};
+ }
+ const zones=j?h.c.rooms.filter(z=>z.wall===w.index&&z.floor===i+1):[];
+ const cuts=j?fillZones(zones,w.length).map(z=>runCut(h,w,i*c.level,items,z)).filter(Boolean):[];
+ const cut=cuts.length?cuts:null;
+ const report=measureRow(items,w.length,c.level,cut,contactArea(w,i*c.level,c.level));
+ if(cut)report.cut=cut;
+ return report;
+}
+function wallReport(w,h,role){
+ const {c}=h;
+ const levels=Array.from({length:w.floors??c.floors},(_,i)=>({...floorRow(w,h,i),floor:i+1}));
  const area=sum(w.top.slice(1).map(([x,y],i)=>(x-w.top[i][0])*(y+w.top[i][1])/2),x=>x);
- return {...withTop(totals(levels),area),role,levels};
+ return {...withTop(totals(levels),area-contactArea(w,0,c.level*c.floors)),role,levels};
+}
+function wallArea(w,c){
+ return w.length*(w.floors??c.floors)*c.level-contactArea(w,0,c.level*c.floors);
 }
 export function measureHouse(h){
- const walls=h.walls.map((w,i)=>wallReport(w,h.c,h.brief?.roles[i]??'unknown'));
+ const walls=h.walls.map((w,i)=>wallReport(w,h,h.brief?.roles[i]??'unknown'));
  return {...withTop(totals(walls),sum(walls,w=>w.envelopeArea)),walls,
+  blocks:(h.blocks??[]).map(b=>({id:b.id,walls:b.walls,...totals(b.walls.map(i=>walls[i]))})),
   rooms:roomReports(h,measureRow,totals),noWindows:walls.filter(w=>!w.windows).length,blank:walls.filter(w=>!w.openings).length};
 }
 
@@ -56,14 +93,14 @@ export function measureHouse(h){
 // Only supporting edges of the entire footprint can face the outside directly.
 function exposed(h,w){
  const [x,y]=w.start,[a,b]=w.end;
- return h.pts.every(([u,v])=>(a-x)*(v-y)-(b-y)*(u-x)>=-1e-8);
+ return h.storeys[0].pts.every(([u,v])=>(a-x)*(v-y)-(b-y)*(u-x)>=-1e-8);
 }
 function assumedRoles(h,policy,rng){
  const roles=h.walls.map(w=>{
   if(!w.index)return 'street';
   return w.start[0]-w.end[0]>w.length*.65?'garden':'side';
  });
- const sides=h.walls.filter(w=>roles[w.index]==='side'&&exposed(h,w)&&!h.c.rooms.some(z=>z?.wall===w.index));
+ const sides=h.walls.filter(w=>roles[w.index]==='side'&&exposed(h,w)&&!h.c.keep.some(item=>item.wall===w.index)&&!h.c.rooms.some(z=>z?.wall===w.index));
  if(h.c.fixed===null&&sides.length>=2&&rng()<policy.privacy){
   roles[sides[Math.floor(rng()*sides.length)].index]='blank';
  }
@@ -74,10 +111,11 @@ function roomMap(h,layout){
  requireRule(Array.isArray(h.c.rooms),'Зоны комнат задаются массивом');
  for(const z of h.c.rooms){
   requireRule(z&&Number.isInteger(z.wall)&&z.wall>=0&&z.wall<h.walls.length,'Нет стены комнаты');
-  requireRule(Number.isInteger(z.floor)&&z.floor>=1&&z.floor<=h.c.floors,'Нет этажа комнаты');
+  requireRule(Number.isInteger(z.floor)&&z.floor>=1&&z.floor<=(h.walls[z.wall].floors??h.c.floors),'Нет этажа комнаты');
   requireRule(typeof z.use==='string'&&Object.hasOwn(layout.uses,z.use),'Неизвестный тип комнаты');
   const w=h.walls[z.wall],key=z.wall+'/'+z.floor;
   requireRule([z.from,z.to].every(Number.isFinite)&&z.from>=0&&z.to>z.from&&z.to<=w.length+1e-8,'Комната вне стены');
+  if(w.join&&z.floor<=w.join.floors)requireRule(z.to<=w.join.from||z.from>=w.join.to,'Комната пересекает примыкание крыла');
   if(!zones.has(key))zones.set(key,[]);
   const list=zones.get(key);
   requireRule(list.every(p=>p.from>=z.to||z.from>=p.to),'Перекрытие зон комнат');
@@ -85,11 +123,23 @@ function roomMap(h,layout){
  }
  return zones;
 }
+function retained(c,walls){
+ requireRule(Array.isArray(c.keep),'keep должен быть массивом');
+ requireRule(!c.keep.length||c.fixed===null&&c.composition!=='legacy','Выберите один режим закрепления');
+ const kept=new Map();
+ for(const item of c.keep){
+  requireRule(item&&Number.isInteger(item.wall)&&walls[item.wall]&&!kept.has(item.wall)&&Array.isArray(item.openings),'Проверьте стены keep');
+  if(item.wall===0)requireRule(item.openings.filter(o=>o?.kind==='entry').length===1,'Нужен один вход на закреплённой стене');
+  kept.set(item.wall,item.openings);
+ }
+ return kept;
+}
 function brief(h,lib,rng){
  const {c}=h,layout=lib.layout;
  requireRule(typeof c.composition==='string'&&Object.hasOwn(lib.compositions,c.composition),'Неизвестная композиция');
  requireRule(typeof c.order==='string'&&Object.hasOwn(layout.order,c.order),'Неизвестный ориентир');
  requireRule(c.order!=='gable'||c.roof==='gable','Для ориентира нужен фронтон');
+ const kept=retained(c,h.walls);
  const policy=lib.compositions[c.composition];
  const zones=roomMap(h,layout);
  requireRule(typeof c.rhythm==='string'&&Object.hasOwn(layout.rhythm,c.rhythm),'Неизвестный ритм');
@@ -102,14 +152,14 @@ function brief(h,lib,rng){
  for(const z of c.rooms)requireRule(roles[z.wall]!=='blank'||z.optional||layout.uses[z.use].limit===0,'Назначение комнаты противоречит стене без окон');
  const targets=roles.map(role=>({...layout.roles[role],area:layout.roles[role].area*policy.area}));
  if(c.target!==null){
-  const area=sum(h.walls,w=>w.length*targets[w.index].area);
-  const factor=c.target*sum(h.walls,w=>w.length)/area;
+  const area=sum(h.walls,w=>wallArea(w,c)*targets[w.index].area);
+  const factor=c.target*sum(h.walls,w=>wallArea(w,c))/area;
   for(const t of targets)t.area*=factor;
   requireRule(targets.every(t=>t.area<1),'Цель требует заполнения всей стены или больше');
  }
  const rhythm=c.rhythm==='auto'?(rng()<.5?'paired':'regular'):c.rhythm;
  h.brief={roles,assumed:c.roles===null,targets,rhythm};
- return {h,policy,layout,zones,targets};
+ return {h,policy,layout,zones,targets,kept};
 }
 function fillZones(list,length){
  const bands=[];
@@ -129,10 +179,15 @@ function segments(ctx,w,f){
  const left=w.margins[0],right=w.length-w.margins[1];
  const split=door?[[left,lft(door)-h.r.pier],[rgt(door)+h.r.pier,right]]:[[left,right]];
  const rooms=fillZones(zones.get(w.index+'/'+(f+1)),w.length);
- const bands=rooms.flatMap(z=>split.map(([lo,hi])=>({
+ const raw=rooms.flatMap(z=>split.map(([lo,hi])=>({
   lo:Math.max(lo,z.from+h.r.pier/2),hi:Math.min(hi,z.to-h.r.pier/2),
   use:z.use?{...layout.uses[z.use],...z}:null,level
  })));
+ const bands=raw.flatMap(band=>{
+  const sill=level+(band.use?.sill??h.style.sill);
+  const cut=blocked(w,sill,h.r.corner,h.r.roofGap);
+  return cut?[{...band,hi:Math.min(band.hi,cut[0])},{...band,lo:Math.max(band.lo,cut[1])}]:[band];
+ });
  return {door,bands};
 }
 function positions(band,n,width,group){
@@ -161,8 +216,9 @@ function windows(ctx,band,variant,scale){
  }));
 }
 function proposal(ctx,w,variant,scale){
+ if(ctx.kept.has(w.index))return structuredClone(ctx.kept.get(w.index));
  const row=[];
- for(let f=0;f<ctx.h.c.floors;f++){
+ for(let f=0;f<(w.floors??ctx.h.c.floors);f++){
   const {door,bands}=segments(ctx,w,f);
   const level=door?[door]:[];
   for(const band of bands){
@@ -179,11 +235,12 @@ function proposal(ctx,w,variant,scale){
 }
 function missedAxes(w,c){
  const windows=w.openings.filter(o=>o.kind==='window');
- const upper=windows.filter(o=>o.b>=c.level);
+ const upper=windows.filter(o=>o.b>=c.level&&!lowerMissing(w,Math.floor(o.b/c.level),o.u));
  return upper.filter(o=>!w.openings.some(p=>Math.floor(p.b/c.level)===Math.floor(o.b/c.level)-1&&Math.abs(p.u-o.u)<=c.tolerance)).length;
 }
 // Compare actual edge-to-edge gaps of consecutive pairs against surrounding space.
 function groupLoss(row,want){
+ if(row.cut)return 0;
  const {gaps,piers}=row;
  const pairs=[];
  for(let i=0;i<piers.length;i+=2){
@@ -206,7 +263,7 @@ function evaluate(ctx,metrics){
  const contrast=h.brief.rhythm==='paired'?layout.pairContrast:0;
  for(const w of h.walls){
   const m=metrics.walls[w.index],target=targets[w.index];
-  if(w.index!==0)loss.group+=avg(m.levels.map(row=>groupLoss(row,contrast)))*m.run/metrics.run;
+  if(w.index!==0)loss.group+=avg(m.levels.flatMap(row=>row.parts??[row]).map(row=>groupLoss(row,contrast)))*m.run/metrics.run;
   loss.area+=Math.abs(m.windowRatio-target.area)*m.run/metrics.run;
   loss.density+=Math.abs(m.windows-m.run*target.density*policy.count/h.c.pitch)*h.c.pitch/metrics.run;
   loss.axis+=missedAxes(w,{level:h.c.level,tolerance:h.r.axisTolerance})/Math.max(metrics.windows,1);
@@ -218,7 +275,7 @@ function evaluate(ctx,metrics){
 function targetWidths(ctx,variant,scales){
  const {h}=ctx;
  if(h.c.target===null)return scales;
- const wanted=h.c.target*h.eaves*sum(h.walls,w=>w.length);
+ const wanted=h.c.target*sum(h.walls,w=>wallArea(w,h.c));
  let lo=0,hi=ctx.layout.maxStretch;
  for(let i=0;i<32;i++){
   const factor=(lo+hi)/2;
@@ -269,6 +326,10 @@ export function compose(h,lib,callbacks){
   h.choice={mode:h.c.fixed===null?'legacy':'fixed',candidates:[]};
  }else{
   const scales=h.walls.map(()=>1+(rng()*2-1)*lib.layout.jitter);
+  for(const [index,openings] of ctx.kept){
+   const w=h.walls[index];
+   w.openings=structuredClone(openings);validate(h,w);fixedBrief(ctx,w);
+  }
   search(ctx,validate,scales);
  }
  h.metrics=measureHouse(h);

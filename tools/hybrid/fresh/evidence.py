@@ -7,6 +7,7 @@ from . import library
 
 REPORT = Path("docs/hybrid/evidence.md")
 TEST = {
+    "wings": "-wings",
     "rooms": "-rooms",
     "core": "",
     "openings": "-openings",
@@ -107,7 +108,8 @@ def render(rows):
         "Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.",
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
-        "[Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md)",
+        "[Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) "
+        "· [D69](d69.md)",
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",

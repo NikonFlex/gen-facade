@@ -1,6 +1,7 @@
 // Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
 import {describe} from './composition.mjs';
 import {Constraint,compose,frame} from './openings.mjs';
+import {attach,blocked,wallBase} from './wings.mjs';
 export {Constraint};
 function check(ok,message){if(!ok)throw new Constraint(message)}
 const finite=Number.isFinite,eps=1e-8;
@@ -130,9 +131,17 @@ function clearStrip(h,w,o){
   const [x,z]=delta(p,w.start);
   return [(x*dx+z*dz)/L-o.u,(x*dz-z*dx)/L];
  };
- for(let i=0;i<h.pts.length;i++){
-  if(i===w.index)continue;
-  const [a,b]=pair(h.pts,i).map(local),v=b[0]-a[0];
+ for(const b of h.blocks){
+  if(b.id===w.block||b.id===w.join?.id)continue;
+  let section=b.pts;
+  for(const distance of [([u])=>u-o.width/2,([u])=>-u-o.width/2,([,v])=>-v,([,v])=>v-h.r.clearance]){
+   section=clip(section,p=>distance(local(p)));
+  }
+  if(section.length&&peak(b.planes,section)+h.r.roofGap>o.b+eps)return false;
+ }
+ for(const other of h.walls){
+  if(other===w||other.block)continue;
+  const [a,b]=[other.start,other.end].map(local),v=b[0]-a[0];
   const half=o.width/2;
   if(Math.abs(v)<eps){
    if(Math.abs(a[0])>half)continue;
@@ -154,8 +163,10 @@ function validateRow(h,w){
   check(o&&[o.u,o.width,o.b,o.t].every(finite)&&o.width>=.4&&o.b>=0&&o.t-o.b>=.4,'Размеры проёма');
   check(Number.isInteger(o.panes)&&o.panes>0&&o.panes<=8&&o.width/o.panes>.12,'Переплёт');
   const f=Math.floor(o.b/c.level),base=f*c.level;
-  check(f<c.floors&&o.t<=base+c.level-r.lintel,'Проём пересекает перекрытие или карниз');
+  check(f<(w.floors??c.floors)&&o.t<=base+c.level-r.lintel,'Проём пересекает перекрытие или карниз');
   check(o.u-o.width/2>=w.margins[0]-eps&&o.u+o.width/2<=w.length-w.margins[1]+eps,'Отступ от угла');
+  const span=blocked(w,o.b,r.corner,r.roofGap);
+  check(!span||o.u+o.width/2<=span[0]+eps||o.u-o.width/2>=span[1]-eps,'Окно пересекает примыкание крыла');
   check(clearStrip(h,w,o),'Малый зазор перед проёмом');
   if(o.kind==='window')check(o.b>=base+.12,'Низ окна');
   else{
@@ -179,7 +190,7 @@ export function geometryOnly(lib,input={}){
  const pts=polygon(c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
  const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
- if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===pts.length,'Не совпадает число стен');
+
  let offset=0;
  const rng=randomStream(Math.imul(c.seed+1,0x85ebca6b));
  for(let i=0;i<pts.length;i++){
@@ -190,6 +201,8 @@ export function geometryOnly(lib,input={}){
   w.top=profile(planes,w);
   h.walls.push(w);offset+=length;
  }
+ attach(h,{roofPlanes,profile});
+ if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===h.walls.length,'Не совпадает число стен');
  const original=randomStream(c.seed);
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
  const doors=k=>h.walls[0].openings.filter(o=>o.kind===k).length;
@@ -250,10 +263,12 @@ function wallPattern(h){
 }
 function wallMarkup(h,w,projection){
  const {length:L,top,ground:g,offset}=w,{colors:p}=h;
- const points=[[0,0],[L,0],...top.slice().reverse()];
+ const points=[...wallBase(w,false),...top.slice().reverse()];
  const fill=wallPattern(h).fill;
  const shifted=points.map(([x,y])=>[x+offset,y-h.eaves]);
- let body=poly([[0,0],[0,g[0]],[L,g[1]],[L,0]],p.plinth);
+ const runs=w.join?[[0,w.join.from],[w.join.to,L]]:[[0,L]];
+ const ground=u=>mix(g[0],g[1],u/L);
+ let body=runs.map(([a,b])=>poly([[a,0],[a,ground(a)],[b,ground(b)],[b,0]],p.plinth)).join('');
  body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+poly(shifted,fill)+'</g>';
  body+=w.openings.map(o=>panes(o,p)).join('');
  if(projection){
@@ -275,7 +290,7 @@ export function sheet(h){
  let y=.5,content='';
  for(const w of h.walls){
   const b=bounds(w);
-  const title='Стена '+(w.index+1)+' · '+w.length.toFixed(2)+' м'+(w.index?'':' · вход');
+  const title=(w.block?'Крыло '+w.block+' · ':'')+'Стена '+(w.index+1)+' · '+w.length.toFixed(2)+' м'+(w.index?'':' · вход');
   content+='<text x=".5" y="'+y+'" font-size=".32" font-family="sans-serif">'+title+'</text>';
   y+=b.max+.35;
   content+='<g transform="translate(.5 '+y+')">'+wallMarkup(h,w,true)+'</g>';
@@ -298,6 +313,14 @@ export function sample(lib,seed){
   const c={seed,plan:keys(lib.plans),roof:keys(lib.roofs),profile:keys(lib.profiles),deck:keys(lib.decks),
    material:keys(lib.materials),theme:Number(keys(lib.themes))};
   for(const [k,list] of Object.entries(lib.sampling))c[k]=pick(list);
+  const extension=lib.wingSampling;
+  if(c.floors>1&&extension&&random()<extension.chance){
+   const pts=lib.plans[c.plan].points;
+   const wall=1+Math.floor(random()*(pts.length-1)),[a,b]=pair(pts,wall);
+   const length=Math.hypot((a[0]-b[0])*c.width,(a[1]-b[1])*c.depth);
+   const roof=keys(lib.roofs),rise=roof==='flat'?0:pick(extension.rise);
+   c.wings=[{wall,from:.6,to:length-.6,depth:pick(extension.depth),floors:c.floors-1,roof,rise}];
+  }
   try{return {house:generate(lib,c),reasons}}catch(e){
    if(!(e instanceof Constraint))throw e;
    reasons.push(e.message);
@@ -307,6 +330,9 @@ export function sample(lib,seed){
 }
 
 export function roofTriangles(h,T){
+ return [h,...(h.blocks??[])].flatMap(b=>blockTriangles(b,T));
+}
+function blockTriangles(h,T){
  const points=h.pts.map(p=>new T.Vector2(...p)),triangles=[];
  for(const ids of T.ShapeUtils.triangulateShape(points,[])){
   for(const a of h.planes){

@@ -26,6 +26,8 @@ def assemble(lib, three):
     files = {
         "gf-composition": "composition.mjs",
         "gf-rooms": "rooms.mjs",
+        "gf-wings": "wings.mjs",
+        "gf-rules": "rules.mjs",
         "gf-openings": "openings.mjs",
         "three": "three.module.js",
         "texture": "TextureUtils.js",
