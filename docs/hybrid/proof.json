@@ -1,0 +1,19 @@
+{
+  "files": {
+    "facades.pdf": "ea469bab859d03fe383a4cb18af16082ae6d87b088de50904ca57c6164914061",
+    "lev2.svg": "87903a52d928c879d7ef509bc6560e7e1526dbc3a15eb4db863fb5e47c9aaea5",
+    "lev3.svg": "d1439d4b8da501b00b9c55ecf76132ca8ae1fb8feece0206864da6568ad4bbea"
+  },
+  "pages": {
+    "lev2": {
+      "blocks": 13,
+      "fixed": 10,
+      "max_delta_paper_mm": 0.00125
+    },
+    "lev3": {
+      "blocks": 7,
+      "fixed": 5,
+      "max_delta_paper_mm": 0.00098
+    }
+  }
+}

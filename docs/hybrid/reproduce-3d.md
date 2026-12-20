@@ -634,3 +634,15 @@ node --test tests/{screening,intake}.test.mjs
 После F31 выполнить в корне дерева `PYTHONPATH=. python -m tools.hybrid.fresh.portable`. [Сборщик](../../tools/hybrid/fresh/portable.py) сверяет 12 файлов по описи F31. Результат в tmp/hybrid/fresh/portable, отдельно [два хеша](portable.json). Для просмотра открыть models.html в современном браузере с WebGL 2 и поддержкой карт импорта модулей. Для экспертизы нового проекта достаточно intake.html. Не давать рецензентам примеры с ответами до заполнения карточек.
 
 [проверено] `python -m pytest -q tests/test_fresh_portable.py`. Сценарий tests/portable.browser.js запускает локальный файл в Chromium на хосте этого дерева. Для переноса изменить путь file в сценарии. Лицензия MIT Three.js включена в HTML. Ссылки на сайт архитектора открываются только по выбору пользователя и требуют подключения.
+
+### F34 · проекции из GLB для печати
+
+[проверено] После F29–31, в корне дерева с основной средой Python, defusedxml 0.7.1, rsvg-convert 2.58.0, Cairo 1.18.0 и DejaVu Sans выполнить
+
+```bash
+export PYTHONPATH=.
+sh tools/hybrid/fresh/proof.sh
+python -m pytest -q tests/test_fresh_proof.py
+```
+
+[Сборщик](../../tools/hybrid/fresh/proof.py) проверяет входы F31, выводит lev2.svg и lev3.svg в tmp/hybrid/fresh/sheets. Сценарий собирает из них facades.pdf. [Проверка](../../tools/hybrid/fresh/proof_check.py) через PyMuPDF в среде геометрии заново считывает векторные линии и сверяет с паспортами. В [отчёте](proof.json) максимальное отклонение дано в миллиметрах на странице. Оно зависит от преобразования координат при записи. Для печати нужен A3, 100 процентов, отключить подгонку. Отрезок 5 м должен занять 50 мм. При других шрифтах и версиях библиотек PDF может отличаться побайтно.
