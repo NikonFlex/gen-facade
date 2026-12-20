@@ -57,6 +57,16 @@ def prepare():
     for folder in ("views", "rows", "clear"):
         for path in (ROOT / folder).glob("*.webp"):
             shutil.copyfile(path, PUBLIC / "views" / path.name)
+    (PUBLIC / "СТАРТ.txt").write_text(
+        "GenFacade · 20 декабря 2026\n\n"
+        "Распакуйте архив целиком. Подключение к сети не требуется.\n"
+        "Для слепого просмотра откройте pairs.html до чтения разбора.\n"
+        "Ответы сохраняются локально по кнопке в конце.\n"
+        "Для сравнения с подписями, 3D и SVG откройте index.html.\n"
+        "Краткий альбом находится в D36.pdf, описание опыта в data/d36.md.\n"
+        "В glb лежат модели без участка. Первая цифра обозначает дом.\n"
+        "Номера 02, 30 и 33 в пояснениях относятся к вопросам из data/criteria.tsv.\n"
+    )
     for name, voting in [("index", False), ("pairs", True)]:
         (PUBLIC / (name + ".html")).write_text(build_html(voting, False))
         (ROOT / ("D36-" + name + ".html")).write_text(build_html(voting, True))
@@ -71,6 +81,8 @@ def package():
         for p in sorted(PUBLIC.rglob("*")):
             if p.is_file():
                 archive.write(p, p.relative_to(PUBLIC))
+        archive.write(ROOT / "D36.pdf", "D36.pdf")
+        archive.write("docs/ijs/criteria.tsv", "data/criteria.tsv")
         for p in sorted(Path("docs/hybrid").glob("d36*")):
             if p.is_file():
                 archive.write(p, "data/" + p.name)
@@ -79,5 +91,8 @@ def package():
 
 
 if __name__ == "__main__":
+    from tools.hybrid.fresh import d36_album
+
     prepare()
+    d36_album.main()
     package()

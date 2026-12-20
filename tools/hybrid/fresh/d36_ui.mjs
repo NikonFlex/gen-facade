@@ -79,6 +79,7 @@ function compare(){
  if(color)state.white=false;
  $('gray').disabled=color;
  text();
+ cards();
  drawings();
  scene();
 }
@@ -102,15 +103,30 @@ function text(){
  }
  $('metrics').innerHTML='<tr><th>Измерение</th><th>А</th><th>Б</th></tr>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
 }
+function cards(){
+ const keys=both.map(s=>$(s).value);
+ const family=k=>['chalk','timber'].includes(k)?'33':['dense','sparse'].includes(k)?'30':'02';
+ const topics={
+  '02':'Верх и низ окон. Сравните кромки в ряду на отмеченной стене. Назначение комнат неизвестно.',
+  '30':'Деление окон. Сравните число вертикальных стоек при той же ширине. Способ открывания не задан.',
+  '33':'Цвет стены и крыши. Крыша и освещение одинаковы. Реальные образцы материалов не проверялись.'
+ };
+ if(!state.local)topics['02']='Верх и низ окон. В таблице показан средний разброс по уровням. Он может объединять разные стены. Назначение комнат неизвестно.';
+ const ids=[...new Set(keys.filter(k=>k!=='source').map(family))];
+ if(!ids.length)ids.push('02');
+ const note=ids.length>1?'Здесь меняются сразу два признака. Для сравнения одного выберите «Общий верх» с одной стороны. ':'';
+ $('cards').textContent=note+ids.map(id=>'№ '+id+' · '+topics[id]).join(' ');
+}
 function drawings(){
  const h=state.home,ys=levels(h);
  buttons('levels',ys.map(y=>y?'+'+y.toFixed(2).replace('.',',')+' м':'±0,00 м'),i=>{
   state.level=ys[i];drawings();
  },ys.indexOf(state.level));
  $('plan').innerHTML=plan(h,state.level,mark);
- const diagrams=pair.map(x=>sheets(x).find(s=>s.i===mark[0]&&s.j===mark[1]).svg);
+ const diagrams=pair.map((x,k)=>sheets(x,$(both[k]).value).find(s=>s.i===mark[0]&&s.j===mark[1]).svg);
  $('drawing').innerHTML=diagrams.map((s,i)=>s.replace('Объём',(i?'Б · ':'А · ')+'Объём')).join('');
  $('detail').textContent='Схема стены до карниза, без отделки. Оранжевым на плане выделена выбранная грань на её уровне. На разрезе плана показаны проёмы на высоте 1,6 м.';
+ if(diagrams[0].includes('data-guide'))$('detail').textContent+=' Пунктир отмечает линию выравнивания.';
  $('svg').onclick=()=>saveDrawing(diagrams);
 }
 function saveDrawing(diagrams){

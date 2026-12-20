@@ -1,3 +1,4 @@
+import {targets,observe,diagnose,rowLabels} from './d36_rows.mjs';
 import {edges} from './volumes.mjs';
 
 const ink='#20352f',accent='#ae4924',exit='#008977';
@@ -50,10 +51,21 @@ function wall(h,p,e,name){
   '<text y="'+(height+.6)+'">'+fmt(e.len)+' × '+fmt(height)+' м　 от +'+fmt(p.y)+' м</text></g></svg>';
  return svg;
 }
-export function sheets(h){
+function guide(h,key,i,j){
+ const target=targets[h.id];
+ if(!rowLabels[key]||!target||i!==target[0]||j!==target[1])return '';
+ const row=observe(h,target);
+ if(diagnose(row).choice!==key)return '';
+ const [b,t]=row[0],value={top:t,middle:(b+t)/2,low:b}[key]+target[2];
+ const p=h.parts[i],e=edges(p)[j],y=p.Y-p.y-value;
+ const offset=(Math.max(e.len,7)-e.len)/2;
+ return '<path data-guide="'+Math.round(value*1000)+'" d="M'+(offset-.18)+' '+y+'h'+(e.len+.36)+
+  '" stroke="#c74923" stroke-width=".045" stroke-dasharray=".16 .07"/>';
+}
+export function sheets(h,key){
  return h.parts.flatMap((p,i)=>edges(p).map((e,j)=>{
   const name='Объём '+(i+1)+' · грань '+(j+1);
-  return {i,j,name,svg:wall(h,p,e,name),count:e.row.length};
+  return {i,j,name,svg:wall(h,p,e,name).replace('</svg>',guide(h,key,i,j)+'</svg>'),count:e.row.length};
  }));
 }
 export function mostChanged(a,b){

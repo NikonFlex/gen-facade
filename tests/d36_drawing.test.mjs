@@ -19,3 +19,16 @@ test('draw all walls with openings once including oblique walls',()=>{
   assert.deepEqual(mostChanged(top,low),targets[h.id].slice(0,2));
  }
 });
+test('a guide line is drawn exactly on the changed face at its common elevation',()=>{
+ for(const h of homes.slice(0,5)){
+  for(const [key,x] of Object.entries(series(h))){
+   const [i,j,base]=targets[h.id];
+   const drawings=sheets(x,key);
+   assert.equal(drawings.filter(d=>d.svg.includes('data-guide')).length,1);
+   const d=drawings.find(d=>d.i===i&&d.j===j);
+   const first=x.parts[i].rows[j].find(o=>o[5]==='window'&&o[2]>=base);
+   const height={top:first[3],middle:(first[2]+first[3])/2,low:first[2]}[key];
+   assert.ok(d.svg.includes('data-guide="'+Math.round(height*1000)+'"'));
+  }
+ }
+});
