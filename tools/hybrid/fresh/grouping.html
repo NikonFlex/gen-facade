@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Какие окна образуют пару? · Фасады</title>
+<link rel="stylesheet" href="grouping.css">
+<header><a href="workshop.html">← Мастерская фасадов</a><span>Опыт 22 / Связи между окнами</span></header>
+<main>
+<h1>Какие окна образуют пару?</h1>
+<p>Шесть окон второго этажа. Меняем только места четырёх вставок в обшивке. У двух вариантов ниже совпадают даже площадь, длина границ и центр отделки.</p>
+<div class="tools">
+<label>Одинаковые отметки
+<select id="height"><option value="outer">По краям</option><option value="inner">В середине</option><option value="equal">У всех окон</option></select></label>
+<label>Пары в одной комнате
+<select id="room"><option value="inner">В середине</option><option value="outer">По краям</option></select></label>
+<label class="toggle"><input id="dividers" type="checkbox" checked> Показать перегородки</label>
+<label class="toggle"><input id="paint" type="checkbox" checked> Показать отделку</label>
+</div>
+<p id="error" role="alert"></p>
+<div class="cards" id="pair"></div>
+<div class="legend"><span>Цифры обозначают окна</span><span id="walls">Пунктир обозначает границы комнат за стеной</span></div>
+<div id="metrics"></div>
+<section><div class="top">
+<div><small>Проверка критерия</small><h2>Когда меняется выбор</h2></div>
+<label>Штраф за одну перегородку <output for="penalty" id="amount"></output>
+<input id="penalty" type="range" min="0" max="2000" step="1" value="1000"></label>
+</div>
+<p>Складываем разницу верха и низа окон каждой пары по модулю. За каждую пару из разных комнат прибавляем штраф. Чем меньше сумма, тем выше вариант в списке.</p>
+<div id="ranges"></div>
+<p id="choice" aria-live="polite"></p>
+<p class="legend">Сдвиг показывает, насколько центр отделки сместился по горизонтали от вариантов А и Б. В сумму он не входит.</p><table><thead><tr><th>Отделка и пары</th><th>Разница,<br>мм</th><th>Границ</th><th>Сдвиг,<br>мм</th><th>Сумма,<br>мм</th></tr></thead><tbody id="ranking"></tbody></table>
+</section>
+<footer>Условная стена и условные комнаты. Все шесть способов выбрать две соседние пары без общих окон. Вес можно менять с шагом в 1 мм. Подсветка показывает минимум выбранной формулы. Мнений людей в расчёте нет.</footer>
+</main><script type="module" src="grouping.mjs"></script></html>

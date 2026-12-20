@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {validate} from './panel.mjs';
@@ -14,7 +16,8 @@ function review(state,key){
  const [first,repeat]=state.answers.filter(a=>a.key===key&&a.stage==='blind');
  const last=state.answers.find(a=>a.key===key&&a.stage==='sheets');
  return {role:state.role,disclosed:state.disclosed,first:summary(first),sheets:summary(last),
-         change:difference(first,last),repeat:repeat?difference(first,repeat):null};
+         change:difference(first,last),repeatAnswer:repeat?summary(repeat):null,
+         repeat:repeat?difference(first,repeat):null};
 }
 function pairs(reviews){
  const result=[];
@@ -29,9 +32,14 @@ function pairs(reviews){
 }
 function issues(reviews,comparisons){
  const flags=[];
+ const shows=reviews.flatMap(v=>[v.first,v.repeatAnswer,v.sheets]).filter(Boolean);
+ if(shows.some(x=>x.confidence==='low'))flags.push('low_confidence');
+ if(shows.some(x=>x.elapsed<1000))flags.push('fast');
+ if(shows.some(x=>x.elapsed===0))flags.push('no_elapsed');
+ if(reviews.some(v=>v.change.decision||v.change.groups.length))flags.push('changed');
  if(reviews.length<2)flags.push('single');
  if(!reviews.some(v=>v.role==='architect'))flags.push('no_architect');
- if(reviews.some(v=>v.disclosed||v.first.known!=='no'))flags.push('familiar');
+ if(reviews.some(v=>v.disclosed)||shows.some(v=>v.known&&v.known!=='no'))flags.push('familiar');
  if(reviews.some(v=>v.sheets.seen!=='yes'||v.sheets.defect!=='clear'))flags.push('document');
  if(reviews.some(v=>v.sheets.decision!=='keep'||v.sheets.ratings.includes('edit')))flags.push('design');
  if(reviews.some(v=>v.sheets.ratings.includes('unknown')))flags.push('incomplete');
@@ -47,14 +55,47 @@ export function analyze(states,deck){
   return {key,reviews,pairs:comparisons,flags:issues(reviews,comparisons),admission:'manual'};
  });
 }
+const hash=x=>createHash('sha256').update(x).digest('hex');
+function verify(buffers,register){
+ if(register.edition!=='gf783-observation-v1')throw Error('Неизвестный формат наблюдений');
+ for(const [key,item] of Object.entries(register.projects)){
+  const content=buffers.passports[key];
+  if(hash(content)!==item.version)throw Error('Изменились данные измерений');
+  const passport=JSON.parse(content);
+  if(passport.edition!==register.edition||passport.project!==key||
+     !['family','screen','scope','train','sha256'].every(k=>isDeepStrictEqual(passport[k],item[k])))
+   throw Error('Несогласованный паспорт');
+ }
+}
+export function bound(states,buffers,register){
+ verify(buffers,register);
+ if(hash(buffers.deck)!==register.deck||hash(buffers.docs)!==register.docs)
+  throw Error('Колода и источники не совпадают с паспортами');
+ const deck=JSON.parse(buffers.deck),documents=JSON.parse(buffers.docs);
+ const result=analyze(states,deck);
+ for(const row of result){
+  const found=Object.entries(register.projects).filter(([,v])=>v.screen===row.key);
+  if(found.length!==1)throw Error('Карточка должна иметь ровно один паспорт');
+  const [[project,item]]=found;
+  const {title,family,hashes}=documents[row.key];
+  if(item.family!==family||!isDeepStrictEqual(hashes,item.sha256)||item.train!==false||
+     item.scope!=='technical_only'||!/^[a-f0-9]{64}$/.test(item.version))
+   throw Error('Проверьте документ, семью и назначение набора');
+  Object.assign(row,{title,family,project,observation:item.version,train:false});
+ }
+ return {version:deck.version,result,familiesReviewed:new Set(result.map(r=>r.family)).size,
+         outsideDeck:Object.keys(register.projects).filter(k=>!register.projects[k].screen)};
+}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const read=name=>JSON.parse(readFileSync(name,'utf8'));
  const base='tmp/hybrid/fresh/viewer/';
- const deck=read(base+'screening.json'),documents=read(base+'documents.json');
- const result=analyze(process.argv.slice(2).map(read),deck);
- for(const row of result){
-  const {title,family}=documents[row.key];
-  Object.assign(row,{title,family});
+ const buffers={deck:readFileSync(base+'screening.json'),docs:readFileSync(base+'documents.json')};
+ const register=read('docs/hybrid/passports.json');
+ buffers.passports={};
+ for(const k of Object.keys(register.projects)){
+  if(!/^[a-z0-9-]+$/.test(k))throw Error('Неверный код проекта');
+  buffers.passports[k]=readFileSync('tmp/hybrid/fresh/passports/'+k+'.json');
  }
- console.log(JSON.stringify({version:deck.version,result},null,2));
+ const report=bound(process.argv.slice(2).map(read),buffers,register);
+ console.log(JSON.stringify(report,null,2));
 }

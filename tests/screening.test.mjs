@@ -108,3 +108,48 @@ test('common view frame grows with the largest roof and wall',async()=>{
  const frame=dimensions({cards:{a:{views:[{width:24,crown:[[0,10],[24,10]]}]}}});
  assert.ok(frame.width>24&&frame.height>frame.baseline&&frame.baseline>10);
 });
+test('confidence, time and changes remain flags, never architectural admission',async()=>{
+ const {analyze}=await import('../tools/hybrid/fresh/panel_report.mjs');
+ const a=completed('architect'),b=completed('owner');
+ a.answers[0].confidence='low';
+ a.answers[0].elapsed=0;
+ a.answers.at(-1).elapsed=1;
+ a.answers[0].decision='unclear';
+ const report=analyze([a,b],deck);
+ const house=report.find(r=>r.key===a.order[0]);
+ assert.ok(house.flags.includes('changed'));
+ assert.ok(house.flags.includes('low_confidence'));
+ assert.ok(house.flags.includes('no_elapsed'));
+ assert.ok(report.find(x=>x.key===a.answers.at(-1).key).flags.includes('fast'));
+ assert.equal(house.admission,'manual');
+});
+test('bind only the reviewed edition, same family never counts as two approvals',async()=>{
+ const {bound}=await import('../tools/hybrid/fresh/panel_report.mjs');
+ const {createHash}=await import('node:crypto');
+ const hash=x=>createHash('sha256').update(x).digest('hex');
+ const docs=Object.fromEntries(['a','b','c'].map(k=>[k,{family:'f',title:k,hashes:{pdf:k}}]));
+ const buffers={deck:JSON.stringify(deck),docs:JSON.stringify(docs)};
+ const index=Object.fromEntries(['a','b','c'].map(k=>[k,{family:'f',screen:k,train:false,
+  sha256:{pdf:k},version:hash(k),scope:'technical_only'}]));
+ const edition='gf783-observation-v1';
+ buffers.passports={};
+ for(const [project,item] of Object.entries(index)){
+  buffers.passports[project]=JSON.stringify({edition,project,...item});
+  item.version=hash(buffers.passports[project]);
+ }
+ const register={edition,projects:index,deck:hash(buffers.deck),docs:hash(buffers.docs)};
+ const states=[completed('architect'),completed('owner')];
+ const summary=bound(states,buffers,register);
+ assert.equal(summary.familiesReviewed,1);
+ assert.ok(summary.result.every(r=>r.admission==='manual'&&r.train===false&&r.observation===index[r.key].version));
+ assert.throws(()=>bound(states,{...buffers,docs:buffers.docs+' '},register));
+ assert.throws(()=>bound(states,{...buffers,deck:buffers.deck+' '},register));
+ assert.throws(()=>bound(states,buffers,{...register,edition:'other'}));
+ const stale={...buffers.passports,a:buffers.passports.a+' '};
+ assert.throws(()=>bound(states,{...buffers,passports:stale},register));
+ index.a.sha256.pdf='wrong';
+ assert.throws(()=>bound(states,buffers,register));
+ index.a.sha256.pdf='a';
+ index.a.train=true;
+ assert.throws(()=>bound(states,buffers,register));
+});

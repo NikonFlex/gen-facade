@@ -1,0 +1,59 @@
+# F19. Порядок внутри каждой ветви фиксирован. transfer ждёт обе ветви.
+models = """
+od_mesh od_views od_links od_rooms od_audit od_voids od_contact od_rays od_diagram
+od_levels od_plan od_sheets od_scan od_strip_scores od_events od_sweep od_given
+fc_plans fc_mesh fc_section fc_entry fc_datum
+storefront storefront_pdf storefront_match storefront_scores storefront_posts storefront_repeat
+"""
+main = """
+extract catalogue kit concepts volume inventory skr rebuild framing carpentry lev hip
+cases generate measure choose selection robust sensitivity rooms room_scores trim trim_scores
+lev_cases lev_generate lev_measure anchors transfer_audit compare local_hint
+twins identify questions formats format_scores format_view diversity diversity_scores screening
+skr_site skr_wing alternatives shortlist shortlist_scores shortlist_classes strata_scores shortlist_view
+apertures completion aperture_scores aperture_transfer aperture_twins aperture_limits width_train
+width_scores width_view passport workshop_inputs workshop_trials workshop_audit workshop_geometry
+"""
+transfer = "od_predict od_corridor od_silhouette od_geometry_control"
+geometry = "extract kit skr rebuild framing lev skr_site skr_wing"
+registries = "field-viewer.tsv skr-site.tsv freecad-files.tsv opening-design.tsv opening-supplement.tsv"
+originals = """
+housing.html concepts.tar.gz ifc/model.0.ifc ifc/model.1.ifc sources/KIT-FZK.ifc
+sources/th8x8.pdf sources/th8x16.pdf lev/house2.pdf lev/house3.pdf
+skr/plan.pdf skr/facades.pdf skr/section.pdf skr/site/landscape.pdf skr/site/site.pdf
+skr/site/add-facades.pdf skr/site/add-plan.pdf skr/site/add-site.pdf skr/site/add-section.pdf
+osarch/house1.pdf osarch/house2.pdf osarch/house3.ifc osarch/house4.ifc
+osarch/house5.pdf osarch/house6.pdf osarch/house7.ifc
+od/Aalseth_Residence.ifc od/Accessory_Dwelling_Unit.ifc od/Lake_Kegonsa_Home.ifc
+od/page2/aug.pdf od/page2/oct.pdf od/page2/s.ifc
+"""
+direct = """
+alternatives.json aperture-limits.tsv aperture-transfer.tsv aperture-twins.tsv apertures.tsv
+freecad-check.json freecad-datum.json freecad-entry.json freecad-sections.json
+opening-audit.json opening-corridor.tsv opening-events.json opening-exchange.tsv opening-given.json
+opening-plans.json opening-predictions.tsv opening-rays.json opening-recovery.json
+opening-sections.json opening-sheets.json opening-silhouette.tsv opening-slack.tsv opening-sweep.json
+shortlist.json shortlist.tsv skr-wing.json strata.json strata.tsv width-effects.tsv
+workshop-geometry.json workshop.json passports.json
+"""
+[stdout]
+inventory = "inventory.log"
+lev_measure = "lev/f5.log"
+workshop_trials = "workshop.jsonl"
+
+[produced]
+"aperture-training.json" = "apertures/fit.json"
+"diversity.tsv" = "diversity.tsv"
+"formats.tsv" = "formats.tsv"
+"hints.json" = "hints.json"
+"inventory.json" = "inventory.log"
+"lev-f5.txt" = "lev/f5.log"
+"local.json" = "local.json"
+"ndsu-index.tsv" = "housing.tsv"
+"storefront.json" = "od/page2/storefront.json"
+"storefront-match.json" = "od/page2/storefront-match.json"
+"storefront-posts.json" = "od/page2/posts.json"
+"storefront-repeat.json" = "od/page2/repeats.json"
+"transfer-audit.json" = "transfer-audit.json"
+"twins.json" = "twins/summary.json"
+"width-training.json" = "apertures/width/fit.json"

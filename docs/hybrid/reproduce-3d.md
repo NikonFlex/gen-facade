@@ -398,3 +398,54 @@ python -m pytest -c /dev/null --noconftest -q tests/test_fresh_storefront.py
 ```
 
 [проверено] Для F18 повторил установку в отдельную venv на этом хосте, pip check ошибок не нашёл, все четыре JSON совпали. В этом окружении 21 тест F16 и F18 проходит в изоляции. В общий tests/conftest.py входят зависимости основного продукта, включая pydantic, которые отсутствуют в минимальном окружении геометрии. В основном окружении тесты проверяются также с общим conftest.
+
+### F19–20 · повтор из локальных первичных файлов
+
+[проверено] Для полного повтора нужен исходный кэш согласно полю originals в [reproduce.toml](../../tools/hybrid/fresh/reproduce.toml). В корне tmp/hybrid/fresh файл housing.html — сохранённая [страница NDSU](https://www.ag.ndsu.edu/high-tunnel/extension-abe/buildingplans/housing), в ifc/ два IFC из [Field-Viewer](field-viewer.tsv). Остальные документы описаны выше и в [протоколе](new-data.md). Права и назначение сохраняются у каждого источника. Повтор ничего не скачивает. Нужны основное окружение с PyTorch и Node в PATH, а также venv из раздела F16 в указанном месте. Из корня дерева в основном окружении выполнить
+
+```bash
+export PYTHONPATH=.
+tmp/hybrid/fresh/venv/bin/python -m pip install Pillow==12.3.0 ezdxf==1.4.5
+python -m tools.hybrid.fresh.reproduce
+```
+
+Первая строка вывода — новый каталог repeat-*. В нём logs/ содержит индикаторы завершения *.ok и stderr каждого вызова. В check.json сравнить mismatch с пустым списком, changed с пустыми списками по всем каталогам. Программа также проверяет это кодом возврата. Входы — первичные файлы, пять доверенных реестров, исследовательский код и настройки. Ожидаемые хеши снимаются отдельно из отчётов в docs/hybrid и [дополнительных сумм](replay-fixtures.json). Сверка байтов чувствительна к версии среды. Контрольные суммы RECORD описывают установочный манифест пакета. Никакой гарантии сетевой изоляции процесса это не даёт. Тексты, достоверность ручных измерений, опросы и правильность интерфейса требуют собственных проверок.
+
+Для пересборки только паспортов на уже рассчитанных случаях F3, F5 и колоде F8
+
+```bash
+python -m tools.hybrid.fresh.passport
+python -m pytest -q tests/test_fresh_{passport,reproduce}.py
+node --test tests/screening.test.mjs
+```
+
+Сводку ответов F8 строить из того же каталога с четырьмя паспортами tmp/hybrid/fresh/passports/*.json и колодой в viewer. Команда `node tools/hybrid/fresh/panel_report.mjs первый.json второй.json` принимает выгруженные сеансы и сверяет связь с [реестром](passports.json). Изменение любого из четырёх паспортов требует заново проверить версию. Реальных ответов людей в репозитории нет.
+
+### F22 · группировка через отделку
+
+Из основного окружения. Зависимостей от исходных чертежей нет. Эта проверка добавлена отдельно после заморозки повтора F19.
+
+```bash
+export PYTHONPATH=.
+mkdir -p tmp/hybrid/fresh/viewer
+python -m tools.hybrid.fresh.grouping
+cmp docs/hybrid/grouping.json tmp/hybrid/fresh/viewer/grouping.json
+cp tools/hybrid/fresh/grouping.{html,mjs,css} tmp/hybrid/fresh/viewer/
+python -m pytest -q tests/test_fresh_grouping.py
+```
+
+[проверено] В просмотрщике открыть grouping.html. Тест в DevBrowser при работающей раздаче на 18784 использует tests/grouping.browser.js, размер окна 390 и 1390 пикселей. Для каждой комбинации проверяются начало, конец и середина каждого диапазона с отделкой и без неё. Индексы в файле данных начинаются с нуля, на рисунке с единицы.
+
+### F23 · точное число правок
+
+Из основного окружения, после подготовки случаев F3, F5 и модулей F17. Можно выполнить в scratch-каталоге F19 с добавленными ниже модулями. Эталон читается специально для расчёта наилучшего пути. Никаких изменений входов генератора.
+
+```bash
+export PYTHONPATH=.
+python -m tools.hybrid.fresh.edit_budget
+python -m tools.hybrid.fresh.edit_slopes
+node tools/hybrid/fresh/edit_replay.mjs
+python -m pytest -q tests/test_fresh_edits.py
+```
+
+[проверено] В [результате](edit-replay.json) есть хеши всех цепочек в tmp/hybrid/fresh/edits. В [таблице](edits-plans.tsv) depth 1 разрешает только одно окно, 2 добавляет ряд, 3 этаж, 4 дом. Суффикс omit оставляет спорный проём в геометрии, но исключает из подсчёта. h0–h3 — максимум совпадений при бюджете до 0–3 правок. best — максимум при любом числе правок, edits — минимум команд до best. При недостижимой цели сравнивать best с n. [Проекция](edits-projected.tsv) меняет разрешение подрезки, [искусственная серия](edits-twins.tsv) воспроизводит схемы F6, режим без подрезки.
