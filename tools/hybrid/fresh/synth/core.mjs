@@ -1,3 +1,5 @@
+import {pediment} from './pediment.mjs';
+import {lockRidge} from './ridge-lock.mjs';
 import {wingLinks} from './wing-links.mjs';
 import {neighbours} from './neighbours.mjs';
 import {recessPlan,recesses,recessImage} from './recesses.mjs';
@@ -232,6 +234,13 @@ function construct(lib,c){
  attach(h,{roofPlanes,profile});
  prepareDecks(h);
  if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===h.walls.length,'Не совпадает число стен');
+ let lock=null;
+ if(c.ridgeLock!==null){
+  lock=lockRidge(h,lib.limits);
+  c=h.c={...c,ridgeAt:lock.ridgeAt};
+  h.planes=roofPlanes(pts,c,eaves);
+  for(const w of h.walls)if(!w.block)w.top=profile(h.planes,w,c.fold>0);
+ }
  const original=randomStream(c.seed);
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
  if(trim)fitTrim(h,trim,clearStrip);
@@ -245,6 +254,12 @@ function construct(lib,c){
  neighbours(h);
  if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);
+ h.metrics.pediments=pediment(h);
+ if(lock){
+  const u=h.composition.walls[lock.wall].gable?.u;
+  check(Math.abs(u-lock.u)<eps,'Привязка конька · на стене нет нужного фронтона');
+  h.metrics.ridgeLock=lock;
+ }
  h.platforms=[...platforms(h),...otherPlatforms(h)];
  if(h.screens.length){
   h.metrics.screens=screenReport(h);
@@ -434,4 +449,23 @@ function blockTriangles(h,T){
   }
  }
  return triangles;
+}
+
+function actualDoors(w,level){
+ return w.openings.filter(o=>o.kind!=='window').sort((a,b)=>Math.floor(a.b/level)-Math.floor(b.b/level)||a.u-b.u);
+}
+export function ridgeImage(h,index){
+ const w=h.walls[index],g=h.composition.walls[index].gable;
+ check(g,'На стене нет фронтона');
+ const {max,height}=bounds(w),L=w.length;
+ const axis=(u,color,dashed=true)=>'<path d="M'+u+' '+(-max-.2)+'v'+(height+.4)+'" stroke="'+color+'" stroke-width=".054" '+(dashed?'stroke-dasharray=".19 .09"':'')+'/>';
+ let s=wallMarkup(h,w,true);
+ if(w.join){
+  s+='<polyline points="'+coords(w.join.top)+'" fill="none" stroke="#ad6500" stroke-width=".08"/>';
+  s+=axis((w.join.from+w.join.to)/2,'#ad6500');
+ }
+ s+=axis(L/2,'#465258');
+ for(const o of actualDoors(w,h.c.level))s+=axis(o.u,'#087abe');
+ s+=axis(g.u,'#c10254',false);
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[-.2,-max-.4,L+.4,height+.8].join(' ')+'"><defs>'+patterns(h)+'</defs>'+s+'</svg>';
 }

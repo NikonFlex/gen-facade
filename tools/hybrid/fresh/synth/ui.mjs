@@ -90,7 +90,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -126,7 +126,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showRidge(h);showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -161,7 +161,7 @@ function failure(message){
  el('detailBox').hidden=true;el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
- current=null;showJoins(null);showNeighbours(null);renderer.clear();
+ current=null;showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
 }
 async function update(input){
  const rev=++revision;
@@ -175,6 +175,7 @@ async function update(input){
  }catch(e){if(rev===revision)failure(e.message||'Ошибка построения')}
 }
 form.onchange=e=>{
+ if(['ridgeAt','roof','plan'].includes(e.target.id))briefInput.ridgeLock=null;
  if(e.target.id==='plan')briefInput.recess=null;
  if(e.target.dataset.key==='across')el('deck'+e.target.dataset.index+'projection').disabled=e.target.value!=='';
  if(['rise','roof'].includes(e.target.id)&&briefInput.roofView){
@@ -194,7 +195,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,ridgeLock:briefInput.ridgeLock,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(!locked)briefInput.casingFit=null;
  if(!locked||['canopy','coverRatio'].includes(e.target.id))briefInput.lightGoal=null;
@@ -307,6 +308,7 @@ el('trimExample').onclick=()=>{
  update({...h.c,roles:h.brief.roles,fixed:h.walls.map(w=>w.openings),casing:'crown',casingFit:{scope:'window'}});
 };
 function openExample(){
+ if(location.hash==='#pediment'){el('ridgeExample').click();return}
  if(location.hash==='#joins'){el('joinExample').click();return}
  if(location.hash==='#neighbours'){el('neighbourExample').click();return}
  if(location.hash==='#recess'){el('recessExample').click();return}
@@ -1112,6 +1114,53 @@ function showJoins(h){
  el('saveJoin').disabled=!ready;
  el('joinControls').hidden=!ready||JSON.stringify(h.c.wings)!==JSON.stringify(lib.wingExample.wings);
  el('joinSummary').textContent=report?joinText(report):'';
+}
+
+el('ridgeExample').onclick=()=>{
+ const base=generate(lib,lib.pedimentExample);
+ roleRestore=undefined;angle=3.65;lift=.44;el('ridgeBox').open=true;
+ update({...base.c,fixed:base.walls.map(w=>w.openings),ridgeLock:{wall:2,anchor:'wall'}});
+};
+el('releaseRidge').onclick=()=>{briefInput.ridgeLock=null;update(read())};
+el('applyRidge').onclick=()=>{
+ const key=el('ridgeAnchor').value,[anchor,index]=key.split('/');
+ if(!anchor)return;
+ briefInput.ridgeLock={wall:Number(el('ridgeWall').value),anchor,...(index===undefined?{}:{index:Number(index)})};
+ update(read());
+};
+el('saveRidge').onclick=()=>download(ridgeImage(current,Number(el('ridgeWall').value)),'pediment.svg','image/svg+xml');
+function showRidge(h){
+ const pick=el('ridgeWall'),anchor=el('ridgeAnchor'),lock=h?.c.ridgeLock;
+ const old=pick.value;
+ pick.replaceChildren();anchor.replaceChildren();
+ el('ridgeMap').replaceChildren();el('ridgeReport').textContent='';
+ el('releaseRidge').disabled=!briefInput.ridgeLock;
+ for(const w of h?.walls??[])if(h.composition.walls[w.index].gable){
+  pick.add(new Option('Стена '+(w.index+1)+(w.block?' · крыло':''),w.index));
+ }
+ el('saveRidge').disabled=el('applyRidge').disabled=!pick.value;
+ if(!pick.value)return;
+ const key=lock?String(lock.wall):old;
+ if([...pick.options].some(o=>o.value===key))pick.value=key;
+ pick.onchange=()=>{
+  const wall=Number(pick.value),w=h.walls[wall],g=h.composition.walls[wall].gable;
+  anchor.replaceChildren();
+  const lines=['Конёк   '+g.u.toFixed(2)+' м'];
+  const add=(name,u,k)=>{
+   const delta=u-g.u;
+   lines.push(name+'   '+u.toFixed(2)+' м    Δ '+delta.toFixed(2)+' м   ('+(100*delta/w.length).toFixed(1)+' % ширины)');
+   if(!w.block)anchor.add(new Option(name,k));
+  };
+  add('Середина стены',w.length/2,'wall');
+  if(w.join)add('Ось крыла',(w.join.from+w.join.to)/2,'wing');
+  actualDoors(w,h.c.level).forEach((o,i)=>add('Дверь '+(i+1)+' · этаж '+(1+Math.floor(o.b/h.c.level)),o.u,'door/'+i));
+  if(lock?.wall===wall)anchor.value=lock.anchor==='door'?'door/'+(lock.index??0):lock.anchor;
+  el('applyRidge').disabled=!!w.block;
+  if(w.block)lines.push('Крыло имеет собственный конёк.');
+  el('ridgeReport').textContent=lines.join('\n');
+  el('ridgeMap').innerHTML=ridgeImage(h,wall);
+ };
+ pick.onchange();
 }
 
 openExample();

@@ -1,3 +1,4 @@
+import {peakOf} from './pediment.mjs';
 import {lowerMissing} from './wings.mjs';
 // Planar, mutually disjoint opening rectangles in a wall's own coordinates (metres).
 const sorted=row=>row.slice().sort((a,b)=>a.u-b.u||a.b-b.b||a.width-b.width);
@@ -59,14 +60,8 @@ function rowsByFloor(h,w,win){
    alignment:alignRow(row,h.r.axisTolerance),formats:row.map(o=>edgeFormat(o,w))};
  });
 }
-// Only an interior peak on the actual edge qualifies. A shed's high end is not a gable.
-function gableAxis(w){
- const max=Math.max(...w.top.map(p=>p[1]));
- const peaks=w.top.filter(p=>near(p[1],max));
- return peaks.length===1&&peaks[0][0]>1e-8&&peaks[0][0]<w.length-1e-8?peaks[0][0]:null;
-}
 function gableReport(h,w,win,entry){
- const u=gableAxis(w);
+ const u=peakOf(w);
  if(u===null||(w.roof??h.c.roof)!=='gable')return null;
  const top=win.filter(o=>Math.floor(o.b/h.c.level)===(w.floors??h.c.floors)-1);
  const pairs=top.filter(o=>o.u<u&&top.some(p=>p.u>u&&near(o.width,p.width)&&near(o.b,p.b)&&near(o.t,p.t)&&Math.abs((o.u+p.u)/2-u)<=h.r.axisTolerance)).length;
