@@ -1,6 +1,6 @@
 // Inputs are explicit wall intervals. No inference of interior partitions or solar exposure.
-export class Constraint extends Error{}
-export function requireRule(ok,msg){if(!ok)throw new Constraint(msg)}
+import {requireRule} from './rules.mjs';
+import {contactArea,blocked} from './wings.mjs';
 const eps=1e-8;
 const fields=['id','wall','floor','from','to','use','floorArea','glassTarget','sill','head','optional'];
 const sortZones=(a,b)=>a.floor-b.floor||a.wall-b.wall||a.from-b.from;
@@ -33,12 +33,17 @@ function groups(zones){
  return [...byId.values()];
 }
 // Optimistic bound: one undivided pane per uninterrupted interval.
-function glassCeiling(h,z,edge){
- const {c,r}=h,w=h.walls[z.wall],free=c.fixed===null;
+function glassCeiling(h,z,edge,use){
+ const {c,r}=h,w=h.walls[z.wall],free=c.fixed===null&&!c.keep.some(item=>item.wall===z.wall);
  const gap=free?r.pier/2:0;
  const left=Math.max(z.from+gap,w.margins[0]),right=Math.min(z.to-gap,w.length-w.margins[1]);
  const glassWidth=width=>Math.max(0,width-2*edge);
  const height=(z.head??(c.level-r.lintel))-(z.sill??.12)-2*edge;
+ const sill=z.sill??(free?use.sill??h.style.sill:null);
+ if(w.join&&sill!==null){
+  const cut=blocked(w,(z.floor-1)*c.level+sill,r.corner,r.roofGap);
+  if(cut)return height*(glassWidth(Math.min(right,cut[0])-left)+glassWidth(right-Math.max(left,cut[1])));
+ }
  const pass=free&&z.wall===0&&(z.floor===1||z.floor===2&&h.balcony);
  if(!pass)return glassWidth(right-left)*height;
  const u=w.length*c.entryAt,d=r.door/2+r.pier;
@@ -46,21 +51,32 @@ function glassCeiling(h,z,edge){
 }
 export function checkRooms(h,layout,roles,edge){
  const floors=new Map();
- const area=h.walls.reduce((s,{start:[x,y],end:[a,b]})=>s+x*b-y*a,0)/2;
+
  for(const z of h.c.rooms)validateZone(h,z,layout);
  for(const room of groups(h.c.rooms)){
   const {floor,floorArea,glassTarget}=room;
   const total=(floors.get(floor)??0)+(floorArea??0);
-  requireRule(total<=area+eps,'Площадь комнат превышает площадь этажа');
+  requireRule(total<=h.storeys[floor-1].area+eps,'Площадь комнат превышает площадь этажа');
   floors.set(floor,total);
   if(glassTarget===null)continue;
   requireRule(floorArea!==null,'Для цели стекла нужна площадь пола');
   const ceiling=room.zones.reduce((v,z)=>{
    if(roles[z.wall]==='blank'||layout.uses[z.use].limit===0)return v;
-   return v+glassCeiling(h,z,edge);
+   return v+glassCeiling(h,z,edge,layout.uses[z.use]);
   },0);
   requireRule(glassTarget*floorArea<=ceiling+eps,'Цель стекла превышает доступную площадь зоны');
  }
+}
+export function runCut(h,w,base,row,z){
+ if(!w.join)return null;
+ const from=Math.max(w.join.from,z.from),to=Math.min(w.join.to,z.to);
+ if(from>=to)return null;
+ const active=row.filter(o=>o.kind==='window'&&o.u+o.width/2>from&&o.u-o.width/2<to);
+ const bottom=active.length?Math.min(...active.map(o=>o.b)):base+(z.sill??h.style.sill);
+ const cut=blocked(w,bottom,0,h.r.roofGap);
+ if(!cut)return null;
+ const a=Math.max(from,cut[0]),b=Math.min(to,cut[1]);
+ return a<b?[a,b]:null;
 }
 function zoneReport(h,z,measure){
  const base=(z.floor-1)*h.c.level;
@@ -76,8 +92,11 @@ function zoneReport(h,z,measure){
   formats.push({wall:z.wall,u:o.u,width:o.width,height:o.t-o.b,sill:o.b-base,head:o.t-base});
  }
  formats.sort((a,b)=>a.u-b.u);
+ const w=h.walls[z.wall];
+ const cut=runCut(h,w,base,row,z)?.map(x=>x-z.from);
+ const covered=contactArea(w,base,h.c.level,z.from,z.to);
  return {wall:z.wall,from:z.from,to:z.to,use:z.use,role:h.brief.roles[z.wall],formats,
-  ...measure(row.map(o=>({...o,u:o.u-z.from})),z.to-z.from,h.c.level)};
+  ...measure(row.map(o=>({...o,u:o.u-z.from})),z.to-z.from,h.c.level,cut?[cut]:null,covered)};
 }
 function heightReport(zones){
  const items=zones.flatMap(z=>z.formats).sort((a,b)=>b.width-a.width||a.wall-b.wall||a.u-b.u);
@@ -113,7 +132,8 @@ function adjustable(ctx,z){
    const spare=Math.abs(o.u-p.u)-(o.width+p.width)/2-pier;
    max=Math.min(max,o.width+spare);
   }
-  items.push({o,base:o.width,max:Math.max(o.width,max),min:layout.minWidth});
+  if(ctx.kept.has(z.wall))items.push({o,base:o.width,max:o.width,min:o.width});
+  else items.push({o,base:o.width,max:Math.max(o.width,max),min:layout.minWidth});
  }
  return items;
 }

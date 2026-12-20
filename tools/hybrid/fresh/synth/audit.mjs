@@ -1,10 +1,6 @@
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {lib,T} from './audit-input.mjs';
 import assert from 'node:assert/strict';
 import {Constraint,geometryOnly,roofTriangles} from './core.mjs';
-const lib=JSON.parse(readFileSync(new URL('./library.json',import.meta.url)));
-const T=await import(pathToFileURL(resolve(process.argv[2]??'tmp/hybrid/fresh/handout/volumes/three.module.js')));
 const area=pts=>Math.abs(pts.reduce((v,[x,y],i)=>{
  const [a,b]=pts[(i+1)%pts.length];
  return v+x*b-y*a;

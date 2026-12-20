@@ -1,13 +1,13 @@
 # GenFacade 2.0 · применимость 85 вопросов
 
-измерение — 14 · частично — 41 · пробел — 13 · нужны данные — 17
+измерение — 16 · частично — 41 · пробел — 11 · нужны данные — 17
 
 Измерение означает расчёт на синтетической геометрии. Частично — доступен только указанный признак или параметр. Пробел требует разработки, данные — наблюдений.
 Ссылки на параметры ведут к тестам модуля. Тесты не доказывают научные выводы.
 Связи карточек взяты из библиотеки. Дополнительный контекст и методы подобраны вручную для проверки аналогий. Прочтение всех первоисточников не заявлено.
 Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.
 
-[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md)
+[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md)
 
 Пересборка · `python -m tools.hybrid.fresh.evidence`.
 
@@ -157,7 +157,7 @@
 
 ### 17 · Крыша, свесы и примыкания
 
-- **частично** · [core](../../tools/hybrid/fresh/synth/core.mjs) · [roof, rise, planes](../../tests/synthetic.test.mjs) · Общая оболочка без свесов и отдельных примыканий.
+- **частично** · [wings](../../tools/hybrid/fresh/synth/wings.mjs) · [blocks.planes, join.top](../../tests/synthetic-wings.test.mjs) · Стыки низких крыльев без свесов и ендов.
 - Условие · Есть проекции, уклоны и границы основной части и дополнений
 - Маршрут «чертежи» · Проверить соответствие свесов и стыков выбранной модели объёма.
 - Карточки · [RY10](<https://www.jstage.jst.go.jp/article/jssdj/50/2/50_KJ00000848360/_article/-char/en>) (Аннотация)
@@ -544,7 +544,7 @@
 
 ### 60 · Локальный выступ или сдвиг этажа
 
-- **частично** · [core](../../tools/hybrid/fresh/synth/core.mjs) · [plan, points](../../tests/synthetic.test.mjs) · Один контур этажей без сдвига.
+- **частично** · [wings](../../tools/hybrid/fresh/synth/wings.mjs) · [storeys.pts, blocks.pts](../../tests/synthetic-wings.test.mjs) · Разный контур этажей без сдвига верхнего блока.
 - Условие · Совмещённые планы смежных этажей и разрез, отделены свесы и балконы
 - Маршрут «чертежи» · Привязать смещение этажей к планам обоих уровней.
 - Карточки · [M02](<https://dergipark.org.tr/tr/pub/joiss/article/323612>) (Аннотация), [M03](<https://dergipark.org.tr/en/pub/ijeased/article/822938>) (Аннотация)
@@ -553,7 +553,7 @@
 
 ### 61 · Остекление граней выступа
 
-- **частично** · [openings](../../tools/hybrid/fresh/synth/openings.mjs) · [metrics.walls](../../tests/synthetic-openings.test.mjs) · Грани измеряются без принадлежности выступу.
+- **измерение** · [wings](../../tools/hybrid/fresh/synth/wings.mjs) · [blocks.walls, metrics.blocks](../../tests/synthetic-wings.test.mjs) · Для заданных крыльев без распознавания эркера по чертежу.
 - Условие · Замкнутый выступ, функция комнаты, доступные грани и примыкания
 - Маршрут «чертежи» · Выделять грани эркера по плану до измерения остекления.
 - Карточки · [M04](<https://dergipark.org.tr/tr/download/article-file/152487>) (Разделы текста), [E3](<https://ideal-homes.gre.ac.uk/case-studies/danson-estate/3.html>) (Описание или архив)
@@ -571,7 +571,7 @@
 
 ### 63 · Фронтон относительно выступа, двери и стены
 
-- **частично** · [composition](../../tools/hybrid/fresh/synth/composition.mjs) · [gable.fromEntry, fromCentre](../../tests/synthetic-composition.test.mjs) · Отсутствует ось выступа.
+- **частично** · [wings](../../tools/hybrid/fresh/synth/wings.mjs) · [gable.fromCentre, blocks.axis](../../tests/synthetic-wings.test.mjs) · У крыла локальная ось, нет отдельного входа.
 - Условие · Сопоставляемые оси разделены. Отметить декоративный фронтон отдельно
 - Маршрут «чертежи» · Сопоставить ось фронтона с дверью, крылом и всей стеной.
 - Карточки · [M05](<https://dergipark.org.tr/en/download/article-file/638026>) (Разделы текста)
@@ -598,7 +598,7 @@
 
 ### 66 · Связность пристройки
 
-- **пробел** · — · Нет графа объёмов.
+- **частично** · [wings](../../tools/hybrid/fresh/synth/wings.mjs) · [blocks.wall, join](../../tests/synthetic-wings.test.mjs) · Граф наружных контактов, внутренние переходы неизвестны.
 - Условие · Планы до и после, общие стены, проходы и наружный обход
 - Маршрут «чертежи» · Сравнить число прямых переходов в двух состояниях одного плана.
 - Карточки · [RY11](<https://www.sintef.no/globalassets/project/gjenreist/gjenreist-mulighetsstudie.pdf>) (Разделы текста), [M11](<https://www.jstage.jst.go.jp/article/aija/66/547/66_KJ00004226362/_article/-char/en>) (Аннотация), [M14](<https://ir.uitm.edu.my/29774/2/29774.pdf>) (Разделы текста), [M16](<https://byggogbevar.no/media/6554/orkdal-byggeskikksveileder.pdf>) (Руководство), [G08](<https://journals.sagepub.com/doi/10.1068/b140323>) (Аннотация)
@@ -616,7 +616,7 @@
 
 ### 68 · Сохранность осей при расширении
 
-- **пробел** · — · Нет пар до и после пристройки.
+- **измерение** · [wings](../../tools/hybrid/fresh/synth/wings.mjs) · [keep, fixed](../../tests/synthetic-wings.test.mjs) · Оси вне стены примыкания, одинаковый контур исходного дома.
 - Условие · Совмещаемые старые и новые виды, неизменные углы и метки закрытых проёмов
 - Маршрут «чертежи» · Совместить старую и новую часть по неизменным осям и проверить сдвиг.
 - Карточки · [V08](<https://pdfs.semanticscholar.org/e20e/fa489b0088a21ac19fa158cd82c80d04bf26.pdf>) (Разделы текста), [M13](<https://www.ucl.ac.uk/bartlett/architecture/sites/bartlett/files/50.13_clapham_common_to_lavender_hill.pdf>) (Разделы текста), [G04](<https://repositorio.iscte-iul.pt/server/api/core/bitstreams/eb7a39b8-b52f-4796-9bc9-ca0b61d073fe/content>) (Разделы текста)

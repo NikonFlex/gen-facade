@@ -1,3 +1,4 @@
+import {lowerMissing} from './wings.mjs';
 // Planar, mutually disjoint opening rectangles in a wall's own coordinates (metres).
 const sorted=row=>row.slice().sort((a,b)=>a.u-b.u||a.b-b.b||a.width-b.width);
 const height=o=>o.t-o.b;
@@ -45,15 +46,16 @@ function edgeFormat(o,w){
   edge:Math.min(o.u,w.length-o.u)-o.width/2,relativeWidth:o.width/w.length};
 }
 function rowsByFloor(h,w,win){
- const {level,floors}=h.c;
+ const {level}=h.c,floors=w.floors??h.c.floors;
  const rows=Array.from({length:floors},(_,i)=>win.filter(o=>Math.floor(o.b/level)===i));
  return rows.map((row,i)=>{
   const prior=i?rows[i-1]:null;
-  const up=axes(row,prior,h.r.axisTolerance);
+  const comparable=row.filter(o=>!lowerMissing(w,i,o.u));
+  const up=axes(comparable,prior,h.r.axisTolerance);
   const lower=i?sorted(w.openings.filter(o=>Math.floor(o.b/level)===i-1)):null;
-  const withDoors=axes(row,lower,h.r.axisTolerance);
+  const withDoors=axes(comparable,lower,h.r.axisTolerance);
   const down=prior?axes(prior,row,h.r.axisTolerance):null;
-  return {floor:i+1,withDoors,unpairedWithDoors:unpaired(withDoors),axes:up,reverseAxes:down,unpaired:unpaired(up),reverseUnpaired:unpaired(down),
+  return {floor:i+1,overWing:row.length-comparable.length,withDoors,unpairedWithDoors:unpaired(withDoors),axes:up,reverseAxes:down,unpaired:unpaired(up),reverseUnpaired:unpaired(down),
    alignment:alignRow(row,h.r.axisTolerance),formats:row.map(o=>edgeFormat(o,w))};
  });
 }
@@ -65,10 +67,10 @@ function gableAxis(w){
 }
 function gableReport(h,w,win,entry){
  const u=gableAxis(w);
- if(u===null||h.c.roof!=='gable')return null;
- const top=win.filter(o=>Math.floor(o.b/h.c.level)===h.c.floors-1);
+ if(u===null||(w.roof??h.c.roof)!=='gable')return null;
+ const top=win.filter(o=>Math.floor(o.b/h.c.level)===(w.floors??h.c.floors)-1);
  const pairs=top.filter(o=>o.u<u&&top.some(p=>p.u>u&&near(o.width,p.width)&&near(o.b,p.b)&&near(o.t,p.t)&&Math.abs((o.u+p.u)/2-u)<=h.r.axisTolerance)).length;
- const onAxisDoor=w.openings.some(o=>o.kind!=='window'&&Math.floor(o.b/h.c.level)===h.c.floors-1&&Math.abs(o.u-u)<=h.r.axisTolerance);
+ const onAxisDoor=w.openings.some(o=>o.kind!=='window'&&Math.floor(o.b/h.c.level)===(w.floors??h.c.floors)-1&&Math.abs(o.u-u)<=h.r.axisTolerance);
  return {u,pairs,mirror:mirrorIoU(top,u),onAxisDoor,windows:top.length,nearest:top.length?Math.min(...top.map(o=>Math.abs(o.u-u))):null,
   fromCentre:u-w.length/2,fromEntry:entry===null?null:u-entry};
 }
@@ -123,7 +125,7 @@ function nearestFormats(items,labels,orders){
  });
 }
 function floorReport(walls,index,rules){
- const items=walls.flatMap((w,i)=>w.levels[index].formats.map(o=>({...o,i})));
+ const items=walls.flatMap((w,i)=>(w.levels[index]?.formats??[]).map(o=>({...o,i})));
  const state={v:rules.permutationSeed};
  const orders=Array.from({length:rules.permutations},()=>randomOrder(items.length,state));
  const labels=items.map(o=>o.i);
