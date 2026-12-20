@@ -36,6 +36,14 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="joinBox"><summary>Пристройки · проходы в общей стене</summary>
+<div class="line"><button id="joinExample">Пример с двумя крыльями</button><button id="saveJoin">↓ Стыки SVG</button></div>
+<fieldset id="joinControls"><legend>Правое крыло · фасад закреплён</legend>
+<div class="line"><button data-join="unknown">Нет плана</button><button data-join="closed">Глухая стена</button><button data-join="raised">Окно</button><button data-join="low">Низкий проём</button><button data-join="one">Один проход</button><button data-join="two">Два прохода</button></div>
+</fieldset>
+<div class="windowView"><div id="joinMap"></div><div id="joinSummary" style="white-space:pre-line;line-height:1.55"></div></div>
+<p>Прямой проход начинается от пола и достигает заданной высоты. Для опыта выбрано 1,9 м. Число проёмов само по себе не показывает, куда можно пройти через остальные комнаты.</p>
+</details>
 <details id="neighbourBox"><summary>Соседние дома · свет на разных этажах</summary>
 <div class="line"><button id="neighbourExample">Пример на трёх этажах</button><button id="removeNeighbours">Убрать соседей</button><button id="saveNeighbours">↓ Участок SVG</button></div>
 <fieldset id="neighbourDemo"><legend>Опыт с тремя одинаковыми окнами</legend>

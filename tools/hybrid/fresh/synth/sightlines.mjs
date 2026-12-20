@@ -66,6 +66,10 @@ function barriers(h,s){
   check(interior(pts,p.a,p.b),'перегородка выходит за контур');
   for(const other of parts){
    const r=hit(p.a,p.b,other.a,other.b);
+   if(r&&!r.along&&other.wall!==null){
+    const u=r.u*other.length;
+    check(!other.doors.some(d=>d.from+eps<u&&u<d.to-eps),'перегородка пересекает проём стыка');
+   }
    check(!r?.along||r.t<=eps||r.t>=1-eps,'совпадающие перегородки');
   }
   parts.push(line);
@@ -243,4 +247,25 @@ export function partitionClear(parts,a,b,low,high){
 
 export function planSvg({left,width,depth},s){
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(left-.5)+' -.5 '+(width+1)+' '+(depth+1)+'"><g transform="translate(0 '+depth+') scale(1 -1)">'+s+'</g></svg>';
+}
+
+// Show a section for each join in its own local coordinates, from floor level.
+export function joinImage(h){
+ const {parts,known,floor}=h.metrics.sightlines,level=h.c.level;
+ const joints=parts.filter(p=>p.wall!==null);
+ if(!joints.length)return null;
+ const width=Math.max(8,...joints.map(j=>j.length));
+ const step=level+1.35;
+ let shapes='';
+ for(const [i,p] of joints.entries()){
+  const top=i*step+1;
+  shapes+='<text x="0" y="'+(top-.33)+'" font-size=".42" fill="#263e3b">Этаж '+floor+' · стена '+(p.wall+1)+' · '+p.length.toFixed(2)+' м'+(known?'':' · нет плана')+'</text>';
+  shapes+='<rect x="0" y="'+top+'" width="'+p.length+'" height="'+level+'" fill="'+(known?'#cbdad4':'none')+'" stroke="#456d66" stroke-width=".04"'+(known?'':' stroke-dasharray=".15 .1"')+'/>';
+  if(known)for(const [index,d] of p.doors.entries()){
+   const join=h.metrics.wingLinks.floors[floor-1].joins.find(j=>j.wall===p.wall);
+   const passage=join.passages.some(item=>item.index===index);
+   shapes+='<rect x="'+d.from+'" y="'+(top+level-d.top)+'" width="'+(d.to-d.from)+'" height="'+(d.top-d.bottom)+'" fill="'+(passage?'#57a38b':'#dfad62')+'" stroke="#416879" stroke-width=".04"/>';
+  }
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-.1 0 '+(width+.2)+' '+Math.max(1,step*joints.length)+'" font-family="sans-serif">'+shapes+'</svg>';
 }
