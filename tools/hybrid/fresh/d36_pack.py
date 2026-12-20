@@ -77,17 +77,28 @@ def prepare():
 def package():
     if len(list((PUBLIC / "views").glob("*.webp"))) != 912:
         raise ValueError("Неполный комплект снимков")
+    if len(list((PUBLIC / "glb").glob("*.glb"))) != 63:
+        raise ValueError("Неполный комплект моделей")
     with ZipFile(ROOT / "D36.zip", "w", ZIP_DEFLATED) as archive:
-        for p in sorted(PUBLIC.rglob("*")):
-            if p.is_file():
+        for name in ("index.html", "pairs.html", "СТАРТ.txt", "three-license.txt"):
+            archive.write(PUBLIC / name, name)
+        for mask in ("views/*.webp", "glb/*.glb"):
+            for p in sorted(PUBLIC.glob(mask)):
                 archive.write(p, p.relative_to(PUBLIC))
         archive.write(ROOT / "D36.pdf", "D36.pdf")
-        archive.write("docs/ijs/criteria.tsv", "data/criteria.tsv")
-        for p in sorted(Path("docs/hybrid").glob("d36*")):
-            if p.is_file():
-                archive.write(p, "data/" + p.name)
-        for name in ("noise.tsv", "changes.tsv"):
-            archive.write(ROOT / name, "data/" + name)
+        include_tables(archive)
+
+
+def include_tables(archive):
+    archive.write("docs/ijs/criteria.tsv", "data/criteria.tsv")
+    for p in sorted(Path("docs/hybrid").glob("d36*")):
+        if p.is_file():
+            archive.write(p, "data/" + p.name)
+    for name in ("orbit", "row_orbit", "views", "rows", "clear"):
+        for p in sorted((ROOT / name).glob("*.tsv")):
+            archive.write(p, "data/raw/" + name + "/" + p.name)
+    for name in ("noise.tsv", "changes.tsv"):
+        archive.write(ROOT / name, "data/" + name)
 
 
 if __name__ == "__main__":

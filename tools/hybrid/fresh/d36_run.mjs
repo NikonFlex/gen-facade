@@ -46,3 +46,16 @@ for(const h of homes){
 }
 table('docs/hybrid/d36-alignment.tsv',align);
 table('docs/hybrid/d36-calibration.tsv',original);
+
+// Enumerate distinct displays reachable in the checked sessions, without weighting by frequency.
+import {schedule} from './d36_pairs.mjs';
+const types=new Map();
+for(let seed=1;seed<=2000;seed++){
+ for(const {home,factor,a,b,white} of schedule(seed)){
+  const [left,right]=[a,b].sort();
+  const entry={home,factor,left,right,white:Number(white)};
+  types.set(Object.values(entry).join('/'),entry);
+ }
+}
+assert.equal(types.size,74);
+table('docs/hybrid/d36-displays.tsv',[...types.keys()].sort().map(key=>types.get(key)));

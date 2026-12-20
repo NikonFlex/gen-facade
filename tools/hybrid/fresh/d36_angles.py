@@ -1,9 +1,10 @@
 """Evaluate sets of co-elevated cameras on the same pair of models."""
 
 import argparse
+import csv
 from collections import Counter, defaultdict
 
-from tools.hybrid.fresh.d36_visibility import PALETTE, THRESHOLDS, groups, load, write
+from tools.hybrid.fresh.d36_visibility import DOC, PALETTE, THRESHOLDS, groups, load, write
 
 
 def coverage(angles, elevation, count, spacing=15):
@@ -39,8 +40,30 @@ def evaluate(folder, spacing=15):
     ]
 
 
+def display_conditions(spacing):
+    """Analyze the actual pair types separately, with one vote per distinct configuration."""
+    index = {}
+    for folder in ("orbit", "row_orbit"):
+        for (h, gray, a, b), angles in groups(load(folder)).items():
+            index[h, gray, *sorted([a, b])] = angles
+    sums = defaultdict(Counter)
+    with (DOC / "d36-displays.tsv").open() as stream:
+        for record in csv.DictReader(stream, delimiter="\t"):
+            gray = int(record["white"])
+            pair = int(record["home"]), gray, record["left"], record["right"]
+            for el in [0, 15, 30]:
+                for n in [1, 2, 4]:
+                    stats = coverage(index[pair], el, n, spacing)
+                    sums[record["factor"], gray, el, n].update(stats)
+    return [
+        dict(factor=f, white=w, el=e, views=c, **s)
+        for (f, w, e, c), s in sorted(sums.items())
+    ]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--spacing", type=int, choices=[15, 30], default=15)
     step = parser.parse_args().spacing
     write(f"angles-{step}", evaluate("orbit", step) + evaluate("row_orbit", step))
+    write(f"conditions-{step}", display_conditions(step))
