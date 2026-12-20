@@ -14,6 +14,21 @@ def polygon(o):
     return [[a, z], [b, z], [b, top], [a, top]]
 
 
+def trim_overlay(row, boxes):
+    from tools.hybrid.fresh.trim import extent, profiles
+
+    kinds = profiles(row, boxes, True)['path']
+    groups = sorted(boxes, key=lambda x: x['offset'])
+    return [dict(profile=k, offset=b['offset'], points=polygon(extent(b, k)))
+            for b, k in zip(groups, kinds, strict=True)]
+
+
+def variant(row, v):
+    return dict(accepted=list(map(polygon, v['boxes'])), raw=len(v['raw']),
+                trim=trim_overlay(row, v['boxes']),
+                rejected=[polygon(b) for b in v['raw'] if b not in v['boxes']])
+
+
 def page(source, mode):
     def load(name):
         return json.loads((source / f'{name}.json').read_text())
@@ -26,9 +41,7 @@ def page(source, mode):
         targets = [o for o in truth if o['level'] == row['level'] and o['side'] == row['side']]
         row['truth'] = [polygon(o) for o in targets]
         row['frames'] = [polygon(frame_target(o)) for o in targets if 'frame' in o]
-        row['variants'] = [dict(accepted=list(map(polygon, v['boxes'])), raw=len(v['raw']),
-                                rejected=[polygon(b) for b in v['raw'] if b not in v['boxes']])
-                           for v in variants.values()]
+        row['variants'] = [variant(row, v) for v in variants.values()]
     return dict(rows=rows, scores=scores)
 
 
@@ -50,10 +63,7 @@ def append_result(page, name, proposals, truth):
         frames = [[frame_target(o) for o in group] for group in targets]
         stats['visible_frame'][name] = score(single, frames, 'blind')['results'][name]
     for row, option in zip(rows, proposals, strict=True):
-        row['variants'].append(dict(accepted=list(map(polygon, option['boxes'])),
-                                    raw=len(option['raw']), rejected=[
-                                        polygon(b) for b in option['raw']
-                                        if b not in option['boxes']]))
+        row['variants'].append(variant(row, option))
 
 
 def comparison(path, page):
@@ -69,6 +79,9 @@ def comparison(path, page):
         for key in ('0.0_0.0', '0.2_0.0', '0.2_0.2'):
             label = f'{name}_{key}'
             append_result(page, label, selected(pool, joint[label]['original']), truth)
+    for key, paths in load('trim')['paths'].items():
+        for policy in ['preserve', 'naive']:
+            append_result(page, key + '_' + policy, selected(pool, paths[policy]), truth)
     if path.name == 'kit':
         available = load('context')['free']
         for name in ('rooms_0', 'wall_0', 'move_2301_0', 'rooms_1', 'wall_1'):

@@ -410,3 +410,70 @@ def test_comparison_recovers_original_picks():
 
     pool = [dict(a=dict(boxes=[1]), b=dict(boxes=[2])), dict(a=dict(boxes=[3]), b=dict(boxes=[]))]
     assert selected(pool, [1, 0]) == [dict(boxes=[2]), dict(boxes=[3])]
+
+
+def test_trim_balances_shared_gap_and_refuses_strict():
+    from tools.hybrid.fresh.trim import profiles
+
+    row = dict(edge=3., peak=3., length=6., doors=[])
+    w = dict(offset=2., width=1., sill=.8, height=1.2)
+    result = profiles(row, [w, dict(w, offset=3.8)], True)
+    assert result['refused']
+    assert result['wide'] == result['flat'] == 1
+    assert result['bare'] == 0
+    assert not profiles(row, [w], True)['refused']
+    assert profiles(row, [], True)['refused'] is None
+
+
+def test_trim_still_blocks_door_and_roof():
+    from tools.hybrid.fresh.trim import profiles
+
+    row = dict(length=10., edge=.5, peak=3.5, doors=[])
+    w = dict(offset=3.5, width=1., sill=.9, height=1.2)
+    assert profiles(row, [w], True)['flat'] == 1
+    tight = dict(row, doors=[dict(offset=2.49, width=1.)])
+    assert profiles(tight, [w], True)['bare'] == 1
+    assert profiles(row, [dict(w, offset=3.18)], True)['bare'] == 1
+
+
+def test_inapplicable_is_not_bare():
+    from tools.hybrid.fresh.trim import profiles
+
+    row = dict(edge=3., peak=3., length=6., doors=[])
+    w = dict(offset=2., width=1., sill=.8, height=1., applicable=False)
+    result = profiles(row, [w], True)
+    assert result['bare'] == result['flat'] == result['wide'] == 0
+    assert result['na'] == 1
+    assert result['refused'] is None
+
+
+def test_trim_display_preserves_sorted_intervals():
+    from tools.hybrid.fresh.compare import trim_overlay
+
+    row = dict(edge=3., peak=3., length=6., doors=[])
+    w = dict(offset=2., width=1., sill=.8, height=1.2)
+    overlay = trim_overlay(row, [dict(w, offset=3.8), w])
+    assert sorted(v['profile'] for v in overlay) == ['flat', 'wide']
+    assert [v['offset'] for v in overlay] == [2., 3.8]
+
+
+def test_flat_request_is_not_wide_and_empty_not_success():
+    from tools.hybrid.fresh.trim import profiles, restrict
+
+    row = dict(edge=3., peak=3., length=6., doors=[])
+    w = dict(offset=2., width=1., sill=.8, height=1.2)
+    flat = profiles(row, [w], True, ('flat',))
+    empty = profiles(row, [], True)
+    assert flat['refused'] is False
+    assert restrict([[flat, empty]], [0], False).tolist() == [[True, False]]
+    assert restrict([[flat, empty]], [1], False).tolist() == [[True, True]]
+
+
+def test_empty_cannot_rescue_strict_request():
+    from tools.hybrid.fresh.trim import profiles, restrict
+
+    row = dict(edge=3., peak=3., length=6., doors=[])
+    w = dict(offset=2., width=1., sill=.02, height=1.2)
+    impossible = profiles(row, [w], True)
+    empty = profiles(row, [], True)
+    assert restrict([[impossible, empty]], [0], False).tolist() == [[False, False]]

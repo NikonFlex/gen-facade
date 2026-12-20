@@ -45,6 +45,8 @@ python -m tools.hybrid.fresh.robust
 python -m tools.hybrid.fresh.sensitivity >tmp/hybrid/fresh/sensitivity.log
 python -m tools.hybrid.fresh.rooms
 python -m tools.hybrid.fresh.room_scores >tmp/hybrid/fresh/room-scores.log
+python -m tools.hybrid.fresh.trim
+python -m tools.hybrid.fresh.trim_scores >tmp/hybrid/fresh/trim-scores.log
 python -m tools.hybrid.fresh.compare
 cp tools/hybrid/fresh/{index.html,compare.html,compare.js} tmp/hybrid/fresh/viewer/
 ```
