@@ -145,3 +145,27 @@ def test_lines_export(batch, tmp_path):
     assert lines["boxes"][0]["delta"]["hatch"] > 0
     svg = ElementTree.parse(file.with_suffix(".lines.svg"))
     assert svg.find(".//*[@data-layer='hatch']") is not None
+
+
+def test_roof_view_export(batch, tmp_path):
+    camera = {"azimuth": 90, "elevation": 0}
+    assert batch("roof", {"plan": "bar", "fold": 0.5, "roofView": camera}).returncode == 0
+    file = tmp_path / "roof/house-23.json"
+    metrics = load(file)["metrics"]
+    assert metrics["roofSection"]["folded"]
+    assert metrics["roofView"]["roof"] == pytest.approx(16)
+    root = ElementTree.parse(file.with_suffix(".roof.svg"))
+    assert root.find(".//*[@data-face='roof']") is not None
+
+
+def test_roof_material_limit(batch, tmp_path):
+    band = dict(wall=0, from_=5, to=7, bottom=7.7, top=8, role="accent", material="brick")
+    band["from"] = band.pop("from_")
+    camera = {"azimuth": 90, "elevation": 0, "target": 0}
+    assert batch("fit", dict(plan="bar", bands=[band], roofView=camera)).returncode == 0
+    data = load(tmp_path / "fit/house-23.json")
+    assert data["c"]["rise"] == 1.4
+    search = data["metrics"]["roofView"]["search"]
+    rejected = [v for v in search["candidates"] if "reason" in v]
+    assert len(rejected) == 5
+    assert all("видимой части" in v["reason"] for v in rejected)

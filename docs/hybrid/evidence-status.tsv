@@ -34,7 +34,7 @@ id	state	module	param	limit	related
 33	частично	finishes	paletteTarget, roof, trim	Расстояния между номинальными цветами с весами площади и длины, без оценки предпочтений	C3 S8
 34	измерение	composition	gable.nearest, pairs	Ось верхнего этажа, без мансарды	RY01
 35	измерение	composition	entryWindows, windowMirror	При совпадении осей эффект неразличим	-
-36	пробел	-	-	Нужна маска видимой кровли для заданной камеры	-
+36	измерение	roofview	roofView.share, blocks	Ортогональная оболочка от пола, без свесов и площадок	V05
 37	измерение	linework	lineStudy.hide, horizontalShare	Отрезки собственной стены без теней, наклон отдельно	V05
 38	частично	composition	centroid, windowCentroid	Центр площади без контраста и оценок равновесия	-
 39	нужны данные	-	-	Нет траекторий взгляда	-
@@ -55,7 +55,7 @@ id	state	module	param	limit	related
 54	частично	openings	roles, windows, windowArea	Локальная роль стены без азимута	-
 55	частично	composition	formats.ratio, u	Положение известно, реакции не измерены	-
 56	измерение	composition	gable.fromCentre, ridgeAt	Только вершина внутри ребра	RY01
-57	частично	core	ridgeAt, planes	Два прямых ската, без перелома	RY01
+57	измерение	roofview	roofSection, ridgeAt, fold, breakRun	Двускатная крыша основного объёма с одинаковой отметкой карнизов	RY01
 58	частично	rooms	zones.gaps	Паузы внутри зон, границы крыла не определяются	D064.1
 59	частично	finishes	texture	Парные изображения, средняя яркость зависит от рисунка, восприятие сложности не проверено	RY03 RY09
 60	частично	wings	storeys.pts, blocks.pts	Разный контур этажей без сдвига верхнего блока	-

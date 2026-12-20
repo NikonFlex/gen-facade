@@ -32,6 +32,7 @@ def assemble(lib, three):
         "gf-details": "details.mjs",
         "gf-linework": "linework.mjs",
         "gf-strokes": "strokes.mjs",
+        "gf-roofview": "roofview.mjs",
         "gf-rules": "rules.mjs",
         "gf-openings": "openings.mjs",
         "three": "three.module.js",

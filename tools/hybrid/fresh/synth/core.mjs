@@ -1,3 +1,4 @@
+import {fitRoof,roofImage,gablePlanes,section,projectRoof} from './roofview.mjs';
 import {lineImage,study,labels as lineLabels} from './linework.mjs';
 import {finishes} from './finishes.mjs';
 import {prepareDecks,validateAccess,deckMetrics,otherPlatforms} from './decks.mjs';
@@ -52,6 +53,7 @@ function options(lib,input){
  check(typeof c.material==='string'&&/^[a-z0-9_]+$/.test(c.material),'Неверное покрытие');
  check(c.floors>=2||!['both','balcony'].includes(c.deck),'Для балкона нужен второй этаж');
  check(c.deck==='none'||c.span<=c.width-.8,'Площадка шире доступной стены');
+ check(!c.fold||c.roof==='gable','Излом только у двускатной крыши');
  const reach=Math.min(c.entryAt,1-c.entryAt)*c.width;
  check(reach>=(c.deck==='none'?1:c.span/2)+.4-eps,'У края стены не помещается площадка');
  check(c.composition!=='legacy'||c.entryAt===.5||c.fixed!==null,'Для исходной сетки оставьте вход в центре');
@@ -84,10 +86,7 @@ function roofPlanes(pts,c,h){
  const {width:w,depth:d,rise:r}=c;
  if(c.roof==='flat')return [[0,0,h]];
  if(c.roof==='shed')return [[0,r/d,h]];
- if(c.roof==='gable'){
-  const left=w*c.ridgeAt,right=w-left;
-  return [[r/left,0,h],[-r/right,0,h+r/(1-c.ridgeAt)]];
- }
+ if(c.roof==='gable')return gablePlanes(c,h);
  // Hip planes from perimeter edges are valid only on convex footprints.
  check(c.roof==='hip','Неизвестная конструкция');
  const planes=pts.map((p,i)=>{
@@ -99,14 +98,17 @@ function roofPlanes(pts,c,h){
  check(height>eps,'Вырожденная вальма');
  return planes.map(([a,b,e])=>[a*r/height,b*r/height,h+e*r/height]);
 }
-function profile(planes,w){
+function profile(planes,w,folded=false){
  const {start:a,end:b,length:L}=w,values=[0,1];
  for(let i=0;i<planes.length;i++)for(let j=0;j<i;j++){
   const diff=p=>roofAt([planes[i]],...p)-roofAt([planes[j]],...p);
   const t=diff(a)/(diff(a)-diff(b));
-  if(t>eps&&t<1-eps)values.push(t);
+  if(t>eps&&t<1-eps){
+   const p=a.map((x,k)=>mix(x,b[k],t));
+   if(!folded||roofAt([planes[i]],...p)<=roofAt(planes,...p)+eps)values.push(t);
+  }
  }
- return [...new Set(values)].sort((u,v)=>u-v).map(t=>[L*t,roofAt(planes,...(t===1?b:a.map((x,i)=>mix(x,b[i],t))))]);
+ return values.sort((u,v)=>u-v).filter((t,i,ts)=>!i||t-ts[i-1]>(folded?eps:0)).map(t=>[L*t,roofAt(planes,...(t===1?b:a.map((x,i)=>mix(x,b[i],t))))]);
 }
 function clearance(pts,i,r){
  const v=delta(pts[(i+pts.length-1)%pts.length],pts[i]),u=delta(pair(pts,i)[1],pts[i]);
@@ -190,7 +192,12 @@ export function generate(lib,input={}){
  return geometryOnly(lib,input);
 }
 export function geometryOnly(lib,input={}){
- const c=options(lib,input),r=lib.rules,style=lib.profiles[c.profile];
+ const c=options(lib,input);
+ if(c.roofView&&Object.hasOwn(c.roofView,'target'))return fitRoof(lib,c,settings=>construct(lib,settings));
+ return construct(lib,c);
+}
+function construct(lib,c){
+ const r=lib.rules,style=lib.profiles[c.profile];
  const pts=polygon(c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
  const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
@@ -203,7 +210,7 @@ export function geometryOnly(lib,input={}){
   const margins=[i,(i+1)%pts.length].map(j=>clearance(pts,j,r));
   const ground=[start,end].map(p=>-c.base-p[1]*c.grade/100);
   const w={index:i,start,end,length,ground,margins,offset};
-  w.top=profile(planes,w);
+  w.top=profile(planes,w,c.fold>0);
   h.walls.push(w);offset+=length;
  }
  attach(h,{roofPlanes,profile});
@@ -219,6 +226,8 @@ export function geometryOnly(lib,input={}){
   h.material=lib.materials[c.material];
   h.metrics.finishes=finishes(lib,h);
  }
+ h.metrics.roofSection=section(h);
+ if(c.roofView!==null)h.metrics.roofView=projectRoof(h,c.roofView);
  if(c.lineStudy!=null)h.metrics.lines=study(h,c.lineStudy);
  return h;
 }
