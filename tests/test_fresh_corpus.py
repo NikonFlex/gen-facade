@@ -994,3 +994,41 @@ def test_format_view_remaps_sparse_paths_without_reordering_rows():
     assert value['linear']['best']['path'] == [1, 1]
     assert result['rows'][0][1][0][0][0] == 12.6
     assert result['rows'][1][0][0][0][0] == 21.6
+
+
+def test_row_distance_is_union_iou_not_best_window():
+    import numpy as np
+    import pytest
+    import shapely
+
+    from tools.hybrid.fresh.diversity import distances
+    from tools.hybrid.fresh.measure import iou, shape
+
+    a, b = [dict(offset=x, width=1., sill=.7, height=1.5) for x in (1., 3.)]
+    c = dict(offset=1.7, width=2.2, sill=.6, height=1.1)
+    groups = [[], [a], [b], [a, b], [c]]
+    matrix = distances(groups)
+    assert np.allclose(matrix, matrix.T)
+    assert np.allclose(matrix.diagonal(), 0.)
+    assert matrix[0, 3] == matrix[1, 2] == 1.
+    assert matrix[1, 3] == pytest.approx(.5)
+    joined = shapely.union_all([shape(w, 'mask') for w in [a, b]])
+    assert matrix[3, 4] == pytest.approx(1. - iou(joined, shape(c, 'mask')))
+    assert distances([[]]).tolist() == [[0.]]
+
+
+def test_retention_rules_keep_empty_grid_budget_and_diversity():
+    import numpy as np
+
+    from tools.hybrid.fresh.diversity import reduce_row
+
+    base = [0, 1, 2, 3]
+    # Вариант 2 почти совпадает с сеткой 1. Вариант 4 наиболее удалён.
+    x = np.array([0., .1, .11, .13, .8])
+    d = abs(x[:, None] - x[None, :])
+    direct = reduce_row(d, base, 1, False)
+    hybrid = reduce_row(d, base, 2, False)
+    assert direct == [0, 1, 4, 3]
+    assert hybrid == [0, 1, 3, 4]
+    assert reduce_row(np.zeros((1, 1)), [0], 0, False) == [0]
+    assert reduce_row(np.ones((5, 5)), base, 1, True) == [0, 1, 4, 3]

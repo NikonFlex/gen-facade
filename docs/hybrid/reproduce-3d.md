@@ -120,3 +120,11 @@ cp tools/hybrid/fresh/{elevation.js,compare.html,compare.js,formats.js,formats.h
 ```
 
 [проверено] В /formats.html?home=lev2&vary=Z доступны высоты. Отключение последней галочки возвращает потолок к нулю. В /formats.html?home=skr&method=glazing сравнить лучшую и худшую ничьи. В браузере проверены четыре вида и число отображённых прогнозов в 960 сочетаниях элементов управления, включая повторения при единственном решении. Полные варианты, происхождение и ничьи хранятся в formats.json и format-scores.json каждого проекта. Параметры в tools/hybrid/fresh/formats.toml.
+
+F7b выполняется после F7. Опции каждого ряда пишутся в diversity.json, оценки и индексы по критериям — в diversity-scores.json.
+
+```bash
+python -m tools.hybrid.fresh.diversity
+python -m tools.hybrid.fresh.diversity_scores
+diff -u docs/hybrid/diversity.tsv tmp/hybrid/fresh/diversity.tsv
+```

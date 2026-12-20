@@ -80,9 +80,8 @@ def tied(costs):
     return [i for i, cost in costs.items() if cost <= low + 1e-9]
 
 
-def options(row, group, factors):
+def options(row, variants):
     length = available(row)
-    variants = subset(group, factors)
     target = .2 * row['pitch'] * length
     areas = {v['id']: sum(b['width'] * b['height'] for b in v['boxes']) for v in variants}
     count = {v['id']: abs(len(v['boxes']) - length / 3) for v in variants}
@@ -94,7 +93,7 @@ def propose(row, source, index):
     if row['windows'] or free(row) != source:
         raise ValueError('Вход или прежний пул изменён')
     result = expand(row, source)
-    choices = {k: options(row, result, k) for k in FACTORS}
+    choices = {k: options(row, subset(result, k)) for k in FACTORS}
     size = len(choices['']['all'])
     draws = [budget(result["variants"], size, (PARAMS["first_seed"] + k, index))
              for k in range(PARAMS['repeats'])]

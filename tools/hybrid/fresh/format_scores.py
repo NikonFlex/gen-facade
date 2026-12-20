@@ -80,9 +80,8 @@ def read(path):
     return obj['groups'], digest(raw)
 
 
-def assess(path):
+def evaluate_pool(path, groups):
     rows = json.loads((path / 'blind.json').read_text())
-    groups, checksum = read(path)
     pool = [{v['id']: v for v in group['variants']} for group in groups]
     raw = (path / 'truth.json').read_bytes()
     truth = json.loads(raw)
@@ -94,8 +93,14 @@ def assess(path):
         for key, value in saved['frame_oracle'].items():
             metrics['frame' + key[-2:]] = frames[key]
             base['frame' + key[-2:]] = value
-    scores = {k: compare(m, groups, len(truth), base[k]['f1']) for k, m in metrics.items()}
-    report = dict(sha256=checksum, truth=digest(raw), total=len(truth), scores=scores)
+    return metrics, base, digest(raw), len(truth)
+
+
+def assess(path):
+    groups, checksum = read(path)
+    metrics, base, signature, total = evaluate_pool(path, groups)
+    scores = {k: compare(m, groups, total, base[k]['f1']) for k, m in metrics.items()}
+    report = dict(sha256=checksum, truth=signature, total=total, scores=scores)
     (path / 'format-scores.json').write_text(json.dumps(report, allow_nan=False))
     return scores
 
