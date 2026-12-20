@@ -1,0 +1,144 @@
+{
+  "sha256": "14202c0fb8e0c54636d0f7b0af33952eba74b76ff58baaab60c823b684ceb81f",
+  "config": "8a478e2c2e42c1bea4af460d33f97fc7ad5f777fac532748d72788d17b947abe",
+  "cases": [
+    {
+      "mode": "blind",
+      "size": [
+        11200,
+        7600,
+        3000,
+        1960
+      ],
+      "n": 10,
+      "changed_axes": 4,
+      "accent_mm2": 0,
+      "solids": [
+        43,
+        43
+      ]
+    },
+    {
+      "mode": "blind",
+      "size": [
+        9500,
+        8200,
+        2900,
+        2300
+      ],
+      "n": 15,
+      "changed_axes": 3,
+      "accent_mm2": 0,
+      "solids": [
+        67,
+        67
+      ]
+    },
+    {
+      "mode": "blind",
+      "size": [
+        13400,
+        8500,
+        3200,
+        2100
+      ],
+      "n": 11,
+      "changed_axes": 3,
+      "accent_mm2": 0,
+      "solids": [
+        47,
+        47
+      ]
+    },
+    {
+      "mode": "blind",
+      "size": [
+        12100,
+        9300,
+        3050,
+        1900
+      ],
+      "n": 19,
+      "changed_axes": 4,
+      "accent_mm2": 0,
+      "solids": [
+        83,
+        83
+      ]
+    },
+    {
+      "mode": "given",
+      "size": [
+        11600,
+        7200,
+        3000,
+        1900
+      ],
+      "n": 9,
+      "changed_axes": 0,
+      "accent_mm2": 2760000,
+      "solids": [
+        38,
+        38
+      ]
+    },
+    {
+      "mode": "given",
+      "size": [
+        10400,
+        8750,
+        2850,
+        2100
+      ],
+      "n": 16,
+      "changed_axes": 0,
+      "accent_mm2": 2760000,
+      "solids": [
+        70,
+        70
+      ]
+    },
+    {
+      "mode": "given",
+      "size": [
+        14800,
+        7900,
+        3100,
+        1750
+      ],
+      "n": 10,
+      "changed_axes": 0,
+      "accent_mm2": 2760000,
+      "solids": [
+        42,
+        42
+      ]
+    },
+    {
+      "mode": "given",
+      "size": [
+        12700,
+        9800,
+        2950,
+        2500
+      ],
+      "n": 18,
+      "changed_axes": 0,
+      "accent_mm2": 2760000,
+      "solids": [
+        78,
+        78
+      ]
+    }
+  ],
+  "entry_hashes": {
+    "entry-4-0.json": "b170b52160f0036d438bb38ff9bb175e994cdf017d1efb594a3cb8c581b2e61b",
+    "entry-4-1.json": "8a77ecc55d75bfacd43de9224cd85c3cc8bb7fff60ed62c996ab50ccad51d315",
+    "entry-5-0.json": "e574de50a40df1b799e838feab437c2a2ce8cd6822e10aba0139283171a94539",
+    "entry-5-1.json": "4cfd3f6e23454f54c79b29d08621fb9a1d57c533d507bbbb802e729999242ecc",
+    "entry-6-0.json": "d9986367744a5bcf6e75248e45d2d3ad5c71004ddc19618af0217550258d45f2",
+    "entry-6-1.json": "6cfc37a252379558ee83f09d6fd30fb52b10c3188b9294d13a9d498eb463a123",
+    "entry-7-0.json": "489525901f2df68bf645d2c5527a61930609f010870f17d69a654eafcd3b5be1",
+    "entry-7-1.json": "76de16cc8553ea29551de0edee1374d875bc60cd40c225ff37874c91d27c1979"
+  }
+}

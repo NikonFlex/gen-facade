@@ -219,3 +219,21 @@ cp tools/hybrid/fresh/{index.html,wing.html,wing.js} "$D/viewer/"
 ```
 
 [проверено] В браузере открыть /wing.html на том же сервере. Ссылка с главной страницы «Веранда до и после». Поворот доступен в режиме «Объём».
+
+## F12 · локальный пилот предпочтений
+
+[проверено] Из корня дерева. Вымышленные планы в alternatives.toml, размеры в мм. Загрузка других домов не нужна.
+
+```bash
+export PATH=/root/dev/gen-facade/.venv/bin:$PATH PYTHONPATH=.
+D=tmp/hybrid/fresh
+mkdir -p "$D/viewer"
+python -m tools.hybrid.fresh.alternatives
+cp tools/hybrid/fresh/{pairs.html,pairs.js,pair_views.mjs,assignment.mjs} "$D/viewer/"
+node --test tests/{screening,alternatives}.test.mjs
+python -m pytest -q tests/test_fresh_corpus.py
+```
+
+[проверено] На том же сервере открыть /pairs.html или /pairs.html?task=entry через localhost или HTTPS. Доступ к Web Crypto необходим для проверки файлов. В манифесте pair-files.json имя и SHA-256 для каждого вида. Смена содержимого потребует новой версии, хеша манифеста в pairs.js и отдельного хранения сеансов. Автоматический опрос не запускать. Техническая проверка отчёта есть в tests/alternatives.test.mjs.
+
+Для сохранённых файлов одного задания без демо использовать `node tools/hybrid/fresh/pair_report.mjs путь-к-файлу.json ...` локально. Отчёт идёт в stdout. Указать по одному файлу на место, не смешивать когорты двух заданий. Каталоги с ответами и pair-key.json не класть в viewer. [Порядок разбора](quality.md#пилот-сравнения-допустимых-вариантов-f12).

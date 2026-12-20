@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор фасадов · учебные пары</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:16px 3vw;background:#f6f5f0;color:#173c3b;font:15px/1.45 system-ui,sans-serif;max-width:1380px}
+header,.row,.plans,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}a{color:#136760;text-underline-offset:3px}
+h1,h2{font:normal clamp(25px,2.4vw,36px)/1.15 Georgia;margin:6px 0 12px}h2{font-size:23px}
+small{font:12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#3e716b}
+nav{gap:5px}button,select,.options label{background:white;color:inherit;padding:8px 14px;border:1px solid #bdceca;border-radius:6px;cursor:pointer;font:inherit}
+.primary,.options label:has(:checked){background:#13534e;border-color:#13534e;color:white}
+button:hover,.options label:hover{border-color:#13534e}.row{margin:12px 0}
+#intro,#finish,#entry{padding:clamp(20px,4vw,48px);background:#fffefa;border:1px solid #c5d3cf;border-radius:12px;max-width:760px;margin:6vh auto}
+.sheet,.info{border:1px solid #c5d3cf;border-radius:10px;padding:12px 18px;background:#fffefa}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+svg{display:block;width:100%;margin:auto}.sheet>div>svg{max-height:28vh}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 8px}
+.strip svg{max-height:12vh}
+#pair.large .sheet>div>svg,#pair.large .strip svg{max-height:none}
+#pair.large .strip{grid-template-columns:1fr}
+.plans{justify-content:center;flex-wrap:nowrap}
+figure{margin:0;color:#56706b;font-size:12px;text-align:center}figure svg{width:128px;height:82px}
+.info{display:flex;align-items:center;gap:20px;margin:9px 0 12px;padding:8px 14px}
+p{margin:8px 0 14px}.info p{margin:1px 0}.light{font-size:13px;color:#496461}
+#alert{color:#974323}
+.options{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.options label{padding:6px 14px;position:relative}
+.options input{width:1px;height:1px;opacity:0;position:absolute}.options label:focus-within{outline:2px solid #af7534}
+.choice{justify-content:space-between}#entry svg{margin:12px auto 24px}#entry nav{justify-content:center}
+@media(max-width:750px){body{padding:12px}.sheet{padding:8px}.grid{gap:6px}.options label{padding:5px 8px}.info{flex-wrap:wrap;gap:5px}figure svg{width:100px;height:64px}.strip{gap:1px}.sheet .options{justify-content:center}#pair.large .grid{min-width:780px}#pair.large .pair-scroll{overflow:auto}.sheet .light{font-size:12px}}
+</style>
+<header><small>Пилот · вымышленные дома</small><span id="progress"></span></header>
+<main id="intro"><small>Локальный просмотр</small><h1 id="title">Какие фасады вы бы выбрали?</h1>
+<p id="guide">Загрузка…</p>
+<p>Ответы хранятся в этом браузере. В конце можно скачать файл без имени. Автоматической отправки нет. Это проверка процедуры, без допуска проектов в датасет.</p>
+<div class="row"><label for="slot">Серия</label><select id="slot"></select><button id="begin" class="primary" disabled>Начать</button></div>
+<p class="light">Для знакомства выберите демо. Нумерованные места предназначены для отдельных участников по назначению организатора.</p>
+<a id="other"></a></main>
+<form id="pair" hidden>
+<div class="info"><div class="plans" id="plans"></div><div><small id="size"></small><p id="description"></p><p class="light">Подход снизу. Крупно показан этот фасад, ниже — вид справа, с обратной стороны и слева. Перегородки не заданы.</p></div><button id="zoom" type="button">Увеличить виды</button></div>
+<div class="pair-scroll"><div class="grid" id="sheets"></div></div>
+<div class="row choice"><div><h2>Какой вариант фасадов вы бы выбрали для этого плана?</h2>
+<div id="preference"></div></div><nav><button id="skip" type="button">Пропустить</button><button type="submit" class="primary">Дальше →</button></nav></div>
+</form>
+<section id="entry" hidden><h2>Какую дверь вы приняли бы за главный вход?</h2><div id="front"></div><nav>
+<button value="0">Левую</button><button value="1">Правую</button><button value="skip">Не могу определить</button></nav></section>
+<section id="finish" hidden><h1>Серия завершена</h1><p id="summary"></p><button id="save" class="primary">Скачать ответы</button> <button id="restart">Очистить этот сеанс</button></section>
+<p id="alert" role="alert"></p>
+<script type="module" src="pairs.js?v=2"></script></html>

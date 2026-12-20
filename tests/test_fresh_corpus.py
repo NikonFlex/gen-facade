@@ -1603,3 +1603,47 @@ def test_skr_new_terrace_label_does_not_replace_an_old_window_by_assumption():
     assert result['after']['railing'] > .50
     assert result['raised']['railing'] > result['after']['railing']
     assert result['kind'] == ['window', 'glazed_door']
+
+
+def test_pairs_hide_free_axes_and_keep_given_axes_and_area():
+    from tools.hybrid.fresh.alternatives import collection, plan, verify
+
+    cases = collection()
+    assert len(cases) == len({tuple(c['size']) for c in cases}) == 8
+    for i, case in enumerate(cases):
+        assert verify(case)['n'] > 0
+        assert plan(case, 0) == plan(case, 1)
+        assert any(p[2] == 'window' for r in plan(case, 0) for p in r) == (i >= 4)
+        assert case['variants'][0] != case['variants'][1]
+
+
+def test_pairs_reject_moved_door_changing_window_size_or_plan_and_cropped_accent():
+    from copy import deepcopy
+
+    import pytest
+
+    from tools.hybrid.fresh.alternatives import collection, verify
+
+    cases = collection()
+    for i, kind, field in [(0, 'door', 0), (0, 'window', 1), (0, 'window', 2),
+                           (4, 'window', 0), (4, 'zone', 1), (4, 'zone', 0)]:
+        case = deepcopy(cases[i])
+        alt = case['variants'][1]
+        cut = alt['zone'] if kind == 'zone' else next(
+            c for row in alt['rows'] for c in row if c[-1] == kind)
+        cut[field] += 2000 if kind == 'zone' and field == 0 else 1
+        with pytest.raises(ValueError):
+            verify(case)
+
+
+def test_unmarked_entrance_trial_removes_all_hidden_accents_and_plans():
+    import json
+
+    from tools.hybrid.fresh.alternatives import collection, entrance
+
+    c = collection()[4]
+    neutral = entrance(c, False)
+    assert 'entry' not in neutral and 'plan' not in neutral and 'variants' not in neutral
+    assert 'zone' not in json.dumps(neutral)
+    assert neutral == entrance(dict(c, entry=-1), False)
+    assert entrance(c, True)['zone'] == [c['entry'], 1800, 2700]
