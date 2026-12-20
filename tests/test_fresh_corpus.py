@@ -287,3 +287,126 @@ def test_comparison_contour_uses_observations():
     assert polygon(box) == [[.5, .5], [1.5, .5], [1.5, 2.], [.5, 2.]]
     contour = [[0, 0], [1, 0], [1, 1]]
     assert polygon(dict(box, contour=contour)) == contour
+
+
+def test_available_runs_subtract_only_door_intersection():
+    from tools.hybrid.fresh.choose import available
+
+    row = dict(length=10., edge=.1, peak=4.1, doors=[dict(offset=2.5, width=1.)])
+    assert abs(available(row) - 4.5) < 1e-8
+    assert available(dict(row, peak=.1)) == 0.
+    assert available(dict(row, edge=2.1, peak=2.1)) == 9.
+
+
+def test_axis_pairing_does_not_reuse_centres():
+    from tools.hybrid.fresh.choose import mismatch
+
+    assert mismatch([1., 2.], [1., 2.]) == 0.
+    assert mismatch([1., 1.1], [1.]) == .5
+    assert mismatch([1., 2.], []) == 0.
+    assert mismatch([1., 2.], [3., 4.]) == 1.
+
+
+def test_global_pair_choice_vs_brute_force():
+    import itertools
+
+    import numpy as np
+
+    from tools.hybrid.fresh.choose import solve
+
+    unary = np.array([[0, .7, .3], [0, .2, .5], [.3, .1, 0], [.2, 0, .4]])
+    pair = np.array([[[0, .45, .2], [.4, .9, .3], [.2, .6, .2]],
+                     [[.2, 1, .6], [.1, .35, 1], [.8, .2, .4]]])
+    for axis, common in [(0, 0), (.3, 0), (.55, .4), (.5, .15)]:
+        def cost(seq, a=axis, c=common):
+            return sum(unary[i, j] for i, j in enumerate(seq)) + a * (
+                pair[0, seq[0], seq[2]] + pair[1, seq[1], seq[3]]) + c * (
+                len(seq) - max(seq.count(i) for i in seq))
+        result = solve(unary, pair, (axis, common), [0, 1, 2])
+        full = min(cost(seq) for seq in itertools.product(range(3), repeat=4))
+        assert abs(cost(result) - full) < 1e-8
+
+
+def test_room_projection_and_reversal():
+    from tools.hybrid.fresh.rooms import spans
+
+    room = dict(id=1, level=0, footprint=dict(type='Polygon', coordinates=[
+        [[.3, .3], [3, .3], [3, 5.7], [.3, 5.7], [.3, .3]]]))
+    row = dict(level=0, length=10., side='S')
+    assert spans(row, [room], (10., 6.), .35) == [(0.3, 3., 1)]
+    assert spans(dict(row, side='N'), [room], (10., 6.), .35) == [(7., 9.7, 1)]
+    assert spans(dict(row, level=1), [room], (10., 6.), .35) == []
+    assert spans(row, [room], (10., 6.), .25) == []
+
+
+def test_room_split_and_adjacency():
+    from tools.hybrid.fresh.rooms import adjacent, propose
+
+    row = dict(level=0, length=8., side='S', edge=2.7, peak=2.7, doors=[])
+    rooms = [(.3, 3.9, 1), (4.1, 7.7, 2)]
+    boxes = propose(row, rooms, False)
+    assert len(boxes) == 2
+    assert adjacent(boxes[0], rooms) == [1]
+    assert adjacent(dict(offset=4., width=1.2), rooms) == [1, 2]
+    assert not adjacent(dict(offset=4., width=.1), rooms)
+
+
+def test_saturation_not_rewarding_empty_wall():
+    import numpy as np
+
+    from tools.hybrid.fresh.robust import corrected, distance
+
+    delta = np.array([[3., 1.5, 0.]])
+    assert corrected(delta, np.array([[0, 1, 3]])).tolist() == [[3., 1., 0.]]
+    assert distance([], [3.], True) == 1.
+    assert distance([], [], True) == 0.
+    assert distance([], [3.], False) == 0.
+
+
+def test_consensus_equivalent_geometry():
+    from tools.hybrid.fresh.robust import classes_for
+
+    b = dict(offset=1., width=1., sill=.9, height=1.2)
+    same = dict(offset=1. + 1e-14, width=1., sill=.9, height=1.2)
+    assert classes_for([[b], [same], [], [], [dict(b, width=2.)]]) == [0, 0, 2, 2, 4]
+
+
+def test_grouped_solver_all_orders_against_full_enumeration():
+    import itertools
+
+    import numpy as np
+
+    from tools.hybrid.fresh.robust import solve_grouped
+
+    unary = np.array([[0, .5, .5], [0, .1, .2], [.4, .4, 0], [.2, 0, .2]])
+    labels = np.array([[0, 1, 1], [0, 1, 2], [0, 0, 2], [0, 1, 0]])
+    pairs = np.array([[[0, 0, 1], [1, 1, 0], [1, 1, 0]],
+                      [[.1, 0, .1], [.2, .15, .2], [0, .4, 0]]])
+
+    def cost(seq):
+        choice = [labels[i, j] for i, j in enumerate(seq)]
+        common = min(sum(choice != labels[:, k]) for k in range(3))
+        axis = pairs[0, seq[0], seq[2]] + pairs[1, seq[1], seq[3]]
+        return sum(unary[i, j] for i, j in enumerate(seq)) + .3 * axis + .17 * common
+
+    expected = min(cost(seq) for seq in itertools.product(range(3), repeat=4))
+    for order in itertools.permutations(range(3)):
+        result = solve_grouped(unary, (pairs, labels), (.3, .17), np.array(order))
+        assert abs(cost(result) - expected) < 1e-8
+
+
+def test_free_context_ignores_window_positions():
+    from tools.hybrid.fresh.rooms import free_variants
+
+    row = dict(edge=3., peak=3., length=10., doors=[])
+    rooms = [[(.3, 5., 1), (6., 9.7, 2)]] * 8
+    blind = [dict(row, windows=[])] * 8
+    damaged = [dict(row, windows=[dict(offset=-2., width=1., sill=0.)])] * 8
+    assert free_variants(blind, rooms) == free_variants(damaged, rooms)
+
+
+def test_comparison_recovers_original_picks():
+    from tools.hybrid.fresh.compare import selected
+
+    pool = [dict(a=dict(boxes=[1]), b=dict(boxes=[2])), dict(a=dict(boxes=[3]), b=dict(boxes=[]))]
+    assert selected(pool, [1, 0]) == [dict(boxes=[2]), dict(boxes=[3])]

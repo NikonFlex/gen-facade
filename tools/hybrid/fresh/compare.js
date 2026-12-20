@@ -2,6 +2,12 @@ const $=id=>document.getElementById(id);
 const db=await (await fetch('compare.json')).json();
 const rule=$('rule'),home=$('home'),mode=$('mode'),frame=$('frame');
 const titles={grid:'Сетка 3 м',fixed:'Низ 0,9 м · высота 1,2 м',proportional:'По высоте этажа',width_center:'По ширине · общий центр',width_head:'По ширине · общий верх',empty:'Без окон'};
+Object.assign(titles,{rooms_0:'По центрам комнат',rooms_1:'Сетка по комнатам',wall_0:'По центрам пролётов',wall_1:'Сетка по пролётам',move_2301_0:'Контроль · комнаты с противоположной стороны'});
+for(const [id,title] of Object.entries({linear:'Число окон',saturated:'С насыщением',glazing:'Площадь остекления'})){
+ for(const [suffix,where] of Object.entries({house:'весь дом','0.0_0.0':'ряды','0.2_0.0':'оси','0.2_0.2':'оси и стороны'})){
+  titles[id+'_'+suffix]=title+' · '+where;
+ }
+}
 const label=k=>titles[k]||'Пролёты · шаг '+k.split('_')[1]+' м · ширина '+k.split('_')[2]+' м';
 const names={S:'Юг',E:'Восток',N:'Север',W:'Запад'};
 let data;
@@ -33,13 +39,15 @@ function draw(){
  const val=x=>x.f1.toFixed(3);
  const counts=[v.n+' прогнозов / '+stats.total+' целей','F1 при IoU ≥ 0,50 · '+val(m.mask50),
  'F1 при IoU ≥ 0,75 · '+val(m.mask75),'Отсечено '+(v.raw_n-v.n)+' из '+v.raw_n];
+ const rooms=/^(rooms|move|wall)_/.test(name);
+ if(rooms)counts.pop();
  if(v.mae_mm!==undefined)counts.push('Ошибка отметок '+v.mae_mm.toFixed(1)+' мм');
  $('facts').innerHTML=counts.map(x=>'<span>'+x+'</span>').join('');
  $('sides').innerHTML=Object.entries(names).map(([k,title])=>{
   const rows=data.rows.filter(r=>r.side===k);
   return '<figure><figcaption><b>'+(home.value==='skr'?title:({S:'−Y',E:'+X',N:'+Y',W:'−X'})[k])+'</b><small>'+rows[0].length+' м</small></figcaption><svg viewBox="-0.4 -8.1 13.6 8.5" role="img" aria-label="Сторона '+k+'"><g transform="scale(1 -1)">'+rows.map(row).join('')+'</g></svg></figure>';
  }).join('');
- $('notes').textContent='Если выбирать для каждого ряда лучший вариант по известному ответу, потолок F1 составит '+val(bound.mask50)+' при пороге 0,50 и '+val(bound.mask75)+' при 0,75. Это два отдельных оптимума.';
+ $('notes').textContent=rooms?'Отдельная проверка с планом помещений KIT. Для каждого участка используется центр или шаг около 3 м. Эти варианты не входят в базовый пул.':'Если выбирать для каждого ряда лучший вариант по известному ответу, потолок F1 составит '+val(bound.mask50)+' при пороге 0,50 и '+val(bound.mask75)+' при 0,75. Это два отдельных оптимума.';
  $('details').textContent=(home.value==='skr'?(frame.checked?'Контур целиком по видимой раме фасада.':'Ширина и ось из плана, высота и низ по видимой раме фасада.')+' У N2.1 разрез расходится с фасадом.':'Контуры проёмов взяты из IFC. Фронтонные окна круглые.')+' На схеме высота заданных дверей условная. Красный пунктир показывает отсеянные окна.';
 }
 for(const id of ['mode','home','glazed'])$(id).onchange=choose;

@@ -39,6 +39,12 @@ python -m http.server 18784 --bind 127.0.0.1 --directory "$D/viewer"
 python -m tools.hybrid.fresh.cases
 python -m tools.hybrid.fresh.generate
 python -m tools.hybrid.fresh.measure >tmp/hybrid/fresh/measure.log
+python -m tools.hybrid.fresh.choose
+python -m tools.hybrid.fresh.selection >tmp/hybrid/fresh/selection.log
+python -m tools.hybrid.fresh.robust
+python -m tools.hybrid.fresh.sensitivity >tmp/hybrid/fresh/sensitivity.log
+python -m tools.hybrid.fresh.rooms
+python -m tools.hybrid.fresh.room_scores >tmp/hybrid/fresh/room-scores.log
 python -m tools.hybrid.fresh.compare
 cp tools/hybrid/fresh/{index.html,compare.html,compare.js} tmp/hybrid/fresh/viewer/
 ```

@@ -89,6 +89,8 @@ def main():
             case = DATA / (source + ('-glazed' if glazed else ''))
             case.mkdir(exist_ok=True, parents=True)
             data = prepare(house, glazed)
+            if source == 'kit' and not glazed:
+                data['spaces'] = house['rooms']
             for name, items in data.items():
                 (case / f'{name}.json').write_text(json.dumps(items, allow_nan=False, indent=2))
             print(case.name, len(data['given']), 'rows;', len(data['truth']), 'openings')
