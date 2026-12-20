@@ -159,7 +159,7 @@ export function partitionFaces(h){
  }
  return out;
 }
-export function sightImage(h){
+export function sightImage(h,light=false){
  const r=h.metrics.sightlines,{left,width,depth}=h.extent,pts=h.storeys[r.floor-1].pts;
  const color={clear:'#087764',outside:'#b33629',wall:'#b33629',joint:'#b33629',height:'#a5670b',unknown:'#656281'};
  const line=([x,y],[u,v],stroke,size,extra='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+stroke+'" stroke-width="'+size+'" '+extra+'/>';
@@ -178,7 +178,10 @@ export function sightImage(h){
    s+=line(point(o.u-o.width/2,0),point(o.u+o.width/2,0),o.kind==='window'?'#6da7bb':'#c99962',.2);
   }
  }
- for(const p of r.pairs)if(p.a){
+ if(light)for(const [i,p] of h.metrics.daylight.points.entries()){
+  s+='<g transform="translate('+p.x+' '+p.y+') scale(1 -1)" data-lux="'+p.lux+'"><circle r=".32" fill="#185449"/><text y=".13" font-size=".39" text-anchor="middle" fill="white">'+(i+1)+'</text></g>';
+ }
+ else for(const p of r.pairs)if(p.a){
   const extra='data-axis="'+p.status+'"'+(p.status==='clear'?'':' stroke-dasharray=".19 .11"');
   s+=line(p.a,p.b,color[p.status],.065,extra);
  }
@@ -225,4 +228,15 @@ export function snapAxes(ctx,{reverse,shift},bandsFor){
   }
   w.openings.sort((a,b)=>Math.floor(a.b/h.c.level)-Math.floor(b.b/h.c.level)||a.u-b.u);
  }
+}
+
+// Both heights are local to the same floor.
+export function partitionClear(parts,a,b,low,high){
+ for(const part of parts){
+  const r=hit(a,b,part.a,part.b);
+  if(!r)continue;
+  const height=low+(high-low)*r.t,u=r.u*part.length;
+  if(r.along||!part.doors.some(d=>d.from+eps<u&&u<d.to-eps&&d.bottom+eps<height&&height<d.top-eps))return false;
+ }
+ return true;
 }

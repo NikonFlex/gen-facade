@@ -1,13 +1,13 @@
 # GenFacade 2.0 · применимость 85 вопросов
 
-измерение — 38 · частично — 34 · нужны данные — 13
+измерение — 39 · частично — 33 · нужны данные — 13
 
 Измерение означает расчёт на синтетической геометрии. Частично — доступен только указанный признак или параметр. Пробел требует разработки, данные — наблюдений.
 Ссылки на параметры ведут к тестам модуля. Тесты не доказывают научные выводы.
 Связи карточек взяты из библиотеки. Дополнительный контекст и методы подобраны вручную для проверки аналогий. Прочтение всех первоисточников не заявлено.
 Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.
 
-[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md) · [D73](d73.md) · [D74](d74.md) · [D75](d75.md) · [D76](d76.md) · [D77](d77.md) · [D78](d78.md) · [D79](d79.md) · [D80](d80.md) · [D81](d81.md) · [D82](d82.md) · [D83](d83.md) · [D84](d84.md) · [D85](d85.md)
+[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md) · [D73](d73.md) · [D74](d74.md) · [D75](d75.md) · [D76](d76.md) · [D77](d77.md) · [D78](d78.md) · [D79](d79.md) · [D80](d80.md) · [D81](d81.md) · [D82](d82.md) · [D83](d83.md) · [D84](d84.md) · [D85](d85.md) · [D86](d86.md)
 
 Пересборка · `python -m tools.hybrid.fresh.evidence`.
 
@@ -67,7 +67,7 @@
 
 ### 07 · Стекло, свет и перегрев
 
-- **частично** · [rooms](../../tools/hybrid/fresh/synth/rooms.mjs) · [glassArea, glassToFloor, exitGlass](../../tests/synthetic-rooms.test.mjs) · Нет климата и светопропускания.
+- **частично** · [daylight](../../tools/hybrid/fresh/synth/daylight.mjs) · [daylight.transmission, outdoor, points](../../tests/synthetic-daylight.test.mjs) · Вклад неба через стекло, без климата и тепловой модели.
 - Условие · Комнаты с глубиной и площадью, состав стекла, климат, север, тени и вентиляция
 - Маршрут «среда» · Разметить стекло, ориентацию и соседние препятствия до расчётов среды.
 - Карточки · [RY15](<https://eprints.science-line.com/id/eprint/1046/>) (Аннотация), [RM06](<https://reference-global.com/article/10.5334/bc.120?tab=article>) (Разделы текста), [S3](<https://backend.orbit.dtu.dk/ws/files/102282052/Lies_Vanhoutteghem_Thesis.pdf#page=62>) (Расчёт), [F1](<https://www.sciencedirect.com/science/article/pii/S2095263516300012>) (Работа или статистика), [C2](<https://www.mdpi.com/2075-5309/16/16/3237>) (Расчёт), [S4](<https://ri.diva-portal.org/smash/get/diva2%3A962653/FULLTEXT01.pdf#page=30>) (Руководство)
@@ -499,7 +499,7 @@
 
 ### 55 · Пропорция и смещение окна
 
-- **частично** · [composition](../../tools/hybrid/fresh/synth/composition.mjs) · [formats.ratio, u](../../tests/synthetic-composition.test.mjs) · Положение известно, реакции не измерены.
+- **частично** · [daylight](../../tools/hybrid/fresh/synth/daylight.mjs) · [fixed, daylight.points](../../tests/synthetic-daylight.test.mjs) · Две пропорции и три смещения, вклад неба без измерения реакции людей.
 - Условие · Полный набор сочетаний. Оценивать фасад и считать освещение раздельно
 - Маршрут «люди» · Сравнить освещение при фиксированной площади и изменённых пропорциях.
 - Карточки · —
@@ -751,7 +751,7 @@
 
 ### 83 · Свет в зонах кухни-гостиной
 
-- **частично** · [rooms](../../tools/hybrid/fresh/synth/rooms.mjs) · [zones.glassArea](../../tests/synthetic-rooms.test.mjs) · Площадь по зонам без глубины комнаты и расчёта света.
+- **измерение** · [daylight](../../tools/hybrid/fresh/synth/daylight.mjs) · [daylight.points, sky, lightGoal.minimum](../../tests/synthetic-daylight.test.mjs) · Прямой вклад неба в точках по явному плану, без солнца и отражений.
 - Условие · Разные расчётные точки зон и центра комнаты при одинаковых условиях
 - Маршрут «среда» · Считать освещённость отдельно для каждой рабочей зоны общей комнаты.
 - Карточки · [RM03](<https://www.jstage.jst.go.jp/article/aija/84/758/84_809/_article/-char/en>) (Разделы текста), [RM07](<https://www.mdpi.com/1996-1073/12/11/2200>) (Разделы текста), [S6](<https://venticool.eu/files/venticool_AIVC_v03_TOC.pdf#page=42>) (Работа или статистика)
