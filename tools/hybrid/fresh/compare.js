@@ -1,0 +1,47 @@
+const $=id=>document.getElementById(id);
+const db=await (await fetch('compare.json')).json();
+const rule=$('rule'),home=$('home'),mode=$('mode'),frame=$('frame');
+const titles={grid:'Сетка 3 м',fixed:'Низ 0,9 м · высота 1,2 м',proportional:'По высоте этажа',width_center:'По ширине · общий центр',width_head:'По ширине · общий верх',empty:'Без окон'};
+const label=k=>titles[k]||'Пролёты · шаг '+k.split('_')[1]+' м · ширина '+k.split('_')[2]+' м';
+const names={S:'Юг',E:'Восток',N:'Север',W:'Запад'};
+let data;
+function choose(){
+ data=db[home.value+($('glazed').checked?'-glazed':'')][mode.value];
+ const prev=rule.value;
+ rule.replaceChildren(...data.scores.names.map(k=>new Option(label(k),k)));
+ if(data.scores.names.includes(prev))rule.value=prev;
+ if(home.value!=='skr')frame.checked=false;
+ $('frameLabel').hidden=home.value!=='skr';
+ draw();
+}
+function polygon(points,fill,stroke,width,dash=''){
+ return '<polygon points="'+points.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
+}
+function row(r){
+ const l=r.length,v=r.variants[rule.selectedIndex];
+ const wall=polygon([[0,0],[l,0],[l,r.edge],[l/2,r.peak],[0,r.edge]],'#f6f5f0','#7e938c',.035);
+ const doors=r.doors.map(o=>'<rect x="'+(o.offset-o.width/2)+'" y="0" width="'+o.width+'" height="2" fill="#c89a5588"/>');
+ const pred=v.accepted.map(p=>polygon(p,'#149fa24d','#149fa2',.066));
+ const truth=(frame.checked?r.frames:r.truth).map(p=>polygon(p,'none','#1d3331',.047));
+ const bad=$('reject').checked?v.rejected.map(p=>polygon(p,'#ce53351a','#bd4629',.04,'.12 .08')):[];
+ return '<g transform="translate(0 '+r.pitch*r.level+')">'+[wall,...doors,...pred,...truth,...bad].join('')+'</g>';
+}
+function draw(){
+ const name=rule.value,stats=data.scores,v=stats.results[name];
+ const m=frame.checked?stats.visible_frame[name]:v;
+ const bound=frame.checked?stats.frame_oracle:stats.oracle;
+ const val=x=>x.f1.toFixed(3);
+ const counts=[v.n+' прогнозов / '+stats.total+' целей','F1 при IoU ≥ 0,50 · '+val(m.mask50),
+ 'F1 при IoU ≥ 0,75 · '+val(m.mask75),'Отсечено '+(v.raw_n-v.n)+' из '+v.raw_n];
+ if(v.mae_mm!==undefined)counts.push('Ошибка отметок '+v.mae_mm.toFixed(1)+' мм');
+ $('facts').innerHTML=counts.map(x=>'<span>'+x+'</span>').join('');
+ $('sides').innerHTML=Object.entries(names).map(([k,title])=>{
+  const rows=data.rows.filter(r=>r.side===k);
+  return '<figure><figcaption><b>'+(home.value==='skr'?title:({S:'−Y',E:'+X',N:'+Y',W:'−X'})[k])+'</b><small>'+rows[0].length+' м</small></figcaption><svg viewBox="-0.4 -8.1 13.6 8.5" role="img" aria-label="Сторона '+k+'"><g transform="scale(1 -1)">'+rows.map(row).join('')+'</g></svg></figure>';
+ }).join('');
+ $('notes').textContent='Если выбирать для каждого ряда лучший вариант по известному ответу, потолок F1 составит '+val(bound.mask50)+' при пороге 0,50 и '+val(bound.mask75)+' при 0,75. Это два отдельных оптимума.';
+ $('details').textContent=(home.value==='skr'?(frame.checked?'Контур целиком по видимой раме фасада.':'Ширина и ось из плана, высота и низ по видимой раме фасада.')+' У N2.1 разрез расходится с фасадом.':'Контуры проёмов взяты из IFC. Фронтонные окна круглые.')+' На схеме высота заданных дверей условная. Красный пунктир показывает отсеянные окна.';
+}
+for(const id of ['mode','home','glazed'])$(id).onchange=choose;
+for(const id of ['rule','reject','frame'])$(id).onchange=draw;
+choose();

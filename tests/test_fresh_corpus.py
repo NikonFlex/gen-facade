@@ -204,3 +204,86 @@ def test_kit_slice_open_wall_and_cut():
     sections = slice_wall(dict(points=points, faces=faces), 1.2)
     assert len(sections) == 1
     assert abs(shapely.Polygon(sections[0]).area - .3) < 1e-8
+
+
+def test_new_inputs_hide_window_targets():
+    from tools.hybrid.fresh.cases import inputs
+
+    rows = [dict(side='W', level=1, length=10., edge=.5, peak=3.38, pitch=2.7)]
+    opening = dict(kind='window', side='W', level=1, offset=5., width=1., sill=.8, height=1.)
+    assert inputs(rows, [opening], False) == inputs(rows, [], False)
+    given = inputs(rows, [opening], True)
+    assert given == inputs(rows, [dict(opening, height=9., sill=-99.)], True)
+    assert given[0]['windows'] == [dict(offset=5., width=1.)]
+
+
+def test_both_jambs_must_fit_gable():
+    from tools.hybrid.fresh.generate import violations
+
+    row = dict(length=10., edge=.5, peak=3.38, doors=[])
+    clear = dict(offset=5., width=1., height=1.2, sill=.9)
+    assert not violations(row, clear)
+    assert 'roof' in violations(row, dict(clear, offset=3.))
+    assert 'roof' in violations(row, dict(clear, offset=7.))
+    assert 'roof' in violations(dict(row, peak=.5), clear)
+    assert 'door' in violations(dict(row, doors=[dict(offset=5., width=1.)]), clear)
+
+
+def test_matching_and_oracle():
+    from tools.hybrid.fresh.measure import best_pool, matches
+
+    assert matches([[0, 1], [0]], 2) == 2
+    assert matches([[0], [0], [0]], 1) == 1
+    assert matches([], 2) == 0
+    assert best_pool([[(2, 1), (0, 0)], [(4, 1), (1, 1)]], 2)['tp'] == 2
+    assert best_pool([[(9, 1), (0, 0)], [(1, 1)]], 2)['n'] == 1
+
+
+def test_oracle_agrees_with_exhaustive_search():
+    import itertools
+
+    import numpy as np
+
+    from tools.hybrid.fresh.measure import best_pool, f1
+
+    rng = np.random.default_rng(783)
+    for count in range(1, 5):
+        rows = []
+        for _ in range(count):
+            variants = []
+            for _ in range(4):
+                n = int(rng.integers(6))
+                variants.append((n, int(rng.integers(0, min(2, n) + 1))))
+            rows.append(variants)
+        full = max(f1(sum(n for n, _ in v), sum(tp for _, tp in v), 2 * count)
+                   for v in itertools.product(*rows))
+        assert best_pool(rows, 2 * count)['f1'] == full
+
+
+def test_incompatible_roof_means_empty_row_not_partial_given():
+    from tools.hybrid.fresh.generate import free, given
+
+    row = dict(edge=.5, peak=.5, length=12., doors=[], pitch=2.7,
+               windows=[dict(offset=6., width=1.)])
+    assert all(not v['boxes'] for v in free(dict(row, windows=[])).values())
+    assert all(v['flags'] == ['roof'] and len(v['raw']) == 1 and not v['boxes']
+               for v in given(row).values())
+
+
+def test_horizontal_truth_modes_and_contour():
+    from tools.hybrid.fresh.measure import evaluate
+
+    box = dict(offset=1., width=2., sill=0., height=2.)
+    diamond = dict(box, contour=[[0., 1.], [1., 0.], [2., 1.], [1., 2.]])
+    assert evaluate([box], [diamond], 'bbox75') == (1, 1)
+    assert evaluate([box], [diamond], 'mask75') == (1, 0)
+    assert evaluate([box, box], [diamond], 'mask50') == (2, 1)
+
+
+def test_comparison_contour_uses_observations():
+    from tools.hybrid.fresh.compare import polygon
+
+    box = dict(offset=1., width=1., height=1.5, sill=.5)
+    assert polygon(box) == [[.5, .5], [1.5, .5], [1.5, 2.], [.5, 2.]]
+    contour = [[0, 0], [1, 0], [1, 1]]
+    assert polygon(dict(box, contour=contour)) == contour

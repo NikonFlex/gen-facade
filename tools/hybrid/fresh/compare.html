@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение фасадов · F3</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1450px;padding:2vh 3vw;background:#f6f5f0;color:#163536;font:15px/1.5 system-ui,sans-serif}
+header,nav,footer,.facts,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:14px}header{justify-content:space-between}
+h1{font:normal clamp(27px,3vw,40px)/1.2 Georgia;margin:6px 0 15px}a{color:#196562}
+select{font:inherit;background:white;border:1px solid #becdc7;color:inherit;padding:8px 11px;border-radius:6px;max-width:100%}
+input{accent-color:#13665b}main{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+figure{margin:0;background:#fff;border:1px solid #d5dad6;padding:10px;border-radius:9px}
+figcaption{display:flex;justify-content:space-between;font-size:14px;margin:0 6px}
+svg{display:block;width:100%;height:clamp(170px,26vh,365px)}
+.facts{background:#144e49;color:white;border-radius:9px;padding:10px 18px;font-variant-numeric:tabular-nums;margin:14px 0;gap:12px 30px}
+small,p,footer{font-size:13px;color:#496164}p{margin:6px 0}
+.legend span{border-left:11px solid var(--c);padding-left:6px;font-size:13px}
+@media(max-width:700px){main{grid-template-columns:1fr}nav{gap:7px}.facts{font-size:13px;gap:6px 14px}select{font-size:14px}}
+</style>
+<header><h1>Прогноз и чертёж</h1><a href="./">К моделям в 3D ↗</a></header>
+<nav><select id="home" aria-label="Дом"><option value="skr">Vitsippan · SKR</option><option value="kit">FZK Haus · KIT</option></select>
+<select id="mode" aria-label="Режим"><option value="blind">Окна скрыты</option><option value="given">Проёмы заданы</option></select>
+<select id="rule" aria-label="Метод"></select>
+<label><input id="glazed" type="checkbox"> Включить стеклянные двери в цель</label></nav>
+<section id="facts" class="facts"></section>
+<div class="legend"><span style="--c:#1d3331">Эталон</span><span style="--c:#149fa2">Прогноз</span><span style="--c:#c89a55">Заданная дверь</span>
+<label><input id="reject" type="checkbox"> Отсечённые варианты</label><label id="frameLabel"><input id="frame" type="checkbox"> Оценивать по раме фасада</label></div>
+<main id="sides"></main>
+<p id="notes"></p><p id="details"></p>
+<footer>Два учебных проекта · результаты по отдельным домам.
+<a href="https://skr.se/byggandeochbostaderplanering/exempelritningarforbygglov.9178.html">SKR / Willers Arkitekter AB</a>
+<a href="https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples">Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT)</a></footer>
+<script type="module" src="compare.js"></script></html>
