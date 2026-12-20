@@ -67,7 +67,7 @@ diff -u docs/hybrid/transfer-audit.json tmp/hybrid/fresh/transfer-audit.json
 diff -u docs/hybrid/lev-f5.txt tmp/hybrid/fresh/lev/f5.log
 diff -u docs/hybrid/hints.json tmp/hybrid/fresh/hints.json
 python -m tools.hybrid.fresh.compare
-cp tools/hybrid/fresh/{index.html,compare.html,compare.js} tmp/hybrid/fresh/viewer/
+cp tools/hybrid/fresh/{index.html,compare.html,compare.js,elevation.js} tmp/hybrid/fresh/viewer/
 ```
 
 [проверено] Открыть /compare.html в том же просмотре. В режиме «Окна скрыты» можно показать отсечённые проёмы. Порог задаётся по пересечению и объединению контуров. Два потолка получены разными выборами из общего пула. В SKR доступно переключение на чистый контур рамы. Цифры в файлах *-scores.json, полные привязки в truth.json, ответы по рядам в *-pool.json. Данные оценки не передавать на вход.
@@ -108,3 +108,15 @@ cp tools/hybrid/fresh/{questions.html,questions.js,compare.html} tmp/hybrid/fres
 ```
 
 [проверено] В tmp/hybrid/fresh/twins план и ответы разделены. results.json содержит все сравнения, questions.json — деревья. В /questions.html открыть любой проём вручную или нажать «Следующий вопрос». Страница использует только первый план. При произвольном выборе число вопросов может превышать четыре.
+
+Для F7 после получения входов и оценок F3 и F5 по всем четырём проектам выполнить следующие команды.
+
+```bash
+python -m tools.hybrid.fresh.formats
+python -m tools.hybrid.fresh.format_scores
+diff -u docs/hybrid/formats.tsv tmp/hybrid/fresh/formats.tsv
+python -m tools.hybrid.fresh.format_view
+cp tools/hybrid/fresh/{elevation.js,compare.html,compare.js,formats.js,formats.html} tmp/hybrid/fresh/viewer/
+```
+
+[проверено] В /formats.html?home=lev2&vary=Z доступны высоты. Отключение последней галочки возвращает потолок к нулю. В /formats.html?home=skr&method=glazing сравнить лучшую и худшую ничьи. В браузере проверены четыре вида и число отображённых прогнозов в 960 сочетаниях элементов управления, включая повторения при единственном решении. Полные варианты, происхождение и ничьи хранятся в formats.json и format-scores.json каждого проекта. Параметры в tools/hybrid/fresh/formats.toml.

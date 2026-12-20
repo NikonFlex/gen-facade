@@ -1,3 +1,4 @@
+import {elevation} from './elevation.js';
 const $=id=>document.getElementById(id);
 const db=await (await fetch('compare.json')).json();
 const rule=$('rule'),home=$('home'),mode=$('mode'),frame=$('frame');
@@ -36,20 +37,10 @@ function choose(){
  $('trim').disabled=trial;
  draw();
 }
-function polygon(points,fill,stroke,width,dash=''){
- return '<polygon points="'+points.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
-}
 function row(r){
- const l=r.length,v=r.variants[rule.selectedIndex];
- const wall=polygon([[0,0],[l,0],[l,r.edge],[l/2,r.peak],[0,r.edge]],'#f6f5f0','#7e938c',.035);
- const doors=r.doors.map(o=>'<rect x="'+(o.offset-o.width/2)+'" y="0" width="'+o.width+'" height="2" fill="#c89a5588"/>');
- const colors={wide:'#9263ba',flat:'#e69b18',bare:'#bf4232'};
- const trim=$('trim').checked?v.trim.map(o=>polygon(o.points,colors[o.profile]+'4d',colors[o.profile],.035)):[];
- const pred=v.accepted.map(p=>polygon(p,'#149fa24d','#149fa2',.066));
- const sample=r.hint?[polygon(r.hint,'#fdc74966','#bc750d',.045)]:[];
- const truth=(frame.checked?r.frames:r.truth).map(p=>polygon(p,'none','#1d3331',.047));
- const bad=$('reject').checked?v.rejected.map(p=>polygon(p,'#ce53351a','#bd4629',.04,'.12 .08')):[];
- return '<g transform="translate(0 '+r.pitch*r.level+')">'+[wall,...doors,...sample,...trim,...pred,...truth,...bad].join('')+'</g>';
+ return elevation(r,r.variants[rule.selectedIndex],{
+  frame:frame.checked,trim:$('trim').checked,reject:$('reject').checked
+ });
 }
 function draw(){
  const name=rule.value,stats=data.scores,v=stats.results[name];

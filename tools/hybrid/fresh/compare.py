@@ -29,6 +29,12 @@ def variant(row, v):
                 rejected=[polygon(b) for b in v['raw'] if b not in v['boxes']])
 
 
+def references(row, truth):
+    targets = [o for o in truth if o['level'] == row['level'] and o['side'] == row['side']]
+    row['truth'] = [polygon(o) for o in targets]
+    row['frames'] = [polygon(frame_target(o)) for o in targets if 'frame' in o]
+
+
 def page(source, mode):
     def load(name):
         return json.loads((source / f'{name}.json').read_text())
@@ -38,9 +44,7 @@ def page(source, mode):
     pool = load(mode + '-pool')
     scores = load(mode + '-scores')
     for row, variants in zip(rows, pool, strict=True):
-        targets = [o for o in truth if o['level'] == row['level'] and o['side'] == row['side']]
-        row['truth'] = [polygon(o) for o in targets]
-        row['frames'] = [polygon(frame_target(o)) for o in targets if 'frame' in o]
+        references(row, truth)
         row['variants'] = [variant(row, v) for v in variants.values()]
     return dict(rows=rows, scores=scores)
 

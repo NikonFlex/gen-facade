@@ -910,3 +910,87 @@ def test_replay_rejects_answer_outside_catalogue():
     versions = np.array([[[0., 2.]], [[1., 2.]]])
     with pytest.raises(ValueError, match='вне каталога'):
         replay(resolve(versions)['tree'], np.array([[.5, 2.]]))
+
+
+def test_expansion_cannot_save_partial_row_by_deleting_conflicting_opening():
+    from tools.hybrid.fresh.formats import expand
+    row = dict(edge=3., peak=3., pitch=3., length=6., windows=[],
+               doors=[dict(offset=.6, width=1.)])
+    base = [dict(offset=x, width=1.2, height=1.2, sill=.9) for x in (1.8, 4.)]
+    result = expand(row, {'base': dict(boxes=base)})
+    assert result['flags']['door'] > 0
+    assert all(len(item['boxes']) == 2 for item in result['variants'])
+    assert all(item['boxes'][1]['offset'] in (3.7, 4., 4.3) for item in result['variants'])
+
+
+def test_expansion_preserves_baseline_and_detects_overlap():
+    from tools.hybrid.fresh.formats import expand, subset
+
+    row = dict(edge=3., peak=3., pitch=3., length=6., windows=[], doors=[])
+    base = [dict(offset=x, width=1.2, height=1.2, sill=.9) for x in (2., 4.)]
+    result = expand(row, {'first': dict(boxes=base), 'same': dict(boxes=base)})
+    assert result['flags']['overlap'] > 0
+    assert [v['boxes'] for v in subset(result, '')] == [base]
+    assert len(subset(result, 'XWZ')) == len(result['variants'])
+    assert len(subset(result, 'XZ')) == 12
+
+
+def test_equal_budget_keeps_empty_once_and_draws_without_replacement():
+    from tools.hybrid.fresh.formats import budget
+
+    row = [dict(id=j, boxes=[j]) for j in range(10)] + [dict(id=10, boxes=[])]
+    sample = budget(row, 4, 783)
+    assert sample == budget(row[::-1], 4, 783)
+    assert len(sample) == 4 and len(set(sample)) == 4
+    assert 10 in sample
+
+
+def test_tied_ranges_match_enumeration_with_variable_window_counts():
+    import itertools
+    from statistics import mean
+
+    import pytest
+
+    from tools.hybrid.fresh.format_scores import statistics
+    from tools.hybrid.fresh.measure import f1
+
+    rows = [[(0, 0), (1, 0), (2, 1)], [(1, 1), (2, 2)]]
+    scores = [f1(n + m, a + b, 3) for (n, a), (m, b) in itertools.product(*rows)]
+    result = statistics(rows, [[0, 1, 2], [0, 1]], 3)
+    assert result['mean'] == pytest.approx(mean(scores))
+    assert result['lo'] == min(scores)
+    assert result['hi'] == max(scores)
+    assert result['ties'] == 6
+    restricted = statistics(rows, [[1], [1]], 3)
+    assert restricted['mean'] == restricted['lo'] == restricted['hi'] == f1(3, 2, 3)
+
+
+def test_expand_guard_refuses_hidden_windows_and_changed_pool():
+    import pytest
+
+    from tools.hybrid.fresh.formats import propose
+    from tools.hybrid.fresh.generate import free
+
+    row = dict(edge=3., peak=3., pitch=3., length=6., windows=[], doors=[])
+    pool = free(row)
+    with pytest.raises(ValueError):
+        propose(dict(row, windows=[dict(offset=1., width=1.)]), pool, 0)
+    pool['grid']['boxes'].pop()
+    with pytest.raises(ValueError):
+        propose(row, pool, 0)
+
+
+def test_format_view_remaps_sparse_paths_without_reordering_rows():
+    from tools.hybrid.fresh.format_view import pack
+
+    groups = [dict(variants=[dict(id=j, boxes=[dict(offset=x + j, width=.8, sill=.6, height=1.2)])
+                             for j in range(5)]) for x in (10, 20)]
+    stats = {'mask50': dict(factors={'X': dict(path=[3, 2],
+                            linear=dict(worst=dict(path=[1, 2]), best=dict(path=[3, 4])))})}
+    result = pack(groups, stats)
+    value = result['scores']['mask50']['X']
+    assert value['path'] == [1, 0]
+    assert value['linear']['worst']['path'] == [0, 0]
+    assert value['linear']['best']['path'] == [1, 1]
+    assert result['rows'][0][1][0][0][0] == 12.6
+    assert result['rows'][1][0][0][0][0] == 21.6
