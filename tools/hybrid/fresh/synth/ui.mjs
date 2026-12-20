@@ -77,6 +77,7 @@ field('grid','Переплёт',lib.grids,true);
 field('casing','Снаружи окна',lib.casings,true);
 field('profile','Окна',lib.profiles,true);field('pitch','Шаг осей');field('seed','Seed');
 form.insertAdjacentHTML('beforeend','<label class="wide"><input type="checkbox" id="lock"> Закрепить проёмы на стенах</label>');
+form.insertAdjacentHTML('beforeend','<label class="wide">При конфликте наличников<select id="trimScope"><option value="">Отклонить</option><option value="house">Заменить на всём доме</option><option value="wall">На всей стене</option><option value="floor">На всём этаже</option><option value="window">Только у конфликтующих окон</option></select></label>');
 function read(){
  const c={...briefInput,texture:el("texture").checked,wings:readParts("wing"),decks:readParts("deck"),canopy:el("canopy").checked,fixed:locked,points,colors};
  const active=goals.filter(k=>el('goal'+k).value!=='');
@@ -89,7 +90,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -105,6 +106,9 @@ function syncLocks(c){
  el('freeOther').hidden=!c.keep?.length;
  el('freeOther').disabled=el('keepOther').disabled=!!locked;
  el('lock').checked=locked!==null;
+ el('trimScope').disabled=!locked;
+ el('trimScope').value=c.casingFit?.scope??'';
+ el('trimExample').disabled=!!locked;
  for(const k of ['profile','composition','pitch','seed','variant','next','plan','width','depth','level','floors','deck'])el(k).disabled=!!locked;
  el('plan').disabled=!!locked||!!points;
  el('rhythm').disabled=!!locked||c.composition==='legacy';
@@ -180,6 +184,7 @@ form.onchange=e=>{
   colors={};
   for(const k of goals)el('goal'+k).value='';
  }
+ if(e.target.id==='trimScope')briefInput.casingFit=e.target.value?{...briefInput.casingFit,scope:e.target.value}:null;
  if(e.target.id==='lock'){
   locked=e.target.checked&&current?current.walls.map(w=>w.openings):null;
   if(locked){
@@ -187,6 +192,7 @@ form.onchange=e=>{
    briefInput.roles=current.brief.roles;briefInput.keep=[];
   }else if(roleRestore!==undefined){briefInput={...roleRestore,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
+ if(!locked)briefInput.casingFit=null;
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
   if(e.target.value==='flat')rise.value=0;
@@ -289,7 +295,14 @@ el('roofFront').onclick=()=>compareRoof({azimuth:0,elevation:0});
 el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
+el('trimExample').onclick=()=>{
+ const h=generate(lib,lib.trimExample);
+ roleRestore=undefined;
+ el('detailBox').open=true;
+ update({...h.c,roles:h.brief.roles,fixed:h.walls.map(w=>w.openings),casing:'crown',casingFit:{scope:'window'}});
+};
 function openExample(){
+ if(location.hash==='#casing'){el('trimExample').click();return}
  if(location.hash==='#spacing'){el('spacingExample').click();return}
  if(location.hash==='#boundaries'){el('boundaryExample').click();return}
  if(location.hash==='#screens'){el('screenExample').click();return}
@@ -335,6 +348,17 @@ function colorInputs(values){
 }
 
 function showDetails(h){
+ const fit=h.metrics.casingFit;
+ const notes=[];
+ if(fit){
+  const count=fit.items.length;
+  notes.push('Заменено обрамление у '+fit.changed+' из '+count+' окон. Проёмы закреплены.');
+  for(const item of fit.items.filter(x=>x.casing!==fit.requested)){
+   const why=fit.failures.filter(f=>f.wall===item.wall&&f.index===item.index).map(f=>f.reason);
+   notes.push('Стена '+(item.wall+1)+' · этаж '+item.floor+' · ось '+item.u.toFixed(2)+' м · '+lib.casings[item.casing].name+' · '+([...new Set(why)].join(', ')||'вместе с группой'));
+  }
+ }
+ el('trimInfo').textContent=notes.join('\n');
  const pick=el('windowPick'),prior=pick.value;
  pick.replaceChildren();
  for(const w of h.walls)for(const [i,o] of w.openings.entries()){

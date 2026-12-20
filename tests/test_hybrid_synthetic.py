@@ -286,3 +286,22 @@ def test_spacing_batch(batch, tmp_path):
     assert len(report["rooms"]["grids"]) == 2
     windows = house["walls"][report["index"]]["openings"]
     assert sorted(o["u"] for o in windows if o["b"] < 3.2) == report["rooms"]["axes"]
+
+
+def test_local_trim_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["trimExample"]
+    assert batch("plain", settings).returncode == 0
+    base = load(tmp_path / "plain/house-23.json")
+    fixed = [w["openings"] for w in base["walls"]]
+    settings.update(fixed=fixed, casing="crown", casingFit={"scope": "window"})
+    assert batch("trim", settings).returncode == 0
+    path = tmp_path / "trim/house-23.json"
+    h = load(path)
+    fit = h["metrics"]["casingFit"]
+    assert fit["changed"] == 2
+    assert h["walls"] == base["walls"]
+    assert h["metrics"]["glassArea"] == base["metrics"]["glassArea"]
+    svg = ElementTree.parse(path.with_suffix(".svg"))
+    assert len(svg.findall(".//*[@data-detail='head']")) == len(fit["items"]) - 2
+    assert batch("again", load(path.with_suffix(".settings.json"))).returncode == 0
+    assert (tmp_path / "again/house-23.json").read_bytes() == path.read_bytes()

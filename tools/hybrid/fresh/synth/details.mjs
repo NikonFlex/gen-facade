@@ -69,47 +69,53 @@ function detail(o,s){
 const overlap=(a,b)=>a.t>b.b+eps&&b.t>a.b+eps;
 const gap=(a,b)=>Math.abs(a.u-b.u)-(a.width+b.width)/2;
 const edgeGap=(o,w)=>Math.min(o.u,w.length-o.u)-o.width/2;
-function validateEdge(h,w,o,clear){
- const p=footprint(o,h.detail);
+function validateEdge(h,w,o,clear,s,verify){
+ const p=footprint(o,s);
  // Opening already has its design margin. Check the added material for physical overlap.
  const span=blocked(w,p.b,0,0);
- check(!span||p.u+p.width/2<=span[0]+eps||p.u-p.width/2>=span[1]-eps,'Обрамление пересекает примыкание крыла');
- check(screenClear(h,w,p),'Экран в зазоре обрамления');
- check(edgeGap(p,w)>=-eps&&clear(h,w,p,0),'Обрамление выходит за стену или перекрыто');
+ verify(!span||p.u+p.width/2<=span[0]+eps||p.u-p.width/2>=span[1]-eps,'Обрамление пересекает примыкание крыла');
+ verify(screenClear(h,w,p),'Экран в зазоре обрамления');
+ verify(edgeGap(p,w)>=-eps&&clear(h,w,p,0),'Обрамление выходит за стену или перекрыто');
  const floor=Math.floor(o.b/h.c.level);
- check(p.t<=(floor+1)*h.c.level-.07+eps,'Обрамление пересекает перекрытие или карниз');
+ verify(p.t<=(floor+1)*h.c.level-.07+eps,'Обрамление пересекает перекрытие или карниз');
  for(const deck of h.decks){
-  const d=facing(deck,w.index,h.c.coverRatio,Math.max(frame.projection,h.detail.depth));
+  const d=facing(deck,w.index,h.c.coverRatio,Math.max(frame.projection,s.depth));
   if(d.wall!==w.index){
-   check(!deckObstructs(h,w,p,d,0),'Обрамление в зазоре соседней площадки');
+   verify(!deckObstructs(h,w,p,d,0),'Обрамление в зазоре соседней площадки');
    continue;
   }
   if(p.b<d.base+h.r.rail+.04&&p.t>d.base)for(const x of railEnds(d)){
-   check(Math.abs(x-p.u)>=p.width/2+.035-eps,'Обрамление пересекает перила');
+   verify(Math.abs(x-p.u)>=p.width/2+.035-eps,'Обрамление пересекает перила');
   }
   if(Math.abs(d.u-p.u)>=(d.span+p.width)/2-eps)continue;
   const top=d.base+h.c.level;
-  check(!d.cover||p.b>=top-.22-eps||p.t<=top-.38+eps,'Обрамление пересекает навес');
-  check(p.t<=d.base-h.r.slab+eps||p.b>=d.base-eps,'Обрамление пересекает плиту');
+  verify(!d.cover||p.b>=top-.22-eps||p.t<=top-.38+eps,'Обрамление пересекает навес');
+  verify(p.t<=d.base-h.r.slab+eps||p.b>=d.base-eps,'Обрамление пересекает плиту');
  }
 }
-export function validateDetails(h,w,clear){
- const s=h.detail;
+export function validateDetails(h,w,clear,local=[],reject=null){
+ const spec=i=>local[i]?.spec??h.detail;
  for(const [i,o] of w.openings.entries()){
   if(o.kind!=='window')continue;
+  const s=spec(i);
+  const verify=reject?(ok,reason)=>{if(!ok)reject(i,reason)}:check;
   const {columns,rows}=grid(o,s);
   check([...columns,...rows].every(([,v])=>v>=s.minCell-eps),'Переплёт · слишком малая ячейка');
-  validateEdge(h,w,o,clear);
+  validateEdge(h,w,o,clear,s,verify);
   const a=footprint(o,s);
   for(const [j,p] of w.openings.entries()){
    if(i===j)continue;
-   const b=footprint(p,s);
-   check(!overlap(a,b)||gap(a,b)>=-eps,'Обрамления пересекаются');
+   const b=footprint(p,spec(j));
+   verify(!overlap(a,b)||gap(a,b)>=-eps,'Обрамления пересекаются');
   }
  }
 }
-function wallDetails(w,s){
- const items=w.openings.map(o=>detail(o,s)),gaps=[];
+function wallDetails(w,s,local=[]){
+ const items=w.openings.map((o,i)=>{
+  const d=detail(o,local[i]?.spec??s);
+  if(local[i])d.casing=local[i].casing;
+  return d;
+ }),gaps=[];
  for(const [i,a] of items.entries()){
   a.edge={before:edgeGap(a.inner,w),after:edgeGap(a.outer,w)};
   for(let j=i+1;j<items.length;j++){
@@ -119,5 +125,5 @@ function wallDetails(w,s){
  }
  return {wall:w.index,items,gaps};
 }
-export const detailReport=h=>h.walls.map(w=>wallDetails(w,h.detail));
+export const detailReport=h=>h.walls.map(w=>wallDetails(w,h.detail,h.localTrim?.[w.index]));
 export const defaultDetail=o=>detail(o,{cuts:[],side:0,head:0,depth:0});

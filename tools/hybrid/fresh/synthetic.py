@@ -38,6 +38,7 @@ def assemble(lib, three):
         "gf-veranda": "veranda.mjs",
         "gf-decks": "decks.mjs",
         "gf-details": "details.mjs",
+        "gf-casing": "casing.mjs",
         "gf-linework": "linework.mjs",
         "gf-strokes": "strokes.mjs",
         "gf-roofview": "roofview.mjs",
