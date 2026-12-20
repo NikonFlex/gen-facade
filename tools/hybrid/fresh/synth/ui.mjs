@@ -89,7 +89,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -99,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('boundaryExample').disabled=el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('spacingExample').disabled=el('boundaryExample').disabled=el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -121,7 +121,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget)el('finishBox').open=true;
- showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -139,6 +139,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('spaceRows').replaceChildren();el('spaceResult').replaceChildren();
  el('boundaryBox').hidden=true;el('saveBoundary').disabled=true;
  el('screenInfo').textContent='';
  el('viewMap').replaceChildren();el('viewStats').textContent='';el('saveView').disabled=true;
@@ -184,7 +185,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
@@ -289,6 +290,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#spacing'){el('spacingExample').click();return}
  if(location.hash==='#boundaries'){el('boundaryExample').click();return}
  if(location.hash==='#screens'){el('screenExample').click();return}
  if(location.hash==='#views'){el('viewExample').click();return}
@@ -425,6 +427,7 @@ function showMetrics(h){
   'Ритм · '+lib.layout.rhythm[h.brief.rhythm]+'. Меньше штраф за отклонения от настроек площади, частоты, ритма и совпадения осей — выше место. При равенстве берётся первый вариант. Это не оценка красоты.';
  if(choice.mode==='search'&&['clear','avoid'].includes(h.metrics.sightlines?.goal))goal.textContent+=' После выбора раскладки меняются только оси свободных окон заданного этажа. Из этих сдвигов и исходной раскладки выбирается целевое число сквозных осей, при равенстве — меньший штраф.';
  if(choice.candidates.some(v=>v.roomRatios))goal.textContent+=' Сначала сравнивается наибольший выход за допуск по комнатам ('+pct(lib.layout.roomTolerance)+ ' от площади пола), затем сумма штрафов.';
+ if(m.spacing)goal.textContent+=' Баллы кандидатов даны до отдельного выбора шага. Применённая сетка показана в блоке осей.';
  const f=h.composition.walls[0],meters=v=>v==null?'—':v.toFixed(2)+' м',sym=v=>v==null?'—':pct(v);
  goal.textContent+=' Первая стена · середина '+meters(f.axis)+', вход '+meters(f.entry)+', вершина '+meters(f.gable?.u)+
   '. Совпадение окон с отражением относительно середины '+sym(f.windowMirror)+', относительно входа '+sym(f.entryWindows)+'.';
@@ -908,5 +911,47 @@ function showBoundaries(h){
   }
  };
  pick.onchange();
+}
+el('spacingExample').onclick=()=>{angle=3.45;update(lib.spacingExample)};
+el('clearSpace').onclick=()=>{briefInput.spacing=null;update(read())};
+el('compareSpace').onclick=()=>{
+ const wall=el('spaceWall').valueAsNumber-1,floor=el('spaceFloor').valueAsNumber;
+ const old=briefInput.spacing;
+ briefInput.spacing={...(old?.wall===wall&&old.floor===floor?old:{}),wall,floor,mode:'compare'};
+ update(read());
+};
+function showSpacing(h){
+ const r=h.metrics.spacing,out=el('spaceResult'),table=el('spaceRows');
+ out.replaceChildren();table.replaceChildren();
+ el('spaceWall').value=(r?.index??0)+1;
+ el('spaceFloor').value=r?.floor??1;
+ if(!r)return;
+ el('spacingBox').open=true;
+ const {floor,index:wall}=r,w=h.walls[wall],zones=h.c.rooms.filter(z=>z.floor===floor&&z.wall===wall);
+ const wins=w.openings.filter(o=>o.kind==='window'&&Math.floor(o.b/h.c.level)===floor-1).sort((a,b)=>a.u-b.u);
+ const names={original:'Исходная',wall:'По стене',rooms:'По зонам'},inks=['#68798e','#185b58','#b04721'];
+ let svg='<svg viewBox="0 0 100 19" style="width:100%;max-height:180px">';
+ for(const z of zones)for(const u of [z.from,z.to])svg+='<path d="M'+(21+78*u/w.length)+' 0v19" stroke="#bab1a8" stroke-width=".25"/>';
+ for(const [i,key] of Object.keys(names).entries()){
+  const entry=r[key],tr=table.insertRow(),cell=tr.insertCell();
+  cell.textContent=names[key];cell.style.color=inks[i];
+  const y=3+i*6;
+  svg+='<text x="0" y="'+(y+.75)+'" fill="'+inks[i]+'" font-size="2.4">'+names[key]+'</text>';
+  if(entry.rejection){
+   const note=tr.insertCell();note.colSpan=5;note.textContent=entry.rejection;continue;
+  }
+  entry.axes.forEach((u,k)=>{
+   const width=wins[k].width;
+   svg+='<rect x="'+(21+78*(u-width/2)/w.length)+'" y="'+(y-1.6)+'" width="'+(78*width/w.length)+'" height="3.2" fill="'+inks[i]+'"/>';
+  });
+  const steps=entry.grids?.map(g=>g.pitch===null?'одиночное':g.pitch.toFixed(2)+(g.locked?' (фикс.)':'')).join(' / ');
+  for(const a of [entry.shift.mae?.toFixed(3),entry.below?.unpaired,entry.above?.unpaired,steps])tr.insertCell().textContent=a??'—';
+  const btn=document.createElement('button'),mode=key==='original'?'compare':key;
+  btn.disabled=r.selected==='locked'||mode===r.selected;
+  btn.textContent=r.selected==='locked'?'Закреплено':btn.disabled?'На доме':'Применить';
+  btn.onclick=()=>{briefInput.spacing={...briefInput.spacing,mode};update(read())};
+  tr.insertCell().append(btn);
+ }
+ out.innerHTML=svg+'</svg>';
 }
 openExample();

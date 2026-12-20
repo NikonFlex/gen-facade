@@ -1,3 +1,4 @@
+import {spacing} from './spacing.mjs';
 import {plotSettings,plotReport} from './orientation.mjs';
 import {sightlines,sightPlan,snapAxes} from './sightlines.mjs';
 import {doorsOn,splitAtDoors} from './decks.mjs';
@@ -395,7 +396,13 @@ export function compose(h,lib,callbacks){
   }
   search(ctx,validate,scales);
  }
+ const grid=h.c.spacing==null?null:spacing(ctx,segments,validate,()=>{
+  const metrics=measureHouse(h);
+  if(ctx.sight)sightlines(h,ctx.sight);
+  return evaluate(ctx,metrics);
+ });
  h.metrics=measureHouse(h);
+ if(grid)h.metrics.spacing=grid;
  if(h.c.plot!==null)h.metrics.plot=plotReport(h);
  if(h.c.sightlines!==null)h.metrics.sightlines=sightlines(h,ctx.sight);
  roomLoss(ctx,h.metrics);
