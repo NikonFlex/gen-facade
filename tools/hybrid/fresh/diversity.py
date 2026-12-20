@@ -14,7 +14,7 @@ def overlap(a, b):
     return numpy.maximum(hi - lo, 0.)
 
 
-def distances(rows):
+def areas(rows):
     # Внутри ряда проёмы не пересекаются. Можно суммировать попарные пересечения.
     count = len(rows)
     boxes = numpy.zeros((max(map(len, rows)), count, 4))
@@ -27,6 +27,11 @@ def distances(rows):
             common += overlap(a, b) * overlap(a[:, 2:], b[:, 2:])
     area = numpy.diag(common)
     union = area[:, None] + area[None, :] - common
+    return common, union
+
+
+def distances(rows):
+    common, union = areas(rows)
     return 1 - numpy.divide(common, union, out=numpy.ones_like(common), where=union > 0)
 
 

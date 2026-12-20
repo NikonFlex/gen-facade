@@ -26,12 +26,16 @@ footer{border-top:1px solid #c6d4ce;margin-top:18px;padding:12px 0;justify-conte
 @media(max-width:680px){section,main{grid-template-columns:1fr}section{gap:4px}section button{display:grid;align-items:center;grid-template-columns:auto 70px;gap:2px}section small{grid-column:1/3}section b{font-size:25px}nav,body{font-size:14px}.line{gap:6px 12px}}
 </style>
 <header><span>Исследование 783 · окна скрыты</span><a href="compare.html">Сравнение с чертежами ↗</a><a href="./">Объёмные модели ↗</a></header>
-<h1>Почему теряются окна</h1>
-<p>Разрешите менять оси, ширину или высоту всего ряда. Сравните, что можно восстановить по известному ответу и что выберут два простых правила.</p>
-<nav><select id="home" aria-label="Проект"><option value="lev2">Tasmanian Homestead</option><option value="lev3">Tasmanian Cottage</option><option value="skr">Vitsippan · SKR</option><option value="kit">FZK Haus · KIT</option></select>
+<h1 id="heading">Почему теряются окна</h1>
+<p id="subtitle">Разрешите менять оси, ширину или высоту всего ряда. Сравните, что можно восстановить по известному ответу и что выберут два простых правила.</p>
+<nav><select id="mode" aria-label="Состав вариантов">
+<option value="">По рядам</option><option value="cover">Три дома · покрытие</option><option value="far">Три дома · различие</option>
+<option value="height">Три дома · высота</option><option value="width">Три дома · ширина</option><option value="shape">Три дома · пропорции</option>
+</select><select id="home" aria-label="Проект"><option value="lev2">Tasmanian Homestead</option><option value="lev3">Tasmanian Cottage</option><option value="skr">Vitsippan · SKR</option><option value="kit">FZK Haus · KIT</option></select>
 <select id="threshold" aria-label="Порог совпадения"><option value="50">IoU ≥ 0,50</option><option value="75">IoU ≥ 0,75</option></select>
 <label><input id="glazed" type="checkbox"> Включить остеклённые двери в цель</label><label id="frameLabel" hidden><input id="frame" type="checkbox"> По раме</label></nav>
-<div class="line"><strong>Разрешить</strong><label><input id="X" type="checkbox" checked> Сдвиг ±30 см</label><label><input id="W" type="checkbox" checked> Другую ширину</label><label><input id="Z" type="checkbox" checked> Новые верх и низ</label><small id="size"></small></div>
+<div class="line" id="factors"><strong>Разрешить</strong><label><input id="X" type="checkbox" checked> Сдвиг ±30 см</label><label><input id="W" type="checkbox" checked> Другую ширину</label><label><input id="Z" type="checkbox" checked> Новые верх и низ</label><small id="size"></small></div>
+<div hidden class="line" id="list"><label><input id="reveal" type="checkbox"> Показать чертёж и оценки</label><small id="range"></small></div>
 <section id="cards" aria-live="polite"></section>
 <div id="desc"></div>
 <div class="line"><span class="key" style="--c:#1d3331">Чертёж</span><span class="key" style="--c:#149fa2">Вариант</span><span class="key" style="--c:#c89a55">Заданная дверь</span><label id="extreme" hidden><input type="checkbox" id="worst"> Худшая ничья</label><strong id="matches"></strong></div>
@@ -41,4 +45,4 @@ footer{border-top:1px solid #c6d4ce;margin-top:18px;padding:12px 0;justify-conte
 <a href="https://lev.au/plans/">Jiri Lev, architect · WIP</a>
 <a href="https://skr.se/byggandeochbostaderplanering/exempelritningarforbygglov.9178.html">SKR / Willers Arkitekter AB</a>
 <a href="https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples">Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT)</a></footer>
-<script type="module" src="formats.js"></script></html>
+<script type="module" src="formats.js?v=13"></script></html>

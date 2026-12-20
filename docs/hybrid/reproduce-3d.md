@@ -237,3 +237,18 @@ python -m pytest -q tests/test_fresh_corpus.py
 [проверено] На том же сервере открыть /pairs.html или /pairs.html?task=entry через localhost или HTTPS. Доступ к Web Crypto необходим для проверки файлов. В манифесте pair-files.json имя и SHA-256 для каждого вида. Смена содержимого потребует новой версии, хеша манифеста в pairs.js и отдельного хранения сеансов. Автоматический опрос не запускать. Техническая проверка отчёта есть в tests/alternatives.test.mjs.
 
 Для сохранённых файлов одного задания без демо использовать `node tools/hybrid/fresh/pair_report.mjs путь-к-файлу.json ...` локально. Отчёт идёт в stdout. Указать по одному файлу на место, не смешивать когорты двух заданий. Каталоги с ответами и pair-key.json не класть в viewer. [Порядок разбора](quality.md#пилот-сравнения-допустимых-вариантов-f12).
+
+## F13 · один, три или пять вариантов дома
+
+[проверено] Сначала выполнить F7. Исходные группы F7 сверяются по хешам и общему потолку, отчёты F13 пишутся в docs/hybrid и в каталоги каждого случая.
+
+```bash
+export PATH=/root/dev/gen-facade/.venv/bin:$PATH PYTHONPATH=.
+for module in shortlist shortlist_scores shortlist_classes strata_scores shortlist_view; do
+    python -m "tools.hybrid.fresh.$module" || break
+done
+cp tools/hybrid/fresh/{formats.html,formats.js,elevation.js} tmp/hybrid/fresh/viewer/
+python -m pytest -q tests/test_fresh_corpus.py
+```
+
+[проверено] В /formats.html?home=lev3&mode=height&reveal=1 сравнить три карточки по высоте. Затем выбрать в первом списке «Три дома · пропорции». В /formats.html?home=skr&mode=cover&reveal=1 увидеть разницу между первым вариантом и максимумом по трём. [Итоги](shortlist.tsv), [по классам](strata.tsv). Списки, варианты и совместимые способы их получения для каждой папки дома сохраняются в shortlist.json, числа совпадений для всех вариантов в shortlist-scores.json, классы и перестановки в strata.json.

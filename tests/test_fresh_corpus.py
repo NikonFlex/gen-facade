@@ -1647,3 +1647,119 @@ def test_unmarked_entrance_trial_removes_all_hidden_accents_and_plans():
     assert 'zone' not in json.dumps(neutral)
     assert neutral == entrance(dict(c, entry=-1), False)
     assert entrance(c, True)['zone'] == [c['entry'], 1800, 2700]
+
+
+def test_house_recipes_require_complete_paths_and_keep_passive_empty_walls():
+    from tools.hybrid.fresh.shortlist import paths
+
+    def group(empty=False, wide=True):
+        origins = [dict(source='grid', dx=0., z=None, width=None)]
+        box = dict(offset=1., width=1., height=1., sill=.8)
+        variants = [dict(id=0, boxes=[] if empty else [box], origins=origins)]
+        if wide and not empty:
+            variants.append(dict(id=1, boxes=[dict(box, offset=2.)],
+                                 origins=[dict(origins[0], width=1.8)]))
+        return dict(variants=variants)
+
+    assert paths([group(), group(True)], ['grid'])['houses'] == [[0, 0], [1, 0]]
+    assert paths([group(), group(wide=False)], ['grid'])['houses'] == [[0, 0]]
+    assert paths([group(True), group(True)], ['grid'])['houses'] == []
+
+
+def test_house_distances_are_area_weighted_including_empty_rows():
+    import pytest
+
+    from tools.hybrid.fresh.shortlist import matrix
+
+    large = dict(offset=3., width=3., sill=0., height=1.)
+    small = dict(large, width=1.)
+    variants = [[[large]], [[small], []], [[], [large]]]
+    d = matrix(variants, [[0, 0, 0], [0, 1, 0], [0, 0, 1]])
+    assert d[0, 1] == pytest.approx(.25)
+    assert d[1, 2] == pytest.approx(4/7)
+    assert d[0, 0] == 0.
+
+
+def test_shortlists_greedy_average_improves_coverage_and_ties_are_explicit():
+    import numpy as np
+
+    from tools.hybrid.fresh.shortlist import select
+
+    x = np.array([0., .1, .2, .8, .9])
+    m = np.abs(x[:, None] - x[None, :])
+    results = select(m, False)
+    assert results['cover'][:2] == [2, 3]
+    assert results['far'][:2] == [2, 4]
+    assert results['center'][:2] == [2, 1]
+    assert select(m, True)['cover'][1] == 4
+    for ids in results.values():
+        assert sorted(ids) == list(range(5))
+
+
+def test_expected_best_shortlist_matches_exhaustive_subsets_including_ties():
+    from itertools import combinations
+    from statistics import mean
+
+    import pytest
+
+    from tools.hybrid.fresh.shortlist_scores import expected
+
+    values = [.1, .1, .3, .7, .8, .8]
+    for b in range(1, 8):
+        actual = mean(max(x) for x in combinations(values, min(b, len(values))))
+        assert expected(values, b) == pytest.approx(actual)
+    with pytest.raises(ValueError):
+        expected([], 1)
+
+
+def test_one_complete_project_is_not_a_row_oracle():
+    from tools.hybrid.fresh.shortlist_scores import ceilings
+
+    rows = [[(1, 1), (2, 0), (0, 0)], [(1, 0), (1, 1), (2, 2)]]
+    scores = ceilings(rows, [[0, 0], [1, 1]], 3)
+    assert scores['full'] == .4
+    assert scores['same_rows'] == .8
+    assert scores['all_rows'] == 1.
+
+
+def test_design_classes_are_independent_of_order_with_inclusive_boundaries():
+    from tools.hybrid.fresh.shortlist_classes import buckets
+
+    sample = [[.35, .8, 1.], [.6, 1.25, 1.5], [.61, .79, .9], [.34, 1.26, 1.6]]
+    rows = buckets(sample)
+    assert rows['width'] == [[2], [0, 1], [3]]
+    assert rows['height'] == [[3], [0, 1], [2]]
+    assert rows['shape'] == [[2], [0, 1], [3]]
+
+
+def test_strata_cover_integrates_tied_choices_and_empty_strata():
+    from itertools import product
+    from statistics import mean
+
+    import pytest
+
+    from tools.hybrid.fresh.strata_scores import distribution
+
+    values = [.1, .2, .2, .7, .8, .9]
+    for groups in [[[1, 2, 4], [3], [0, 5]], [[0, 2], [], [4, 5]], [[0], [1], [2]]]:
+        best = [max(values[i] for i in ids) for ids in product(*filter(bool, groups))]
+        report = distribution(values, groups)
+        assert report['lo'] == min(best)
+        assert report['hi'] == max(best)
+        assert report['expected'] == pytest.approx(mean(best))
+        assert report['ties'] == len(best)
+
+
+def test_shortlist_page_keeps_same_project_on_all_four_sides():
+    import pytest
+
+    from tools.hybrid.fresh.shortlist_view import card
+
+    b = dict(offset=1., width=1., sill=.7, height=1.5)
+    groups = [dict(variants=[dict(boxes=[]),dict(boxes=[b])]) for _ in range(4)]
+    results = dict(mask50=dict(details=[dict(n=2,tp=1,f1=.5)]))
+    obj = card(0, [0,1,1,0], groups, results)
+    assert list(map(len,obj['sides'])) == [0,1,1,0]
+    assert obj['size'] == [1.,1.5]
+    with pytest.raises(ValueError):
+        card(0, [0,0,1,0], groups, results)
