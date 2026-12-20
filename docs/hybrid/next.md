@@ -148,3 +148,95 @@ for i,j,h in [(0,29,17),(7,8,2),(4,16,20)]:
   assert np.allclose(predict(Y,i,j)[f,h],np.mean(vals,axis=0)*(X[i,f]-X[j,f]))
 
 ```
+
+## D5 · центр кадра и боковые полосы
+
+Порядок до расчёта. Использовать 900 PNG из D3. Без обучения и выбора порога по ответам. В полосе строк [80,176) сравнить центральные 128 столбцов с двумя крайними по 64, площади одинаковы. Эти полосы могут захватывать и фасад, и окружение. Сравнить по одному признаку за раз, считая большее значение прогнозом более высокой оценки. Взять яркость, контраст, насыщенность, избыток зелёного, зеркальное сходство, баланс вертикальных границ относительно середины и повторяемость вертикальных границ. Основная шкала invitingness, дополнительная hominess. Сохранить оба направления вместе с неудачами без переворота знака. Как в D4, исключить равные средние участников и дать полбалла за ничью прогноза.
+
+Первый срез — разные структуры одной этажности в одном оформлении. Отдельно взять все пары, на которых равновесное правило «окна + вход» не выбирает лидера, и подмножество с точным совпадением обеих меток. Второй срез — одна структура в разных оформлениях. Оценивать зависимость от кадра и состава пар. Не интерпретировать отдельный признак как причинную оценку архитектуры.
+
+[проверено] [Все результаты D5](preference-pixels.tsv). Прочитаны все 900 PNG 256 × 256, каждый сверен с Git blob ID из списка файлов. В 211 парах одной этажности на шкале invitingness баланс границ в центре даёт 57,22%, зеркальное сходство 46,94%, повторяемость 47,37%. В 42 парах при совпадении этажности, категории числа окон и видимости входа остаётся 1257 сравнений без равенств. Для тех же трёх признаков получено 51,63%, 48,61% и 47,33%. Категории грубые, формы окон и позиции не размечены. Границы считаются по перепадам яркости, в том числе по теням. Это не проверка фактической симметрии осей окон.
+
+[проверено] При смене оформления одной структуры из 13 050 сравнений 13 021 без равенства, избыток зелёного по бокам совпадает с направлением разницы в 66,85%. После просмотра таблицы выбран дополнительный контроль. Для каждой структуры брать цвет от другой структуры с тем же оформлением. Все 29 ненулевых циклических сдвигов по числовому ID дали диапазон 64,69–66,29%, среднее 65,55%. При усреднении цвета по остальным 29 структурам получено 67,60%. Для уюта соответственно 67,13% исходно, 65,67% при сдвигах и 67,62% при усреднении. Цвет может служить признаком общего источника оформления. Полосы включают и части дома. Отделить действие растительности, цвета фасада, освещения и других различий нельзя. Сравнения зависимы.
+
+[проверено] В файле tmp/hybrid/fresh/handout/edges.html показаны оформления 3901736939 и 3197003265 (8-е и 23-е по среднему избытку зелёного). Второе имеет более высокую среднюю invitingness у 14 из 30 структур. Взяты примеры с рангами 5, 16, 24 по разности. Проверены загрузка шести PNG по ссылкам авторов, переключение маски и показ оценок в Chromium при ширине 390 px.
+
+Решение для следующего сравнения. Фиксировать для вариантов одного плана камеру, фон, свет и палитру. Отдельно проверять оформление при неизменной геометрии. По фотографиям с разным окружением не присваивать дому статус образца архитектуры.
+
+### Повтор D5
+
+Из [каталога авторов](https://github.com/k-pohlmann/artificial-house-facades/tree/0edbace5adbfe01c169429aef263aea65a93b4d1/style%20mixing%20of%20house%20facades/style-mixing%20dataset) взять PNG в png/ и сохранить [список GitHub API](https://api.github.com/repos/k-pohlmann/artificial-house-facades/contents/style%20mixing%20of%20house%20facades/style-mixing%20dataset?ref=0edbace5adbfe01c169429aef263aea65a93b4d1) как images.json. В setup.py взять начало блока D4 до строки match включительно. В той же папке с двумя таблицами D4 выполнить следующие два блока по порядку, требуется также Pillow. Вывод первого блока — TSV. Первое число второго блока обозначает шкалу, 0 для invitingness и 1 для hominess.
+
+```python
+from setup import X,Y,D,a,b,s,x,np
+from PIL import Image
+import hashlib,json,pathlib
+
+def features(left,right):
+    rgb=np.concatenate([left,right],axis=1)
+    lum=rgb@np.array([.299,.587,.114])
+    bright=lum.mean()
+    contrast=lum.std()
+    sat=np.mean(np.ptp(rgb,axis=2)/np.maximum(rgb.max(2),1))
+    green=np.mean(rgb[:,:,1]-(rgb[:,:,0]+rgb[:,:,2])/2)
+    mirror=-np.abs(lum-lum[:,::-1]).mean()
+    edges=np.abs(np.diff(lum.reshape(len(lum),2,64),axis=2)).mean(0)
+    balance=-abs(edges[0].sum()-edges[1].sum())/(edges.sum()+1e-10)
+    edges-=edges.mean(1,keepdims=True)
+    repeat=max((edges[:,d:]*edges[:,:-d]).sum() for d in range(8,33))/((edges**2).sum()+1e-10)
+    return [bright,contrast,sat,green,mirror,balance,repeat]
+
+meta={r['name']:r['sha'] for r in json.load(open('images.json'))}
+def extract(name):
+    path=pathlib.Path('png')/name
+    data=path.read_bytes()
+    assert hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()==meta[name]
+    im=np.asarray(Image.open(path),dtype=float)
+    assert im.shape==(256,256,3)
+    l,c,d,r=np.split(im[80:176],4,axis=1)
+    return [features(c,d),features(l,r)]
+
+def score(diff,target):
+    keep=target!=0
+    return np.mean(np.sign(diff[keep])*np.sign(target[keep])[:,None,None],axis=0)*50+50
+
+F=np.array([[extract(f'{i}-{j}.png') for i in s] for j in sorted(x)])
+assert np.isfinite(F).all()
+np.save('features.npy',F)
+same=D[:,0]==0
+cases={'same':same,'one':X[a,0]+X[b,0]==0,'two':X[a,0]+X[b,0]==2,
+       'tied':same&(D[:,2]+D[:,3]==0),
+       'exact':same&(D[:,2]==0)&(D[:,3]==0),'style':np.ones_like(same)}
+print('scale','case','region','pairs','n','light','contrast','saturation','green','mirror','balance','repeat',sep='\t')
+for k,scale in enumerate(['invitingness','hominess']):
+    for name,use in cases.items():
+        f,t=F,Y[:,:,k]
+        if name=='style':
+            f,t=f.swapaxes(0,1),t.T
+        diff=np.round(f[a[use]]-f[b[use]],9)
+        target=t[a[use]]-t[b[use]]
+        for region,values in zip(['centre','sides'],score(diff,target)):
+            print(scale,name,region,use.sum(),np.count_nonzero(target),*values.round(2),sep='\t')
+
+```
+
+```python
+from setup import Y,np,a,b
+g=np.load('features.npy')[:,:,1,3]
+def hit(z,y):
+    mask=y!=0
+    return ((np.sign(z)*np.sign(y))[mask].mean()+1)*50
+def compare(z,y):
+    return hit(z[:,a]-z[:,b],y[:,a]-y[:,b])
+for k in range(2):
+    y=Y[:,:,k]
+    shifted=[compare(np.roll(g,n,axis=0),y) for n in range(1,30)]
+    mean=(g.sum(0)-g)/29
+    individual=[compare(g[i:i+1],y[i:i+1]) for i in range(30)]
+    baseline=compare(g,y)
+    assert abs(baseline+compare(-g,y)-100)<1e-8
+    assert compare(g*0,y)==50
+    assert abs(baseline-hit(np.stack([g[:,i]-g[:,j] for i,j in zip(a,b)]),np.stack([y[:,i]-y[:,j] for i,j in zip(a,b)])))<1e-9
+    print(k,baseline,min(individual),max(individual),sum(v>50 for v in individual),min(shifted),np.mean(shifted),max(shifted),compare(mean,y))
+
+```
