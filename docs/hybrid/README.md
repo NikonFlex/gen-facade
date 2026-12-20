@@ -1,5 +1,7 @@
 **[Начать новый чат · сводка gf#783 и точка продолжения после D36](HANDOFF.md)**
 
+[D36e · Проверка без опросов по чертежам](https://nikusya-vps--18789.getbb.app/D36-method.html)
+
 [D36 · Сравнение композиций, проверка оценщика и камер](d36.md) · [Слепые пары](https://nikusya-vps--18789.getbb.app/pairs.html) · [Галерея](https://nikusya-vps--18789.getbb.app/) · [Альбом](https://nikusya-vps--18789.getbb.app/D36.pdf)
 
 [D35 · Шесть пространственных задач с разными уровнями и контурами](volumes.md)

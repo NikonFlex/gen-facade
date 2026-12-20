@@ -63,6 +63,7 @@ def prepare():
         "Для слепого просмотра откройте pairs.html до чтения разбора.\n"
         "Ответы сохраняются локально по кнопке в конце.\n"
         "Для сравнения с подписями, 3D и SVG откройте index.html.\n"
+        "Сравнение методов по чертежам без анкет находится в D36-method.pdf.\n"
         "Краткий альбом находится в D36.pdf, описание опыта в data/d36.md.\n"
         "В glb лежат модели без участка. Первая цифра обозначает дом.\n"
         "Номера 02, 30 и 33 в пояснениях относятся к вопросам из data/criteria.tsv.\n"
@@ -86,6 +87,7 @@ def package():
             for p in sorted(PUBLIC.glob(mask)):
                 archive.write(p, p.relative_to(PUBLIC))
         archive.write(ROOT / "D36.pdf", "D36.pdf")
+        archive.write(ROOT / "D36-method.pdf", "D36-method.pdf")
         include_tables(archive)
 
 
@@ -102,8 +104,9 @@ def include_tables(archive):
 
 
 if __name__ == "__main__":
-    from tools.hybrid.fresh import d36_album
+    from tools.hybrid.fresh import d36_album, d36_brief
 
     prepare()
     d36_album.main()
+    d36_brief.main()
     package()
