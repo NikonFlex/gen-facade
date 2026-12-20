@@ -1,13 +1,13 @@
 # GenFacade 2.0 · применимость 85 вопросов
 
-измерение — 26 · частично — 39 · пробел — 4 · нужны данные — 16
+измерение — 27 · частично — 40 · пробел — 3 · нужны данные — 15
 
 Измерение означает расчёт на синтетической геометрии. Частично — доступен только указанный признак или параметр. Пробел требует разработки, данные — наблюдений.
 Ссылки на параметры ведут к тестам модуля. Тесты не доказывают научные выводы.
 Связи карточек взяты из библиотеки. Дополнительный контекст и методы подобраны вручную для проверки аналогий. Прочтение всех первоисточников не заявлено.
 Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.
 
-[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md) · [D73](d73.md) · [D74](d74.md)
+[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · [Связи с кодом](evidence-status.tsv) · [D66](d66.md) · [D67](d67.md) · [D68](d68.md) · [D69](d69.md) · [D70](d70.md) · [D71](d71.md) · [D72](d72.md) · [D73](d73.md) · [D74](d74.md) · [D75](d75.md)
 
 Пересборка · `python -m tools.hybrid.fresh.evidence`.
 
@@ -85,16 +85,16 @@
 
 ### 09 · Положение двери и улица
 
-- **частично** · [composition](../../tools/hybrid/fresh/synth/composition.mjs) · [entryAt, entry](../../tests/synthetic-composition.test.mjs) · Первая стена, без положения калитки.
+- **частично** · [approach](../../tools/hybrid/fresh/synth/approach.mjs) · [entry, wallOffset, gateOffset](../../tests/synthetic-approach.test.mjs) · Главный вход первой стены, без прогноза по независимой разметке.
 - Условие · Роль двери проверена. Смещение можно измерить и без сведений об улице
 - Маршрут «участок» · Брать роль двери из отдельного источника, скрывать подсказки при прогнозе.
 - Карточки · [JD06](<https://www.gla.ac.uk/schools/humanities/research/historyresearch/researchprojects/housingandwellbeing/onlineoralhistoryresource/>) (Интервью из архива), [J5](<https://www.jstage.jst.go.jp/article/uhs1993/2004/47/2004_17/_article/-char/en>) (Аннотация)
-- Дополнительный контекст · [E2](<https://her.derbyshire.gov.uk/Monument/MDR12323>) (Описание или архив) · Методы · —
+- Дополнительный контекст · [E2](<https://her.derbyshire.gov.uk/Monument/MDR12323>) (Описание или архив), [K1](<https://www.jstage.jst.go.jp/article/jila1934/55/5/55_5_313/_pdf#page=3>) (Работа или статистика) · Методы · —
 - Повторно использовать · — · Сравнить · 26 35 64 81
 
 ### 10 · Длина и угол подхода
 
-- **пробел** · — · Нужна трасса подхода по участку.
+- **измерение** · [approach](../../tools/hybrid/fresh/synth/approach.mjs) · [length, ratio, stairAngle, doorAngle, turns](../../tests/synthetic-approach.test.mjs) · Плоская полоса перед первой стеной, квадратный габарит и прямоугольные преграды.
 - Условие · Указаны калитка и проходимая траектория до двери
 - Маршрут «участок» · Сопоставить прямое расстояние с длиной и поворотами реального пути.
 - Карточки · [M12](<https://www.jstage.jst.go.jp/article/aija/64/525/64_KJ00004223496/_article/-char/en>) (Аннотация), [K1](<https://www.jstage.jst.go.jp/article/jila1934/55/5/55_5_313/_pdf#page=3>) (Работа или статистика)
@@ -103,16 +103,16 @@
 
 ### 11 · Видимость и поиск двери
 
-- **нужны данные** · — · Нет времени поиска двери.
+- **частично** · [approach](../../tools/hybrid/fresh/synth/approach.mjs) · [visible, gateVisible](../../tests/synthetic-approach.test.mjs) · Доля видимых точек двери, нет времени и ошибок поиска.
 - Условие · Вид с точки подхода, разметка входа, навеса и ворот. Записать время и ошибки
 - Маршрут «люди» · Считать ошибки поиска входа отдельно от симпатии к дому.
 - Карточки · [E8](<https://www.lichfielddc.gov.uk/downloads/file/2690/lichfield-district-design-code-december-2024#page=95>) (Руководство), [E9](<https://reat.cardiff.ac.uk/downloads/REAT-2.0-User-Manual.pdf#page=22>) (Руководство)
-- Дополнительный контекст · — · Методы · —
+- Дополнительный контекст · [M12](<https://www.jstage.jst.go.jp/article/aija/64/525/64_KJ00004223496/_article/-char/en>) (Аннотация) · Методы · —
 - Повторно использовать · 09 10 · Сравнить · 32 39 41
 
 ### 12 · Порог и перепады пути
 
-- **частично** · [decks](../../tools/hybrid/fresh/synth/decks.mjs) · [threshold, drop](../../tests/synthetic-decks.test.mjs) · Углы по рельефу и порог, полный путь от участка неизвестен.
+- **частично** · [approach](../../tools/hybrid/fresh/synth/approach.mjs) · [levels, stairs, threshold, doorWidth](../../tests/synthetic-approach.test.mjs) · Известны отметки до входа, нет узла порога и данных об удобстве.
 - Условие · Нужны отметки пути, ширины, узел порога и ступени
 - Маршрут «участок» · Нужны высоты пути, площадки и порога, показывать пропуски.
 - Карточки · [U1](<https://pubmed.ncbi.nlm.nih.gov/26477863/>) (Аннотация)

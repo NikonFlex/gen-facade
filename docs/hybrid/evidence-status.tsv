@@ -7,10 +7,10 @@ id	state	module	param	limit	related
 06	измерение	openings	windowRatio, envelopeArea	До карниза, площадь с фронтоном отдельно	-
 07	частично	rooms	glassArea, glassToFloor, exitGlass	Нет климата и светопропускания	G036.1
 08	частично	openings	roles, privacy	Роль задана или предположена, нет соседей и поведения	-
-09	частично	composition	entryAt, entry	Первая стена, без положения калитки	E2
-10	пробел	-	-	Нужна трасса подхода по участку	-
-11	нужны данные	-	-	Нет времени поиска двери	-
-12	частично	decks	threshold, drop	Углы по рельефу и порог, полный путь от участка неизвестен	-
+09	частично	approach	entry, wallOffset, gateOffset	Главный вход первой стены, без прогноза по независимой разметке	E2 K1
+10	измерение	approach	length, ratio, stairAngle, doorAngle, turns	Плоская полоса перед первой стеной, квадратный габарит и прямоугольные преграды	-
+11	частично	approach	visible, gateVisible	Доля видимых точек двери, нет времени и ошибок поиска	M12
+12	частично	approach	levels, stairs, threshold, doorWidth	Известны отметки до входа, нет узла порога и данных об удобстве	-
 13	частично	decks	type, wall, projection, cover	Пристенные настилы без отдельного портика	-
 14	пробел	-	-	Нет настила между объёмами	-
 15	частично	decks	coveredArea	Проекция покрытия без инсоляции и времени пребывания	-

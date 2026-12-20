@@ -24,7 +24,7 @@ function facade(T,h,w,texture){
 function terrain(T,h){
  const {base:b,grade:g}=h.c,{left,right:w,depth:d}=h.extent;
  const p=(x,z)=>[x,-b-Math.max(0,z)*g/100,-z],triangles=[];
- for(const [a,f] of [[-8,0],[0,d+5]]){
+ for(const [a,f] of [[-Math.max(8,(h.c.site?.depth??0)+1),0],[0,d+5]]){
   const A=p(left-6,a),B=p(w+6,a),C=p(w+6,f),D=p(left-6,f);
   triangles.push([A,B,C],[A,C,D]);
  }
@@ -73,9 +73,29 @@ async function model(T,h){
  group.add(roof,land);
  h.walls.forEach((w,i)=>{group.add(facade(T,h,w,images[i]));details(T,group,h,w)});
  for(const box of h.platforms)solid(T,group,h.colors[box.role])(box.center,box.size,box.angle,box.feet);
- group.position.set(-(h.extent.left+h.extent.right)/2,0,h.extent.depth/2);
+ if(h.metrics.approach)addApproach(T,h,group);
+ group.position.set(-(h.extent.left+h.extent.right)/2,0,(h.extent.depth-(h.c.site?.depth??0))/2);
  return group;
 }
 function release(group){
  group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
+}
+function addApproach(T,h,group){
+ const {site,paving}=h.metrics.approach,{gate,gateWidth,depth,obstacles}=site,ground=-h.c.base;
+ const triangles=[];
+ for(const points of paving){
+  const vertices=points.map(([x,v])=>[x,ground+.007,v]);
+  for(let i=2;i<vertices.length;i++)triangles.push([vertices[0],vertices[i],vertices[i-1]]);
+ }
+ const path=new T.Mesh(geometry(T,triangles),new T.MeshStandardMaterial({color:'#ded5c0',side:T.DoubleSide}));
+ path.name='site-path';path.receiveShadow=true;group.add(path);
+ const post=solid(T,group,'#514b43'),screen=solid(T,group,'#426655');
+ for(const sign of [-1,1]){
+  post([gate+sign*(gateWidth/2+.05),ground+.65,depth+.05],[.1,1.3,.1]);
+  group.children.at(-1).name='gate-post';
+ }
+ for(const [x,z,u,v,height] of obstacles){
+  screen([(x+u)/2,ground+height/2,(z+v)/2],[u-x,height,v-z]);
+  group.children.at(-1).name='site-obstacle';
+ }
 }

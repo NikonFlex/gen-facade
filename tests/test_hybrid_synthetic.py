@@ -169,3 +169,15 @@ def test_roof_material_limit(batch, tmp_path):
     rejected = [v for v in search["candidates"] if "reason" in v]
     assert len(rejected) == 5
     assert all("видимой части" in v["reason"] for v in rejected)
+
+
+def test_approach_export(batch, tmp_path):
+    site = dict(gate=6, gateWidth=2, width=1, depth=9, obstacles=[[5, 5, 7, 6, 2]])
+    assert batch("path", {"plan": "bar", "site": site}).returncode == 0
+    file = tmp_path / "path/house-23.json"
+    route = load(file)["metrics"]["approach"]
+    plan = ElementTree.parse(file.with_suffix(".site.svg"))
+    assert len(plan.findall(".//*[@data-paving]")) == len(route["paving"])
+    points = plan.find(".//*[@id='route']").get("points")
+    assert [[float(x) for x in p.split(",")] for p in points.split()] == route["path"]
+    assert route["length"] > 9
