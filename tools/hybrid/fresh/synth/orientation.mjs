@@ -89,18 +89,31 @@ export function plotReport(h){
 }
 export function groundBounds(h){
  const {left,right,depth}=h.extent;
- const [x,y,a,b]=h.c.plot?.bounds??[left,0,right,depth];
+ const [x,y,a,b]=plotBounds(h)??[left,0,right,depth];
  return [Math.min(left-6,x-.4),Math.min(-8,-(h.c.site?.depth??0)-1,y-.4),Math.max(right+6,a+.4),Math.max(depth+5,b+.4)];
 }
 export function plotEdges(p){
  const [x,y,u,v]=p.bounds;
  return {front:[[x,y],[u,y]],right:[[u,y],[u,0],[u,v]],rear:[[u,v],[x,v]],left:[[x,v],[x,0],[x,y]]};
 }
+function plotBounds(h){
+ if(!h.c.plot)return null;
+ const b=[...h.c.plot.bounds];
+ for(const v of h.metrics.neighbours?.volumes??[]){
+  v.bounds.forEach((x,i)=>b[i]=i<2?Math.min(b[i],x):Math.max(b[i],x));
+ }
+ return b;
+}
 export function plotImage(h){
- const p=h.c.plot,r=h.metrics.plot,[x,y,u,v]=p.bounds;
+ const p=h.c.plot,r=h.metrics.plot,[x,y,u,v]=plotBounds(h);
  const size=Math.max(u-x,v-y)/32,margin=2*size;
  const points=pts=>pts.map(([a,b])=>[a,-b]).join(' ');
  let body='<polygon points="'+points(h.storeys[0].pts)+'" fill="#e1ede6" stroke="#284b47" stroke-width=".08"/>';
+ for(const [i,n] of (h.metrics.neighbours?.volumes??[]).entries()){
+  const [a,b,c,d]=n.bounds;
+  body+='<rect data-neighbour="'+i+'" x="'+a+'" y="'+(-d)+'" width="'+(c-a)+'" height="'+(d-b)+'" fill="#a2afb9"/>';
+  body+='<text x="'+(a+c)/2+'" y="'+(-(b+d)/2)+'" font-size="'+size+'" text-anchor="middle" fill="#183f3b">'+(i+1)+'</text>';
+ }
  for(const d of h.decks)body+='<polygon points="'+points(d.pts)+'" fill="#ddb58c"/>';
  for(const [key,line] of Object.entries(plotEdges(p))){
   const street=p.streets[key];
@@ -116,7 +129,7 @@ export function plotImage(h){
    body+='<polyline points="'+points([point(o.u-o.width/2,0),point(o.u+o.width/2,0)])+'" stroke="#338da0" stroke-width=".18"/>';
   }
  }
- if(p.front!==null)body+='<g id="north" transform="translate('+(x+size*2)+' '+(-v+size*2)+') scale('+size+')">'+
+ if(p.front!==null)body+='<g id="north" transform="translate('+(p.bounds[0]+size*2)+' '+(-p.bounds[3]+size*2)+') scale('+size+')">'+
   '<circle r="1.5" fill="#fff"/><path transform="rotate('+(180-p.front)+')" d="M0 -1.35 L.47 .7 L0 .3 L-.47 .7Z" fill="#183f3b"/>'+
   '<text y="2.35" font-size="1" text-anchor="middle">N</text></g>';
  return '<svg xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" viewBox="'+[x-margin,-v-margin,u-x+2*margin,v-y+2*margin].join(' ')+'">'+body+'</svg>';

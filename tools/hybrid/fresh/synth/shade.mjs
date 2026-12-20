@@ -112,8 +112,8 @@ export function terrainHit(h,[x,y,z],[dx,dy,dz]){
  const [left,,right,rear]=groundBounds(h);
  return t>eps&&Z<0&&Z>=-rear&&X>=left&&X<=right;
 }
-export function siteBoxes(h){
- const boxes=[];
+export function siteBoxes(h,includeNeighbours=true){
+ const boxes=includeNeighbours?h.metrics.neighbours?.volumes.map(v=>v.box)??[]:[];
  for(const [x,z,u,v,height] of h.c.site?.obstacles??[]){
   boxes.push({center:[(x+u)/2,height/2-h.c.base,(z+v)/2],size:[u-x,height,v-z]});
  }

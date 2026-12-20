@@ -49,7 +49,7 @@ function solid(T,group,color){
    shape.computeVertexNormals();
   }
   mesh.position.set(...center);mesh.rotation.y=angle;
-  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;
  };
 }
 function details(T,group,h,w){
@@ -95,6 +95,10 @@ async function model(T,h){
    const walls=new T.Mesh(geometry(T,triangles),new T.MeshStandardMaterial({color:h.colors.main,side:T.DoubleSide}));
    walls.name='sightline-partitions';group.add(walls);
   }
+ }
+ for(const {box,id} of h.metrics.neighbours?.volumes??[]){
+  const mesh=solid(T,group,'#9baabb')(box.center,box.size);
+  mesh.name='neighbour';mesh.userData.neighbour=id;
  }
  if(h.metrics.approach)addApproach(T,h,group);
  group.position.set(-(h.extent.left+h.extent.right)/2,0,(h.extent.depth-(h.c.site?.depth??0))/2);
