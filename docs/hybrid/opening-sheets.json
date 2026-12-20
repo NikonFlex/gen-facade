@@ -1,0 +1,385 @@
+{
+  "Aalseth_Residence": {
+    "all_levels": {
+      "levels": [
+        133,
+        139,
+        145,
+        151,
+        157,
+        163
+      ],
+      "slices": {
+        "0.9": {
+          "foreign_only": 3,
+          "n": 7,
+          "omitted": 4,
+          "own": 4,
+          "raw": 18,
+          "repeated": 7
+        },
+        "1.2": {
+          "foreign_only": 3,
+          "n": 7,
+          "omitted": 4,
+          "own": 4,
+          "raw": 18,
+          "repeated": 7
+        },
+        "1.35": {
+          "foreign_only": 3,
+          "n": 7,
+          "omitted": 4,
+          "own": 4,
+          "raw": 14,
+          "repeated": 7
+        },
+        "1.5": {
+          "foreign_only": 3,
+          "n": 7,
+          "omitted": 4,
+          "own": 4,
+          "raw": 14,
+          "repeated": 7
+        },
+        "2.2": {
+          "foreign_only": 7,
+          "n": 7,
+          "omitted": 4,
+          "own": 0,
+          "raw": 7,
+          "repeated": 0
+        },
+        "both": {
+          "foreign_only": 7,
+          "n": 11,
+          "omitted": 0,
+          "own": 4,
+          "raw": 25,
+          "repeated": 7
+        }
+      }
+    },
+    "chosen": {
+      "levels": [
+        133,
+        139,
+        151,
+        157,
+        163
+      ],
+      "slices": {
+        "0.9": {
+          "foreign_only": 4,
+          "n": 7,
+          "omitted": 4,
+          "own": 3,
+          "raw": 14,
+          "repeated": 7
+        },
+        "1.2": {
+          "foreign_only": 4,
+          "n": 7,
+          "omitted": 4,
+          "own": 3,
+          "raw": 14,
+          "repeated": 7
+        },
+        "1.35": {
+          "foreign_only": 4,
+          "n": 7,
+          "omitted": 4,
+          "own": 3,
+          "raw": 10,
+          "repeated": 3
+        },
+        "1.5": {
+          "foreign_only": 4,
+          "n": 7,
+          "omitted": 4,
+          "own": 3,
+          "raw": 10,
+          "repeated": 3
+        },
+        "2.2": {
+          "foreign_only": 7,
+          "n": 7,
+          "omitted": 4,
+          "own": 0,
+          "raw": 7,
+          "repeated": 0
+        },
+        "both": {
+          "foreign_only": 8,
+          "n": 11,
+          "omitted": 0,
+          "own": 3,
+          "raw": 21,
+          "repeated": 7
+        }
+      }
+    },
+    "source": "02dcfe6aace74af3f226c67f74ebebd7f9ba70337a9c97948fb44f62acd212f1",
+    "verification": {
+      "hits_in_solid": 0,
+      "max_blocked_mm": 0.0,
+      "spans": 71,
+      "tests": 213
+    }
+  },
+  "Accessory_Dwelling_Unit": {
+    "all_levels": {
+      "levels": [
+        133,
+        137,
+        143,
+        149
+      ],
+      "slices": {
+        "0.9": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "1.2": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "1.35": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "1.5": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "2.2": {
+          "foreign_only": 0,
+          "n": 0,
+          "omitted": 1,
+          "own": 0,
+          "raw": 0,
+          "repeated": 0
+        },
+        "both": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        }
+      }
+    },
+    "chosen": {
+      "levels": [
+        133,
+        137
+      ],
+      "slices": {
+        "0.9": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "1.2": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "1.35": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "1.5": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        },
+        "2.2": {
+          "foreign_only": 0,
+          "n": 0,
+          "omitted": 1,
+          "own": 0,
+          "raw": 0,
+          "repeated": 0
+        },
+        "both": {
+          "foreign_only": 0,
+          "n": 1,
+          "omitted": 0,
+          "own": 1,
+          "raw": 1,
+          "repeated": 0
+        }
+      }
+    },
+    "source": "2c281793f3376d93be563e28edc36dc5a20a3202e9620d94b86bf27c10e0e9db",
+    "verification": {
+      "hits_in_solid": 0,
+      "max_blocked_mm": 0.0,
+      "spans": 4,
+      "tests": 12
+    }
+  },
+  "Lake_Kegonsa_Home": {
+    "all_levels": {
+      "levels": [
+        120,
+        126,
+        132,
+        138,
+        144,
+        150,
+        156,
+        162,
+        168
+      ],
+      "slices": {
+        "0.9": {
+          "foreign_only": 18,
+          "n": 46,
+          "omitted": 6,
+          "own": 28,
+          "raw": 72,
+          "repeated": 12
+        },
+        "1.2": {
+          "foreign_only": 18,
+          "n": 51,
+          "omitted": 1,
+          "own": 33,
+          "raw": 71,
+          "repeated": 12
+        },
+        "1.35": {
+          "foreign_only": 2,
+          "n": 40,
+          "omitted": 12,
+          "own": 38,
+          "raw": 60,
+          "repeated": 18
+        },
+        "1.5": {
+          "foreign_only": 10,
+          "n": 48,
+          "omitted": 4,
+          "own": 38,
+          "raw": 70,
+          "repeated": 18
+        },
+        "2.2": {
+          "foreign_only": 33,
+          "n": 45,
+          "omitted": 7,
+          "own": 12,
+          "raw": 71,
+          "repeated": 24
+        },
+        "both": {
+          "foreign_only": 18,
+          "n": 51,
+          "omitted": 1,
+          "own": 33,
+          "raw": 142,
+          "repeated": 45
+        }
+      }
+    },
+    "chosen": {
+      "levels": [
+        120,
+        126,
+        138,
+        144,
+        156,
+        162
+      ],
+      "slices": {
+        "0.9": {
+          "foreign_only": 14,
+          "n": 42,
+          "omitted": 10,
+          "own": 28,
+          "raw": 54,
+          "repeated": 12
+        },
+        "1.2": {
+          "foreign_only": 14,
+          "n": 47,
+          "omitted": 5,
+          "own": 33,
+          "raw": 53,
+          "repeated": 6
+        },
+        "1.35": {
+          "foreign_only": 2,
+          "n": 40,
+          "omitted": 12,
+          "own": 38,
+          "raw": 44,
+          "repeated": 4
+        },
+        "1.5": {
+          "foreign_only": 10,
+          "n": 48,
+          "omitted": 4,
+          "own": 38,
+          "raw": 54,
+          "repeated": 4
+        },
+        "2.2": {
+          "foreign_only": 18,
+          "n": 30,
+          "omitted": 22,
+          "own": 12,
+          "raw": 42,
+          "repeated": 12
+        },
+        "both": {
+          "foreign_only": 18,
+          "n": 51,
+          "omitted": 1,
+          "own": 33,
+          "raw": 95,
+          "repeated": 26
+        }
+      }
+    },
+    "source": "e3c4e8df4826e8a86a962307fb6cfd2a20088047bd3a80b83e0c964ffdc96509",
+    "verification": {
+      "hits_in_solid": 0,
+      "max_blocked_mm": 0.0,
+      "spans": 344,
+      "tests": 1032
+    }
+  }
+}

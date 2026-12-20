@@ -167,3 +167,11 @@ python -m tools.hybrid.fresh.od_rays
 [проверено] Файлы .voids.json содержат контуры разности сечений в метрах (WKT) и габариты в мм, .cavities.json — контакты по глубине и высоте, .rays.json — пути лучей в метрах в системе стены. Итоги [по полостям](opening-sections.json) и [по лучам](opening-rays.json). В таблице лучей shared — подмножество cavity. Число лучей в between зависит от горизонтального соседства. Это не число уникальных простенков.
 
 [проверено] После F9c выполнить `python -m tools.hybrid.fresh.od_diagram`. В tmp/hybrid/fresh/od открыть локальный HTML с именем проекта. Сравнить [восемь проёмов](file:///root/dev/gen-facade-hybrid/tmp/hybrid/fresh/od/Lake_Kegonsa_Home.html#1157819-50), [два заполнения одной полости](file:///root/dev/gen-facade-hybrid/tmp/hybrid/fresh/od/Lake_Kegonsa_Home.html#1250793-50) и [смену числа дверных полостей](file:///root/dev/gen-facade-hybrid/tmp/hybrid/fresh/od/Lake_Kegonsa_Home.html#998884-75) на 50 и 75%. В браузере проверены одинаковая шкала на парных диаграммах и попадание в кадр для 31 × 3 сочетаний. Серый фон стены следует фактической границе сечения, белый внутри может означать другой вырез. Приведены только стены с прямой внешней связью. Это не развёртка всего фасада. Авторство и ссылка на исходную ревизию указаны на каждом листе. HTML содержит встроенные SVG, не требует сервера и не публикуется.
+
+[проверено] После F9c в том же окружении получить ведомость уровней .levels.json в tmp/hybrid/fresh/od и [проверки F10](new-data.md). Оракулы используют геометрию ответов и скрытую привязку полостей.
+
+```bash
+python -m tools.hybrid.fresh.od_levels
+python -m tools.hybrid.fresh.od_plan
+python -m tools.hybrid.fresh.od_sheets
+```

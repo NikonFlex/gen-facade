@@ -1329,3 +1329,62 @@ def test_section_diagram_preserves_holes_and_common_scale():
     assert path.count('M') == path.count('Z') == 2
     low, y, width, height = frame([full, shapely.box(-2, -.5, 6, 3.5)])
     assert low < -2 and low + width > 6 and y < -3.5 and y + height > .5
+
+
+def test_plan_ceiling_open_intervals_do_not_count_tangency_or_repeats():
+    from tools.hybrid.fresh.od_plan import optimizer
+
+    report = optimizer([(0., 1.), (1., 2.), (1.1, 2.), (-1., .2), (3., 4.)])
+    assert report['one']['n'] == 2
+    assert report['two']['n'] == 4
+    assert report['all']['n'] == 4 and len(report['all']['cuts']) == 2
+    assert report['unreachable'] == [4]
+
+
+def test_plan_ceiling_matches_exhaustive_on_small_interval_families():
+    from itertools import combinations
+
+    from tools.hybrid.fresh.od_plan import optimizer
+
+    choices = list(combinations([0., .2, .5, 1., 2., 3.], 2))
+    probes = [.1, .3, .7, 1.5, 2.5]
+    for subset in combinations(choices, 4):
+        def best(n, subset=subset):
+            return max(sum(any(a < h < b for h in hs) for a, b in subset)
+                       for hs in combinations(probes, n))
+        report = optimizer(subset)
+        assert report['one']['n'] == best(1)
+        assert report['two']['n'] == best(2)
+        assert len(report['all']['cuts']) == next(n for n in range(1, 5) if best(n) == 4)
+
+
+def test_horizontal_stacked_panes_can_have_same_x_and_a_real_lintel():
+    from tools.hybrid.fresh.od_plan import folded
+
+    def cavity(host, level, x, z0, z1):
+        return dict(host=host, level=level, box=[x, z0, x+.8, z1])
+
+    home = [cavity(7, 2, 1., .1, 1.8), cavity(7, 2, 1.0002, 2., 2.4),
+            cavity(8, 2, 1., 2., 2.4), cavity(7, 3, 1., 2., 2.4)]
+    assert folded(home, [0], [1, 2, 3]) == [[0, 1, 200.]]
+
+
+def test_plan_levels_are_global_and_one_window_can_cross_two_drawings():
+    from tools.hybrid.fresh.od_sheets import sheets
+
+    rows = [dict(level=1, box=[0., .4, 1., 2.8]), dict(level=1, box=[0., 3., 1., 4.])]
+    data = sheets(rows, {1: 0., 2: 1., 3: 2.}, [1.2])
+    assert data == dict(n=2, omitted=0, repeated=1, own=1, foreign_only=1, raw=3)
+    assert sheets(rows, {1: 0.}, [1.2])['omitted'] == 1
+
+
+def test_best_height_pair_preserves_separate_xz_stories():
+    from tools.hybrid.fresh.od_plan import analyze
+
+    def pane(lower, upper):
+        return dict(level=1, wall=1, host=22, level_z=0., wall_z=0., room_z=None,
+                    box=[1., lower, 2., upper])
+
+    summary = analyze([pane(.6, 1.4), pane(2.4, 2.8)])
+    assert summary['added'] == 0
+    assert summary['oracle_pairs'] == [[0, 1, 1000.]]
