@@ -1,0 +1,48 @@
+standard before 128/128 all 118 blank 12/746 {
+  windows: 25,
+  frequency: 3.248701467420401,
+  windowRatio: 0.23128235579015727,
+  glassRatio: 0.1774623150339546,
+  front: 0.19369885320378577,
+  garden: 0.23843750000000002,
+  longest: 1.8449457558963447
+}
+standard after 128/128 all 38 blank 112/746 {
+  windows: 16,
+  frequency: 2.013168958252457,
+  windowRatio: 0.17178167441147849,
+  glassRatio: 0.1378524530414295,
+  front: 0.17074267447911248,
+  garden: 0.2542516861224775,
+  longest: 5.115
+}
+old conflicts standard legacy 27
+old conflicts standard fixed 27
+selected {
+  'Оси': 45,
+  'Крупнее и реже': 1,
+  'Пары': 29,
+  'Акцент': 34,
+  'Группы': 19
+}
+court before 32/32 all 31 blank 0/256 {
+  windows: 31,
+  frequency: 3.283986798318292,
+  windowRatio: 0.23415901915243312,
+  glassRatio: 0.18194097540789383,
+  front: 0.20200954861111114,
+  garden: 0.24005657113587842,
+  longest: 1.5518455865666734
+}
+court after 32/32 all 11 blank 21/256 {
+  windows: 17.5,
+  frequency: 1.8526312263865532,
+  windowRatio: 0.1787601827738505,
+  glassRatio: 0.1448220552047744,
+  front: 0.18536016007838027,
+  garden: 0.2601364415048846,
+  longest: 7.5
+}
+old conflicts court legacy 5
+old conflicts court fixed 5
+selected { 'Оси': 11, 'Крупнее и реже': 7, 'Группы': 6, 'Акцент': 7, 'Пары': 1 }

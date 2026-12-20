@@ -1,5 +1,5 @@
 {
- "defaults":{"wings":[],"keep":[],"plan":"cut","width":12,"depth":8,"floors":2,"level":3.2,"grade":8,"base":0.45,"roof":"gable","rise":2,"deck":"both","projection":1.8,"span":5,"profile":"tall","pitch":2.55,"theme":15,"material":"slats","seed":23,"fixed":null,"points":null,"colors":{},"composition":"balanced","roles":null,"rooms":[],"target":null,"rhythm":"auto","order":"observe","entryAt":0.5,"ridgeAt":0.5},
+ "defaults":{"decks":[],"canopy":false,"wings":[],"keep":[],"plan":"cut","width":12,"depth":8,"floors":2,"level":3.2,"grade":8,"base":0.45,"roof":"gable","rise":2,"deck":"both","projection":1.8,"span":5,"profile":"tall","pitch":2.55,"theme":15,"material":"slats","seed":23,"fixed":null,"points":null,"colors":{},"composition":"balanced","roles":null,"rooms":[],"target":null,"rhythm":"auto","order":"observe","entryAt":0.5,"ridgeAt":0.5},
  "limits":{"entryAt":[0.15,0.85],"ridgeAt":[0.2,0.8],"width":[7,24],"depth":[5,18],"floors":[1,3],"level":[3,4],"grade":[-20,25],"base":[0.18,1.8],"rise":[0.4,4],"projection":[1,3],"span":[2.4,8],"pitch":[1.9,4],"seed":[0,999999]},
  "rules":{"roofGap":0.16,"axisTolerance":0.01,"permutations":32,"permutationSeed":67,"clearance":1,"pier":0.38,"corner":0.45,"thickness":0.18,"lintel":0.34,"door":1.22,"doorTop":2.42,"step":0.16,"tread":0.30,"rail":1.04,"slab":0.16,"glass":"#476675","sky":"#dce7ea","ground":"#a5b39a"},
  "compositions":{
@@ -20,7 +20,7 @@
    "kitchen":{"name":"Кухня","width":1.1,"density":1,"sill":1.03},
    "bedroom":{"name":"Спальня","width":1,"density":0.9,"sill":0.83},
    "bath":{"name":"Ванная","width":0.7,"density":0.5,"sill":1.55,"head":2.37,"panes":1,"limit":1},
-   "storage":{"name":"Кладовая","width":0,"density":0,"limit":0}
+   "storage":{"allowExit":false,"name":"Кладовая","width":0,"density":0,"limit":0}
   },
   "candidates":[
    {"name":"Оси","count":1,"width":1,"group":0},
@@ -35,6 +35,11 @@
   "order":{"observe":"Только измерять","wall":"Симметрия стены","entry":"Симметрия у входа","gable":"Окна и ось фронтона"},
   "weights":{"rooms":1,"order":0.24,"area":1,"density":0.55,"axis":0.10,"group":0.12}
  },
+ "deckSampling":{"chance":0.45,"span":[2.4,3.2,4.2],"projection":[1.25,1.8,2.4],"coverChance":0.35},
+ "deckExample":{"plan":"bar","width":13,"depth":9,"grade":6,"deck":"none","canopy":true,"roof":"hip","profile":"wide","decks":[
+  {"wall":2,"floor":1,"u":6.5,"span":6,"projection":2.5,"cover":true},
+  {"wall":1,"floor":2,"u":4.5,"span":4.5,"projection":1.6,"cover":false}
+ ],"rooms":[{"id":"Столовая","wall":2,"floor":1,"from":1,"to":12,"use":"living","floorArea":32}]},
  "wingExample":{"plan":"bar","width":12,"depth":9,"roof":"hip","deck":"terrace","wings":[
   {"wall":1,"from":1,"to":8,"depth":4.5,"floors":1,"roof":"gable","rise":1.55},
   {"wall":2,"from":3,"to":10,"depth":4,"floors":1,"roof":"shed","rise":1.1}

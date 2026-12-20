@@ -1,3 +1,4 @@
+import {prepareDecks,validateAccess,deckMetrics,otherPlatforms} from './decks.mjs';
 // Plan coordinates are metres right and back from the street. Heights are relative to floor 1.
 import {describe} from './composition.mjs';
 import {Constraint,compose,frame} from './openings.mjs';
@@ -171,15 +172,14 @@ function validateRow(h,w){
   if(o.kind==='window')check(o.b>=base+.12,'Низ окна');
   else{
    check(o.panes===1,'У двери одна створка');
-   check(w.index===0&&o.b===base&&o.t-o.b>=2&&((o.kind==='entry'&&f===0)||(o.kind==='exit'&&f===1&&h.balcony)),'Нет площадки или неверная роль двери');
-   const span=o.kind==='entry'?h.landing:c.span;
-   check(Math.abs(o.u-c.width*c.entryAt)+o.width/2<=span/2-.1,'Дверь выходит за площадку');
+
   }
   for(const p of w.openings.slice(0,i)){
    const gap=Math.abs(p.u-o.u)-(p.width+o.width)/2;
    check(gap>=r.pier-eps||o.b>=p.t+r.pier-eps||p.b>=o.t+r.pier-eps,'Слишком узкий простенок');
   }
  }
+ validateAccess(h,w);
 }
 export function generate(lib,input={}){
  check(lib.materials&&lib.themes,'Не собран каталог D39/D40');
@@ -202,13 +202,13 @@ export function geometryOnly(lib,input={}){
   h.walls.push(w);offset+=length;
  }
  attach(h,{roofPlanes,profile});
+ prepareDecks(h);
  if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===h.walls.length,'Не совпадает число стен');
  const original=randomStream(c.seed);
  compose(h,lib,{rng,validate:validateRow,legacy:(a,w)=>layout(a,w,original)});
- const doors=k=>h.walls[0].openings.filter(o=>o.kind===k).length;
- check(doors('entry')===1&&doors('exit')===Number(balcony),'Нужен один вход и выход для каждого балкона');
+ h.metrics.decks=deckMetrics(h);
  h.composition=describe(h);
- h.platforms=platforms(h);
+ h.platforms=[...platforms(h),...otherPlatforms(h)];
  if(lib.materials){
   const theme=lib.themes[c.theme];
   h.material=lib.materials[c.material];
@@ -273,7 +273,13 @@ function wallMarkup(h,w,projection){
  body+=w.openings.map(o=>panes(o,p)).join('');
  if(projection){
   body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
-  if(!w.index)for(const {role,center:[x,y],size:[a,b]} of h.platforms)body+=rect(x-a/2,y-b/2,a,b,p[role]);
+  for(const box of h.platforms)if((box.wall??0)===w.index){
+   const [x,y]=box.local??box.center,[a,b]=box.size;
+   const color=p[box.role],feet=box.feet?.map(q=>q[1]);
+   const mark=feet?poly([[x-a/2,y+b/2],[x-a/2,Math.min(feet[0],feet[1])],
+    [x+a/2,Math.min(feet[2],feet[3])],[x+a/2,y+b/2]],color):rect(x-a/2,y-b/2,a,b,color);
+   body+='<g data-deck="'+(box.deck??(y>0?1:0))+'">'+mark+'</g>';
+  }
  }
  return body;
 }
@@ -294,7 +300,8 @@ export function sheet(h){
   content+='<text x=".5" y="'+y+'" font-size=".32" font-family="sans-serif">'+title+'</text>';
   y+=b.max+.35;
   content+='<g transform="translate(.5 '+y+')">'+wallMarkup(h,w,true)+'</g>';
-  y+=1-b.min;
+  const bottoms=h.platforms.filter(box=>box.wall===w.index).flatMap(box=>box.feet?.map(p=>p[1])??[box.center[1]-box.size[1]/2]);
+  y+=1-Math.min(b.min,...bottoms);
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(width*80)+'" height="'+Math.ceil(y*80)+'" viewBox="0 0 '+width+' '+y+'"><defs>'+wallPattern(h).def+'</defs><rect width="100%" height="100%" fill="white"/>'+content+'</svg>';
 }
@@ -302,6 +309,12 @@ export function sheet(h){
 function randomStream(seed){
  let state=seed;
  return ()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+}
+function sampleSide(lib,c,random){
+ const pts=lib.plans[c.plan].points;
+ const wall=1+Math.floor(random()*(pts.length-1)),[a,b]=pair(pts,wall);
+ const length=Math.hypot((a[0]-b[0])*c.width,(a[1]-b[1])*c.depth);
+ return {wall,length};
 }
 // A sample is repeatable by its seed, independently of previous successes and rejections.
 export function sample(lib,seed){
@@ -315,11 +328,15 @@ export function sample(lib,seed){
   for(const [k,list] of Object.entries(lib.sampling))c[k]=pick(list);
   const extension=lib.wingSampling;
   if(c.floors>1&&extension&&random()<extension.chance){
-   const pts=lib.plans[c.plan].points;
-   const wall=1+Math.floor(random()*(pts.length-1)),[a,b]=pair(pts,wall);
-   const length=Math.hypot((a[0]-b[0])*c.width,(a[1]-b[1])*c.depth);
+   const {wall,length}=sampleSide(lib,c,random);
    const roof=keys(lib.roofs),rise=roof==='flat'?0:pick(extension.rise);
    c.wings=[{wall,from:.6,to:length-.6,depth:pick(extension.depth),floors:c.floors-1,roof,rise}];
+  }
+  const outdoor=lib.deckSampling;
+  if(outdoor&&random()<outdoor.chance){
+   const {wall,length}=sampleSide(lib,c,random);
+   c.decks=[{wall,floor:1+Math.floor(random()*c.floors),u:length/2,span:pick(outdoor.span),
+    projection:pick(outdoor.projection),cover:random()<outdoor.coverChance}];
   }
   try{return {house:generate(lib,c),reasons}}catch(e){
    if(!(e instanceof Constraint))throw e;

@@ -24,18 +24,25 @@ function summarize(phase,h){
 function pair(old){
  const input=old.c;
  const catalog={...lib,materials:{[input.material]:old.material},themes:{[input.theme]:{colors:old.colors,accent_trim:old.colors.door}}};
- const same=generate(catalog,{...input,composition:'legacy'});
- assert.deepEqual(same.walls,old.walls);
- assert.deepEqual(same.platforms,old.platforms);
+ const replay={};
+ for(const [mode,settings] of Object.entries({legacy:{composition:'legacy'},fixed:{fixed:old.walls.map(w=>w.openings)}})){
+  try{
+   const same=generate(catalog,{...input,...settings});
+   assert.deepEqual(same.walls,old.walls);
+   assert.deepEqual(same.platforms,old.platforms);
+  }catch(e){
+   if(!(e instanceof Constraint)||!e.message.includes('Ограждение'))throw e;
+   replay[mode]=e.message;
+  }
+ }
  const fresh=generate(catalog,input);
  assert.deepEqual(fresh.pts,old.pts);
  assert.equal(JSON.stringify(fresh.planes),JSON.stringify(old.planes));
  assert.deepEqual(fresh.platforms,old.platforms);
  assert.deepEqual(fresh.colors,old.colors);
- const fixed=old.walls.map(w=>w.openings);
- assert.deepEqual(generate(catalog,{...input,fixed}).walls,old.walls);
+ assert.deepEqual(generate(catalog,{...input,roles:fresh.brief.roles,fixed:fresh.walls.map(w=>w.openings)}).walls,fresh.walls);
  old.metrics=measureHouse({...old,brief:fresh.brief});
- return fresh;
+ return {fresh,replay};
 }
 function compare(split,count){
  const root=join(base,split),entries=read(join(root,'manifest.json'));
@@ -47,7 +54,8 @@ function compare(split,count){
   assert.equal(old.c.plan==='court',split==='court');
   const row={split,seed:entry.seed,plan:old.c.plan};
   try{
-   const fresh=pair(old);
+   const {fresh,replay}=pair(old);
+   row.replay=replay;
    rows.push({...row,before:summarize('before',old),after:summarize('after',fresh),choice:fresh.choice.selected});
    if(!examples.has(row.plan))examples.set(row.plan,{old,fresh});
   }catch(e){
@@ -63,6 +71,7 @@ function compare(split,count){
   console.log(split,phase,accepted.length+'/'+count,'all',sum('allWindows'),'blank',sum('blank')+'/'+sum('walls'),
    Object.fromEntries(fields.map(k=>[k,med(k)])));
  }
+ for(const mode of ['legacy','fixed'])console.log('old conflicts',split,mode,rows.filter(r=>r.replay?.[mode]).length);
  console.log('selected',Object.fromEntries([...new Set(rows.map(r=>r.choice??r.rejection))].map(k=>[k,rows.filter(r=>(r.choice??r.rejection)===k).length])));
  return {rows,examples:[...examples.values()]};
 }
@@ -83,4 +92,5 @@ const samples=runs.flatMap(r=>r.examples);
 mkdirSync(output,{recursive:true});
 writeFileSync(join(output,'measurements.json'),JSON.stringify(rows,null,2));
 const page=readFileSync(new URL('./pairs.html',import.meta.url),'utf8');
-writeFileSync(join(output,'index.html'),page.replace('<!--examples-->',samples.map(example).join('')));
+writeFileSync(join(output,'index.html'),page.replace('<!--examples-->',samples.map(example).join(''))
+ .replace('<!--conflicts-->',rows.filter(r=>r.replay?.fixed).length).replace('<!--count-->',rows.length));

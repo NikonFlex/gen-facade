@@ -95,3 +95,17 @@ def test_wings_export(batch, tmp_path):
     assert "Крыло 2" in file.read_text()
     assert batch("again", data["c"]).returncode == 0
     assert file.read_bytes() == (tmp_path / "again" / file.name).read_bytes()
+
+
+def test_deck_batch(batch, tmp_path):
+    settings = synthetic.catalog(synthetic.SRC / "library.json")["deckExample"]
+    assert batch("decks", settings).returncode == 0
+    file = next((tmp_path / "decks").glob("house-*.svg"))
+    data = load(file.with_suffix(".json"))
+    rows = data["metrics"]["decks"]
+    assert [r["area"] for r in rows] == pytest.approx([2, 15, 7.2])
+    assert rows[1]["room"] == "Столовая"
+    keys = {g.get("data-deck") for g in ElementTree.parse(file).iter() if "data-deck" in g.attrib}
+    assert keys == {"0", "1", "2"}
+    assert batch("decks-copy", data["c"]).returncode == 0
+    assert file.read_bytes() == (tmp_path / "decks-copy" / file.name).read_bytes()

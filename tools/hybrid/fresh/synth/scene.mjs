@@ -31,8 +31,16 @@ function terrain(T,h){
  return geometry(T,triangles);
 }
 function solid(T,group,color){
- return function addBox(center,size,angle=0){
+ return function addBox(center,size,angle=0,feet=null){
   const shape=new T.BoxGeometry(...size),mesh=new T.Mesh(shape,new T.MeshStandardMaterial({color}));
+  if(feet){
+   const p=shape.getAttribute('position');
+   for(let i=0;i<p.count;i++)if(p.getY(i)<0){
+    const j=(p.getX(i)>0?2:0)+(p.getZ(i)>0?1:0);
+    p.setY(i,feet[j][1]-center[1]);
+   }
+   shape.computeVertexNormals();
+  }
   mesh.position.set(...center);mesh.rotation.y=angle;
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
  };
@@ -67,7 +75,7 @@ async function model(T,h){
  land.receiveShadow=true;
  group.add(roof,land);
  h.walls.forEach((w,i)=>{group.add(facade(T,h,w,images[i]));details(T,group,h,w)});
- for(const box of h.platforms)solid(T,group,h.colors[box.role])(box.center,box.size);
+ for(const box of h.platforms)solid(T,group,h.colors[box.role])(box.center,box.size,box.angle,box.feet);
  group.position.set(-(h.extent.left+h.extent.right)/2,0,h.extent.depth/2);
  return group;
 }
