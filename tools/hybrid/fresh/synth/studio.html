@@ -27,9 +27,9 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
 #plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
-#shadePlot svg{width:100%;max-height:350px}#shadeHead[hidden]{display:none}</style>
+#shadePlot svg{width:100%;max-height:350px}#screenDemo[hidden],#shadeHead[hidden]{display:none}</style>
 <header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома · 15</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
@@ -37,6 +37,11 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
 <details id="viewBox"><summary>Что видно из комнаты</summary>
+<div id="screenInfo" style="white-space:pre-line"></div>
+<div id="screenDemo" class="line"><button id="panelWall">От стены</button><button id="panelFree">Отдельно</button><button id="panelLow">Низкий экран</button></div>
+<div class="line"><label>Экраны вдоль настила<textarea id="screenInput" rows="3" style="width:100%"></textarea></label>
+<button id="applyScreens">Применить экраны</button><button id="noScreens">Убрать экраны</button></div>
+<p>Площадки нумеруются с нуля. Вдоль каждой стороны можно поставить одну панель. inset — отступ оси от края, near и far — расстояния до концов от стены, height — высота, thickness — толщина в метрах.</p>
 <div class="windowView"><div id="viewMap"></div><div>
 <div id="viewStats" style="white-space:pre-line"></div>
 <p>Тёмная точка внутри дома, кружки снаружи. Цвет настила и линий показывает результат проверки. Зелёный — видно, серый — перекрыто, охра — нет плана перегородок. Голубым отмечено стекло.</p>

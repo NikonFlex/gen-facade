@@ -1,6 +1,6 @@
 import {requireRule as check} from './rules.mjs';
 import {blocked} from './wings.mjs';
-import {facing,railEnds,deckObstructs} from './decks.mjs';
+import {facing,railEnds,screenClear,deckObstructs} from './decks.mjs';
 const eps=1e-8;
 export const frame={edge:.07,bar:.05,sill:.055,projection:.13,lip:.04};
 export function detailSpec(lib,c){
@@ -74,6 +74,7 @@ function validateEdge(h,w,o,clear){
  // Opening already has its design margin. Check the added material for physical overlap.
  const span=blocked(w,p.b,0,0);
  check(!span||p.u+p.width/2<=span[0]+eps||p.u-p.width/2>=span[1]-eps,'Обрамление пересекает примыкание крыла');
+ check(screenClear(h,w,p),'Экран в зазоре обрамления');
  check(edgeGap(p,w)>=-eps&&clear(h,w,p,0),'Обрамление выходит за стену или перекрыто');
  const floor=Math.floor(o.b/h.c.level);
  check(p.t<=(floor+1)*h.c.level-.07+eps,'Обрамление пересекает перекрытие или карниз');

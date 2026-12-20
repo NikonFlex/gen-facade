@@ -65,7 +65,13 @@ async function model(T,h){
  land.receiveShadow=true;
  group.add(roof,land);
  h.walls.forEach((w,i)=>{group.add(facade(T,h,w,images[i]));details(T,group,h,w)});
- for(const box of h.platforms)solid(T,group,h.colors[box.role])(box.center,box.size,box.angle,box.feet);
+ for(const box of h.platforms){
+  solid(T,group,h.colors[box.role])(box.center,box.size,box.angle,box.feet);
+  if(box.part==='screen'){
+   const i=h.screens.findIndex(s=>s.box===box),mesh=group.children.at(-1);
+   mesh.name='deck-screen-'+i;mesh.userData.panel=h.metrics.screens[i];
+  }
+ }
  if(h.metrics.plot){
   for(const [key,line] of Object.entries(plotEdges(h.c.plot))){
    const pts=line.map(([x,z])=>new T.Vector3(x,-h.c.base-Math.max(z,0)*h.c.grade/100+.025,-z));

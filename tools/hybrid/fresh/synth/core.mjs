@@ -1,3 +1,4 @@
+import {screenReport} from './screens.mjs';
 import {views,viewImage} from './views.mjs';
 import {schedule,sashMarks} from './operable.mjs';
 import {plotImage,plotEdges,groundBounds} from './orientation.mjs';
@@ -231,6 +232,10 @@ function construct(lib,c){
  if(c.operable!=null)h.metrics.operable=schedule(h);
  h.composition=describe(h);
  h.platforms=[...platforms(h),...otherPlatforms(h)];
+ if(h.screens.length){
+  h.metrics.screens=screenReport(h);
+  h.platforms.push(...h.screens.map(s=>s.box));
+ }
  if(c.site!==null)h.metrics.approach=approach(h);
  if(c.viewStudy!=null)h.metrics.views=views(h);
  if(lib.materials){

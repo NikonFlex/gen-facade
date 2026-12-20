@@ -89,7 +89,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -99,7 +99,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('viewExample').disabled=el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -139,6 +139,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('screenInfo').textContent='';
  el('viewMap').replaceChildren();el('viewStats').textContent='';el('saveView').disabled=true;
  el('operableList').replaceChildren();el('opNote').textContent='';
  el('plotMap').replaceChildren();el('plotStats').textContent='';el('plotTable').replaceChildren();el('savePlot').disabled=true;
@@ -182,7 +183,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(e.target.dataset.key==='roof'){
   const rise=el('wing'+e.target.dataset.index+'rise');
@@ -287,6 +288,7 @@ el('roofSide').onclick=()=>compareRoof({azimuth:90,elevation:0});
 el('roofTop').onclick=()=>compareRoof({azimuth:0,elevation:90});
 el('saveRoof').onclick=()=>download(roofImage(current),'roof.svg','image/svg+xml');
 function openExample(){
+ if(location.hash==='#screens'){el('screenExample').click();return}
  if(location.hash==='#views'){el('viewExample').click();return}
  if(location.hash==='#operable'){el('operableExample').click();return}
  if(location.hash==='#plot'){el('plotExample').click();return}
@@ -811,6 +813,7 @@ el('applyView').onclick=()=>{
 };
 function showViews(h){
  const v=h.c.viewStudy,r=h.metrics.views;
+ showScreens(h);
  el('viewMap').innerHTML=r?viewImage(h):'';
  el('viewStats').textContent='';
  el('saveView').disabled=el('applyView').disabled=!r;
@@ -823,9 +826,37 @@ function showViews(h){
  if(s.total)lines.push('Видно снаружи · '+(s.unknown?'план неизвестен':s.clear+' из '+s.total+' точек'));
  if(d){
   lines.push('Видимая часть настила · '+(d.area===null?'план неизвестен':d.area.toFixed(2)+' м²'));
-  if(d.area!==null)lines.push('Через окна · '+(d.window*d.du*d.dv).toFixed(2)+' м², через дверь · '+(d.exit*d.du*d.dv).toFixed(2)+' м²');
+  if(d.area!==null)lines.push('Через окна · '+d.windowArea.toFixed(2)+' м², через дверь · '+d.exitArea.toFixed(2)+' м²');
   lines.push('Дверь · '+d.door.width.toFixed(2)+' м, порог · '+d.threshold.toFixed(2)+' м');
  }
  el('viewStats').textContent=lines.join('\n');
+}
+el('screenExample').onclick=()=>update(lib.screenExample);
+el('noScreens').onclick=()=>{briefInput.screens=[];update(read())};
+el('applyScreens').onclick=()=>{
+ try{
+  briefInput.screens=JSON.parse(el('screenInput').value);
+  update(read());
+ }catch(e){cancel(e)}
+};
+function showScreens(h){
+ const info=el('screenInfo');
+ el("screenDemo").hidden=!(h.c.viewStudy?.deck===0&&h.c.viewStudy?.seat&&JSON.stringify(h.c.keep)===JSON.stringify(lib.screenExample.keep)&&h.c.span===6&&h.c.projection===3&&h.terrace);
+ el('screenInput').value=JSON.stringify(h.c.screens);
+ const names={attached:'Примыкание',extension:'Продолжение стены',free:'Отдельный экран'};
+ const lines=(h.metrics.screens??[]).map(s=>names[s.kind]+' · площадка '+s.deck+
+  (s.side==='left'?' слева':' справа')+' · '+s.length.toFixed(2)+' м · '+(100*s.ratio).toFixed(1)+'% глубины');
+ const seat=h.metrics.views?.seat;
+ if(seat)lines.push('Оранжевая точка на настиле видна из '+seat.clear+' позиций из '+seat.rays.length+
+  '. При снятии всех экранов — из '+seat.without+'. Пунктир показывает линии взгляда.');
+ if(lines.length)el('viewBox').open=true;
+ info.textContent=lines.join('\n');
+}
+for(const [id,near,height] of [['panelWall',0,1.9],['panelFree',.5,1.9],['panelLow',0,.8]]){
+ el(id).onclick=()=>{
+  const base=lib.screenExample.screens[0];
+  briefInput.screens=[{...base,height,near,far:near+base.far}];
+  update(read());
+ };
 }
 openExample();

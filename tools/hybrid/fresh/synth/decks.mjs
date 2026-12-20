@@ -1,3 +1,4 @@
+import {prepareScreens,checkPassage} from './screens.mjs';
 import {requireRule as check} from './rules.mjs';
 import {signedArea} from './wings.mjs';
 
@@ -93,6 +94,7 @@ export function prepareDecks(h){
   e.left=Math.min(e.left,x);e.right=Math.max(e.right,x);e.depth=Math.max(e.depth,z);
  }
  e.width=e.right-e.left;
+ prepareScreens(h,basis);
 }
 export function doorsOn(h,w,floor){
  return h.decks.map(d=>facing(d,w.index,h.c.coverRatio)).filter(d=>d.wall===w.index&&d.floor===floor).sort((a,b)=>a.u-b.u);
@@ -112,8 +114,12 @@ function neighbourCuts(h,w,floor,sill){
   if(d.original||d.wall===w.index||d.across===w.index||d.floor!==floor)continue;
   const shape=obstruction(h,d,sill);
   if(!shape)continue;
+  append(shape,.05+h.detail.side);
+ }
+ for(const s of h.screens)if(s.floor===floor&&sill<s.height+.06)append(s,.06+Math.max(.04,h.detail.side));
+ function append(shape,margin){
   const pts=shape.pts.map(p=>[dot(p,axis)-dot(w.start,axis),dot(p,normal)-dot(w.start,normal)]);
-  const xs=[],lo=-.05,hi=h.r.clearance+.05,margin=.05+h.detail.side;
+  const xs=[],lo=-.05,hi=h.r.clearance+.05;
   for(let i=0;i<pts.length;i++){
    const [x,y]=pts[i],[u,v]=pts[(i+1)%pts.length];
    if(y>=lo&&y<=hi)xs.push(x);
@@ -143,10 +149,19 @@ export function deckObstructs(h,w,o,d,gap){
  const shape=obstruction(h,d,o.b-d.base);
  return !!shape&&overlaps(shape,footprint(w,o.u,o.width,h.r.clearance),gap);
 }
+export function screenClear(h,w,o){
+ if(!h.screens.length)return true;
+ const strip=footprint(w,o.u,o.width,h.r.clearance);
+ return !h.screens.some(s=>o.t>s.base&&o.b<s.base+s.height&&overlaps(s,strip,.04));
+}
 export function validateAccess(h,w){
  const sides=h.decks.map(d=>facing(d,w.index,h.c.coverRatio));
  const places=sides.filter(d=>d.wall===w.index);
  for(const o of w.openings){
+  check(screenClear(h,w,o),'Экран в зазоре проёма');
+  if(o.kind!=='window'){
+   for(const d of places)if(matches(d,o))checkPassage(h,d,o);
+  }
   if(o.kind!=='window')check(o.t-o.b>=2&&places.filter(d=>matches(d,o)).length===1,'Нет площадки или неверная роль двери');
   for(const d of sides){
    if(d.wall===w.index){

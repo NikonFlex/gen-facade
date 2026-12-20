@@ -1,3 +1,4 @@
+import {exposedRects} from './screens.mjs';
 import {groundBounds} from './orientation.mjs';
 import {frame} from './details.mjs';
 import {basis} from './decks.mjs';
@@ -192,7 +193,7 @@ function deckSample(h,d,s,ctx,zone){
   if(x>=b||far<=t)return [r];
   return [rect(r.x,x,r.y),{x,y:r.y,width:b-x,height:t-r.y},rect(b,end,r.y)];
  }
- const cells=grid(regions.flatMap(trim).filter(c=>c.width>eps&&c.height>eps),s.step);
+ const cells=grid(exposedRects(h,d,regions.flatMap(trim).filter(c=>c.width>eps&&c.height>eps)),s.step);
  const value=sample(cells,ctx,(x,v)=>at(d.u-d.span/2+x,d.base+eps,v),ctx.day?'sun':'night');
  if(s.part==='balcony'&&s.deck===d.id){value.without=null;value.delta=null}
  return {deck:d.id,...value};
