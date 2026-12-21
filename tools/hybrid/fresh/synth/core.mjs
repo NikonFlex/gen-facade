@@ -22,7 +22,7 @@ import {screenReport} from './screens.mjs';
 import {views,viewImage} from './views.mjs';
 import {schedule,sashMarks} from './operable.mjs';
 import {plotImage,plotEdges,groundBounds} from './orientation.mjs';
-import {joinImage,sightImage,partitionFaces} from './sightlines.mjs';
+import {joinImage,sightImage,partitionFaces,pointInPlan} from './sightlines.mjs';
 import {connectivity,projected} from './veranda.mjs';
 import {shadeStudy,shadeImage,finishBoxes} from './shade.mjs';
 import {approachImage,stairSpec,approach} from './approach.mjs';
@@ -96,6 +96,12 @@ function options(lib,input){
 }
 export function roofAt(source,x,y){
  if(Array.isArray(source))return Math.min(...source.map(([a,b,d])=>a*x+b*y+d));
+ if(source.interface26){
+  const [lower,upper]=source.storeys;
+  // pointInPlan returns null on the boundary, which belongs to the roof.
+  if(pointInPlan(upper.pts,[x,y])===false)
+   return pointInPlan(lower.pts,[x,y])===false?null:source.c.level;
+ }
  return Math.max(...roofGroups(source).map(planes=>roofAt(planes,x,y)));
 }
 // Plan depth is -Z in Three. Intersect each triangle separately to preserve concavities.
