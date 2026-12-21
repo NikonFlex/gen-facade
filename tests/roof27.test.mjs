@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {generate,roofAt,roofTriangles,sheet,Constraint} from '../tools/hybrid/fresh/synth/core.mjs';
+import {generate,roofAt,roofTriangles,sheet,elevation21,Constraint} from '../tools/hybrid/fresh/synth/core.mjs';
+import {roofFaces} from '../tools/hybrid/fresh/synth/roof27.mjs';
 const lib=JSON.parse(readFileSync(process.env.GF24+'/catalog.json'));
 const T=await import(process.env.THREE+'/three.module.js');
 const build=input=>generate(lib,{plan:'bar',depth:9,grade:0,deck:'none',roof:'gable',rise:3,...input});
@@ -102,4 +103,31 @@ test('standard profiles still cover a single volume',()=>{
   near(mesh.reduce((s,t)=>s+area(t),0),108);
   assert.doesNotMatch(sheet(h),/NaN|Infinity|data-form="compound"/);
  }
+});
+
+test('court roof stays within each wall in the elevation and sheet',()=>{
+ const h=build({plan:'court',roof:'hip',gableForm:'compound'});
+ const polygons=svg=>Array.from(svg.matchAll(/data-form="compound"><polygon points="([^"]+)"/g),m=>m[1]);
+ const all=[];
+ for(const w of h.walls){
+  const svg=elevation21(h,w),faces=polygons(svg);
+  assert.ok(faces.length>0);
+  for(const face of faces)for(const point of face.split(' ')){
+   const u=Number(point.split(',')[0]);
+   assert.ok(u>=0&&u<=w.length,`wall ${w.index}: ${u} outside [0,${w.length}]`);
+  }
+  const [left,,width]=svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+  near(left,-.2);
+  near(width,w.length+.4);
+  all.push(...faces);
+ }
+ assert.deepEqual(polygons(sheet(h)),all);
+});
+
+test('wall cuts interpolate the slope at both ends',()=>{
+ const w={start:[0,0],end:[2,0],length:2};
+ const triangles=[[[-1,4,0],[3,4,0],[1,8,-2]]];
+ const faces=roofFaces({roofForm:{kind:'compound',triangles}},w);
+ assert.equal(faces.length,1);
+ assert.deepEqual(faces[0],[[0,4],[2,4],[2,6],[1,8],[0,6]]);
 });
