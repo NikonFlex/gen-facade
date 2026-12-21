@@ -1,0 +1,1044 @@
+{
+  "status": {
+    "total": 1778,
+    "regular": 0,
+    "paired": 0,
+    "both": 0,
+    "complete": 1778
+  },
+  "layout": {
+    "same": 1123,
+    "changedAtTie": 410
+  },
+  "original": {
+    "regular": {
+      "total": 876,
+      "regular": 0,
+      "paired": 0,
+      "both": 0,
+      "complete": 876
+    },
+    "auto": {
+      "total": 902,
+      "regular": 0,
+      "paired": 0,
+      "both": 0,
+      "complete": 902
+    }
+  },
+  "baseline": {
+    "grouped": {
+      "n": 1778,
+      "regular": 0.17272676215773594,
+      "paired": 0.1987291883025983,
+      "delta": 0.026002426144862284,
+      "more": 212,
+      "same": 1533,
+      "less": 33
+    },
+    "doubles": {
+      "n": 1778,
+      "regular": 0.109107337232023,
+      "paired": 0.13731547441329015,
+      "delta": 0.028208137181267075,
+      "more": 221,
+      "same": 1533,
+      "less": 24
+    },
+    "contrast": {
+      "n": 1778,
+      "regular": 0.018592722477359352,
+      "paired": 0.06408793249922362,
+      "delta": 0.045495210021864116,
+      "more": 304,
+      "same": 1466,
+      "less": 8
+    },
+    "entryGrouped": {
+      "n": 1778,
+      "regular": 0.18155090597441548,
+      "paired": 0.21166503943500573,
+      "delta": 0.030114133460590133,
+      "more": 102,
+      "same": 1664,
+      "less": 12
+    },
+    "otherGrouped": {
+      "n": 1778,
+      "regular": 0.1654215612288481,
+      "paired": 0.18892301285487528,
+      "delta": 0.02350145162602717,
+      "more": 150,
+      "same": 1594,
+      "less": 34
+    },
+    "entryContrast": {
+      "n": 1778,
+      "regular": 0.02480185106731787,
+      "paired": 0.07202906454874962,
+      "delta": 0.047227213481431725,
+      "more": 188,
+      "same": 1588,
+      "less": 2
+    },
+    "otherContrast": {
+      "n": 1778,
+      "regular": 0.015474280125573708,
+      "paired": 0.06087732056530273,
+      "delta": 0.04540304043972895,
+      "more": 202,
+      "same": 1573,
+      "less": 3
+    },
+    "windows": {
+      "n": 1778,
+      "regular": 13.83127109111361,
+      "paired": 13.885264341957255,
+      "delta": 0.05399325084364454,
+      "more": 89,
+      "same": 1660,
+      "less": 29
+    },
+    "pier": {
+      "n": 1404,
+      "regular": 1.3721081863346558,
+      "paired": 1.0506334551087448,
+      "delta": -0.3214747312259109,
+      "more": 39,
+      "same": 821,
+      "less": 544
+    },
+    "step": {
+      "n": 1404,
+      "regular": 2.941060223145495,
+      "paired": 2.611551701081152,
+      "delta": -0.3295085220643492,
+      "more": 42,
+      "same": 811,
+      "less": 551
+    },
+    "relative": {
+      "n": 1404,
+      "regular": 1.121416693754312,
+      "paired": 0.8484846665752915,
+      "delta": -0.27293202717901904,
+      "more": 49,
+      "same": 801,
+      "less": 554
+    },
+    "aspect": {
+      "n": 1778,
+      "regular": 0.9591105703924767,
+      "paired": 0.9561455639323028,
+      "delta": -0.002965006460173132,
+      "more": 26,
+      "same": 1590,
+      "less": 162
+    },
+    "axis": {
+      "n": 889,
+      "regular": 0.7143544558363064,
+      "paired": 0.7120112248282213,
+      "delta": -0.0023432310080853266,
+      "more": 13,
+      "same": 836,
+      "less": 40
+    },
+    "groupAxis": {
+      "n": 889,
+      "regular": 0.7270670965865285,
+      "paired": 0.7260597077947232,
+      "delta": -0.0010073887918059519,
+      "more": 62,
+      "same": 759,
+      "less": 68
+    }
+  },
+  "sensitivity": [
+    {
+      "t": 0.25,
+      "grouped": {
+        "n": 1778,
+        "regular": 0.09361652602601703,
+        "paired": 0.10015098894474599,
+        "delta": 0.0065344629187288885,
+        "more": 80,
+        "same": 1672,
+        "less": 26
+      },
+      "doubles": {
+        "n": 1778,
+        "regular": 0.05395252694361306,
+        "paired": 0.06159117936472655,
+        "delta": 0.00763865242111342,
+        "more": 84,
+        "same": 1674,
+        "less": 20
+      }
+    },
+    {
+      "t": 0.5,
+      "grouped": {
+        "n": 1778,
+        "regular": 0.17272676215773594,
+        "paired": 0.1987291883025983,
+        "delta": 0.026002426144862284,
+        "more": 212,
+        "same": 1533,
+        "less": 33
+      },
+      "doubles": {
+        "n": 1778,
+        "regular": 0.109107337232023,
+        "paired": 0.13731547441329015,
+        "delta": 0.028208137181267075,
+        "more": 221,
+        "same": 1533,
+        "less": 24
+      }
+    },
+    {
+      "t": 0.75,
+      "grouped": {
+        "n": 1778,
+        "regular": 0.21221736830051896,
+        "paired": 0.2604680604402601,
+        "delta": 0.048250692139740696,
+        "more": 319,
+        "same": 1425,
+        "less": 34
+      },
+      "doubles": {
+        "n": 1778,
+        "regular": 0.1372390522062228,
+        "paired": 0.19078906396617892,
+        "delta": 0.05355001175995617,
+        "more": 330,
+        "same": 1425,
+        "less": 23
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "style": 1,
+      "n": 83,
+      "regular": 0.30278230968930225,
+      "paired": 0.3040945614976561,
+      "delta": 0.0013122518083538643,
+      "more": 4,
+      "same": 77,
+      "less": 2
+    },
+    {
+      "style": 2,
+      "n": 80,
+      "regular": 0.3047482770090772,
+      "paired": 0.3205593981537076,
+      "delta": 0.015811121144630375,
+      "more": 6,
+      "same": 70,
+      "less": 4
+    },
+    {
+      "style": 3,
+      "n": 72,
+      "regular": 0.2991373960672206,
+      "paired": 0.3127031127579374,
+      "delta": 0.01356571669071669,
+      "more": 4,
+      "same": 67,
+      "less": 1
+    },
+    {
+      "style": 4,
+      "n": 78,
+      "regular": 0.2953565478402748,
+      "paired": 0.3015598751642918,
+      "delta": 0.006203327324016977,
+      "more": 5,
+      "same": 69,
+      "less": 4
+    },
+    {
+      "style": 5,
+      "n": 75,
+      "regular": 0.28252133831675424,
+      "paired": 0.28771130521260346,
+      "delta": 0.0051899668958492505,
+      "more": 6,
+      "same": 65,
+      "less": 4
+    },
+    {
+      "style": 6,
+      "n": 78,
+      "regular": 0.12961069426150398,
+      "paired": 0.14969893238903972,
+      "delta": 0.020088238127535785,
+      "more": 8,
+      "same": 69,
+      "less": 1
+    },
+    {
+      "style": 7,
+      "n": 71,
+      "regular": 0.1674445566170918,
+      "paired": 0.1850736563670057,
+      "delta": 0.01762909974991388,
+      "more": 8,
+      "same": 61,
+      "less": 2
+    },
+    {
+      "style": 8,
+      "n": 74,
+      "regular": 0.08806385871603263,
+      "paired": 0.11839613904831299,
+      "delta": 0.030332280332280335,
+      "more": 10,
+      "same": 63,
+      "less": 1
+    },
+    {
+      "style": 9,
+      "n": 72,
+      "regular": 0.12053293928293929,
+      "paired": 0.1264111659944993,
+      "delta": 0.005878226711560044,
+      "more": 4,
+      "same": 67,
+      "less": 1
+    },
+    {
+      "style": 10,
+      "n": 72,
+      "regular": 0.12082404275386732,
+      "paired": 0.1427411869749331,
+      "delta": 0.02191714422106579,
+      "more": 9,
+      "same": 61,
+      "less": 2
+    },
+    {
+      "style": 11,
+      "n": 73,
+      "regular": 0.12863345431838583,
+      "paired": 0.16866751969491695,
+      "delta": 0.040034065376531126,
+      "more": 9,
+      "same": 63,
+      "less": 1
+    },
+    {
+      "style": 12,
+      "n": 69,
+      "regular": 0.16274860377068429,
+      "paired": 0.18446802969491566,
+      "delta": 0.021719425924231418,
+      "more": 10,
+      "same": 57,
+      "less": 2
+    },
+    {
+      "style": 13,
+      "n": 76,
+      "regular": 0.12262645660574122,
+      "paired": 0.1574733678943001,
+      "delta": 0.03484691128855888,
+      "more": 10,
+      "same": 66,
+      "less": 0
+    },
+    {
+      "style": 14,
+      "n": 74,
+      "regular": 0.14093855571796746,
+      "paired": 0.17542391604665616,
+      "delta": 0.03448536032868866,
+      "more": 13,
+      "same": 61,
+      "less": 0
+    },
+    {
+      "style": 15,
+      "n": 76,
+      "regular": 0.11228929688182658,
+      "paired": 0.15364742705574624,
+      "delta": 0.04135813017391964,
+      "more": 11,
+      "same": 65,
+      "less": 0
+    },
+    {
+      "style": 16,
+      "n": 70,
+      "regular": 0.1415599584261969,
+      "paired": 0.15795451624932613,
+      "delta": 0.016394557823129253,
+      "more": 5,
+      "same": 63,
+      "less": 2
+    },
+    {
+      "style": 17,
+      "n": 81,
+      "regular": 0.11422935395394428,
+      "paired": 0.14853904959616812,
+      "delta": 0.03430969564222381,
+      "more": 14,
+      "same": 66,
+      "less": 1
+    },
+    {
+      "style": 18,
+      "n": 73,
+      "regular": 0.1422931624890811,
+      "paired": 0.1725852702770354,
+      "delta": 0.030292107787954308,
+      "more": 10,
+      "same": 63,
+      "less": 0
+    },
+    {
+      "style": 19,
+      "n": 69,
+      "regular": 0.13631714623787,
+      "paired": 0.18450205381786267,
+      "delta": 0.04818490757999265,
+      "more": 13,
+      "same": 56,
+      "less": 0
+    },
+    {
+      "style": 20,
+      "n": 74,
+      "regular": 0.28450508951796144,
+      "paired": 0.2906193127374478,
+      "delta": 0.006114223219486377,
+      "more": 4,
+      "same": 68,
+      "less": 2
+    },
+    {
+      "style": 21,
+      "n": 72,
+      "regular": 0.1186248569502843,
+      "paired": 0.17952032974613297,
+      "delta": 0.06089547279584865,
+      "more": 14,
+      "same": 58,
+      "less": 0
+    },
+    {
+      "style": 22,
+      "n": 75,
+      "regular": 0.08736205055503302,
+      "paired": 0.1329375718741825,
+      "delta": 0.0455755213191495,
+      "more": 13,
+      "same": 62,
+      "less": 0
+    },
+    {
+      "style": 23,
+      "n": 70,
+      "regular": 0.17116664331485068,
+      "paired": 0.1945890197095773,
+      "delta": 0.023422376394726628,
+      "more": 8,
+      "same": 61,
+      "less": 1
+    },
+    {
+      "style": 24,
+      "n": 71,
+      "regular": 0.14019393846888445,
+      "paired": 0.19402764926830254,
+      "delta": 0.05383371079941809,
+      "more": 14,
+      "same": 55,
+      "less": 2
+    }
+  ],
+  "examples": [
+    {
+      "style": 1,
+      "attempt": 13,
+      "delta": 0.14285714285714285
+    },
+    {
+      "style": 1,
+      "attempt": 1,
+      "delta": 0
+    },
+    {
+      "style": 1,
+      "attempt": 2,
+      "delta": -0.1071428571428571
+    }
+  ],
+  "historical": [
+    {
+      "t": 0.25,
+      "rows": [
+        {
+          "project": "habs-ks-81-b",
+          "side": "south",
+          "floor": 1,
+          "sizes": [
+            2,
+            3
+          ],
+          "reference": [
+            2,
+            3
+          ],
+          "voids": null,
+          "relative": [
+            0.14168937329700274,
+            1.6306306306306306,
+            0.1606060606060606,
+            0.15757575757575756
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": false,
+              "linked": false
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "south",
+          "floor": 2,
+          "sizes": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            2.9335443037974684
+          ],
+          "decisions": [
+            {
+              "expected": false,
+              "linked": false
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "north",
+          "floor": 1,
+          "sizes": [
+            3,
+            1
+          ],
+          "reference": [
+            3,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            0.15269461077844312,
+            0.15269461077844312,
+            null
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "north",
+          "floor": 2,
+          "sizes": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            4.89
+          ],
+          "decisions": [
+            {
+              "expected": false,
+              "linked": false
+            }
+          ]
+        },
+        {
+          "project": "habs-fl-381",
+          "side": "east",
+          "floor": 1,
+          "sizes": [
+            6
+          ],
+          "reference": [
+            6
+          ],
+          "voids": null,
+          "relative": [
+            0.16756756756756758,
+            0.1783783783783784,
+            0.17708333333333334,
+            0.1711229946524064,
+            0.1925133689839572
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-fl-381",
+          "side": "south",
+          "floor": 1,
+          "sizes": [
+            2
+          ],
+          "reference": [
+            2
+          ],
+          "voids": null,
+          "relative": [
+            0.2222222222222222
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        }
+      ],
+      "offsets": [
+        0.07072852009147337,
+        0.002123489055864097,
+        -0.0006533812479581836,
+        -0.000491320013101867,
+        -0.0022928267278087126
+      ]
+    },
+    {
+      "t": 0.5,
+      "rows": [
+        {
+          "project": "habs-ks-81-b",
+          "side": "south",
+          "floor": 1,
+          "sizes": [
+            2,
+            3
+          ],
+          "reference": [
+            2,
+            3
+          ],
+          "voids": null,
+          "relative": [
+            0.14168937329700274,
+            1.6306306306306306,
+            0.1606060606060606,
+            0.15757575757575756
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": false,
+              "linked": false
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "south",
+          "floor": 2,
+          "sizes": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            2.9335443037974684
+          ],
+          "decisions": [
+            {
+              "expected": false,
+              "linked": false
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "north",
+          "floor": 1,
+          "sizes": [
+            3,
+            1
+          ],
+          "reference": [
+            3,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            0.15269461077844312,
+            0.15269461077844312,
+            null
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "north",
+          "floor": 2,
+          "sizes": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            4.89
+          ],
+          "decisions": [
+            {
+              "expected": false,
+              "linked": false
+            }
+          ]
+        },
+        {
+          "project": "habs-fl-381",
+          "side": "east",
+          "floor": 1,
+          "sizes": [
+            6
+          ],
+          "reference": [
+            6
+          ],
+          "voids": null,
+          "relative": [
+            0.16756756756756758,
+            0.1783783783783784,
+            0.17708333333333334,
+            0.1711229946524064,
+            0.1925133689839572
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-fl-381",
+          "side": "south",
+          "floor": 1,
+          "sizes": [
+            2
+          ],
+          "reference": [
+            2
+          ],
+          "voids": null,
+          "relative": [
+            0.2222222222222222
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        }
+      ],
+      "offsets": [
+        0.07072852009147337,
+        0.002123489055864097,
+        -0.0006533812479581836,
+        -0.000491320013101867,
+        -0.0022928267278087126
+      ]
+    },
+    {
+      "t": 0.75,
+      "rows": [
+        {
+          "project": "habs-ks-81-b",
+          "side": "south",
+          "floor": 1,
+          "sizes": [
+            2,
+            3
+          ],
+          "reference": [
+            2,
+            3
+          ],
+          "voids": null,
+          "relative": [
+            0.14168937329700274,
+            1.6306306306306306,
+            0.1606060606060606,
+            0.15757575757575756
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": false,
+              "linked": false
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "south",
+          "floor": 2,
+          "sizes": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            2.9335443037974684
+          ],
+          "decisions": [
+            {
+              "expected": false,
+              "linked": false
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "north",
+          "floor": 1,
+          "sizes": [
+            3,
+            1
+          ],
+          "reference": [
+            3,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            0.15269461077844312,
+            0.15269461077844312,
+            null
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-ks-81-b",
+          "side": "north",
+          "floor": 2,
+          "sizes": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ],
+          "voids": null,
+          "relative": [
+            4.89
+          ],
+          "decisions": [
+            {
+              "expected": false,
+              "linked": false
+            }
+          ]
+        },
+        {
+          "project": "habs-fl-381",
+          "side": "east",
+          "floor": 1,
+          "sizes": [
+            6
+          ],
+          "reference": [
+            6
+          ],
+          "voids": null,
+          "relative": [
+            0.16756756756756758,
+            0.1783783783783784,
+            0.17708333333333334,
+            0.1711229946524064,
+            0.1925133689839572
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            },
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        },
+        {
+          "project": "habs-fl-381",
+          "side": "south",
+          "floor": 1,
+          "sizes": [
+            2
+          ],
+          "reference": [
+            2
+          ],
+          "voids": null,
+          "relative": [
+            0.2222222222222222
+          ],
+          "decisions": [
+            {
+              "expected": true,
+              "linked": true
+            }
+          ]
+        }
+      ],
+      "offsets": [
+        0.07072852009147337,
+        0.002123489055864097,
+        -0.0006533812479581836,
+        -0.000491320013101867,
+        -0.0022928267278087126
+      ]
+    }
+  ]
+}

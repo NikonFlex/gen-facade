@@ -1,0 +1,64 @@
+{
+  "unit": "sheet_px",
+  "axis": "outside_left_to_right",
+  "purpose": "technical_only",
+  "train": false,
+  "redistribute": false,
+  "rows": [
+    {
+      "project": "habs-ks-81-b", "family": "habs-ks-81",
+      "side": "south", "floor": 1, "plane": "main", "sheet": 5, "plan_sheet": 1,
+      "span_px": [7588, 10649],
+      "windows": [[7953,8321,4946,5427], [8373,8740,4946,5427], [9283,9616,4946,5427], [9669,9999,4946,5427], [10051,10385,4946,5427]],
+      "groups": [2,3], "breaks_after": [], "gaps_px": [52,543,53,52],
+      "notes": "Пара столовой и тройка гостиной, отдельные общие перемычки. Пристройка слева исключена."
+    },
+    {
+      "project": "habs-ks-81-b", "family": "habs-ks-81",
+      "side": "south", "floor": 2, "plane": "main", "sheet": 5, "plan_sheet": 2,
+      "span_px": [7588, 10649],
+      "windows": [[8379,8747,3963,4444], [9674,9990,3963,4444]],
+      "groups": [1,1], "breaks_after": [], "gaps_px": [927],
+      "notes": "Два раздельных блока с собственными перемычками."
+    },
+    {
+      "project": "habs-ks-81-b", "family": "habs-ks-81",
+      "side": "north", "floor": 1, "plane": "main", "sheet": 4, "plan_sheet": 1,
+      "span_px": [7987, 11040],
+      "windows": [[8256,8590,5786,6273], [8641,8978,5786,6273], [9029,9363,5785,6281], [10450,10734,5781,6275]],
+      "groups": [3,1], "breaks_after": [3], "gaps_px": [51,51,null],
+      "notes": "Тройка гостиной и окно кухни. Между ними окно лестницы на другом уровне, вне ряда."
+    },
+    {
+      "project": "habs-ks-81-b", "family": "habs-ks-81",
+      "side": "north", "floor": 2, "plane": "main", "sheet": 4, "plan_sheet": 2,
+      "span_px": [7987, 11040],
+      "windows": [[8648,8968,4799,5287], [10435,10735,4794,5283]],
+      "groups": [1,1], "breaks_after": [], "gaps_px": [1467],
+      "notes": "Два раздельных блока над тройкой и одиночным окном."
+    },
+    {
+      "project": "habs-fl-381", "family": "habs-fl-381",
+      "side": "east", "floor": 1, "plane": "A", "sheet": 4, "plan_sheet": 2,
+      "span_px": [4390, 6856],
+      "windows": [[4972,5175,3296,3749], [5206,5391,3296,3749], [5424,5616,3296,3749], [5650,5842,3296,3749], [5874,6061,3296,3749], [6097,6293,3296,3749]],
+      "groups": [6], "breaks_after": [], "gaps_px": [31,33,34,32,36],
+      "notes": "Шесть блоков главной комнаты с общим подоконником. Смежные плоскости C и B за пределами ряда."
+    },
+    {
+      "project": "habs-fl-381", "family": "habs-fl-381",
+      "side": "south", "floor": 1, "plane": "C", "sheet": 2, "plan_sheet": 2,
+      "span_px": [3637, 4624],
+      "windows": [[3956,4101,3625,3930], [4133,4277,3625,3930]],
+      "groups": [2], "breaks_after": [], "gaps_px": [32],
+      "notes": "Пара юго-западной спальни. Соседняя пара B расположена в другой плоскости."
+    }
+  ],
+  "axes": [
+    {"project":"habs-ks-81-b", "side":"south", "lower":[1,2], "upper":1, "offset_fraction":0.07073},
+    {"project":"habs-ks-81-b", "side":"south", "lower":[2], "upper":1, "offset_fraction":0.00212},
+    {"project":"habs-ks-81-b", "side":"south", "lower":[3,4,5], "upper":2, "offset_fraction":-0.00065},
+    {"project":"habs-ks-81-b", "side":"north", "lower":[1,2,3], "upper":1, "offset_fraction":-0.00049},
+    {"project":"habs-ks-81-b", "side":"north", "lower":[4], "upper":2, "offset_fraction":-0.00229}
+  ]
+}

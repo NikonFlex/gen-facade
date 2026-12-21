@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 3.2 · Группы окон</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 4vw 60px;max-width:1380px;color:#14312e;background:#f4f3ee;font:16px/1.5 system-ui,sans-serif}
+header,footer,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{font-size:13px;font-weight:650;letter-spacing:.04em;border-bottom:1px solid #c7d1ca;padding:9px 0 16px}
+a{color:#096855;text-underline-offset:3px}
+h1,h2,h3{letter-spacing:-.04em;font-weight:540;line-height:1.07}
+h1{font-size:clamp(35px,4.7vw,65px);margin:32px 0 14px}h2{font-size:clamp(27px,3vw,42px);margin:48px 0 15px}
+h3{font-size:23px;margin:0}p{max-width:800px}nav{justify-content:flex-start;gap:6px}
+button,select{cursor:pointer;border:1px solid #adbdb6;background:transparent;color:inherit;padding:9px 14px;font:inherit;border-radius:7px}
+button:hover,select:hover{border-color:#14312e}
+button[aria-pressed=true]{background:#164a41;color:white;border-color:#164a41}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:12px}
+article{border-radius:14px;padding:20px;background:white}
+small,.hint{font-size:14px;color:#506461}
+.frame{display:grid;height:clamp(210px,25vw,335px);margin:20px 0 9px}
+.frame>*{grid-area:1/1;display:block;width:100%;height:100%;object-fit:contain;min-height:0}
+.frame svg{pointer-events:none}
+#cases{padding:10px 0 15px}#wall{font-size:15px}
+.stats{font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid #e4e6e2;padding-top:12px;margin-top:12px}
+.stats b{font-size:22px;font-weight:560;display:block}
+#heading{font-weight:600}.hint{margin:10px 0}
+.rule{border-top:1px solid #c7d1ca;margin-top:22px;padding-top:16px}
+.scroll{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #d6dad5;padding:11px 6px}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font-size:14px}
+#bar{display:flex;height:17px;border-radius:5px;overflow:hidden;margin-top:24px}
+#legend{margin-top:7px;font-size:15px}.dot{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+footer{margin-top:46px}
+@media(max-width:720px){body{padding:10px 4vw 40px;font-size:15px}table{font-size:13px;white-space:normal}th,td{font-size:12px;padding:8px 3px}td:not(:first-child){white-space:nowrap}section{grid-template-columns:1fr}article{padding:14px}button{padding:7px 10px}.frame{margin-top:8px}.stats b{font-size:18px}}
+</style>
+<header><span>GENFACADE &nbsp; / &nbsp; 3.2 &nbsp; · &nbsp; ГРАММАТИКА ОКОН</span><a href="#results">Результаты опыта ↓</a></header>
+<h1>Когда окна образуют пару</h1>
+<p>Один план, два запроса к генератору. Сравните расстояния между окнами и посмотрите, как меняются группы на каждой стене.</p>
+<nav id="cases" aria-label="Примеры"></nav>
+<div class="line"><span id="heading"></span><select id="wall" aria-label="Стена"></select></div>
+<section></section>
+<div class="line rule"><nav id="layers" aria-label="Слой"><button>Группы</button><button>Оси</button><button>Без разметки</button></nav>
+<small id="key"></small></div>
+<p class="hint">Сравниваем номинальные прямоугольники до фигурной отделки. Два соседних окна связаны, если зазор не превышает половины ширины более узкого. Через дверь или крыло группа не продолжается.</p>
+<h2 id="results">Что изменилось на всей выборке</h2>
+<p id="summary"></p>
+<div id="bar"></div><div class="line" id="legend"></div>
+<p id="same"></p>
+<div class="scroll"><table><thead><tr><th>В среднем по дому</th><th>Ровный шаг</th><th>Парами</th><th>Домов</th></tr></thead><tbody></tbody></table></div>
+<p class="hint">В контрастной паре промежуток хотя бы на четверть меньше каждого соседнего зазора. Для этого нужны минимум три окна в непрерывном ряду. Оси сопоставлены между этажами с допуском 1 см, каждое окно участвует один раз.</p>
+<h2>Если изменить порог близости</h2>
+<p>Меняется только способ подсчёта. Изображения выше всегда размечены при пороге 0,50.</p>
+<div class="scroll"><table><thead><tr><th>Зазор / ширина</th><th>Ровный шаг</th><th>Парами</th><th>Изменение, п. п.</th></tr></thead><tbody></tbody></table></div>
+<footer>Синтетика · 24 профиля · gf#854 <a download href="houses.csv">Все дома · CSV</a><a href="data.json">Примеры · JSON</a></footer>
+<script type="module">
+const {demo,baseline,status,sensitivity,layout}=await (await fetch('data.json')).json();
+const el=s=>document.querySelector(s);
+const number=(n,k=2)=>n.toLocaleString('ru-RU',{minimumFractionDigits:k,maximumFractionDigits:k});
+const percent=n=>n===null?'—':number(n*100,1)+' %';
+let active=0,layer=0,wall=0;
+const methods=['regular','paired'];
+const titles=['Ровный шаг','Парами'];
+const colors=['#067761','#b8c2bb','#bf5424'];
+const cases=['Доля выросла','Та же доля','Доля снизилась'];
+const index=d=>d.delta>1e-9?0:d.delta< -1e-9?2:1;
+const press=(s,i)=>[...el(s).children].forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===i)));
+function marks(rows){
+ if(layer===2)return '';
+ let html='';
+ for(const row of rows){
+  for(const g of row.groups){
+   const members=row.boxes.slice(g.start,g.start+g.size);
+   const x=members[0].left,y=-Math.max(...members.map(o=>o.t)),width=members.at(-1).right-x;
+   if(layer===0&&g.size>1)html+='<rect x="'+(x-.08)+'" y="'+(y-.08)+'" width="'+(width+.16)+'" height="'+(-y-Math.min(...members.map(o=>o.b))+.16)+'" fill="#ffb347" fill-opacity=".12" stroke="#fd8e25" stroke-width=".08" rx=".08"/>';
+   const line=(u,a,b,c,dash='')=>'<path d="M'+u+' '+a+'V'+b+'" fill="none" stroke="'+c+'" stroke-width=".055" stroke-dasharray="'+dash+'"/>';
+   for(const o of members){
+    if(layer===1)html+=line(o.axis,-o.t-.2,-o.b+.2,'#04ddcd');
+    else if(g.size===1)html+='<rect x="'+o.left+'" y="'+(-o.t)+'" width="'+o.width+'" height="'+(o.t-o.b)+'" fill="none" stroke="#04ddcd" stroke-width=".055"/>';
+   }
+   if(layer===1&&g.size>1)html+=line(g.axis,y-.28,-Math.min(...members.map(o=>o.b))+.28,'#fd8e25','.14 .07');
+  }
+ }
+ return html;
+}
+function card(d,method,i){
+ const {walls,metrics:m}=d[method],w=walls[wall];
+ const gaps=w.rows.flatMap(r=>r.gaps).filter(Number.isFinite);
+ const groups=w.rows.map(r=>(r.floor+1)+' эт. · '+(r.sizes.join(' + ')||'нет окон')).join('　');
+ const stat=(value,label)=>'<div><b>'+value+'</b><small>'+label+'</small></div>';
+ return '<article><div class="line"><h3>'+titles[i]+'</h3><a href="'+w.name+'">SVG ↗</a></div>'+
+  '<div class="frame"><img alt="Фасад · '+titles[i]+'" src="'+w.name+'"><svg viewBox="'+w.viewBox+'">'+marks(w.rows)+'</svg></div>'+
+  '<div>'+groups+'</div><small>Зазоры на стене, м · '+(gaps.map(n=>number(n)).join(' / ')||'—')+'</small>'+
+  '<div class="stats">'+stat(m.windows,'окон в доме')+stat(percent(m.grouped),'в группах')+stat(percent(m.axis),'совпадение осей')+'</div></article>';
+}
+function show(){
+ const d=demo[active];
+ el('section').innerHTML=methods.map((m,i)=>card(d,m,i)).join('');
+ press('#layers',layer);
+ el('#key').textContent=['Бирюзовый — одиночное окно, оранжевый — группа','Бирюзовый — ось окна, пунктир — ось группы','Оригинальные фасады генератора'][layer];
+}
+function choose(i){
+ active=i;press('#cases',i);
+ const d=demo[i],walls=d.regular.walls;
+ el('#heading').textContent=d.label+' · попытка № '+d.attempt;
+ const grouped=w=>{
+  const sizes=w.rows.flatMap(r=>r.sizes);
+  const sum=xs=>xs.reduce((a,b)=>a+b,0);
+  return sum(sizes.filter(n=>n>1))/(sum(sizes)||1);
+ };
+ wall=Math.max(0,walls.findIndex((w,j)=>grouped(w)!==grouped(d.paired.walls[j])));
+ el('#wall').replaceChildren(...walls.map((w,j)=>new Option('Стена '+(j+1)+(j?'':' · вход')+' / '+number(w.length)+' м',j)));
+ el('#wall').value=wall;show();
+}
+demo.forEach((d,i)=>{
+ const b=document.createElement('button');b.textContent=cases[index(d)];b.onclick=()=>choose(i);
+ el('#cases').append(b);
+});
+el('#wall').onchange=e=>{wall=Number(e.target.value);show()};
+[...el('#layers').children].forEach((b,i)=>b.onclick=()=>{layer=i;show()});
+choose(0);
+const b=baseline.grouped;
+el('#summary').textContent='Полных пар — '+status.complete+' из '+status.total+'. Доля окон в группах выросла в среднем на '+number(b.delta*100)+' п. п. Все дома взяты из принятых попыток 3.1.';
+[b.more,b.same,b.less].forEach((n,i)=>{
+ const c=colors[i],s=document.createElement('span');s.style='width:'+n/b.n*100+'%;background:'+c;el('#bar').append(s);
+ el('#legend').innerHTML+='<span><i class="dot" style="background:'+c+'"></i>'+cases[i]+' · '+n+'</span>';
+});
+el('#same').textContent='Среди домов с той же долей у '+layout.changedAtTie+' поменялись координаты или размеры окон.';
+const tr=(id,values)=>{const r=document.querySelectorAll('tbody')[id].insertRow();for(const v of values)r.insertCell().textContent=v};
+for(const [field,label,scale] of [['grouped','Окна в группах'],['doubles','Окна в двойках'],['contrast','В контрастных парах'],['pier','Медиана простенка, м',1],['step','Медиана шага, м',1],['aspect','Медиана ширины / высоты',1],['axis','Совпадение осей окон'],['groupAxis','Совпадение осей групп']]){
+ const s=baseline[field],fmt=x=>scale?number(x):number(x*100)+' %';tr(0,[label,fmt(s.regular),fmt(s.paired),s.n]);
+}
+for(const {t,grouped:g} of sensitivity)tr(1,[number(t),percent(g.regular),percent(g.paired),number(g.delta*100)]);
+</script></html>
