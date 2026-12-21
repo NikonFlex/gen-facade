@@ -12,6 +12,8 @@ test('Двор 2.4 сохраняет стены и ведёт от калитк
   assert.ok(rows.length);
   for(const {plan,path,view,street,sun} of rows){
    validate(plan);
+   const [left,back,right,front]=plan.lawn;
+   assert.ok(right-left>=3-1e-8&&front-back>=3-1e-8);
    const {entry,house,porch}=plan.zones;
    assert.deepEqual(house,[0,-9,12,0]);
    assert.equal((entry[0]+entry[2])/2,stairs.x);
