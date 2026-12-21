@@ -1,5 +1,9 @@
 # GenFacade 3.7 · Разнообразие планов
 
+[Итоговая серия с компактными домами и окнами на сетке](final.md) · [Новый атлас](https://nikusya-vps--8850.getbb.app/plans.html)
+
+## Первая серия 371000
+
 [Атлас 48 планов](https://nikusya-vps--8849.getbb.app/plans.html) ·
 [Галерея](https://nikusya-vps--8849.getbb.app/) ·
 [Основной архив](https://nikusya-vps--8849.getbb.app/corpus.zip) ·
