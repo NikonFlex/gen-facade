@@ -52,3 +52,10 @@ test('Одинаковые постройки и отказы не заполн�
  assert.match(result.rejected[2].reason,/input.floors/);
  assert.match(result.reason,/1.*3/);
 });
+
+test('При фиксации дома меняется только выбранная площадка',()=>{
+ const {variants}=variants210(catalog,base,{count:1,locks:Object.keys(base.input).map(k=>'input.'+k),
+  patches:[{yard:{row:1}}]});
+ assert.equal(variants[0].index,1);
+ assert.deepEqual(variants[0].project,{...base,yard:{...base.yard,row:1}});
+});
