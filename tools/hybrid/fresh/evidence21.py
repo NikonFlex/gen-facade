@@ -18,11 +18,15 @@ DATA = ROOT / "docs/hybrid/gf21"
 LIST_SHA = "bc46ea560a8fea52e57677ebf8f8d43f04c088fee55385a1d4bcaa324bfcf063"
 PROGRAM_SHA = "04c6d7313c61f010b747d22c0259222f6eb073cefa3ba39f71dd879c01d546c6"
 PUBLIC_SHA = "1a108dee673bd06ef8f3f71758bc511527dd2e43a535e90d9c7e950d54a7c190"
+CONFIG_FILES = {
+    name: ROOT / "genfacade/config" / f"{name}.toml"
+    for name in ("derive", "sheet", "styles", "drawing", "checks")
+}
 STAGES = ("schema", "draw", "rules", "studio")
 
 
 class Basis(StrEnum):
-    DIRECT = "direct"
+    DIRECT = "direct_source"
     ANALOGY = "analogy"
     HYPOTHESIS = "hypothesis"
 
@@ -30,7 +34,7 @@ class Basis(StrEnum):
 class Relation(StrEnum):
     UNKNOWN = "unknown"
     ALTERNATIVE = "alternative"
-    CANDIDATE = "candidate"
+    CANDIDATE = "candidate_pair"
     CHECK = "check_overlap"
 
 
@@ -158,8 +162,8 @@ def _reverse(inventory, coverage):
 
 @cache
 def _config(name):
-    require(name in {"derive", "sheet", "styles", "drawing", "checks"}, name)
-    return tomllib.loads((ROOT / "genfacade/config" / f"{name}.toml").read_text())
+    require(name in CONFIG_FILES, name)
+    return tomllib.loads(CONFIG_FILES[name].read_text())
 
 
 def _parameters(selector):

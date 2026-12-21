@@ -61,7 +61,7 @@ def test_scope_and_parameters(book):
     assert len(rows["program"][37]["inventory"]) > 1
     assert rows["inventory"][197]["program"] == []
     # Mérimée PA00098441 подтверждает вид фасада, _braces даёт только аналогию.
-    assert rows["program"][4]["basis"] == "direct"
+    assert rows["program"][4]["basis"] == "direct_source"
     assert rows["inventory"][1]["related"] == [4]
     assert rows["inventory"][1]["variants"] == [1, 2, 3]
     assert rows["program"][37]["parameters"]["width_m"] == 0.1
@@ -74,7 +74,7 @@ def test_scope_and_parameters(book):
 def test_compatibility(book):
     matrix = evidence21.index(book)["matrix"]
     assert matrix[45][46] == matrix[46][45] == "alternative"
-    assert matrix[22][52] == "candidate"
+    assert matrix[22][52] == "candidate_pair"
     assert matrix[1][183] == "unknown"
 
 
@@ -155,7 +155,7 @@ def test_reject_unverified_claim(book):
 def test_data_origins(book):
     result = evidence21.index(book)
     for priority in result["report"]["priorities"].values():
-        assert priority["direct"] == priority["direct_local"] + priority["direct_public"]
+        assert priority["direct_source"] == priority["direct_local"] + priority["direct_public"]
     assert result["questions"]["Q016"]["numeric_test"] == "geometryTest"
     assert result["questions"]["Q016"]["numeric_code"] == "geometry"
     assert result["program"][4]["rules"] == "?"

@@ -38,6 +38,8 @@ out=$(mktemp -d)
 python3 -m tools.hybrid.fresh.synthetic --studio-dir "$out" --three "$THREE"
 node tools/hybrid/fresh/synth/gallery21.mjs "$out/catalog.json" "$out/gallery"
 python3 -m tools.hybrid.fresh.atlas21 "$out/index.html" "$out/atlas"
+mkdir "$out/report"
+cp docs/hybrid/gf21/report.html "$out/report/index.html"
 node --test --test-concurrency=2 tests/synthetic*.test.mjs
 python3 -m pytest -q -o addopts="" tests/test_evidence21.py tests/test_gf21_exports.py tests/test_hybrid_synthetic.py
 python3 -m tools.hybrid.fresh.evidence21
