@@ -1,0 +1,15 @@
+Three 160
+plan cards core faces valleys area peak minPlane
+bar 96 hip 4 0 108.000 4.5000 0.000
+wing 96 - 6 1 78.192 2.4300 -7.200
+court 96 - 8 2 84.672 2.0700 -8.400
+bay 96 - 8 2 88.042 3.7505 -2.813
+cut 96 hip 6 0 100.564 4.5000 -0.000
+hole 0 - 8 4 96.000 2.0000 -8.000
+gable area>=2 36.0
+broken area>=2 78.0
+cross area>=2 60.0
+floor 1 posts 4
+floor 2 posts 0
+wing drop 1.0 1.0
+wing path: descent accepted, reverse/cycle/no outlet rejected
