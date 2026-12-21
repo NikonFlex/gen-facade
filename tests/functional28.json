@@ -5,13 +5,17 @@
   },
   "garage":{"plan":"bar","width":10,"depth":8,"profile":"narrow","pitch":4,"deck":"none","grade":0,"composition":"legacy","floors":1,"site":{"gate":3.3,"gateWidth":6,"width":1,"depth":8},"seed":1,"decor":{"required":[175]}},
   "veranda":{"plan":"court","width":12,"depth":10,"deck":"none","grade":0,"decks":[{"wall":3,"across":5,"u":2.1,"floor":1,"span":2.2,"cover":true}],"decor":{"required":[107]}},
-  "loggia":{"plan":"court","deck":"none","grade":0,"recess":{"left":3.6,"right":8.4,"depth":2},"decks":[{"wall":4,"floor":2,"u":2.4,"span":4,"projection":1.9}]},
+  "loggia":{"plan":"court","deck":"none","grade":0,"recess":{"left":3.6,"right":8.4,"depth":2},"decks":[{"wall":4,"floor":2,"u":2.4,"span":4,"projection":1.9,"cover":true,"loggia":true}]},
   "terrace":{"plan":"bar","deck":"terrace","projection":2},
   "balcony":{"plan":"bar","deck":"balcony"},
   "porch":{"plan":"bar","deck":"none","decor":{"required":[86]}},
   "seams":{"plan":"bar","deck":"none","material":"panel_grid","texture":true},
+  "narrow":{"plan":"bar","deck":"none","material":"siding_narrow","texture":true},
+  "wide":{"plan":"bar","deck":"none","material":"siding_wide","texture":true},
   "scaleSmall":{"plan":"bar","deck":"none","decor":{"required":[13],"material":"wood","scale":0.75}},
   "scaleLarge":{"plan":"bar","deck":"none","decor":{"required":[13],"material":"wood","scale":1.25}},
   "equipment":{"plan":"bar","deck":"none","profile":"narrow","seed":23,"decor":{"required":[177]}},
+  "day":{"plan":"bar","deck":"none","decor":{"required":[133]}},
+  "night":{"plan":"bar","deck":"none","decor":{"required":[133,144,146]}},
   "lighting":{"plan":"bar","deck":"none","decor":{"required":[133,144,145,147,148],"kelvin":2700,"intensity":2}}
 }
