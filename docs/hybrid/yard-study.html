@@ -1,0 +1,73 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дом и сад · Солнце и обзор</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:30px 4vw 50px;max-width:1260px;background:#f4f3ed;color:#173c36;font:15px/1.45 system-ui}
+h1,h2{font:normal 40px/1.1 Georgia;margin:12px 0}h2{font-size:25px}p{max-width:900px;margin:9px 0 16px}
+small,label{font-size:12px;color:#425b53}strong{font-weight:620}a{color:#246550}
+header{display:flex;justify-content:space-between;align-items:center}header small{font-weight:bold;letter-spacing:2px}
+form{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:20px 0}label:first-child{flex:1}
+select,button{display:block;color:inherit;background:white;font:15px system-ui;padding:9px 12px;border:1px solid #bec9c1;border-radius:7px;cursor:pointer;margin-top:3px;max-width:100%}select{width:100%}button{background:#1b5445;color:white}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article{background:#fff;border-radius:14px;padding:16px 18px;border:1px solid #e4e6de}article:last-child{border-top:4px solid #237159;padding-top:13px}
+svg{display:block;width:100%;height:220px;background:#f4f6f1;border-radius:9px;margin:15px 0}
+.row{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-size:14px}.row b{font-variant-numeric:tabular-nums}
+.track{height:5px;border-radius:4px;background:#ecefe9;margin:6px 0 13px}.track div{height:100%;border-radius:4px}
+details{border-top:1px solid #c7d0c6;padding-top:15px;margin-top:20px}summary{cursor:pointer;font-weight:600}
+#legend{display:block;margin:10px 0 16px}#summary{padding:14px 18px;background:#e4ebdf;border-radius:10px;margin:18px 0}
+@media(max-width:820px){body{padding:16px}h1{font-size:31px}main{grid-template-columns:1fr}form label:first-child{flex-basis:100%}form{gap:7px}select,button{font-size:13px;padding:8px}article{padding:13px}svg{height:180px}}
+</style>
+<header><small>GENFACADE · ОПЫТ 841</small><a href="yard-study.tsv">Данные TSV</a></header>
+<h1>Солнце, обзор и путь в сад</h1>
+<p>Один дом и три варианта двора. Сравните, как меняется видимость площадки с улицы и из дома. Дата и ориентация влияют только на солнечные лучи.</p>
+<form onsubmit="return false">
+<label>Контур и профиль<select id="scene"></select></label>
+<label>День года<select id="day"><option value="80">80 · март</option><option value="172" selected>172 · июнь</option><option value="355">355 · декабрь</option></select></label>
+<label>Вход на<select id="front"><option value="0">Север</option><option value="90">Восток</option><option value="180" selected>Юг</option><option value="270">Запад</option></select></label>
+<button id="next">Далее →</button></form>
+<small id="legend">Площадка отдыха выделена оранжевым, дом — тёмным, семь точек у окон — белым. Зелёные круги обозначают объекты сада. Улица внизу.</small>
+<main id="cards">Загружаем результаты…</main>
+<div id="summary"></div>
+<p><strong>Как читать проценты.</strong> Солнце — доля открытых направлений от точек к солнцу в светлое время выбранного дня. Обзор — доля прямых линий без преград. Большая видимость с улицы означает большую открытость. Проценты не равны оценке комфорта, нормативной инсоляции или приватности.</p>
+<details><summary>Метод, ограничения и первоисточники</summary>
+<p>Три плоских режима, 70 сочетаний, 4 азимута и 3 дня. Место опыта условное, 60° с. ш., 30° в. д., UTC+3. Солнце по <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA</a> каждые 30 минут. На настиле 12 точек, на первом этаже 14 центров стёкол. Лучи к площадке идут от 21 точки с улицы и от точек на остальных границах на высотах 1,6 и 4,6 м. Из дома — от семи точек за окнами через стекло соответствующей стены. Путь измерен от ответвления к площадке.</p>
+<p>Комнаты и перегородки не заданы. Мебель, перголы, машина, соседние дома, погода, отражения и прозрачность кроны не моделируются. Преграды из сада представлены непрозрачными габаритами деталей. Сравните с <a href="https://doi.org/10.1007/s00704-013-1000-3">измерениями крон</a> и <a href="https://doi.org/10.3130/aije.87.809">исследованием зрительной приватности</a>. Численные параметры — авторские. Ноль на сетке не доказывает отсутствия вида.</p>
+<a href="yard-study-fine.tsv">Уточнение сетки</a> · <a href="yard-study-eyes.tsv">Смещение наблюдателей</a></details>
+<script type="module">
+const el=id=>document.getElementById(id);
+const [scenes,tsv]=await Promise.all([fetch('yard-plans.json').then(r=>r.json()),fetch('yard-study.tsv').then(r=>r.text())]);
+const [head,...lines]=tsv.trim().split('\n').map(l=>l.split('\t'));
+const rows=lines.map(r=>Object.fromEntries(head.map((k,i)=>[k,k==='mode'?r[i]:+r[i]])));
+const modes=['before','after','adaptive'],names=['Исходная','Посадки','По контуру'];
+scenes.forEach((s,i)=>el('scene').add(new Option((i+1)+' · '+s.name,i+1)));
+el('scene').value=scenes[Number(location.hash.slice(1))-1]?location.hash.slice(1):'45';
+const fmt=n=>n.toFixed(1).replace('.',',');
+function plan(s,p){
+ const xs=s.ring.map(v=>v[0]),zs=s.ring.map(v=>v[1]);
+ const x=Math.min(...xs)-1,z=Math.min(...zs)-1;
+ const rect=([a,b,c,d],color)=>'<rect x="'+a+'" y="'+b+'" width="'+(c-a)+'" height="'+(d-b)+'" fill="'+color+'"/>';
+ const polygon=(pts,c)=>'<polygon points="'+pts.join(' ')+'" fill="'+c+'"/>';
+ const dot=([a,b],r,c)=>'<circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="'+c+'"/>';
+ return '<svg viewBox="'+[x,z,Math.max(...xs)+1-x,Math.max(...zs)+2-z].join(' ')+'">'+polygon(s.ring,'#d7e4c9')+
+ Object.entries(p.zones).filter(([k])=>k!=='house').map(([k,b])=>rect(b,k==='retreat'?'#d97735':'#fffaf0')).join('')+
+ (p.route?'<polyline points="'+p.route.join(' ')+'" fill="none" stroke="#fffaf0" stroke-width=".92"/>':'')+
+ polygon(s.house,'#294c45')+s.eyes.map(pt=>dot(pt,.19,'white')).join('')+p.items.map(pt=>dot(pt,pt[2]?.67:.27,pt[2]?'#497952':'#8baa64')).join('')+
+ rect([s.ring[0][0],9.6,s.ring[1][0],10.4],'#a9b5b1')+'</svg>';
+}
+const metrics=[['deck','Солнце на площадке','#d6943b'],['glass','Солнце на стекле','#d6943b'],['street','С улицы на площадку','#b45945'],['edge','С границ · 1,6 м','#b45945'],['upper','С границ · 4,6 м','#b45945'],['view','Из дома на площадку','#22765e'],['inward','С улицы к точкам у окон','#22765e']];
+function draw(){
+ const n=+el('scene').value,s=scenes[n-1];
+ const data=rows.filter(r=>r.scene===n&&r.day===+el('day').value&&r.front===+el('front').value);
+ el('cards').innerHTML=modes.map((mode,i)=>{
+  const r=data.find(v=>v.mode===mode);
+  return '<article><h2>'+names[i]+'</h2>'+plan(s,s.plans[i])+metrics.map(([k,label,c])=>{
+   const v=100*r[k]/r[k+'N'];
+   return '<div class="row"><span>'+label+'</span><b>'+fmt(v)+'%</b></div><div class="track"><div style="width:'+v+'%;background:'+c+'"></div></div>';
+  }).join('')+'<div class="row">Путь в сад <b>'+fmt(r.routeM)+' м</b></div></article>';
+ }).join('');
+ const r=data.find(v=>v.mode==='adaptive');
+ el('summary').textContent='По контуру · площадку видно через плоскость окон от '+r.viewEyes+' из 7 точек. До цели дошло '+r.view+' из '+r.viewN+' лучей.'+([45,48].includes(n)?' При уточнении сетки проходит 1 из 1 344 лучей.':'');
+ history.replaceState(null,'','#'+n);
+}
+for(const k of ['scene','day','front'])el(k).onchange=draw;
+el('next').onclick=()=>{el('scene').value=+el('scene').value%70+1;draw()};
+draw();
+</script></html>

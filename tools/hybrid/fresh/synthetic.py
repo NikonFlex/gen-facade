@@ -21,7 +21,7 @@ def catalog(path):
     return lib
 
 
-def assemble(lib, three):
+def assemble(lib, three, *, yard=False):
     modules = {}
     files = {
         "gf-composition": "composition.mjs",
@@ -65,6 +65,12 @@ def assemble(lib, three):
         "texture": "TextureUtils.js",
         "exporter": "GLTFExporter.js",
     }
+    if yard:
+        for name in (
+            "yard", "yardGarden", "yardGeometry", "yardObjects", "yardRoute", "yardTerrain",
+            "yardGrading", "yardRays", "yardChoice",
+        ):
+            files[f"gf-{name}"] = f"{name}.mjs"
     for module in sorted(SRC.glob("*21.mjs")):
         if module.stem not in {"audit21", "gallery21"}:
             files[f"gf-{module.stem}"] = module.name
@@ -74,10 +80,13 @@ def assemble(lib, three):
             source = source.replace(f"'./{file}'", f"'{other}'")
         modules[key] = "data:text/javascript;base64," + base64.b64encode(source.encode()).decode()
     license_text = (three / "three-license.txt").read_text()
-    script = "\n".join((SRC / name).read_text() for name in ("core.mjs", "scene.mjs", "ui.mjs"))
+    ui = "yardUI.mjs" if yard else "ui.mjs"
+    script = "\n".join((SRC / name).read_text() for name in ("core.mjs", "scene.mjs", ui))
     for key, name in files.items():
         script = script.replace(f"'./{name}'", f"'{key}'")
-    page = (SRC / "studio.html").read_text()
+    page = (SRC / ("yard.html" if yard else "studio.html")).read_text()
+    if yard:
+        page = page.replace("<!--EVIDENCE-->", (SRC / "yardEvidence.html").read_text())
     page = page.replace("/*SCRIPT*/", script).replace("/*MODULES*/", json.dumps(modules))
     data = json.dumps(lib, ensure_ascii=False).replace("<", "\\u003c")
     return page.replace("/*LIB*/", data) + "\n<!--" + license_text + "-->"
@@ -88,6 +97,7 @@ def main():
     parser.add_argument("--config", type=Path, default=SRC / "library.json")
     parser.add_argument("--three", type=Path, default=d39.ROOT / "handout/volumes")
     parser.add_argument("--studio-dir", type=Path, default=OUT)
+    parser.add_argument("--yard", action="store_true", help="Build the 70-scene landscape gallery")
     parser.add_argument("--batch", type=Path)
     parser.add_argument("--settings", type=Path)
     parser.add_argument("--count", type=int, default=1)
@@ -107,7 +117,7 @@ def main():
         args.studio_dir.mkdir(parents=True, exist_ok=True)
         page = args.studio_dir / "index.html"
         (args.studio_dir / "catalog.json").write_text(json.dumps(lib))
-        page.write_text(assemble(lib, args.three))
+        page.write_text(assemble(lib, args.three, yard=args.yard))
         print(page)
 
 

@@ -75,16 +75,19 @@ function details(T,group,h,w){
   else mesh.name='window-'+w.index+'-'+box.layer;
  }
 }
-async function model(T,h){
+async function model(T,h,{ground=true}={}){
  const group=new T.Group(),loader=new T.TextureLoader();
  const images=await Promise.all(h.walls.map(w=>loader.loadAsync('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wallImage(h,w)))));
  const roof=new T.Mesh(geometry(T,roofTriangles(h,T)),new T.MeshStandardMaterial({color:h.colors.roof,side:T.DoubleSide}));
  if(h.decor?.tile)await roofMap21(T,loader,roof,h.decor.tile);
  if(h.decor)group.userData.appearance=h.decor.effects;
  roof.castShadow=roof.receiveShadow=true;
- const land=new T.Mesh(terrain(T,h),new T.MeshStandardMaterial({color:h.r.ground,side:T.DoubleSide}));
- land.receiveShadow=true;
- group.add(roof,land);
+ group.add(roof);
+ if(ground){
+  const land=new T.Mesh(terrain(T,h),new T.MeshStandardMaterial({color:h.r.ground,side:T.DoubleSide}));
+  land.receiveShadow=true;
+  group.add(land);
+ }
  h.walls.forEach((w,i)=>{group.add(facade(T,h,w,images[i]));details(T,group,h,w)});
  for(const box of h.platforms){
   solid(T,group,h.colors[box.role])(box.center,box.size,box.angle,box.feet);
@@ -130,7 +133,14 @@ async function model(T,h){
  return group;
 }
 function release(group){
- group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
+ group.traverse(o=>{
+  if(!o.isMesh)return;
+  o.geometry.dispose();
+  for(const material of [o.material].flat()){
+   material.map?.dispose();
+   material.dispose();
+  }
+ });
 }
 function addApproach(T,h,group){
  const {site,paving}=h.metrics.approach,{gate,gateWidth,depth,obstacles}=site,ground=-h.c.base;

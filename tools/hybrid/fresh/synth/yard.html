@@ -1,0 +1,66 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade · Сады</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#233831;background:#e6e9e3;font:15px system-ui;display:grid;grid-template-columns:295px 1fr;height:100dvh}
+aside{background:#faf9f4;padding:30px 24px;overflow:auto}small,label{display:block;font:600 11px system-ui;letter-spacing:1.55px;text-transform:uppercase;color:#627369}
+h1{font:42px Georgia;margin:15px 0 6px}p{line-height:1.45;color:#657169;margin:6px 0 20px}label{margin:24px 0 10px}
+button,select{cursor:pointer;font:inherit;color:inherit;border:1px solid #c8d0c8;background:#faf9f4;border-radius:8px;padding:10px 12px}select{width:100%}
+button:hover{background:#dce7dc}button.active{background:#234d40;color:white;border-color:#234d40}
+#styles{display:grid;gap:4px}#styles button{text-align:left;border:none}i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:10px;border:1px solid #fff6}
+main{position:relative;min-width:0;min-height:0}canvas{width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+nav,footer{position:absolute;left:20px;right:20px;display:flex;align-items:center;gap:5px}nav{top:20px;flex-wrap:wrap}footer{bottom:20px;justify-content:space-between;pointer-events:none}
+output,b{padding:9px 13px;border-radius:8px;background:#faf9f4ed;font-size:13px}#desc{margin-top:20px}#next{margin-left:auto}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{padding:14px}h1{font-size:25px;margin:6px 0}aside p,aside label{display:none}#styles{display:flex;overflow:auto;margin-top:8px}button{white-space:nowrap;font-size:13px;padding:8px}nav,footer{left:10px;right:10px}nav{top:10px;gap:3px}nav button{padding:7px 6px;font-size:12px}footer{bottom:10px}output,b{font-size:11px}}
+@media(max-width:1170px){nav span{order:1;flex-basis:100%}nav button{padding:7px 10px;font-size:13px}}
+@media(max-width:760px){nav span{display:flex;gap:3px;margin-top:3px}nav span button{flex:1}}
+dialog{border:none;background:#faf9f4;color:#233831;border-radius:16px;padding:24px;width:min(670px,94vw);max-height:85dvh}
+dialog::backdrop{background:#162e28a8}dialog form{position:sticky;top:0;float:right}dialog a{color:#165e4a}
+dialog p{color:#344d45}dialog h2{margin-top:0;font:28px Georgia}dialog h3{margin:20px 0 8px}
+#basis{pointer-events:auto;font-size:12px;padding:7px}#grades{display:flex;gap:4px;flex-wrap:wrap;order:3;flex-basis:100%}#grades[hidden]{display:none}
+#grades button{font-size:13px;padding:7px 10px}#section svg{width:100%;display:block}
+@media(max-width:760px){#grades button{flex:1;padding:6px 3px;font-size:11px}footer{flex-wrap:wrap}footer #basis{order:-1}footer #stats{order:1}#stats{padding:7px}#basis{font-size:11px}nav span button{padding:6px 2px}}
+#chooser,#conditions{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+#chooser[hidden]{display:none}#chooser select,#conditions select{flex:1;min-width:0}
+#chooser button,#chooser select{font-size:13px;padding:8px 5px}
+#compare{background:#234d40;color:white}#result{font-size:13px;line-height:1.55}
+table{width:100%;margin:12px 0;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:7px 4px;border-bottom:1px solid #d5ded2}th{font-size:12px}td:first-child,th:first-child{text-align:left}
+tr.selected{background:#daeada}td button{font-size:13px;padding:5px}
+@media(max-width:760px){#comparison{padding:12px}td,th,td button{padding:5px 1px;font-size:11px}#result{font-size:12px}#chooser{margin-top:5px}}
+</style>
+<aside><small>GenFacade &nbsp; / &nbsp; 2.2</small><h1>Дом и сад</h1><p>Один дом, десять участков и семь вариантов благоустройства.</p>
+<label for="plots">Форма участка</label><select id="plots" aria-label="Форма участка"></select>
+<div id="chooser">
+<select id="priority" aria-label="Приоритет планировки">
+<option value="base">По контуру</option>
+<option value="path">Короче от двери</option>
+<option value="street">Скрыть от улицы</option>
+<option value="sun">Больше солнца</option>
+<option value="view">Вид из окон</option>
+<option value="manual" disabled>Ручной просмотр</option></select>
+<button id="compare">Сравнить</button>
+<div id="result"></div>
+</div>
+<label>Стиль сада</label><div id="styles"></div><p id="desc"></p></aside>
+<main><canvas></canvas><nav><button id="front">Вход</button><button id="back">Двор</button><button id="top">План</button><button id="minus">−</button><button id="plus">+</button><span><button id="before">Исходная</button> <button id="after">Посадки</button> <button id="adaptive">По контуру</button> <button id="terrain">Рельеф</button></span><button id="next">Далее →</button><div id="grades" hidden><button id="up">Сад +0,90 м</button><button id="down">Сад −0,90 м</button><button id="raw">Склон</button><button id="flight">Лестница</button></div></nav>
+<footer><output id="stats">Собираем дом…</output><button id="basis">Разрез и источники</button><b id="num"></b></footer></main>
+<dialog id="comparison">
+<form method="dialog"><button>Закрыть</button></form>
+<h2>Выбор площадки</h2>
+<p id="explain"></p>
+<div id="conditions">
+<select aria-label="Направление входа" id="bearing"><option value="0">Вход на север</option><option value="90">На восток</option><option value="180">На юг</option><option value="270">На запад</option></select>
+<select aria-label="День года" id="season"><option value="172">21 июня</option><option value="80">21 марта</option><option value="355">21 декабря</option></select>
+</div>
+<table><thead><tr><th>Вариант</th><th>Путь ↓</th><th>Улица ↓</th><th>Солнце ↑</th><th>Окна ↑</th></tr></thead><tbody id="options"></tbody></table>
+<p>Первая строка — исходный выбор по контуру. Нажмите номер для просмотра в 3D. При равенстве проверяем остальные показатели слева направо до округления. Это авторское правило, научной проверки предпочтений нет.</p>
+<p>Путь от главной двери до края площадки в плане. Проценты — доли открытых лучей к 12 точкам площадки с улицы, от солнца и от условных наблюдателей у окон первого этажа. Комнаты неизвестны. Это не оценка комфорта, доступности или нормативной инсоляции.</p>
+<p>60° с. ш., 30° в. д., UTC+3. Солнце по <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA</a> каждые полчаса над горизонтом. Свет в 3D иллюстративный. Кроны условно непрозрачны, хотя <a href="https://doi.org/10.1007/s00704-013-1000-3">измерения</a> показывают пропускание света. Перепад моделируем сплошной стенкой. Мебель, перголы, забор, автомобиль, соседи и погода не учтены.</p>
+</dialog>
+<!--EVIDENCE-->
+<script type="importmap">{"imports":/*MODULES*/}</script>
+<script type="module">
+import * as T from 'three';
+const lib=/*LIB*/;
+/*SCRIPT*/
+</script></html>
