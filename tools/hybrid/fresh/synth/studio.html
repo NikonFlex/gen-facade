@@ -95,6 +95,15 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <button id="fitLight">Подобрать наибольший допустимый вылет</button><div id="coverResult" style="white-space:pre-line"></div></div>
 <nav><button id="calcLight">Рассчитать</button><button id="lightCover">Сравнить с навесом</button><button id="saveLight">↓ SVG</button><button id="clearLight">Отключить</button></nav>
 </details>
+<details id="trialBox"><summary>Сравнить на том же доме · оформление или пропорции окна</summary>
+<p>Пробный вариант строится отдельно. Проёмы исходного дома сохраняются. Изменить одно окно можно только в копии.</p>
+<div class="line"><label>Окно<select id="trialWindow"></select></label><label>Сохранить площадь<select id="preserved"><option value="opening">Проёма</option><option value="glass">Стекла</option></select></label></div>
+<div class="line"><label>Высота / ширина<input type="number" step=".05" value="1.3" id="trialRatio"></label><label>Сдвиг вправо, м<input type="number" step=".1" value="1" id="trialShift"></label></div>
+<nav><button id="trialShape">Сравнить окно</button><button id="trialTheme">Следующая палитра</button><button id="trialDemo">Пример со светом</button></nav>
+<div class="windowView" id="trialPair"></div>
+<p id="trialStats" style="white-space:pre-line"></p>
+<nav><button id="trialSave" disabled>↓ Настройки копии</button><button id="trialSvg" disabled>↓ Фасады копии</button></nav>
+</details>
 <details id="spacingBox"><summary>Оси окон · общая сетка или по комнатам</summary>
 <div class="line"><label>Стена<input type="number" min="1" id="spaceWall"></label><label>Этаж<input type="number" min="1" id="spaceFloor"></label>
 <button id="compareSpace">Сравнить</button><button id="clearSpace">Сбросить</button></div>
