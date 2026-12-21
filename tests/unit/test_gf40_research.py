@@ -120,3 +120,10 @@ def test_function_format_excludes_opening_ids():
 
     assert "P..." not in FUNCTION
     assert "kitchen" in FUNCTION
+
+
+def test_lexicon_handles_order():
+    from tools.hybrid.gf40.language import lexicon
+
+    assert lexicon("У входа дерево, фон — кирпич. На всех окнах без делений.") == dict(
+        main="brick", accent="wood", grid="none", anchor="entry")
