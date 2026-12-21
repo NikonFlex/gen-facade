@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 3.2 · Размеры окон</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 5vw 60px;max-width:1220px;color:#192f34;background:#f6f5f0;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between;border-bottom:1px solid #becac2;padding-bottom:15px}
+small,header{font-weight:650;font-size:13px;letter-spacing:.04em}
+a{color:#106450;text-decoration-thickness:1px;text-underline-offset:3px}
+h1,h2{font-weight:530;letter-spacing:-.045em;line-height:1.04}
+h1{font-size:clamp(38px,5vw,68px);margin:38px 0 15px;max-width:900px}
+h2{font-size:clamp(26px,3vw,40px);margin:44px 0 12px}
+p{max-width:790px}section{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+article{background:white;border-radius:12px;padding:18px;min-width:0}
+img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:6px;margin:12px 0}
+nav{font-size:14px}button{border:1px solid #aebcb6;border-radius:6px;color:inherit;background:transparent;padding:7px 14px;cursor:pointer;font:inherit}
+.walls button{margin:0 3px 7px 0;padding:5px 9px}button[aria-pressed=true]{background:#143f39;color:white}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #d6dad5;padding:9px}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font-size:13px}
+.plus{color:#a34828}.minus{color:#106450}footer{margin-top:42px}
+@media(max-width:680px){section{grid-template-columns:1fr}body{padding-top:18px}article{padding:12px}}
+</style>
+<header><span>GENFACADE &nbsp; / &nbsp; 3.2</span><a href="#results">Все 10 направлений ↓</a></header>
+<h1>Как меняется дом при отборе по размерам окон</h1>
+<p>Берём одни и те же варианты и добавляем к оценке 3.1 штраф за отличие окон от одного проекта. Проверяем на другом. Здесь показаны первые места в профиле «Современный минимализм».</p>
+<nav id="views"><button data-view="volume" aria-pressed="true">Объём</button><button data-view="wall">Фасады</button><button data-view="plan.svg">План</button></nav>
+<main></main>
+<h2 id="results">Проверка на другом семействе</h2>
+<p>В строке слева ориентир, справа проверочный проект. Ошибка в миллиметрах усреднена по ширине, высоте и подоконнику, затем по пяти домам и 24 профилям. Меньше лучше. Размах показывает, насколько различаются дома внутри пятёрки.</p>
+<div class="scroll"><table><thead><tr><th>Направление</th><th>Этажи</th><th>База</th><th>Отбор</th><th>Сдвиг</th><th>Размах до → после</th></tr></thead><tbody></tbody></table></div>
+<p>Четыре знакомых проекта из трёх семейств. KIT — демонстрация BIM, SKR — учебный пример, Lev2 и Lev3 — авторские эскизы. Постройки не обмерялись. Смена этажности совпала со сменой типа источника.</p>
+<footer>Исследовательская серия · gf#854 <a href="projects.zip">Скачать все комплекты ZIP</a></footer>
+<script type="module">
+const {rows,directions}=await (await fetch('demo.json')).json();
+const main=document.querySelector('main');
+for(const [start,title,hint] of [[2,'Два этажа · Lev2 → SKR','Первое место занял другой дом из того же пула.'],[0,'Один этаж · KIT → Lev3','В обоих случаях победил один дом. Совпадение оставили в выборке.']]){
+ const h=document.createElement('h2');h.textContent=title;
+ const p=document.createElement('p');p.textContent=hint;
+ const section=document.createElement('section');main.append(h,p,section);
+ for(const row of rows.slice(start,start+2)){
+  const id=row.id,card=document.createElement('article');
+  const label=row.method==='base'?'Оценка 3.1':'С поправкой на окна';
+  card.innerHTML=`<small>${label} · № ${row.attempt}</small>
+   <a class="picture" href="${id}.webp"><img data-id="${id}" src="${id}.webp" alt="${label}"></a>
+   <div class="walls" hidden></div>
+   <b>Окон — ${row.windows} · стен — ${row.walls}</b><p></p><nav>
+   <a href="${id}/sheet.svg">Лист</a><a href="${id}/plan.svg">План</a>
+   <a href="${id}/sides.json">Разметка</a><a download href="${id}/scene.glb">3D</a>
+   <a href="${id}/checks.json">Проверки</a></nav>`;
+  const controls=card.querySelector('.walls');
+  for(let i=0;i<row.walls;i++){
+   const button=document.createElement('button');
+   button.textContent=String(i+1);
+   button.setAttribute('aria-label','Стена '+(i+1));
+   button.onclick=()=>{
+    card.querySelector('img').src=card.querySelector('.picture').href=id+'/wall-'+i+'.svg';
+    for(const other of controls.children)other.setAttribute('aria-pressed',String(other===button));
+   };
+   controls.append(button);
+  }
+  card.querySelector('p').textContent=row.description;section.append(card);
+ }
+}
+for(const btn of document.querySelectorAll('#views button'))btn.onclick=()=>{
+ for(const b of document.querySelectorAll('#views button'))b.setAttribute('aria-pressed',String(b===btn));
+ const view=btn.dataset.view;
+ for(const img of document.images){
+  const controls=img.closest('article').querySelector('.walls');
+  controls.hidden=view!=='wall';
+  if(view==='wall')controls.firstChild.click();
+  else img.src=img.parentNode.href=img.dataset.id+(view==='volume'?'.webp':'/'+view);
+ }
+};
+const mm=x=>Math.round(x*1000);
+for(const [key,d] of Object.entries(directions)){
+ const pair=key.split('-'),delta=mm(d.variant.error-d.base.error);
+ const floor=id=>id.startsWith('lev')?1:2;
+ const tr=document.querySelector('tbody').insertRow();
+ for(const value of [pair.join(' → ').toUpperCase(),pair.map(floor).join(' → '),mm(d.base.error),mm(d.variant.error),
+  (delta>0?'+':'')+delta,mm(d.base.spread)+' → '+mm(d.variant.spread)])tr.insertCell().textContent=value;
+ tr.cells[4].className=delta>0?'plus':'minus';
+}
+</script></html>
