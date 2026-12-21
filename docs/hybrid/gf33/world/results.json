@@ -1,0 +1,447 @@
+{
+  "sources_sha256": "92eb19584505a8a786296a2b4a2541f61e1e67bff96cad6ea3c842394878bf8a",
+  "studio_sha256": "1e9b241105ce48c4efd86218c5972a2b17391aa01517ad694b4d9fb81a77319c",
+  "catalog_sha256": "fbc2db76254534d75ed563cd4c26ea964d9a253cfaa2b644efb41db21abe46de",
+  "gallery_sha256": "880d8af94db47dee64f00add92e41ab64b399ab267f87b5237845168a44a8ac9",
+  "groups": {
+    "Окружение": {
+      "n": 6,
+      "unique": 6,
+      "inputs_sha256": "2c0ea960ad3e91ba454fa52de1b769614c7e518a016dad12b5fc1c6ce7723187",
+      "replay_sha256": "1c125167befc611cd576051a4ea812b64547019178d0a69ac97c2edcdf292ff8",
+      "modes": {
+        "garden": 5,
+        "site": 1
+      },
+      "with_neighbours": 4,
+      "terraced": 2,
+      "applied_codes": 6
+    },
+    "gallery": {
+      "n": 120,
+      "unique": 120,
+      "inputs_sha256": "780372dac539ce0a0deb24129d352a29b1809f9963ae0f6b6dc5f36cb0c7bb82",
+      "replay_sha256": "b7805a74c3d3ff73a224df94269b3aca8a4c004f001f25990597a0e2e8028796",
+      "modes": {
+        "garden": 120
+      },
+      "with_neighbours": 0,
+      "terraced": 73,
+      "applied_codes": 114
+    },
+    "context29": {
+      "n": 121,
+      "unique": 121,
+      "inputs_sha256": "0c855daab2d34d9cc25b46929e5fd857c73aa96653408c5dd34c71f5e1dcf3d7",
+      "replay_sha256": "7d3ccd641fe84d2b895083d65057313622e063edd1513fefbd63d9b48608f6c2",
+      "modes": {
+        "garden": 121
+      },
+      "with_neighbours": 121,
+      "terraced": 0,
+      "applied_codes": 50
+    },
+    "support": {
+      "n": 1,
+      "unique": 1,
+      "inputs_sha256": "06d3079041848e002f593028f268c2397a7b4d3fe4b7a3512a4320f3354a9d00",
+      "replay_sha256": "e04f2d03e071355ff02bf5e03342004cbd6f57f5fdf7719d6afa201db5752a65",
+      "modes": {
+        "garden": 1
+      },
+      "with_neighbours": 0,
+      "terraced": 0,
+      "applied_codes": 6
+    },
+    "matrix": {
+      "n": 210,
+      "unique": 210,
+      "inputs_sha256": "66fdccad722777acf9020762e8f033bf8f0e0baee816f277c9b5382c23172bb6",
+      "replay_sha256": "f30a5723714659401f55bd80c0c5bf73380c456e2ba4b78112175478da355a27",
+      "modes": {
+        "garden": 210
+      },
+      "with_neighbours": 0,
+      "terraced": 140,
+      "applied_codes": 0
+    },
+    "functional28": {
+      "n": 16,
+      "unique": 16,
+      "inputs_sha256": "0395f32cfb0453d01898ff93b5daf96642c45ad52fe3aef5063a8474d4713109",
+      "replay_sha256": "3979c273af5c1f5a667ca9624f97455d1f54c2d6c678e96d2d4dbb30a843bd70",
+      "modes": {
+        "input": 16
+      },
+      "with_neighbours": 0,
+      "terraced": 0,
+      "applied_codes": 11
+    },
+    "samples30": {
+      "n": 10,
+      "unique": 10,
+      "inputs_sha256": "f3d9d1b87ae0a8b09aef64a45aa85ca0ecd942024d317471a0ef3961b7d0759a",
+      "replay_sha256": "4bd48597ada3b524312987513623135718ec0a557202c19d232efc2a2ed5458f",
+      "modes": {
+        "input": 10
+      },
+      "with_neighbours": 0,
+      "terraced": 0,
+      "applied_codes": 0
+    },
+    "catalog": {
+      "n": 25,
+      "unique": 25,
+      "inputs_sha256": "595384ca95b7e5ad41365ab4420d974a5a42cbb9b457c7bf95f154d0cbeece2b",
+      "replay_sha256": "8c9966068d9deb66b677561eb295b1f68b65007a391fb6bc6e453d763c57b00b",
+      "modes": {
+        "input": 25
+      },
+      "with_neighbours": 1,
+      "terraced": 0,
+      "applied_codes": 0
+    },
+    "decor": {
+      "n": 183,
+      "unique": 183,
+      "inputs_sha256": "6e2879c1b28ff6ddaca59440203d7a3c49bade4941ce5a8bd759149abc6fcf94",
+      "replay_sha256": "81fd94144393f2008328e0461261357aade4e51e450f3ab6064e388c2356cf4c",
+      "modes": {
+        "input": 183
+      },
+      "with_neighbours": 0,
+      "terraced": 0,
+      "applied_codes": 183
+    },
+    "extra": {
+      "n": 12,
+      "unique": 12,
+      "inputs_sha256": "4c7ad291935c460c5b2fa3033adfb2084806d27fdc4bea6982d161749b9fc5d7",
+      "replay_sha256": "02bc766a224f9b2aa964039b4a47a09b91796c926d0505514915a8fe108840cf",
+      "modes": {
+        "input": 12
+      },
+      "with_neighbours": 0,
+      "terraced": 0,
+      "applied_codes": 7
+    }
+  },
+  "by_kind": {
+    "G1": {
+      "n": 458,
+      "unique": 458
+    },
+    "I1": {
+      "n": 246,
+      "unique": 243
+    }
+  },
+  "fields": {
+    "neighbours": {
+      "present": 127,
+      "modified": 126
+    },
+    "plot": {
+      "present": 129,
+      "modified": 129
+    },
+    "grade": {
+      "present": 507,
+      "modified": 507
+    },
+    "site": {
+      "present": 34,
+      "modified": 34
+    },
+    "plan": {
+      "present": 643,
+      "modified": 622
+    },
+    "width": {
+      "present": 517,
+      "modified": 112
+    },
+    "depth": {
+      "present": 517,
+      "modified": 239
+    },
+    "floors": {
+      "present": 488,
+      "modified": 395
+    },
+    "level": {
+      "present": 247,
+      "modified": 121
+    },
+    "base": {
+      "present": 6,
+      "modified": 4
+    },
+    "points": {
+      "present": 86,
+      "modified": 86
+    },
+    "upper": {
+      "present": 4,
+      "modified": 4
+    },
+    "wings": {
+      "present": 25,
+      "modified": 25
+    },
+    "bay": {
+      "present": 1,
+      "modified": 1
+    },
+    "recess": {
+      "present": 2,
+      "modified": 2
+    },
+    "rooms": {
+      "present": 135,
+      "modified": 135
+    },
+    "passages": {
+      "present": 1,
+      "modified": 1
+    },
+    "passageSize": {
+      "present": 1,
+      "modified": 1
+    },
+    "seed": {
+      "present": 345,
+      "modified": 247
+    },
+    "roof": {
+      "present": 290,
+      "modified": 135
+    },
+    "rise": {
+      "present": 261,
+      "modified": 260
+    },
+    "gableForm": {
+      "present": 23,
+      "modified": 23
+    },
+    "fold": {
+      "present": 121,
+      "modified": 1
+    },
+    "breakRun": {
+      "present": 1,
+      "modified": 1
+    },
+    "ridgeAt": {
+      "present": 2,
+      "modified": 2
+    },
+    "ridgeLock": {
+      "present": 1,
+      "modified": 1
+    },
+    "entryAt": {
+      "present": 251,
+      "modified": 82
+    },
+    "entryGap": {
+      "present": 1,
+      "modified": 1
+    },
+    "profile": {
+      "present": 337,
+      "modified": 207
+    },
+    "pitch": {
+      "present": 125,
+      "modified": 78
+    },
+    "composition": {
+      "present": 247,
+      "modified": 86
+    },
+    "rhythm": {
+      "present": 246,
+      "modified": 182
+    },
+    "order": {
+      "present": 23,
+      "modified": 23
+    },
+    "target": {
+      "present": 1,
+      "modified": 1
+    },
+    "spacing": {
+      "present": 1,
+      "modified": 1
+    },
+    "roles": {
+      "present": 2,
+      "modified": 2
+    },
+    "fixed": {
+      "present": 9,
+      "modified": 9
+    },
+    "keep": {
+      "present": 7,
+      "modified": 7
+    },
+    "operable": {
+      "present": 1,
+      "modified": 1
+    },
+    "grid": {
+      "present": 248,
+      "modified": 159
+    },
+    "casing": {
+      "present": 248,
+      "modified": 109
+    },
+    "casingFit": {
+      "present": 1,
+      "modified": 1
+    },
+    "deck": {
+      "present": 659,
+      "modified": 643
+    },
+    "span": {
+      "present": 252,
+      "modified": 227
+    },
+    "projection": {
+      "present": 249,
+      "modified": 224
+    },
+    "canopy": {
+      "present": 258,
+      "modified": 140
+    },
+    "coverRatio": {
+      "present": 1,
+      "modified": 1
+    },
+    "decks": {
+      "present": 30,
+      "modified": 30
+    },
+    "screens": {
+      "present": 1,
+      "modified": 1
+    },
+    "material": {
+      "present": 253,
+      "modified": 244
+    },
+    "theme": {
+      "present": 253,
+      "modified": 243
+    },
+    "colors": {
+      "present": 4,
+      "modified": 4
+    },
+    "texture": {
+      "present": 6,
+      "modified": 3
+    },
+    "finish": {
+      "present": 248,
+      "modified": 77
+    },
+    "secondary": {
+      "present": 247,
+      "modified": 207
+    },
+    "bands": {
+      "present": 2,
+      "modified": 2
+    },
+    "decor": {
+      "present": 440,
+      "modified": 440
+    },
+    "activity": {
+      "present": 1,
+      "modified": 1
+    },
+    "balanceGoal": {
+      "present": 1,
+      "modified": 1
+    },
+    "paletteTarget": {
+      "present": 1,
+      "modified": 1
+    },
+    "lightGoal": {
+      "present": 1,
+      "modified": 1
+    },
+    "daylight": {
+      "present": 6,
+      "modified": 6
+    },
+    "sightlines": {
+      "present": 10,
+      "modified": 10
+    },
+    "sunStudy": {
+      "present": 5,
+      "modified": 5
+    },
+    "viewStudy": {
+      "present": 5,
+      "modified": 5
+    },
+    "roofView": {
+      "present": 1,
+      "modified": 1
+    },
+    "lineStudy": {
+      "present": 1,
+      "modified": 1
+    }
+  },
+  "control": {
+    "place": 3,
+    "retreat": [
+      2.5,
+      -17,
+      8.5,
+      -13
+    ],
+    "withB": 25.34722222222222,
+    "withoutB": 96.18055555555556,
+    "neighbours": [
+      {
+        "id": "B",
+        "bounds": [
+          -6,
+          20,
+          18,
+          27
+        ],
+        "top": 9,
+        "bottom": -0.45,
+        "box": {
+          "center": [
+            6,
+            4.275,
+            -23.5
+          ],
+          "size": [
+            24,
+            9.45,
+            7
+          ]
+        },
+        "windows": 3
+      }
+    ]
+  },
+  "failures": []
+}
