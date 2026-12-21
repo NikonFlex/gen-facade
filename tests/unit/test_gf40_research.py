@@ -35,3 +35,24 @@ def test_tool_preserves_geometry_and_measures_holes(tmp_path):
             modified = task.base.model_copy(deep=True)
             modified.facades[0].elements.pop(0)
             assert not envelope.preserved(task.base, modified)
+
+
+def test_reverse_walk_keeps_window_in_living_room(tmp_path):
+    from tools.hybrid.gf40 import envelope
+
+    ctx = envelope.prepare(tmp_path)
+    _, task = envelope.briefs(ctx, "h15")
+    assert [side for side, _, role in task.anchors.values() if role == "living"] == [1, 2, 2, 3]
+
+
+def test_feedback_contains_measurements_only_and_preserves_best(tmp_path):
+    from tools.hybrid.gf40 import agent, envelope
+
+    task = next(envelope.briefs(envelope.prepare(tmp_path), "h02"))
+    assert task.witness["anchor"] in agent.question(task)
+    sample = agent.record(task, task.witness)
+    assert "criteria" not in agent.feedback([sample])
+    assert "12.84" in agent.feedback([sample])
+    rejected = agent.record(task, {})
+    assert agent.best([sample, rejected]) == sample
+    assert agent.parse('{"main":"wood"} trailing') is None
