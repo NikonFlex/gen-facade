@@ -1,0 +1,184 @@
+id	priority	name	task	basis	question	module	test	atlas	status	prisms	gallery	limitation
+1	P0	Вертикальные балки фахверка	827	direct	Q001	wall21.mjs	synthetic-wall21.test.mjs	#part-1	example_verified	65	76	Условия семейства в wall21.md
+2	P0	Горизонтальные балки	827	direct	Q002	wall21.mjs	synthetic-wall21.test.mjs	#part-2	example_verified	13	79	Условия семейства в wall21.md
+3	P0	Диагональные раскосы	827	direct	Q003	wall21.mjs	synthetic-wall21.test.mjs	#part-3	example_verified	37	39	Условия семейства в wall21.md
+4	P0	Крестообразные раскосы	827	direct	Q003	wall21.mjs	synthetic-wall21.test.mjs	#part-4	example_verified	111	38	Условия семейства в wall21.md
+5	P0	Пилястры	827	direct	Q004	wall21.mjs	synthetic-wall21.test.mjs	#part-5	example_verified	14	160	Условия семейства в wall21.md
+6	P0	Базы пилястр	827	direct	Q005	wall21.mjs	synthetic-wall21.test.mjs	#part-6	example_verified	28	76	Условия семейства в wall21.md
+7	P0	Капители пилястр	827	direct	Q005	wall21.mjs	synthetic-wall21.test.mjs	#part-7	example_verified	42	78	Условия семейства в wall21.md
+8	P0	Угловой каменный руст	827	direct	Q006	wall21.mjs	synthetic-wall21.test.mjs	#part-8	example_verified	168	92	Условия семейства в wall21.md
+9	P0	Угловые доски	827	direct	Q007	wall21.mjs	synthetic-wall21.test.mjs	#part-9	example_verified	8	391	Условия семейства в wall21.md
+10	P0	Межэтажные пояса	827	direct	Q008	wall21.mjs	synthetic-wall21.test.mjs	#part-10	example_verified	8	205	Условия семейства в wall21.md
+11	P0	Подкровельные карнизы	827	direct	Q009	wall21.mjs	synthetic-wall21.test.mjs	#part-11	example_verified	18	203	Условия семейства в wall21.md
+12	P1	Цокольные карнизы	827	analogy	Q009	wall21.mjs	synthetic-wall21.test.mjs	#part-12	example_verified	10	0	Условия семейства в wall21.md
+13	P1	Объёмные вертикальные рейки	827	direct	Q010	wall21.mjs	synthetic-wall21.test.mjs	#part-13	example_verified	449	0	Условия семейства в wall21.md
+14	P1	Молдинги	827	direct	Q011	wall21.mjs	synthetic-wall21.test.mjs	#part-14	example_verified	72	0	Условия семейства в wall21.md
+15	P1	Настенные рамки	827	analogy	Q011	wall21.mjs	synthetic-wall21.test.mjs	#part-15	example_verified	128	0	Условия семейства в wall21.md
+16	P1	Декоративные консоли	827	direct	Q012	wall21.mjs	synthetic-wall21.test.mjs	#part-16	example_verified	92	1	Условия семейства в wall21.md
+17	P1	Торцы балок	827	direct	Q012	wall21.mjs	synthetic-wall21.test.mjs	#part-17	example_verified	46	0	Условия семейства в wall21.md
+18	P2	Кирпичные фризы	827	direct	Q013	wall21.mjs	synthetic-wall21.test.mjs	#part-18	example_verified	468	0	Условия семейства в wall21.md
+19	P2	Рельефные кирпичные вставки	827	direct	Q013	wall21.mjs	synthetic-wall21.test.mjs	#part-19	example_verified	288	0	Условия семейства в wall21.md
+20	P2	Резные деревянные элементы	827	direct	Q014	wall21.mjs	synthetic-wall21.test.mjs	#part-20	example_verified	288	2	Условия семейства в wall21.md
+21	P2	Ниши	827	direct	Q015	aperture21.mjs	synthetic-aperture21.test.mjs	#part-21	example_verified	10	0	Вырез в свободной прямоугольной стене
+22	P0	Арочные окна	828	direct	Q016	shape21.mjs	synthetic-shape21.test.mjs	#part-22	example_verified	45	43	Условия семейства в shape21.md
+23	P0	Полукруглые	828	direct	Q016	shape21.mjs	synthetic-shape21.test.mjs	#part-23	example_verified	45	0	Условия семейства в shape21.md
+24	P0	Круглые	828	direct	Q017	shape21.mjs	synthetic-shape21.test.mjs	#part-24	example_verified	45	0	Условия семейства в shape21.md
+25	P0	Овальные	828	direct	Q017	shape21.mjs	synthetic-shape21.test.mjs	#part-25	example_verified	45	0	Условия семейства в shape21.md
+26	P1	Трапециевидные под скатом	828	direct	Q018	shape21.mjs	synthetic-shape21.test.mjs	#part-26	example_verified	21	0	Условия семейства в shape21.md
+27	P1	Пятиугольные под коньком	828	direct	Q018	shape21.mjs	synthetic-shape21.test.mjs	#part-27	example_verified	3	0	Условия семейства в shape21.md
+28	P1	Треугольные	828	direct	Q019	shape21.mjs	synthetic-shape21.test.mjs	#part-28	example_verified	45	0	Условия семейства в shape21.md
+29	P1	Окна во фронтоне	828	direct	Q020	shape21.mjs	synthetic-shape21.test.mjs	#part-29	example_verified	4	2	Накладное остекление
+30	P1	Панорамное остекление в пол	828	direct	Q021	aperture21.mjs	synthetic-aperture21.test.mjs	#part-30	example_verified	63	3	Свободная стена, без fixed и keep
+31	P1	Парные группы	828	direct	Q022	shape21.mjs	synthetic-shape21.test.mjs	#part-31	example_verified	75	1	Условия семейства в shape21.md
+32	P1	Тройные группы	828	direct	Q022	shape21.mjs	synthetic-shape21.test.mjs	#part-32	example_verified	105	0	Условия семейства в shape21.md
+33	P2	Утопленные окна	828	direct	Q023	shape21.mjs	synthetic-shape21.test.mjs	#part-33	example_verified	150	0	Относительная глубина
+34	P2	Глубокие откосы	828	direct	Q023	shape21.mjs	synthetic-shape21.test.mjs	#part-34	example_verified	150	0	Относительная глубина
+35	P2	Угловое остекление	828	direct	Q024	aperture21.mjs	synthetic-aperture21.test.mjs	#part-35	example_verified	10	0	Пара стен 0 и 1 без фиксации
+36	P2	Остеклённые фронтоны	828	direct	Q025	shape21.mjs	synthetic-shape21.test.mjs	#part-36	example_verified	16	1	Накладное остекление
+37	P0	Узкие плоские наличники	829	direct	Q026	trim21.mjs	synthetic-trim21.test.mjs	#part-37	example_verified	45	624	Условия семейства в trim21.md
+38	P0	Широкие декоративные наличники	829	direct	Q026	trim21.mjs	synthetic-trim21.test.mjs	#part-38	example_verified	105	80	Условия семейства в trim21.md
+39	P0	Треугольные сандрики	829	direct	Q027	trim21.mjs	synthetic-trim21.test.mjs	#part-39	example_verified	30	37	Условия семейства в trim21.md
+40	P0	Сегментные сандрики	829	direct	Q027	trim21.mjs	synthetic-trim21.test.mjs	#part-40	example_verified	30	0	Условия семейства в trim21.md
+41	P0	Верхние перемычки	829	direct	Q028	trim21.mjs	synthetic-trim21.test.mjs	#part-41	example_verified	30	39	Условия семейства в trim21.md
+42	P0	Каменные подоконники	829	direct	Q029	trim21.mjs	synthetic-trim21.test.mjs	#part-42	example_verified	60	198	Условия семейства в trim21.md
+43	P0	Наклонные отливы	829	direct	Q029	trim21.mjs	synthetic-trim21.test.mjs	#part-43	example_verified	120	120	Ступенчатый наклон
+44	P0	Тонкие металлические отливы	829	direct	Q029	trim21.mjs	synthetic-trim21.test.mjs	#part-44	example_verified	30	79	Условия семейства в trim21.md
+45	P0	Филёнчатые ставни	829	direct	Q030	trim21.mjs	synthetic-trim21.test.mjs	#part-45	example_verified	270	42	Условия семейства в trim21.md
+46	P0	Жалюзийные ставни	829	direct	Q030	trim21.mjs	synthetic-trim21.test.mjs	#part-46	example_verified	840	0	Условия семейства в trim21.md
+47	P0	Дощатые ставни	829	direct	Q031	trim21.mjs	synthetic-trim21.test.mjs	#part-47	example_verified	104	38	Условия семейства в trim21.md
+48	P0	Ставни с Z-раскосом	829	direct	Q031	trim21.mjs	synthetic-trim21.test.mjs	#part-48	example_verified	194	0	Условия семейства в trim21.md
+49	P0	Колониальный переплёт	829	direct	Q032	trim21.mjs	synthetic-trim21.test.mjs	#part-49	example_verified	75	76	Условия семейства в trim21.md
+50	P0	Craftsman	829	direct	Q033	trim21.mjs	synthetic-trim21.test.mjs	#part-50	example_verified	45	41	Условия семейства в trim21.md
+51	P0	Prairie	829	direct	Q033	trim21.mjs	synthetic-trim21.test.mjs	#part-51	example_verified	120	37	Условия семейства в trim21.md
+52	P0	Веерный переплёт арки	829	direct	Q034	trim21.mjs	synthetic-trim21.test.mjs	#part-52	example_verified	420	10	Арочная вставка в прямоугольной ячейке
+53	P0	Декоративные фрамуги	829	direct	Q035	trim21.mjs	synthetic-trim21.test.mjs	#part-53	example_verified	30	1	Условия семейства в trim21.md
+54	P1	Цветочницы под окнами	829	direct	Q036	trim21.mjs	synthetic-trim21.test.mjs	#part-54	example_verified	105	1	Условия семейства в trim21.md
+55	P1	Французские ограждения	829	direct	Q036	trim21.mjs	synthetic-trim21.test.mjs	#part-55	example_verified	115	0	Условия семейства в trim21.md
+56	P2	Маркизы	829	direct	Q037	trim21.mjs	synthetic-trim21.test.mjs	#part-56	example_verified	270	0	Ступенчатый наклон
+57	P2	Наружные солнцезащитные ламели	829	direct	Q037	trim21.mjs	synthetic-trim21.test.mjs	#part-57	example_verified	165	0	Условия семейства в trim21.md
+58	P2	Рольставни	829	direct	Q037	trim21.mjs	synthetic-trim21.test.mjs	#part-58	example_verified	195	0	Условия семейства в trim21.md
+59	P0	Гладкая дверь	830	direct	Q038	door21.mjs	synthetic-door21.test.mjs	#part-59	example_verified	1	37	Условия семейства в door21.md
+60	P0	Филёнчатая	830	direct	Q038	door21.mjs	synthetic-door21.test.mjs	#part-60	example_verified	31	383	Зеркальное отражение меняет порядок цветов
+61	P0	Двустворчатая	830	direct	Q039	door21.mjs	synthetic-door21.test.mjs	#part-61	example_verified	49	0	Условия семейства в door21.md
+62	P0	С боковыми стёклами	830	direct	Q040	door21.mjs	synthetic-door21.test.mjs	#part-62	example_verified	15	0	Условия семейства в door21.md
+63	P0	Craftsman	830	direct	Q041	door21.mjs	synthetic-door21.test.mjs	#part-63	example_verified	32	112	Условия семейства в door21.md
+64	P0	С вертикальным стеклом	830	direct	Q042	door21.mjs	synthetic-door21.test.mjs	#part-64	example_verified	6	78	Условия семейства в door21.md
+65	P0	Скандинавская с верхним стеклом	830	direct	Q042	door21.mjs	synthetic-door21.test.mjs	#part-65	example_verified	6	40	Условия семейства в door21.md
+66	P0	Арочная дощатая	830	direct	Q043	door21.mjs	synthetic-door21.test.mjs	#part-66	example_verified	34	42	Условия семейства в door21.md
+67	P0	Колониальная с фрамугой	830	direct	Q044	door21.mjs	synthetic-door21.test.mjs	#part-67	example_verified	28	36	Условия семейства в door21.md
+68	P1	Дверные ручки	830	direct	Q045	door21.mjs	synthetic-door21.test.mjs	#part-68	example_verified	4	39	Полотно и ручку запрашивать вместе
+69	P1	Обрамление входа	830	direct	Q046	door21.mjs	synthetic-door21.test.mjs	#part-69	example_verified	6	38	Условия семейства в door21.md
+70	P1	Классический портал	830	direct	Q046	door21.mjs	synthetic-door21.test.mjs	#part-70	example_verified	16	3	Условия семейства в door21.md
+71	P1	Номер дома	830	direct	Q047	door21.mjs	synthetic-door21.test.mjs	#part-71	example_verified	11	34	Демонстрационный номер
+72	P2	Почтовый ящик	830	direct	Q048	door21.mjs	synthetic-door21.test.mjs	#part-72	example_verified	6	0	Условия семейства в door21.md
+73	P2	Домофон и звонок	830	direct	Q048	door21.mjs	synthetic-door21.test.mjs	#part-73	example_verified	8	0	Условия семейства в door21.md
+74	P0	Плоский козырёк с уклоном	831	direct	Q049	porch21.mjs	synthetic-porch21.test.mjs	#part-74	example_verified	1	315	Условия семейства в porch21.md
+75	P0	Двускатный	831	direct	Q049	porch21.mjs	synthetic-porch21.test.mjs	#part-75	example_verified	1	77	Условия семейства в porch21.md
+76	P0	Арочный	831	direct	Q049	porch21.mjs	synthetic-porch21.test.mjs	#part-76	example_verified	1	32	Условия семейства в porch21.md
+77	P0	На кронштейнах	831	direct	Q050	porch21.mjs	synthetic-porch21.test.mjs	#part-77	example_verified	11	30	Условия семейства в porch21.md
+78	P0	На столбах	831	direct	Q050	porch21.mjs	synthetic-porch21.test.mjs	#part-78	example_verified	3	30	Условия семейства в porch21.md
+79	P0	Односкатная крыша крыльца	831	direct	Q051	porch21.mjs	synthetic-porch21.test.mjs	#part-79	example_verified	1	0	Условия семейства в porch21.md
+80	P1	Вальмовая крыша крыльца	831	direct	Q051	porch21.mjs	synthetic-porch21.test.mjs	#part-80	example_verified	36	0	Ступенчатая аппроксимация
+81	P1	Продолжение основной кровли	831	direct	Q052	porch21.mjs	synthetic-porch21.test.mjs	#part-81	example_verified	1	0	Постоянное сечение
+82	P1	Левосторонняя лестница	831	direct	Q053	porch21.mjs	synthetic-porch21.test.mjs	#part-82	example_verified	11	0	Условия семейства в porch21.md
+83	P1	Правосторонняя лестница	831	direct	Q053	porch21.mjs	synthetic-porch21.test.mjs	#part-83	example_verified	1	0	Условия семейства в porch21.md
+84	P2	Двусторонняя лестница	831	analogy	Q054	porch21.mjs	synthetic-porch21.test.mjs	#part-84	example_verified	4	0	Условия семейства в porch21.md
+85	P1	Поручни лестницы	831	direct	Q055	porch21.mjs	synthetic-porch21.test.mjs	#part-85	example_verified	22	0	Ступенчатый поручень
+86	P1	Боковые стенки крыльца	831	direct	Q056	porch21.mjs	synthetic-porch21.test.mjs	#part-86	example_verified	2	0	Условия семейства в porch21.md
+87	P1	Покрытие ступеней	831	direct	Q057	porch21.mjs	synthetic-porch21.test.mjs	#part-87	example_verified	2	0	Условия семейства в porch21.md
+88	P2	Пандус	831	direct	Q058	porch21.mjs	synthetic-porch21.test.mjs	#part-88	example_verified	1	0	Условия семейства в porch21.md
+89	P0	Классические колонны	832	direct	Q059	deck21.mjs	synthetic-deck21.test.mjs	#part-89	example_verified	10	33	Условия семейства в deck21.md
+90	P0	Деревянные столбы	832	direct	Q060	deck21.mjs	synthetic-deck21.test.mjs	#part-90	example_verified	4	33	Условия семейства в deck21.md
+91	P0	Столбы с подкосами	832	direct	Q060	deck21.mjs	synthetic-deck21.test.mjs	#part-91	example_verified	6	34	Условия семейства в deck21.md
+92	P0	Колонны Craftsman на постаменте	832	direct	Q061	deck21.mjs	synthetic-deck21.test.mjs	#part-92	example_verified	8	1	Условия семейства в deck21.md
+93	P0	Металлические стойки	832	direct	Q061	deck21.mjs	synthetic-deck21.test.mjs	#part-93	example_verified	6	70	Условия семейства в deck21.md
+94	P0	Балясины	832	direct	Q062	deck21.mjs	synthetic-deck21.test.mjs	#part-94	example_verified	459	12	Условия семейства в deck21.md
+95	P0	Крестовые ограждения	832	direct	Q063	deck21.mjs	synthetic-deck21.test.mjs	#part-95	example_verified	84	10	Условия семейства в deck21.md
+96	P0	Вертикальные рейки	832	direct	Q062	deck21.mjs	synthetic-deck21.test.mjs	#part-96	example_verified	141	0	Условия семейства в deck21.md
+97	P0	Стеклянные ограждения	832	direct	Q063	deck21.mjs	synthetic-deck21.test.mjs	#part-97	example_verified	74	10	Условия семейства в deck21.md
+98	P0	Деревянные настилы	832	direct	Q064	deck21.mjs	synthetic-deck21.test.mjs	#part-98	example_verified	24	11	Условия семейства в deck21.md
+99	P0	Каменные настилы	832	direct	Q064	deck21.mjs	synthetic-deck21.test.mjs	#part-99	example_verified	64	9	Условия семейства в deck21.md
+100	P0	Бетонные настилы	832	direct	Q064	deck21.mjs	synthetic-deck21.test.mjs	#part-100	example_verified	12	2	Условия семейства в deck21.md
+101	P1	Сплошные парапеты балконов	832	direct	Q065	deck21.mjs	synthetic-deck21.test.mjs	#part-101	example_verified	9	0	Условия семейства в deck21.md
+102	P1	Декоративные опоры под балконами	832	direct	Q066	deck21.mjs	synthetic-deck21.test.mjs	#part-102	example_verified	8	0	Условия семейства в deck21.md
+103	P1	Перголы	832	direct	Q067	deck21.mjs	synthetic-deck21.test.mjs	#part-103	example_verified	14	1	Условия семейства в deck21.md
+104	P1	Решётчатые навесы	832	analogy	Q067	deck21.mjs	synthetic-deck21.test.mjs	#part-104	example_verified	29	0	Условия семейства в deck21.md
+105	P2	Кованые ограждения	832	direct	Q065	deck21.mjs	synthetic-deck21.test.mjs	#part-105	example_verified	150	1	Условия семейства в deck21.md
+106	P2	Огибающие угловые балконы	832	direct	Q068	links21.mjs	synthetic-links21.test.mjs	#part-106	example_verified	82	0	Два соседних балкона одного этажа
+107	P2	Остеклённые веранды	832	direct	Q069	deck21.mjs	synthetic-deck21.test.mjs	#part-107	example_verified	40	0	Сквозная веранда с полным покрытием
+108	P2	Наружные межэтажные лестницы	832	direct	Q070	links21.mjs	synthetic-links21.test.mjs	#part-108	example_verified	152	0	Одинаковый вынос и свободный простенок
+109	P0	Карнизные свесы	833	direct	Q071	roof21.mjs	synthetic-roof21.test.mjs	#part-109	example_verified	2	132	Условия семейства в roof21.md
+110	P0	Фронтонные свесы	833	direct	Q071	roof21.mjs	synthetic-roof21.test.mjs	#part-110	example_verified	4	44	Условия семейства в roof21.md
+111	P0	Лобовые доски	833	direct	Q072	roof21.mjs	synthetic-roof21.test.mjs	#part-111	example_verified	2	75	Условия семейства в roof21.md
+112	P0	Ветровые доски	833	direct	Q072	roof21.mjs	synthetic-roof21.test.mjs	#part-112	example_verified	4	17	Условия семейства в roof21.md
+113	P0	Коньковые планки	833	direct	Q073	roof21.mjs	synthetic-roof21.test.mjs	#part-113	example_verified	4	6	Торцевая часть планки
+114	P0	Дымовые трубы	833	direct	Q074	roof21.mjs	synthetic-roof21.test.mjs	#part-114	example_verified	10	34	Условия семейства в roof21.md
+115	P0	Оголовки труб	833	direct	Q074	roof21.mjs	synthetic-roof21.test.mjs	#part-115	example_verified	8	30	Условия семейства в roof21.md
+116	P0	Желоба	833	direct	Q075	roof21.mjs	synthetic-roof21.test.mjs	#part-116	example_verified	12	55	Условия семейства в roof21.md
+117	P0	Водосточные трубы	833	direct	Q076	roof21.mjs	synthetic-roof21.test.mjs	#part-117	example_verified	4	52	Условия семейства в roof21.md
+118	P0	Воронки	833	direct	Q077	roof21.mjs	synthetic-roof21.test.mjs	#part-118	example_verified	4	53	Условия семейства в roof21.md
+119	P0	Хомуты	833	direct	Q077	roof21.mjs	synthetic-roof21.test.mjs	#part-119	example_verified	36	45	Условия семейства в roof21.md
+120	P0	Текстуры скатов	833	direct	Q078	appearance21.mjs	synthetic-appearance21.test.mjs	#part-120	example_verified	0	39	В листе образец, в GLB UV и текстура
+121	P1	Подшивка свесов	833	direct	Q079	roof21.mjs	synthetic-roof21.test.mjs	#part-121	example_verified	90	0	Условия семейства в roof21.md
+122	P1	Мансардная форма кровли	833	direct	Q080	appearance21.mjs	synthetic-appearance21.test.mjs	#part-122	example_verified	0	0	Двускатная основа без пристроек
+123	P1	Полувальмовая кровля	833	direct	Q080	appearance21.mjs	synthetic-appearance21.test.mjs	#part-123	example_verified	0	0	Двускатная основа без пристроек
+124	P1	Мансардные окна	833	direct	Q081	rooftop21.mjs	synthetic-rooftop21.test.mjs	#part-124	example_verified	0	0	Один узел на прямоугольном доме
+125	P1	Двускатные люкарны	833	direct	Q082	rooftop21.mjs	synthetic-rooftop21.test.mjs	#part-125	example_verified	0	1	Один узел на прямоугольном доме
+126	P1	Односкатные люкарны	833	direct	Q082	rooftop21.mjs	synthetic-rooftop21.test.mjs	#part-126	example_verified	0	0	Один узел на прямоугольном доме
+127	P1	Парапеты плоской кровли	833	direct	Q083	roof21.mjs	synthetic-roof21.test.mjs	#part-127	example_verified	8	0	Условия семейства в roof21.md
+128	P1	Вентиляционные выходы	833	direct	Q084	roof21.mjs	synthetic-roof21.test.mjs	#part-128	example_verified	12	0	Условия семейства в roof21.md
+129	P2	Снегозадержатели	833	direct	Q085	roof21.mjs	synthetic-roof21.test.mjs	#part-129	example_verified	20	0	Условия семейства в roof21.md
+130	P2	Флюгеры	833	direct	Q085	roof21.mjs	synthetic-roof21.test.mjs	#part-130	example_verified	6	0	Условия семейства в roof21.md
+131	P2	Солнечные панели	833	direct	Q086	rooftop21.mjs	synthetic-rooftop21.test.mjs	#part-131	example_verified	0	0	Один узел на прямоугольном доме
+132	P2	Зенитные фонари	833	direct	Q087	rooftop21.mjs	synthetic-rooftop21.test.mjs	#part-132	example_verified	0	0	Один узел на прямоугольном доме
+133	P0	Настенный фонарик	834	direct	Q088	light21.mjs	synthetic-light21.test.mjs	#part-133	example_verified	8	438	Первое свободное место слева направо
+134	P0	Прямоугольное бра	834	direct	Q088	light21.mjs	synthetic-light21.test.mjs	#part-134	example_verified	2	96	Условия семейства в light21.md
+135	P0	Цилиндрическое двунаправленное бра	834	direct	Q088	light21.mjs	synthetic-light21.test.mjs	#part-135	example_verified	37	31	Условия семейства в light21.md
+136	P0	Парные приборы по сторонам входа	834	direct	Q089	light21.mjs	synthetic-light21.test.mjs	#part-136	example_verified	16	31	Условия семейства в light21.md
+137	P1	Подвес под козырьком	834	direct	Q090	light21.mjs	synthetic-light21.test.mjs	#part-137	example_verified	4	0	Условия семейства в light21.md
+138	P1	Точечный свет под карнизом	834	direct	Q091	light21.mjs	synthetic-light21.test.mjs	#part-138	example_verified	12	0	Условия семейства в light21.md
+139	P1	Подсветка ступеней	834	direct	Q092	light21.mjs	synthetic-light21.test.mjs	#part-139	example_verified	8	0	Условия семейства в light21.md
+140	P1	Светильники террасы	834	direct	Q092	light21.mjs	synthetic-light21.test.mjs	#part-140	example_verified	8	0	Условия семейства в light21.md
+141	P1	Садовые фонари у дорожек	834	direct	Q093	light21.mjs	synthetic-light21.test.mjs	#part-141	example_verified	16	0	Условия семейства в light21.md
+142	P2	Светодиодные линии фасада	834	direct	Q094	light21.mjs	synthetic-light21.test.mjs	#part-142	example_verified	8	0	Условия семейства в light21.md
+143	P2	Подсветка цоколя	834	analogy	Q094	light21.mjs	synthetic-light21.test.mjs	#part-143	example_verified	10	0	Условия семейства в light21.md
+144	P1	Свет из окон	834	analogy	Q095	appearance21.mjs	synthetic-appearance21.test.mjs	#part-144	example_verified	0	68	Параметр сцены, без светотехнического расчёта
+145	P1	Вечерний режим	834	direct	Q096	appearance21.mjs	synthetic-appearance21.test.mjs	#part-145	example_verified	0	30	Параметр сцены, без светотехнического расчёта
+146	P1	Ночной режим	834	analogy	Q096	appearance21.mjs	synthetic-appearance21.test.mjs	#part-146	example_verified	0	39	Параметр сцены, без светотехнического расчёта
+147	P2	Температура света	834	direct	Q097	appearance21.mjs	synthetic-appearance21.test.mjs	#part-147	example_verified	8	0	Параметр сцены, без светотехнического расчёта
+148	P2	Интенсивность света	834	direct	Q097	appearance21.mjs	synthetic-appearance21.test.mjs	#part-148	example_verified	8	0	Параметр сцены, без светотехнического расчёта
+149	P1	Газон	835	direct	Q098	garden21.mjs	synthetic-garden21.test.mjs	#part-149	example_verified	44	42	Передний двор
+150	P1	Различные грунты	835	direct	Q098	garden21.mjs	synthetic-garden21.test.mjs	#part-150	example_verified	60	0	Передний двор
+151	P1	Ели	835	direct	Q099	garden21.mjs	synthetic-garden21.test.mjs	#part-151	example_verified	10	0	Передний двор
+152	P1	Сосны	835	direct	Q099	garden21.mjs	synthetic-garden21.test.mjs	#part-152	example_verified	5	0	Передний двор
+153	P1	Берёзы	835	direct	Q100	garden21.mjs	synthetic-garden21.test.mjs	#part-153	example_verified	10	0	Передний двор
+154	P1	Лиственные деревья	835	direct	Q100	garden21.mjs	synthetic-garden21.test.mjs	#part-154	example_verified	4	1	Передний двор
+155	P1	Кипарисы	835	direct	Q100	garden21.mjs	synthetic-garden21.test.mjs	#part-155	example_verified	4	0	Передний двор
+156	P1	Кустарники	835	direct	Q101	garden21.mjs	synthetic-garden21.test.mjs	#part-156	example_verified	2	3	Передний двор
+157	P1	Живые изгороди	835	direct	Q101	garden21.mjs	synthetic-garden21.test.mjs	#part-157	example_verified	8	0	Передний двор
+158	P1	Ландшафтные камни	835	direct	Q102	garden21.mjs	synthetic-garden21.test.mjs	#part-158	example_verified	2	0	Передний двор
+159	P1	Отмостка	835	direct	Q103	garden21.mjs	synthetic-garden21.test.mjs	#part-159	example_verified	8	35	Передний двор
+160	P1	Брусчатка	835	direct	Q104	garden21.mjs	synthetic-garden21.test.mjs	#part-160	example_verified	104	40	Передний двор
+161	P1	Бетонные плиты	835	direct	Q104	garden21.mjs	synthetic-garden21.test.mjs	#part-161	example_verified	16	0	Передний двор
+162	P1	Природный камень дорожек	835	direct	Q105	garden21.mjs	synthetic-garden21.test.mjs	#part-162	example_verified	39	0	Передний двор
+163	P1	Гравий	835	direct	Q105	garden21.mjs	synthetic-garden21.test.mjs	#part-163	example_verified	375	2	Передний двор
+164	P1	Деревянные дорожки	835	direct	Q105	garden21.mjs	synthetic-garden21.test.mjs	#part-164	example_verified	35	0	Передний двор
+165	P1	Кирпичное мощение	835	direct	Q104	garden21.mjs	synthetic-garden21.test.mjs	#part-165	example_verified	198	0	Передний двор
+166	P2	Деревянные заборы	835	direct	Q106	garden21.mjs	synthetic-garden21.test.mjs	#part-166	example_verified	74	0	Передний двор
+167	P2	Металлические заборы	835	direct	Q106	garden21.mjs	synthetic-garden21.test.mjs	#part-167	example_verified	86	0	Передний двор
+168	P2	Каменные ограждения	835	direct	Q106	garden21.mjs	synthetic-garden21.test.mjs	#part-168	example_verified	116	0	Передний двор
+169	P2	Створки калитки	835	direct	Q107	garden21.mjs	synthetic-garden21.test.mjs	#part-169	example_verified	16	0	Передний двор
+170	P2	Въездные ворота	835	direct	Q107	garden21.mjs	synthetic-garden21.test.mjs	#part-170	example_verified	24	0	Передний двор
+171	P2	Парковочные площадки	835	direct	Q108	garden21.mjs	synthetic-garden21.test.mjs	#part-171	example_verified	5	0	Передний двор
+172	P2	Цветники и клумбы	835	direct	Q109	garden21.mjs	synthetic-garden21.test.mjs	#part-172	example_verified	19	1	Передний двор
+173	P2	Вазоны	835	direct	Q109	garden21.mjs	synthetic-garden21.test.mjs	#part-173	example_verified	8	1	Передний двор
+174	P2	Скамейки	835	direct	Q110	garden21.mjs	synthetic-garden21.test.mjs	#part-174	example_verified	10	1	Передний двор
+175	P1	Гаражные ворота	836	direct	Q111	aperture21.mjs	synthetic-aperture21.test.mjs	#part-175	example_verified	13	0	Встроенный объём при свободном въезде
+176	P2	Навес для автомобиля	836	direct	Q112	equipment21.mjs	synthetic-equipment21.test.mjs	#part-176	example_verified	10	0	Совмещённый въезд
+177	P2	Наружные блоки кондиционеров	836	direct	Q113	equipment21.mjs	synthetic-equipment21.test.mjs	#part-177	example_verified	60	0	Условия семейства в equipment21.md
+178	P2	Корзины кондиционеров	836	direct	Q113	equipment21.mjs	synthetic-equipment21.test.mjs	#part-178	example_verified	100	0	Условия семейства в equipment21.md
+179	P2	Вентиляционные решётки	836	direct	Q114	equipment21.mjs	synthetic-equipment21.test.mjs	#part-179	example_verified	32	0	Условия семейства в equipment21.md
+180	P2	Продухи цоколя	836	direct	Q114	equipment21.mjs	synthetic-equipment21.test.mjs	#part-180	example_verified	20	0	Условия семейства в equipment21.md
+181	P2	Антенны	836	direct	Q115	equipment21.mjs	synthetic-equipment21.test.mjs	#part-181	example_verified	36	0	Условия семейства в equipment21.md
+182	P2	Камеры наблюдения	836	direct	Q116	equipment21.mjs	synthetic-equipment21.test.mjs	#part-182	example_verified	24	0	Условия семейства в equipment21.md
+183	P2	Электрические щитки	836	direct	Q117	equipment21.mjs	synthetic-equipment21.test.mjs	#part-183	example_verified	24	0	Условия семейства в equipment21.md
