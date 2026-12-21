@@ -63,7 +63,10 @@ def skeleton(name, pts, hip=None, holes=(), count=0):
             low, high = sorted([a, b], key=lambda v: v[2])
             assert high[2] - low[2] > EPS and low[2] == 0
             assert plan.boundary.distance(shapely.Point(low[:2])) < EPS
-    under = min(height(p, v) for p in planes for v in pts)
+    ring_minima = [min(height(p, v) for p in planes for v in ring) for ring in (pts, *holes)]
+    under = min(ring_minima)
+    if holes:
+        print(name, "inner minima", *(round(value, 5) for value in ring_minima[1:]))
     if hip is not None:
         coverage(plan, [shapely.Polygon(t) for t in hip])
         for tri in hip:
@@ -146,10 +149,33 @@ def main(data):
         (slab,) = [p for p in parts if p["part"] == "slab"]
         assert all(contact(p, slab) for p in posts)
         assert len(posts) == (4 if floor == 1 else 0)
-        print("floor", floor, "posts", len(posts))
+        (cover,) = [p for p in parts if p["part"] == "cover"]
+        assert cover["deck"] == slab["deck"] and cover["wall"] == slab["wall"] == 2
+        y = 3.2 * floor - 0.3
+        for key, expected in {
+            "local": (6, y, 1),
+            "center": (6, y, -10),
+            "size": (5, 0.16, 2),
+        }.items():
+            assert math.dist(cover[key], expected) < EPS, (floor, key, cover[key])
+        clearance = (
+            cover["center"][1] - cover["size"][1] / 2 - (slab["center"][1] + slab["size"][1] / 2)
+        )
+        assert abs(clearance - 2.82) < EPS
+        print("floor", floor, "posts", len(posts), "cover clearance", round(clearance, 5))
         if posts:
             x, y, z = posts[0]["local"]
             assert not contact(dict(posts[0], local=[x - 0.5, y, z]), slab)
+    for (u, y), edge, expected_u in zip(data["seam"], data["outer"], (1, 7), strict=True):
+        assert math.dist((u, y, edge), (expected_u, 4.2, 3.2)) < EPS, (u, y, edge)
+    print(
+        "wing seam",
+        data["seam"][0][0],
+        data["seam"][1][0],
+        "heights",
+        round(data["seam"][0][1], 5),
+        round(data["outer"][0], 5),
+    )
     drops = [y - out for (_, y), out in zip(data["seam"], data["outer"], strict=True)]
     print("wing drop", *(round(d, 5) for d in drops))
     assert len(drops) == 2 and all(abs(d - 1) < EPS for d in drops)
