@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GenFacade 2.0 · Синтетические дома</title>
+<title>GenFacade 2.1 · Синтетические дома</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:20px 3vw;background:#f6f5f0;color:#163a36;font:15px/1.45 system-ui;max-width:1600px}
 header,nav,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}strong{font-size:23px;letter-spacing:-.7px}small{font-size:12px;color:#516c68}
@@ -27,16 +27,66 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
 #notchInputs,#lightInputs,#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#boundaryMap svg{width:100%;max-height:290px}#notchMap svg,#lightMap svg,#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
-#shadePlot svg{width:100%;max-height:350px}#notchExamples[hidden],#screenDemo[hidden],#shadeHead[hidden]{display:none}#projectionMap svg,#ridgeMap svg{display:block;width:100%;max-height:370px}#shortCards{align-items:stretch}#shortCards strong{display:block;font-size:16px;min-height:3em}#shortCards p{min-height:3em}#choices .line>label{flex:1 1 155px}#choices .line{margin:8px 0}</style>
-<header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома</small></div>
-<div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="recessExample">Двор и ниша</button><button id="lightExample">Свет по зонам</button><button id="trimExample">Наличники</button><button id="spacingExample">Две сетки</button><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+#shadePlot svg{width:100%;max-height:350px}#notchExamples[hidden],#screenDemo[hidden],#shadeHead[hidden]{display:none}#projectionMap svg,#ridgeMap svg{display:block;width:100%;max-height:370px}#shortCards{align-items:stretch}#shortCards strong{display:block;font-size:16px;min-height:3em}#shortCards p{min-height:3em}#choices .line>label{flex:1 1 155px}#choices .line{margin:8px 0}
+.old21{margin:0 0 12px;padding:8px 14px}.old21 .line{margin:10px 0}
+#drawing :is([data-gf21],[data-gf21-roof]){cursor:pointer}
+#drawing .selected21 polygon{stroke:#007bff;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:visibleFill}
+#decor21{padding:14px;background:white;border-radius:16px;margin-top:12px}
+#decor21 h3{margin-right:auto}#decor21 details{padding:8px 0;margin:0;font-size:13px;border-top:1px solid #e0ebe5}
+#decor21 .line{gap:6px;margin-bottom:8px}#decor21 button{padding:6px 10px;font-size:13px}
+#chips21 button{border-radius:24px;background:#edf3f0}#chips21 [aria-pressed=true]{border-color:#27705d}
+.panel21{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin:10px 0}
+#paint21{height:36px;padding:2px}#reason21{max-height:180px;overflow:auto;line-height:1.75}
+@media(max-width:850px){.panel21{grid-template-columns:1fr 1fr}.panel21 label:first-child{grid-column:1/-1}#stage{height:310px}#decor21{padding:10px}}
+</style>
+<header><div><strong>GenFacade 2.1</strong>　<small>Синтетические дома</small></div>
+<div class="line"><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
+<details class="old21"><summary>Примеры 2.0 и автономная версия</summary><div class="line"><a href="./index.html" id="offline" download="GenFacade21.html">Скачать генератор</a><button id="recessExample">Двор и ниша</button><button id="lightExample">Свет по зонам</button><button id="trimExample">Наличники</button><button id="spacingExample">Две сетки</button><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button></div></details>
 <div id="error" hidden role="alert"></div>
 <button id="dropBalance" hidden>Снять цель по центру окон</button>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
-<div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
+<div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><label>Стена <select style="width:auto" id="wallExport21"></select></label><button id="saveWall21">↓ Фасад</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<section id="decor21">
+<div class="line" id="links21" hidden><a href="./atlas/">Атлас деталей</a><a href="./gallery/">Галерея</a><a href="./report/">Отчёт</a></div>
+<div class="line"><h3>Архитектурные детали</h3><button class="primary" id="decorDemo">Показать пример</button><button id="sample21">Пример выбранной детали</button><button id="clear21">Без деталей</button></div>
+<div class="panel21">
+<label>Деталь<select id="part21"></select></label>
+<label>Насыщенность<select id="density21"><option value="0">0 · Нет</option><option>1</option><option>2</option><option>3</option><option value="4">4 · Все</option></select></label>
+<label>Для семейства<select id="family21"><option value="">Как у дома</option><option value="0">Выключить</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+</div>
+<div class="line"><button class="primary" id="items21">Добавить / изменить</button><button id="required21">Обязательно</button><button id="forbid21">Запретить</button><button id="lock21">Закрепить</button><button id="remove21">Убрать</button></div>
+<div class="line"><button id="undo21" disabled>Отменить</button><button id="redo21" disabled>Вернуть</button><button id="toSheet21">К развёрткам</button><small id="selection21" aria-live="polite"></small></div>
+<div class="line" id="chips21"></div>
+<details><summary>Архитектурные направления</summary>
+<label>Основные профили и отдельные варианты<select id="style21"></select></label>
+<div class="line"><button id="recipe21">Примерить к дому</button><small>Профиль заменит список необязательных деталей. Применение зависит от геометрии и ваших запретов.</small></div>
+</details>
+<details><summary>Свет и кровля</summary>
+<div class="panel21">
+<label>Время суток<select id="time21"><option value="">День</option><option value="145">Вечер</option><option value="146">Ночь</option></select></label>
+<label>Оттенок, К<select id="kelvin21"></select></label>
+<label>Яркость, усл. ед.<input id="intensity21" type="number" step=".1" min="0" max="3"></label>
+<label>Рисунок скатов<select id="roofPattern21"><option value="">Без рисунка</option></select></label>
+<label><input id="windowLight21" type="checkbox"> Подсветка окон</label>
+<button id="applyLight21">Применить к дому</button>
+</div>
+<small>Цветовые пресеты для просмотра. Расчёт дневного света остаётся прежним.</small>
+</details>
+<details id="options21"><summary>Размер, цвет и место на фасаде</summary>
+<div class="panel21">
+<label>Масштаб<input id="size21" type="number" step=".05" min=".75" max="1.25" value="1"></label>
+<label>Материал<select id="mat21"><option value="">Исходный</option><option value="wood">Дерево</option><option value="metal">Металл</option><option value="zinc">Цинк</option><option value="copper">Медь</option><option value="stone">Камень</option><option value="glass">Стекло</option><option value="plaster">Штукатурка</option></select></label>
+<label><input id="custom21" type="checkbox"> Свой цвет<input type="color" id="paint21"></label>
+<label>Стена<input id="wall21" placeholder="Все" type="number" min="1"></label>
+<label>Этаж<input id="floor21" placeholder="Все" type="number" min="1"></label>
+<label>Проём стены<input id="opening21" placeholder="Все" type="number" min="1"></label>
+</div><small>Номера с единицы. Выберите стену перед назначением проёма. Подтвердите кнопкой «Добавить / изменить».</small></details>
+<details><summary id="summary21" aria-live="polite">Причины выбора</summary><div id="reason21"></div></details>
+</section>
+
 <details id="choices"><summary>Выбрать до трёх раскладок окон</summary>
 <p>Доля стекла считается от площади стен до карниза без стекла дверей в числителе. Сравним три последовательных seed. Сначала покажем ближайшую к цели раскладку, затем самые разные по площади и положению окон на всех стенах. При закреплённых окнах проверим только текущую. Подбор площади добавляет попытку с расчётной целью по проёмам, если она ещё не задана. При выборе варианта эта цель сохранится в форме.</p>
 <div class="line"><label>Чистое стекло окон, %<input type="number" min="0" max="100" step="any" id="glassGoal" value="16" placeholder="Без цели"></label>
@@ -250,7 +300,7 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <div class="scroll"><table><thead><tr><th>Стена</th><th>Окон</th><th>Окна</th><th>Стекло окон</th><th>Все проёмы</th><th>Окон / 10 м</th><th>Пауза, м</th></tr></thead><tbody id="numbers"></tbody></table></div>
 <p>Доли считаются до карниза, без цоколя. Балконная и входная двери учтены только во всех проёмах. Частота рассчитана на один этаж. Пауза — самый длинный участок стены без проёмов, включая края.</p>
 <p>В настройках JSON можно заменить roles массивом по одной роли на каждую стену. street — улица, garden — сад, side — боковая, blank — без окон. Начните со street. Режим исходной сетки доступен при автоматических ролях без зон комнат и цели.</p></details>
-<details id="walls" open><summary>Развёртки стен · от входа по периметру</summary><div id="drawing"></div></details>
+<details id="walls" open><summary>Развёртки стен · от входа по периметру</summary><small>Нажмите на деталь, чтобы изменить всю группу с этим номером.</small><div id="drawing"></div></details>
 <details><summary>Как устроен пример</summary><p>Все размеры в метрах. На плане цветом выделена стена с входом. Положительный уклон понижает участок к дальней стене. Перед домом ровная площадка. У двускатной крыши один общий конёк, обрезанный контуром. Для вальмы нужен выпуклый план.</p><p>Рисунок стен и проёмов в 3D строится по тем же SVG, что и развёртки. Рамки, площадки и кровля объёмные. Стены без толщины. Развёртки показывают профиль стены, на первой добавлена проекция площадок. Синтетический пример для исследования фасадов, без расчёта конструкций.</p></details>
 </div><aside id="form"><h3>План и участок</h3></aside></main>
 <details id="editor"><summary>Настройки JSON · повторить или изменить дом</summary><p>Вставьте содержимое файла настроек. Для своего контура замените points на координаты от 0 до 1, например [[0,0],[1,0],[0.8,1],[0.1,1]]. Первое ребро со входом. Сброс возвращает стандартные контуры. Нажмите на цвет для ручной замены. Цели ΔE OK от 0 до 1 включают подбор по ближайшим цветовым расстояниям с сохранением ручных цветов. Смена палитры вручную убирает цели и ручные цвета. Для ручной раскладки сначала закрепите проёмы. В массиве fixed одна строка на каждую стену, u — центр от начала стены, b и t — высоты от пола первого этажа.</p><textarea id="code" rows="12" spellcheck="false"></textarea><button id="apply">Применить JSON</button></details>

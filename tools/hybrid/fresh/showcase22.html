@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>120 домов · GenFacade</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1580px;padding:22px 4%;background:#f8f6ef;color:#1b3832;font:16px/1.44 system-ui}a{color:#176757;text-underline-offset:4px}a:hover{color:#9e451d}
+nav,header,footer,.row,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav,header,footer,.row{justify-content:space-between}nav,footer{font-size:14px;padding:10px 0 18px;border-bottom:1px solid #bec9c0}nav b{letter-spacing:.11em}
+h1,h2,h3{font:normal clamp(32px,3.8vw,60px)/1.07 Georgia;margin:9px 0}h2{font-size:30px}h3{font-size:22px}p{margin:9px 0}
+header{margin:24px 0 16px}
+button,select{cursor:pointer;background:#fffefa;color:inherit;font:inherit;border:1px solid #c0cfc6;border-radius:6px;padding:9px 13px}select{max-width:100%;min-width:0}button:hover,select:hover{border-color:#226a54}
+button[aria-pressed=true],.studio{background:#1b594b;color:white;border-color:#1b594b}.studio{display:inline-block;text-decoration:none;padding:9px 16px;border-radius:5px}.studio:hover{background:#133d34;color:white}
+main{margin-top:22px}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}article,aside,dialog{background:#fffefa;border:1px solid #d5dad1;border-radius:10px;overflow:hidden}
+article{display:flex;flex-direction:column}aside{background:#e8eee4;padding:22px}aside p,article p,details,.info{font-size:15px}small,.caption{color:#53675d;font-size:14px}.caption{font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.image{display:block;position:relative;padding:0;border:0;border-radius:0;width:100%;overflow:hidden;background:#e4ebe8}
+img{display:block;width:100%;aspect-ratio:24/17;object-fit:contain}
+.image img{transition:transform .28s}.image:hover img{transform:scale(1.035)}
+.image span{position:absolute;top:10px;left:10px;font-size:13px;border-radius:4px;background:#fffefaeb;padding:3px 8px}
+.sheet{background:#fffefa;padding:3%}
+.body{padding:14px 17px;flex:1;display:flex;flex-direction:column}.body .row{margin-top:auto;padding-top:10px;font-size:14px}
+.text{border:none;background:none;text-decoration:underline;text-underline-offset:4px;padding:2px 0}.swatch{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid #0002;margin-right:3px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600}.links{display:flex;gap:16px;flex-wrap:wrap}
+footer{border:0;margin:20px 0}dialog{padding:0;width:min(1140px,96%);max-height:94dvh;overflow-y:auto;color:inherit}dialog::backdrop{background:#142c28ab}
+dialog .row{padding:14px 18px}dialog section{grid-template-columns:1.75fr 1fr;padding:0 18px 20px}dialog .switch{margin-top:12px;gap:6px}dialog img{max-height:60dvh;background:#e4ebe8}dialog .sheet{background:white}
+#more{border-top:1px solid #bec9c0;padding:16px 0}#more p{max-width:78ch}.folio{display:none}
+@media(max-width:980px){section{grid-template-columns:repeat(2,minmax(0,1fr))}dialog section{grid-template-columns:100%}}
+@media(max-width:640px){section{grid-template-columns:100%}body{padding:14px}nav{gap:9px}.switch{gap:6px}header{margin:18px 0}header .switch{width:100%;flex-wrap:nowrap}select{flex:1}h2{font-size:24px}.row{gap:8px}dialog{max-width:none}dialog section{padding:0 12px 14px}dialog button{padding:8px 10px}}
+@page{size:360mm 290mm;margin:9mm}
+@media print{body{padding:0;max-width:none;print-color-adjust:exact;background:#fff}nav,header,footer,#more,#bar,.body .row,details,dialog{display:none}main{margin:0}.folio{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.folio h1{font-size:36px}section{grid-template-columns:repeat(3,1fr);break-after:page;gap:16px}section:last-child{break-after:auto}.body{padding:12px}aside{padding:18px}aside p{font-size:15px}article{break-inside:avoid}h3{font-size:20px}}
+</style>
+<nav><b>GENFACADE　/　120 ДОМОВ</b><div class="links"><a id="lab" href="../lab/">Сравнить решения</a><a href="album.pdf" download>Альбом PDF ↓</a><a href="../report/">Исследования ↗</a></div></nav>
+<header><div><div class="caption" id="counter"></div><h1></h1></div>
+<div class="switch"><button data-step="-1" aria-label="Предыдущий профиль">←</button><select aria-label="Профиль"></select><button data-step="1" aria-label="Следующий профиль">→</button></div></header>
+<div id="bar" class="row"><small>Пять разных домов. Нажмите на дом, чтобы рассмотреть все фасады.</small>
+<div class="switch"><button id="model">Объём</button><button id="front">Входной фасад</button></div></div>
+<main>Загружаем дома…</main>
+<footer><button data-step="-1">← Назад</button><a href="houses.json" download>Исходные параметры и журнал ↓</a><button data-step="1">Дальше →</button></footer>
+<div id="more"><b>Как читать эту подборку</b><p>На каждый профиль пришлось 60 попыток. Для каждого из пяти размеров отобран один дом. Приоритеты по порядку — детали с прямыми примерами в источниках, полнота оформления, отличия от уже выбранных домов, детали у входа и количество окон.</p>
+<p>Размеры, этажность, материалы и палитры заданы для демонстрации. Профили — исследовательские заявки. Полностью подтверждённых литературой комплектов нет. Доля деталей не измеряет красоту дома.</p></div>
+<dialog></dialog>
+<script type="module">
+const $=q=>document.querySelector(q);
+const {cards,sources,names,materialNames,plans,roofs,decks}=await (await fetch('houses.json')).json();
+Object.assign(materialNames,{slats:'Деревянные рейки',panel_grid:'Бетонные панели',cassette:'Металлические кассеты'});
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const pad=n=>String(n).padStart(2,'0');
+const fmt=x=>Number(x.toFixed(2)).toLocaleString('ru');
+const list=ids=>ids.map(id=>id+' · '+esc(names[id])).join(', ')||'нет';
+const title=c=>fmt(c.width)+' × '+fmt(c.depth)+' м · '+c.floors+' эт.';
+const label=c=>plans[c.plan].name+' · '+roofs[c.roof].toLowerCase()+' крыша';
+const studio=c=>'../index.html#input='+encodeURIComponent(JSON.stringify(c));
+const dialog=$('dialog');
+let flat=false,style=1;
+function card({id,input:c,applied,colors,views},print){
+ const paint=['main','trim','roof','plinth'].map(k=>'<i class="swatch" style="background:'+colors[k]+'"></i>').join('');
+ const href=studio(c);
+ return '<article><button class="image" data-id="'+id+'"><img class="'+(flat?'sheet':'')+'" src="'+(flat?views[0]:id+'.webp')+'" alt="'+label(c)+'"><span>'+pad(id.split('-')[1])+'</span></button>'+
+ '<div class="body"><div class="row" style="margin:0;padding:0"><b>'+title(c)+'</b><span>'+paint+'</span></div>'+
+ (print?'<b>'+title(c)+'</b>':'')+'<p>'+label(c)+'<br>'+materialNames[c.material]+' · '+decks[c.deck].toLowerCase()+'</p>'+
+ '<small>Применено деталей профиля — '+applied.length+' из '+c.decor.items.length+'</small>'+
+ '<div class="row"><button class="text" data-id="'+id+'">Все фасады</button><a href="'+href+'">Открыть в 3D ↗</a></div></div></article>';
+}
+function note(s){
+ const urls=s.url.split(/\s+/).map((u,i)=>'<a target="_blank" rel="noopener" href="'+esc(u)+'">Источник '+(i+1)+' ↗</a>');
+ return '<aside><small class="caption">Основания и ограничения</small><h3>'+esc(s.scope)+'</h3><p>'+esc(s.evidence_type)+'</p>'+
+ '<p><b>Заявка</b><br>'+list(s.items.split(','))+'</p><p><b>Пробелы</b><br>'+esc(s.gaps.replaceAll('?',''))+'</p>'+
+ '<details><summary>Что описано в источнике</summary><p>'+esc([s.roof,s.materials,s.window,s.rhythm_composition].filter(x=>x!=='?').join(' · '))+'</p><p>'+esc(s.locator)+'</p></details><p class="links">'+urls.join('')+'</p></aside>';
+}
+function group(s,print=false){
+ const rows=cards.filter(r=>r.style===+s.id);
+ return '<div class="folio"><h1>'+esc(s.label)+'</h1><b>GENFACADE　/　'+pad(s.id)+' из 24　·　Экспериментальный профиль</b></div>'+
+ '<section>'+rows.map(r=>card(r,print)).join('')+note(s)+'</section>';
+}
+function inspect(row){
+ const {input:c,id,views,theme,applied,support,log}=row;
+ const missing=c.decor.items.filter(i=>!applied.includes(i));
+ dialog.innerHTML='<div class="row"><h2>'+esc(sources[style-1].label)+' · '+pad(id.split('-')[1])+'</h2><button id="close">Закрыть ×</button></div>'+
+ '<section><div><img alt="Вид дома"><div class="switch"></div></div><div class="info"><h3>'+title(c)+'</h3><p>'+label(c)+'</p>'+
+ '<p>'+materialNames[c.material]+' · '+esc(theme)+'</p><p><b>Применено</b><br>'+list(applied)+'</p><p><b>Пропущено на всём доме</b><br>'+list(missing)+'</p>'+
+ '<p><b>Прямой пример в литературе</b><br>'+list(support)+'</p><a class="studio" href="'+studio(c)+'">Открыть в студии ↗</a>'+
+ '<details><summary>Журнал размещения</summary>'+log.map(r=>'<p>'+(r.wall===null?'Дом':'Стена '+(r.wall+1))+' · '+list([r.id])+' — '+esc(r.reason)+'</p>').join('')+'</details></div></section>';
+ const image=$('dialog img'),buttons=$('dialog .switch');
+ [id+'.webp',...views].forEach((src,i)=>{
+  const b=document.createElement('button');
+  b.textContent=i?'Стена '+i:'Объём';
+  b.onclick=()=>{
+   image.src=src;image.classList.toggle('sheet',i>0);
+   for(const item of buttons.children)item.setAttribute('aria-pressed',item===b);
+  };
+  buttons.append(b);
+ });
+ buttons.children[flat?1:0].click();
+ $('#close').onclick=()=>dialog.close();
+ dialog.showModal();dialog.scrollTop=0;
+}
+function draw(){
+ const [n,k]=location.hash.slice(1).split('-');
+ style=sources.some(s=>s.id===n)?+n:1;
+ const s=sources[style-1];
+ $('select').value=style;
+ $('#counter').textContent='Профиль '+pad(style)+' из 24';
+ $('h1').textContent=s.label;
+ $('#lab').href='../lab/#'+style+'/12/8/safe/free/11';
+ $('#model').setAttribute('aria-pressed',!flat);
+ $('#front').setAttribute('aria-pressed',flat);
+ $('main').innerHTML=group(s);
+ const row=cards.find(r=>r.id===style+'-'+k);
+ if(row)inspect(row);
+ else if(dialog.open)dialog.close();
+}
+for(const s of sources)$('select').add(new Option(pad(s.id)+'　'+s.label,s.id));
+$('select').onchange=e=>location.hash=e.target.value;
+$('main').onclick=e=>{const b=e.target.closest('[data-id]');if(b)location.hash=b.dataset.id};
+dialog.onclose=()=>history.replaceState(null,'','#'+style);
+for(const button of document.querySelectorAll('[data-step]'))button.onclick=()=>{
+ location.hash=(style-1+Number(button.dataset.step)+24)%24+1;
+ window.scrollTo(0,0);
+};
+$('#model').onclick=()=>{flat=false;draw()};
+$('#front').onclick=()=>{flat=true;draw()};
+window.onhashchange=draw;
+if(location.search==='?print')$('main').innerHTML=sources.map(s=>group(s,true)).join('');
+else draw();
+</script></html>

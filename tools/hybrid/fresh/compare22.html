@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade · Форма дома</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1390px;padding:0 4vw 50px;color:#183d37;background:#faf9f4;font:16px/1.5 system-ui}
+header,nav,.line,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:21px 0;border-bottom:1px solid #becac3;justify-content:space-between}
+header b,small{font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase}
+a{color:#246458;text-underline-offset:4px}h1{font:normal clamp(36px,5vw,70px)/1.07 Georgia;margin:25px 0 14px;letter-spacing:-.03em}
+p{margin:8px 0 16px;max-width:78ch}button,select{cursor:pointer;background:none;color:inherit;font:inherit;border:1px solid #aebfb7;border-radius:24px;padding:9px 16px;max-width:100%}
+button[aria-pressed=true],button:hover{color:white;background:#19483e}
+nav{padding:12px 0;background:#faf9f4;position:sticky;top:0;z-index:2;border-bottom:1px solid #ccd4cd}
+select{flex:1;min-width:0;text-overflow:ellipsis}article{padding:24px 0;border-top:1px solid #aebfb7;scroll-margin-top:95px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:12px 0}
+figure{margin:0;position:relative}figure img{width:100%;display:block;border-radius:12px;background:#e4ebe8;aspect-ratio:960/680}
+figure small{position:absolute;top:12px;left:12px;padding:6px 12px;background:#faf9f4;border-radius:20px}
+figcaption,footer,details{font-size:14px}figcaption{padding:7px 0}
+.line svg{width:62px;height:42px}strong{font:normal 26px Georgia}footer a:first-child{padding:9px 18px;background:#19483e;color:white;border-radius:25px;text-decoration:none}
+details{padding:12px 0}summary{cursor:pointer;color:#246458}section{padding:14px 0}#lit{border-left:3px solid #b7794f;padding:8px 18px;margin:14px 0;background:#f2efe5}
+@media(max-width:720px){body{font-size:14px}nav{gap:6px}button,select{padding:8px 10px}.pair{grid-template-columns:1fr;gap:6px}nav button:last-child{width:100%}article{scroll-margin-top:115px}header{font-size:12px}.line{gap:7px}strong{font-size:22px}}
+@page{size:297mm 420mm;margin:12mm}
+.book{padding:0;max-width:none}
+.book section{break-after:page;padding:0}
+.book section:last-child{break-after:auto}
+.book h2{font:26px Georgia;margin:0 0 2mm}
+.book article{display:flex;align-items:center;gap:3mm;padding:2mm 0;height:74mm}
+.book .line{display:grid;width:56mm;font-size:13px}
+.book .line strong{font-size:17px}
+.book .pair{margin:0;gap:4mm;display:grid;grid-template-columns:repeat(2,96mm)}
+.book figure small{font-size:10px;left:2mm;top:2mm}
+.book footer,.book details,.book figcaption,.book a{display:none}
+</style>
+<header><b>GenFacade　/　2.2</b><a href="../styles/">Исходная серия ↗</a></header>
+<section><button id="same">Тот же план · 120</button> <button id="extra">Новый объём · 40</button>
+<h1 id="title">Форма дома</h1><p id="intro"></p></section>
+<nav><button id="prev" aria-label="Предыдущий стиль">←</button><select aria-label="Стиль"></select><button id="next" aria-label="Следующий стиль">→</button>
+<button id="neutral">Без цвета и декора</button></nav>
+<details id="lit"></details><main>Загружаю дома…</main>
+<script type="module">
+const el=s=>document.querySelector(s),choice=el('select');
+const read=async s=>(await fetch(s+'houses.json')).json();
+const [data,old]=await Promise.all([read('./'),read('../styles/')]);
+let x,id,list,study=false;
+const safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const label=i=>data.sources.find(s=>+s.id===i).label;
+function photo(src,title,description){
+ return `<figure><img alt="${title}" ${location.search==='?print'?'data-file':'src'}="${src}.webp"><small>${title}</small><figcaption>${description}</figcaption></figure>`;
+}
+function description(c,metrics){
+ const roof=({half:'Полувальма',cross:'Пересечение щипцов'})[c.gableForm]||(c.fold?'Ломаная':data.roofs[c.roof]);
+ return roof+' · '+c.floors+' эт. · окон '+metrics.windows+' · вход в '+metrics.entry.toFixed(2)+' м от начала стены';
+}
+function plan(points){
+ const bounds=i=>points.map(p=>p[i]),a=bounds(0),b=bounds(1);
+ const range=v=>Math.max(...v)-Math.min(...v)+1;
+ return `<svg viewBox="${Math.min(...a)-.5} ${Math.min(...b)-.5} ${range(a)} ${range(b)}" aria-label="План первого этажа"><polygon points="${points.join(' ')}" fill="#d2dfd7" stroke="#19483e" stroke-width=".28"/></svg>`;
+}
+function card(c,k){
+ const prior=old.cards.find(r=>r.id===c.old),m=c.metrics;
+ const flues=prior.log.filter(r=>r.id===114&&r.status==='applied').map(r=>r.wall+1);
+ const note=flues.length?' · дымоход №114 на фасадах '+flues.join(', '):'';
+ const left=study||x?photo(c.id+'-study','Форма','Базовая модель · сняты все детали 2.1, включая врезки'):
+ photo('../styles/'+c.old,'2.1',description(prior.input,c.prior)+note);
+ const title=c.applied.includes(114)?'Дымоход по оси очага':c.applied.includes(175)?'Боковой гараж':c.applied.includes(125)?'Люкарна':c.applied.includes(107)?'Крытая веранда':c.input.wings?.length?'Низкое крыло':data.plans[c.input.plan].name;
+ const parts=ids=>ids.map(i=>data.names[i]+' №'+i).join(', ')||'—';
+ return `<article id="r${k+1}"><div class="line">${plan(m.plan)}<strong>0${k+1}　${title}</strong> · ${m.area.toFixed(1)} м² по контуру <a href="#${c.id}" aria-label="Ссылка на этот дом">#</a></div>
+ <div class="pair">${left}${photo(c.id,'2.2',description(c.input,m))}</div>
+ <footer><a href="studio.html#input=${encodeURIComponent(JSON.stringify(c.input))}">Открыть в 3D ↗</a>Фасады SVG
+ ${c.views.map((v,i)=>`<a href="${v}">${i+1}</a>`).join(' ')}
+ ${x?'':`<a href="../styles/#${c.old}">Исходник 2.1</a>`}</footer>
+ <details><summary>Детали и оси окон</summary>
+ ${m.upper?'На входном фасаде совпадений осей с нижними проёмами — '+m.aligned+' из '+m.upper+'.':''}
+ <p>Применено — ${parts(c.applied)}.</p><p>Снято из-за неполного комплекта — ${parts(c.omitted)}.</p>
+ ${c.log.filter(r=>r.status==='skip').map(r=>safe(data.names[r.id]+' · '+r.reason)).join('<br>')}</details></article>`;
+}
+function draw(){
+ const [hash,slot]=location.hash.slice(1).split('-');
+ x=hash.startsWith('x');
+ list=x?data.focus:data.sources.map(s=>+s.id);
+ id=Number(hash.replace(/^x/,''))||9;
+ if(!list.includes(id))id=list[0];
+ choice.innerHTML=list.map(i=>`<option value="${i}">${i} · ${label(i)}</option>`).join('');
+ choice.value=id;
+ el('#title').textContent=label(id);
+ el('#same').ariaPressed=String(!x);
+ el('#extra').ariaPressed=String(x);
+ el('#neutral').hidden=x;
+ el('#neutral').ariaPressed=String(study);
+ el('#neutral').textContent=study?'Вернуть версию 2.1':'Без цвета и декора';
+ el('#intro').textContent=x?'Пять свободных экспериментов с объёмом. У каждого дома два вида — без дополнительного оформления и с ним. Планы созданы заново.':
+ 'Сохранены контуры этажей и номер генерации. Меняются кровля, вход, проёмы и отделка.'+([15,17,20,24].includes(id)?' Наружную трубу убрали. Для неё теперь нужна заданная ось очага.':'');
+ const s=data.sources.find(r=>+r.id===id);
+ el('#lit').innerHTML='<summary>Что подтверждают источники</summary><p>Весь образ дома — проектная гипотеза. '+safe(s.scope)+'. '+safe(s.gaps)+'</p>'+
+ data.evidence.filter(r=>+r.profile===id).map(r=>`<p><a href="${safe(r.url)}">${safe(r.case)}</a> · ${safe(r.locator)}<br>${safe(r.roof)}. ${safe(r.limit)}</p>`).join('')+
+ s.url.split(' ').map((u,i)=>`<a href="${safe(u)}">Публикация ${i+1}</a>`).join(' · ');
+ el('main').innerHTML=data.cards.filter(c=>c.style===id&&x===!c.prior).map(card).join('');
+ if(slot)document.getElementById('r'+slot)?.scrollIntoView();
+}
+function go(i,mode=x){location.hash=(mode?'x':'')+i;scrollTo(0,0)}
+choice.onchange=()=>go(choice.value);
+el('#prev').onclick=()=>go(list.at(list.indexOf(id)-1));
+el('#next').onclick=()=>go(list[(list.indexOf(id)+1)%list.length]);
+el('#same').onclick=()=>go(id,false);
+el('#extra').onclick=()=>go(data.focus.includes(id)?id:15,true);
+el('#neutral').onclick=()=>{study=!study;draw()};
+if(location.search==='?print'){
+ document.body.className='book';
+ document.body.innerHTML=[false,true].flatMap(mode=>{
+  x=mode;
+  return data.sources.filter(s=>!mode||data.focus.includes(+s.id)).map(s=>{
+   const rows=data.cards.filter(c=>c.style===+s.id&&mode===!c.prior);
+   const comparison=mode?'Базовая модель и оформление · новые планы':'Исходная и новая серии · одинаковый план';
+   return `<section><h2>${s.id}　${s.label}</h2><small>GenFacade　/　${comparison}</small>${rows.map(card).join('')}</section>`;
+  });
+ }).join('');
+}else{
+ window.onhashchange=draw;
+ draw();
+}
+</script></html>

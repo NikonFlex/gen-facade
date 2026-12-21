@@ -8,7 +8,10 @@ function geometry(T,triangles,uv){
 function facade(T,h,w,texture){
  const {length:L,top,start:[x,z],ground:g}=w,[dx,dz]=delta(w.end,w.start);
  const polygon=[...wallBase(w,true),...top.slice().reverse()];
- const indices=T.ShapeUtils.triangulateShape(polygon.map(p=>new T.Vector2(...p)),[]);
+ const cuts=(h.decor?.parts??[]).filter(p=>p.wall===w.index&&p.cut);
+ const ring=points=>points.map(p=>new T.Vector2(...p));
+ const indices=T.ShapeUtils.triangulateShape(ring(polygon),cuts.map(p=>ring(p.cut)));
+ for(const p of cuts)polygon.push(...p.cut);
  const {height,min}=bounds(w),uv=[];
  const verts=indices.map(tri=>tri.map(i=>{
   const [u,y]=polygon[i];
@@ -57,6 +60,13 @@ function solid(T,group,color){
  };
 }
 function details(T,group,h,w){
+ const replaced=new Set(h.decor?.parts.filter(p=>p.wall===w.index&&p.cut).map(p=>p.opening));
+ const details=h.metrics.details;
+ if(replaced.size){
+  const copy=details.slice();
+  copy[w.index]={...copy[w.index],items:copy[w.index].items.filter((_,i)=>!replaced.has(i))};
+  h={...h,metrics:{...h.metrics,details:copy}};
+ }
  for(const box of finishBoxes(h,w)){
   const eave=box.layer==='eave',color=eave?h.colors.roof:h.colors.trim;
   solid(T,group,color)(box.center,box.size,box.angle);
@@ -69,6 +79,8 @@ async function model(T,h){
  const group=new T.Group(),loader=new T.TextureLoader();
  const images=await Promise.all(h.walls.map(w=>loader.loadAsync('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wallImage(h,w)))));
  const roof=new T.Mesh(geometry(T,roofTriangles(h,T)),new T.MeshStandardMaterial({color:h.colors.roof,side:T.DoubleSide}));
+ if(h.decor?.tile)await roofMap21(T,loader,roof,h.decor.tile);
+ if(h.decor)group.userData.appearance=h.decor.effects;
  roof.castShadow=roof.receiveShadow=true;
  const land=new T.Mesh(terrain(T,h),new T.MeshStandardMaterial({color:h.r.ground,side:T.DoubleSide}));
  land.receiveShadow=true;
@@ -80,6 +92,15 @@ async function model(T,h){
    const i=h.screens.findIndex(s=>s.box===box),mesh=group.children.at(-1);
    mesh.name='deck-screen-'+i;mesh.userData.panel=h.metrics.screens[i];
   }
+ }
+ renderDecor21(T,group,h);
+ const feature=h.decor?.rooftop;
+ for(const [i,p] of (feature?.solids??[]).entries()){
+  const mesh=new T.Mesh(geometry(T,p.triangles),new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide}));
+  mesh.name='gf-rooftop-'+feature.id+'-'+i;
+  mesh.userData.rooftop={id:feature.id,role:p.role};
+  mesh.castShadow=mesh.receiveShadow=true;
+  group.add(mesh);
  }
  if(h.metrics.plot){
   for(const [key,line] of Object.entries(plotEdges(h.c.plot))){

@@ -1,3 +1,8 @@
+import {checkRoofForm,prepareRoofForm,roofFaces,roofGroups} from './roofForms.mjs';
+import {roofMap21,roofTile,swatch21,lamp21,modes21} from './appearance21.mjs';
+import {roofVariant21,specialPlanes21,decorate,resolvePlatforms,renderDecor21,available21} from './decor21.mjs';
+export {available21};
+export {pin21} from './decor21.mjs';
 import {restyle,styleDiff} from './restyle.mjs';
 import {proportions} from './proportions.mjs';
 import {activity} from './activity.mjs';
@@ -63,8 +68,10 @@ function polygon(points,c){
 }
 function options(lib,input){
  check(input&&typeof input==='object'&&!Array.isArray(input),'Ожидается объект настроек');
- for(const k of Object.keys(input))check(Object.hasOwn(lib.defaults,k),'Неизвестный параметр '+k);
+ for(const k of Object.keys(input))check(k==='decor'||k==='gableForm'||Object.hasOwn(lib.defaults,k),'Неизвестный параметр '+k);
  const c={...lib.defaults,...input};
+ checkRoofForm(c);
+ if(c.decor===null)delete c.decor;
  check(c.colors&&typeof c.colors==='object'&&!Array.isArray(c.colors),'Нужен словарь цветов');
  for(const [k,v] of Object.entries(c.colors)){
   check(['main','roof','trim','accent','door','glass','plinth'].includes(k)&&typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v),'Ожидается роль и цвет #RRGGBB');
@@ -83,7 +90,10 @@ function options(lib,input){
  if(lib.materials)check(Object.hasOwn(lib.materials,c.material)&&lib.themes[c.theme],'Нет такой темы или покрытия');
  return c;
 }
-export const roofAt=(planes,x,y)=>Math.min(...planes.map(([a,b,d])=>a*x+b*y+d));
+export function roofAt(source,x,y){
+ if(Array.isArray(source))return Math.min(...source.map(([a,b,d])=>a*x+b*y+d));
+ return Math.max(...roofGroups(source).map(planes=>roofAt(planes,x,y)));
+}
 // Plan depth is -Z in Three. Intersect each triangle separately to preserve concavities.
 function clip(vertices,dist){
  const kept=[];
@@ -99,7 +109,10 @@ function roofPlanes(pts,c,h){
  const {width:w,depth:d,rise:r}=c;
  if(c.roof==='flat')return [[0,0,h]];
  if(c.roof==='shed')return [[0,r/d,h]];
- if(c.roof==='gable')return gablePlanes(c,h);
+ if(c.roof==='gable'){
+  const shape=roofVariant21(c)===122?{...c,fold:c.fold||.6}:c;
+  return specialPlanes21(c,h,gablePlanes(shape,h));
+ }
  // Hip planes from perimeter edges are valid only on convex footprints.
  check(c.roof==='hip','Неизвестная конструкция');
  const planes=pts.map((p,i)=>{
@@ -218,6 +231,9 @@ function construct(lib,c){
  const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
 
+ const roofVariant=roofVariant21(c);
+ if(roofVariant)h.roofVariant=roofVariant;
+ prepareRoofForm(h);
  h.detail=detailSpec(lib,c);
  const trim=c.casingFit===null?null:prepareTrim(lib,h);
  let offset=0;
@@ -227,7 +243,7 @@ function construct(lib,c){
   const margins=[i,(i+1)%pts.length].map(j=>clearance(pts,j,r));
   const ground=[start,end].map(p=>-c.base-p[1]*c.grade/100);
   const w={index:i,start,end,length,ground,margins,offset};
-  w.top=profile(planes,w,c.fold>0);
+  w.top=h.roofForm?.tops?.[i]??profile(planes,w,c.fold>0||!!roofVariant);
   h.walls.push(w);offset+=length;
  }
  attach(h,{roofPlanes,profile});
@@ -281,6 +297,11 @@ function construct(lib,c){
  if(c.daylight!==null)h.metrics.daylight=daylightStudy(h);
  if(h.metrics.daylight&&h.metrics.neighbours)h.metrics.neighbours.without=daylightStudy(h,false);
  if(c.lineStudy!=null)h.metrics.lines=study(h,c.lineStudy);
+ if(Object.hasOwn(c,'decor')){
+  h.decor=decorate(h);
+  roofTile(h,lib);
+  h.platforms=resolvePlatforms(h);
+ }
  return h;
 }
 
@@ -348,8 +369,12 @@ function wallMarkup(h,w,projection){
  const ground=u=>mix(g[0],g[1],u/L);
  let body=runs.map(([a,b])=>poly([[a,0],[a,ground(a)],[b,ground(b)],[b,0]],p.plinth)).join('');
  body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+surface+'</g>';
- body+=w.openings.map((o,i)=>panes(o,p,h.metrics.details?.[w.index].items[i],projection&&h.metrics.operable?.walls[w.index][i])).join('');
+ const light=h.decor?.effects.windows&&lamp21(h);
+ const paints=light?.power?{...p,glass:light.color}:p;
+ const replaced=new Set(h.decor?.parts.filter(p=>p.wall===w.index&&p.cut).map(p=>p.opening));
+ body+=w.openings.map((o,i)=>replaced.has(i)?'':panes(o,paints,h.metrics.details?.[w.index].items[i],projection&&h.metrics.operable?.walls[w.index][i])).join('');
  if(projection){
+  for(const face of roofFaces(h,w))body+='<g data-form="'+h.roofForm.kind+'">'+poly(face,p.roof)+'</g>';
   body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
   for(const box of projected(h,w)){
    const [x,y]=box.local??box.center,[a,b]=box.size;
@@ -357,6 +382,12 @@ function wallMarkup(h,w,projection){
    const mark=feet?poly([[x-a/2,y+b/2],[x-a/2,Math.min(feet[0],feet[1])],
     [x+a/2,Math.min(feet[2],feet[3])],[x+a/2,y+b/2]],color):rect(x-a/2,y-b/2,a,b,color);
    body+='<g data-deck="'+(box.deck??(y>0?1:0))+'">'+mark+'</g>';
+  }
+ }
+ if(projection&&h.decor){
+  for(const p of roofMarks(h,w))body+='<g data-gf21-roof="'+h.decor.rooftop.id+'">'+poly(p.points,p.color)+'</g>';
+  for(const p of wallParts(h,w)){
+   body+='<g data-gf21="'+p.key+'">'+poly(p.points,p.color)+'</g>';
   }
  }
  return body;
@@ -369,15 +400,44 @@ export function wallImage(h,w){
  const {height,max}=bounds(w),L=w.length,density=Math.min(128,2048/L);
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(L*density)+'" height="'+Math.ceil(height*density)+'" viewBox="0 '+(-max)+' '+L+' '+height+'" preserveAspectRatio="none"><defs>'+patterns(h)+'</defs>'+wallMarkup(h,w,false)+'</svg>';
 }
+function roofMarks(h,w){
+ return (h.decor?.rooftop?.projection??[]).filter(p=>p.wall===w.index);
+}
+function wallParts(h,w){
+ return (h.decor?.parts??[]).filter(p=>p.wall===w.index).sort((a,b)=>a.z+a.depth-b.z-b.depth);
+}
+function drawingBounds(h,w,fragment=false){
+ if(!fragment&&!h.decor&&!h.roofForm)return {...bounds(w),left:0,right:w.length};
+ const b=bounds(w),pts=[...wallParts(h,w),...roofMarks(h,w)].flatMap(p=>p.points);
+ pts.push(...roofFaces(h,w).flat());
+ let left=0,right=w.length;
+ for(const [u,y] of pts){
+  left=Math.min(left,u);right=Math.max(right,u);
+  b.max=Math.max(b.max,y);b.min=Math.min(b.min,y);
+ }
+ for(const box of projected(h,w)){
+  const [u,y]=box.local??box.center,[width,height]=box.size;
+  left=Math.min(left,u-width/2);right=Math.max(right,u+width/2);
+  b.max=Math.max(b.max,y+height/2);
+  b.min=Math.min(b.min,y-height/2,...(box.feet??[]).map(q=>q[1]));
+ }
+ return {...b,left,right};
+}
+export function elevation21(h,w){
+ const {left,right,max,min}=drawingBounds(h,w,true);
+ const view=[left-.2,-max-.2,right-left+.4,max-min+.4].join(' ');
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+view+'"><defs>'+patterns(h)+'</defs>'+wallMarkup(h,w,true)+'</svg>';
+}
 export function sheet(h){
- const width=Math.max(...h.walls.map(w=>w.length))+1;
+ const width=Math.max(...h.walls.map(w=>{const b=drawingBounds(h,w);return b.right-b.left}))+1;
  let y=.5,content='';
+ if(h.decor?.tile){content=swatch21(h.decor.tile);y+=1}
  for(const w of h.walls){
-  const b=bounds(w);
+  const b=drawingBounds(h,w);
   const title=(w.block?'Крыло '+w.block+' · ':'')+'Стена '+(w.index+1)+' · '+w.length.toFixed(2)+' м'+(w.index?'':' · вход');
   content+='<text x=".5" y="'+y+'" font-size=".32" font-family="sans-serif">'+title+'</text>';
   y+=b.max+.35;
-  content+='<g transform="translate(.5 '+y+')">'+wallMarkup(h,w,true)+'</g>';
+  content+='<g transform="translate('+(b.left===0?'.5':.5-b.left)+' '+y+')">'+wallMarkup(h,w,true)+'</g>';
   const bottoms=projected(h,w).filter(box=>box.wall!==undefined).flatMap(box=>box.feet?.map(p=>p[1])??[box.center[1]-box.size[1]/2]);
   y+=1-Math.min(b.min,...bottoms);
  }
@@ -438,9 +498,11 @@ export function sample(lib,seed){
 }
 
 export function roofTriangles(h,T){
+ if(h.decor?.rooftop?.triangles)return h.decor.rooftop.triangles;
  return [h,...(h.blocks??[])].flatMap(b=>blockTriangles(b,T));
 }
 function blockTriangles(h,T){
+ if(h.roofForm?.triangles)return h.roofForm.triangles;
  const points=h.pts.map(p=>new T.Vector2(...p)),triangles=[];
  for(const ids of T.ShapeUtils.triangulateShape(points,[])){
   for(const a of h.planes){

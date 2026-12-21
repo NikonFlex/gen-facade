@@ -1,0 +1,8 @@
+id	label	direct	scope	claim	limit	source	url	locator
+9	Фахверк	1,2,3,4	Западное Поморье, разные дома	+1,2,3,4 в разных случаях	?29. Нет требования ставить все раскосы одновременно	style:T	https://mdpi-res.com/d_attachment/arts/arts-14-00018/article_deploy/arts-14-00018.pdf	5–6, 12
+10	Русский деревянный дом	20	Вологда, Октябрьская 17 и Советский проспект 14	+20	?29,94,106. Центральный балкон не доказывает угловой	style:V	https://marhi.ru/AMIT/2023/2kvart23/PDF/01_glibkina.pdf	30 рис. 3б, 3г
+11	Русская усадьба	89	Главные дома сельских дворянских усадеб Пензенской области	+89	?10,11,39,117. Нет общего шага осей	style:P	https://marhi.ru/AMIT/2019/1kvart19/PDF/09_lapshina_sharonova.pdf	125–126
+13	Классика	5,89	Греческая ионика и римское применение ордеров	+5,89 в римской системе, ≈11 карниз	?62. Жилые проёмы и расположение карниза под крышей не выведены	style:A	https://www.gutenberg.org/files/26319/26319-h/26319-h.htm	The Ionic Order, Use of the Orders
+15	Английский кирпичный дом	114	Red House, Бекслихит	+114	?5,6,11,16,42,70. Частный пример английского Arts and Crafts	style:M	https://pressbooks.pub/art104/chapter/arts-crafts-art-nouveau-and-toward-expressionism/	Craftsmanship and community, A medieval ideal
+16	Георгианский	5	Новая Англия, ранний Georgian	+5, ≈41,49,70 форма верха, переплёт и оформление входа	?11 и точный шаблон переплёта. Не переносить на всю Британию	style:E	https://www.gutenberg.org/files/59120/59120-h/59120-h.htm	VI с. 99–100, 106 и далее, Warner house
+17	Американский колониальный	114	Ранняя Новая Англия	+114	?37,109. Положение трубы зависит от плана	style:E	https://www.gutenberg.org/files/59120/59120-h/59120-h.htm	III с. 48–50

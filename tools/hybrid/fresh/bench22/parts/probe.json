@@ -1,0 +1,723 @@
+{
+  "examples": 183,
+  "cards": 120,
+  "usage": {
+    "1": {
+      "requested": 5,
+      "houses": 5,
+      "records": 31
+    },
+    "2": {
+      "requested": 5,
+      "houses": 5,
+      "records": 32
+    },
+    "3": {
+      "requested": 5,
+      "houses": 5,
+      "records": 24
+    },
+    "4": {
+      "requested": 5,
+      "houses": 0,
+      "records": 0
+    },
+    "5": {
+      "requested": 15,
+      "houses": 15,
+      "records": 78
+    },
+    "6": {
+      "requested": 5,
+      "houses": 5,
+      "records": 36
+    },
+    "9": {
+      "requested": 5,
+      "houses": 5,
+      "records": 31
+    },
+    "10": {
+      "requested": 5,
+      "houses": 3,
+      "records": 18
+    },
+    "11": {
+      "requested": 40,
+      "houses": 38,
+      "records": 193
+    },
+    "16": {
+      "requested": 5,
+      "houses": 5,
+      "records": 10
+    },
+    "20": {
+      "requested": 10,
+      "houses": 10,
+      "records": 54
+    },
+    "22": {
+      "requested": 5,
+      "houses": 5,
+      "records": 28
+    },
+    "29": {
+      "requested": 15,
+      "houses": 10,
+      "records": 11
+    },
+    "30": {
+      "requested": 20,
+      "houses": 20,
+      "records": 71
+    },
+    "31": {
+      "requested": 5,
+      "houses": 5,
+      "records": 36
+    },
+    "36": {
+      "requested": 10,
+      "houses": 10,
+      "records": 20
+    },
+    "37": {
+      "requested": 5,
+      "houses": 5,
+      "records": 33
+    },
+    "39": {
+      "requested": 10,
+      "houses": 8,
+      "records": 47
+    },
+    "41": {
+      "requested": 15,
+      "houses": 15,
+      "records": 97
+    },
+    "42": {
+      "requested": 15,
+      "houses": 15,
+      "records": 97
+    },
+    "49": {
+      "requested": 5,
+      "houses": 5,
+      "records": 30
+    },
+    "50": {
+      "requested": 5,
+      "houses": 5,
+      "records": 24
+    },
+    "53": {
+      "requested": 5,
+      "houses": 5,
+      "records": 36
+    },
+    "54": {
+      "requested": 5,
+      "houses": 5,
+      "records": 32
+    },
+    "62": {
+      "requested": 10,
+      "houses": 0,
+      "records": 0
+    },
+    "70": {
+      "requested": 15,
+      "houses": 11,
+      "records": 11
+    },
+    "75": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "86": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "89": {
+      "requested": 20,
+      "houses": 12,
+      "records": 12
+    },
+    "90": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "92": {
+      "requested": 5,
+      "houses": 4,
+      "records": 4
+    },
+    "94": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "98": {
+      "requested": 10,
+      "houses": 10,
+      "records": 10
+    },
+    "99": {
+      "requested": 5,
+      "houses": 3,
+      "records": 3
+    },
+    "103": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "105": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "106": {
+      "requested": 5,
+      "houses": 0,
+      "records": 0
+    },
+    "107": {
+      "requested": 5,
+      "houses": 0,
+      "records": 0
+    },
+    "109": {
+      "requested": 20,
+      "houses": 20,
+      "records": 40
+    },
+    "110": {
+      "requested": 15,
+      "houses": 15,
+      "records": 38
+    },
+    "114": {
+      "requested": 20,
+      "houses": 20,
+      "records": 29
+    },
+    "116": {
+      "requested": 5,
+      "houses": 5,
+      "records": 10
+    },
+    "117": {
+      "requested": 10,
+      "houses": 10,
+      "records": 30
+    },
+    "125": {
+      "requested": 5,
+      "houses": 3,
+      "records": 3
+    },
+    "127": {
+      "requested": 5,
+      "houses": 5,
+      "records": 36
+    },
+    "132": {
+      "requested": 10,
+      "houses": 5,
+      "records": 5
+    },
+    "140": {
+      "requested": 5,
+      "houses": 0,
+      "records": 0
+    },
+    "144": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "149": {
+      "requested": 10,
+      "houses": 10,
+      "records": 10
+    },
+    "154": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "156": {
+      "requested": 5,
+      "houses": 0,
+      "records": 0
+    },
+    "158": {
+      "requested": 5,
+      "houses": 0,
+      "records": 0
+    },
+    "163": {
+      "requested": 10,
+      "houses": 10,
+      "records": 10
+    },
+    "172": {
+      "requested": 10,
+      "houses": 5,
+      "records": 5
+    },
+    "173": {
+      "requested": 10,
+      "houses": 5,
+      "records": 5
+    },
+    "174": {
+      "requested": 5,
+      "houses": 5,
+      "records": 5
+    },
+    "175": {
+      "requested": 5,
+      "houses": 0,
+      "records": 0
+    }
+  },
+  "walls": {
+    "water": {
+      "11-1": {
+        "complete": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "partial": []
+      },
+      "11-2": {
+        "complete": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "partial": []
+      },
+      "11-3": {
+        "complete": [
+          0,
+          1,
+          2,
+          5
+        ],
+        "partial": [
+          3,
+          4
+        ]
+      },
+      "11-4": {
+        "complete": [
+          5
+        ],
+        "partial": [
+          1
+        ]
+      },
+      "11-5": {
+        "complete": [
+          0,
+          1,
+          3,
+          4,
+          5
+        ],
+        "partial": [
+          2
+        ]
+      },
+      "20-1": {
+        "complete": [
+          1,
+          7
+        ],
+        "partial": []
+      },
+      "20-2": {
+        "complete": [
+          1,
+          5
+        ],
+        "partial": []
+      },
+      "20-3": {
+        "complete": [
+          1,
+          5
+        ],
+        "partial": []
+      },
+      "20-4": {
+        "complete": [
+          1,
+          7
+        ],
+        "partial": []
+      },
+      "20-5": {
+        "complete": [
+          1,
+          3
+        ],
+        "partial": []
+      }
+    },
+    "pilaster": {
+      "13-1": {
+        "complete": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "partial": []
+      },
+      "13-2": {
+        "complete": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "partial": []
+      },
+      "13-3": {
+        "complete": [
+          0,
+          1,
+          2,
+          5
+        ],
+        "partial": []
+      },
+      "13-4": {
+        "complete": [
+          5
+        ],
+        "partial": []
+      },
+      "13-5": {
+        "complete": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "partial": []
+      },
+      "15-1": {
+        "complete": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "partial": []
+      },
+      "15-2": {
+        "complete": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7
+        ],
+        "partial": []
+      },
+      "15-3": {
+        "complete": [
+          0,
+          1,
+          3,
+          4,
+          5,
+          6
+        ],
+        "partial": [
+          2,
+          7
+        ]
+      },
+      "15-4": {
+        "complete": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7
+        ],
+        "partial": []
+      },
+      "15-5": {
+        "complete": [
+          0,
+          1,
+          2,
+          6,
+          7
+        ],
+        "partial": [
+          3,
+          4,
+          5
+        ]
+      },
+      "16-1": {
+        "complete": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "partial": []
+      },
+      "16-2": {
+        "complete": [
+          0,
+          1,
+          7
+        ],
+        "partial": []
+      },
+      "16-3": {
+        "complete": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "partial": []
+      },
+      "16-4": {
+        "complete": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "partial": []
+      },
+      "16-5": {
+        "complete": [
+          0,
+          1,
+          4,
+          5
+        ],
+        "partial": []
+      }
+    },
+    "shaft": {
+      "15-1": {
+        "complete": [
+          0,
+          3
+        ],
+        "partial": []
+      },
+      "15-2": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "15-3": {
+        "complete": [
+          0
+        ],
+        "partial": [
+          4
+        ]
+      },
+      "15-4": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "15-5": {
+        "complete": [
+          4
+        ],
+        "partial": [
+          0
+        ]
+      },
+      "17-1": {
+        "complete": [
+          0,
+          3
+        ],
+        "partial": []
+      },
+      "17-2": {
+        "complete": [
+          0,
+          2
+        ],
+        "partial": []
+      },
+      "17-3": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "17-4": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "17-5": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "20-1": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "20-2": {
+        "complete": [
+          0,
+          3
+        ],
+        "partial": []
+      },
+      "20-3": {
+        "complete": [
+          0,
+          3
+        ],
+        "partial": []
+      },
+      "20-4": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "20-5": {
+        "complete": [
+          0,
+          2
+        ],
+        "partial": []
+      },
+      "24-1": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "24-2": {
+        "complete": [
+          0,
+          2
+        ],
+        "partial": []
+      },
+      "24-3": {
+        "complete": [
+          0,
+          3
+        ],
+        "partial": []
+      },
+      "24-4": {
+        "complete": [
+          0
+        ],
+        "partial": []
+      },
+      "24-5": {
+        "complete": [
+          0,
+          2
+        ],
+        "partial": []
+      }
+    }
+  },
+  "shutters": {
+    "45": {
+      "windows": 7,
+      "withTrim": 7
+    },
+    "46": {
+      "windows": 7,
+      "withTrim": 7
+    },
+    "47": {
+      "windows": 7,
+      "withTrim": 7
+    },
+    "48": {
+      "windows": 7,
+      "withTrim": 7
+    }
+  },
+  "summary": {
+    "water": {
+      "houses": 10,
+      "complete": 30,
+      "partial": [
+        "11-3@3",
+        "11-3@4",
+        "11-4@1",
+        "11-5@2"
+      ]
+    },
+    "pilaster": {
+      "houses": 15,
+      "complete": 73,
+      "partial": [
+        "15-3@2",
+        "15-3@7",
+        "15-5@3",
+        "15-5@4",
+        "15-5@5"
+      ]
+    },
+    "shaft": {
+      "houses": 20,
+      "complete": 29,
+      "partial": [
+        "15-3@4",
+        "15-5@0"
+      ]
+    }
+  }
+}

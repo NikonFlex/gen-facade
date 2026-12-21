@@ -1,0 +1,184 @@
+id	priority	name	question	inventory	basis	source	schema	draw	rules	studio	parameter	gap
+1	P0	Вертикальные балки фахверка	Q001	1	direct_source	beam	schemaDecor	decorSVG	beam	?	styles.decor:beam_w_m,clear_m,half_timber_out_m	—
+2	P0	Горизонтальные балки	Q002	1	direct_source	rail	schemaDecor	decorSVG	rail	?	styles.decor:beam_w_m,clear_m	—
+3	P0	Диагональные раскосы	Q003	1	direct_source	brace	schemaDecor	decorSVG	brace	?	styles.decor:beam_w_m,bay_m	—
+4	P0	Крестообразные раскосы	Q003	1	direct_source	merimee	?	?	?	?	-	Вторая диагональ и соединение отсутствуют в _braces
+5	P0	Пилястры	Q004	3	direct_source	pilaster	schemaDecor	decorSVG	pilaster	?	styles.decor:pilaster_w_m,pilasters_out_m	—
+6	P0	Базы пилястр	Q005	3	direct_source	pilaster	schemaDecor	decorSVG	pilaster	?	styles.decor:pilaster_pad_m,pilaster_base_m	—
+7	P0	Капители пилястр	Q005	3	direct_source	pilaster	schemaDecor	decorSVG	pilaster	?	styles.decor:pilaster_pad_m,pilaster_capital_m	—
+8	P0	Угловой каменный руст	Q006	2	direct_source	rust	schemaDecor	decorSVG	rust	?	styles.decor:quoin_h_m,quoin_long_m,quoin_short_m,quoins_out_m	—
+9	P0	Угловые доски	Q007	8,5	direct_source	corner	?	?	?	?	-	Краевая накладка, не рисунок покрытия
+10	P0	Межэтажные пояса	Q008	10,166,169	direct_source	belt	?	?	?	?	-	Не проверен выступ
+11	P0	Подкровельные карнизы	Q009	4	direct_source	cornice	schemaCornice	cornice	cornice	?	drawing.house3d.relief_cls:cornice	—
+12	P1	Цокольные карнизы	Q009	4,177	analogy	plinth	?	?	?	?	-	Отличается высотная привязка
+13	P1	Объёмные вертикальные рейки	Q010	9,7	direct_source	battens	?	?	?	?	-	Модуль примера не универсален
+14	P1	Молдинги	Q011	11	direct_source	ifcCover	?	?	?	?	-	Нет правила обвода простенка
+15	P1	Настенные рамки	Q011	11	analogy	panel	?	?	?	?	-	Нет правила обвода простенка
+16	P1	Декоративные консоли	Q012	13	direct_source	eavesBracket	?	?	?	?	-	Опорную ось задаёт вход
+17	P1	Торцы балок	Q012	14	direct_source	rafter	?	?	?	?	-	Свес не определяет стропила
+18	P2	Кирпичные фризы	Q013	12	direct_source	frieze	?	?	?	?	-	Проверить фазу рельефа
+19	P2	Рельефные кирпичные вставки	Q013	12,164	direct_source	frieze	?	?	?	?	-	Нет геометрии вставок
+20	P2	Резные деревянные элементы	Q014	15	direct_source	carving	?	?	?	?	-	Нет профиля резьбы
+21	P2	Ниши	Q015	16	direct_source	niche	?	?	?	?	-	Нет толщины стены
+22	P0	Арочные окна	Q016	28	direct_source	spec	schemaWindow	svgShape	outline	?	-	Радиус выводится из рамки
+23	P0	Полукруглые	Q016	28	direct_source	spec	schemaWindow	svgShape	outline	?	-	Радиус выводится из рамки
+24	P0	Круглые	Q017	29	direct_source	outline	schemaWindow	svgShape	outline	?	-	Оси выводятся из рамки
+25	P0	Овальные	Q017	29	direct_source	outline	schemaWindow	svgShape	outline	?	-	Оси выводятся из рамки
+26	P1	Трапециевидные под скатом	Q018	30,31	direct_source	slope	schemaWindow	svgShape	slope	?	checks:slope_offset_m,slope_share	—
+27	P1	Пятиугольные под коньком	Q018	30,31	direct_source	slope	schemaWindow	svgShape	slope	?	checks:slope_offset_m,slope_share	—
+28	P1	Треугольные	Q019	39	direct_source	triangle	?	?	?	?	-	Контур без косяков не подтверждён
+29	P1	Окна во фронтоне	Q020	31	direct_source	gable	schemaWindow	svgShape	gable	?	checks:slope_offset_m,attic_knee_m	—
+30	P1	Панорамное остекление в пол	Q021	37	direct_source	schemaWindow	schemaWindow	?	?	?	-	Только метка, положение низа неизвестно
+31	P1	Парные группы	Q022	17,184	direct_source	groups	?	?	?	?	-	Ритм не определяет группу
+32	P1	Тройные группы	Q022	17,184	direct_source	groups	?	?	?	?	-	Ритм не определяет группу
+33	P2	Утопленные окна	Q023	42	direct_source	reveal	?	reveal	reveal	?	drawing.house3d.reveal_m:default,flush	Старый просмотр, хотя N в снимке
+34	P2	Глубокие откосы	Q023	42,175	direct_source	legacyLook	?	reveal	reveal	?	drawing.house3d.reveal_m.kinds:brick,wood,stone	Глубина от материала, не независимый контрол
+35	P2	Угловое остекление	Q024	38	direct_source	schemaWindow	schemaWindow	?	?	?	-	Только метка, не геометрия угла
+36	P2	Остеклённые фронтоны	Q025	40,31	direct_source	fullGable	?	?	?	?	-	Нет отдельного витража
+37	P0	Узкие плоские наличники	Q026	21,24	direct_source	casing	schemaCasing	casing	derive	~trimUI	derive.casing.flat	board в 2.0 имеет ширину 0,09 м
+38	P0	Широкие декоративные наличники	Q026	21,22,24	direct_source	casing	schemaCasing	casing	derive	~trimUI	derive.casing.wide	crown меняет и верх
+39	P0	Треугольные сандрики	Q027	32	direct_source	casing	schemaCasing	casing	derive	?	derive.casing.pediment	—
+40	P0	Сегментные сандрики	Q027	32	direct_source	casing	schemaCasing	casing	derive	?	derive.casing.segment	—
+41	P0	Верхние перемычки	Q028	22	direct_source	trim20	trim20	scene20	details	trimUI	-	Верхняя доска crown
+42	P0	Каменные подоконники	Q029	23,33	direct_source	sill	schemaSill	sill3d	sill	~trimUI	derive.sill.stone	Профиль полки общий для нескольких материалов
+43	P0	Наклонные отливы	Q029	23,33	direct_source	wedge	schemaSill	wedge	sill	~trimUI	derive.sill.sloped	—
+44	P0	Тонкие металлические отливы	Q029	23,33	direct_source	wedge	schemaSill	wedge	sill	~trimUI	derive.sill.drip	Металл по имени варианта
+45	P0	Филёнчатые ставни	Q030	34	direct_source	AD	schemaShutter	shutters	pair	?	derive.shutters.panel	—
+46	P0	Жалюзийные ставни	Q030	34	direct_source	AD	schemaShutter	shutters	pair	?	derive.shutters.louvered+sheet.trim:louver_step_m	—
+47	P0	Дощатые ставни	Q031	35	direct_source	shutters	schemaShutter	shutters	pair	?	derive.shutters.board+sheet.trim:board_step_m	—
+48	P0	Ставни с Z-раскосом	Q031	35	direct_source	shutters	schemaShutter	shutters	pair	?	derive.shutters.board_batten_z+sheet.trim:batten_at,board_step_m	—
+49	P0	Колониальный переплёт	Q032	36,19	direct_source	gridSpec	schemaGrid	grid	?	~gridUI	derive.muntin.colonial	Размер сетки по cols и rows
+50	P0	Craftsman	Q033	36	direct_source	gridSpec	schemaGrid	grid	?	?	derive.muntin.craftsman	—
+51	P0	Prairie	Q033	36	direct_source	gridSpec	schemaGrid	grid	?	?	derive.muntin.prairie	—
+52	P0	Веерный переплёт арки	Q034	36,28	direct_source	gridSpec	schemaGrid	grid	?	?	derive.muntin.arch_fan	Не путать с fan 2.0
+53	P0	Декоративные фрамуги	Q035	20,36	direct_source	fan20	schemaGrid	grid	grid20	gridUI	derive.muntin.transom	В 2.0 fan только горизонталь
+54	P1	Цветочницы под окнами	Q036	45	direct_source	flowerBox	?	?	?	?	-	Требуется опора
+55	P1	Французские ограждения	Q036	46	direct_source	juliet	?	?	?	?	-	Без собственной плиты
+56	P2	Маркизы	Q037	44	direct_source	ifcShade	?	?	?	?	-	У выдвижного устройства есть ход
+57	P2	Наружные солнцезащитные ламели	Q037	43,9	direct_source	ifcShade	?	?	?	?	-	Неизвестен угол пластин
+58	P2	Рольставни	Q037	43	direct_source	roller	?	?	?	?	-	Неизвестны габариты короба
+59	P0	Гладкая дверь	Q038	52	direct_source	door	schemaDoor	door	?	?	derive.door.plain	Без декора
+60	P0	Филёнчатая	Q038	52	direct_source	doorDrawing	schemaDoor	door	doorDrawing	?	derive.door.panel6	—
+61	P0	Двустворчатая	Q039	52	direct_source	doorDrawing	schemaDoor	door	doorDrawing	?	derive.door.double	Движение створок не задано
+62	P0	С боковыми стёклами	Q040	52,53	direct_source	glass	schemaDoor	doorGlass	glass	?	derive.door.sidelights	—
+63	P0	Craftsman	Q041	52,53	direct_source	doorDrawing	schemaDoor	door	doorDrawing	?	derive.door.craftsman_glass	—
+64	P0	С вертикальным стеклом	Q042	52	direct_source	doorDrawing	schemaDoor	doorGlass	doorDrawing	?	derive.door.modern_strip	—
+65	P0	Скандинавская с верхним стеклом	Q042	52	direct_source	doorDrawing	schemaDoor	doorGlass	doorDrawing	?	derive.door.scandi_top_glass	—
+66	P0	Арочная дощатая	Q043	52	direct_source	doorDrawing	schemaDoor	door	doorDrawing	?	derive.door.arched_plank	—
+67	P0	Колониальная с фрамугой	Q044	52,53	direct_source	doorDrawing	schemaDoor	door	doorDrawing	?	derive.door.colonial_transom	—
+68	P1	Дверные ручки	Q045	-	direct_source	handle	?	?	?	?	-	В перечне 197 нет отдельной ручки
+69	P1	Обрамление входа	Q046	58	direct_source	portal	?	?	?	?	-	Портал входа не совпадает с наличником окна
+70	P1	Классический портал	Q046	58	direct_source	portal	?	?	?	?	-	Портал входа не совпадает с наличником окна
+71	P1	Номер дома	Q047	63	direct_source	USPS	?	?	?	?	-	Отдельные привязки не проверены
+72	P2	Почтовый ящик	Q048	63	direct_source	USPS	?	?	?	?	-	Отдельные привязки не проверены
+73	P2	Домофон и звонок	Q048	63	direct_source	doorbird	?	?	?	?	-	Отдельные привязки не проверены
+74	P0	Плоский козырёк с уклоном	Q049	50,54	direct_source	wedge	schemaCanopy	wedge	cover	~canopyUI	derive.canopy.flat+drawing.house3d:slope_edge	—
+75	P0	Двускатный	Q049	50,54	direct_source	canopy	schemaCanopy	canopy	cover	~canopyUI	derive.canopy.gable	—
+76	P0	Арочный	Q049	50,54	direct_source	canopy	schemaCanopy	canopy	cover	~canopyUI	derive.canopy.arched	—
+77	P0	На кронштейнах	Q050	54,50	direct_source	canopy	schemaCanopy	canopy	cover	~canopyUI	derive.canopy.bracket+sheet.trim:bracket_w_m	—
+78	P0	На столбах	Q050	54,50	direct_source	canopy	schemaCanopy	canopy	cover	~canopyUI	derive.canopy.posts+sheet.trim:post_w_m	—
+79	P0	Односкатная крыша крыльца	Q051	55	direct_source	porch	schemaPorch	porchView	porch	?	sheet.porch_roof:overhang_m,pitch_tol_deg	—
+80	P1	Вальмовая крыша крыльца	Q051	55	direct_source	porch	schemaPorch	porchView	porch	?	sheet.porch_roof:overhang_m,pitch_tol_deg	Проверить расхождение комментария PorchRoof и ветки HIP
+81	P1	Продолжение основной кровли	Q052	55	direct_source	main	schemaPorch	porchView	main	?	sheet.porch_roof:overhang_m	—
+82	P1	Левосторонняя лестница	Q053	56	direct_source	steps	schemaStairs	porchView	steps	?	drawing.house3d:riser_m,tread_m	—
+83	P1	Правосторонняя лестница	Q053	56	direct_source	steps	schemaStairs	porchView	steps	?	drawing.house3d:riser_m,tread_m	—
+84	P2	Двусторонняя лестница	Q054	57,56	analogy	doubleStair	?	?	?	?	-	Требуются два выхода
+85	P1	Поручни лестницы	Q055	62,90	direct_source	ifcRail	?	?	?	?	-	Наклонный участок отдельно
+86	P1	Боковые стенки крыльца	Q056	55	direct_source	wing	schemaWing	porchView	wing	?	sheet.porch_roof:wing_wall_m	В списке нет самостоятельной строки стенок
+87	P1	Покрытие ступеней	Q057	47,98	direct_source	tread	?	?	?	?	-	Отделку менять отдельно от ступеней
+88	P2	Пандус	Q058	61	direct_source	ifcRamp	?	?	?	?	-	Уклон не задан
+89	P0	Классические колонны	Q059	96	direct_source	column	schemaColumn	porchView	column	?	sheet.porch_roof:post_m	—
+90	P0	Деревянные столбы	Q060	96	direct_source	d39porch	schemaColumn	d39porch	?	?	-	Без подкосов только пример D39
+91	P0	Столбы с подкосами	Q060	96	direct_source	column	schemaColumn	porchView	column	?	sheet.porch_roof:post_m	—
+92	P0	Колонны Craftsman на постаменте	Q061	96	direct_source	column	schemaColumn	porchView	column	?	sheet.porch_roof:post_m	—
+93	P0	Металлические стойки	Q061	96	direct_source	column	schemaColumn	porchView	column	?	sheet.porch_roof:post_m	—
+94	P0	Балясины	Q062	97	direct_source	fence	schemaFence	porchView	fence	?	sheet.porch_roof:railing_h_m,railing_bar_m	—
+95	P0	Крестовые ограждения	Q063	97	direct_source	fence	schemaFence	porchView	fence	?	sheet.porch_roof:railing_h_m,railing_bar_m	—
+96	P0	Вертикальные рейки	Q062	90,97	direct_source	rails20	schemaFence	porchView	rails20	?	sheet.porch_roof:railing_h_m,railing_bar_m	В 2.0 отдельные параметры дополнительных площадок
+97	P0	Стеклянные ограждения	Q063	97	direct_source	fence	schemaFence	porchView	fence	?	sheet.porch_roof:railing_h_m,railing_bar_m	—
+98	P0	Деревянные настилы	Q064	98	direct_source	deckLook	schemaDeck	d39porch	deckLook	?	-	Категория и цвет, раскладка не проверена
+99	P0	Каменные настилы	Q064	98	direct_source	deckLook	schemaDeck	d39porch	deckLook	?	-	Категория и цвет, раскладка не проверена
+100	P0	Бетонные настилы	Q064	98	direct_source	deckLook	schemaDeck	d39porch	deckLook	?	-	Категория и цвет, раскладка не проверена
+101	P1	Сплошные парапеты балконов	Q065	99	direct_source	ifcParapet	?	?	?	?	-	Нужен сплошной борт
+102	P1	Декоративные опоры под балконами	Q066	106,89	direct_source	support	?	?	?	?	-	Подвес и консоль различны
+103	P1	Перголы	Q067	103,92	direct_source	pergola	?	?	?	?	-	Сплошное покрытие не решётка
+104	P1	Решётчатые навесы	Q067	103,92	analogy	pergola	?	?	?	?	-	Сплошное покрытие не решётка
+105	P2	Кованые ограждения	Q065	99	direct_source	wrought	?	?	?	?	-	Нужен рисунок ковки
+106	P2	Огибающие угловые балконы	Q068	100,91	direct_source	wrap	?	?	?	?	-	Нужна единая плита
+107	P2	Остеклённые веранды	Q069	102,93	direct_source	veranda	?	?	?	?	-	Открытая веранда без остекления
+108	P2	Наружные межэтажные лестницы	Q070	104,90	direct_source	outsideStair	?	?	?	?	-	Нет междуэтажной связи
+109	P0	Карнизные свесы	Q071	73	direct_source	over	schemaRoof	roofView	over	?	sheet.roof:thickness_m	Толщина кровли, вынос задают отдельно
+110	P0	Фронтонные свесы	Q071	73	direct_source	over	schemaRoof	roofView	over	?	sheet.roof:thickness_m	Толщина кровли, вынос задают отдельно
+111	P0	Лобовые доски	Q072	78	direct_source	fascia	?	fascia	?	?	drawing.house3d:fascia_m,fascia_depth_m	—
+112	P0	Ветровые доски	Q072	78	direct_source	barge	?	~fascia	?	?	-	Нет отдельного типа в найденном участке
+113	P0	Коньковые планки	Q073	79	direct_source	ridge	?	ridge	?	?	drawing.house3d:ridge_w_m,ridge_h_m	—
+114	P0	Дымовые трубы	Q074	76	direct_source	chimney	schemaChimney	waterView	chimney	?	sheet.roof_items:chimney_m,chimney_over_m	—
+115	P0	Оголовки труб	Q074	76	direct_source	cap	?	?	?	?	-	Размеры оголовка относятся только к одной модели
+116	P0	Желоба	Q075	77	direct_source	gutter	schemaWater	waterView	gutter	?	sheet.roof_items:gutter_m	—
+117	P0	Водосточные трубы	Q076	77	direct_source	pipe	schemaWater	waterView	pipe	?	sheet.roof_items:pipe_m,pipe_inset_m	В рисунке есть коэффициент PIPE_SCALE
+118	P0	Воронки	Q077	77	direct_source	funnel	~schemaWater	water	funnel	?	-	Приёмник входит в трубу
+119	P0	Хомуты	Q077	77	direct_source	clamp	~schemaWater	water	clamp	?	-	Хомуты входят в трубу
+120	P0	Текстуры скатов	Q078	173,174,164	direct_source	slate	?	slate	?	?	-	Только D39, см. roofMap, в scene 2.0 однотонная крыша
+121	P1	Подшивка свесов	Q079	82	direct_source	soffit	?	?	?	?	-	Нет конструкции низа
+122	P1	Мансардная форма кровли	Q080	72,69	direct_source	mansard	schemaRoof	roofView	mansard	?	-	Не приравнивать к произвольному излому
+123	P1	Полувальмовая кровля	Q080	72	direct_source	halfhip	schemaRoof	roofView	halfhip	?	-	Доля по схеме
+124	P1	Мансардные окна	Q081	75	direct_source	sky	schemaSky	skyView	sky	?	sheet.skylight	Параметры старой раскладки
+125	P1	Двускатные люкарны	Q082	74	direct_source	dormer	schemaDormer	dormerView	dormer	?	-	Задать ширину и сторону
+126	P1	Односкатные люкарны	Q082	74	direct_source	dormer	schemaDormer	dormerView	dormer	?	-	Задать ширину и сторону
+127	P1	Парапеты плоской кровли	Q083	85	direct_source	ifcParapet	?	?	?	?	-	Нужен профиль парапета
+128	P1	Вентиляционные выходы	Q084	142	direct_source	vent	?	?	?	?	-	Проходка зависит от материала кровли
+129	P2	Снегозадержатели	Q085	86	direct_source	snow	?	?	?	?	-	Число рядов зависит от системы и нагрузки
+130	P2	Флюгеры	Q085	87	direct_source	vane	?	?	?	?	-	Неизвестен узел крепления
+131	P2	Солнечные панели	Q086	143	direct_source	ifcSolar	?	?	?	?	-	Тени не размещают панели
+132	P2	Зенитные фонари	Q087	84	direct_source	dome	?	?	?	?	-	Окно в скате не заменяет фонарь
+133	P0	Настенный фонарик	Q088	131,130	direct_source	creek	~lampLabel	?	?	?	-	Метка OBJ не является прибором
+134	P0	Прямоугольное бра	Q088	131	direct_source	resonate	?	?	?	?	-	Фотометрия неизвестна
+135	P0	Цилиндрическое двунаправленное бра	Q088	131	direct_source	appear	?	?	?	?	-	Верхний луч конфликтует с направлением вниз
+136	P0	Парные приборы по сторонам входа	Q089	131	direct_source	kichler	?	?	?	?	-	Нужен тест двух свободных полос
+137	P1	Подвес под козырьком	Q090	132	direct_source	kichler	?	?	?	?	-	Крепление неизвестно
+138	P1	Точечный свет под карнизом	Q091	133	direct_source	spot	?	?	?	?	-	Шаг не установлен
+139	P1	Подсветка ступеней	Q092	135	direct_source	stepLight	?	?	?	?	-	Требуется модель ступени
+140	P1	Светильники террасы	Q092	137	direct_source	deckLight	?	?	?	?	-	Указать целевую зону
+141	P1	Садовые фонари у дорожек	Q093	136,149	direct_source	calla	?	?	?	?	-	Линия пути не задаёт шаг
+142	P2	Светодиодные линии фасада	Q094	134	direct_source	led	?	?	?	?	-	Нет диаграммы
+143	P2	Подсветка цоколя	Q094	135	analogy	uplight	?	?	?	?	-	Не задано экранирование
+144	P1	Свет из окон	Q095	138	analogy	emissive	?	?	?	?	-	Нужно состояние помещений
+145	P1	Вечерний режим	Q096	139	direct_source	sunset	?	sunset	?	?	drawing.house3d.presentation:exposure,sun_sunset_intensity	Закат старого просмотра
+146	P1	Ночной режим	Q096	138,139	analogy	night	?	?	?	?	-	Закат не ночь
+147	P2	Температура света	Q097	134	direct_source	appear	?	?	?	?	-	Нет границы температуры
+148	P2	Интенсивность света	Q097	134,139	direct_source	intensity	?	?	?	?	-	Сила прибора не равна яркости солнца
+149	P1	Газон	Q098	152	direct_source	ground	schemaGround	ground	?	?	drawing.house3d.presentation:lawn_margin	—
+150	P1	Различные грунты	Q098	152	direct_source	ground	schemaGround	ground	?	?	drawing.house3d.presentation:lawn_margin	—
+151	P1	Ели	Q099	153	direct_source	tree	schemaTree	tree	spots	?	drawing.house3d.presentation:tree_clearance_m	Только просмотр
+152	P1	Сосны	Q099	153	direct_source	tree	schemaTree	tree	spots	?	drawing.house3d.presentation:tree_clearance_m	Только просмотр
+153	P1	Берёзы	Q100	153	direct_source	tree	schemaTree	tree	spots	?	drawing.house3d.presentation:tree_clearance_m	Только просмотр
+154	P1	Лиственные деревья	Q100	153	direct_source	tree	schemaTree	tree	spots	?	drawing.house3d.presentation:tree_clearance_m	Только просмотр
+155	P1	Кипарисы	Q100	153	direct_source	tree	schemaTree	tree	spots	?	drawing.house3d.presentation:tree_clearance_m	Только просмотр
+156	P1	Кустарники	Q101	154	direct_source	balls	schemaHedge	balls	balls	?	-	Радиус уточнять по сцене
+157	P1	Живые изгороди	Q101	154	direct_source	hedge	schemaHedge	hedge	hedge	?	drawing.house3d.presentation:path_width_m	—
+158	P1	Ландшафтные камни	Q102	156	direct_source	stones	?	stones	stones	?	-	Размер условный
+159	P1	Отмостка	Q103	155	direct_source	apron	schemaSurface	apron	apron	?	drawing.house3d.presentation:apron_m	—
+160	P1	Брусчатка	Q104	155,149,150	direct_source	paving	schemaSurface	paving	?	?	drawing.house3d.presentation:path_width_m	Просмотр, ширина относится к пути
+161	P1	Бетонные плиты	Q104	155,149,150	direct_source	paving	schemaSurface	paving	?	?	drawing.house3d.presentation:path_width_m	Просмотр, ширина относится к пути
+162	P1	Природный камень дорожек	Q105	155,149,150	direct_source	paving	schemaSurface	paving	?	?	drawing.house3d.presentation:path_width_m	Просмотр, ширина относится к пути
+163	P1	Гравий	Q105	155,149,150	direct_source	paving	schemaSurface	paving	?	?	drawing.house3d.presentation:path_width_m	Просмотр, ширина относится к пути
+164	P1	Деревянные дорожки	Q105	155,149,150	direct_source	paving	schemaSurface	paving	?	?	drawing.house3d.presentation:path_width_m	Просмотр, ширина относится к пути
+165	P1	Кирпичное мощение	Q104	155,149,150	direct_source	paving	schemaSurface	paving	?	?	drawing.house3d.presentation:path_width_m	Просмотр, ширина относится к пути
+166	P2	Деревянные заборы	Q106	157	direct_source	timberFence	?	?	?	?	-	Линия границы не ограда
+167	P2	Металлические заборы	Q106	157	direct_source	ironFence	?	?	?	?	-	Линия границы не ограда
+168	P2	Каменные ограждения	Q106	157	direct_source	ironFence	?	?	?	?	-	Линия границы не ограда
+169	P2	Створки калитки	Q107	157,148	direct_source	ifcGate	?	?	?	?	-	Проём калитки без полотна
+170	P2	Въездные ворота	Q107	158	direct_source	ifcGate	?	?	?	?	-	Нужен габарит движения
+171	P2	Парковочные площадки	Q108	129	direct_source	ifcParking	?	?	?	?	-	Нужна траектория
+172	P2	Цветники и клумбы	Q109	162	direct_source	beds	?	?	?	?	-	Нужны контуры посадок
+173	P2	Вазоны	Q109	162	direct_source	pot	?	?	?	?	-	Форма требует проверки
+174	P2	Скамейки	Q110	161	direct_source	bench	?	?	?	?	-	Не учтено место для ног
+175	P1	Гаражные ворота	Q111	127,128	direct_source	schemaGate	schemaGate	?	?	?	-	Экспорт GATE не означает генерацию ворот
+176	P2	Навес для автомобиля	Q112	129	direct_source	carport	?	?	?	?	-	Неизвестны габариты манёвра
+177	P2	Наружные блоки кондиционеров	Q113	140	direct_source	outdoor	?	?	?	?	-	Нужны данные оборудования
+178	P2	Корзины кондиционеров	Q113	140	direct_source	guard	?	?	?	?	-	Корзина не задаёт сервисные зазоры
+179	P2	Вентиляционные решётки	Q114	141	direct_source	ifcAir	?	?	?	?	-	Нет сечения канала
+180	P2	Продухи цоколя	Q114	141	direct_source	airbrick	?	?	?	?	-	Не задано сечение для требуемого расхода
+181	P2	Антенны	Q115	142	direct_source	ifcAntenna	?	?	?	?	-	Неизвестен крепёж
+182	P2	Камеры наблюдения	Q116	145	direct_source	camera	?	?	?	?	-	Лучи тени не заменяют поле зрения
+183	P2	Электрические щитки	Q117	144	direct_source	ifcPower	?	?	?	?	-	Неизвестен ввод

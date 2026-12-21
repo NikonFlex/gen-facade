@@ -1,0 +1,77 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пять решений одного плана · GenFacade</title>
+<style>
+*{box-sizing:border-box}body{max-width:1450px;margin:auto;padding:22px 4%;font:16px/1.48 system-ui;background:#f8f6ef;color:#1b3832}
+a{color:#176757;text-underline-offset:4px}nav,.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;font-size:14px}
+h1,h2{font:normal clamp(31px,4vw,56px)/1.1 Georgia;margin-bottom:12px}h2{font-size:24px;margin:0}form,main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}form{grid-template-columns:2fr 1fr 1fr;margin:24px 0}
+label{font-size:14px}input,select{display:block;width:100%;padding:10px;font:inherit;border:1px solid #bec9c0;border-radius:6px;color:inherit;background:white;margin-top:5px}
+article,aside{padding:18px;border:2px solid transparent;border-radius:12px;background:#fffefa}aside{background:#e8eee4}
+.best{border-color:#196453}.best b,#summary{color:#166452}svg{display:block;width:100%;height:220px;margin:10px 0}details{margin-top:12px}summary{cursor:pointer}small{color:#52675e}
+@media(max-width:980px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:730px){main,form{grid-template-columns:100%;gap:10px}body{padding:16px}svg{height:170px}}
+</style>
+<nav><a href="../styles/">← 120 домов</a><a href="../benchmark/">Результаты 100 000 генераций ↗</a></nav>
+<h1>Пять решений одного плана</h1>
+<p>Два этажа, входная стена и один набор деталей. Генератор меняет крышу, раскладку и обрамление. Для сопоставимости цвета одинаковые.</p>
+<form>
+<label>Профиль<select id="profile"></select></label>
+<label>Ширина, м<input type="number" id="width" min="9" max="17" step="any" value="9.8"></label>
+<label>Глубина, м<input type="number" id="depth" min="7" max="13" step="any" value="7"></label>
+<label>Критерий выбора<select id="mode"><option value="safe">Сохранить число окон и детали</option><option value="sum">Поровну — оси, шаг, детали</option><option value="items">Больше деталей профиля</option><option value="base">Первый допустимый</option></select></label>
+<label>Проёмы<select id="lock"><option value="free">Создать</option><option value="fixed">Закрепить</option><option value="shift">Закрепить со сдвигом</option></select></label>
+<label>Номер генерации<input id="seed" type="number" min="1" max="999999" value="11"></label>
+</form>
+<p id="summary" aria-live="polite">Загрузка…</p><main></main>
+<script type="module">
+import {trial,inputFor,pick,score,restrained} from './bench22/bench.mjs';
+import {profiles21} from './synth/styles21.mjs';
+import {elevation21} from './synth/core.mjs';
+const lib=await (await fetch('catalog.json')).json();
+const $=q=>document.querySelector(q);
+const pct=x=>(100*x).toFixed(1).replace('.',',')+'%';
+for(const p of profiles21)$('#profile').add(new Option(p.id+' · '+p.label,p.id));
+const controls=[...$('form').elements];
+const defaults=location.hash.slice(1).split('/');
+controls.forEach((s,i)=>{const v=s.value;s.value=defaults[i]||(i===0?11:v);if(!s.value||!s.checkValidity())s.value=v});
+function candidate(j){
+ const locked=$('#lock').value!=='free',shift=$('#lock').value==='shift';
+ const input=inputFor(shift?1:0,locked,j);
+ input.seed=+$('#seed').value;
+ input.width=+$('#width').value;input.depth=+$('#depth').value;
+ input.decor.items=profiles21[$('#profile').value-1].items;
+ if(locked)input.fixed.forEach((wall,i)=>wall.forEach((o,k)=>{
+  o.u=(i? [.25,.75][k%2]:[.2,.5,.8][k%3])*(i%2?input.depth:input.width)+(shift&&!i&&k===4?.1:0);
+ }));
+ let svg='';
+ const result=trial(lib,input,h=>{svg=elevation21(h,h.walls[0])});
+ return {result,svg,input};
+}
+function tile({result:r,input:c,svg},i,winner){
+ if(r.error)return '<article>Вариант '+(i+1)+' отклонён. '+r.error+'</article>';
+ const link='../index.html#input='+encodeURIComponent(JSON.stringify(c));
+ const label=lib.roofs[c.roof]+' · '+(c.composition==='legacy'?'сетка':'с паузами');
+ return '<article class="'+(i===winner?'best':'')+'"><div class="row"><b>0'+(i+1)+(i===winner?' · Выбран':'')+'</b><a href="'+link+'">В студию ↗</a></div>'+
+ svg+'<h2>'+label+'</h2><p>Оси '+pct(r.vertical)+' · Шаг '+pct(r.regular)+'<br>Детали '+pct(r.coverage)+' · Окон '+r.windows+'</p>'+
+ '<small>Применённые номера — '+(r.ids.join(', ')||'нет')+'<br>Отказы из-за пересечений — '+r.conflicts+'</small></article>';
+}
+function draw(){
+ if(!$('form').reportValidity())return;
+ history.replaceState(null,'','#'+controls.map(s=>s.value).join('/'));
+ const rows=Array.from({length:5},(_,i)=>candidate(i));
+ const boxes=rows.filter(r=>r.svg).map(r=>r.svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number));
+ if(boxes.length){
+  const x=Math.min(...boxes.map(b=>b[0])),y=Math.min(...boxes.map(b=>b[1]));
+  const w=Math.max(...boxes.map(b=>b[0]+b[2]))-x,h=Math.max(...boxes.map(b=>b[1]+b[3]))-y;
+  for(const row of rows)row.svg=row.svg.replace(/viewBox="[^"]+"/,'viewBox="'+[x,y,w,h].join(' ')+'"');
+ }
+ const batch=rows.map(({result:r})=>r.error?null:r);
+ const mode=$('#mode').value;
+ const winner=mode==='safe'?restrained(batch):pick(batch,mode==='sum'?score:mode==='items'?r=>r.coverage:()=>0);
+ $('#summary').textContent=winner<0?'Все пять вариантов отклонены.':'Выбран вариант '+(winner+1)+' из 5. '+($('#lock').value==='free'?'Проёмы могут меняться.':'Проёмы каждой принятой версии совпали с заданными.');
+ $('main').innerHTML=rows.map((r,i)=>tile(r,i,winner)).join('')+
+ '<aside><h2>Как читать результат</h2><p>Оси — доля верхних проёмов над нижними. Шаг — доля троек проёмов с равными интервалами. Учитывается дверь. Допуск 1 мм.</p><p>Детали — доля номеров профиля, применённых где-либо на доме. Окна считаются на всём доме.</p><p>В первом режиме сохраняются число окон и номера деталей первого допустимого варианта. Число отказов из-за пересечений не растёт. Среди оставшихся побеждает наибольшая сумма трёх долей. При равенстве выбирается первый.</p><small>Сдвиг — 10 см у окна над дверью. Это проверка алгоритма. Оценки красоты здесь нет.</small></aside>';
+}
+$('form').onchange=draw;
+$('form').onsubmit=e=>{e.preventDefault();draw()};
+draw();
+</script></html>

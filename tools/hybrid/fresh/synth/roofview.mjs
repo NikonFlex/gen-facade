@@ -1,3 +1,4 @@
+import {roofGroups} from './roofForms.mjs';
 import {Constraint,requireRule as check} from './rules.mjs';
 const eps=1e-9,rad=Math.PI/180;
 const asc=(a,b)=>a-b;
@@ -25,23 +26,26 @@ export function section(h){
 function rotate(b,id,az){
  const c=Math.cos(az),s=Math.sin(az);
  return {id,points:b.pts.map(([x,z])=>[x*c+z*s,z*c-x*s]),
-  planes:b.planes.map(([a,b,k])=>[a*c+b*s,b*c-a*s,k])};
+  groups:roofGroups(b).map(planes=>planes.map(([a,b,k])=>[a*c+b*s,b*c-a*s,k]))};
 }
 function intervals(block,x){
- const {points,planes,id}=block,cuts=[];
+ const {points,groups,id}=block,cuts=[];
  for(let i=0;i<points.length;i++){
   const [u,a]=points[i],[v,b]=points[(i+1)%points.length];
   if((x<u)!==(x<v))cuts.push(a+(x-u)*(b-a)/(v-u));
  }
  cuts.sort(asc);
  const runs=[];
- for(let j=0;j<cuts.length;j+=2)runs.push({id,start:cuts[j],end:cuts[j+1],planes});
+ for(let j=0;j<cuts.length;j+=2)runs.push({id,start:cuts[j],end:cuts[j+1],groups});
  return runs;
 }
 // The projected roof is the lower envelope of affine functions of depth.
 // Its maximum lies at an endpoint or a change of active plane.
 function heights(run,x,c,s){
- const {start,end,planes}=run;
+ const perGable=run.groups.map(planes=>heightOfGroup({...run,planes},x,c,s));
+ return perGable[0].map((_,i)=>Math.max(...perGable.map(r=>r[i])));
+}
+function heightOfGroup({start,end,planes},x,c,s){
  const lines=planes.map(([a,b,k])=>[b*c+s,(a*x+k)*c]);
  const top=d=>Math.min(...lines.map(([m,k])=>m*d+k));
  const edge=top(start);

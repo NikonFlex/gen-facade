@@ -1,3 +1,4 @@
+import {roofGroups} from './roofForms.mjs';
 import {exposedRects} from './screens.mjs';
 import {basis,facing} from './decks.mjs';
 import {blockHit,finishBoxes,screen,siteBoxes} from './shade.mjs';
@@ -98,7 +99,7 @@ export function views(h){
   check(p[2]>-h.c.base-Math.max(depth,0)*h.c.grade/100,'точка ниже грунта');
   check(!c.boxes.some(test=>test([X,p[2],-depth],[0,0,0])),'точка в преграде');
   for(const b of [h,...h.blocks]){
-   check(pointInPlan(b.pts,[X,depth])===false||b.planes.some(([a,k,y])=>p[2]>a*X+k*depth+y+eps),'точка в доме');
+   check(pointInPlan(b.pts,[X,depth])===false||roofGroups(b).every(planes=>planes.some(([a,k,y])=>p[2]>a*X+k*depth+y+eps)),'точка в доме');
   }
   return trace(h,c,p);
  });

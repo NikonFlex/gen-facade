@@ -1,6 +1,8 @@
+import {editor21} from './editor21.mjs';
 import {shortlist} from './shortlist.mjs';
 const el=id=>document.getElementById(id);
 el('offline').hidden=location.protocol==='file:';
+el('links21').hidden=location.protocol==='file:';
 const form=el('form'),stage=el('stage'),scene=new T.Scene();
 const renderer=new T.WebGLRenderer({alpha:true,canvas:el('stage').firstElementChild,antialias:true});
 const camera=new T.OrthographicCamera(-1,1,1,-1,.1,250);
@@ -11,12 +13,16 @@ sun.position.set(-14,21,11);
 sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:80});
 sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;
-scene.add(new T.HemisphereLight(0xfffcf7,0xd3dedc,1.8),sun);
+const sky21=new T.HemisphereLight(0xfffcf7,0xd3dedc,1.8);
+scene.add(sky21,sun);
 let current,group,revision=0,angle=.56,lift=.36,zoom=1,drag,locked=null,points=null,colors={},briefInput={};
 const controls={};
-const exportsList=['glb','json','svg','settings'];
+const exportsList=['saveWall21','glb','json','svg','settings'];
 function paint(){
  if(!current)return;
+ const sky=modes21[current.decor?.effects.time??'day'];
+ sky21.intensity=sky.ambient;stage.style.background=sky.sky;
+ if(!current.metrics.shade)sun.intensity=sky.sun;
  const {c}=current,w=stage.clientWidth,h=stage.clientHeight,ratio=w/h;
  const radius=Math.hypot(current.extent.width,current.extent.depth+(c.site?c.site.depth+.3:3))/2;
  const size=Math.max(radius*1.14/ratio,(current.eaves+c.rise+c.base+radius*2*Math.sin(lift))*.56)/zoom;
@@ -49,6 +55,7 @@ const heading=t=>{const h=document.createElement('h3');h.textContent=t;form.appe
 field('plan','Контур',lib.plans,true);
 for(const [k,t] of Object.entries({width:'Ширина',depth:'Глубина',grade:'Уклон, %',base:'Цоколь у входа',floors:'Этажи',level:'Высота этажа'}))field(k,t);
 field('roof','Кровля',lib.roofs);field('rise','Подъём крыши');
+field('gableForm','Форма на прямоугольнике',{'':'Обычная',half:'Полувальма',cross:'Пересекающиеся щипцы'},true);
 field('breakRun','Излом · доля пути от края');field('fold','Усиление уклона · 0 без излома');
 field('coverRatio','Доля вылета навесов',null,true);
 field('deck','У входа',lib.decks,true);field('span','Ширина площадки');field('projection','Вылет');
@@ -86,13 +93,16 @@ function read(){
  c.paletteTarget=active.length?Object.fromEntries(active.map(k=>[k,el('goal'+k).valueAsNumber])):null;
  c.target=el('target').value===''?null:el('target').valueAsNumber/100;
  for(const [k,node] of Object.entries(controls))c[k]=typeof lib.defaults[k]==='number'?(node.value===''?NaN:Number(node.value)):node.value;
+ if(!c.gableForm)delete c.gableForm;
  return c;
 }
 function fill(c){
- for(const [k,node] of Object.entries(controls))node.value=c[k];
+ for(const [k,node] of Object.entries(controls))node.value=c[k]??'';
+ el('gableForm').disabled=c.plan!=='bar'||c.roof!=='gable'||!!c.points;
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
  briefInput={activity:c.activity,balanceGoal:c.balanceGoal,bay:c.bay,ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ if(c.decor)briefInput.decor=c.decor;
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -124,6 +134,9 @@ function syncLocks(c){
 function display(h){
  const {c}=h;
  fill(c);paint();
+ const wallChoice=el('wallExport21'),previous=wallChoice.value;
+ wallChoice.replaceChildren(...h.walls.map(w=>new Option(w.index+1,w.index)));
+ if(previous&&h.walls[previous])wallChoice.value=previous;
  const total=h.walls.reduce((n,w)=>n+w.openings.length,0);
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
@@ -169,9 +182,9 @@ function failure(message){
  el('detailBox').hidden=true;el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
- current=null;showProjection(null);showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
+ current=null;showEditor21(null);showProjection(null);showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
 }
-async function update(input){
+async function update(input,history21){
  clearOptions();el('pickLayouts').disabled=true;
  const rev=++revision;
  el('dropBalance').hidden=true;
@@ -180,7 +193,7 @@ async function update(input){
   const h=generate(lib,input),next=await model(T,h);
   if(rev!==revision){release(next);return}
   if(group){scene.remove(group);release(group)}
-  group=next;current=h;scene.add(group);display(h);
+  group=next;current=h;scene.add(group);display(h);showEditor21(h,history21);
   el('pickLayouts').disabled=false;el('varyProfile').disabled=!!h.c.fixed;
   el('adaptArea').disabled=!!h.c.fixed||h.c.target!==null||h.c.composition==='legacy';
   for(const id of exportsList)el(id).disabled=false;
@@ -188,6 +201,8 @@ async function update(input){
 }
 form.onchange=e=>{
  if(['ridgeAt','roof','plan'].includes(e.target.id))briefInput.ridgeLock=null;
+ if(['plan','roof'].includes(e.target.id))el('gableForm').value='';
+ if(e.target.id==='gableForm'&&e.target.value)el('fold').value=0;
  if(e.target.id==='plan'){briefInput.bay=null;briefInput.recess=null}
  if(e.target.dataset.key==='across')el('deck'+e.target.dataset.index+'projection').disabled=e.target.value!=='';
  if(['rise','roof'].includes(e.target.id)&&briefInput.roofView){
@@ -206,9 +221,9 @@ form.onchange=e=>{
  if(e.target.id==='lock'){
   locked=e.target.checked&&current?current.walls.map(w=>w.openings):null;
   if(locked){
-   roleRestore={...briefInput};
+   roleRestore={...briefInput};delete roleRestore.decor;
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,activity:briefInput.activity,balanceGoal:briefInput.balanceGoal,ridgeLock:briefInput.ridgeLock,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,...(briefInput.decor?{decor:briefInput.decor}:{}),activity:briefInput.activity,balanceGoal:briefInput.balanceGoal,ridgeLock:briefInput.ridgeLock,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(!locked)briefInput.casingFit=null;
  if(!locked||['canopy','coverRatio'].includes(e.target.id))briefInput.lightGoal=null;
@@ -267,6 +282,10 @@ function download(text,ext,type,seed=current.c.seed){
  link.href=URL.createObjectURL(new Blob([text],{type}));link.download='GF2-'+seed+'.'+ext;link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
 }
+el('saveWall21').onclick=()=>{
+ const index=Number(el('wallExport21').value);
+ download(elevation21(current,current.walls[index]),'wall-'+(index+1)+'.svg','image/svg+xml');
+};
 el('svg').onclick=()=>download(sheet(current),'svg','image/svg+xml');
 el('json').onclick=()=>download(JSON.stringify(current,null,2),'json','application/json');
 el('settings').onclick=()=>download(JSON.stringify(current.c,null,2),'settings.json','application/json');
@@ -322,6 +341,10 @@ el('trimExample').onclick=()=>{
  update({...h.c,roles:h.brief.roles,fixed:h.walls.map(w=>w.openings),casing:'crown',casingFit:{scope:'window'}});
 };
 function openExample(){
+ if(location.hash.startsWith('#input=')){
+  try{update(JSON.parse(decodeURIComponent(location.hash.slice(7))))}catch(e){cancel(e)}
+  return;
+ }
  if(location.hash==='#choices'){el('choices').open=true;update({width:16,depth:10,deck:'none',seed:101}).then(()=>{if(current){el('varyProfile').checked=true;el('pickLayouts').click()}});return}
  if(location.hash==='#projection'){el('overWing').click();return}
  if(location.hash==='#pediment'){el('ridgeExample').click();return}
@@ -1373,6 +1396,7 @@ el('trialBox').onchange=()=>resetTrial();
 el('trialSave').onclick=()=>download(JSON.stringify(trialCopy.c,null,2),'trial.json','application/json');
 el('trialSvg').onclick=()=>download(sheet(trialCopy),'trial.svg','image/svg+xml');
 el('trialDemo').onclick=()=>{el('trialBox').open=true;el('lightExample').click()};
+const showEditor21=editor21({update,generate,lib,resetExample:c=>{roleRestore=undefined;update(c)}});
 openExample();
 function joinText(report){
  const lines=['Зелёный · проход в общей стене. Охра · другой проём.', 'Проходы от пола · ширина от '+report.minWidth+' м, высота от '+report.minHeight+' м'];

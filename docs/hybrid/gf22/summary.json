@@ -1,0 +1,480 @@
+{
+  "free": {
+    "all": {
+      "n": 50000,
+      "empty": 6211,
+      "blocked": 16672,
+      "pick": [
+        10000,
+        10000,
+        10000,
+        10000,
+        10000
+      ],
+      "coverage": 27103.098809522395,
+      "vertical": 22145.999999998625,
+      "regular": 39631.39999999768,
+      "conflicts": 57852,
+      "area": 11652.37506709648,
+      "windows": 1165321,
+      "overlaps": 0,
+      "skips": 477347
+    },
+    "first": {
+      "n": 10000,
+      "empty": 1238,
+      "blocked": 3334,
+      "pick": [
+        10000,
+        0,
+        0,
+        0,
+        0
+      ],
+      "coverage": 6227.356349206561,
+      "vertical": 715.3333333333447,
+      "regular": 6543.799999999936,
+      "conflicts": 10754,
+      "area": 1714.6242749425687,
+      "windows": 169559,
+      "overlaps": 0,
+      "skips": 88908
+    },
+    "coverage": {
+      "n": 10000,
+      "empty": 834,
+      "blocked": 3334,
+      "pick": [
+        9163,
+        3,
+        0,
+        821,
+        13
+      ],
+      "coverage": 6482.618253968402,
+      "vertical": 1473.666666666639,
+      "regular": 6831.3499999999385,
+      "conflicts": 10750,
+      "area": 1840.6811882788709,
+      "windows": 182497,
+      "overlaps": 0,
+      "skips": 85737
+    },
+    "joint": {
+      "n": 10000,
+      "empty": 834,
+      "blocked": 3751,
+      "pick": [
+        3,
+        9163,
+        0,
+        834,
+        0
+      ],
+      "coverage": 6116.541666666788,
+      "vertical": 9998,
+      "regular": 10000,
+      "conflicts": 14380,
+      "area": 3253.625870131841,
+      "windows": 328266,
+      "overlaps": 0,
+      "skips": 89640
+    },
+    "guard": {
+      "n": 10000,
+      "empty": 834,
+      "blocked": 3334,
+      "pick": [
+        9166,
+        0,
+        0,
+        0,
+        834
+      ],
+      "coverage": 6482.189682539832,
+      "vertical": 715.3333333333447,
+      "regular": 6543.799999999936,
+      "conflicts": 10754,
+      "area": 1714.6242749425687,
+      "windows": 169559,
+      "overlaps": 0,
+      "skips": 86823
+    },
+    "variants": [
+      {
+        "n": 10000,
+        "empty": 1238,
+        "blocked": 3334,
+        "pick": [
+          10000,
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage": 6227.356349206561,
+        "vertical": 715.3333333333447,
+        "regular": 6543.799999999936,
+        "conflicts": 10754,
+        "area": 1714.6242749425687,
+        "windows": 169559,
+        "overlaps": 0,
+        "skips": 88908
+      },
+      {
+        "n": 10000,
+        "empty": 1251,
+        "blocked": 3751,
+        "pick": [
+          0,
+          10000,
+          0,
+          0,
+          0
+        ],
+        "coverage": 5859.708333333501,
+        "vertical": 10000,
+        "regular": 10000,
+        "conflicts": 14380,
+        "area": 3254.251121134284,
+        "windows": 328322,
+        "overlaps": 0,
+        "skips": 91741
+      },
+      {
+        "n": 10000,
+        "empty": 1638,
+        "blocked": 2918,
+        "pick": [
+          0,
+          0,
+          10000,
+          0,
+          0
+        ],
+        "coverage": 5232.39920634925,
+        "vertical": 715.3333333333447,
+        "regular": 6543.799999999936,
+        "conflicts": 9797,
+        "area": 1714.6242749425687,
+        "windows": 169559,
+        "overlaps": 0,
+        "skips": 92121
+      },
+      {
+        "n": 10000,
+        "empty": 1250,
+        "blocked": 3751,
+        "pick": [
+          0,
+          0,
+          0,
+          10000,
+          0
+        ],
+        "coverage": 4722.919047618997,
+        "vertical": 10000,
+        "regular": 10000,
+        "conflicts": 13124,
+        "area": 3254.251121134284,
+        "windows": 328322,
+        "overlaps": 0,
+        "skips": 103302
+      },
+      {
+        "n": 10000,
+        "empty": 834,
+        "blocked": 2918,
+        "pick": [
+          0,
+          0,
+          0,
+          0,
+          10000
+        ],
+        "coverage": 5060.715873015806,
+        "vertical": 715.3333333333447,
+        "regular": 6543.799999999936,
+        "conflicts": 9797,
+        "area": 1714.6242749425687,
+        "windows": 169559,
+        "overlaps": 0,
+        "skips": 101275
+      }
+    ],
+    "errors": {},
+    "emptyPlans": 0,
+    "changed": 9997,
+    "strict": 9997,
+    "worseCoverage": 1574,
+    "worseThanBestCoverage": 1587,
+    "moreConflicts": 1139,
+    "moreWindows": 9997,
+    "fewerWindows": 0,
+    "examples": {
+      "changed": {
+        "i": 0,
+        "first": 0,
+        "coverage": 0,
+        "joint": 1
+      },
+      "strict": {
+        "i": 0,
+        "first": 0,
+        "coverage": 0,
+        "joint": 1
+      },
+      "moreWindows": {
+        "i": 0,
+        "first": 0,
+        "coverage": 0,
+        "joint": 1
+      },
+      "worseCoverage": {
+        "i": 10,
+        "first": 0,
+        "coverage": 0,
+        "joint": 1
+      },
+      "worseThanBestCoverage": {
+        "i": 10,
+        "first": 0,
+        "coverage": 0,
+        "joint": 1
+      },
+      "moreConflicts": {
+        "i": 10,
+        "first": 0,
+        "coverage": 0,
+        "joint": 1
+      }
+    }
+  },
+  "fixed": {
+    "all": {
+      "n": 50000,
+      "empty": 9168,
+      "blocked": 14590,
+      "pick": [
+        10000,
+        10000,
+        10000,
+        10000,
+        10000
+      ],
+      "coverage": 25378.307142854985,
+      "vertical": 41666.66666666325,
+      "regular": 37500,
+      "conflicts": 49073,
+      "area": 6181.854082140469,
+      "windows": 850000,
+      "overlaps": 0,
+      "skips": 479055
+    },
+    "first": {
+      "n": 10000,
+      "empty": 2084,
+      "blocked": 2918,
+      "pick": [
+        10000,
+        0,
+        0,
+        0,
+        0
+      ],
+      "coverage": 5575.071428571615,
+      "vertical": 8333.333333333878,
+      "regular": 7500,
+      "conflicts": 9824,
+      "area": 1236.370816428081,
+      "windows": 170000,
+      "overlaps": 0,
+      "skips": 91492
+    },
+    "coverage": {
+      "n": 10000,
+      "empty": 1250,
+      "blocked": 2918,
+      "pick": [
+        8749,
+        0,
+        0,
+        1251,
+        0
+      ],
+      "coverage": 5968.904761904946,
+      "vertical": 8333.333333333878,
+      "regular": 7500,
+      "conflicts": 9824,
+      "area": 1236.370816428081,
+      "windows": 170000,
+      "overlaps": 0,
+      "skips": 88990
+    },
+    "joint": {
+      "n": 10000,
+      "empty": 1250,
+      "blocked": 2918,
+      "pick": [
+        8749,
+        0,
+        0,
+        1251,
+        0
+      ],
+      "coverage": 5968.904761904946,
+      "vertical": 8333.333333333878,
+      "regular": 7500,
+      "conflicts": 9824,
+      "area": 1236.370816428081,
+      "windows": 170000,
+      "overlaps": 0,
+      "skips": 88990
+    },
+    "guard": {
+      "n": 10000,
+      "empty": 1250,
+      "blocked": 2918,
+      "pick": [
+        8749,
+        0,
+        0,
+        1251,
+        0
+      ],
+      "coverage": 5968.904761904946,
+      "vertical": 8333.333333333878,
+      "regular": 7500,
+      "conflicts": 9824,
+      "area": 1236.370816428081,
+      "windows": 170000,
+      "overlaps": 0,
+      "skips": 88990
+    },
+    "variants": [
+      {
+        "n": 10000,
+        "empty": 2084,
+        "blocked": 2918,
+        "pick": [
+          10000,
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage": 5575.071428571615,
+        "vertical": 8333.333333333878,
+        "regular": 7500,
+        "conflicts": 9824,
+        "area": 1236.370816428081,
+        "windows": 170000,
+        "overlaps": 0,
+        "skips": 91492
+      },
+      {
+        "n": 10000,
+        "empty": 2084,
+        "blocked": 2918,
+        "pick": [
+          0,
+          10000,
+          0,
+          0,
+          0
+        ],
+        "coverage": 5432.261904762091,
+        "vertical": 8333.333333333878,
+        "regular": 7500,
+        "conflicts": 9876,
+        "area": 1236.370816428081,
+        "windows": 170000,
+        "overlaps": 0,
+        "skips": 93208
+      },
+      {
+        "n": 10000,
+        "empty": 2084,
+        "blocked": 2918,
+        "pick": [
+          0,
+          0,
+          10000,
+          0,
+          0
+        ],
+        "coverage": 4952.383333333399,
+        "vertical": 8333.333333333878,
+        "regular": 7500,
+        "conflicts": 9774,
+        "area": 1236.370816428081,
+        "windows": 170000,
+        "overlaps": 0,
+        "skips": 91444
+      },
+      {
+        "n": 10000,
+        "empty": 1666,
+        "blocked": 2918,
+        "pick": [
+          0,
+          0,
+          0,
+          10000,
+          0
+        ],
+        "coverage": 4637.890476190424,
+        "vertical": 8333.333333333878,
+        "regular": 7500,
+        "conflicts": 9825,
+        "area": 1236.370816428081,
+        "windows": 170000,
+        "overlaps": 0,
+        "skips": 102313
+      },
+      {
+        "n": 10000,
+        "empty": 1250,
+        "blocked": 2918,
+        "pick": [
+          0,
+          0,
+          0,
+          0,
+          10000
+        ],
+        "coverage": 4780.699999999959,
+        "vertical": 8333.333333333878,
+        "regular": 7500,
+        "conflicts": 9774,
+        "area": 1236.370816428081,
+        "windows": 170000,
+        "overlaps": 0,
+        "skips": 100598
+      }
+    ],
+    "errors": {},
+    "emptyPlans": 0,
+    "changed": 1251,
+    "strict": 1251,
+    "worseCoverage": 0,
+    "worseThanBestCoverage": 0,
+    "moreConflicts": 0,
+    "moreWindows": 0,
+    "fewerWindows": 0,
+    "examples": {
+      "changed": {
+        "i": 1,
+        "first": 0,
+        "coverage": 3,
+        "joint": 3
+      },
+      "strict": {
+        "i": 1,
+        "first": 0,
+        "coverage": 3,
+        "joint": 3
+      }
+    }
+  }
+}
