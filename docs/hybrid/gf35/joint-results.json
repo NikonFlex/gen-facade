@@ -1,0 +1,346 @@
+{
+  "training": false,
+  "houses": 48,
+  "attempts": 151,
+  "invalid": {
+    "Обрамление пересекает перила": 8,
+    "Ограждение пересекает проём": 6
+  },
+  "changed": [
+    "h01",
+    "h02",
+    "h03",
+    "h06",
+    "h08",
+    "h09",
+    "h16",
+    "h21",
+    "h22",
+    "h23",
+    "h24",
+    "h31",
+    "h35",
+    "h36",
+    "h38",
+    "h40",
+    "h43",
+    "h48"
+  ],
+  "known": [
+    "h03",
+    "h09",
+    "h21",
+    "h22",
+    "h36",
+    "h40"
+  ],
+  "lockCodesChanged": 15,
+  "block": {
+    "свет": 45,
+    "обзор": 4,
+    "детали профиля": 11
+  },
+  "controls": {
+    "previous": {
+      "windows": 746,
+      "counts": [
+        746,
+        426,
+        746
+      ],
+      "failed": [
+        107,
+        60,
+        74
+      ],
+      "violations": 241,
+      "houses": 29,
+      "noHits": 12
+    },
+    "first35": {
+      "windows": 737,
+      "counts": [
+        737,
+        417,
+        737
+      ],
+      "failed": [
+        90,
+        41,
+        58
+      ],
+      "violations": 189,
+      "houses": 27,
+      "noHits": 12
+    },
+    "joint": {
+      "windows": 746,
+      "counts": [
+        746,
+        426,
+        746
+      ],
+      "failed": [
+        82,
+        41,
+        44
+      ],
+      "violations": 167,
+      "houses": 23,
+      "noHits": 11
+    }
+  },
+  "delta": {
+    "light": {
+      "n": 18,
+      "up": 3,
+      "down": 0
+    },
+    "axes": {
+      "n": 10,
+      "up": 0,
+      "down": 0
+    },
+    "view": {
+      "n": 18,
+      "up": 0,
+      "down": 0
+    },
+    "rhythm": {
+      "n": 12,
+      "up": 1,
+      "down": 0
+    },
+    "mirror": {
+      "n": 18,
+      "up": 5,
+      "down": 1
+    },
+    "outlets": {
+      "n": 18,
+      "up": 0,
+      "down": 0
+    }
+  },
+  "rooms": {
+    "points": 264,
+    "lower": 31,
+    "houses": 16,
+    "worst": {
+      "id": "h22",
+      "room": "1-2",
+      "from": 336.47823567328845,
+      "to": 284.56613107474254,
+      "loss": 0.1542807203998514
+    },
+    "view": 0,
+    "strictPostHoc": [
+      "h21",
+      "h31",
+      "h38"
+    ]
+  },
+  "decor": {
+    "attempts": 1,
+    "changed": [
+      "h06"
+    ],
+    "lost": 3,
+    "added": 3
+  },
+  "questions": 24,
+  "ids": [
+    [
+      "h01",
+      "b6fa221de5c525f86e433a483a54d5ba3a01013a1704a482ab728abba66abea6"
+    ],
+    [
+      "h02",
+      "c1ff0eec1db95cab4922dc790cf9a933763e2a4374d2d8f59a4b5cd0369ce823"
+    ],
+    [
+      "h03",
+      "92de7dc3a4d2a09e7262b933c6c7422a54436af819896bb423cc14e7827398c1"
+    ],
+    [
+      "h04",
+      "77b7abdc06084b9815035d981089c229f744145349d151dcc5873ff128d582d7"
+    ],
+    [
+      "h05",
+      "45b3e1f993c7b1540aa31631df21c9423a38f42bbc972933b015f07d6ebec2d9"
+    ],
+    [
+      "h06",
+      "0838bce5c4f7949a4a05e1040f9d6e2ae4dfe99c8f3f7413fe415d5498851492"
+    ],
+    [
+      "h07",
+      "6cabaac0ecc59395e80fcc227d3b6b9a120ea236e0aa067dfbe6f3ef9c3b879c"
+    ],
+    [
+      "h08",
+      "088ad3b1426f10631ea4a8704d89f3545aa45f08f82c0984472185c1a789c072"
+    ],
+    [
+      "h09",
+      "6b4eeb431db67e54b2be9fe2dd6a83a88b60f2ccee565c7a7a8abb3c0c7a90c4"
+    ],
+    [
+      "h10",
+      "ac280b53ca3165e4ee29e53a6e9e7134b9a45608e1b513f380c30a5969647e78"
+    ],
+    [
+      "h11",
+      "3d409ef167f887cc97b1ada5db75351b584a0884522aa5fb5a54889c9ef604e5"
+    ],
+    [
+      "h12",
+      "5b754a6cf929998d995de2457e061e5c640e9f28792d357b4b42aea98a0d5aa5"
+    ],
+    [
+      "h13",
+      "a11faf9440ea19cf6ecfe465635d85b7fdc51db178a3efe6fc5179308418c026"
+    ],
+    [
+      "h14",
+      "82353da9566c9277990bdcbae51d57114e4b7d0dc53da1c4d27309bdb79081f6"
+    ],
+    [
+      "h15",
+      "6a990395263ebbb61c5fb7ca81ea91220597bd84a85b19cccc21c67d14037f0f"
+    ],
+    [
+      "h16",
+      "333dbb63aac4f1617da1135cdc843cb1addf9cfb6624794d8a13638b891be85b"
+    ],
+    [
+      "h17",
+      "e19bbc749af8b422211a4cf51852d1dbbe506a8d1c15158a08b3c609203feaa3"
+    ],
+    [
+      "h18",
+      "b0a29f71e79ea6389fe4af52c50ce34a0cfc29555314408b924571cfcb0a8e11"
+    ],
+    [
+      "h19",
+      "7032f8335ce7ec0cfa3876138f79cbb7617afa7dd919ddc959578a1afd9933db"
+    ],
+    [
+      "h20",
+      "26adab47d30c0ec9a0a1f0f6c5d5dc397ec2e59b74b457efbc9fe013413e9aee"
+    ],
+    [
+      "h21",
+      "3a93d08d88451f282203912b33c5e6219bae48bad345ea57fced7a4d24c2471f"
+    ],
+    [
+      "h22",
+      "6ec13491776182714d60af63cc4bb95f46ce2cb688da22faa30a1cc65ec69db4"
+    ],
+    [
+      "h23",
+      "6d63147f1b66c58266d1f7a49da66320e0bf97ef1c71376f352083b5bae4757d"
+    ],
+    [
+      "h24",
+      "103f531845b5cdf70cbf94febd2952eca67bc13146f557794eb28aca665dcf35"
+    ],
+    [
+      "h25",
+      "09199f80948af08ebce064914054e3b7a19201d9cceab33bc1e909babe623e0f"
+    ],
+    [
+      "h26",
+      "6295883fb94239af78e3a530ae456fd8025ddf2dfb4a95f16d5abd3000e55821"
+    ],
+    [
+      "h27",
+      "e85899830042e256f49011db9f6b63052849eadc1293a6ab409010e0f28acfc6"
+    ],
+    [
+      "h28",
+      "1222a7098b8890d5b1b1fa537eee982c6a1b390307f43ee109aa240d185e4c80"
+    ],
+    [
+      "h29",
+      "5073e5b1d116de6fb2e1ebe20689754e1fb758095834bb0180a96c97e37b1d2c"
+    ],
+    [
+      "h30",
+      "bee35e7706322887033d7bda7614c0995a4a1a2eee079122e1fde7aaac446171"
+    ],
+    [
+      "h31",
+      "d0bcb025c0aa5c4ff03c06098f786f36ab81e5b8724f8568e0e4f13014a9900e"
+    ],
+    [
+      "h32",
+      "caf3aa949eb58d707b03b6954d7e561e70b412dbddfa4d74162aa7983c509dee"
+    ],
+    [
+      "h33",
+      "b9ae1fec8d0f7b2ebe1b7a065396a21e49f23dc53debdf378881ce56197503e9"
+    ],
+    [
+      "h34",
+      "f1e86a274bf94a6e9652772f0829c9cc39e1707e940118b27641bb40c607c595"
+    ],
+    [
+      "h35",
+      "bef63b7a1e6e546c5cdaba7b2512578826766386aae915a4fe95873939ece4b4"
+    ],
+    [
+      "h36",
+      "7c349252f9d5b9e8a622872faafb2647507da992356ced6423bb1a5fc239989e"
+    ],
+    [
+      "h37",
+      "9ce4f93a3f89744201464a4fccdff689be1270c377adcf9c509d94f92b8d36e6"
+    ],
+    [
+      "h38",
+      "3dae653c5f68ae811e1a885f840e81be56bd7c76b751f65d81e61aa499344d20"
+    ],
+    [
+      "h39",
+      "6aa2b60efb846781124ff2f5a7190315807fc78754aacde0d0a2042dcd987f4b"
+    ],
+    [
+      "h40",
+      "28a2af136e8272504c853446b89cfade1666e6a10d371df6a01ad87e4a096783"
+    ],
+    [
+      "h41",
+      "df38e7fc22f39f4e5fff0ed0f9ed391d92461c881dbc75bd4307ae35cbdf5463"
+    ],
+    [
+      "h42",
+      "44f66df1c4abfb5fc746b4c3046ca4e39c48a482f47e4ec2653d7bf682a17931"
+    ],
+    [
+      "h43",
+      "f77227b07812104b8db66b7599d544fd58402181ea700757f89436dbd543cf0d"
+    ],
+    [
+      "h44",
+      "39eb50055103210fc326c20f64022182a5d6c78fd9f5a09db8f0d9a3b322bcc9"
+    ],
+    [
+      "h45",
+      "65c38036fce1ac2aa2386b4b9155236f20208dd0d91a1502172ff4d7d436ac68"
+    ],
+    [
+      "h46",
+      "b3c496317b301b78b3410fcc2a27ce1fc7071330afac3d69a0caa2a5c1455c66"
+    ],
+    [
+      "h47",
+      "c7f4ae862d8169b99ec25d2aa3b07bf3990978f890e66d9d38cb07d8593ccb5d"
+    ],
+    [
+      "h48",
+      "f64fb16db70490e758a8399f148c7283eb8162bb258f4ceed67510b9fb663247"
+    ]
+  ]
+}
