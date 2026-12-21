@@ -68,3 +68,12 @@ def test_solver_never_changes_semantics_and_critic_gets_no_json_instruction(tmp_
     assert all(t["action"]["anchor"] == first["action"]["anchor"] for t in choices)
     assert "Верни полный JSON" not in agent.review_prompt(task, [first])
     assert len(agent.search(task, agent.record(task, {}))) == 1
+
+
+def test_novelty_rejects_mirror_and_close_neighbour():
+    from tools.hybrid.gf40.generalize import distant
+
+    square = [(0, 0), (10, 0), (10, 10), (0, 10)]
+    assert not distant(square, [square[::-1]])
+    assert not distant([(0, 0), (10, 0), (10, 9.6), (0, 9.6)], [square])
+    assert distant([(0, 0), (10, 0), (10, 6), (0, 6)], [square])
