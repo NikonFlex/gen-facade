@@ -23,8 +23,36 @@ def label(raw, flip):
     return answer == ("B" if flip else "A")
 
 
-def infer(model, processor, image, flip):
+def stack(top, bottom):
+    image = Image.new("RGB", (top.width, top.height * 2))
+    image.paste(top, (0, 0))
+    image.paste(bottom, (0, top.height))
+    return image
+
+
+def pairs(ordered, out, model, processor):
+    rows = []
+    text = ("Two pictures of the same house, one above the other. "
+            "Which picture has a brown vertical timber strip aligned with the door "
+            "instead of a window? A = top, B = bottom. Reply only A or B.")
+    for path in ordered:
+        if not path.stem.endswith("-entry"):
+            continue
+        name = path.stem.split("-")[0]
+        with Image.open(path) as a, Image.open(IMAGES/f"{name}-shift.png") as b:
+            for flip in (False, True):
+                pair = stack(b, a) if flip else stack(a, b)
+                row = infer(model, processor, pair, flip, text)
+                rows.append(dict(name=name, **row))
+        print(name, rows[-2:])
+        (out/"pairs.json").write_text(json.dumps(rows))
+        if len(rows) == 4 and all(r["answer"] is None for r in rows):
+            raise ValueError("нет ответов в парном сравнении")
+
+
+def infer(model, processor, image, flip, override=None):
     text = QUESTION + ("A = no, B = yes." if flip else "A = yes, B = no.") + " Reply only A or B."
+    text = override or text
     content = [dict(type="image", image=image), dict(type="text", text=text)]
     prompt = processor.apply_chat_template([dict(role="user", content=content)],
                                            tokenize=False, add_generation_prompt=True)
@@ -45,6 +73,8 @@ def run(out):
     ordered = sorted(IMAGES.glob("*.png"), key=lambda f: (f.stem.split("-")[0] not in DEV, f.name))
     if len(ordered) != 28:
         raise ValueError("ожидались 14 пар")
+    if "--pairs" in sys.argv:
+        return pairs(ordered, out, model, processor)
     rows = []
     start = time.monotonic()
     for path in ordered:

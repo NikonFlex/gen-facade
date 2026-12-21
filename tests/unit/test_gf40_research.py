@@ -85,3 +85,14 @@ def test_critic_flip_requires_opposite_letters():
     assert label("A", False) and label("B", True)
     assert not label("A", True) and not label("B", False)
     assert label("A or B", True) is None
+
+
+def test_pair_order():
+    from PIL import Image
+
+    from tools.hybrid.gf40.vision import stack
+
+    pair = stack(Image.new("RGB", (4, 2), "red"), Image.new("RGB", (4, 2), "blue"))
+    assert pair.size == (4, 4)
+    assert pair.getpixel((1, 0)) == (255, 0, 0)
+    assert pair.getpixel((1, 3)) == (0, 0, 255)
