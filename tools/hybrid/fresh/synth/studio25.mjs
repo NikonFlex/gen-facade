@@ -57,7 +57,7 @@ function studio25(){
    [angle,lift,zoom]=p.camera;
    roleRestore=undefined;
   }
-  clear30();
+  clear30(yard.house);
   message('');
   showSource(cardOf(state));
   el('check27').textContent=scene25.report;
@@ -271,8 +271,8 @@ function studio25(){
   const samples=el('sample30');
   for(const [id,{name}] of examples)samples.add(new Option(name,id));
   el('open30').onclick=()=>openDemo(samples.value);
-  document.title='GenFacade 3.0 · Предпросмотр';
-  el('offline').download='GenFacade30.html';
+  document.title='GenFacade 3.1 · Подбор домов';
+  el('offline').download='GenFacade31.html';
   stage.append(el('view25'));
   form.before(el('side25'));el('side25').append(form);
   for(const [id,title] of new Map(cards.map(c=>[c.style,c.label])))el('style25').add(new Option(title,id));

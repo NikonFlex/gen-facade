@@ -33,9 +33,18 @@ header .line{width:100%}
 #hint{pointer-events:none}
 #stage{height:clamp(440px,61vh,810px)}
 @media(max-width:850px){#stage{height:350px}#tools25 strong{width:100%}#footprint{display:none}#view25{max-width:95%}#site25{margin-top:12px}}
+#pick31{width:min(96vw,1260px);border:0;border-radius:16px;background:#f6f5f0;color:inherit}
+#pick31::backdrop{background:#153a3480}
+#pick31 form{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#pick31 select{max-width:320px}
+#choices31{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));gap:10px;margin:12px 0}
+#choices31 button{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;line-height:1.45}
+#choices31 span,#pick31 p{font-size:13px}
+#choices31 img{width:100%;height:160px;object-fit:contain}
+#choices31 b:last-child{margin-top:auto;color:#15584e}
 </style>
-<div id="tools25"><strong>GenFacade 3.0</strong>
-<nav id="nav30"><a href="gallery/">Галерея</a> · <a href="registry/">Реестр</a></nav>
+<div id="tools25"><strong>GenFacade 3.1</strong>
+<nav id="nav30"><a href="gallery/">Галерея</a> · <a href="registry/">Реестр</a> · <a href="compare/?block=2">Сравнение</a></nav>
 <button class="primary" id="save25">Сохранить проект</button>
 <button id="load25">Загрузить JSON</button><input id="file25" type="file" accept=".json,application/json" hidden>
 <button id="link25">Ссылка</button>
@@ -45,6 +54,13 @@ header .line{width:100%}
 <div id="view25"><button id="whole25">Участок</button><button id="near25">Дом</button><button id="top25">План</button><button id="walls25">Фасады</button></div>
 <div id="side25">
 <aside id="site25">
+<h3>Архитектурный отбор</h3>
+<label class="wide">Направление<select id="style31"></select></label>
+<label>План<select id="mode31"><option value="free">Свободный</option><option value="fixed">Текущий</option></select></label>
+<label>Зерно<input type="number" step="1" id="seed31"></label>
+<small class="wide">Свободный подбор меняет дом и сад. Текущий план сохраняет контуры, проёмы и настройки участка.</small>
+<button class="primary wide" id="find31">Подобрать пять домов</button>
+<h3>Примеры и правки</h3>
 <label class="wide">Примеры решений<select id="sample30"></select></label>
 <button class="wide" id="open30">Открыть пример вместо проекта</button>
 <details class="wide"><summary>Исходный дом · серия 2.3</summary>
@@ -91,4 +107,15 @@ header .line{width:100%}
 <form method="dialog" class="line"><h3>Входные фасады · серия 2.3</h3><button>Закрыть</button></form>
 <p>Один исходный план и режим проёмов. Нажмите на фасад, чтобы заменить дом. Настройки участка сохранятся, площадка подберётся заново.</p>
 <div id="grid25"></div>
+</dialog>
+
+<dialog id="pick31" aria-labelledby="heading31">
+<form method="dialog"><h3 id="heading31">Варианты проекта</h3><button>Закрыть</button></form>
+<select id="method31" aria-label="Метод отбора">
+<option value="showcase">Витрина · разные крыши</option>
+<option value="mmr">Оценка и разнообразие</option><option value="score">Только оценка</option>
+<option value="rules">По деталям профиля</option><option value="random">Случайный выбор</option></select>
+<p id="status31" role="status"></p><div id="choices31"></div>
+<p>Для витрины сначала выбираем разные крыши и отдаём предпочтение совпадениям с профилем. Оценка усредняет долю совпадений деталей дома со справочником 2.1 (сад не учитывается), баланс проёмов входной стены и наличие хотя бы одного соединённого выпуска. Разнообразие учитывает форму, кровлю и оформление. Выбор карточки заменит открытый проект.</p>
+<details hidden><summary>Причины отказов</summary><div id="why31"></div></details>
 </dialog>

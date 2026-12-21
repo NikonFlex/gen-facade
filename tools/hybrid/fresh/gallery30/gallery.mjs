@@ -39,6 +39,11 @@ function card(p, index) {
   link.querySelector('.dimensions').textContent = describe(p);
   link.querySelector('.house').textContent = [p.plan, p.roof, p.material, 'Проёмов ' + p.openings].join(' · ');
   link.querySelector('.site').textContent = [p.plot, p.garden, terrain[p.grade]].join(' · ');
+  if (p.hits) {
+    const details = document.createElement('p');
+    details.textContent = 'Выпуски стока · ' + p.outlets + '  /  Применено деталей · ' + p.applied.length;
+    link.append(details);
+  }
   return link;
 }
 
@@ -69,6 +74,13 @@ function saveFilters(filters) {
 }
 
 function show(projects) {
+  if (projects[0].hits) {
+    find('.stage').textContent = 'Исследовательская серия · Автоматический отбор 3.1';
+    const compare = document.createElement('a');
+    compare.href = '../compare/?block=2';
+    compare.textContent = 'Сравнение';
+    find('nav a:nth-child(2)').replaceWith(compare);
+  }
   const form = find('form');
   const links = new Map(projects.map((p, index) => [p, card(p, index)]));
   addFilters(projects, new URLSearchParams(location.search));

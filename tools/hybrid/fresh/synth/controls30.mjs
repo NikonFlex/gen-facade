@@ -1,3 +1,4 @@
+import {panel31} from './panel31.mjs';
 import {recommend28} from './compat28.mjs';
 import {variants210} from './variants210.mjs';
 import {plots,styles} from './yard.mjs';
@@ -54,5 +55,6 @@ export function controls30(lib,snapshot,open){
  });
  const clear=()=>out.replaceChildren();
  locks.onchange=clear;
- return clear;
+ const reset=panel31(lib,snapshot,open);
+ return house=>{clear();reset(house)};
 }

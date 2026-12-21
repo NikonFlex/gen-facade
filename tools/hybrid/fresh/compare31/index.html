@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade · Сравнение фасадов</title>
+<link rel="stylesheet" href="compare.css">
+<script type="module" src="survey.js"></script>
+<main>
+ <header>
+  <strong><svg viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M2 23V10L13 2l11 8v13M11 23V10L22 2l10 8v13"/></svg> GenFacade</strong>
+  <span id="block"></span>
+ </header>
+ <progress aria-label="Пройдено сравнений"></progress>
+ <div id="wait" role="status">Загружаем фасады…</div>
+ <div id="failure" hidden role="alert">
+  <p id="reason"></p>
+  <button id="retry">Повторить</button>
+ </div>
+ <section id="pair" hidden>
+  <h1 tabindex="-1"></h1>
+  <p>Сравните две подборки по пять фасадов. Нажмите на дом, чтобы рассмотреть детали.</p>
+  <div id="boards"></div>
+  <form>
+   <fieldset><legend>Какая подборка вам больше нравится?</legend></fieldset>
+   <fieldset><legend>Где фасады разнообразнее?</legend></fieldset>
+   <button id="next" disabled>Дальше</button>
+  </form>
+  <small>Методы откроются в конце блока. До выгрузки ответы хранятся только в этой вкладке. При перезагрузке они исчезнут.</small>
+ </section>
+ <section id="report" hidden>
+  <h1>Сравнение завершено</h1>
+  <p>В таблице показаны методы и ваши ответы. Сохраните файл до закрытия страницы.</p>
+  <div id="summary"></div>
+  <a download>Скачать ответы JSON</a>
+  <div class="table"><table>
+   <thead><tr><th>Профиль</th><th>А</th><th>Б</th><th>Предпочтение</th><th>Разнообразие</th></tr></thead>
+   <tbody></tbody>
+  </table></div>
+ </section>
+</main>
+<dialog aria-label="Фасад крупно"><form method="dialog"><button>Закрыть</button></form><img alt=""></dialog>
+</html>

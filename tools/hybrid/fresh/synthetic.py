@@ -78,7 +78,10 @@ def module_files(*, yard, studio25):
         "exporter": "GLTFExporter.js",
     }
     if studio25:
-        for name in ("project25", "core", "compat28", "variants210", "controls30", "samples30"):
+        for name in (
+            "project25", "core", "compat28", "variants210", "controls30", "samples30",
+            "panel31", "looks31", "proposals31", "check31", "outlets31", "rank31", "search31",
+        ):
             files[f"gf-{name}"] = f"{name}.mjs"
     if yard or studio25:
         for name in (

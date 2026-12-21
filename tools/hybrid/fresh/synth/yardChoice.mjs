@@ -16,7 +16,7 @@ export function chooseYard(rows,priority){
  });
 }
 
-function context(h,ring,front){
+export function context(h,ring,front){
  if(!h.metrics.neighbours)return;
  if(h.c.plot.front!=null&&h.c.plot.front!==front)throw Error('Согласуйте азимут входа дома и сада');
  const xs=ring.map(p=>p[0]),ys=ring.map(p=>-p[1]);

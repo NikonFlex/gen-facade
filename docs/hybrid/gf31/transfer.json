@@ -1,0 +1,62 @@
+[
+  {
+    "id": "bar-1-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "bar-2-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "wing-1-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "wing-2-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "court-1-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "court-2-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "bay-1-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "bay-2-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "cut-1-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  },
+  {
+    "id": "cut-2-1-8",
+    "accepted": 24,
+    "missing": 0,
+    "errors": []
+  }
+]
