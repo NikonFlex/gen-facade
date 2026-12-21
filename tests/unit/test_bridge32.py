@@ -68,7 +68,11 @@ def test_transfer_keeps_sides_and_catches_sealed_door():
     assert transfer32.outline_error(plan, other) < 1e-9
     other.outline[0] = (9.1, 3)
     assert transfer32.outline_error(plan, other) == pytest.approx(0.1)
-    assert transfer32.condition_error(sides, plan.sides, Mode.BLIND)
+    # gf#855 · «Второй выход в условии и в ответе». Повторная утечка двери недопустима.
+    assert not transfer32.condition_error(sides, plan.sides, Mode.BLIND)
+    leaked = plan.model_copy(deep=True)
+    leaked.sides[2].openings.append(sides[2].openings[-1])
+    assert transfer32.condition_error(sides, leaked.sides, Mode.BLIND)
     assert not transfer32.condition_error(sides, sides, Mode.WITH_OPENINGS)
     changed = [s.model_copy(deep=True) for s in sides]
     changed[1].openings[0].x_m += 0.001
