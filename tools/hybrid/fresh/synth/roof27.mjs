@@ -133,5 +133,9 @@ export function roofFaces(h,w){
  if(w.block)return [];
  const [x,y]=w.start,[dx,dy]=difference(w.end,w.start);
  const project=([u,Y,z])=>[((u-x)*dx-(z+y)*dy)/w.length,Y];
- return h.roofForm.triangles.map(t=>t.map(project)).filter(t=>signedArea(t)>eps);
+ // Both SVG bounds and paint use these polygons. Interpolate the height
+ // at each wall end before snapping residual roundoff to the wall span.
+ const span=t=>cut(cut(t.map(project),[1,0,0]),[-1,0,w.length])
+  .map(([u,Y])=>[Math.max(0,Math.min(w.length,u)),Y]);
+ return h.roofForm.triangles.map(span).filter(face=>signedArea(face)>eps);
 }
