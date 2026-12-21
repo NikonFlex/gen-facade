@@ -18,8 +18,26 @@ scene.add(sky21,sun);
 let current,group,revision=0,angle=.56,lift=.36,zoom=1,drag,locked=null,points=null,colors={},briefInput={};
 const controls={};
 const exportsList=['saveWall21','glb','json','svg','settings'];
+let syncProjectAddress,acceptedRoles;
+function projectAddress25(snapshot,encode,message){
+ stage.addEventListener('lostpointercapture',()=>sync());
+ function write(){
+  const url=new URL(location.href);
+  url.search='';url.hash=encode(snapshot());
+  if(url.href!==location.href)history.replaceState(null,'',url);
+  return url.href;
+ }
+ function sync(explicit=false){
+  if(!explicit&&!location.hash.startsWith('#gf25='))return;
+  if(!explicit&&drag&&stage.hasPointerCapture(drag.pointerId))return;
+  try{return write()}
+  catch{message('Адрес проекта не обновлён. Сохраните проект в JSON перед перезагрузкой.')}
+ }
+ return sync;
+}
 function paint(){
  if(!current)return;
+ syncProjectAddress?.();
  const sky=modes21[current.decor?.effects.time??'day'];
  sky21.intensity=sky.ambient;stage.style.background=sky.sky;
  if(!current.metrics.shade)sun.intensity=sky.sun;
@@ -161,7 +179,20 @@ function cancel(e){
  for(const id of exportsList)el(id).disabled=true;
  failure(e.message);
 }
+function restoreControls(){
+ studio?.busy(false);
+ for(const id of exportsList)el(id).disabled=false;
+ el('pickLayouts').disabled=false;
+}
 function failure(message){
+ if(studio&&current){
+  roleRestore=acceptedRoles;
+  display(current);
+  restoreControls();
+  el('error').textContent='Правка отклонена · '+message+'. Возвращены последние принятые настройки.';
+  el('error').hidden=false;
+  return;
+ }
  clearOptions();el('pickLayouts').disabled=true;
  resetTrial(null);
  showActivity(null);
@@ -199,16 +230,13 @@ async function update(input,history21,project){
   if(rev!==revision){release(next);if(outdoor?.land)release(outdoor.land);return}
   if(studio)studio.commit(next,outdoor,project);
   if(group){scene.remove(group);release(group)}
-  group=next;current=h;scene.add(group);display(h);showEditor21(h,history21);studio?.busy(false);
-  el('pickLayouts').disabled=false;el('varyProfile').disabled=!!h.c.fixed;
+  group=next;current=h;scene.add(group);display(h);showEditor21(h,history21);acceptedRoles=roleRestore;
+  restoreControls();el('varyProfile').disabled=!!h.c.fixed;
   el('adaptArea').disabled=!!h.c.fixed||h.c.target!==null||h.c.composition==='legacy';
-  for(const id of exportsList)el(id).disabled=false;
  }catch(e){
   if(rev!==revision)return;
   if(project&&current){
-   studio.message('Проект не загружен · '+e.message);studio.busy(false);
-   for(const id of exportsList)el(id).disabled=false;
-   el('pickLayouts').disabled=false;
+   studio.message('Проект не загружен · '+e.message);restoreControls();
   }else failure(e.message||'Ошибка построения');
  }
 }
