@@ -57,7 +57,15 @@ for(const key of ['control','seed']){
  style[key]={material:chosen.filter(s=>s.material).length,roof:chosen.filter(s=>s.roof).length,
   details:sum(chosen.map(s=>s.house.length)),noHits:chosen.filter(s=>!s.house.length).length};
 }
-const facade={changed:cards.filter(r=>r.changed).length,previous:checksFor('previous'),selected:checksFor('selected'),
+// Exploratory countercheck against the previous winner instead of the baseline.
+const improvements=studies.map(({previous:p,candidates})=>{
+ const better=candidates.filter(r=>!r.blocked.length&&r.composition35.failRate<p.composition35.failRate-1e-8);
+ const protectedRows=better.filter(r=>r.light>=p.light&&r.privateRays<=p.privateRays&&
+  (p.axes===null||r.axes!==null&&r.axes>=p.axes));
+ return {better:better.length,protected:protectedRows.length};
+});
+const postHoc={improved:improvements.filter(r=>r.better).length,protected:improvements.filter(r=>r.protected).length};
+const facade={postHoc,changed:cards.filter(r=>r.changed).length,previous:checksFor('previous'),selected:checksFor('selected'),
  delta:Object.fromEntries(metrics.map(k=>[k,delta(k)])),
  protected:Object.fromEntries(['light','axes','privateRays'].map(k=>[k,delta(k,'control')]))};
 console.log(JSON.stringify({training,houses:cards.length,attempts:attempts.length,errors:count(attempts.filter(a=>a.error).map(a=>a.error)),
