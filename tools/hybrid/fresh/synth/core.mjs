@@ -1,3 +1,4 @@
+import {upperPlan,upperPlanes,joinStoreys,plans26} from './storeys26.mjs';
 import {checkRoofForm,prepareRoofForm,roofFaces,roofGroups} from './roofForms.mjs';
 import {roofMap21,roofTile,swatch21,lamp21,modes21} from './appearance21.mjs';
 import {roofVariant21,specialPlanes21,decorate,resolvePlatforms,renderDecor21,available21} from './decor21.mjs';
@@ -53,9 +54,12 @@ function polygon(points,c){
   check(Array.isArray(p)&&p.length===2&&p.every(v=>finite(v)&&v>=0&&v<=1),'План вне прямоугольника 0…1');
   return [p[0]*c.width,p[1]*c.depth];
  });
- const n=pts.length;
  check(pts[0][0]===0&&pts[1][0]===c.width&&pts[0][1]===0&&pts[1][1]===0,'Первое ребро должно идти от [0,0] к [1,0]');
  check(Math.max(...pts.map(p=>p[1]))===c.depth,'План не достигает заданной глубины');
+ return validateRing(pts);
+}
+function validateRing(pts){
+ const n=pts.length;
  for(let i=0;i<n;i++){
   const [a,b]=pair(pts,i);
   check(norm(delta(a,b))>=.5&&Math.abs(turn(a,b,pts[(i+2)%n]))>eps,'Короткое ребро или вырожденный угол');
@@ -68,7 +72,7 @@ function polygon(points,c){
 }
 function options(lib,input){
  check(input&&typeof input==='object'&&!Array.isArray(input),'Ожидается объект настроек');
- for(const k of Object.keys(input))check(k==='decor'||k==='gableForm'||Object.hasOwn(lib.defaults,k),'Неизвестный параметр '+k);
+ for(const k of Object.keys(input))check(k==='upper'||k==='decor'||k==='gableForm'||Object.hasOwn(lib.defaults,k),'Неизвестный параметр '+k);
  const c={...lib.defaults,...input};
  checkRoofForm(c);
  if(c.decor===null)delete c.decor;
@@ -146,7 +150,7 @@ function layout(h,w,rng){
  const front=w.index===0,n=front?Math.max(1,2*Math.floor((count-1)/2)+1):count;
  const spacing=L/n,width=Math.min(style.width*(.84+.3*rng()),spacing-r.pier,spacing-2*Math.max(l,m));
  const row=[];
- for(let f=0;f<c.floors;f++)for(let i=0;i<n;i++){
+ for(let f=(w.floor??1)-1;f<(w.floors??c.floors);f++)for(let i=0;i<n;i++){
   const central=front&&i===(n-1)/2;
   const door=central&&(f===0||(f===1&&h.balcony));
   if(!door&&width<.55)continue;
@@ -172,7 +176,7 @@ function clearStrip(h,w,o,gap=h.r.roofGap){
   if(section.length&&peak(b.planes,section)+gap>o.b+eps)return false;
  }
  for(const other of h.walls){
-  if(other===w||other.block)continue;
+  if(other===w||other.block||other.floor&&other.floor!==Math.floor(o.b/h.c.level)+1)continue;
   const [a,b]=[other.start,other.end].map(local),v=b[0]-a[0];
   const half=o.width/2;
   if(Math.abs(v)<eps){
@@ -195,6 +199,7 @@ function validateRow(h,w){
   check(o&&[o.u,o.width,o.b,o.t].every(finite)&&o.width>=.4&&o.b>=0&&o.t-o.b>=.4-eps,'Размеры проёма');
   check(Number.isInteger(o.panes)&&o.panes>0&&o.panes<=8&&o.width/o.panes>.12,'Переплёт');
   const f=Math.floor(o.b/c.level),base=f*c.level;
+  check(!w.floor||w.floor===f+1,"Проём вне этажа стены");
   check(f<(w.floors??c.floors)&&o.t<=base+c.level-r.lintel,'Проём пересекает перекрытие или карниз');
   check(o.u-o.width/2>=w.margins[0]-eps&&o.u+o.width/2<=w.length-w.margins[1]+eps,'Отступ от угла');
   const span=blocked(w,o.b,r.corner,r.roofGap);
@@ -225,9 +230,25 @@ export function geometryOnly(lib,input={}){
  if(c.roofView&&Object.hasOwn(c.roofView,'target'))return fitRoof(lib,c,settings=>construct(lib,settings));
  return construct(lib,c);
 }
+function appendWalls(h,pts,floor){
+ const {c,r,planes,roofVariant}=h;
+ for(let i=0;i<pts.length;i++){
+  const [start,end]=pair(pts,i),length=norm(delta(end,start));
+  const margins=[i,(i+1)%pts.length].map(j=>clearance(pts,j,r));
+  const ground=[start,end].map(p=>floor===2?c.level:-c.base-p[1]*c.grade/100);
+  const prev=h.walls.at(-1),offset=prev?prev.offset+prev.length:0;
+  const w={index:h.walls.length,start,end,length,ground,margins,offset};
+  if(floor)Object.assign(w,{floor,floors:floor});
+  w.top=floor===1?[[0,c.level],[length,c.level]]:h.roofForm?.tops?.[i]??profile(planes,w,c.fold>0||!!roofVariant);
+  h.walls.push(w);
+ }
+}
 function construct(lib,c){
  const r=lib.rules,style=lib.profiles[c.profile];
- const pts=polygon(c.bay!==null?bayPlan(c):c.recess!==null?recessPlan(c):c.points===null?lib.plans[c.plan].points:c.points,c),eaves=c.level*c.floors,planes=roofPlanes(pts,c,eaves);
+ const outline=c.bay!==null?bayPlan(c):c.recess!==null?recessPlan(c):c.points===null?lib.plans[c.plan].points:c.points;
+ const pts=polygon(outline,c),eaves=c.level*c.floors;
+ const upper=c.upper==null?null:upperPlan(c,validateRing);
+ const planes=upper?upperPlanes(upper,c,eaves,roofPlanes):roofPlanes(pts,c,eaves);
  const balcony=['both','balcony'].includes(c.deck),terrace=['both','terrace'].includes(c.deck);
  const h={c,r,pts,eaves,planes,style,balcony,terrace,landing:terrace?c.span:2,walls:[]};
 
@@ -236,17 +257,13 @@ function construct(lib,c){
  prepareRoofForm(h);
  h.detail=detailSpec(lib,c);
  const trim=c.casingFit===null?null:prepareTrim(lib,h);
- let offset=0;
  const rng=randomStream(Math.imul(c.seed+1,0x85ebca6b));
- for(let i=0;i<pts.length;i++){
-  const [start,end]=pair(pts,i),length=norm(delta(end,start));
-  const margins=[i,(i+1)%pts.length].map(j=>clearance(pts,j,r));
-  const ground=[start,end].map(p=>-c.base-p[1]*c.grade/100);
-  const w={index:i,start,end,length,ground,margins,offset};
-  w.top=h.roofForm?.tops?.[i]??profile(planes,w,c.fold>0||!!roofVariant);
-  h.walls.push(w);offset+=length;
- }
+ appendWalls(h,pts,upper?1:null);
  attach(h,{roofPlanes,profile});
+ if(upper){
+  joinStoreys(h);
+  appendWalls(h,upper.pts,2);
+ }
  prepareDecks(h);
  if(c.fixed!==null)check(Array.isArray(c.fixed)&&c.fixed.length===h.walls.length,'Не совпадает число стен');
  let lock=null;
@@ -367,7 +384,7 @@ function wallMarkup(h,w,projection){
  const surface=patch(points,fill)+zones.map(z=>patch(z.points,wallPattern(h,z).fill)).join('');
  const runs=w.join?[[0,w.join.from],[w.join.to,L]]:[[0,L]];
  const ground=u=>mix(g[0],g[1],u/L);
- let body=runs.map(([a,b])=>poly([[a,0],[a,ground(a)],[b,ground(b)],[b,0]],p.plinth)).join('');
+ let body=w.floor===2?'':runs.map(([a,b])=>poly([[a,0],[a,ground(a)],[b,ground(b)],[b,0]],p.plinth)).join('');
  body+='<g transform="translate('+(-offset)+' '+(-h.eaves)+')">'+surface+'</g>';
  const light=h.decor?.effects.windows&&lamp21(h);
  const paints=light?.power?{...p,glass:light.color}:p;
@@ -429,12 +446,12 @@ export function elevation21(h,w){
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+view+'"><defs>'+patterns(h)+'</defs>'+wallMarkup(h,w,true)+'</svg>';
 }
 export function sheet(h){
- const width=Math.max(...h.walls.map(w=>{const b=drawingBounds(h,w);return b.right-b.left}))+1;
- let y=.5,content='';
+ const width=Math.max(h.interface26?h.extent.width:0,...h.walls.map(w=>{const b=drawingBounds(h,w);return b.right-b.left}))+1;
+ let {y,content}=h.interface26?plans26(h):{y:.5,content:''};
  if(h.decor?.tile){content=swatch21(h.decor.tile);y+=1}
  for(const w of h.walls){
   const b=drawingBounds(h,w);
-  const title=(w.block?'Крыло '+w.block+' · ':'')+'Стена '+(w.index+1)+' · '+w.length.toFixed(2)+' м'+(w.index?'':' · вход');
+  const title=(w.floor?'Этаж '+w.floor+' · ':'')+(w.block?'Крыло '+w.block+' · ':'')+'Стена '+(w.index+1)+' · '+w.length.toFixed(2)+' м'+(w.index?'':' · вход');
   content+='<text x=".5" y="'+y+'" font-size=".32" font-family="sans-serif">'+title+'</text>';
   y+=b.max+.35;
   content+='<g transform="translate('+(b.left===0?'.5':.5-b.left)+' '+y+')">'+wallMarkup(h,w,true)+'</g>';
@@ -498,6 +515,10 @@ export function sample(lib,seed){
 }
 
 export function roofTriangles(h,T){
+ if(h.interface26){
+  const top=blockTriangles({pts:h.storeys[1].pts,planes:h.planes},T);
+  return top.concat(h.interface26.triangles.map(tri=>tri.map(([x,z])=>[x,h.c.level,-z])));
+ }
  if(h.decor?.rooftop?.triangles)return h.decor.rooftop.triangles;
  return [h,...(h.blocks??[])].flatMap(b=>blockTriangles(b,T));
 }

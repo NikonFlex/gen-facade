@@ -35,6 +35,7 @@ def module_files(*, yard, studio25):
         "gf-composition": "composition.mjs",
         "gf-rooms": "rooms.mjs",
         "gf-wings": "wings.mjs",
+        "gf-storeys26": "storeys26.mjs",
         "gf-colour": "colour.mjs",
         "gf-balance": "balance.mjs",
         "gf-restyle": "restyle.mjs",
