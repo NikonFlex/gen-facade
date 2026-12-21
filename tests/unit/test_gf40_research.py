@@ -77,3 +77,11 @@ def test_novelty_rejects_mirror_and_close_neighbour():
     assert not distant(square, [square[::-1]])
     assert not distant([(0, 0), (10, 0), (10, 9.6), (0, 9.6)], [square])
     assert distant([(0, 0), (10, 0), (10, 6), (0, 6)], [square])
+
+
+def test_critic_flip_requires_opposite_letters():
+    from tools.hybrid.gf40.vision import label
+
+    assert label("A", False) and label("B", True)
+    assert not label("A", True) and not label("B", False)
+    assert label("A or B", True) is None
