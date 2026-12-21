@@ -1,3 +1,4 @@
+import {balance} from './balance.mjs';
 import {streetRooms} from './streetRooms.mjs';
 import {bayPlan,projectionImage,projection,peakHeight as peak} from './projection.mjs';
 import {pediment} from './pediment.mjs';
@@ -268,6 +269,8 @@ function construct(lib,c){
   h.material=lib.materials[c.material];
   h.metrics.finishes=finishes(lib,h);
  }
+ check(!c.balanceGoal||lib.materials,'Для подбора центра нужен каталог');
+ h.metrics.balance=balance(h);
  h.metrics.roofSection=section(h);
  if(c.roofView!==null)h.metrics.roofView=projectRoof(h,c.roofView);
  if(c.sunStudy!==null)h.metrics.shade=shadeStudy(h);

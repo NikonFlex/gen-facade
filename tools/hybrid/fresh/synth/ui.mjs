@@ -91,7 +91,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={bay:c.bay,ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={balanceGoal:c.balanceGoal,bay:c.bay,ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -126,7 +126,7 @@ function display(h){
  const total=h.walls.reduce((n,w)=>n+w.openings.length,0);
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
- if(c.paletteTarget)el('finishBox').open=true;
+ if(c.paletteTarget||c.balanceGoal)el('finishBox').open=true;
  showProjection(h);showRidge(h);showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
@@ -145,6 +145,8 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ el('dropBalance').hidden=!briefInput.balanceGoal;
+ el('balanceMap').replaceChildren();el('balanceStats').textContent='';
  streetReport(null);
  el('notchSummary').textContent='';el('notchMap').replaceChildren();el('saveNotch').disabled=true;
  el('coverResult').textContent='';el('lightMap').replaceChildren();el('lightSummary').textContent='';el('saveLight').disabled=true;
@@ -167,6 +169,7 @@ function failure(message){
 }
 async function update(input){
  const rev=++revision;
+ el('dropBalance').hidden=true;
  for(const id of exportsList)el(id).disabled=true;
  try{
   const h=generate(lib,input),next=await model(T,h);
@@ -187,6 +190,7 @@ form.onchange=e=>{
  if(e.target.id==='roof'&&e.target.value!=='gable')el('fold').value=0;
  if(e.target.id==='roof'&&e.target.value!=='gable'&&el('order').value==='gable')el('order').value='observe';
  if(e.target.id==='composition'&&e.target.value==='legacy'&&!locked){el('entryAt').value=.5;el('entryGap').value=0}
+ if(['theme','goalroof','goaltrim'].includes(e.target.id))briefInput.balanceGoal=null;
  if(e.target.id==='theme'){
   colors={};
   for(const k of goals)el('goal'+k).value='';
@@ -197,7 +201,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,ridgeLock:briefInput.ridgeLock,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,balanceGoal:briefInput.balanceGoal,ridgeLock:briefInput.ridgeLock,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(!locked)briefInput.casingFit=null;
  if(!locked||['canopy','coverRatio'].includes(e.target.id))briefInput.lightGoal=null;
@@ -224,6 +228,7 @@ el('clearBands').onclick=()=>{
  update(read());
 };
 el('swapPaint').onclick=()=>{
+ briefInput.balanceGoal=null;
  const {roof,trim}=current.colors;
  for(const k of goals)el('goal'+k).value='';
  el('theme').value=current.metrics.finishes.palette.selected;
@@ -323,6 +328,7 @@ function openExample(){
  if(location.hash==='#views'){el('viewExample').click();return}
  if(location.hash==='#operable'){el('operableExample').click();return}
  if(location.hash==='#street'){el('streetExample').click();return}
+ if(location.hash==='#balance'){el('balanceExample').click();return}
  if(location.hash==='#plot'){el('plotExample').click();return}
  if(location.hash==='#axes'){el('sightExample').click();return}
  if(location.hash==='#veranda'){el('verandaExample').click();return}
@@ -415,6 +421,7 @@ function paintRows(h,f){
  return rows;
 }
 function showFinishes(h){
+ showBalance(h);
  const f=h.metrics.finishes,rows=paintRows(h,f);
  const {candidates,selected}=f.palette,chosen=candidates.find(v=>v.id===selected);
  const name=lib.themes[selected].name;
@@ -424,9 +431,10 @@ function showFinishes(h){
  el('finishBox').hidden=false;
  const list=el('shortlist');
  list.replaceChildren();
- if(candidates.length>1)for(const v of [...candidates].sort((a,b)=>a.loss-b.loss).slice(0,3)){
+ if(candidates.length>1)for(const v of candidates.filter(v=>v.loss!==null).sort((a,b)=>a.loss-b.loss).slice(0,3)){
   const li=document.createElement('li');
   li.textContent=lib.themes[v.id].name+' · крыша '+v.roof.toFixed(3)+' · рамы '+(v.trim?.toFixed(3)??'—');
+  if(v.offset!=null)li.textContent+=' · центр '+(v.offset*100).toFixed(2)+'% · минимум ΔL '+v.minContrast.toFixed(3);
   if(v.id===selected)li.style.fontWeight='bold';
   list.append(li);
  }
@@ -1232,6 +1240,35 @@ function streetReport(streets,names){
   if(!r.proximity.windows?.length)lines.push('Нет окон рядом с входом');
   for(const w of r.proximity.windows??[])lines.push((w.id??'Без комнаты')+' · '+(w.u<r.proximity.entry.u?'слева':'справа')+' · '+w.gap.toFixed(2)+' м');
   report.textContent=lines.join('\n');
+ };
+ pick.onchange();
+}
+el('balanceExample').onclick=()=>{roleRestore=undefined;el('finishBox').open=true;update(lib.balanceExample)};
+el('balanceFit').onclick=()=>{
+ for(const k of goals)el('goal'+k).value='';
+ briefInput.balanceGoal={wall:+el('balanceWall').value,offset:el('balanceTarget').valueAsNumber/100,minContrast:el('balanceMin').valueAsNumber};
+ update(read());
+};
+el('dropBalance').onclick=el('balanceClear').onclick=()=>{briefInput.balanceGoal=null;update(read())};
+function showBalance(h){
+ const pick=el('balanceWall'),goal=h.c.balanceGoal;
+ pick.replaceChildren(...h.walls.map(w=>new Option('Стена '+(w.index+1),w.index)));
+ pick.value=goal?.wall??0;
+ el('balanceTarget').value=+(100*(goal?.offset??0)).toFixed(6);
+ el('balanceMin').value=goal?.minContrast??.05;
+ el('balanceExample').disabled=!!h.c.fixed;
+ pick.onchange=()=>{
+  const i=+pick.value,w=h.walls[i],r=h.metrics.balance.walls[i],a=r.windows.offset,b=r.weighted?.windows;
+  const {height,max}=bounds(w),L=w.length;
+  const line=(x,dash)=>x==null?'':'<path d="M'+((.5+x)*L)+' '+(-max)+'v'+height+'" stroke="'+(dash?'#087abe':'#c10254')+'" stroke-width=".065" '+(dash?'stroke-dasharray=".2 .1"':'')+'/>';
+  el('balanceMap').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 '+(-max-.2)+' '+L+' '+(height+.4)+'"><defs>'+patterns(h)+'</defs>'+wallMarkup(h,w,false)+line(b?.offset,false)+line(a,true)+'</svg>';
+  const pct=x=>x==null?'—':(100*x).toFixed(2)+'%';
+  const lines=['По площади '+pct(a),'С учётом контраста '+pct(b?.offset),'Минимум ΔL '+(b?.minContrast.toFixed(3)??'—')];
+  if(goal){
+   const {candidates}=h.metrics.finishes.palette;
+   lines.push('Подбор по стене '+(goal.wall+1)+' · исключено тем '+candidates.filter(v=>v.reason).length+' из '+candidates.length);
+  }
+  el('balanceStats').textContent=lines.join('\n');
  };
  pick.onchange();
 }

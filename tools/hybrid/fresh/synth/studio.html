@@ -31,6 +31,7 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома</small></div>
 <div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="recessExample">Двор и ниша</button><button id="lightExample">Свет по зонам</button><button id="trimExample">Наличники</button><button id="spacingExample">Две сетки</button><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
+<button id="dropBalance" hidden>Снять цель по центру окон</button>
 <main><div style="min-width:0"><article>
 <div id="stage"><canvas></canvas><div id="footprint"></div><div id="hint">Вращайте дом мышью или пальцем</div></div>
 <div id="status" aria-live="polite">Сборка…</div>
@@ -200,6 +201,14 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <div class="windowView"><div id="detailZoom"></div><div><label>Проём<select id="windowPick"></select></label>
 <div id="detailStats"></div></div></div></details>
 <details id="finishBox" hidden><summary>Отделка стен и цвета</summary>
+<div class="windowView"><div id="balanceMap"></div><div>
+<label>Стена для сравнения<select id="balanceWall"></select></label>
+<div id="balanceStats" style="white-space:pre-line"></div>
+<p>Синяя пунктирная ось — центр площади окон. Малиновая — с весом по контрасту. Без теней, фактуры и оценок людей.</p>
+</div></div>
+<div class="line"><label>Смещение от середины, % ширины<input id="balanceTarget" type="number" min="-50" max="50" step=".1"></label>
+<label>Минимум контраста ΔL<input id="balanceMin" type="number" min="0" max="1" step=".01"></label></div>
+<nav><button id="balanceFit">Подобрать тему по окнам</button><button id="balanceClear">Снять цель</button><button id="balanceExample">Два одинаковых окна</button></nav>
 <div id="finishList"></div>
 <p id="paintSelection"></p><ol id="shortlist"></ol>
 <nav><button id="swapPaint">Поменять цвета крыши и рам</button><button id="toggleTexture">Без рисунка</button></nav>

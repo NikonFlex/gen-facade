@@ -1,3 +1,5 @@
+import {lab} from './colour.mjs';
+import {windowGoal} from './balance.mjs';
 import {signedArea,wallBase} from './wings.mjs';
 import {requireRule as check} from './rules.mjs';
 const eps=1e-8;
@@ -6,19 +8,6 @@ const overlap=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
 const valid=(ok,what)=>check(ok,'Зоны отделки · '+what);
 const near=(x,y)=>Math.abs(x-y)<eps;
 
-// sRGB (D65) to OKLab, Ottosson 2021 matrices. Nominal paints, before lighting.
-function lab(hex){
- valid(typeof hex==='string'&&/^#[a-f0-9]{6}$/i.test(hex),'нужен цвет роли');
- const [r,g,b]=hex.slice(1).match(/../g).map(s=>{
-  const c=parseInt(s,16)/255;
-  return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
- });
- const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b);
- const m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b);
- const s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
- return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,
-  .0259040371*l+.7827717662*m-.808675766*s];
-}
 function pair(a,b){
  const start=lab(a),diff=lab(b).map((v,i)=>v-start[i]);
  return {from:a,to:b,lightness:diff[0],delta:Math.hypot(...diff)};
@@ -173,7 +162,11 @@ export function finishes(lib,h){
 
 // Weight wall/roof comparisons by exposed wall area and wall/trim by contact length.
 function choose(lib,h,walls){
- const {paletteTarget:target,theme,colors}=h.c;
+ const {paletteTarget:target,theme,colors,balanceGoal:goal}=h.c;
+ valid(!goal||target===null,'центр и контраст задаются отдельно');
+ valid(goal===null||goal&&Object.keys(goal).every(k=>['wall','offset','minContrast'].includes(k))&&
+  Number.isInteger(goal.wall)&&walls[goal.wall]&&Number.isFinite(goal.offset)&&Math.abs(goal.offset)<=.5&&
+  Number.isFinite(goal.minContrast)&&goal.minContrast>=0&&goal.minContrast<=1,'центр · проверьте стену, смещение и минимум контраста');
  const weights=new Map();
  function add(k,area,border){
   const v=weights.get(k)??{role:k,area:0,border:0};
@@ -188,15 +181,18 @@ function choose(lib,h,walls){
  valid(target===null||typeof target==='object'&&!Array.isArray(target)&&keys.length>0&&
   keys.every(k=>['roof','trim'].includes(k)&&Number.isFinite(target[k])&&target[k]>=0&&target[k]<=1),'задайте контраст от 0 до 1');
  valid(!keys.includes('trim')||border>eps,'нет рам для оценки контраста');
- const paint=t=>({...t.colors,door:t.accent_trim,glass:h.r.glass,...colors});
- const candidates=(target===null?[theme]:Object.keys(lib.themes).map(Number)).map(id=>{
+ const paint=t=>({...t.colors,door:t.accent_trim??t.colors.door??t.colors.trim,glass:h.r.glass,...colors});
+ const candidates=(target===null&&!goal?[theme]:Object.keys(lib.themes).map(Number)).map(id=>{
   const p=paint(lib.themes[id]);
   const roof=sum(roles,v=>v.area*pair(p[v.role],p.roof).delta)/area;
   const trim=border>eps?sum(roles,v=>v.border*pair(p[v.role],p.trim).delta)/border:null;
+  if(goal)return {id,roof,trim,...windowGoal(h,walls[goal.wall],p,goal)};
   const loss=sum(keys,k=>Math.abs((k==='roof'?roof:trim)-target[k]));
   return {id,roof,trim,loss};
  });
- const best=candidates.reduce((a,b)=>a.loss<b.loss||a.loss===b.loss&&b.id!==theme?a:b);
+ const eligible=candidates.filter(v=>v.loss!==null);
+ valid(eligible.length,'центр · нет окон с заданным контрастом');
+ const best=eligible.reduce((a,b)=>b.loss<a.loss-1e-12||Math.abs(b.loss-a.loss)<=1e-12&&b.id===theme?b:a);
  h.colors=paint(lib.themes[best.id]);
  return {selected:best.id,roles,candidates};
 }
