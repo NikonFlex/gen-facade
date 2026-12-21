@@ -29,7 +29,7 @@ for mode, title in enumerate(("free", "fixed")):
         require(row["i"] == i and row["fixed"] == mode and len(row["batch"]) == 5)
         scores = {}
         for j, entry in enumerate(row["batch"]):
-            if "error" in entry:
+            if entry.get("error") is not None:
                 continue
             accepted += 1
             overlap += entry["overlaps"]
