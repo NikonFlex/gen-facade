@@ -96,3 +96,20 @@ def test_pair_order():
     assert pair.size == (4, 4)
     assert pair.getpixel((1, 0)) == (255, 0, 0)
     assert pair.getpixel((1, 3)) == (0, 0, 255)
+
+
+def test_selector_has_no_access_to_secret():
+    from tools.hybrid.gf40.report import select
+
+    trial = dict(safe=True, criteria=dict(area=True), success=False)
+    assert select([trial, dict(trial, success=True)]) == trial
+    assert select([dict(trial, safe=False)]) is None
+
+
+def test_selector_breaks_ties_numerically():
+    from tools.hybrid.gf40.pipeline import resolve
+
+    points = {k: (0, SimpleNamespace(w_m=w), "kitchen")
+              for k, w in (("P10", 2.), ("P3", 2.), ("P1", 1.))}
+    assert resolve(points, "kitchen") == "P3"
+    assert resolve(points, "living") is None

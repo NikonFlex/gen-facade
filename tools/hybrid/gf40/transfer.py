@@ -41,9 +41,9 @@ def elements(sheet, cls):
             for e in f.elements if e.cls == cls] if sheet else []
 
 
-def matches(target, actual, cls):
+def matches(target, actual, cls, threshold=.5):
     ref, got = elements(target, cls), elements(actual, cls)
-    edges = [[j for j, (side, b) in enumerate(got) if side == i and iou(a, b) >= .5]
+    edges = [[j for j, (side, b) in enumerate(got) if side == i and iou(a, b) >= threshold]
              for i, a in ref]
     return len(maximum_matching(edges)), len(got), len(ref)
 
