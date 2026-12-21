@@ -4,6 +4,12 @@
 <header><a class="brand" href="./">GenFacade <em>3.4</em></a><span>Архитектурный атлас</span><a href="corpus.zip" download>Вся серия ↓</a></header>
 <main><nav><button id="prev" aria-label="Предыдущий дом">←</button><select id="home" aria-label="Выбор дома"></select><button id="next" aria-label="Следующий дом">→</button><a id="open" target="_blank" rel="noopener">Открыть в 3D ↗</a></nav>
 <section id="focus"></section>
+<section id="feedback">
+<select aria-label="Оценка дома" id="mark">
+<option value="">Без оценки</option><option>Нравится</option><option>Вопрос к плану</option><option>Вопрос к крыше</option><option>Вопрос к фасадам</option><option>Вопрос к участку</option></select>
+<input type="text" id="comment" aria-label="Комментарий" placeholder="Что заметили в этом доме?">
+<button id="download">Мои отметки ↓</button><span id="status"></span>
+</section>
 <section class="band"><div><small>Коллекция · 01 — 24</small><h2>Все дома</h2></div>
 <select id="filter" aria-label="Фильтр"><option value="">Вся серия</option><option>1 этаж</option><option>2 этажа</option></select></section>
 <div id="all"></div>

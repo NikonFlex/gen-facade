@@ -23,3 +23,6 @@ footer{padding:36px 0;font-size:14px;color:#607268}
 #drawing.long{aspect-ratio:auto}
 @media(max-width:1000px){#all{grid-template-columns:repeat(3,1fr)}.hero,.notes{gap:10px}.tabs button{font-size:13px;padding:5px}.info,.note{padding:14px}}
 @media(max-width:780px){.hero,.notes{grid-template-columns:1fr}#all{grid-template-columns:repeat(2,1fr)}header span{display:none}header{height:60px}nav{gap:6px;margin:12px 0}nav select{width:calc(100% - 112px);flex:1;min-width:0}nav a{text-align:center;width:100%}.tabs button{padding:7px}.band select{max-width:50%}#all{gap:10px}.tile b,.tile span{padding:0 9px}.tile b{font-size:13px}}
+#feedback{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#feedback input{flex:1;min-width:190px;font:inherit;border:1px solid #c5d0c8;padding:9px 14px;border-radius:8px}
+#status{font-size:13px;color:#51665e}

@@ -27,3 +27,18 @@ test('3.4 · не подменять отсутствие контроля ну�
  assert.deepEqual(result,{error:'несовместимая кровля'});
  assert.throws(()=>variant(()=>{throw new TypeError('ошибка кода')}));
 });
+
+import {select,schedule} from '../tools/hybrid/fresh/arch34/selection.mjs';
+import {load} from '../tools/hybrid/fresh/world33/cases.mjs';
+import {existsSync} from 'node:fs';
+const path=process.env.STUDIO31??'tmp/gf31/site';
+test('3.4 · после повтора объёма добираем третьего кандидата', {skip:!existsSync(path+'/index.html')},()=>{
+ const {lib}=load(path);
+ const seen=[];
+ const {attempts}=select(lib,schedule(1),[{signature:'34100'}],(base,seed)=>{
+  seen.push(seed);
+  return {row:{signature:String(seed),hits:[],applied:[]}};
+ });
+ assert.deepEqual(seen,[34100,34101,34102,34103]);
+ assert.equal(attempts[0].error,'Повтор объёма');
+});

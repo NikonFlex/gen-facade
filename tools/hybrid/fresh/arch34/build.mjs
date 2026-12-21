@@ -95,7 +95,10 @@ function finish(){
   const {winner,attempts:replay}=select(lib,slot,used,(base,seed)=>{
    const item=found.find(r=>r.seed===seed);
    if(item){assert.deepEqual(item.base,base);return item}
-   throw Error(attempts.find(a=>a.seed===seed)?.error??'Нет предложения');
+   const previous=attempts.find(a=>a.seed===seed);
+   if(previous?.error)throw Error(previous.error);
+   assert.ok(!previous,'Отсутствует принятый вариант');
+   return build(slot,base,seed);
   });
   if(!winner)throw Error('Дефицит '+style+' '+json(replay.slice(0,3)));
   final.push(winner);

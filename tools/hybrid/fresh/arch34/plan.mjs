@@ -7,9 +7,27 @@ const dims=([x,y,a,b])=>[a-x,b-y];
 const area=box=>dims(box).reduce((a,b)=>a*b);
 const mid=([x,y,a,b])=>[(x+a)/2,(y+b)/2];
 
-function spaces(c,pts,floor,seed){
+function longitudinal(c,floor,seed){
  const rooms=[],w=c.width,d=c.depth,up=floor===2;
- const y=c.plan==='bar'?d*(.48+.02*(seed%3)):c.plan==='wing'?pts[2][1]:pts[4][1];
+ const a=w/2-1.35,b=w/2+1.35,y=d*(.57+.025*(seed%3));
+ const add=(name,use,box,hub=false)=>{
+  rooms.push({id:floor+'-'+(rooms.length+1),name,use,box,center:mid(box),area:area(box),hub});
+ };
+ add(up?'Холл':'Прихожая','storage',[a,0,b,y],true);
+ add(up?'Спальня':'Кухня',up?'bedroom':'kitchen',[0,0,a,y-2.1]);
+ add('Санузел','bath',[0,y-2.1,a,y]);
+ if(c.floors===2)add('Лестница','storage',[b,0,w,2]);
+ add('Спальня','bedroom',[b,c.floors===2?2:0,w,y]);
+ add(up?'Семейная':'Гостиная','living',[0,y,w/2,d]);
+ add('Спальня','bedroom',[w/2,y,w,d]);
+ return rooms;
+}
+const isHub=r=>r.hub||r.name==='Коридор';
+
+function spaces(c,pts,floor,seed){
+ if(c.plan==='bar')return longitudinal(c,floor,seed);
+ const rooms=[],w=c.width,d=c.depth,up=floor===2;
+ const y=c.plan==='wing'?pts[2][1]:pts[4][1];
  const t=y-1.25,sign=seed%2===0;
  const add=(name,use,box)=>{
   if(sign&&box[3]<=t)box=[w-box[2],box[1],w-box[0],box[3]];
@@ -22,9 +40,9 @@ function spaces(c,pts,floor,seed){
  if(k)add('Лестница','storage',[b,0,b+k,t]);
  add('Спальня','bedroom',[b+k,0,w,t]);
  add('Коридор','storage',[0,t,w,y]);
- const end=c.plan==='wing'?pts[3][0]:c.plan==='court'?pts[5][0]:w*(.49+.04*(seed%3));
+ const end=c.plan==='wing'?pts[3][0]:pts[5][0];
  add(up?'Семейная':'Гостиная','living',[0,y,end,d]);
- if(c.plan!=='wing')add('Спальня','bedroom',[c.plan==='court'?pts[3][0]:end,y,w,d]);
+ if(c.plan!=='wing')add('Спальня','bedroom',[pts[3][0],y,w,d]);
  return rooms;
 }
 
@@ -37,9 +55,10 @@ function partition(a,b){
  const length=Math.hypot(right-left,bottom-top);
  if(length<eps)return null;
  const doors=[];
- if([a,b].some(r=>r.name==='Коридор')){
+ if([a,b].some(isHub)){
   check(length>=1.2,'мало места у двери');
-  const offset=[a,b].some(r=>r.name==='Лестница')?.53:length/2;
+  const stair=[a,b].find(r=>r.name==='Лестница');
+  const offset=stair?(stair.id.startsWith('1-')?.53:length-.53):length/2;
   doors.push({from:offset-.45,to:offset+.45,bottom:0,top:2.1});
  }
  return {a:[left,top],b:[right,bottom],doors};
@@ -82,7 +101,7 @@ function verifyFloor(plan,f,h){
  check(JSON.stringify(walls(rooms))===JSON.stringify(partitions),'нет прохода из коридора');
  for(const r of rooms){
   check(Math.min(...dims(r.box))>=1.2-eps&&pointInPlan(plan.pts,mid(r.box)),'контур или размер комнаты');
-  check(r.name==='Коридор'||partition(r,rooms.find(q=>q.name==='Коридор'))?.doors.length,'изолированная комната');
+  check(isHub(r)||partition(r,rooms.find(isHub))?.doors.length,'изолированная комната');
   if(r.use!=='storage')check(h.metrics.rooms.some(v=>v.id===r.id&&v.windows>0),'нет окна '+r.name);
  }
  const zones=intervals(plan.pts,rooms,floor);

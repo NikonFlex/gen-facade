@@ -9,9 +9,15 @@ function room({box:[x,y,a,b],name,center:[u,v],use,area}){
  const tint={living:'#e9e1c9',storage:'#efece6',bedroom:'#dceae3',kitchen:'#f3ded0',bath:'#dbe9f0'};
  let body=`<rect x="${x}" y="${y}" width="${a-x}" height="${b-y}" fill="${tint[use]}"/>`;
  if(name==='Лестница'){
+  if(a-x>b-y){
+   for(let i=0;i<10;i++)body+=line([x+(a-x-1)*i/10,y+.1],[x+(a-x-1)*i/10,b-.1],.03,'#908b80');
+   body+=line([x,v],[a-1,v],.04);
+   body+=`<rect x="${u-1.02}" y="${v-.43}" width="2.04" height=".86" fill="#efece6"/>`;
+  }else{
   for(let i=0;i<10;i++)body+=line([x+.12,y+1+(b-y-1)*i/10],[a-.12,y+1+(b-y-1)*i/10],.03,'#908b80');
   body+=line([u,y+1],[u,b],.04);
   v=y+.6;
+  }
  }
  const size=Math.min(.36,1.58*(a-x-.15)/name.length);
  return body+text(u,v-.03,size,name)+text(u,v+.32,.23,area.toFixed(1).replace('.',',')+' м²');
@@ -19,9 +25,10 @@ function room({box:[x,y,a,b],name,center:[u,v],use,area}){
 function inside({a,b,doors}){
  let out=line(a,b,.12);
  for(const d of doors){
-  const at=t=>[a[0]+t,a[1]];
+  const vertical=Math.abs(a[0]-b[0])<1e-7;
+  const at=t=>vertical?[a[0],a[1]+t]:[a[0]+t,a[1]];
   out+=line(at(d.from),at(d.to),.14,'#faf9f5');
-  out+=line(at(d.from),[a[0]+d.from,a[1]+.45],.04);
+  out+=line(at(d.from),vertical?[a[0]+.45,a[1]+d.from]:[a[0]+d.from,a[1]+.45],.04);
  }
  return out;
 }

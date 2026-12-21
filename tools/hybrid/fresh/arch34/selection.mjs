@@ -29,7 +29,7 @@ export function prepare(raw,slot,i){
  if(c.depth>9)p.yard.grade=0;
  if((slot.style+i)%2===0&&p.yard.grade===0){
   const wall={bar:2,wing:4,court:6}[c.plan];
-  const end=c.plan==='bar'?c.width*(.49+.04*((config.seed+i)%3)):c.points[wall][0]*c.width;
+  const end=c.plan==='bar'?c.width/2:c.points[wall][0]*c.width;
   c.decks=[{wall,floor:1,u:c.plan==='bar'?c.width-end/2:end/2,span:Math.min(3.2,end-1),projection:1.55}];
  }
  c.span=Math.min(c.span,c.width-2);

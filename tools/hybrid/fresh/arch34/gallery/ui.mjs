@@ -58,6 +58,7 @@ function show(){
  ${description(r)}
  <div class="links">${[['sheet.svg','Лист SVG'],['plan.json','План JSON'],['project.yaml','Проект YAML'],['project.g1','G1'],['project.json','Проект JSON'],['audit.json','Сравнение правил']].map(([file,name])=>link(path+file,name)).join('')}</div>`;
  drawings(r,path);
+ restore(r);
  tiles();
  window.scrollTo(0,0);
 }
@@ -68,9 +69,37 @@ $('prev').onclick=()=>move(-1);
 $('next').onclick=()=>move(1);
 window.onhashchange=show;
 window.onkeydown=e=>{
- if(e.target.tagName==='SELECT')return;
+ if(['INPUT','SELECT'].includes(e.target.tagName))return;
  if(e.key==='ArrowRight')move(1);
  if(e.key==='ArrowLeft')move(-1);
 };
 $('all').onclick=e=>{if(e.target.closest('a')?.hash==='#'+current.id)window.scrollTo(0,0)};
-show();
+const notes=new Map(),storage='gf34.feedback';
+function restore(r){
+ const item=notes.get(r.hash);
+ $('mark').value=item?.mark??'';
+ $('comment').value=item?.comment??'';
+ $('status').textContent='Отметок в браузере — '+notes.size;
+}
+function save(){
+ const mark=$('mark').value,comment=$('comment').value,{hash,id}=current;
+ if(!mark&&!comment.trim())notes.delete(hash);
+ else notes.set(hash,{hash,id,mark,comment});
+ $('status').textContent='Отметок в браузере — '+notes.size;
+ try{localStorage.setItem(storage,JSON.stringify([...notes.values()]))}
+ catch{$('status').textContent='Скачайте отметки до закрытия страницы'}
+}
+function review(){
+ try{
+  for(const item of JSON.parse(localStorage.getItem(storage)??'[]'))
+   if(rows.some(r=>r.id===item.id&&r.hash===item.hash))notes.set(item.hash,item);
+ }catch{notes.clear()}
+ $('mark').onchange=$('comment').oninput=save;
+ $('download').onclick=()=>{
+  const a=document.createElement('a');
+  a.download='genfacade-34.json';
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify([...notes.values()],null,2));
+  a.click();
+ };
+}
+review();show();
