@@ -58,3 +58,48 @@ test('joint, drain and support failures',async()=>{
  assert.ok(route27([4.2,3.2,3.1,3.05,.1],[1,2,3,4],4));
  for(const edges of [[1,2,1],[1,2],[2,3,1]])assert.ok(!route27([4,3,2,1],edges,3));
 });
+
+test('2.5 project with a window over a lower wing',async()=>{
+ const p=JSON.parse(readFileSync(new URL('./fixtures/roof27.project.json',import.meta.url)));
+ const {inspect27}=await study();
+ const h=generate(lib,p.input);
+ const report=inspect27(h);
+ assert.deepEqual(report.joints,[{wall:5,matches:true,clear:true,drop:1,drained:true}]);
+ assert.equal(report.supports[0].contacts,4);
+ assert.match(sheet(h),/data-gf21="gf21-117-7/);
+ const pipe=h.decor.parts.filter(b=>b.id===117);
+ for(const part of pipe)for(const pt of part.points)pt[0]+=1;
+ assert.equal(inspect27(h).joints[0].drained,false);
+ p.input.fixed[5][0].b=4.1;
+ assert.throws(()=>generate(lib,p.input),/примыкание/);
+});
+
+function checkSeams(triangles,H){
+ const key=p=>p.map(x=>Math.round(x*1e6)).join(',');
+ const edges=new Map();
+ for(const tri of triangles)for(const [i,p] of tri.entries()){
+  const q=tri[(i+1)%3];
+  if(Math.max(p[1],q[1])<=H+1e-6)continue;
+  const a=key(p),b=key(q),id=[a,b].sort().join('/');
+  edges.set(id,(edges.get(id)??0)+(a<b?1:-1));
+ }
+ assert.ok([...edges.values()].every(n=>n===0),'open seam');
+}
+
+test('interior seams pair up, including a shifted corner',()=>{
+ for(const plan of ['wing','court','bay']){
+  const points=structuredClone(lib.plans[plan].points);
+  points[2][1]-=plan==='court'?0:.03;
+  const h=build({points,roof:'hip',gableForm:'compound'}),mesh=roofTriangles(h,T);
+  checkSeams(mesh,h.eaves);
+  assert.throws(()=>checkSeams(mesh.slice(1),h.eaves),/open seam/);
+ }
+});
+
+test('standard profiles still cover a single volume',()=>{
+ for(const input of [{roof:'flat'},{roof:'shed'},{roof:'hip'},{},{gableForm:'half'},{gableForm:'cross'},{fold:.6}]){
+  const h=build(input),mesh=roofTriangles(h,T);
+  near(mesh.reduce((s,t)=>s+area(t),0),108);
+  assert.doesNotMatch(sheet(h),/NaN|Infinity|data-form="compound"/);
+ }
+});

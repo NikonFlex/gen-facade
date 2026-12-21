@@ -1,4 +1,4 @@
-import {checkRoofForm,prepareRoofForm,roofFaces,roofGroups} from './roofForms.mjs';
+import {checkRoofForm,prepareRoofForm,roofFaces,roofGroups,compound27} from './roof27.mjs';
 import {roofMap21,roofTile,swatch21,lamp21,modes21} from './appearance21.mjs';
 import {roofVariant21,specialPlanes21,decorate,resolvePlatforms,renderDecor21,available21} from './decor21.mjs';
 export {available21};
@@ -106,6 +106,7 @@ function clip(vertices,dist){
 }
 
 function roofPlanes(pts,c,h){
+ if(c.gableForm==='compound')return compound27(pts,c,h);
  const {width:w,depth:d,rise:r}=c;
  if(c.roof==='flat')return [[0,0,h]];
  if(c.roof==='shed')return [[0,r/d,h]];
