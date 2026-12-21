@@ -90,3 +90,47 @@ test('неизвестный хеш открывает направления, �
   assert.equal(result.record.id,'I47')
   assert.equal(result.outside,true)
 })
+
+test('E62 разделяет порог листа и ширину входа, серия остаётся исходной',()=>{
+  const door=get('E62')
+  assert.match(door.reason,/1,22 м.*1,42 м внутри рамы.*0,07 м.*1,56 м/)
+  assert.match(door.reason,/gf28\.md/)
+  assert.match(door.history,/0 из 40/)
+  assert.equal(door.usage,'Только запрос')
+})
+
+test('направления ведут к примерам и разделяют интеграцию и визуальную приёмку',()=>{
+  const expected=['shift','compound','secondLight','loggia garage','compound','gallery',
+    'seams','night equipment','neighbour','neighbour','shift','gallery']
+  expected.forEach((names,i)=>{
+    const d=get('D'+(i+1))
+    assert.ok(d.versions.some(v=>/^2\.(?:[5-9]|10)$/.test(v)),d.id)
+    assert.match(d.source,/gf2([5-9]|10)\.md/)
+    assert.match(d.trust,/Визуальная приёмка 3\.0 не подтверждена/)
+    for(const name of names.split(' ')){
+      const href=name==='gallery'?'../gallery/':'../?demo='+name
+      assert.ok(d.examples.some(e=>e.href===href&&e.label),d.id+' '+href)
+    }
+  })
+  assert.doesNotMatch(get('D1').basis,/upper отклоняется/)
+  assert.match(get('D11').basis,/variants210/)
+  assert.match(get('D12').basis,/JSON/)
+})
+
+test('опись и дополнения сохраняют ранние источники и учитывают новые проверки',()=>{
+  for(const [version,ids] of Object.entries({
+    '2.5':'S1 S2 S3 I194','2.6':'I116 I117','2.7':'I67 I81 I96 I196',
+    '2.8':'I41 I101 I128 I138 I140 I176','2.9':'I147 I160 I181 I195 S4','2.10':'I180 I192'
+  })) for(const id of ids.split(' ')){
+    const r=get(id)
+    assert.ok(r.versions.includes(version),id)
+    assert.match(r.source,new RegExp('gf'+version.replace('.','')+'\\.md'))
+    assert.ok(r.basis&&r.limit,id)
+    assert.ok(['Частично','Реализовано отдельно'].includes(r.status),id)
+  }
+  assert.match(get('I116').source,/846/)
+  assert.match(get('I41').limit,/перекрыти/)
+  assert.match(get('S3').basis,/JSON/)
+  assert.match(get('S3').limit,/истори/i)
+  assert.ok(get('S3').versions.includes('2.4'))
+})
