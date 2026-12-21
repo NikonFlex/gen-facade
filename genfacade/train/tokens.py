@@ -29,8 +29,8 @@
 Стены идут по обходу контура от стороны входа — как стороны плана
 (спека plan-input, «Сторона», номер).
 Числа — целые шаги сетки (config/tokens.toml). Имена элементов в токены не пишутся: родитель —
-номер элемента в своей стене. Режимы отличаются условием: в режиме 2 окна плана — в условии
-и помечены в ответе как заданные; в режиме 1 их нет в условии, и в ответе они не заданные.
+номер элемента в своей стене. В режиме 2 все проёмы плана даны в условии и помечены в ответе
+как заданные. В режиме 1 задан только вход, остальные проёмы ставит модель.
 """
 
 import math
@@ -42,9 +42,10 @@ from genfacade import derive, roof
 from genfacade.config import Config, Tokens, param_number
 from genfacade.derive import Flags
 from genfacade.models.step1_schema import DoorKind
+from genfacade.plan.preprocess import SEALED_IN_BLIND
 from genfacade.schema import (
-    DOOR_OPENING_KINDS,
     EPS,
+    OPENINGS,
     BuildingType,
     Element,
     ElementClass,
@@ -245,7 +246,7 @@ def answer(sheet: FacadeSheet, mode: Mode, cfg: Config) -> list[str]:
     for f in sheet.facades:
         out.append(Mark.WALL)
         written = ordered(f, mode, cfg.tokens)
-        writer = _Writer(mode, cfg.tokens, sizes, {e.id: i for i, e in enumerate(written)})
+        writer = _Writer(cfg.tokens, sizes, {e.id: i for i, e in enumerate(written)})
         marks = derive.flags(f.elements)
         for e in written:
             out += _element(e, marks.get(e.id, set()), sheet, writer)
@@ -267,16 +268,21 @@ def ordered(f: SideFacade, mode: Mode, cfg: Tokens) -> list[Element]:
                       and units(e.x_m, cfg) == x and e not in first), None)
         if found is not None:
             first.append(found)
-    return first + [e for e in written if e not in first]
+    rest = [e for e in written if e not in first]
+    if mode is Mode.BLIND:
+        # Вход и выход имеют один класс DOOR. Только вход уже сопоставлен в first.
+        # Лишний fixed заставил бы snap удалить свободный выход вместе с его декором.
+        rest = [e.model_copy(update={"fixed": []}) if e.cls in OPENINGS and e.fixed else e
+                for e in rest]
+    return first + rest
 
 
 Size = tuple[int, int]  # ширина и высота окна в шагах сетки
 
 
 class _Writer(NamedTuple):
-    """Общее для записи элементов стены: режим, сетка, типоразмеры дома, номера элементов."""
+    """Общее для записи элементов стены: сетка, типоразмеры дома, номера элементов."""
 
-    mode: Mode
     cfg: Tokens
     sizes: list[Size]
     index: dict[str, int]
@@ -350,14 +356,8 @@ def _side(side: Side, mode: Mode, cfg: Tokens) -> list[str]:
 
 
 def given(kind: OpeningKind, mode: Mode) -> bool:
-    """Проём плана задан модели: вход — всегда, окна — только в режиме 2."""
-    return mode is Mode.WITH_OPENINGS or kind in DOOR_OPENING_KINDS
-
-
-def _fixed(e: Element, mode: Mode) -> list[FixedField]:
-    """Заданные поля элемента в этом режиме: в режиме 1 окно ставит модель."""
-    blind_window = mode is Mode.BLIND and e.cls is ElementClass.WINDOW
-    return [] if blind_window else e.fixed
+    """Показываем те же наружные проёмы, что оставляет шаг 2."""
+    return mode is Mode.WITH_OPENINGS or kind not in SEALED_IN_BLIND
 
 
 def _element(e: Element, marks: set[Trim], sheet: FacadeSheet, w: _Writer) -> list[str]:
@@ -373,7 +373,7 @@ def _element(e: Element, marks: set[Trim], sheet: FacadeSheet, w: _Writer) -> li
         out.append(_material(e.material))
     if e.parent in w.index:  # родитель — выводимый элемент: связь выводит код, не пишется
         out += [Mark.PARENT, str(w.index[e.parent])]
-    return out + _trims(e, marks, sheet) + [tok(f) for f in _fixed(e, w.mode)]
+    return out + _trims(e, marks, sheet) + [tok(f) for f in e.fixed]
 
 
 def _trims(e: Element, marks: set[Trim], sheet: FacadeSheet) -> list[str]:
@@ -512,8 +512,8 @@ def bare(sheet: FacadeSheet) -> FacadeSheet:
 
 
 def given_sides(sheet: FacadeSheet, mode: Mode) -> FacadeSheet:
-    """Дом, у сторон которого только проёмы условия этого режима. В глухом режиме окна плана
-    заделаны (шаг 2) — валидатор не должен требовать их на фасаде."""
+    """Дом, у сторон которого только проёмы условия этого режима. В глухом режиме все
+    проёмы, кроме входа, заделаны (шаг 2) — валидатор не должен требовать их на фасаде."""
     facades = [f.model_copy(update={"side": f.side.model_copy(update={"openings": [
         o for o in f.side.openings if given(o.kind, mode)]})}) for f in sheet.facades]
     return sheet.model_copy(update={"facades": facades})

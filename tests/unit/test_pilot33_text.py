@@ -9,7 +9,7 @@ from genfacade.datasets.synthetic import build
 from genfacade.metrics import prompt
 from genfacade.models.step1_schema import Step1Patch, Step1Response
 from genfacade.schema import ElementClass, Source
-from genfacade.train import step1_records
+from genfacade.train import step1_lora, step1_records
 from tools.hybrid.fresh.pilot33 import text
 
 
@@ -21,8 +21,9 @@ def test_claims_and_patch_match_finished_house(cfg, seed):
     evaluation = prompt.evaluate(phrase, sheet, cfg)
     assert evaluation.score == evaluation.coverage == 1
     assert row["id"] == sample.id and row["mode"] == step1_records.ModeKind.CREATE
-    assert row["messages"][1]["content"] == phrase
-    answer = Step1Response.model_validate_json(row["messages"][2]["content"])
+    messages = json.loads(json.dumps(row))["messages"]
+    assert messages[1]["content"] == phrase
+    answer = Step1Response.model_validate_json(messages[2]["content"])
     roof = sheet.roofs[parts.main_wing(sheet.wings)] if sheet.roofs else sheet.spec.roof
     assert answer.patch == Step1Patch(
         floors=sheet.spec.floors, style=sheet.spec.style, roof_kind=roof.kind,
@@ -78,6 +79,21 @@ def test_perfect_score_with_missing_claim_is_rejected(cfg, monkeypatch):
         text.describe(sample, cfg)
 
 
+def test_missing_svg_window_is_rejected(cfg, monkeypatch):
+    parse = prompt.parse_sheet_svg
+
+    def without_one_window(svg):
+        sides = parse(svg)
+        elements = next(es for es, _ in sides.values()
+                        if any(e.cls is ElementClass.WINDOW for e in es))
+        elements.remove(next(e for e in elements if e.cls is ElementClass.WINDOW))
+        return sides
+
+    monkeypatch.setattr(prompt, "parse_sheet_svg", without_one_window)
+    with pytest.raises(ValueError, match="Лист не подтверждает"):
+        text.describe(build.sample(0, cfg), cfg)
+
+
 def test_jsonl_roundtrip_and_tampering(cfg, tmp_path):
     rows = [text.describe(build.sample(i, cfg), cfg)[1] for i in range(2)]
     path = tmp_path / "pilot.jsonl"
@@ -99,3 +115,14 @@ def test_jsonl_roundtrip_and_tampering(cfg, tmp_path):
     write([rows[0], rows[0]])
     with pytest.raises(ValueError):
         text.verify(path, [rows[0], rows[0]])
+
+
+def test_target_boundary_is_checked(cfg, tmp_path, monkeypatch):
+    row = text.describe(build.sample(0, cfg), cfg)[1]
+    path = tmp_path / "pilot.jsonl"
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    prefix, target = step1_lora.split_prompt_and_target(row)
+    monkeypatch.setattr(step1_lora, "split_prompt_and_target",
+                        lambda _: (prefix + target[0], target[1:]))
+    with pytest.raises(ValueError):
+        text.verify(path, [row])

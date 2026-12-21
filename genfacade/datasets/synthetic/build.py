@@ -78,6 +78,8 @@ def sample(seed: int, cfg: Config) -> Sample:
                         random.Random(f"gable/{seed}"))  # noqa: S311 — не криптография
     # Крыши частей и щипец — после раскладки и со своим потоком: стены от них не зависят.
     sheet = roofs.compose(random.Random(f"roofs/{seed}"), sheet, cfg)  # noqa: S311
+    # Крыши частей меняют запретные зоны прилегающих стен (gf#855).
+    sheet = roof.with_covered(sheet)
     return Sample(id=sample_id(seed), source=Source.SYNTHETIC, split=split(seed, syn),
                   plan=floor, sheet=sheet)
 
