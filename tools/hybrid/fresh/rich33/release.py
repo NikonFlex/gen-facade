@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from genfacade import config
-from tools.hybrid.fresh.bundle32 import digest
+from tools.hybrid.fresh.bundle32 import digest, model_info
 from tools.hybrid.fresh.format33 import measure
 from tools.hybrid.fresh.pilot33.check import require
 from tools.hybrid.fresh.rich33 import labels, language, project
@@ -31,6 +31,68 @@ def seal(root):
 
 def verify(root):
     require(json.loads((root / "manifest.json").read_bytes()) == inventory(root), "manifest")
+    if not (root / "example.zip").exists():
+        return
+    names = [*inventory(root), "manifest.json"]
+    with ZipFile(root / "example.zip") as archive:
+        require(archive.namelist() == names, "zip_files")
+        for name in names:
+            require(archive.read(name) == (root / name).read_bytes(), "zip_contents")
+
+
+def confirm_details(root, key):
+    report = json.loads((root / "report.json").read_bytes())[key]
+    data = json.loads((root / key / "house.json").read_bytes())
+    project.details(data, report)
+    require(report["cuts"] == sum("cut" in p for p in data["decor"]["parts"]), "cuts")
+    require(
+        model_info((root / key / "scene.glb").read_bytes())
+        == {k: report[k] for k in ("meshes", "scene_sha256")},
+        "scene",
+    )
+    return data
+
+
+def confirm(root):
+    verify(root)
+    a, b = (confirm_details(root, k) for k in ("original", "variant"))
+    changes = json.loads((root / "changes.json").read_bytes())
+    require(changes == project.compare(a, b), "changes")
+    require(
+        all(
+            r["original"]["frame"] == [3, 1]
+            and r["variant"]["frame"] == [3, 3]
+            and abs(r["delta_m"]["bottom"] - 0.9) < 1e-6
+            for r in changes
+            if r["original"]["kind"] == "window"
+        ),
+        "panorama",
+    )
+    report = json.loads((root / "report.json").read_bytes())
+    for k in ("original", "variant"):
+        require(digest((root / k / "yard.json").read_bytes()) == report["yard"], "yard")
+    require_modes(report["modes"])
+    return report
+
+
+def _metadata(path):
+    data = json.loads(path.read_bytes())
+    return {k: v for k, v in data.items() if k not in ("date", "git_sha")}
+
+
+def compare(first, second):
+    require(confirm(first) == confirm(second), "reports")
+    a, b = inventory(first), inventory(second)
+    require(a.keys() == b.keys(), "files")
+    changed = [key for key, value in a.items() if b[key] != value]
+    for key in changed:
+        if key in ("original/scene.glb", "variant/scene.glb"):
+            continue  # confirm сверил нормализованную сцену с общим отчётом
+        if key == "samples/synthetic/_tokens.json":
+            require(_metadata(first / key) == _metadata(second / key), "token_metadata")
+        else:
+            raise ValueError(f"Изменено содержимое {key}")
+    return {"files": len(a), "byte_differences": changed}
 
 
 def require_modes(rows):
@@ -45,10 +107,6 @@ def pack(root):
         for name in names:
             archive.write(root / name, name)
     verify(root)
-    with ZipFile(root / "example.zip") as archive:
-        require(archive.namelist() == names, "zip_files")
-        for name in names:
-            require(archive.read(name) == (root / name).read_bytes(), "zip_contents")
 
 
 def representations(root, name, kind, value):
@@ -96,6 +154,7 @@ def build(site, root, cfg):
     shutil.copyfile(site / "index.html", root / "studio/index.html")
     shutil.copyfile(Path(__file__).with_name("index.html"), root / "index.html")
     pack(root)
+    confirm(root)
     return report
 
 
