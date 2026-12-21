@@ -1,3 +1,4 @@
+import {shortlist} from './shortlist.mjs';
 const el=id=>document.getElementById(id);
 el('offline').hidden=location.protocol==='file:';
 const form=el('form'),stage=el('stage'),scene=new T.Scene();
@@ -145,6 +146,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ clearOptions();el('pickLayouts').disabled=true;
  resetTrial(null);
  showActivity(null);
  el('dropBalance').hidden=!briefInput.balanceGoal;
@@ -170,6 +172,7 @@ function failure(message){
  current=null;showProjection(null);showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
 }
 async function update(input){
+ clearOptions();el('pickLayouts').disabled=true;
  const rev=++revision;
  el('dropBalance').hidden=true;
  for(const id of exportsList)el(id).disabled=true;
@@ -178,6 +181,8 @@ async function update(input){
   if(rev!==revision){release(next);return}
   if(group){scene.remove(group);release(group)}
   group=next;current=h;scene.add(group);display(h);
+  el('pickLayouts').disabled=false;el('varyProfile').disabled=!!h.c.fixed;
+  el('adaptArea').disabled=!!h.c.fixed||h.c.target!==null||h.c.composition==='legacy';
   for(const id of exportsList)el(id).disabled=false;
  }catch(e){if(rev===revision)failure(e.message||'Ошибка построения')}
 }
@@ -317,6 +322,7 @@ el('trimExample').onclick=()=>{
  update({...h.c,roles:h.brief.roles,fixed:h.walls.map(w=>w.openings),casing:'crown',casingFit:{scope:'window'}});
 };
 function openExample(){
+ if(location.hash==='#choices'){el('choices').open=true;update({width:16,depth:10,deck:'none',seed:101}).then(()=>{if(current){el('varyProfile').checked=true;el('pickLayouts').click()}});return}
  if(location.hash==='#projection'){el('overWing').click();return}
  if(location.hash==='#pediment'){el('ridgeExample').click();return}
  if(location.hash==='#joins'){el('joinExample').click();return}
@@ -1385,3 +1391,42 @@ function joinText(report){
  lines.push('Веранды между корпусами · '+report.external.count);
  return lines.join('\n');
 }
+
+function clearOptions(){
+ el('shortCards').replaceChildren();
+ el('shortLog').textContent=el('choiceStatus').textContent='';
+}
+for(const id of ['glassGoal','glassBand','distinct','varyProfile','adaptArea'])el(id).oninput=clearOptions;
+el('pickLayouts').onclick=()=>{
+ clearOptions();
+ if(!current)return;
+ const c=current.c,goal=el('glassGoal'),glass=goal.value===''&&!goal.validity.badInput?null:goal.valueAsNumber/100;
+ try{
+  const {pool,selected}=shortlist(lib,c,generate,{glass,tolerance:el('glassBand').valueAsNumber/100,
+   adaptArea:el('adaptArea').checked,minDifference:el('distinct').valueAsNumber/100,varyProfile:el('varyProfile').checked});
+  const pct=v=>(100*v).toFixed(1)+'%';
+  const label=p=>lib.profiles[p.profile].name+' · '+p.seed+(p.glass===undefined?'':' · '+pct(p.glass));
+  el('choiceStatus').textContent='Попыток '+pool.length+' · прошли '+pool.filter(p=>!p.rejection).length+' · показано '+selected.length+
+   (selected.length?' · Вход и тыл. Выберите вариант для просмотра всех стен и 3D.':' · В этом переборе решений нет.');
+  el('shortLog').textContent=pool.map(p=>label(p)+(p.target===null?'':' · цель проёмов '+pct(p.target))+' · '+(p.rejection??p.reason??('№ '+p.rank))).join('\n');
+  for(const p of selected){
+   const input={...c,seed:p.seed,profile:p.profile,target:p.target},h=generate(lib,input),card=document.createElement('div');
+   const title=document.createElement('strong');
+   title.textContent=p.rank+'. '+label(p);
+   card.append(title);
+   const rear=h.walls.filter(w=>!w.block&&w.index!==0).sort((a,b)=>b.start[1]+b.end[1]-a.start[1]-a.end[1])[0];
+   for(const w of [h.walls[0],rear]){
+    const img=document.createElement('img');
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wallImage(h,w));
+    img.style.cssText='display:block;width:100%;height:130px';img.alt='Стена '+(w.index+1);
+    card.append(img);
+   }
+   const note=document.createElement('p'),apply=document.createElement('button');
+   note.textContent='Окон '+p.count+' · '+(p.rank===1?(glass===null?'первый допустимый':'ближе всего к цели'):'минимум с предыдущими ≈ '+pct(p.distance));
+   apply.textContent='Открыть вариант '+p.rank;
+   apply.onclick=()=>update(input);
+   card.append(note,apply);
+   el('shortCards').append(card);
+  }
+ }catch(e){clearOptions();el('choiceStatus').textContent=e.message}
+};
