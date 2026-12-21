@@ -78,3 +78,13 @@ def test_plan_and_variant_mutations():
     other.facades[0].zones.pop()
     with pytest.raises(check.Reject, match="zone_count"):
         check.measure(s.sheet, other, cfg)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("seed", "reason"), [(33038, "zone_count"), (33043, "opening_delta")])
+def test_actual_refusals(seed, reason):
+    from tools.hybrid.fresh.pilot33.generate import attempt
+
+    row, package = attempt(seed)
+    assert package is None
+    assert row["reason"] == reason
