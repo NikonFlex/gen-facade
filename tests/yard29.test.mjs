@@ -1,0 +1,57 @@
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
+import {alternatives,plots,styles,validate} from '../tools/hybrid/fresh/synth/yard.mjs';
+import {paving} from '../tools/hybrid/fresh/synth/yardRoute.mjs';
+import {sizeOf} from '../tools/hybrid/fresh/synth/yardGarden.mjs';
+
+const home=options=>geometryOnly(lib,{plan:'bar',width:12,depth:8,grade:0,deck:'none',...options});
+const plans=(h,sign=0)=>alternatives(plots[0],styles[0],sign,h);
+function clear(plan,[a,b,c,d]){
+ const {parking,entry,link,retreat}=plan.zones;
+ const plants=plan.items.map(({id,s,x,z})=>{
+  const [w,l]=sizeOf(id,s);
+  return [x-w/2,z-l/2,x+w/2,z+l/2];
+ });
+ for(const [x,z,u,v] of [parking,entry,link,retreat,plan.lawn,...plan.beds,...plants,...paving(plan.route).map(p=>p.box)])
+  assert.ok(x>=c||u<=a||z>=d||v<=b,[x,z,u,v].join());
+}
+for(const width of [9,10.5,13.5])test('Подъезд и стыки при ширине '+width,()=>{
+ const h=home({width,entryAt:width===10.5?.38:.5});
+ for(const sign of [0,1,-1]){
+  const choices=plans(h,sign);
+  assert.ok(choices.length);
+  assert.deepEqual(plans(h,sign),choices);
+  for(const plan of choices){
+   validate(plan);
+   clear(plan,[0,-8,width,0]);
+   const {parking,entry,link}=plan.zones;
+   assert.equal(entry[3],9);
+   assert.equal(parking[3],9);
+   assert.ok(link[0]===entry[2]||link[2]===entry[0]);
+   assert.ok([entry[0],entry[2]].includes(plan.route[0][0]));
+  }
+ }
+});
+const deck={wall:2,u:6,span:5,projection:2,floor:1,cover:false};
+test('Задняя пристройка занята и на плоскости, и у стенки',()=>{
+ const h=home({depth:9,decks:[deck]});
+ for(const plan of plans(h))clear(plan,[3.5,-11,8.5,-9]);
+ for(const sign of [-1,1])assert.throws(()=>plans(h,sign),/стенк/);
+});
+test('Обход двух крыльев на плоскости, отказ на склоне и тесном участке',()=>{
+ const h=home(lib.wingExample);
+ for(const plan of plans(h)){
+  clear(plan,[12,-8,16.5,-1]);
+  clear(plan,[2,-13,9,-9]);
+ }
+ assert.throws(()=>plans(h,-1),/стенк/);
+ assert.throws(()=>alternatives(plots[1],styles[0],0,h),/границ/);
+});
+test('Нельзя одобрить подъезд с узкой стоянкой или оторванным входом',()=>{
+ const plan=plans(home({}))[0];
+ const {parking,entry}=plan.zones;
+ parking[0]+=1;
+ assert.throws(()=>validate(plan));
+ parking[0]-=1;
+ entry[3]-=.1;
+ assert.throws(()=>validate(plan));
+});
