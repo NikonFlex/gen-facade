@@ -1,3 +1,4 @@
+import {hex,rect,validPaint} from './primitives21.mjs';
 // gf#834. Passive solids only. Local coordinates in metres, as in decks.mjs.
 import {basis} from './decks.mjs';
 import {blocked} from './wings.mjs';
@@ -5,11 +6,10 @@ import {siteBoxes} from './shade.mjs';
 import {stairSpec} from './approach.mjs';
 
 export const ids=[133,134,135,136,137,138,139,140,141,142,143];
-const eps=1e-8,hex=c=>typeof c==='string'&&/^#[a-f\d]{6}$/i.test(c);
+const eps=1e-8;
 const defaults={trim:'#34404b',lens:'#ffe2a6',axis:1.85,offset:.36,gap:.06,eaveHalf:.07};
 const range=xs=>[Math.min(...xs),Math.max(...xs)];
 const overlaps=(a,b,c,d)=>a<d-eps&&b>c+eps;
-const rect=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]];
 function prism(ctx,box,lens=false){
  const [a,b,c,d,z,end]=box;
  const p={points:rect(a,b,c,d),z,depth:end-z,color:lens?ctx.lens:ctx.trim};
@@ -206,12 +206,13 @@ function strips(ctx){
  }
  return out;
 }
-export function build(h,w,id,opts={}){
+export {buildLight as build};
+function buildLight(h,w,id,opts={}){
  if(!ids.includes(id)||!w||h?.walls?.[w.index]!==w||!Array.isArray(w.openings)||!opts)return [];
  if(!h.c||!h.r||!Array.isArray(h.platforms)||!Array.isArray(h.decks)||!h.metrics?.details?.[w.index]?.items)return [];
  if(!(w.length>0)||![w.start,w.end,w.top,w.margins,w.ground].every(v=>Array.isArray(v)&&v.length>=2))return [];
  const {scale:s=1,color=null}=opts;
- if(!Number.isFinite(s)||s<.75||s>1.25||color!==null&&!hex(color))return [];
+ if(!validPaint(s,color))return [];
  const trim=color??(hex(h.colors?.trim)?h.colors.trim:defaults.trim);
  const ctx={h,w,id,s,trim,lens:defaults.lens,boxes:obstacles(h,w)};
  if(id<=137||id===139||id===141){

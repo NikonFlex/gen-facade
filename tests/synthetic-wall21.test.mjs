@@ -1,13 +1,8 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
+import {test,assert,lib,geometryOnly,range} from './gf21-fixtures.mjs';
 import {build,ids} from '../tools/hybrid/fresh/synth/wall21.mjs';
 
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
 const house=(options={})=>geometryOnly(lib,{plan:'bar',deck:'none',...options});
 const eps=1e-8;
-const range=xs=>[Math.min(...xs),Math.max(...xs)];
 const xBounds=p=>range(p.points.map(([x])=>x));
 const yBounds=p=>range(p.points.map(([,y])=>y));
 const edges=pts=>pts.map((a,i)=>[a,pts[(i+1)%pts.length]]);

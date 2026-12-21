@@ -1,9 +1,10 @@
+import {hex,validPaint} from './primitives21.mjs';
 // One entrance per house (decks.prepareDecks). All dimensions in wall metres.
 import {frame} from './details.mjs';
 import {blocked} from './wings.mjs';
 
 export const ids=Object.freeze([59,60,61,62,63,64,65,66,67,68,69,70,71,72,73]);
-const eps=1e-8,hex=v=>typeof v==='string'&&/^#[a-f\d]{6}$/i.test(v);
+const eps=1e-8;
 const fallback={door:'#684635',trim:'#eadfc8',glass:'#476675'};
 const tint=(color,target,ratio)=>'#'+color.slice(1).match(/../g).map(pair=>
  Math.round(parseInt(pair,16)*(1-ratio)+target*ratio).toString(16).padStart(2,'0')).join('');
@@ -251,12 +252,13 @@ function candidate(p,box,choice,side){
  else accessory(p,box,id,side);
  return p.parts.sort((a,b)=>a.z-b.z);
 }
-export function build(h,w,id,opts={}){
+export {buildDoor as build};
+function buildDoor(h,w,id,opts={}){
  if(!ids.includes(id)||!Array.isArray(w?.openings)||!Array.isArray(h?.decks)||!opts)return [];
- const s=opts.scale??1;
- if(!Number.isFinite(s)||s<.75||s>1.25||opts.color!=null&&!hex(opts.color))return [];
+ if(w.index!==0)return [];
  const i=w.openings.findIndex(o=>o?.kind==='entry');
- if(i<0||w.index!==0)return [];
+ const s=opts.scale??1;
+ if(i<0||!validPaint(s,opts.color))return [];
  const {u,b,t,width,panes,variant}=w.openings[i];
  const kind=variant?.kind??variant??'regular';
  if(!['regular','glazed','transom'].includes(kind)||panes!==1)return [];

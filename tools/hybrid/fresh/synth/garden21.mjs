@@ -1,9 +1,9 @@
+import {hex,validPaint} from './primitives21.mjs';
 // Front yard in (u, outward z). The terrain in scene.mjs is flat here.
 import {stairSpec} from './approach.mjs';
 
 export const ids=Object.freeze(Array.from({length:26},(_,i)=>149+i));
 const eps=1e-8;
-const hex=c=>typeof c==='string'&&/^#[a-f\d]{6}$/i.test(c);
 const palette={
  wood:'#925f3e',bark:'#604633',leaf:'#507844',light:'#85a556',dark:'#285d48',
  stone:'#938980',pale:'#c4bcb0',metal:'#48565b',soil:'#715440',sand:'#bd9468',
@@ -322,14 +322,15 @@ function driveway(ctx){
  for(const a of [-1.4,1.32])add([x+a,start,x+a+.08,depth],[.045*s,.05*s],'white');
  for(const a of [-1.05,.43])add([x+a,start+.35,x+a+.62,start+.54],[.045*s,.16*s],'pale',bevel);
 }
-export function build(h,w,id,opts={}){
+export {buildGarden as build};
+function buildGarden(h,w,id,opts={}){
  if(!ids.includes(id)||!w||w.index!==0||w!==h?.walls?.[0]||!h.c||!h.r||
     !Array.isArray(w.openings)||!w.openings.some(o=>o.kind==='entry')||
     !Array.isArray(h.platforms)||!Array.isArray(h.decks)||
     w.start?.[0]!==0||w.start[1]!==0||w.end?.[1]!==0||w.end[0]!==h.c.width||
     !Number.isFinite(h.c.base)||!Number.isFinite(w.length)||!opts)return [];
  const s=opts.scale??1;
- if(!Number.isFinite(s)||s<.75||s>1.25||opts.color!=null&&!hex(opts.color))return [];
+ if(!validPaint(s,opts.color))return [];
  const yard=layout(h,w);
  if(!yard)return [];
  const ctx={bed:h.c.site ? .007:0,...yard,...painter(h,opts),s,id,material:opts.material};

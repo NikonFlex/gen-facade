@@ -1,7 +1,7 @@
+import {hex} from './primitives21.mjs';
 // Additive details in metres. Only the owning wall emits a through deck.
 export const ids=[89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,107];
 const eps=1e-8;
-const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
 const between=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
 const overlaps=([a,b],[x,y])=>a<y-eps&&x<b-eps;
 const band=(x,r)=>[x-r,x+r];
@@ -229,7 +229,8 @@ function lattice(ctx,id){
    box([l,r],[y+2*t,y+3*t],band(v,t/3),c.trim);
  }
 }
-export function build(h,w,id,opts={}){
+export {buildDeck as build};
+function buildDeck(h,w,id,opts={}){
  if(!ids.includes(id)||!Array.isArray(h?.decks)||!w?.openings||!h.c||!h.r)return [];
  const out=[];
  for(const d of h.decks){

@@ -1,10 +1,9 @@
+import {hex,rect,validScale} from './primitives21.mjs';
 // Exterior additions to the 0.20 × 0.14 m edge in shade.finishBoxes.
 // Distances at shared interfaces stay fixed even if siblings have different scales.
 export const ids=Object.freeze([109,110,111,112,113,114,115,116,117,118,119,121,127,128,129,130]);
 const eps=1e-8,edge=.1,face=.42,lip=.45,rake=.34;
-const hex=c=>typeof c==='string'&&/^#[a-f\d]{6}$/i.test(c);
 const between=(a,b,t)=>a+(b-a)*t;
-const rect=(a,b,y,t)=>[[a,y],[b,y],[b,t],[a,t]];
 
 function subtract(runs,x,y){
  return runs.flatMap(([a,b])=>[[a,Math.min(x,b)],[Math.max(y,a),b]]).filter(([a,b])=>b-a>eps);
@@ -187,11 +186,12 @@ function horizontal(ctx){
  if(id>=116&&id<=119)drainage(ctx);
 }
 
-export function build(h,w,id,opts={}){
+export {buildRoof as build};
+function buildRoof(h,w,id,opts={}){
  if(!ids.includes(id)||!h?.c||!w?.top?.length||!w.openings||!h.walls?.includes(w))return [];
  if(!w.start||!w.end||!w.ground||!(w.length>0)||w.top.length<2)return [];
  const s=opts?.scale??1;
- if(!Number.isFinite(s)||s<.75||s>1.25)return [];
+ if(!validScale(s))return [];
  const type=edgeType(h,w);
  const required=id===127||id===128?'flat':[110,112,113,114,115,130].includes(id)?'rake':'low';
  if(type!==required)return [];

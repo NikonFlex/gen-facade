@@ -1,3 +1,4 @@
+import {hex,validScale} from './primitives21.mjs';
 // gf#831. Front of geometryOnly is always (0,0) → (width,0).
 import {DEFAULT_MIN_HEIGHT,DEFAULT_MIN_WIDTH} from './wing-links.mjs';
 import {stairSpec} from './approach.mjs';
@@ -7,7 +8,6 @@ const eps=1e-8,signs=[-1,1];
 const supportSize=.12,supportInset=supportSize,skin=.08,gableRise=.42;
 const gap=.04,soffitGap=.14;
 const palette={main:'#d8caba',trim:'#ede3d2',roof:'#474e58',accent:'#997052',plinth:'#716b64'};
-const hex=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
 const near=(x,y)=>Math.abs(x-y)<eps;
 const span=(a,b)=>[Math.min(a,b),Math.max(a,b)];
 const extent=(points,k)=>[Math.min(...points.map(p=>p[k])),Math.max(...points.map(p=>p[k]))];
@@ -25,7 +25,7 @@ function solid({center:[x,y,z],size:[w,h,d],angle=0}){
 
 function context(h,w,opts){
  const {scale=1,color}=opts;
- if(!Number.isFinite(scale)||scale<.75||scale>1.25)return;
+ if(!validScale(scale))return;
  const {minWidth=DEFAULT_MIN_WIDTH,minHeight=DEFAULT_MIN_HEIGHT}=h.c.passageSize??{};
  const opening=w.openings.findIndex(o=>o.kind==='entry'),door=w.openings[opening];
  const deck=h.decks?.find(d=>d.original&&d.wall===0&&d.kind==='entry');
@@ -206,7 +206,8 @@ function stairs({h,st,scale:s,piece},id){
  return out;
 }
 
-export function build(h,w,id,opts={}){
+export {buildPorch as build};
+function buildPorch(h,w,id,opts={}){
  if(!ids.includes(id)||w?.index!==0||!h?.c||!h.r||!w.openings?.length||!h.platforms?.length)return [];
  const ctx=context(h,w,opts??{});
  if(!ctx)return [];

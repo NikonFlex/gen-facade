@@ -1,3 +1,4 @@
+import {hex,validPaint} from './primitives21.mjs';
 // gf#829. Local coordinates in metres. Only additive relief over geometryOnly.
 import {defaultDetail,frame} from './details.mjs';
 import {basis,screenClear} from './decks.mjs';
@@ -5,7 +6,6 @@ import {blocked} from './wings.mjs';
 
 export const ids=Object.freeze([37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58]);
 const eps=1e-8;
-const hex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
 const paint={trim:'#ede3cd',accent:'#49635a',metal:'#64727b',stone:'#bdb5a4',soil:'#514234'};
 const range=n=>Array.from({length:n},(_,i)=>i);
 const box=(l,b,r,t)=>[[l,b],[r,b],[r,t],[l,t]];
@@ -284,10 +284,11 @@ function supportDetail(d,o,parts){
  const xs=jamb?.points.map(p=>p[0])??[0];
  return {...d,outer:{...d.outer,t,width},parts:[...d.parts,{layer:'jamb',width:Math.max(...xs)-Math.min(...xs)}]};
 }
-export function build(h,w,id,opts={}){
+export {buildTrim as build};
+function buildTrim(h,w,id,opts={}){
  if(!ids.includes(id)||!Array.isArray(w?.openings)||!h?.c||!h.walls||!opts)return [];
  const {scale=1,color=null}=opts;
- if(!Number.isFinite(scale)||scale<.75||scale>1.25||color!==null&&!hex(color))return [];
+ if(!validPaint(scale,color))return [];
  const items=w.openings.map((o,i)=>h.metrics?.details?.[w.index]?.items[i]??defaultDetail(o));
  const candidates=[];
  for(const [opening,o] of w.openings.entries()){

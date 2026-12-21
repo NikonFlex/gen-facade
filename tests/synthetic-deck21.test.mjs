@@ -1,8 +1,5 @@
+import {test,assert,lib,geometryOnly,separates} from './gf21-fixtures.mjs';
 import {readFileSync} from "node:fs";
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import lib from '../tools/hybrid/fresh/synth/library.json' with {type:'json'};
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
 import {ids,build} from '../tools/hybrid/fresh/synth/deck21.mjs';
 
 const bridge={plan:'court',width:12,depth:10,deck:'none',grade:0,
@@ -19,23 +16,19 @@ function checkShape(p,w){
  assert.ok(w.openings[p.opening]?.kind!=='window'&&w.openings[p.opening]);
  assert.ok(p.points.length>=3&&p.points.flat().every(Number.isFinite));
  assert.ok(Math.min(...xs(p))>=0&&Math.max(...xs(p))<=w.length);
- assert.equal(new Set(p.points.map(String)).size,p.points.length);
+ const unique=new Set(p.points.map(String));
+ assert.equal(unique.size,p.points.length);
  // Strictly convex CCW faces suffice for these primitives, including each half of a cross.
- for(const [i,[x,y]] of p.points.entries()){
-  const [u,v]=p.points[(i+1)%p.points.length];
+ p.points.forEach(([x,y],i,points)=>{
+  const [u,v]=points[(i+1)%points.length];
   for(const [a,b] of p.points)assert.ok((u-x)*(b-y)-(v-y)*(a-x)>=-eps);
- }
+ });
  assert.ok(p.points.reduce((sum,[x,y],i)=>{
   const [u,v]=p.points[(i+1)%p.points.length];
   return sum+x*v-y*u;
  },0)>eps);
 }
-function separated(a,b){
- return a.points.some(([x,y],i)=>{
-  const [u,v]=a.points[(i+1)%a.points.length];
-  return b.points.every(([s,t])=>(u-x)*(t-y)-(v-y)*(s-x)<=eps);
- });
-}
+const separated=(a,b)=>separates(a.points,b.points);
 function checkSolid(parts,w){
  assert.ok(parts.length>1);
  for(const [i,p] of parts.entries()){

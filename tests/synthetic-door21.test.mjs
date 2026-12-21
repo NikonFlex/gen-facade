@@ -1,11 +1,8 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {readFileSync} from 'node:fs';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
 import {frame} from '../tools/hybrid/fresh/synth/details.mjs';
 import {build,ids} from '../tools/hybrid/fresh/synth/door21.mjs';
 
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
 const all=Array.from({length:15},(_,i)=>59+i);
 const base=geometryOnly(lib),glass='#90dfee',paint='#d45612',eps=1e-8;
 const entry={kind:'entry',u:6,b:0,t:2.55,width:1.8,panes:1};

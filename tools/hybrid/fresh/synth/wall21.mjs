@@ -1,8 +1,7 @@
+import {hex,rect} from './primitives21.mjs';
 // gf#827. All distances in metres. Only additive relief below the eaves.
 export const ids=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]);
 const eps=1e-8,gap=.02;
-const rect=(a,b,y,t)=>[[a,y],[b,y],[b,t],[a,t]];
-const hex=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c);
 const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<eps;
 const height=(h,w)=>Math.min((w.floors??h.c.floors)*h.c.level,...w.top.map(p=>p[1]));
 
@@ -256,7 +255,8 @@ function eaves(c){
  }
 }
 
-export function build(h,w,id,opts={}){
+export {buildWall as build};
+function buildWall(h,w,id,opts={}){
  if(!ids.includes(id)||!Array.isArray(w?.openings)||!w.top?.length||!h?.c||!h.walls?.length)return [];
  const s=opts?.scale??1,L=w.length,H=height(h,w),level=h.c.level;
  if(!(s>=.75&&s<=1.25&&L>=.25*s&&level>=2&&H>=level-.2-eps))return [];

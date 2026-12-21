@@ -1,8 +1,4 @@
-import {test} from 'node:test';
-import {readFileSync} from 'node:fs';
-import assert from 'node:assert/strict';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 const base={plan:'bar',profile:'wide',grade:0,deck:'none',casing:'plain',floors:1};
 const house=(id,c={})=>geometryOnly(lib,{...base,decor:{required:[id]},...c});
 test('2.1 · ниша имеет задник и четыре откоса за плоскостью стены',()=>{

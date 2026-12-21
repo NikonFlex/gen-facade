@@ -1,3 +1,4 @@
+import {validScale} from './primitives21.mjs';
 // gf#828. Convex sections in wall coordinates (u, y), metres, CCW.
 import {frame} from './details.mjs';
 import {blocked,signedArea} from './wings.mjs';
@@ -206,11 +207,12 @@ function overlay(h,w,o,i,id,s){
  return [mask,...parts].map(p=>({...p,opening:i}));
 }
 
-export function build(h,w,id,opts={}){
+export {buildShape as build};
+function buildShape(h,w,id,opts={}){
  if(!ids.includes(id)||!h?.c||!Array.isArray(w?.openings)||!Array.isArray(w.top)||w.top.length<2)return [];
  if(h.c.fixed!=null||h.c.keep?.some(k=>k.wall===w.index)||w.fixed||w.keep)return [];
  const scale=opts?.scale??1;
- if(!Number.isFinite(scale)||scale<.75||scale>1.25)return [];
+ if(!validScale(scale))return [];
  const colors=h.colors??h.c.colors;
  const s={scale,edge:frame.edge*scale,bar:frame.bar*scale,min:Math.max(.12,h.detail?.minCell??0),
   main:colors?.main??'#e5ddcb',trim:opts?.color??colors?.trim??'#f4f1e8',

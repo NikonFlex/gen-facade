@@ -1,10 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {ids,build,glass} from '../tools/hybrid/fresh/synth/shape21.mjs';
 
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
 const house=(options={})=>geometryOnly(lib,{...lib.defaults,...options});
 const wide={plan:'bar',deck:'none',profile:'wide'};
 const examples=new Map([

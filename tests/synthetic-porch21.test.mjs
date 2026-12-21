@@ -1,10 +1,7 @@
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {readFileSync} from 'node:fs';
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
 import {build,ids} from '../tools/hybrid/fresh/synth/porch21.mjs';
 
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
 const all=Array.from({length:15},(_,i)=>74+i);
 const house=(options={})=>geometryOnly(lib,{deck:'none',floors:1,...options});
 const draw=(h,id,opts)=>build(h,h.walls[0],id,opts);
@@ -66,6 +63,10 @@ test('gf#831 · fixed, keep, повтор, цвет, масштаб и прос�
  }
 });
 
+function outsideDoor(p,door){
+ const [a,b]=range(p,0);
+ assert.ok(b<=door.u-door.width/2||a>=door.u+door.width/2);
+}
 test('74–81 · одна кровля, свободный проход, порог и конфликт с окном',()=>{
  const h=house(),w=h.walls[0],door=w.openings.find(o=>o.kind==='entry');
  const double=house({canopy:true}),balcony=house({floors:2,deck:'both'});
@@ -75,8 +76,7 @@ test('74–81 · одна кровля, свободный проход, пор�
   const parts=draw(h,id);
   assert.ok(parts.some(p=>p.z===0&&bottom(p)>door.t));
   for(const p of parts.filter(p=>bottom(p)<=door.t)){
-   const [a,b]=range(p,0);
-   assert.ok(b<=door.u-door.width/2||a>=door.u+door.width/2);
+   outsideDoor(p,door);
   }
   const window={kind:'window',u:6,b:2.5,t:5.25,width:.5};
   assert.deepEqual(build(h,{...w,openings:[...w.openings,window]},id),[]);
@@ -262,7 +262,7 @@ test('77, 78 · при keep можно раздвинуть опоры на ши
   assert.ok(cover&&supports.length>=2);
   for(const p of supports){
    const [a,b]=range(p,0);
-   assert.ok(b<=door.u-door.width/2||a>=door.u+door.width/2);
+   outsideDoor(p,door);
    assert.ok(a>=range(cover,0)[0]&&b<=range(cover,0)[1]&&a>=4&&b<=8);
   }
   assert.deepEqual(h.walls[0].openings,openings);

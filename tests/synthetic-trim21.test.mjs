@@ -1,12 +1,9 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
-import lib from '../tools/hybrid/fresh/synth/library.json' with {type:'json'};
+import {test,assert,lib,geometryOnly,separates} from './gf21-fixtures.mjs';
 import {build,ids} from '../tools/hybrid/fresh/synth/trim21.mjs';
 
 const base={plan:'bar',deck:'none',profile:'narrow'};
 const house=geometryOnly(lib,base);
-const fixed=house.walls.map(w=>w.openings);
+const fixed=house.walls.map(({openings})=>openings);
 const expected=Array.from({length:22},(_,i)=>37+i);
 const eps=1e-8;
 const windowAt=(u,extra={})=>({kind:'window',u,width:1,b:.5,t:2.55,panes:1,...extra});
@@ -18,12 +15,6 @@ const area=p=>p.points.reduce((a,[x,y],i,pts)=>{
  const [u,v]=pts[(i+1)%pts.length];
  return a+(x*v-y*u)/2;
 },0);
-function separates(a,b){
- return a.some(([x,y],i)=>{
-  const [u,v]=a[(i+1)%a.length];
-  return b.every(([s,t])=>(u-x)*(t-y)-(v-y)*(s-x)<=eps);
- });
-}
 function intersects(a,b){
  if(a.z+a.depth<=b.z+eps||b.z+b.depth<=a.z+eps)return false;
  return !separates(a.points,b.points)&&!separates(b.points,a.points);
@@ -176,11 +167,10 @@ test('gf829 · five plans with base trim and different profiles',()=>{
  const cases=[{}, {...base,casing:'board'}, {plan:'court',casing:'crown',grid:'half'},
   {plan:'wing',profile:'wide'}, {plan:'bay',profile:'band'}];
  for(const input of cases){
-  const h=geometryOnly(lib,input),before=JSON.stringify(h);
+  const h=geometryOnly(lib,input),before=structuredClone(h);
   for(const w of h.walls)for(const id of ids){
-   const parts=build(h,w,id,{scale:1.25});
-   verify(h,w,parts);
+   verify(h,w,build(h,w,id,{scale:1.25}));
   }
-  assert.equal(JSON.stringify(h),before);
+  assert.deepEqual(h,before);
  }
 });

@@ -1,7 +1,4 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import lib from '../tools/hybrid/fresh/synth/library.json' with {type:'json'};
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {ids,build} from '../tools/hybrid/fresh/synth/light21.mjs';
 
 const house=options=>geometryOnly(lib,{...lib.defaults,...options});

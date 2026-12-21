@@ -1,7 +1,4 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
-import lib from '../tools/hybrid/fresh/synth/library.json' with {type:'json'};
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {build,ids} from '../tools/hybrid/fresh/synth/garden21.mjs';
 
 const site={gate:6,depth:8,width:1,gateWidth:1.6};

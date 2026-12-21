@@ -1,10 +1,7 @@
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
+import {test,assert,lib,geometryOnly,range} from './gf21-fixtures.mjs';
 import {readFileSync} from 'node:fs';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
 import {build,ids} from '../tools/hybrid/fresh/synth/equipment21.mjs';
 
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
 const house=overrides=>geometryOnly(lib,{...lib.defaults,...overrides});
 const entry={kind:'entry',u:6,width:1.22,b:0,t:2.42,panes:1};
 const drive={deck:'none',grade:0,site:{gate:3.3,gateWidth:6,width:1,depth:8},
@@ -12,7 +9,6 @@ const drive={deck:'none',grade:0,site:{gate:3.3,gateWidth:6,width:1,depth:8},
 const bare={keep:[{wall:1,openings:[]}]};
 const mounted=[177,178,179,180,181,182,183];
 const eps=1e-8;
-const range=xs=>[Math.min(...xs),Math.max(...xs)];
 const span=(a,b)=>Math.min(a[1],b[1])-Math.max(a[0],b[0]);
 const bounds=p=>[range(p.points.map(q=>q[0])),range(p.points.map(q=>q[1])),[p.z,p.z+p.depth]];
 

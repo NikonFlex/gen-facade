@@ -1,14 +1,11 @@
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {geometryOnly,roofAt} from '../tools/hybrid/fresh/synth/core.mjs';
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
+import {roofAt} from '../tools/hybrid/fresh/synth/core.mjs';
 import {ids,roofFeature} from '../tools/hybrid/fresh/synth/rooftop21.mjs';
 
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
 const make=(c={})=>geometryOnly(lib,{plan:'bar',width:10,depth:8,rise:4,deck:'none',...c});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
-const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a];
+const cross=(u,v)=>u.map((_,i)=>u[(i+1)%3]*v[(i+2)%3]-u[(i+2)%3]*v[(i+1)%3]);
 const normal=([a,b,c])=>cross(sub(b,a),sub(c,a));
 const key=p=>p.map(x=>Math.round(x*1e8)).join(',');
 function boundary(tris){

@@ -1,10 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {ids,linkDecks} from '../tools/hybrid/fresh/synth/links21.mjs';
 
-const lib=JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json',import.meta.url)));
 const base={plan:'bar',grade:0,deck:'none',width:16,depth:10};
 const deck=(wall,u,floor=2,projection=1.6)=>({wall,u,span:3,projection,floor});
 const corner=[deck(1,7),deck(2,3,2,1.3)];

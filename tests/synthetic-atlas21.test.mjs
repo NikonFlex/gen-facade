@@ -33,9 +33,9 @@ test('2.1 · независимые формы крыши, вырезы и от�
   assert.ok(h.decor.rooftop.solids.length>0&&h.decor.rooftop.projection.length>0);
   assert.equal(!!h.decor.rooftop.triangles,id!==131);
  }
- const c=example21(125);
- assert.throws(()=>geometryOnly(lib,{...c,decor:{required:[125,126]}}),/крыши/);
- assert.throws(()=>geometryOnly(lib,{...c,decor:{required:[114,125]}}),/крыши/);
+ for(const required of [[125,126],[114,125]]){
+  assert.throws(()=>geometryOnly(lib,{...example21(125),decor:{required}}),/крыши/);
+ }
 });
 test('2.1 · марш и угловой балкон меняют перила целиком',()=>{
  for(const id of [106,108]){

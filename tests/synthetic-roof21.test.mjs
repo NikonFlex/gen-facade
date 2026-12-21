@@ -1,8 +1,5 @@
-import test from 'node:test';
+import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {readFileSync} from 'node:fs';
-import assert from 'node:assert/strict';
-import {geometryOnly} from '../tools/hybrid/fresh/synth/core.mjs';
-import lib from '../tools/hybrid/fresh/synth/library.json' with {type:'json'};
 import {build,ids} from '../tools/hybrid/fresh/synth/roof21.mjs';
 
 const examples=[
