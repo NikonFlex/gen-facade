@@ -101,6 +101,7 @@ function studio25(){
   paint();
  }
  function openCard(card,state=yard){
+  if(!card)return;
   const camera25={front:[.52,.8,1],back:[3.58,.86,1],top:[0,Math.PI/2,1]};
   const p=snapshot25(card.input,{...state,house:card.id},camera25[state.view]);
   return update(p.input,undefined,p);
@@ -114,12 +115,17 @@ function studio25(){
  async function start(){
   if(location.hash.startsWith('#gf25='))await load(location.hash);
   if(!current){
-   const warning=el('message25').textContent;
+   const query=new URLSearchParams(location.search);
+   const replaced=Object.keys(yard).filter(k=>query.has(k)&&
+    (yard[k]===undefined||query.get(k)!==String(yard[k])));
+   const warning=el('message25').textContent||(replaced.length?
+    'Ссылка 2.4 содержит неверные параметры. Использованы значения по умолчанию для '+replaced.join(', ')+'.':'');
    await openCard(cardOf(yard));
    if(warning)message(warning);
   }
  }
  function files(){
+  syncProjectAddress=projectAddress25(snapshot,link25,message);
   el('save25').onclick=()=>download(JSON.stringify(snapshot(),null,2),'project.json','application/json');
   el('load25').onclick=()=>el('file25').click();
   el('file25').onchange=async e=>{
@@ -135,10 +141,9 @@ function studio25(){
    }
   };
   el('link25').onclick=async()=>{
-   const url=new URL(location.href);
-   url.search='';url.hash=link25(snapshot());
-   history.replaceState(null,'',url);
-   try{await navigator.clipboard.writeText(url.href);message('Ссылка скопирована')}
+   const url=syncProjectAddress(true);
+   if(!url)return;
+   try{await navigator.clipboard.writeText(url);message('Ссылка скопирована')}
    catch{message('Ссылка на проект в адресной строке')}
   };
   window.addEventListener('hashchange',()=>{
@@ -146,9 +151,11 @@ function studio25(){
   });
  }
  function compare25(){
+  const cardToCompare=chosenCard();
+  if(!cardToCompare)return;
   const grid=el('grid25'),dialog=el('peers25');
   grid.replaceChildren();
-  for(const card of peers25(cards,chosenCard())){
+  for(const card of peers25(cards,cardToCompare)){
    const h=generate(lib,card.input);
    const item=document.createElement('button'),image=new Image();
    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation21(h,h.walls[0]));
@@ -164,8 +171,10 @@ function studio25(){
   dialog.showModal();
  }
  function chosenCard(){
-  return cards.find(c=>c.style===+el('style25').value&&c.input.plan===el('shape25').value&&
+  const card=cards.find(c=>c.style===+el('style25').value&&c.input.plan===el('shape25').value&&
    c.input.floors===+el('floors25').value&&Number(c.locked)===+el('fixed25').value);
+  if(!card)message('Нет карточки для выбранного сочетания. Измените параметры исходного дома.');
+  return card;
  }
  function setup25(){
   for(const a of document.querySelectorAll('#tools25 a'))a.onclick=e=>{
