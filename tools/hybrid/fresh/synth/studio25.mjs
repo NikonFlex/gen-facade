@@ -1,3 +1,4 @@
+import {controls30} from './controls30.mjs';
 import {plots,styles,houseInput} from './yard.mjs';
 import {project24} from './project24.mjs';
 import {snapshot25,restore25,link25,garden25,peers25} from './project25.mjs';
@@ -37,6 +38,7 @@ function studio25(){
    [angle,lift,zoom]=p.camera;
    roleRestore=undefined;
   }
+  clear30();
   message('');
   showSource(cardOf(state));
   showSite25(state,garden,error);
@@ -168,7 +170,8 @@ function studio25(){
    c.input.floors===+el('floors25').value&&Number(c.locked)===+el('fixed25').value);
  }
  function setup25(){
-  for(const a of document.querySelectorAll('#tools25 a'))a.onclick=e=>{
+  el('nav30').hidden=location.protocol==='file:';
+  for(const a of document.querySelectorAll('#tools25 a[href^="#"]'))a.onclick=e=>{
    e.preventDefault();el(a.hash.slice(1)).scrollIntoView();
   };
   document.title='GenFacade 2.5 · Дом и участок';
@@ -197,6 +200,7 @@ function studio25(){
   };
   files();
  }
+ const clear30=controls30(lib,snapshot,p=>update(p.input,undefined,p));
  setup25();controls25();
  return {start,busy,prepare,commit,frame,message};
 }

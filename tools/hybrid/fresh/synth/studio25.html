@@ -31,6 +31,7 @@ header .line{width:100%}
 @media(max-width:850px){#stage{height:350px}#tools25 strong{width:100%}#footprint{display:none}#view25{max-width:95%}#site25{margin-top:12px}}
 </style>
 <div id="tools25"><strong>GenFacade　/　2.5</strong>
+<nav id="nav30"><a href="gallery/">Галерея</a> · <a href="registry/">Реестр</a></nav>
 <button class="primary" id="save25">Сохранить проект</button>
 <button id="load25">Загрузить JSON</button><input id="file25" type="file" accept=".json,application/json" hidden>
 <button id="link25">Ссылка</button>
@@ -50,6 +51,12 @@ header .line{width:100%}
 <button class="wide" id="compare25">Сравнить направления</button>
 <small class="wide" id="source25"></small>
 </div></details>
+<details class="wide"><summary>Варианты и совместимость</summary>
+<p>Что сохранить при подборе вариантов</p>
+<div id="locks30" class="grid25"></div>
+<button id="choices30">Найти варианты</button>
+<button id="compat30">Проверить 9 деталей</button>
+<div id="results30" aria-live="polite"></div></details>
 <h3>Участок и сад</h3>
 <label>Контур<select id="plot25"></select></label>
 <label>Рельеф<select id="grade25"><option value="0">Ровный</option><option value="1">Подъём</option><option value="-1">Спуск</option></select></label>
