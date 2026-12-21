@@ -15,7 +15,7 @@ from genfacade.validate import errors, validate_svg
 from tools.hybrid.gf40 import catalogue, generalize, transfer
 from tools.hybrid.gf40.measure import sheet_svg
 
-ROOT = Path("outputs/fresh/work")
+ROOT = Path("outputs/fresh/external")
 OUT = Path("outputs/night")
 WEIGHTS = (Path("../gen-facade/data/models/champion-49796572411/train-49796572411/model.pt"),
            Path("outputs/gpt/series/adapted.pt"))
