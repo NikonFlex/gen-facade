@@ -76,6 +76,23 @@ def check_missing(page):
     assert "карточ" in page.inner_text("#message25").lower()
 
 
+def check_demos(page, url):
+    page.goto(url + "?demo=loggia")
+    ready(page)
+    assert save(page)["input"]["decks"][0]["loggia"]
+    page.select_option("#material", "wood")
+    ready(page)
+    edited = save(page)["input"]
+    assert edited["material"] == "wood" and edited["decks"][0]["loggia"]
+    page.goto(url + "?demo=neighbour")
+    ready(page)
+    page.select_option("#front25", "90")
+    ready(page)
+    project = save(page)
+    assert project["input"]["plot"]["front"] == project["yard"]["front"] == 90
+    assert "без соседей" in page.inner_text("#result25")
+
+
 def main(url):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
@@ -89,6 +106,7 @@ def main(url):
             errors.append("Нет предупреждения о замене")
         for check in (check_missing, check_link, check_rejection):
             check(page)
+        check_demos(page, url)
         browser.close()
         assert not errors, errors
         print("Ссылка 2.4, выбор, F5, сохранение и откат проверены")
