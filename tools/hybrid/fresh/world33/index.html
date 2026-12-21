@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 3.3 · Дом и окружение</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.mjs"></script>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24V10L14 3l11 7v14H3Zm7 0V12h8v12M3 16h7m8 0h7"/></svg>
+  GenFacade <b>3.3</b>
+ </div>
+ <a href="./fields/" target="_blank" rel="noopener">Справочник полей ↗</a>
+</header>
+<main>
+ <div class="heading row">
+  <div>
+   <h1>Дом и окружение</h1>
+   <p>Меняйте описание проекта и проверяйте результат в студии.</p>
+  </div>
+  <div class="picker">
+   <label>Пример проекта<select id="examples" disabled></select></label>
+   <button id="restart" title="Вернуть исходный пример" aria-label="Вернуть исходный пример" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>
+   </button>
+  </div>
+ </div>
+ <div id="loading" role="status">Загружаем проекты…</div>
+ <button id="retry" hidden>Повторить загрузку</button>
+ <div id="project" hidden>
+  <div class="workbench">
+   <section id="preview" class="card">
+    <div class="row cap">
+     <h2 id="sceneTitle">Дом с участком</h2>
+     <div id="camera" hidden>
+      <button id="left" title="Повернуть влево" aria-label="Повернуть влево">↶</button>
+      <button id="home">Исходный вид</button>
+      <button id="right" title="Повернуть вправо" aria-label="Повернуть вправо">↷</button>
+     </div>
+     <a id="studio" target="_blank" rel="noopener">Открыть в студии ↗</a>
+    </div>
+    <div id="stage">
+     <div id="viewport" tabindex="0" role="group" aria-label="Вращение 3D-сцены. Потяните мышью или используйте стрелки."></div>
+     <div id="overlay">
+      <div id="spinner" hidden></div>
+      <p id="sceneState" role="status"></p>
+      <button id="reopen" hidden>Загрузить 3D ещё раз</button>
+     </div>
+    </div>
+    <div id="settings" class="row">
+     <span>Рельеф сада</span>
+     <div id="terrain" role="group" aria-label="Рельеф сада" class="switch">
+      <button data-grade="0">Ровный</button>
+      <button data-grade="1">Подъём</button>
+      <button data-grade="-1">Спуск</button>
+     </div>
+     <small>При смене рельефа студия подберёт площадку заново.</small>
+    </div>
+   </section>
+   <section class="card editor" aria-label="Запись проекта">
+    <div class="row cap">
+     <div class="switch" id="formats" role="group" aria-label="Формат проекта">
+      <button data-format="yaml" aria-pressed="true">YAML</button>
+      <button data-format="compact" aria-pressed="false">Короткая</button>
+      <button data-format="project" aria-pressed="false">JSON</button>
+     </div>
+     <div class="tools">
+      <button id="upload" title="Открыть файл YAML, G1, I1 или JSON" aria-label="Открыть файл YAML, G1, I1 или JSON">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 16v5h18v-5"/></svg>
+      </button>
+      <input id="file" type="file" accept=".json,.txt,.gf,.g1,.i1,.yaml,.yml" hidden>
+      <button id="copy" title="Копировать текст" aria-label="Копировать текст">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V5q0-2 2-2h10"/></svg>
+      </button>
+     </div>
+    </div>
+    <textarea id="source" aria-label="Текст проекта" aria-describedby="hint" spellcheck="false"
+      autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    <div class="actions">
+     <div id="status" role="status" aria-live="polite"></div>
+     <div class="row">
+      <button id="undo">Отменить</button>
+      <button class="primary" id="apply">Пересобрать</button>
+     </div>
+    </div>
+   </section>
+  </div>
+  <div class="help row">
+   <small id="gesture">Потяните сцену для вращения. Поворот меняет только вид.</small>
+   <small id="hint">Для сборки нажмите Ctrl + Enter или ⌘ + Enter.</small>
+  </div>
+  <section class="results">
+   <div class="row">
+    <h2>Результат сборки</h2>
+    <nav aria-label="Скачать принятую версию">
+     <span>Скачать</span>
+     <a id="yaml" download="house.yaml">YAML</a>
+     <a id="compact" download="house.g1">G1</a>
+     <a id="json" download="project.json">Проект JSON</a>
+     <a id="observed" download="observed.json">Отчёт JSON</a>
+    </nav>
+   </div>
+   <p id="summary"></p>
+   <div class="reports">
+    <article class="card">
+     <h3>Дом</h3>
+     <dl id="houseFacts"></dl>
+     <details>
+      <summary>Коды деталей</summary>
+      <p id="applied"></p>
+      <p id="skipped"></p>
+     </details>
+    </article>
+    <article class="card" id="yard">
+     <h3>Участок и сад</h3>
+     <dl id="yardFacts"></dl>
+    </article>
+    <article class="card">
+     <h3>Соседние здания</h3>
+     <div id="neighbours"></div>
+     <small id="explain">Высоту верха отсчитываем от пола первого этажа. Каждое окно относим к первому соседу на луче, перпендикулярном стене. Видимость из окна требует отдельного расчёта.</small>
+    </article>
+   </div>
+   <article class="card light" id="sun">
+    <div>
+     <h3 id="sunTitle">Солнце на площадке</h3>
+     <p>Доля незатенённых проб на одной площадке в модели студии. Для оценки нормативной инсоляции нужен отдельный расчёт.</p>
+    </div>
+    <div class="chart">
+     <span>В проекте</span><meter id="actual" aria-label="В проекте" min="0" max="100"></meter><b id="actualValue"></b>
+     <span>Без соседей</span><meter id="bare" aria-label="Без соседей" min="0" max="100"></meter><b id="bareValue"></b>
+    </div>
+   </article>
+  </section>
+ </div>
+</main>
+<footer>Редактор хранит изменения в памяти вкладки. Скачайте проект до обновления страницы.</footer>
+</body>
+</html>

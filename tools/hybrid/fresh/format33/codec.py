@@ -94,7 +94,7 @@ def _read(node):
         return [_read(child) for child in node.value]
     obj = {}
     for key, value in node.value:
-        if not isinstance(key, yaml.ScalarNode) or not wire.FIELD.fullmatch(key.value):
+        if not isinstance(key, yaml.ScalarNode) or not key.value:
             raise ValueError("Ожидается простое имя поля")
         if key.value in obj:
             raise ValueError(f"Повтор поля {key.value}")
@@ -118,16 +118,20 @@ def _check_events(text):
             raise ValueError("Слишком глубокая вложенность")
 
 
-def read_yaml(kind, text):
+def load_yaml(text):
     wire.limit(text)
     try:
         _check_events(text)
         tree = yaml.compose(text, Loader=yaml.BaseLoader)
         if tree is None:
             raise ValueError("Пустой документ")
-        return validated(kind, _read(tree))
+        return _read(tree)
     except yaml.YAMLError as ex:
         raise ValueError(f"Ошибка YAML — {ex}") from ex
+
+
+def read_yaml(kind, text):
+    return validated(kind, load_yaml(text))
 
 
 class _Dumper(yaml.SafeDumper):
@@ -149,9 +153,13 @@ _Dumper.add_representer(str, _string)
 
 
 def render_yaml(kind, data):
+    return dump_yaml(validated(kind, data))
+
+
+def dump_yaml(data, dumper=_Dumper):
     result = yaml.dump(
-        validated(kind, data),
-        Dumper=_Dumper,
+        data,
+        Dumper=dumper,
         allow_unicode=True,
         sort_keys=False,
         default_flow_style=False,

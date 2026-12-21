@@ -42,9 +42,10 @@ def value_text(value, depth):
 def pairs(data, depth):
     entries = []
     for key in sorted(data):
-        if not FIELD.fullmatch(key):
+        if not isinstance(key, str) or not key:
             raise ValueError(f"Недопустимый ключ {key!r}")
-        entries.append(key + "=" + value_text(data[key], depth + 1))
+        name = key if FIELD.fullmatch(key) else json_text(key)
+        entries.append(name + "=" + value_text(data[key], depth + 1))
     return " ".join(entries)
 
 
@@ -117,11 +118,16 @@ class Reader:
         while self.pos < len(self.text):
             if depth and self.take("}"):
                 return fields
-            m = FIELD.match(self.text, self.pos)
-            if not m:
-                raise self.error("имя поля")
-            key = m.group()
-            self.pos = m.end()
+            if self.text.startswith('"', self.pos):
+                key = self.scalar()
+                if not key:
+                    raise self.error("непустое имя поля")
+            else:
+                m = FIELD.match(self.text, self.pos)
+                if not m:
+                    raise self.error("имя поля")
+                key = m.group()
+                self.pos = m.end()
             if key in fields or (not depth and self.positional and key in CORE):
                 raise ValueError(f"Повтор поля {key}")
             if not self.take("="):

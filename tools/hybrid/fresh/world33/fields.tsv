@@ -1,0 +1,67 @@
+location	neighbours	Соседние дома, прямоугольники bounds в плане XY и отметка top от пола, м
+location	plot	Расчётная граница XY, уличные стороны и ориентация входа в градусах
+location	grade	Уклон земли под домом в процентах. Ненулевой уклон отключает сад
+location	site	Отдельный подход, калитка и препятствия. Отключает сад
+building	plan	Базовый контур
+building	width	Ширина основного объёма, м
+building	depth	Глубина основного объёма, м
+building	floors	Число этажей
+building	level	Высота этажа, м
+building	base	Высота цоколя у входа, м
+building	points	Свой контур в долях ширины и глубины
+building	upper	Независимый контур верхнего этажа в метрах
+building	wings	Крылья и пристройки
+building	bay	Эркер
+building	recess	Углубление фасада
+building	rooms	Распределение помещений по стенам и этажам
+building	passages	Связи помещений и площадок
+building	passageSize	Минимальные размеры прохода
+building	seed	Зерно генератора
+roof	roof	Тип кровли
+roof	rise	Подъём кровли, м
+roof	gableForm	Специальная форма скатов
+roof	fold	Коэффициент излома
+roof	breakRun	Доля пробега до излома
+roof	ridgeAt	Положение конька в долях ширины
+roof	ridgeLock	Привязка конька к оси
+openings	entryAt	Положение входа в долях ширины
+openings	entryGap	Дополнительный интервал у входа
+openings	profile	Профиль пропорций проёмов
+openings	pitch	Шаг раскладки
+openings	composition	Способ композиции
+openings	rhythm	Ритм окон
+openings	order	Правило согласования осей
+openings	target	Цель раскладки
+openings	spacing	Расстояния между проёмами
+openings	roles	Роли стен
+openings	fixed	Заданные вручную проёмы всех стен
+openings	keep	Частично зафиксированные ряды
+openings	operable	Открывание створок, в том числе по помещениям
+openings	grid	Переплёт
+openings	casing	Обрамление проёмов
+openings	casingFit	Подбор обрамлений
+outdoor	deck	Входная площадка и балкон
+outdoor	span	Ширина площадки, м
+outdoor	projection	Вылет площадки, м
+outdoor	canopy	Козырёк
+outdoor	coverRatio	Доля вылета покрытия
+outdoor	decks	Дополнительные площадки, уровни и выходы
+outdoor	screens	Экраны
+finish	material	Основная отделка
+finish	theme	Номер палитры
+finish	colors	Переопределения цветов по ролям
+finish	texture	Текстуры
+finish	finish	Схема отделки
+finish	secondary	Дополнительный материал
+finish	bands	Полосы отделки
+finish	decor	Коды деталей, обязательность, исключения, локальные настройки и фиксации
+studies	activity	Активность фасада
+studies	balanceGoal	Цель зрительного баланса
+studies	paletteTarget	Цели палитры
+studies	lightGoal	Подбор вылета по освещённости
+studies	daylight	Точки и условия оценки дневного света
+studies	sightlines	Линии видимости и перегородки
+studies	sunStudy	Расчёт солнца для дома и площадки
+studies	viewStudy	Точки наблюдения и приватность
+studies	roofView	Ракурс кровли и подбор подъёма
+studies	lineStudy	Линии чертежа
