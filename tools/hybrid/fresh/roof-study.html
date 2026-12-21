@@ -55,6 +55,7 @@ function draw(){
   return ['<tr><td>'+list([r.id])+(r.wall===null?' (дом)':'')+'</td><td>'+status(r)+'</td><td>'+status(f.log[i])+'</td></tr>'];
  });
  const diff=delta.idLost.concat(delta.idGained);
+ const links=s.url.split(/\s+/).map((u,i)=>'<a href="'+escape(u)+'">Источник '+(i+1)+'</a>').join(' · ');
  const reason=+d===0?'При нулевой насыщенности оформление отключено.':
  diff.some(i=>[109,110,114,116,117,127].includes(i))?'Генератор проверяет тип кромки крыши. Например, у плоской крыши нет наклонного края фронтона. Ограничения на трубы и водосток относятся к текущему алгоритму.':'';
  const windows=base.fixed[w].filter(o=>o.kind==='window');
@@ -64,7 +65,7 @@ function draw(){
  '<p>Изменений статуса по стенам и дому — '+(delta.lost.length+delta.gained.length)+'. Изменений числа частей у сохранённых деталей — '+delta.resized.length+'.</p>'+reason+'</div>'+
  '<small>На этой стене окон — '+windows.length+'. Высота / ширина — '+(ratios.join(', ')||'—')+'. Смещение проёмов — 0 мм.</small>'+
  '<details><summary>Журнал выбранной стены и узлов дома</summary><p>Число после «Применено» показывает количество частей или эффектов. Узел дома может быть скрыт с этой стороны.</p><table><tr><th>Заявка</th><th>Двускатная</th><th>Плоская</th></tr>'+rows.join('')+'</table></details>'+
- '<details><summary>Что подтверждает литература</summary><p>'+escape(s.scope)+' · '+escape(s.evidence_type)+'</p><p>Крыша — '+escape(s.roof)+'. Окна — '+escape(s.window)+'. Материалы — '+escape(s.materials)+'.</p><p>Пробелы — '+escape(s.gaps)+'. Знак ? означает отсутствие подтверждения.</p><a href="'+escape(s.url)+'">'+escape(s.locator)+'</a></details>'+
+ '<details><summary>Что подтверждает литература</summary><p>'+escape(s.scope)+' · '+escape(s.evidence_type)+'</p><p>Крыша — '+escape(s.roof)+'. Окна — '+escape(s.window)+'. Материалы — '+escape(s.materials)+'.</p><p>Пробелы — '+escape(s.gaps)+'. Знак ? означает отсутствие подтверждения.</p>'+links+' · '+escape(s.locator)+'</details>'+
  '<p><small>360 пар на трёх модельных домах. Профили — экспериментальные наборы. Сравнение показывает поведение программы и не оценивает архитектурное качество. <a href="runs.json" download>Данные опыта ↓</a></small></p>';
 }
 draw();
