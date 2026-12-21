@@ -101,6 +101,12 @@ def module_files(*, yard, studio25):
 
 
 def assemble(lib, three, *, yard=False, studio25=False):
+    if studio25:
+        samples = SRC.parents[3] / "tests" / "fixtures" / "gf29"
+        context = {
+            file.stem: json.loads(file.read_text()) for file in sorted(samples.glob("*.json"))
+        }
+        lib = {**lib, "context29": context}
     files = module_files(yard=yard, studio25=studio25)
     modules = {}
     for key, name in files.items():

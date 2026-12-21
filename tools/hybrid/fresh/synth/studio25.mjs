@@ -89,7 +89,8 @@ function studio25(){
  function summary25(r,i){
   const pct=n=>n.toFixed(1)+'%';
   return '№ '+(i+1)+' · '+r.path.toFixed(1)+' м · '+r.steps+' ступ. · улица '+pct(r.street)+
-   ' · солнце '+pct(r.sun)+' · окна '+pct(r.view);
+   ' · солнце '+pct(r.sun)+(r.sunWithoutNeighbours!==r.sun?' (без соседей '+pct(r.sunWithoutNeighbours)+')':'')+
+   ' · окна '+pct(r.view);
  }
  function changeYard(k){
   if(!current)return;
@@ -179,7 +180,21 @@ function studio25(){
   if(!card)message('Нет карточки для выбранного сочетания. Измените параметры исходного дома.');
   return card;
  }
+ function context29(){
+  const profile=el('profile29'),density=el('density29');
+  for(const [id,label] of new Map(cards.map(c=>[c.style,c.label])))profile.add(new Option(label,id));
+  profile.add(new Option('Сдвиг второго этажа','upper'));
+  profile.value='8';
+  for(let n=0;n<=4;n++)density.add(new Option(n,n));
+  density.value='4';
+  profile.onchange=()=>density.disabled=profile.value==='upper';
+  el('context29').onclick=()=>{
+   const key=density.disabled?'upper':profile.value+'-'+density.value;
+   load(JSON.stringify(lib.context29[key]));
+  };
+ }
  function setup25(){
+  context29();
   el('nav30').hidden=location.protocol==='file:';
   for(const a of document.querySelectorAll('#tools25 a[href^="#"]'))a.onclick=e=>{
    e.preventDefault();el(a.hash.slice(1)).scrollIntoView();
