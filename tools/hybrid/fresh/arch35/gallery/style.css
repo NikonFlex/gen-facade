@@ -33,3 +33,10 @@ footer{padding:36px 0;font-size:14px;color:#607268}
 @media(max-width:395px){header{font-size:12px;gap:8px}.brand{font-size:15px}.info{padding:14px}}
 aside{border-left:3px solid #ba6939;background:#faf5eb;margin:12px 0;padding:10px 14px;font-size:15px}
 aside p{margin:4px 0}
+.quiz{font-weight:600}
+.note table{width:100%;margin:12px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.note td,.note th{text-align:right;border-bottom:1px solid #e3e7df;padding:5px 2px}
+.note th:first-child,.note td:first-child{text-align:left}
+.note td:last-child,.note th:last-child{background:#e8f4ef;color:#135648;text-align:center;font-weight:600}
+.note .noteSmall{font-size:14px}.note p+p{margin-top:12px}
+@media(max-width:780px){header:has(.quiz){height:auto;min-height:64px;gap:6px 12px;padding-block:12px;justify-content:space-between}header .quiz{order:4;flex-basis:100%}.note table{font-size:14px}}

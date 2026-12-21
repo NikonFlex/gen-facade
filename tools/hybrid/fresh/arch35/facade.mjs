@@ -6,7 +6,7 @@ import {houseGrammar} from '../windowRows32.mjs';
 
 // Read the same metric parameters as the Python report, once per builder.
 const path=fileURLToPath(new URL('../../../../genfacade/config/guidelines.toml',import.meta.url));
-const rules=JSON.parse(execFileSync('python3',['-c',`
+export const rules=JSON.parse(execFileSync('python3',['-c',`
 import json,sys,tomllib
 with open(sys.argv[1],"rb") as f:
  print(json.dumps({g["id"]:g.get("params") for g in tomllib.load(f)["guideline"]}))

@@ -1,12 +1,19 @@
 const $=s=>document.getElementById(s);
 const rows=await fetch('projects.json').then(r=>r.json());
+if(rows[0].joint){
+ const a=document.createElement('a');
+ a.href='blind/';
+ a.textContent='Угадать стиль →';
+ a.className='quiz';
+ document.querySelector('header span').replaceWith(a);
+}
 const level=r=>r.floors===1?'1 этаж':'2 этажа';
 const roof=r=>r.roof;
 const link=(url,caption)=>'<a target="_blank" rel="noopener" href="'+url+'">'+caption+'</a>';
 const title=r=>r.id.slice(1)+' · '+r.label+' · '+level(r);
 const option=r=>new Option(title(r),r.id);
 rows.forEach(r=>$('home').add(option(r)));
-const group=r=>[level(r),r.plan,roof(r),r.scheme,...(r.changed?['Новая раскладка']:[]),...(r.garage?['С гаражом']:[]),...(r.extraExit?['Выход в сад']:[])];
+const group=r=>[level(r),r.plan,roof(r),r.scheme,...(r.changed?['Новая раскладка']:[]),...(r.joint?.known?['Восстановлен свет']:[]),...(r.garage?['С гаражом']:[]),...(r.extraExit?['Выход в сад']:[])];
 new Set(rows.flatMap(r=>group(r).slice(1))).forEach(v=>$('filter').add(new Option(v,v)));
 let current;
 function tiles(){
@@ -18,15 +25,16 @@ function drawings(r,path){
  const tabs=[['floor1','Этаж 1'],...(r.floors===2?[['floor2','Этаж 2']]:[]),
   ['roof','Кровля'],['site','Участок'],['sheet','Фасады']];
  tabs.push(['before','Отбор 3.4']);
+ if(r.joint)tabs.push(['first','Первая 3.5']);
  function choose(key){
-  const long=['sheet','before'].includes(key);
+  const long=['sheet','before','first'].includes(key);
   const a=path+key+'.svg';
   $('drawing').src=$('large').href=a;
   $('drawing').classList.toggle('long',long);
   $('drawing').alt=tabs.find(([k])=>k===key)[1];
   for(const btn of $('tabs').children)btn.className=btn.value===key?'active':'';
   const hints={roof:r.roofText,site:r.plot+' · '+r.garden+' · Соседи — '+r.neighbours+' · '+(r.garage?'Гараж · ':'')+'Путь к площадке '+r.lot.path.toFixed(1)+' м',
-   sheet:'Все стены выбранного дома',before:'Та же планировка и крыша, прежний выбор из семи фасадов'};
+   sheet:'Все стены выбранного дома',first:'Первоначальная версия 3.5 до защиты света',before:'Та же планировка и крыша, прежний выбор из семи фасадов'};
   $('legend').textContent=hints[key]??'Синим показаны окна, оранжевым — наружные двери. Нажмите на план, чтобы увеличить.';
  }
  for(const [key,name] of tabs){
@@ -36,7 +44,25 @@ function drawings(r,path){
  }
  choose('floor1');
 }
+function jointDescription(r){
+ const {failures,light,rays,prior,source,losses,styleChange}=r.joint;
+ const line=(label,arr)=>'<tr><td>'+label+'</td>'+arr.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ const contrast=styleChange?'Вместо стоек террасы применён настил. ':'';
+ const details=r.evidence.house.map(id=>r.labels[id]).join(', ')||'Нет совпадений';
+ return `<div class="notes"><div class="note"><h3>Окна и свет</h3><p>${r.facade}</p>
+ <table><thead><tr><th>Отбор</th><th>3.4</th><th>3.5</th><th>Итог</th></tr></thead><tbody>
+ ${line('Нарушения',failures)}${line('Мин. света, лк',light.map(x=>x.toFixed(1)))}${line('Лучи к спальням',rays)}
+ </tbody></table>
+ <p class="noteSmall">Три проверки учитывают отступы от углов, простенки и пропорции окон. Число комнат, где стало темнее, чем при отборе 3.4, — ${losses.light.length}.</p>
+ <div class="links">${link(prior,'3.4 в 3D ↗')}${link(source,'Первая 3.5 в 3D ↗')}</div></div>
+ <div class="note"><h3>Крыша и отделка</h3><p>${r.roofText} Основной материал — ${r.material.toLowerCase()}.</p>
+ <p>${r.garage?'Гараж с воротами 2,86 м. Затенение гаражом не учитывалось.':'На участке открытая парковка.'}</p>
+ <details><summary>Признаки профиля</summary><p>${contrast}Совпадения с рецептом дома — ${details}. Отдельно по саду — ${r.evidence.garden.length}. Название профиля отражает запрос.</p></details>
+ <details><summary>Применено деталей — ${r.applied.length}</summary><p>${r.applied.map(k=>r.labels[k]).join(', ')}.</p>
+ <p>Пропущены — ${r.skipped.map(k=>r.labels[k]).join(', ')||'нет'}.</p></details></div></div>`;
+}
 function description(r){
+ if(r.joint)return jointDescription(r);
  const {noRooms,otherPlan,oldRoof}=r.comparison;
  const change=o=>o.error?'отказ · '+o.error:o.layout===r.comparison.final.layout?'проёмы совпали':'проёмы изменились';
  const evidence=r.evidence;

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 3.5 · Проверка узнаваемости</title><link rel="stylesheet" href="style.css">
+<header><strong>GenFacade <em>3.5</em></strong><span>Проверка узнаваемости</span></header>
+<main>
+<p id="wait" role="status">Загружаем снимки…</p>
+<section id="test" hidden>
+<img id="photo" alt="Дом с участком">
+<div class="panel">
+<div class="meter"><small id="counter" aria-live="polite"></small><progress max="24" value="0" aria-label="Ответов"></progress></div>
+<h1>Какой стиль ближе?</h1>
+<div id="options" role="group" aria-label="Варианты ответа"></div>
+<button id="next" disabled>Дальше →</button>
+<p id="stored">Ответы остаются в браузере. Результат появится после всех 24 снимков.</p>
+</div>
+</section>
+<section id="finish" hidden>
+<small>Проверка завершена</small>
+<h1 id="total" tabindex="-1"></h1>
+<p id="skips"></p>
+<p>Совпадение означает, что вы выбрали профиль из задания генератору. У одного дома могут быть черты нескольких стилей.</p>
+<button id="save">Скачать ответы ↓</button>
+<p>Чтобы передать результат, прикрепите скачанный JSON в чат. Автоматической отправки нет.</p>
+<a href="../">Перейти в галерею →</a>
+</section>
+</main><script type="module" src="ui.mjs"></script></html>
