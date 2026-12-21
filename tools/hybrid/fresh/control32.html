@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 3.2 · Композиция окон</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:18px 4vw 50px;max-width:1480px;background:#f3f2ed;color:#172e30;font:16px/1.45 system-ui,sans-serif}
+header,nav,.line,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{font-weight:620;font-size:13px;border-bottom:1px solid #becbc6;letter-spacing:.03em;padding:8px 0 16px}
+a{color:#106957;text-underline-offset:3px}h1,h2,h3{letter-spacing:-.04em;font-weight:550;line-height:1.07}
+h1{font-size:clamp(34px,4vw,60px);margin:24px 0 14px}h2{font-size:30px;margin:35px 0 10px}h3{font-size:21px;margin:0}
+p{margin:8px 0 14px;max-width:865px}button,select,.action{font:inherit;color:inherit;border:1px solid #aebdb6;padding:8px 13px;border-radius:8px;background:#fff;cursor:pointer;max-width:100%}
+button:hover,.action:hover{border-color:#106957}button[aria-pressed=true],.primary{color:white;background:#126652;border-color:#126652}
+nav{justify-content:flex-start;gap:7px;margin:14px 0}label{font-size:14px;font-weight:590}select{font-weight:460}
+#examples{min-width:220px}#controls{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}#controls label{display:grid;gap:4px;flex:1}
+#controls label:first-child{flex:2.5}label[hidden]{display:none!important}
+#info{background:#dcece3;border-left:4px solid #14735a;padding:11px 15px;border-radius:4px;margin:14px 0;font-size:15px}
+#info.warn{background:#f8e6d5;border-color:#b6531e}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{padding:18px;background:white;border-radius:12px;border:1px solid #d5dad3;min-width:0}
+img{display:block;width:100%;height:clamp(215px,22vw,335px);margin:15px 0;object-fit:contain}
+small,.measure,figcaption{font-size:14px;color:#425853}.measure{border-top:1px solid #d5dad3;padding-top:12px;font-variant-numeric:tabular-nums}
+.action{text-decoration:none;font-size:15px}.downloads{margin-top:16px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid #c8d1cc;text-align:right;font-size:15px;padding:10px 8px}th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto}footer{margin-top:30px;border-top:1px solid #becbc6;border-bottom:none}
+@media(max-width:805px){.duo{grid-template-columns:1fr}#controls label{min-width:40%}#controls label:first-child{min-width:100%}
+nav button{flex:1;padding:8px}article{padding:12px}img{height:200px}th,td{font-size:14px}#examples{width:100%}}
+</style>
+<header><span>GENFACADE　/　3.2　　 ИССЛЕДОВАНИЕ</span><a href="https://nikusya-vps--8833.getbb.app/">Как считаются группы ↗</a></header>
+<h1>Композиция окон</h1>
+<p>Выберите первое окно слева и задайте размер группы. Для общей оси укажите ещё одно окно этажом выше. Размеры окон, двери, стены и крыша останутся на месте.</p>
+<div class="line"><nav id="modes" aria-label="Команда"></nav><select aria-label="Примеры" id="examples"></select></div>
+<section id="controls">
+<label>Профиль исходного дома<select id="style"></select></label><label>Попытка<select id="id"></select></label>
+<label>Стена<select id="wall"></select></label><label>Этаж<select id="floor"></select></label>
+<label>Первое окно<select id="start"></select></label><label hidden>Окно выше<select id="upper"></select></label>
+</section>
+<div class="line"><label><input id="overlay" type="checkbox" checked> Выделить окна и оси</label><small id="meta"></small></div>
+<div id="info" role="status">Загружаю дома…</div>
+<section class="duo">
+<article><div class="line"><h3>Исходный фасад</h3><small>01　/　regular</small></div><img id="base" alt="Исходный фасад"><div id="left" class="measure"></div></article>
+<article><div class="line"><h3 id="title">Результат</h3><small id="delta"></small></div><img id="next" alt="Результат запроса"><div id="right" class="measure"></div></article>
+</section>
+<div class="line downloads"><nav><a class="action primary" id="studio" target="_blank" rel="noopener">Открыть в 3D ↗</a><a class="action" id="svg">Лист SVG ↓</a><a class="action" id="json">Проект 2.5 ↓</a></nav><small id="export"></small></div>
+<small>Оранжевый контур отмечает выбранные окна. В группе простенок не шире половины меньшего окна. Допуск общей оси 1 см. Каждая команда начинается с исходного дома. В опыте сняты декоративные элементы, кроме конструктивных вариантов крыши.</small>
+<h2>Четыре запроса на 1 778 домах</h2>
+<p>Для групп брали начало самого длинного ряда без разрывов, для оси — первое нижнее окно и ближайшее верхнее на первой подходящей стене. Изменения в браузере в таблицу не входят.</p>
+<div class="scroll"><table><thead><tr><th>Команда</th><th>Нет участка или этажа</th><th>Уже выполнено</th><th>Выполнено сдвигом</th><th>Отказ</th><th>Медиана сдвига¹</th></tr></thead><tbody id="results"></tbody></table></div>
+<p><small>¹ Максимальный сдвиг окна в каждом изменённом доме. При отказе сохраняется исходная раскладка. Измеряем выполнение команды, архитектурные предпочтения здесь не проверялись.</small></p>
+<footer><span>Только синтетические дома · 24 профиля</span><a href="requests.csv" download>Все 7 112 запросов · CSV ↓</a><a href="report.json" download>Расчёты · JSON ↓</a></footer>
+<script type="module" src="app.js"></script>
+</html>
