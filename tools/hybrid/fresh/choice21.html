@@ -9,14 +9,15 @@ p{max-width:78ch}small{color:#45635b}select{font:inherit;width:100%;padding:10px
 label{min-width:0;flex:1 1 270px}header{margin:26px 0}article{margin:20px 0;padding:20px;background:#fff;border-radius:14px;border:1px solid #d5dad4}
 h2{font:normal 27px Georgia;margin:0}figure{padding:10px;background:#f6f7f3;border-radius:8px;margin:0}
 img{display:block;width:100%;height:174px}figcaption{font-size:13px;color:#526960}
-.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:10px}summary{cursor:pointer}details{margin-top:14px}
-@media(max-width:600px){article{padding:12px}img{height:152px}}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:10px}summary{cursor:pointer}details{overflow-wrap:anywhere}details{margin-top:14px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pair small{grid-column:1/-1;font-weight:600}.pair figure{background:white}.pair img{height:clamp(110px,22vw,220px)}@media(max-width:600px){article{padding:12px}img{height:152px}}
 </style>
 <nav><b>GenFacade · Исследование</b><a href="../">Студия ↗</a><a href="../report/">Отчёт</a></nav>
-<h1>Один дом, разные назначения</h1>
-<p>Окна и двери закреплены. Меняется порядок установки деталей. Вариант остаётся в списке, если ни один другой не добавляет деталь с сохранением всех уже выполненных пунктов. Равные наборы могут выглядеть по-разному.</p>
+<h1>Как меняется фасад</h1>
+<p>Окна и двери закреплены. Меняем только порядок установки деталей.</p>
+<div id="example"><div class="pair"></div><p>На первой стене появились карниз и труба, но исчезли пилястры. На других стенах они сохранились. Переключите «Что сохранить» и сравните результат.</p></div>
 <small>Название профиля обозначает исходную заявку. Опыт не оценивает красоту и не подтверждает историческую точность стиля.</small>
-<header><label>Дом<select id="house"><option>Двускатная крыша</option><option>Плоская крыша</option><option>Срезанный угол</option></select></label><label>Профиль<select id="profile"></select></label><label>Что сохранить<select id="scope"><option>Детали на доме</option><option>Детали на тех же стенах</option></select></label></header>
+<header><label>Дом<select id="house"><option>Двускатная крыша</option><option>Плоская крыша</option><option>Два срезанных угла</option></select></label><label>Профиль<select id="profile"></select></label><label>Что сохранить<select id="scope"><option>Детали на доме</option><option>Детали на тех же стенах</option></select></label></header>
 <main aria-live="polite">Загрузка…</main>
 <footer><a href="audit.json">Все измерения и причины пропусков</a> · <a href="https://github.com/NikonFlex/gen-facade/blob/research/gf21-details/docs/hybrid/gf21/selection.md">Методика и литература</a></footer>
 <script type="module">
@@ -29,14 +30,54 @@ function add(parent,tag,text,cls){
  return el;
 }
 async function start(){
- const {houses,names}=await (await fetch('audit.json')).json();
+ const {houses,names,sources}=await (await fetch('audit.json')).json();
  for(const p of houses[0].profiles)profile.add(new Option(p.id+' · '+p.label));
+ profile.selectedIndex=14;
+ function changes(card,previous,current){
+  const describe=t=>{
+   const [id,wall]=t.split('@');
+   return names[id]+' ('+(wall==='house'?'дом':'стена '+(Number(wall)+1))+')';
+  };
+  for(const [label,x,y] of [['Добавлено',current,previous],['Убрано',previous,current]]){
+   const delta=x.filter(t=>!y.includes(t));
+   if(delta.length)add(card,'p',label+' · '+delta.map(describe).join(', '));
+  }
+ }
  function render(){
   const h=houses[house.selectedIndex],p=h.profiles[profile.selectedIndex];
   const rows=p.rows,front=scope.selectedIndex?p.byWall:p.front,shown=new Map();
   main.replaceChildren();
+  const example=document.querySelector('#example'),pair=example.firstElementChild;
+  example.hidden=house.selectedIndex!==0||p.id!==15;
+  pair.replaceChildren();
+  if(!example.hidden){
+   for(const i of [0,p.front[0]]){
+    const fig=add(pair,'figure'),img=add(fig,'img');
+    img.src=rows[i].views[0]+'.svg';
+    img.alt=i?'Другой порядок':'Исходный порядок';
+    add(fig,'figcaption',img.alt);
+   }
+   add(pair,'small',scope.selectedIndex?'По стенам · сохраняем оба варианта':'По дому · второй вариант выполняет больше пунктов');
+  }
+  const material=h.input.material==='metal'?'металл':h.input.material;
+  add(main,'p','Материал исходного дома — '+material+'. '+(p.id===15&&h.input.material!=='brick'?'Кирпичная отделка не задана. Название профиля относится к подборке деталей.':'Материал при сравнении сохраняется.'));
   add(main,'p','Запрошено · '+p.items.map(id=>id+' '+names[id]).join(', '));
-  add(main,'b','Порядков проверено — '+rows.length+'. Осталось — '+front.length+'. Разных наборов среди них — '+new Set(front.map(i=>(scope.selectedIndex?rows[i].targets:rows[i].ids).join())).size+'.');
+  add(main,'b','Проверили вариантов — '+rows.length+'. Осталось — '+front.length+'. Разных наборов среди них — '+new Set(front.map(i=>(scope.selectedIndex?rows[i].targets:rows[i].ids).join())).size+'.');
+  add(main,'small','Оставляем вариант, если ни один другой не добавляет деталь с сохранением уже выполненных пунктов. Совпадающие чертежи с одинаковыми назначениями объединены. Исходный и обратный порядок показаны для сравнения.');
+  const source=sources[profile.selectedIndex],literature=add(main,'details');
+  const direct=source.item_support.includes('+');
+  add(literature,'summary','Что подтверждено в литературе · '+(direct?'есть отдельные признаки':'нет прямого подтверждения выбранных деталей'));
+  add(literature,'p',source.scope+' · '+source.evidence_type);
+  add(literature,'p','Соответствие номерам · '+source.item_support+'. Знак + означает прямое описание, ≈ — аналогию, прочерк — нет соответствия. Полный набор не подтверждён.');
+  for(const [key,label] of [['window','Окна'],['roof','Крыша'],['materials','Материалы'],['rhythm_composition','Ритм и композиция'],['gaps','Пробелы']]){
+   if(source[key]!=='?')add(literature,'p',label+' — '+source[key]);
+  }
+  add(literature,'p',source.locator);
+  for(const [j,url] of source.url.split(' ').entries()){
+   const ref=add(literature,'a','Источник '+source.sources[j]+' ↗ ');
+   ref.href=url;ref.target='_blank';ref.rel='noopener noreferrer';
+  }
+  add(literature,'a','Библиография ↗').href='https://github.com/NikonFlex/gen-facade/blob/research/gf21-details/docs/hybrid/gf21/style-literature.md';
   const metrics=add(main,'details');
   add(metrics,'summary','Ритм исходных окон и пропорции');
   for(const [w,floors] of h.walls.entries())for(const f of floors)
@@ -56,6 +97,7 @@ async function start(){
    const input={...h.input,decor:{items:r.order,density:4}};
    add(line,'a','Открыть в студии ↗').href='../index.html#input='+encodeURIComponent(JSON.stringify(input));
    add(card,'p',(front.includes(i)?'Оставлен':'Есть более полный набор')+' · применены '+(r.ids.join(', ')||'0 из '+p.items.length));
+   if(i&&rows[0].targets)changes(card,rows[0].targets,r.targets);
    const grid=add(card,'div',null,'views');
    r.views.forEach((v,w)=>{
     const fig=add(grid,'figure'),img=add(fig,'img');

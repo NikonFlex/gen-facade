@@ -74,8 +74,23 @@ export function compare(lib,base,items,save=()=>{}){
  return {rows,reverse,front:front(rows),byWall:front(rows,'targets')};
 }
 
+export function literature(text){
+ const [head,...lines]=text.trimEnd().split(/\r?\n/);
+ const fields=head.split('\t');
+ if(lines.length!==profiles21.length)throw Error('Неполный список профилей');
+ return lines.map((line,i)=>{
+  const cells=line.split('\t'),p=profiles21[i];
+  const r=Object.fromEntries(fields.map((f,k)=>[f,cells[k]]));
+  if(fields.length!==cells.length||r.id!==String(p.id)||r.label!==p.label||r.items!==p.items.join())
+   throw Error('Изменился профиль '+p.id);
+  if(!r.url.split(' ').every(u=>new URL(u).protocol==='https:'))throw Error('Неверная ссылка');
+  return r;
+ });
+}
+
 function run(catalog,manifest,out){
  const read=file=>JSON.parse(readFileSync(file,'utf8'));
+ const sources=literature(readFileSync(new URL('../../../docs/hybrid/gf21/style-literature.tsv',import.meta.url),'utf8'));
  const lib=read(catalog),source=read(manifest).cards.find(r=>r.groups.includes('styles'));
  const shared={...source.c,decor:null};
  const cases=[shared,{...shared,roof:'flat'},{plan:'cut',deck:'none'}];
@@ -94,7 +109,7 @@ function run(catalog,manifest,out){
   return {input,walls,profiles};
  });
  const names=Object.fromEntries(catalog21.map(([id,,,label])=>[id,label]));
- writeFileSync(out+'/audit.json',JSON.stringify({houses,names}));
+ writeFileSync(out+'/audit.json',JSON.stringify({houses,names,sources}));
  writeFileSync(out+'/index.html',readFileSync(new URL('choice21.html',import.meta.url)));
 }
 const entrypoint=process.argv[1];

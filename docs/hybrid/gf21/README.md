@@ -2,9 +2,12 @@
 
 [Студия](https://nikusya-vps--18789.getbb.app/gf21/) · [Атлас 183 деталей](https://nikusya-vps--18789.getbb.app/gf21/atlas/) · [Галерея](https://nikusya-vps--18789.getbb.app/gf21/gallery/) · [До и после](https://nikusya-vps--18789.getbb.app/gf21/gallery/#group=pairs) · [2.0](https://nikusya-vps--18789.getbb.app/gf2/)
 
-[Проверено] База 2.0 — `1bbaee68`. Сборка студии и галереи 2.1 — `a9d4df87`. Код исследовательской студии находится в [tools/hybrid/fresh/synth](../../../tools/hybrid/fresh/synth/). Основной модуль и GenPlan не менялись. Условия приёмки заданы в [gf#824](../../tasks/gf-0824.md). Статус частичный. Поддержка проверенного входа не гарантирует применимость на другом доме.
+[Проверено] База 2.0 — `1bbaee68`. Сборка студии и галереи 2.1 — `0d51c447`. Код исследовательской студии находится в [tools/hybrid/fresh/synth](../../../tools/hybrid/fresh/synth/). Основной модуль и GenPlan не менялись. Условия приёмки заданы в [gf#824](../../tasks/gf-0824.md). Статус частичный. Поддержка проверенного входа не гарантирует применимость на другом доме.
 
 ## Как читать результаты
+
+- [Сравнение оформления на закреплённых окнах](https://nikusya-vps--18789.getbb.app/gf21/choice/), [проверка отбора](selection.md) и [академические основания 24 профилей](style-literature.md). Названия профилей обозначают экспериментальные заявки. Ни один полный набор не подтверждён как канон.
+- [Повтор зеркального опыта](reflect.md) после исправлений полотна и фонаря. Проёмы и оформление совпали в 1 000 парах входной стены. Старые измерения в results.md относятся к указанным там ревизиям.
 
 - [Дополнительные 50 000 испытаний](results.md) и [выбор пары на трёх домах](https://nikusya-vps--18789.getbb.app/gf21/report/#pairs) показывают совместное применение и отказы.
 
@@ -41,6 +44,7 @@
 out=$(mktemp -d)
 python3 -m tools.hybrid.fresh.synthetic --studio-dir "$out" --three "$THREE"
 node tools/hybrid/fresh/synth/gallery21.mjs "$out/catalog.json" "$out/gallery"
+node tools/hybrid/fresh/choice21.mjs "$out/catalog.json" "$out/gallery/manifest.json" "$out/choice"
 python3 -m tools.hybrid.fresh.atlas21 "$out/index.html" "$out/atlas"
 mkdir "$out/report"
 cp docs/hybrid/gf21/report.html "$out/report/index.html"

@@ -37,3 +37,14 @@ test('замена стены не улучшает выполнение при�
  assert.deepEqual(front(rows),[1]);
  assert.deepEqual(front(rows,'targets'),[0,1]);
 });
+test('источники привязаны к фактическому составу всех 24 профилей',async()=>{
+ const {literature}=await import('../tools/hybrid/fresh/choice21.mjs');
+ const fs=await import('node:fs');
+ const data=fs.readFileSync(new URL('../docs/hybrid/gf21/style-literature.tsv',import.meta.url),'utf8');
+ const sources=literature(data);
+ assert.equal(sources.length,24);
+ assert.equal(sources.filter(x=>x.item_support.includes('+')).length,7);
+ assert.equal(sources[14].item_support,'+114');
+ assert.throws(()=>literature(data.replace('\t30,174\t','\t30,999\t')));
+ assert.throws(()=>literature(data.replace('https://','javascript:')));
+});
