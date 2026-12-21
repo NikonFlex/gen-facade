@@ -1,3 +1,4 @@
+import {floorSlice,sliceGlass} from './openings28.mjs';
 import {spacing} from './spacing.mjs';
 import {plotSettings,plotReport} from './orientation.mjs';
 import {sightlines,sightPlan,snapAxes} from './sightlines.mjs';
@@ -40,7 +41,7 @@ function freeGaps(row,length,cuts){
 }
 export const measureRow=rowMeasure(null);
 function rowMeasure(detail){
- const glass=o=>glassArea(o,detail);
+ const glass=o=>o[sliceGlass]??glassArea(o,detail);
  return function measure(row,length,level,cut=null,covered=0){
  const ordered=row.slice().sort((a,b)=>a.u-b.u);
  const win=ordered.filter(o=>o.kind==='window');
@@ -57,9 +58,12 @@ function rowMeasure(detail){
   headSpan:win.length>1?Math.max(...heights)-Math.min(...heights):null});
 }
 }
-function totals(rows){
+function totals(rows,continued=0){
  const keys=['run','windows','openings','windowArea','glassArea','openArea','exitGlass','wallArea'];
- return ratios(Object.fromEntries(keys.map(k=>[k,sum(rows,r=>r[k])])));
+ const stats=Object.fromEntries(keys.map(k=>[k,sum(rows,r=>r[k])]));
+ stats.windows-=continued;
+ stats.openings-=continued;
+ return ratios(stats);
 }
 function withTop(stat,envelopeArea){
  return {...stat,envelopeArea,windowRatioWithTop:stat.windowArea/envelopeArea,
@@ -67,7 +71,11 @@ function withTop(stat,envelopeArea){
 }
 function floorRow(w,h,i){
  const {c}=h;
- const items=w.openings.filter(o=>Math.floor(o.b/c.level)===i),j=w.join;
+ const items=[],j=w.join;
+ for(const o of w.openings){
+  if(o.doubleHeight)items.push(floorSlice(h,o,i));
+  else if(Math.floor(o.b/c.level)===i)items.push(o);
+ }
  if(j&&i<j.floors){
   const parts=[[0,j.from],[j.to,w.length]].map(([a,b])=>{
    const row=items.filter(o=>o.u>=a&&o.u<b).map(o=>({...o,u:o.u-a}));
@@ -86,7 +94,9 @@ function wallReport(w,h,role){
  const {c}=h;
  const levels=w.floor?[{...floorRow(w,h,w.floor-1),floor:w.floor}]:Array.from({length:w.floors??c.floors},(_,i)=>({...floorRow(w,h,i),floor:i+1}));
  const area=sum(w.top.slice(1).map(([x,y],i)=>(x-w.top[i][0])*(y+w.top[i][1])/2),x=>x);
- return {...withTop(totals(levels),area-(w.floor===2?w.length*c.level:0)-contactArea(w,0,c.level*c.floors)),role,levels};
+ const continued=w.openings.filter(o=>o.doubleHeight).length;
+ const stats=totals(levels,continued);
+ return {...withTop(stats,area-(w.floor===2?w.length*c.level:0)-contactArea(w,0,c.level*c.floors)),role,levels};
 }
 function wallArea(w,c){
  return w.length*(w.floor?1:w.floors??c.floors)*c.level-contactArea(w,0,c.level*c.floors);

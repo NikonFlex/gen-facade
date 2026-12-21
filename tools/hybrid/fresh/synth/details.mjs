@@ -58,7 +58,7 @@ function cladding(o,s,outer){
  }
  return parts;
 }
-function detail(o,s){
+export function detail(o,s){
  const g=grid(o,s),outer=footprint(o,s);
  const cells=o.kind==='entry'?[]:g.rows.flatMap(([y,height])=>g.columns.map(([x,width])=>({x,y,width,height,ratio:height/width})));
  const parts=[...structure(o,g),...cladding(o,s,outer)];
@@ -69,6 +69,17 @@ function detail(o,s){
 const overlap=(a,b)=>a.t>b.b+eps&&b.t>a.b+eps;
 const gap=(a,b)=>Math.abs(a.u-b.u)-(a.width+b.width)/2;
 const edgeGap=(o,w)=>Math.min(o.u,w.length-o.u)-o.width/2;
+export function openingCeiling(h,w,o){
+ const {c}=h;
+ if(o.doubleHeight===undefined||o.doubleHeight===false)return (Math.floor(o.b/c.level)+1)*c.level;
+ check(o.doubleHeight===true&&o.kind==='window'&&c.floors===2&&!w.floor&&(w.floors??2)===2,
+  'Второй свет требует окна на общей стене двух этажей');
+ check(o.b<c.level&&o.t>c.level&&o.t-o.b>o.width,'Второй свет требует вертикального окна через два этажа');
+ check(!c.operable&&!c.rooms.some(z=>z.wall===w.index),
+  'Второй свет несовместим с створками и поэтажными комнатами этой стены');
+ return 2*c.level;
+}
+
 function validateEdge(h,w,o,clear,s,verify){
  const p=footprint(o,s);
  // Opening already has its design margin. Check the added material for physical overlap.
@@ -76,8 +87,7 @@ function validateEdge(h,w,o,clear,s,verify){
  verify(!span||p.u+p.width/2<=span[0]+eps||p.u-p.width/2>=span[1]-eps,'Обрамление пересекает примыкание крыла');
  verify(screenClear(h,w,p),'Экран в зазоре обрамления');
  verify(edgeGap(p,w)>=-eps&&clear(h,w,p,0),'Обрамление выходит за стену или перекрыто');
- const floor=Math.floor(o.b/h.c.level);
- verify(p.t<=(floor+1)*h.c.level-.07+eps,'Обрамление пересекает перекрытие или карниз');
+ verify(p.t<=openingCeiling(h,w,o)-frame.edge+eps,'Обрамление пересекает перекрытие или карниз');
  for(const deck of h.decks){
   const d=facing(deck,w.index,h.c.coverRatio,Math.max(frame.projection,s.depth));
   if(d.wall!==w.index){
