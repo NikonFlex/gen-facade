@@ -113,3 +113,10 @@ def test_selector_breaks_ties_numerically():
               for k, w in (("P10", 2.), ("P3", 2.), ("P1", 1.))}
     assert resolve(points, "kitchen") == "P3"
     assert resolve(points, "living") is None
+
+
+def test_function_format_excludes_opening_ids():
+    from tools.hybrid.gf40.pipeline import FUNCTION
+
+    assert "P..." not in FUNCTION
+    assert "kitchen" in FUNCTION

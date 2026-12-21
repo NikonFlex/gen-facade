@@ -12,6 +12,17 @@ from tools.hybrid.gf40 import agent, envelope, visual
 
 INPUT = Path(__file__).with_name("requests.json")
 OUTPUT = Path("outputs/pipeline/series/actions.json")
+FOLLOW = Path("outputs/follow/series/actions.json")
+ROLE = agent.SYSTEM.replace("код одного проёма P... из таблицы",
+                            "назначение entry, living или kitchen. "
+                            "Код выберет инструмент по ширине и номеру")
+FUNCTION = ROLE.replace('"anchor":"P..."', '"anchor":"..."')
+PARSE = """Переведи запрос в JSON. Верни только четыре поля. Отступ считает программа.
+main — фон, accent — материал вокруг проёма.
+Материалы: штукатурка=plaster, дерево=wood, кирпич=brick, металл=metal.
+anchor — гостиная=living, кухня=kitchen, главный вход=entry.
+grid — без делений=none, вертикальные деления=casement, равномерная сетка=colonial.
+Формат {"main":"...","accent":"...","anchor":"...","grid":"..."}."""
 ROOT = Path("outputs/hold/work")
 ROOMS = ("living", "kitchen", "entry")
 LABELS = ("самого широкого окна гостиной", "самого широкого окна кухни", "главного входа")
@@ -76,13 +87,15 @@ def infer(folder):
     prompts = json.loads(INPUT.read_text())
     actor = agent.Actor()
     result = {}
-    system = agent.SYSTEM.replace("код одного проёма P... из таблицы",
-                                  "назначение entry, living или kitchen. "
-                                  "Код выберет инструмент по ширине и номеру")
+    arms = (("id", agent.SYSTEM), ("role", ROLE))
+    if "--follow" in sys.argv:
+        arms = (("format", FUNCTION), ("short", FUNCTION), ("parse", PARSE))
     for start in range(0, len(prompts), 4):
         keys = list(prompts)[start:start+4]
         batch = [prompts[k] for k in keys]
-        for branch, instructions in (("id", agent.SYSTEM), ("role", system)):
+        for branch, instructions in arms:
+            if branch in ("short", "parse"):
+                batch = [p.split("\nКод")[0] for p in batch]
             answers = actor.call(batch, 401000+start, instructions)
             if not any(isinstance(agent.parse(a), dict) for a in answers):
                 raise ValueError((branch, answers))
@@ -91,9 +104,24 @@ def infer(folder):
         (folder/"actions.json").write_text(json.dumps(result, ensure_ascii=False))
 
 
+def decode(task, branch, raw):
+    action = agent.parse(raw)
+    if branch == "parse" and isinstance(action, dict):
+        if set(action) == {"main", "accent", "anchor", "grid"}:
+            action["margin"] = 80
+        else:
+            action = None
+    if branch != "id" and isinstance(action, dict):
+        action["anchor"] = resolve(task.anchors, action.get("anchor"))
+    return action
+
+
 def evaluate_actions():
     prompts = json.loads(INPUT.read_text())
     data = json.loads(OUTPUT.read_text())
+    if FOLLOW.exists():
+        for name, result in json.loads(FOLLOW.read_text()).items():
+            data[name].update(result)
     records = {}
     for task in tasks():
         key = task.name
@@ -101,11 +129,9 @@ def evaluate_actions():
             raise ValueError(key)
         visual.save(key, task.base, task.cfg)
         rec = dict(request=task.request, goal=task.witness, prompt=prompts[key], arms={})
-        for branch in ("id", "role"):
+        for branch in data[key]:
             raw = data[key][branch]
-            action = agent.parse(raw)
-            if branch == "role" and isinstance(action, dict):
-                action["anchor"] = resolve(task.anchors, action.get("anchor"))
+            action = decode(task, branch, raw)
             history = agent.search(task, dict(agent.record(task, action), raw=raw))
             rec["arms"][branch] = history
             for i, step in enumerate(history):
