@@ -92,6 +92,7 @@ function explain(h){
 export function history21(history,action,current,decor){
  if(!history)return {past:[],future:[]};
  const {past,future}=history;
+ if((action==='undo'&&!past.length)||(action==='redo'&&!future.length))return {past,future,decor:current};
  if(action==='undo')return {past:past.slice(0,-1),decor:past.at(-1),future:[...future,current]};
  if(action==='redo')return {past:[...past,current],decor:future.at(-1),future:future.slice(0,-1)};
  return {past:[...past.slice(-29),current],decor,future:[]};
@@ -112,8 +113,9 @@ function highlight(h,id,clicked){
 }
 export function editor21({update,generate,lib,resetExample}){
  let h,settings={},d={},history=history21(),active=false;
- const apply=(decor,action='edit')=>{
-  if(!h)return;
+ const panel=byId('decor21');
+ const apply=async(decor,action='edit')=>{
+  if(!h||panel.inert)return;
   const next=history21(history,action,settings.decor,decor);
   const input={...settings,decor:next.decor};
   if(next.decor===undefined)delete input.decor;
@@ -125,7 +127,8 @@ export function editor21({update,generate,lib,resetExample}){
    byId('summary21').textContent=e.message;
    return;
   }
-  update(input,next);
+  panel.inert=true;
+  try{await update(input,next)}finally{panel.inert=false}
  };
  const choose=(id,clicked)=>{
   active=true;

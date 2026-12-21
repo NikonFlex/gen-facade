@@ -1,4 +1,4 @@
-// One base-4 digit per fixture. Bit 0 = smaller ID, bit 1 = larger ID.
+// One hex digit per fixture. Bit 0 = smaller ID, bit 1 = larger ID.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {geometryOnly,Constraint} from './synth/core.mjs';
@@ -12,7 +12,12 @@ export function mask(rows,a,b){
    throw Error('Нет результата или причины для '+id);
   return found.some(r=>r.status==='applied');
  }
- return Number(applied(a))+2*Number(applied(b));
+ const placed=Number(applied(a))+2*Number(applied(b));
+ const walls=id=>rows.filter(r=>r.id===id&&r.status==='applied'&&Number.isInteger(r.wall)).map(r=>r.wall);
+ const first=new Set(walls(a));
+ const same=walls(b).some(w=>first.has(w));
+ const clash=rows.some(r=>r.status==='skip'&&r.reason?.startsWith('Пересечение с gf21-'));
+ return placed+(same?4:0)+(clash?8:0);
 }
 export function pairTrial(a,b,k){
  const input=k===0?example21(a):k===1?{...example21(b),seed:824}:
@@ -35,7 +40,7 @@ if(entry&&import.meta.url===pathToFileURL(entry).href){
  for(let a=first;a<=182;a+=stride){
   if(a<=41)control(a);
   const row=[a];
-  for(let b=a+1;b<=183;b++)row.push([0,1,2].map(k=>pairTrial(a,b,k)).join(''));
+  for(let b=a+1;b<=183;b++)row.push([0,1,2].map(k=>pairTrial(a,b,k).toString(16)).join(''));
   console.log(row.join('\t'));
  }
 }

@@ -290,7 +290,7 @@ function supportDetail(d,o,parts){
  const t=Math.max(...points.map(p=>p[1])),width=2*Math.max(...points.map(p=>Math.abs(p[0]-o.u)));
  const jamb=parts.find(p=>p.points.some(q=>Math.abs(q[1]-o.b)<eps));
  const xs=jamb?.points.map(p=>p[0])??[0];
- return {...d,outer:{...d.outer,t,width},parts:[...d.parts,{layer:'jamb',width:Math.max(...xs)-Math.min(...xs)}]};
+ return {...d,outer:{...d.outer,t,width},parts:[...d.parts,{layer:'jamb',depth:Math.max(...parts.map(p=>p.z+p.depth)),width:Math.max(...xs)-Math.min(...xs)}]};
 }
 export {buildTrim as build};
 function buildTrim(h,w,id,opts={}){

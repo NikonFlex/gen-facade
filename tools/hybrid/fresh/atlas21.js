@@ -2,8 +2,6 @@ async id=>{
  const {lib,generate,model,T,GLTFExporter,sheet,release,modes21}=window.check21;
  const {example21,reference21}=await import('gf-examples21'),{catalog21}=await import('gf-registry21');
  const input=example21(id);
- if([18,19,45,46,47,48].includes(id))input.decor.color='#345a62';
- if([109,110,113,115,121,127,129,130].includes(id))input.decor.color='#ac8356';
  const h=generate(lib,input),m=await model(T,h);
  const base=generate(lib,reference21(id)),plain=await model(T,base);
  const renderer=window.shotRenderer??=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -17,6 +15,7 @@ async id=>{
   if(child.name.startsWith('gf-rooftop-'+id+'-')||child.name.startsWith('gf21-'+focus+'-'+w.index+'-')){
    const p=h.decor.parts.find(q=>q.key===child.name);
    if(p&&part.opening!=null&&p.opening!==part.opening)continue;
+   if([138,143].includes(id)&&p!==part)continue;
    target.expandByObject(child);
   }
  }
@@ -25,7 +24,7 @@ async id=>{
   else target.setFromObject(m);
  }
  const center=target.getCenter(new T.Vector3());
- const pitch=[109,110,114,121,129,138,143].includes(id)?-.12:id>=109&&id<=132?.85:id>=149&&id<175?.65:.22;
+ const pitch=[109,110,121,129,138].includes(id)?-.12:id===114?.08:id>=109&&id<=132?.85:id>=149&&id<175?.65:.22;
  const dir=new T.Vector3(dz+.31*dx,pitch,dx-.31*dz).normalize();
  // A through veranda is visible from the open courtyard, along the gap between wings.
  if(part?.replacesRail!=null&&h.decks.some(d=>d.id===part.replacesRail&&d.across!==undefined))dir.set(.09,.18,-1).normalize();

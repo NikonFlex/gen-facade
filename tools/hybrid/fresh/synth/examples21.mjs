@@ -36,6 +36,8 @@ export function example21(id){
  if(!examples21.has(id))throw Error('Нет проверенного примера '+id);
  const decor={required:[id]};
  if(id===147||id===148)Object.assign(decor,{items:[133,144,145],kelvin:2700,intensity:2});
+ if([18,19,45,46,47,48].includes(id))decor.color='#345a62';
+ if([109,110,113,115,121,127,129,130].includes(id))decor.color='#ac8356';
  return {...structuredClone(examples21.get(id)),decor};
 }
 

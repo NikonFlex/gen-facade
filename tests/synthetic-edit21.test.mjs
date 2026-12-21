@@ -113,3 +113,7 @@ with sync_playwright() as pw:
     browser.close()
 `,process.env.GF21_STUDIO],{stdio:'inherit'});
 });
+test('пустая история не меняет назначений',()=>{
+ const decor={items:[9]};
+ for(const op of ['undo','redo'])assert.deepEqual(editor.history21(editor.history21(),op,decor),{past:[],future:[],decor});
+});

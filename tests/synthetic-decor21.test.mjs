@@ -94,3 +94,11 @@ test('Neon · null отключает оформление, смена пали�
  const locks=core.pin21(original,9);
  assert.deepEqual(make({colors:{trim:'#001122'},decor:{locks}}).decor.parts,original.decor.parts);
 });
+test('крепление солнцезащиты с учётом наличника 2.1',()=>{
+ for(const frame of [37,38])for(const shade of [56,57,58]){
+  const h=make({casing:'plain',decor:{required:[shade,frame]}});
+  const parts=h.decor.parts.filter(p=>p.id===shade);
+  assert.ok(parts.some(p=>h.decor.parts.some(f=>f.wall===p.wall&&f.opening===p.opening&&f.id===frame)));
+  assert.ok(parts.every(p=>Number.isFinite(p.z+p.depth)));
+ }
+});

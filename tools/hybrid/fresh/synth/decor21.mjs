@@ -87,8 +87,9 @@ function normalize(h,d){
  return {ids:[...ordered(required),...ordered(rest)],d:{...d,required},pins};
 }
 // A handle, shutter or crown is dimensioned against its support, if requested.
+const trimAttachments=[39,40,41,45,46,47,48,56,57,58];
 function ordered(ids){
- const dependents=[39,40,41,45,46,47,48,68];
+ const dependents=ids.some(id=>id===37||id===38)?[...trimAttachments,68]:[39,40,41,45,46,47,48,68];
  return ids.slice().sort((a,b)=>Number(dependents.includes(a))-Number(dependents.includes(b)));
 }
 function threshold(seed,id){
@@ -150,7 +151,7 @@ function part(raw,w,id,index){
 }
 function supports(ctx,w,id){
  if(id===68)return ctx.parts.filter(p=>p.wall===w.index&&p.id>=59&&p.id<=67);
- if([39,40,41,45,46,47,48].includes(id))return ctx.parts.filter(p=>p.wall===w.index&&[37,38].includes(p.id));
+ if(trimAttachments.includes(id))return ctx.parts.filter(p=>p.wall===w.index&&[37,38].includes(p.id));
  return [];
 }
 function belowEaves(w){
