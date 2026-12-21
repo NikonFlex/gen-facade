@@ -1,4 +1,5 @@
-// Fixed 12 × 8 m demonstration house. Coordinates on the ground are Three.js X,Z.
+// Plan geometry (X,Y) becomes (X,-Z) on the ground in Three.js.
+import {stairSpec} from './approach.mjs';
 import {plots,inside,overlaps} from './yardGeometry.mjs';
 import {terrainProfile,stairway,earthworks} from './yardTerrain.mjs';
 import {routePlan,routeOptions,checkRoute} from './yardRoute.mjs';
@@ -24,6 +25,7 @@ export function validate(plan){
   used.push(box);
  }
  if(lawn){
+  if(lawn[2]-lawn[0]<3-1e-8||lawn[3]-lawn[1]<3-1e-8)throw Error("Лужайка меньше 3 × 3 м");
   if(!inside(ring,lawn)||used.some(r=>overlaps(r,lawn)))throw Error('Недоступная лужайка');
   if(!route)throw Error('Нет дорожки');
   used.push(lawn,...checkRoute(plan));
@@ -48,14 +50,23 @@ export function validate(plan){
  }
 }
 export const yardModes=['before','after','adaptive','terrain'];
-function entrance(){
- return {
-  house:[0,-8,12,0],porch:[3.4,0,8.6,2.4],entry:[5.35,2.4,6.65,9],
- };
+export function entrance(h){
+ if(!h)return {house:[0,-8,12,0],porch:[3.4,0,8.6,2.4],entry:[5.35,2.4,6.65,9]};
+ // Reserve the entire bounding rectangle, even across a recess. Rays still use the walls.
+ const pts=h.storeys[0].pts,xs=pts.map(p=>p[0]),zs=pts.map(p=>-p[1]);
+ const house=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)||0];
+ const {x,foot,width}=stairSpec(h),half=Math.min(width,houseInput.site.width)/2;
+ const reach=h.landing/2+.1;
+ const porch=[x-reach,0,x+reach,foot];
+ const entry=[x-half,foot,x+half,houseInput.site.depth];
+ return {house,porch,entry};
 }
-export function alternatives(plot,style,sign){
+export function alternatives(plot,style,sign,h){
  const mode=sign?'terrain':'adaptive';
- return routeOptions(plot.ring,style,entrance(),!!sign).map(route=>
+ const base=entrance(h);
+ if(Object.values(base).some(r=>!inside(plot.ring,r)||sign&&crossesWall(r)))
+  throw Error('Дом, крыльцо или вход пересекают границу участка или подпорную стенку');
+ return routeOptions(plot.ring,style,base,!!sign).map(route=>
   layout(plot,style,{mode,sign},route));
 }
 export function layout(plot,style,{mode='adaptive',sign=1}={},candidate){
@@ -97,7 +108,9 @@ export function layout(plot,style,{mode='adaptive',sign=1}={},candidate){
  });
  // Frame the porch, keeping all high foliage outside the front elevation.
  for(const x of [1.73,10.27]){
-  beds.push([x-1.42,.33,x+1.42,1.76]);
+  const bed=[x-1.42,.33,x+1.42,1.76];
+  if(used.some(r=>overlaps(r,bed)))continue;
+  beds.push(bed);
   for(const dx of [-.7,.7])place(style.border[1],x+dx,1.05,.56,'porch');
  }
  const [x0,z0,x1]=zones.retreat;

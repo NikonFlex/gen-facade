@@ -1,4 +1,4 @@
-// Fixed research house. All distances are horizontal projections in metres.
+// All distances are horizontal projections in metres.
 import {alternatives} from './yard.mjs';
 import {yardRays} from './yardRays.mjs';
 import {solar} from './shade.mjs';
@@ -17,13 +17,13 @@ export function chooseYard(rows,priority){
 
 export function compareYards(h,plot,style,{sign=0,front=0,day=172}={}){
  const door=h.metrics.details[0].items.find(o=>o.kind==='entry');
- if(door?.inner.u!==6||![-1,0,1].includes(sign))throw Error('Нужны вход по оси 6 м и известный рельеф');
+ if(!door||![-1,0,1].includes(sign))throw Error('Нужны главный вход и известный рельеф');
  const {samples,gardenBoxes,screens,body,structure,patio,exposure,windowLinks}=yardRays(h);
  const cfg={latitude:60,longitude:30,utc:3,day,front};
  const dirs=samples(48,t=>solar(cfg,24*t)).filter(p=>p.altitude>0).map(p=>p.dir);
  const {ring}=plot;
  const street=samples(21,t=>[ring[0][0]+t*(ring[1][0]-ring[0][0]),1.6-h.c.base,10]);
- return alternatives(plot,style,sign).map(plan=>{
+ return alternatives(plot,style,sign,h).map(plan=>{
   const {route,zones:{retreat}}=plan;
   const boxes=gardenBoxes(style,plan);
   const height=level(retreat[1],sign);

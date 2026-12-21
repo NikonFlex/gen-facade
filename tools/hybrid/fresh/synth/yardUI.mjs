@@ -5,6 +5,11 @@ import {level,terrainProfile,stairway} from './yardTerrain.mjs';
 import {renderPlants} from './yardGarden.mjs';
 import {renderCar,renderRetreat} from './yardObjects.mjs';
 
+import {project24,projectLink,setupProject} from './project24.mjs';
+import {recommendGarden} from './garden24.mjs';
+const query=new URLSearchParams(location.search);
+const project=lib.houses&&project24(lib.houses,query);
+const card=project&&lib.houses.find(c=>c.id===project.house);
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,250);
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
@@ -16,7 +21,7 @@ sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,far:90});
 sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;
 scene.add(new T.HemisphereLight(0xffffff,0xd1dad0,1.8),sun);
-const home=generate(lib,houseInput),building=await model(T,home,{ground:false});
+const home=generate(lib,card?.input??houseInput),building=await model(T,home,{ground:false});
 scene.add(building);
 const base=-home.c.base;
 function plantingBed(root,[x,z,u,v],style){
@@ -61,7 +66,8 @@ function yardScene({ring,zones,items,beds=[],route,terrain},style){
  }
  for(let n=1;n<ring.length;n++)fence(ring[n],ring[(n+1)%ring.length]);
  const [left,,right]=zones.parking;
- const gaps=[[left,right],[5.15,6.85]].sort((a,b)=>a[0]-b[0]);
+ const gate=(zones.entry[0]+zones.entry[2])/2,gap=houseInput.site.gateWidth/2+.05;
+ const gaps=[[left,right],[gate-gap,gate+gap]].sort((a,b)=>a[0]-b[0]);
  fence(ring[0],[gaps[0][0],9]);
  fence([gaps[0][1],9],[gaps[1][0],9]);
  fence([gaps[1][1],9],ring[1]);
@@ -71,7 +77,7 @@ function yardScene({ring,zones,items,beds=[],route,terrain},style){
   path.receiveShadow=true;root.add(path);
  }
  for(const [key,[x,z,a,b]] of Object.entries(zones)){
-  if(['house','porch','entry'].includes(key))continue;
+  if(key==='house'||key==='porch'||key==='entry'&&home.metrics.approach)continue;
   const deck=key==='retreat',y=deck&&!terrain ? .12 : .012;
   const ground=base+level((z+b)/2,sign);
   solid(T,root,deck?style.deck:style.path)([(x+a)/2,ground+y/2,(z+b)/2],[a-x,y,b-z]);
@@ -127,6 +133,7 @@ function draw(){
 function setView(id){
  if(raw&&id==='flight'){raw=false;select($('plots').selectedIndex,currentStyle)}
  view=id;zoom=1;
+ if(project&&yard){project.view=view;history.replaceState(null,'',projectLink(project))}
  [angle,pitch]={front:[.52,.8],back:[3.58,.86],top:[0,Math.PI/2-.0001],flight:[.68,.56]}[id];
  for(const k of ['front','back','top','flight'])$(k).classList.toggle('active',k===id);
  draw();
@@ -160,11 +167,10 @@ function describeGrade(){
  <g font-size="15" fill="#233831"><text x="8" y="115">Дом</text>
  <text x="115" y="${py(garden)-sign*18+5}">Терраса ${sign>0?'+':''}${garden.toFixed(2)} м</text>
  <text x="530" y="${py(slope)+(sign>0?-7:18)}" text-anchor="end" fill="#934d27">${slope.toFixed(2)} м</text>
- <text x="530" y="198" text-anchor="end">От задней стены ${origin-end} м</text></g></svg>
+ <text x="530" y="198" text-anchor="end">От начала склона ${origin-end} м</text></g></svg>
  <p>Пунктир — исходный склон. Зелёная линия — проект. Высоты показаны в отдельном масштабе. Профиль доведён до самой дальней отметки плана по глубине.</p><strong>${amounts}</strong>`;
 }
 
-const query=new URLSearchParams(location.search);
 let currentStyle=0,mode='terrain',sign=query.get('grade')==='down'?-1:1,raw=query.has('slope');
 $('basis').onclick=()=>$('evidence').showModal();
 for(const id of ['up','down','raw'])$(id).onclick=()=>{
@@ -188,9 +194,13 @@ function chosenPlan(p,i,index){
   rows=compareYards(home,plots[p],style,config);
   cachedKey=key;
  }
+
+ if(!rows.length)throw Error('На выбранном участке нет места для прохода и площадки');
+ if(!rows[index])index=undefined;
  if($('priority').value!=='manual')automatic=$('priority').value;
  $('priority').value=index===undefined?automatic:'manual';
  const priority=automatic;
+ if(project)project.row=index;
  const selected=index===undefined?(priority==='base'?rows[0]:chooseYard(rows,priority)):rows[index];
  const number=rows.indexOf(selected)+1;
  const fmt=n=>n.toFixed(1).replace('.',',');
@@ -205,7 +215,7 @@ function chosenPlan(p,i,index){
   const tr=$('options').insertRow();
   if(row===selected)tr.className='selected';
   const btn=document.createElement('button');
-  btn.textContent=(j+1)+' · '+(row.plan.route[0][0]<6?'слева':'справа');
+  btn.textContent=(j+1)+' · '+(row.plan.route[0][0]===row.plan.zones.entry[0]?'слева':'справа');
   btn.onclick=()=>{$('comparison').close();select(p,i,j)};
   tr.insertCell().append(btn);
   for(const value of values(row))tr.insertCell().textContent=value;
@@ -215,13 +225,33 @@ function chosenPlan(p,i,index){
 
 function select(p,i,index){
  const style=styles[i];
- plan=chosenPlan(p,i,index);
+ if(project){
+  currentStyle=i;
+  $('plots').selectedIndex=p;
+  Object.assign(project,{plot:p,grade:mode==='terrain'?sign:0,day:+$('season').value,front:+$('bearing').value,
+   priority:$('priority').value==='manual'?automatic:$('priority').value,view,row:index});
+  history.replaceState(null,'',projectLink(project));
+ }
+ try{
+  plan=chosenPlan(p,i,index);
+ }catch(error){
+  if(!project)throw error;
+  canvas.style.visibility='hidden';
+  $('alert').hidden=false;
+  $('alert').textContent=error.message+'. Измените участок, сад или рельеф.';
+  $('compare').disabled=true;
+  $('result').textContent=$('stats').textContent=$('num').textContent=$('section').textContent='';
+  return;
+ }
+ canvas.style.visibility='visible';
+ $('alert').hidden=true;
+ $('compare').disabled=false;
  const next=yardScene(plan,style);
  if(yard){
   building.remove(yard);
   release(yard);
  }
- building.getObjectByName('site-path').material.color.set(style.path);
+ building.getObjectByName('site-path')?.material.color.set(style.path);
  yard=next;building.add(yard);
  currentStyle=i;$('plots').selectedIndex=p;
  [...$('styles').children].forEach((btn,j)=>btn.classList.toggle('active',j===i));
@@ -234,8 +264,8 @@ function select(p,i,index){
  $('stats').textContent=Math.round(plan.area)+' м² · '+plan.items.length+' объектов сада';
  if(plan.route){
   const metres=plan.route.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-plan.route[i][0],z-plan.route[i][1]),0);
-  const side=plan.route[0][0]<6?'слева':'справа';
-  const position=plan.zones.retreat[3]<-8?'за домом':'сбоку от дома';
+  const side=plan.route[0][0]===plan.zones.entry[0]?'слева':'справа';
+  const position=plan.zones.retreat[3]<plan.zones.house[1]?'за домом':'сбоку от дома';
   $('stats').textContent=Math.round(plan.area)+' м² · от развилки '+metres.toFixed(1)+' м';
   $('desc').textContent=style.description+'. Площадка '+position+'. Дорожка '+side+'.';
  }else $('desc').textContent=mode==='before'?'Исходная расстановка по свободным местам.':style.description+'. '+style.intent;
@@ -248,7 +278,7 @@ function select(p,i,index){
  $('raw').classList.toggle('active',raw);
  $('flight').classList.toggle('active',!raw&&view==='flight');
  $('num').textContent=(p*styles.length+i+1)+' / '+plots.length*styles.length;
- history.replaceState(null,'','#'+(p*styles.length+i+1));
+ history.replaceState(null,'',project?projectLink(project):'#'+(p*styles.length+i+1));
  draw();
 }
 for(const p of plots)$('plots').add(new Option(p.name));
@@ -267,5 +297,38 @@ function jump(n){select(Math.floor(n/styles.length),n%styles.length)}
 $('next').onclick=()=>jump(($('plots').selectedIndex*styles.length+currentStyle+1)%(plots.length*styles.length));
 const start=Number(location.hash.slice(1))-1;
 const initialView=query.get('view');
-setView(['back','top','flight'].includes(initialView)?initialView:'front');jump(Number.isInteger(start)&&start>=0&&start<plots.length*styles.length?start:0);
+if(project){
+ const rec=recommendGarden(card.style);
+ function showSheets(){
+  const sheets=$('sheets');
+  sheets.replaceChildren();
+  if(card.reason)sheets.textContent=card.reason;
+  for(const w of home.walls){
+   const image=new Image(),label=document.createElement('h3');
+   label.textContent='Стена '+(w.index+1)+(w.index?'':' · вход')+' · '+w.length.toFixed(2)+' м';
+   image.alt=label.textContent;
+   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation21(home,w));
+   sheets.append(label,image);
+  }
+  $('drawings').showModal();
+ }
+ setupProject($,lib.houses,lib.plans,project,card,{
+  recommended:rec.index,
+  house:(house,plot)=>location.search=projectLink({...project,house,plot,row:undefined})
+ },showSheets);
+ function updateProject(row){
+  project.garden=$('garden').value;
+  sign=+$('slope').value;
+  mode=sign?'terrain':'adaptive';raw=false;
+  const auto=project.garden==='auto';
+  const i=auto?rec.index:+project.garden;
+  $('suggestion').textContent=auto?rec.reason:styles[i].description;
+  select(project.plot,i,row);
+ }
+ $('garden').onchange=$('slope').onchange=()=>updateProject();
+ setView(['back','top'].includes(project.view)?project.view:'front');
+ updateProject(project.row);
+}else{
+ setView(['back','top','flight'].includes(initialView)?initialView:'front');jump(Number.isInteger(start)&&start>=0&&start<plots.length*styles.length?start:0);
+}
 new ResizeObserver(draw).observe(canvas);

@@ -21,6 +21,15 @@ def catalog(path):
     return lib
 
 
+def integrated_catalog(lib, houses):
+    series = json.loads(houses.read_text())
+    fields = ("id", "style", "label", "input", "locked", "reason")
+    cards = [{k: c[k] for k in fields} for c in series["cards"]]
+    if not series.get("comparison") or len(cards) != 480 or len({c["id"] for c in cards}) != 480:
+        raise ValueError("Expected the final 480 cards from build23.mjs")
+    return {**lib, "houses": cards}
+
+
 def assemble(lib, three, *, yard=False):
     modules = {}
     files = {
@@ -68,7 +77,7 @@ def assemble(lib, three, *, yard=False):
     if yard:
         for name in (
             "yard", "yardGarden", "yardGeometry", "yardObjects", "yardRoute", "yardTerrain",
-            "yardGrading", "yardRays", "yardChoice",
+            "yardGrading", "yardRays", "yardChoice", "project24", "garden24",
         ):
             files[f"gf-{name}"] = f"{name}.mjs"
     for module in sorted(SRC.glob("*21.mjs")):
@@ -98,12 +107,15 @@ def main():
     parser.add_argument("--three", type=Path, default=d39.ROOT / "handout/volumes")
     parser.add_argument("--studio-dir", type=Path, default=OUT)
     parser.add_argument("--yard", action="store_true", help="Build the 70-scene landscape gallery")
+    parser.add_argument("--houses", type=Path, help="Final houses.json for the integrated yard")
     parser.add_argument("--batch", type=Path)
     parser.add_argument("--settings", type=Path)
     parser.add_argument("--count", type=int, default=1)
     parser.add_argument("--mix", action="store_true")
     parser.add_argument("--holdout", action="store_true", help="Only the held-out family in --mix")
     args = parser.parse_args()
+    if args.houses and (not args.yard or args.batch):
+        parser.error("--houses requires --yard without --batch")
     if args.holdout and not args.mix:
         parser.error("--holdout requires --mix")
     if args.mix and (args.settings or not args.batch):
@@ -117,6 +129,8 @@ def main():
         args.studio_dir.mkdir(parents=True, exist_ok=True)
         page = args.studio_dir / "index.html"
         (args.studio_dir / "catalog.json").write_text(json.dumps(lib))
+        if args.houses:
+            lib = integrated_catalog(lib, args.houses)
         page.write_text(assemble(lib, args.three, yard=args.yard))
         print(page)
 

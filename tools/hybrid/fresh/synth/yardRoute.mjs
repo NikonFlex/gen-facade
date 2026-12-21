@@ -1,4 +1,4 @@
-// Plan in metres on the right, then reflect candidates across the entrance axis.
+// Plan in metres on the right, then reflect candidates across the building axis.
 import {inside,overlaps} from './yardGeometry.mjs';
 
 export const radius=.46;
@@ -52,16 +52,20 @@ function clearStrip(ring,zones,lawn,route){
 }
 
 function candidates(ring,style,base,mirror,terraced){
- const flip=x=>mirror?12-x:x;
+ const [left,,end]=base.house;
+ const flip=x=>mirror?left+end-x:x;
  const box=([x,z,u,v])=>mirror?[flip(u),z,flip(x),v]:[x,z,u,v];
  const fits=r=>inside(ring,box(r));
- const street=mirror?12-ring[1][0]:ring[0][0];
+ const street=flip(ring[mirror?1:0][0]);
+ const [near,foot,far,gate]=box(base.entry);
+ const limit=Math.min(3.6,near-1.75);
  // Pull the car towards the outer third of the frontage if the whole bay fits.
  let right=Math.max(-3,3.6+street*.53);
- while(right<3.6&&!fits([right-3.8,3.1,right,9]))right+=.25;
- right=Math.min(3.6,right);
- const parking=box([right-3.4,3.35,right,9]),link=box([right,4,5.35,5]);
- const lawn=box([9,4.5,12,7.5]);
+ while(right<limit&&!fits([right-3.8,3.1,right,gate]))right+=.25;
+ right=Math.min(limit,right);
+ const parking=box([right-3.4,3.35,right,gate]),link=box([right,4,near,5]);
+ const lawnStart=Math.max(9,far+1.75);
+ const lawn=box([lawnStart,4.5,lawnStart+3,7.5]);
  if(!inside(ring,parking)||!inside(ring,link)||!inside(ring,lawn))return [];
  const picks=new Map();
  function offer(cx,cz,lane,lateral,score){
@@ -72,7 +76,8 @@ function candidates(ring,style,base,mirror,terraced){
   const retreat=box([cx-3,cz-2,cx+3,cz+2]);
   const zones={...base,parking,link,retreat};
   const bend=terraced ? .85 : style.regular?1.05:style.soft?3.6:2.55;
-  const points=[[6.65,3.05],[lane,3.05]];
+  const branch=Math.max(3.05,foot+.65);
+  const points=[[far,branch],[lane,branch]];
   if(lateral)points.push([lane,cz+2]);
   else{
    if(!terraced&&!style.regular)points.push([lane-.52*(lane-13),-4.5]);

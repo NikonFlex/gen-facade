@@ -27,9 +27,48 @@ table{width:100%;margin:12px 0;text-align:right;border-collapse:collapse;font-va
 td,th{padding:7px 4px;border-bottom:1px solid #d5ded2}th{font-size:12px}td:first-child,th:first-child{text-align:left}
 tr.selected{background:#daeada}td button{font-size:13px;padding:5px}
 @media(max-width:760px){#comparison{padding:12px}td,th,td button{padding:5px 1px;font-size:11px}#result{font-size:12px}#chooser{margin-top:5px}}
+.integrated aside{padding:21px 18px}
+[hidden]{display:none!important}
+@media(min-width:761px){body.integrated{grid-template-columns:336px 1fr}}
+.integrated #shape{flex:1.95}.integrated #floors{flex:1}
+.integrated #lock{flex:1.3}.integrated #slope{flex:1}
+.integrated #result{margin-top:5px;font-variant-numeric:tabular-nums}
+.integrated #chooser{border-top:1px solid #d5ded2;padding-top:14px}
+.integrated #garden{margin-top:5px}
+.integrated h1{font-size:34px;margin:6px 0 14px}
+.integrated label{margin:16px 0 6px}
+.integrated select,.integrated aside button{font-size:14px;padding:8px}
+.pair{display:flex;gap:6px;margin:6px 0}.pair select{min-width:0}
+.integrated #styles,.integrated nav span,.integrated #grades,.integrated #desc{display:none}
+#suggestion{font-size:13px;margin:8px 0;color:#516456}
+#alert{position:absolute;top:45%;left:10%;width:80%;background:#fffaf0;color:#783c21;padding:18px;border-radius:12px}
+#drawings{width:min(980px,95vw)}#sheets img{width:100%;max-height:54vh;display:block;background:white}
+#sheets h3{font-size:15px}#next{background:#234d40;color:white}
+@media(max-width:760px){
+.integrated aside{padding:10px 12px;max-height:43dvh}
+.integrated h1,.integrated small{display:none}
+.integrated #house{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.integrated #house .pair{display:contents}
+.integrated #architecture{grid-column:span 2}
+.integrated select,.integrated aside button{padding:6px;font-size:13px;min-width:0}
+.integrated #plots,.integrated #garden{width:49%;margin-top:5px}
+.integrated #chooser{margin-top:6px;padding-top:5px}
+.integrated #result{width:100%}
+.integrated #suggestion{display:block;font-size:11px;margin:4px 0}
+.integrated #num{display:none}
+.integrated #stats{max-width:60%}
+}
 </style>
-<aside><small>GenFacade &nbsp; / &nbsp; 2.2</small><h1>Дом и сад</h1><p>Один дом, десять участков и семь вариантов благоустройства.</p>
-<label for="plots">Форма участка</label><select id="plots" aria-label="Форма участка"></select>
+<aside><small id="edition">GenFacade &nbsp; / &nbsp; 2.2</small><h1>Дом и сад</h1><p id="intro">Один дом, десять участков и семь вариантов благоустройства.</p>
+<div id="house" hidden>
+<label for="architecture">Архитектура</label><select id="architecture" aria-label="Архитектура"></select>
+<div class="pair"><select id="shape" aria-label="Форма дома"></select>
+<select id="floors" aria-label="Этажи"><option value="1">1 этаж</option><option value="2">2 этажа</option></select></div>
+<div class="pair"><select id="lock" aria-label="Проёмы"><option value="0">Проёмы авто</option><option value="1">Проёмы заданы</option></select>
+<select id="slope" aria-label="Рельеф"><option value="0">Ровный</option><option value="1">Сад +0,9 м</option><option value="-1">Сад −0,9 м</option></select></div></div>
+<label for="plots" id="plotLabel">Форма участка</label><select id="plots" aria-label="Форма участка"></select>
+<select id="garden" hidden aria-label="Сад"></select>
+<p id="suggestion" hidden></p>
 <div id="chooser">
 <select id="priority" aria-label="Приоритет планировки">
 <option value="base">По контуру</option>
@@ -41,9 +80,11 @@ tr.selected{background:#daeada}td button{font-size:13px;padding:5px}
 <button id="compare">Сравнить</button>
 <div id="result"></div>
 </div>
-<label>Стиль сада</label><div id="styles"></div><p id="desc"></p></aside>
-<main><canvas></canvas><nav><button id="front">Вход</button><button id="back">Двор</button><button id="top">План</button><button id="minus">−</button><button id="plus">+</button><span><button id="before">Исходная</button> <button id="after">Посадки</button> <button id="adaptive">По контуру</button> <button id="terrain">Рельеф</button></span><button id="next">Далее →</button><div id="grades" hidden><button id="up">Сад +0,90 м</button><button id="down">Сад −0,90 м</button><button id="raw">Склон</button><button id="flight">Лестница</button></div></nav>
+<label id="styleLabel">Стиль сада</label><div id="styles"></div><p id="desc"></p></aside>
+<main><div id="alert" role="alert" hidden></div><canvas></canvas><nav><button id="front">Вход</button><button id="back">Двор</button><button id="top">План</button><button id="facades" hidden>Фасады</button><button id="minus">−</button><button id="plus">+</button><span><button id="before">Исходная</button> <button id="after">Посадки</button> <button id="adaptive">По контуру</button> <button id="terrain">Рельеф</button></span><button id="next">Далее →</button><div id="grades" hidden><button id="up">Сад +0,90 м</button><button id="down">Сад −0,90 м</button><button id="raw">Склон</button><button id="flight">Лестница</button></div></nav>
 <footer><output id="stats">Собираем дом…</output><button id="basis">Разрез и источники</button><b id="num"></b></footer></main>
+<dialog id="drawings"><form method="dialog"><button>Закрыть</button></form>
+<h2>Фасады</h2><div id="sheets"></div></dialog>
 <dialog id="comparison">
 <form method="dialog"><button>Закрыть</button></form>
 <h2>Выбор площадки</h2>
