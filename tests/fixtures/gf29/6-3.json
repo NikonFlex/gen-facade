@@ -1,0 +1,88 @@
+{
+  "version": "2.5",
+  "input": {
+    "plan": "bar",
+    "floors": 1,
+    "width": 12,
+    "depth": 9,
+    "seed": 783,
+    "grade": 0,
+    "deck": "terrace",
+    "theme": 7,
+    "material": "siding",
+    "grid": "half",
+    "profile": "tall",
+    "composition": "balanced",
+    "rhythm": "regular",
+    "roof": "gable",
+    "rise": 2.304,
+    "casing": "board",
+    "finish": "plain",
+    "secondary": "stone",
+    "entryAt": 0.62,
+    "canopy": true,
+    "span": 3.96,
+    "projection": 1.5,
+    "decor": {
+      "items": [
+        65,
+        47,
+        75
+      ],
+      "density": 3
+    },
+    "level": 3.2,
+    "rooms": [
+      {
+        "id": "Гостиная",
+        "wall": 2,
+        "floor": 1,
+        "use": "living",
+        "from": 0,
+        "to": 12
+      }
+    ],
+    "plot": {
+      "front": 0,
+      "bounds": [
+        -8,
+        -9,
+        20,
+        19
+      ],
+      "streets": {
+        "front": [
+          0
+        ]
+      }
+    },
+    "neighbours": [
+      {
+        "id": "B",
+        "bounds": [
+          -6,
+          20,
+          18,
+          27
+        ],
+        "top": 9
+      }
+    ]
+  },
+  "yard": {
+    "house": "bar-1-0-6",
+    "garden": "auto",
+    "plot": 0,
+    "grade": 0,
+    "priority": "sun",
+    "day": 80,
+    "front": 0,
+    "view": "front"
+  },
+  "camera": [
+    0.52,
+    0.8,
+    1
+  ],
+  "focus": false
+}
