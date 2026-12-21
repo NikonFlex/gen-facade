@@ -11,3 +11,7 @@ def test_studio25(tmp_path):
         assert page.count(marker) == 1
     assert "gf-project25" in page
     assert "/*SCRIPT*/" not in page
+    for marker in ('href="gallery/"', 'href="registry/"', 'id="choices30"', 'id="compat30"'):
+        assert page.count(marker) == 1
+    assert "gf-compat28" in page
+    assert "gf-variants210" in page
