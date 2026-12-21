@@ -338,3 +338,19 @@ def test_recess_batch(batch, tmp_path):
         assert len(image.findall(".//*[@fill='#1756ab']")) == doors
     assert batch("copy", load(file.with_suffix(".settings.json"))).returncode == 0
     assert file.read_bytes() == (tmp_path / "copy/house-23.json").read_bytes()
+
+
+def test_independent_storeys_export(batch, tmp_path):
+    upper = [[2, 0], [14, 0], [14, 9], [2, 9]]
+    settings = {"plan": "bar", "depth": 9, "deck": "none", "grade": 0, "upper": upper, "seed": 851}
+    result = batch("shift", settings)
+    assert result.returncode == 0, result.stderr
+    home = tmp_path / "shift/house-851.json"
+    h = load(home)
+    assert [s["area"] for s in h["storeys"]] == [108, 108]
+    assert h["interface26"]["overlap"] == 90
+    assert h["interface26"]["step"] == h["interface26"]["overhang"] == 18
+    assert load(home.with_suffix(".settings.json"))["upper"] == upper
+    svg = ElementTree.parse(home.with_suffix(".svg"))
+    assert [p.get("data-plan26") for p in svg.findall(".//*[@data-plan26]")] == ["1", "2"]
+    assert len(svg.findall(".//*[@data-opening26]")) == sum(len(w["openings"]) for w in h["walls"])
