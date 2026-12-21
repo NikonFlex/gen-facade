@@ -1,0 +1,25 @@
+trial,style,label,left,preference,diversity,common_svg,plan_delta,roof_delta,wall_delta
+1,9,Фахверк,score,tie,tie,2,0,0,0.03581482168235761
+2,18,Американский Farmhouse,silhouette,score,score,3,0,0,0.016345928946417287
+3,10,Русский деревянный дом,silhouette,tie,tie,2,1,0,0.07588850811334658
+4,1,Современный минимализм,score,tie,silhouette,3,-2,0,0.17243628645267572
+5,2,Хай-тек,score,score,silhouette,3,0,0,0.061283093763445984
+6,16,Георгианский,score,tie,tie,3,0,1,0.08967762368438603
+7,12,Современный российский коттедж,score,tie,tie,3,2,0,-0.04470820410311244
+8,21,Средиземноморский,silhouette,score,tie,4,1,0,0.0021473007123317123
+9,6,Шведская дача,silhouette,score,score,1,1,0,0.1436800483518913
+10,20,Prairie,silhouette,score,tie,2,-1,1,0.14485554777922827
+11,7,Финский деревянный дом,silhouette,silhouette,silhouette,4,0,0,0.02870167608881269
+12,22,Прованс,silhouette,silhouette,score,1,1,1,0.1048230761636853
+13,3,Современная архитектура,score,silhouette,tie,3,1,0,-0.0007486580988873004
+14,5,Скандинавский,silhouette,silhouette,tie,2,0,1,0.16350864971313722
+15,13,Классика,score,tie,tie,4,-1,0,-0.005429223591092713
+16,17,Американский колониальный,silhouette,silhouette,score,2,1,0,0.03382695253526502
+17,8,Альпийское шале,silhouette,score,score,1,1,0,0.19253944598257045
+18,15,Английский кирпичный дом,silhouette,tie,tie,4,0,0,0.05083580237974533
+19,24,Испанская вилла,score,tie,tie,3,1,0,0.04202892139099068
+20,11,Русская усадьба,score,tie,tie,5,0,0,-2.7755575615628914e-17
+21,19,Craftsman,silhouette,score,silhouette,2,0,0,0.12041205825631657
+22,4,Барнхаус,silhouette,tie,tie,4,-1,0,0.1411040806718593
+23,23,Итальянская вилла,silhouette,tie,tie,2,1,0,0.03239843236031997
+24,14,Неоклассика,silhouette,silhouette,silhouette,2,-1,-1,0.005788283759487256
