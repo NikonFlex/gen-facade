@@ -1,0 +1,166 @@
+{
+  "kit-lev3-base": {
+    "original": {
+      "with_openings": {
+        "error": "неожиданный элемент <text>"
+      },
+      "blind": {
+        "error": "неожиданный элемент <text>"
+      }
+    },
+    "writer": {
+      "with_openings": {
+        "walls": 15,
+        "openings": 11,
+        "sealed": 0,
+        "visible": 11,
+        "entrance_side": [
+          0.0,
+          -1.0
+        ],
+        "length": 10.327868852459016
+      },
+      "blind": {
+        "walls": 25,
+        "openings": 11,
+        "sealed": 10,
+        "visible": 1,
+        "entrance_side": [
+          0.0,
+          -1.0
+        ],
+        "length": 10.327868852459016
+      }
+    },
+    "metric": {
+      "with_openings": {
+        "walls": 15,
+        "openings": 11,
+        "sealed": 0,
+        "visible": 11,
+        "entrance_side": [
+          0.0,
+          -1.0
+        ],
+        "length": 14.0
+      },
+      "blind": {
+        "walls": 25,
+        "openings": 11,
+        "sealed": 10,
+        "visible": 1,
+        "entrance_side": [
+          0.0,
+          -1.0
+        ],
+        "length": 14.0
+      }
+    },
+    "cuts": 9,
+    "validation": {
+      "finish": 4
+    },
+    "loaded": {
+      "with_openings": {
+        "length": 179,
+        "given": 11,
+        "decoded": 11,
+        "validation": {
+          "plan_opening": 9,
+          "finish": 4
+        },
+        "after_snap": {
+          "finish": 4
+        },
+        "max_delta": {
+          "x_or_width_m": 0.0,
+          "y_or_height_m": 0.040000000000000036
+        },
+        "guard": null
+      },
+      "blind": {
+        "length": 134,
+        "given": 2,
+        "decoded": 11,
+        "validation": {
+          "plan_opening": 2,
+          "finish": 4
+        },
+        "after_snap": {
+          "finish": 4
+        },
+        "max_delta": {
+          "x_or_width_m": 0.04348299551219714,
+          "y_or_height_m": 0.040000000000000036
+        },
+        "guard": null
+      }
+    },
+    "projected": {
+      "validation": {},
+      "loaded": {
+        "with_openings": {
+          "length": 269,
+          "given": 11,
+          "decoded": 11,
+          "validation": {
+            "plan_opening": 9
+          },
+          "after_snap": {},
+          "max_delta": {
+            "x_or_width_m": 0.0,
+            "y_or_height_m": 0.020000000000000018
+          },
+          "guard": null
+        },
+        "blind": {
+          "length": 224,
+          "given": 2,
+          "decoded": 11,
+          "validation": {
+            "plan_opening": 2
+          },
+          "after_snap": {},
+          "max_delta": {
+            "x_or_width_m": 0.04348299551219714,
+            "y_or_height_m": 0.020000000000000018
+          },
+          "guard": null
+        }
+      }
+    }
+  },
+  "kit-lev3-variant": {
+    "original": {
+      "with_openings": {
+        "error": "неожиданный элемент <text>"
+      },
+      "blind": {
+        "error": "неожиданный элемент <text>"
+      }
+    },
+    "duplicate": "kit-lev3-base"
+  },
+  "lev2-skr-base": {
+    "original": {
+      "with_openings": {
+        "error": "неожиданный элемент <text>"
+      },
+      "blind": {
+        "error": "неожиданный элемент <text>"
+      }
+    },
+    "unsupported": "стороны 2 → 3: поворот не на ±90°"
+  },
+  "lev2-skr-variant": {
+    "original": {
+      "with_openings": {
+        "error": "неожиданный элемент <text>"
+      },
+      "blind": {
+        "error": "неожиданный элемент <text>"
+      }
+    },
+    "unsupported": "стороны 1 → 2: поворот не на ±90°"
+  }
+}

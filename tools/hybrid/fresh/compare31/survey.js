@@ -167,9 +167,10 @@ async function report(signal){
  });
  const summary=summarize(results);
  displaySummary(summary);
- const data=JSON.stringify({block,summary,answers:results},null,2);
+ const study=get('main').dataset.study;
+ const data=JSON.stringify({study,block,summary,answers:results},null,2);
  const link=get('#report a');
- link.download=`genfacade-${block}.json`;
+ link.download=study?`genfacade-${study}.json`:`genfacade-${block}.json`;
  link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
  get('tbody').replaceChildren(...results.map(line));
  get('progress').value=results.length;

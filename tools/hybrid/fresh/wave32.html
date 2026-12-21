@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 3.2 · Аудит синтетики</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 4vw 56px;max-width:1300px;color:#183531;background:#f4f4ef;font:16px/1.5 system-ui,sans-serif}
+header,footer,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,footer{font-weight:620;font-size:14px;border-bottom:1px solid #becbc6;letter-spacing:.03em;padding:8px 0 16px}
+a{color:#106957;text-underline-offset:3px}h1,h2,h3{letter-spacing:-.04em;font-weight:550;line-height:1.07}
+h1{font-size:clamp(36px,4.4vw,62px);margin:32px 0 16px}h2{font-size:30px;margin:36px 0 15px}h3{font-size:21px;margin:0 0 12px}
+p{margin:10px 0;max-width:825px}small,.hint{color:#47615f;font-size:14px}a.primary,select{font:inherit;color:inherit;border:1px solid #aebdb6;padding:10px 13px;border-radius:8px;background:#fff;cursor:pointer;max-width:100%}
+a.primary{color:white;background:#116350;border:none;text-decoration:none}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}
+.card,article,details{padding:18px;background:white;border-radius:12px;border:1px solid #d5dad3;min-width:0}
+.card strong{display:block;font-size:clamp(27px,3vw,40px);font-weight:500;line-height:1.2}
+section{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;font-size:15px;padding:8px 4px;border-bottom:1px solid #dfe6e2}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto}footer{margin-top:30px;border-top:1px solid #becbc6;border-bottom:none}
+.bar{display:flex;height:24px;background:#edf1f0;border-radius:5px;overflow:hidden;margin:12px 0}
+.key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+.palette{height:36px;margin-top:8px}.palette div{border-right:1px solid white}
+summary{font-size:19px;font-weight:620;cursor:pointer}details{margin-top:24px}
+#choose{margin-bottom:15px}label{font-weight:600}
+@media(max-width:770px){.cards{grid-template-columns:1fr 1fr}section{grid-template-columns:1fr}th,td{font-size:14px}.card,article{padding:12px}select{width:100%}}
+</style>
+<header><span>GENFACADE　/　3.2　　 ИССЛЕДОВАНИЕ</span><a href="https://nikusya-vps--8834.getbb.app/">Композиция окон ↗</a></header>
+<h1>Аудит синтетических домов</h1>
+<p>Как часто генератор выполняет пожелания, какие формы повторяются и что меняется при разделении данных. Здесь только синтетика. Наблюдаемые доли описывают работу генератора.</p>
+<div class="line"><p class="hint">Для независимого сравнения сначала посмотрите новые подборки. Понадобится оценить 24 пары.</p><a class="primary" href="compare/">Сравнить вслепую →</a></div>
+<div class="line" id="choose"><h2>Профили домов</h2><select id="style" aria-label="Профиль"></select></div>
+<div class="cards" id="cards"></div>
+<section>
+<article><h3>Детали профиля</h3><div id="hits" class="bar"></div><table><tbody id="counts"></tbody></table>
+<p class="hint">Сравниваем список профиля с журналом применения деталей дома. Некоторые пожелания относятся к участку. Совпадение деталей само по себе не подтверждает стиль.</p>
+<b>Основные цвета</b><div id="colors" class="bar palette"></div><small id="paint"></small></article>
+<article><h3>Геометрия</h3><div class="scroll"><table><thead><tr><th>На дом</th><th>10%</th><th>Медиана</th><th>90%</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p class="hint">Углы скатов взвешены по площади проекции. Доли окон и стекла посчитаны до декоративной замены проёмов. Двери исключены.</p></article>
+</section>
+<div class="line"><h2>Как разделить дома</h2><select id="split" aria-label="Способ разделения"><option value="purged">С исключением совпадений</option><option value="greedy">Сохранить целые группы</option></select></div>
+<p>По всем профилям. Проверяем, чтобы дома в частях A и B не совпадали по карточке, пропорциональной форме основного плана или объёму. Это пробное разделение для разработки.</p>
+<div id="parts" class="cards"></div>
+<article><div class="scroll"><table><thead><tr><th>План</th><th>Часть A</th><th>Часть B</th><th>Исключено</th></tr></thead><tbody id="plans"></tbody></table></div>
+<p id="skew" class="hint"></p></article>
+<h2>Передача данных в Python</h2>
+<p>В четырёх проверенных комплектах три уникальных дома. Два не прошли развёртку из-за наклонных стен. Один дошёл до загрузчика в метрической проекции. Все четыре исходных SVG отклонены парсером GenPlan. Без потерь не передан ни один из проверенных домов.</p>
+<details><summary>Числа нового отбора · открыть после сравнения</summary>
+<p id="trial"></p><div class="scroll"><table><thead><tr><th>Метод</th><th>Различие силуэтов</th><th>Оценка</th><th>Типы плана</th><th>Типы крыш</th></tr></thead><tbody id="methods"></tbody></table></div>
+<p class="hint">Чем больше различие силуэтов, тем меньше перекрываются входные стены в метрах. Метрика чувствительна к размерам и не учитывает окна. Показаны средние по полным пятёркам. Оценки людей в таблицу не входят.</p></details>
+<footer><span>Измерения 3.2</span><a href="houses.csv" download>2 400 попыток · CSV ↓</a><a href="audit.json" download>Аудит · JSON ↓</a><a href="selection.json" download>Новый отбор · JSON ↓</a></footer>
+<script type="module">
+const el=id=>document.getElementById(id);
+const read=name=>fetch(name+'.json').then(r=>r.json());
+const [data,selection]=await Promise.all([read('audit'),read('selection')]);
+const number=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const percent=(n,m)=>number(100*n/m,1)+' %';
+function row(id,values){
+ const tr=el(id).insertRow();
+ for(const x of values)tr.insertCell().textContent=x;
+ return tr;
+}
+function cards(id,values){
+ el(id).replaceChildren();
+ for(const [text,n] of values){
+  const card=document.createElement('div');card.className='card';
+  card.append(Object.assign(document.createElement('strong'),{textContent:number(n)}),text);
+  el(id).append(card);
+ }
+}
+function bar(id,n,color,label){
+ const part=document.createElement('div');
+ Object.assign(part.style,{flex:String(n),backgroundColor:color});
+ part.title=label+' · '+n;
+ el(id).append(part);
+}
+el('style').append(new Option('Все 24 профиля',0));
+for(const p of data.profiles)el('style').append(new Option(p.id+' · '+p.label,p.id));
+function profile(){
+ const i=Number(el('style').value),p=i?data.profiles[i-1]:data.summary;
+ for(const id of ['hits','counts','metrics','colors'])el(id).replaceChildren();
+ cards('cards',[['Попыток',i?100:data.attempts],['Прошли отбор по ограничениям',p.n],['Вход в центре стены',p.centred],['Есть замена выреза окна',p.replaced]]);
+ for(const [text,n,color] of [['Нет совпадений',p.noHit,'#a34425'],['Часть списка',p.n-p.noHit-p.complete,'#e1b054'],['Весь список',p.complete,'#14735a']]){
+  bar('hits',n,color,text);
+  const marker=document.createElement('span');marker.className='key';marker.style.backgroundColor=color;
+  row('counts',[text,n,percent(n,p.n)]).cells[0].prepend(marker);
+ }
+ const colours=Object.entries(p.colour).sort((a,b)=>b[1]-a[1]);
+ for(const [c,n] of colours)bar('colors',n,c,c);
+ el('paint').textContent='Цветов — '+colours.length+' · Материалов — '+Object.keys(p.material).length;
+ for(const [key,text,d,pct] of [['aspect','Ширина / глубина',2],['level','Высота этажа, м',2],['windows','Число окон',1],['slope','Уклон, °',1],['windowRatio','Окна / стены',1,true],['glassRatio','Стекло / стены',1,true]]){
+  row('metrics',[text,...['p10','median','p90'].map(q=>pct?percent(p[key][q],1):number(p[key][q],d))]);
+ }
+}
+function split(){
+ const {A,B,Q}=data[el('split').value];
+ cards('parts',[['Домов в A',A.n],['Домов в B',B.n],['Исключено',Q?.n??0],['Профилей в B',Object.keys(B.profiles).length]]);
+ el('plans').replaceChildren();
+ const share=(s,key)=>(s.plans[key]??0)+' · '+percent(s.plans[key]??0,s.n);
+ for(const [key,title] of Object.entries({bar:'Прямоугольник',wing:'Г-образное крыло',bay:'Гранёный выступ',cut:'Скошенные углы',court:'Два крыла и двор'}))
+  row('plans',[title,share(A,key),share(B,key),Q?.plans[key]??0]);
+ el('skew').textContent=Q?'Прямоугольники чаще других попадают в исключения. Доля оставшихся прямоугольников в B заметно выше, чем в A.':'Почти вся часть B состоит из домов с Г-образным крылом. Равномерное покрытие профилей не обеспечивает баланс форм.';
+}
+el('style').onchange=profile;el('split').onchange=split;profile();split();
+const s=selection.summary;
+el('trial').textContent='Новая серия из 1 200 попыток. Допущено '+s.accepted+', повторов прежнего объёма — '+s.repeats+'. Полные подборки у всех методов в '+s.complete+' профилях.';
+for(const [key,label] of [['score','По оценке'],['mmr','Оценка и разнообразие'],['silhouette','По силуэту с ограничением оценки']]){
+ row('methods',[label,...['distance','score','plans','roofs'].map(k=>number(s[key][k].mean,3))]);
+}
+</script>
+</html>

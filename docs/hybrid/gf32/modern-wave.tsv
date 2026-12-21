@@ -1,0 +1,29 @@
+id	family	stratum	scope	train	pages_pdf	measure	value	unit	status
+MI-018	mi-018	semi_detached_project	technical_only	false	29	main_roof_slope	0.375	in/ft	specified
+MI-018	mi-018	semi_detached_project	technical_only	false	15,35	fibre_cement_CP01	SW7063	paint_code	specified
+MI-018	mi-018	semi_detached_project	technical_only	false	15,35	fibre_cement_CP02	SW7066	paint_code	specified
+MI-018	mi-018	semi_detached_project	technical_only	false	15,35	fibre_cement_CP03	SW6258	paint_code	specified
+MI-018	mi-018	semi_detached_project	technical_only	false	15	siding_WD01_colour		paint_code	undecided
+MI-018	mi-018	semi_detached_project	technical_only	false	15	siding_WD02_colour		paint_code	undecided
+MI-264	mi-264	remodel_project	technical_only	false	14,16	primary_suite_roof_slope	9	in/ft	specified
+MI-264	mi-264	remodel_project	technical_only	false	14	adjacent_roof_slope	5.5	in/ft	specified
+MI-264	mi-264	remodel_project	technical_only	false	13,16,22	width_210B	36	in	specified
+MI-264	mi-264	remodel_project	technical_only	false	13,16,22	height_210B	81.5	in	specified
+MI-264	mi-264	remodel_project	technical_only	false	13,16,22	width_210E	36	in	specified
+MI-264	mi-264	remodel_project	technical_only	false	13,16,22	height_210E	81.5	in	specified
+MI-220	mi-220	detached_project	technical_only	false	16	main_width	80	ft	specified
+MI-220	mi-220	detached_project	technical_only	false	16	main_depth	27	ft	specified
+MI-220	mi-220	detached_project	technical_only	false	16,19	porch_width	9	ft	specified
+MI-220	mi-220	detached_project	technical_only	false	16,19	door_axis_from_porch_left	2.25	ft	derived
+MI-220	mi-220	detached_project	technical_only	false	18	roof_slope	0.25	in/ft	specified
+LA-A	la-county-adu	adu_standard	technical_only	false	2	front_width	30	ft	specified
+LA-A	la-county-adu	adu_standard	technical_only	false	2	depth	40	ft	specified
+LA-A	la-county-adu	adu_standard	technical_only	false	4,5	top_plate	8	ft	specified
+LA-A	la-county-adu	adu_standard	technical_only	false	2,4,5	window_blocks	8	count	counted
+LA-A	la-county-adu	adu_standard	technical_only	false	2,4,5	window_nominal_area	150	ft2	derived
+LA-A	la-county-adu	adu_standard	technical_only	false	2,4,5	gross_rectangular_walls	1120	ft2	derived
+LA-A	la-county-adu	adu_standard	technical_only	false	2,4	living_window_axis	8	ft	derived
+LA-A	la-county-adu	adu_standard	technical_only	false	2,4	entry_axis	17.5	ft	derived
+LA-A	la-county-adu	adu_standard	technical_only	false	2,4	dining_window_axis	24	ft	derived
+LA-A	la-county-adu	adu_standard	technical_only	false	2,4	sill_B		in	unresolved
+LA-A	la-county-adu	adu_standard	technical_only	false	4,6,7	gable_roof_slope	4	in/ft	specified

@@ -13,8 +13,11 @@ export function catalog(site){
  verify(lib,versions.catalog);
  return lib;
 }
-export function freePool(site,style){
+export function freeSeries(site,style){
  const {options,pool,rejected}=read(site+'/pools/free-'+style+'.json');
  verify({options,pool,rejected},versions[style]);
- return pool;
+ return {options,pool,rejected};
+}
+export function freePool(site,style){
+ return freeSeries(site,style).pool;
 }

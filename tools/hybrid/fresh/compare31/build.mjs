@@ -7,7 +7,7 @@ import {elevation21,generate} from '../synth/core.mjs';
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
 const digest=text=>createHash('sha256').update(text).digest('hex');
 const blocks=['3.0','score','random','rules'];
-const main='mmr';
+
 
 function elevation(lib,input){
  const h=generate(lib,input);
@@ -37,7 +37,7 @@ function former(rows,style){
  });
 }
 
-function round(rows,baseline,render){
+function round(rows,baseline,render,main='mmr'){
  const key={};
  const trials=rows.map(({style,label,methods})=>{
   const pair=[main,baseline].map(method=>{
@@ -60,7 +60,18 @@ export function build(site,previous,catalog,draw=elevation){
  mkdirSync(join(dir,'facades'),{recursive:true});
  const render=renderer(read(catalog),dir,draw);
  for(const row of rows)row.methods['3.0']=former(gallery,row.style);
- const sets=blocks.map(target=>round(rows,target,render));
+ save(dir,blocks.map(target=>round(rows,target,render)));
+}
+
+export function compareShapes(dir,lib,rows){
+ mkdirSync(join(dir,'facades'),{recursive:true});
+ save(dir,[round(rows,'score',renderer(lib,dir,elevation),'silhouette')]);
+ const page=join(dir,'index.html');
+ writeFileSync(page,readFileSync(page,'utf8').replace('<main>','<main data-study="wave32">')
+  .replace('</svg> GenFacade','</svg> GenFacade 3.2'));
+}
+
+function save(dir,sets){
  sets.forEach(({key,trials},i)=>{
   writeFileSync(join(dir,`round-${i+1}.json`),JSON.stringify(trials));
   writeFileSync(join(dir,`key-${i+1}.json`),JSON.stringify(key));
