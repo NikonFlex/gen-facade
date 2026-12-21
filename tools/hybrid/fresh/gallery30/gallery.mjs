@@ -1,3 +1,4 @@
+import { attachOrbit, closeOrbit } from './orbit.mjs';
 const fields = {
   primary: { style: 'Стиль', floors: 'Этажность', plan: 'План', roof: 'Крыша' },
   extra: { material: 'Материал', plot: 'Участок', garden: 'Двор', grade: 'Рельеф' },
@@ -29,6 +30,7 @@ const find = selector => document.querySelector(selector);
 function card(p, index) {
   const link = find('template').content.firstElementChild.cloneNode(true);
   link.href = p.href;
+  attachOrbit(link);
   const image = link.querySelector('img');
   image.onerror = () => image.replaceWith('Превью недоступно');
   image.src = p.image;
@@ -74,6 +76,7 @@ function show(projects) {
   form.hidden = false;
 
   function update() {
+    closeOrbit();
     const filters = Object.fromEntries(new FormData(form));
     const matches = filterProjects(projects, filters);
     saveFilters(filters);

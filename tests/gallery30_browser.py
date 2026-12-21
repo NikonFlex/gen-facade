@@ -42,8 +42,39 @@ def check(browser, url):
     page.close()
 
 
+def check_touch(browser, url):
+    page = browser.new_page(viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True)
+    page.goto(url + "?style=8")
+    scene = page.locator(".scene").first
+    scene.scroll_into_view_if_needed()
+    box = scene.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    session = page.context.new_cdp_session(page)
+
+    def swipe(dx, dy):
+        for i in range(7):
+            session.send(
+                "Input.dispatchTouchEvent",
+                {
+                    "type": "touchMove" if i else "touchStart",
+                    "touchPoints": [{"x": x + dx * i / 6, "y": y + dy * i / 6}],
+                },
+            )
+        session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    swipe(100, 0)
+    frame = scene.locator("iframe")
+    frame.wait_for(state="visible", timeout=60000)
+    assert page.url == url + "?style=8"
+    offset = page.evaluate("window.scrollY")
+    swipe(0, -90)
+    page.wait_for_function("offset => window.scrollY > offset", arg=offset)
+    page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
         check(browser, sys.argv[1])
+        check_touch(browser, sys.argv[1])
         browser.close()

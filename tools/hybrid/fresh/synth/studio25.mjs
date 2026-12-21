@@ -164,6 +164,26 @@ function studio25(){
   return update(input,undefined,snapshot25(input,state,camera,true));
  }
  async function start(){
+  const host=window.frameElement;
+  if(host&&new URLSearchParams(location.search).has('orbit')){
+   syncProjectAddress=undefined;
+   document.body.classList.add('orbit30');
+   sun.shadow.mapSize.set(1024,1024);
+   await load(location.hash);
+   if(!current||!bounds){
+    host.dispatchEvent(new Event('orbiterror'));
+    return;
+   }
+   const initial=[angle,lift];
+   const draw=(dx,dy)=>{
+    angle=initial[0]-dx;
+    lift=Math.max(.07,Math.min(1.48,initial[1]+dy));
+    paint();
+   };
+   renderer.domElement.addEventListener('webglcontextlost',()=>host.dispatchEvent(new Event('orbiterror')));
+   host.dispatchEvent(new CustomEvent('orbitready',{detail:draw}));
+   return;
+  }
   if(location.hash.startsWith('#gf25='))await load(location.hash);
   else if(new URLSearchParams(location.search).has('demo'))await openDemo(new URLSearchParams(location.search).get('demo'));
   if(!current){
