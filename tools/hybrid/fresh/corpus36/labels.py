@@ -30,7 +30,7 @@ from tools.hybrid.fresh.pilot33 import check
 from tools.hybrid.fresh.pilot33.check import Reject, require
 
 # Имена model из lib.materials студии 3.1 для видов, которых нет в библиотеке Python.
-_MODELS = {"slats": "wood", "panel_grid": "concrete"}
+_MODELS = {"slats": "wood", "panel_grid": "concrete", "cassette": "metal"}
 
 
 def _spec(house, zones, cfg):
