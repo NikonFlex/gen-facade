@@ -78,7 +78,7 @@ id	state	module	param	limit	related
 77	частично	casing	fixed, theme, finish, casingFit	Три комбинации оформления, оси и размеры закреплены, стиль текстом не разбирается	E073.1
 78	частично	rooms	sill, head, formats	Явные отметки без прогноза по ширине	A002.1
 79	измерение	rooms	primary, crossWall, crossWallSpan	По ID помещения, угловой блок из двух рам не распознаётся	-
-80	частично	rooms	id, zones.use	Границы вводятся явно, оборудование неизвестно	-
+80	частично	activity	items, tolerance, samples, rooms, windows	Сравнение двух привязок и общей метки комнаты. Нет независимой разметки людьми	-
 81	измерение	streetRooms	plot.streets, rooms.id, entryWindows, corner	Участок с двумя явными улицами и именованными комнатами по отрезкам наружных стен	-
 82	измерение	neighbours	plot.bounds, neighbours, windows, daylight	Просвет по нормали, свет в точках по этажам и комнатам, без отражений и вывода о комфорте	RM03
 83	измерение	daylight	daylight.points, sky, lightGoal.minimum	Прямой вклад неба в точках по явному плану, без солнца и отражений	G036.1

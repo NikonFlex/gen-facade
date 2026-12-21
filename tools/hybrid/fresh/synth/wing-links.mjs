@@ -6,7 +6,7 @@ export const DEFAULT_MIN_WIDTH=.6;
 const sum=list=>list.reduce((s,x)=>s+x,0);
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 
-function parameters(options,widthArg){
+export function passageParameters(options,widthArg){
  let minHeight=DEFAULT_MIN_HEIGHT,minWidth=DEFAULT_MIN_WIDTH;
  if(typeof options==='number'){
   minHeight=options;
@@ -150,7 +150,7 @@ function blockSummary(h){
 
 export function wingLinks(h,options={},widthArg){
  validateHouse(h);
- const {minHeight,minWidth}=parameters(options,widthArg);
+ const {minHeight,minWidth}=passageParameters(options,widthArg);
  const floors=[];
  for(let floor=1;floor<=h.c.floors;floor++){
   const planMap=planOnFloor(h,floor);

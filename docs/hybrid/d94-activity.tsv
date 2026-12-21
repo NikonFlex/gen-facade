@@ -1,0 +1,11 @@
+case	match	mismatch	unknown	plan
+perm:kitchen@3,living@9	2	0	0	true
+perm:kitchen@9,living@3	0	2	0	true
+tie:y2/2.01:t.1	0	0	2	true
+tie:y2/2.01:t0	1	1	0	true
+depth:4	2	0	0	true
+depth:sameX:2/4	1	1	0	true
+plan:null	0	0	2	false
+partition:solid	1	0	1	true
+centre	2	0	0	true
+width	1	1	0	true
