@@ -1,0 +1,78 @@
+import {generate} from '../synth/core.mjs';
+import {ids as cuts} from '../synth/aperture21.mjs';
+import {variant} from './audit.mjs';
+import {diagnose,roles} from './facadeStudy.mjs';
+
+// The first three comparisons also protect the room-aware control.
+const criteria=[
+ ['axes',1,'межэтажные оси'],
+ ['privateRays',-1,'обзор спален с улицы'],
+ ['light',1,'минимум света'],
+ ['hits',1,'запрошенные детали'],
+ ['drain',1,'выпуск водостока'],
+ ['offset',-1,'центр проёмов у входа'],
+];
+function advantage(a,b){
+ for(const [key,direction,label] of criteria){
+  if(a[key]===null||b[key]===null)continue;
+  if(a[key]!==b[key])return {better:direction*(a[key]-b[key])>0,label};
+ }
+ return {better:false,label:'порядок при равенстве'};
+}
+
+export function rankFacades(rows){
+ const control=rows[0];
+ const blocked=rows.map(row=>{
+  if(row.reason)return [row.reason];
+  if(control.reason)return [];
+  return criteria.slice(0,3).flatMap(([k,d,label])=>control[k]!==null&&
+   (row[k]===null||d*(row[k]-control[k])<0)?[label]:[]);
+ });
+ let index=-1;
+ for(const [i,row] of rows.entries()){
+  if(blocked[i].length)continue;
+  if(index<0||advantage(row,rows[index]).better)index=i;
+ }
+ if(index<0)throw Error('Фасады · '+[...new Set(blocked.flat())].join(' / '));
+ return {index,blocked};
+}
+
+function alternatives(input){
+ const list=[{composition:'balanced',rhythm:'regular',order:'observe'}];
+ const order=input.roof==='gable'?'gable':'entry';
+ for(const composition of ['balanced','quiet','open']){
+  for(const rhythm of ['regular','paired'])list.push({composition,rhythm,order});
+ }
+ return list;
+}
+function explanation(control,selected,changed){
+ const text=['Раскладка «'+selected.layoutName+'». Окон — '+selected.windows+'.'];
+ if(changed===null)text.push('Контроль отклонён. '+control.reason);
+ else if(changed)text.push('Проёмы изменились. Преимущество перед контролем — '+advantage(selected,control).label+'.');
+ else text.push('Проёмы совпали с контрольной раскладкой.');
+ if(selected.axes!==null)text.push('Совпадение осей — '+Math.round(selected.axes*100)+' %.');
+ if(selected.light!==null)text.push('Минимум небесного света в расчётных точках — '+selected.light.toFixed(1)+' лк.');
+ if(selected.privateRays!==null)text.push('Прямых лучей с улицы к точкам спален — '+selected.privateRays+' из '+selected.observers+'.');
+ if(selected.unavailable)text.push(selected.unavailable);
+ return text.join(' ');
+}
+export function chooseFacade(lib,input,plan){
+ const base={...input,rooms:plan.zones,roles:roles(lib,input)};
+ if(input.decor)base.decor={...input.decor,forbid:[...new Set([...(input.decor.forbid??[]),...cuts])]};
+ const options=alternatives(input).map(v=>({...base,...v}));
+ const cache=new Map();
+ const candidates=options.map(data=>{
+  const name=[data.composition,data.rhythm,data.order].join('/');
+  const result=variant(()=>diagnose(generate(lib,data),plan,cache));
+  if(result.error)return {name,reason:result.error};
+  return {name,...result};
+ });
+ const {index,blocked}=rankFacades(candidates);
+ const selected=candidates[index],control=candidates[0];
+ for(const repeat of cache.get(selected.rayGeometry).leaveOut)repeat();
+ const changed=control.reason?null:selected.layout!==control.layout;
+ const report={control,selected,changed,explanation:explanation(control,selected,changed),
+  candidates:candidates.map((row,i)=>({...row,blocked:blocked[i],
+   lostOn:blocked[i].length||i===index?null:advantage(selected,row).label}))};
+ return {input:options[index],report};
+}
