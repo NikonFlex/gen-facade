@@ -1,0 +1,389 @@
+{
+  "config": {
+    "seed": 34100,
+    "budget": 36,
+    "target": 3
+  },
+  "training": false,
+  "ids": [
+    [
+      "h01",
+      34102,
+      "ebc01bfad8f5857c16886f0fd3f42b88faf92d1af9574e5e282264c432318a74"
+    ],
+    [
+      "h02",
+      34102,
+      "c7d4390f1e2785c4e0d33327a8c185ce3b0cb18f3ca88dd14f5b0a4147a83236"
+    ],
+    [
+      "h03",
+      34100,
+      "4af9ec94ed88980b7bb5865ae7fbcf58341a821c7a54943f326222c8783ab18e"
+    ],
+    [
+      "h04",
+      34102,
+      "d860f3c4ded36bf7e729e4a6d3a4df8daf925c2758edfed96264a8b11602849b"
+    ],
+    [
+      "h05",
+      34100,
+      "a6b05a739d17af02bcd0336dcfd673e205242619563daa13b2b4f66c277f1810"
+    ],
+    [
+      "h06",
+      34100,
+      "0300f070f69c574e82357c27e3dcc591201a16f835954cc00774e836f7745961"
+    ],
+    [
+      "h07",
+      34100,
+      "51b6bb55393dd593dc740757ea6cf85b764d567ab8759025adf8c38c893ffb38"
+    ],
+    [
+      "h08",
+      34101,
+      "22fffc3768f889f7a0e7a00d80b1fa952e36381f2d875706c62c11cf5e40d5ad"
+    ],
+    [
+      "h09",
+      34101,
+      "885bb5d757b38880a1b1cf39b7eb6334f6fa2832da9b11429057783faa2a35cb"
+    ],
+    [
+      "h10",
+      34102,
+      "a9e10c157ea396977d8098e1d0c139c9af84a5a8c191d958e540db6903289b0e"
+    ],
+    [
+      "h11",
+      34101,
+      "ad26670c6cb5b086c6af32f7e6651134b01bfe3c5f2ee6d473e34c14dc50225a"
+    ],
+    [
+      "h12",
+      34100,
+      "5edf6a821ee899e135deb7258096a9aeab112364bbe8b8e2fd3e637026e5fae5"
+    ],
+    [
+      "h13",
+      34103,
+      "e67168073b5e49f078341426244c09aca8d043fee333218d8d68c14a624e54fb"
+    ],
+    [
+      "h14",
+      34101,
+      "6fccc1a660001d4133b89414be599f668d3b80296bcee04cf4f78d4bbff58366"
+    ],
+    [
+      "h15",
+      34100,
+      "86235b04ca1f600ba56619c3cbaf3c9c962ff88003f14a19772c365ed2cb9736"
+    ],
+    [
+      "h16",
+      34100,
+      "3e8a7c05b42bd9b98235c2fa5886f6266425608bd25ff9d1e292a8cacf79d3c8"
+    ],
+    [
+      "h17",
+      34101,
+      "163643f502eda87429865550e221e37aa6b5024bcdebe81bde18c6ac570ac730"
+    ],
+    [
+      "h18",
+      34101,
+      "1a280a46adac1bd33fd7da6793473da014b0d4b5a4e6f860051b4fe49e2403df"
+    ],
+    [
+      "h19",
+      34103,
+      "49c0642d67a6a70fb022c31d5026a3b4289f8320e55ec55d9420139eb3d6329a"
+    ],
+    [
+      "h20",
+      34101,
+      "74beac160d8133ed4604072c868b52304cece5e201253b1c811b829857dd7193"
+    ],
+    [
+      "h21",
+      34101,
+      "373b71dd15c61bab7b88eb3f3b9237c36d9929e177024cae32cffb8914113c9b"
+    ],
+    [
+      "h22",
+      34104,
+      "939d7e69fe8b49b29b19efe8afc46239bc03c71d6b4390febb3153eae245ba97"
+    ],
+    [
+      "h23",
+      34100,
+      "ac31aa15aa7a87c2aa153f3f435f362c8363cd3d9663ebb4b3d3fc89ee935eab"
+    ],
+    [
+      "h24",
+      34102,
+      "77175d612c08b67fd01992626ceb124a69bcaad25f9000ace2971e6685de20d2"
+    ]
+  ],
+  "distribution": {
+    "plan": {
+      "Прямоугольник": 8,
+      "Г-образное крыло": 8,
+      "Два крыла и двор": 8
+    },
+    "floors": {
+      "1": 12,
+      "2": 12
+    },
+    "material": {
+      "Рейки разной ширины": 2,
+      "Металл": 1,
+      "Квадратные панели": 1,
+      "Профлист": 1,
+      "Доска с нащельником": 2,
+      "Камень": 3,
+      "Бревно": 1,
+      "Дерево": 1,
+      "Штукатурка": 6,
+      "Блок-хаус": 1,
+      "Кирпич": 1,
+      "Тёсаный камень": 1,
+      "Клинкер": 1,
+      "Сайдинг": 1,
+      "Длинный кирпич": 1
+    },
+    "roof": {
+      "Плоская": 3,
+      "Односкатная": 1,
+      "Двускатная": 4,
+      "Вальмовая": 16
+    },
+    "form": {
+      "simple": 11,
+      "compound": 13
+    },
+    "plot": {
+      "Широкий": 2,
+      "Узкий": 5,
+      "Квадрат": 4,
+      "Со скошенными углами": 1,
+      "Треугольник": 2,
+      "Трапеция": 2,
+      "С боковым вырезом": 3,
+      "Пятиугольник": 1,
+      "Г-образный": 2,
+      "Параллелограмм": 2
+    },
+    "grade": {
+      "0": 21,
+      "1": 1,
+      "-1": 2
+    },
+    "garden": {
+      "Скандинавский": 4,
+      "Минимализм": 4,
+      "Средиземноморский": 3,
+      "Русская дача": 3,
+      "Английский": 4,
+      "Японский": 3,
+      "Лесной": 3
+    },
+    "neighbours": {
+      "0": 12,
+      "1": 8,
+      "2": 4
+    }
+  },
+  "sizes": {
+    "windows": 376,
+    "openings": 411,
+    "outlet": 102
+  },
+  "attempts": 78,
+  "errors": {
+    "Нет места для площадки с дорожкой": 2,
+    "Фасады · Нет раскладки. Обрамление пересекает навес": 2,
+    "Повтор объёма": 2
+  },
+  "codes": 90,
+  "noHits": 7,
+  "spaces": 252,
+  "roomsWithLight": 132,
+  "neighbourEffect": 12,
+  "roofChanged": 19,
+  "openingChange": {
+    "false": 11,
+    "true": 13
+  },
+  "delta": {
+    "axes": {
+      "n": 12,
+      "up": 4,
+      "down": 0
+    },
+    "light": {
+      "n": 24,
+      "up": 13,
+      "down": 0
+    },
+    "privateRays": {
+      "n": 24,
+      "up": 0,
+      "down": 2
+    },
+    "hits": {
+      "n": 24,
+      "up": 3,
+      "down": 1
+    },
+    "outlets": {
+      "n": 24,
+      "up": 0,
+      "down": 4
+    }
+  },
+  "controls": {
+    "original": {
+      "usable": 24,
+      "rejected": {},
+      "openings": 369,
+      "conflicts": 73,
+      "homes": 18,
+      "commonGable": 11,
+      "shortEaves": {
+        "null": 20,
+        "false": 4
+      },
+      "cut": 2
+    },
+    "noRooms": {
+      "usable": 24,
+      "rejected": {},
+      "openings": 421,
+      "conflicts": 94,
+      "homes": 22,
+      "commonGable": 0,
+      "shortEaves": {
+        "null": 20,
+        "false": 4
+      },
+      "cut": 0
+    },
+    "oldRoof": {
+      "usable": 22,
+      "rejected": {
+        "Для ориентира нужен фронтон": 2
+      },
+      "openings": 386,
+      "conflicts": 0,
+      "homes": 0,
+      "commonGable": 11,
+      "shortEaves": {
+        "null": 18,
+        "false": 4
+      },
+      "cut": 0
+    },
+    "final": {
+      "usable": 24,
+      "rejected": {},
+      "openings": 411,
+      "conflicts": 0,
+      "homes": 0,
+      "commonGable": 0,
+      "shortEaves": {
+        "null": 20,
+        "false": 4
+      },
+      "cut": 0
+    }
+  },
+  "checks": {
+    "window_gost_size_row": {
+      "full": 0,
+      "eligible": 24,
+      "cases": 136,
+      "total": 376
+    },
+    "window_module_100mm": {
+      "full": 0,
+      "eligible": 24,
+      "cases": 111,
+      "total": 376
+    },
+    "door_module_100mm": {
+      "full": 24,
+      "eligible": 24,
+      "cases": 35,
+      "total": 35
+    },
+    "door_size_ru": {
+      "full": 24,
+      "eligible": 24,
+      "cases": 35,
+      "total": 35
+    },
+    "door_min_height": {
+      "full": 24,
+      "eligible": 24,
+      "cases": 35,
+      "total": 35
+    },
+    "floor_height_ru": {
+      "full": 24,
+      "eligible": 24,
+      "cases": 36,
+      "total": 36
+    },
+    "plinth_height_ru": {
+      "full": 24,
+      "eligible": 24,
+      "cases": 24,
+      "total": 24
+    },
+    "window_vertical_axes": {
+      "full": 8,
+      "eligible": 12,
+      "cases": 114,
+      "total": 123
+    },
+    "window_corner_distance": {
+      "full": 10,
+      "eligible": 24,
+      "cases": 316,
+      "total": 376
+    },
+    "pier_min": {
+      "full": 13,
+      "eligible": 24,
+      "cases": 164,
+      "total": 219
+    },
+    "window_vertical_ru": {
+      "full": 13,
+      "eligible": 24,
+      "cases": 328,
+      "total": 376
+    },
+    "sill_height_ru_izhs": {
+      "full": 24,
+      "eligible": 24,
+      "cases": 376,
+      "total": 376
+    },
+    "window_size_row_ru": {
+      "full": 0,
+      "eligible": 24,
+      "cases": 27,
+      "total": 376
+    },
+    "window_module_300mm_study": {
+      "full": 0,
+      "eligible": 24,
+      "cases": 9,
+      "total": 376
+    }
+  }
+}
