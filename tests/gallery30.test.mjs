@@ -54,3 +54,13 @@ test('Разные размеры одной планировки на одно�
  const rows=Array.from({length:5},(_,i)=>({style:1,key:'shape'+i,plan:'bar',floors:1,plot:'same'}));
  assert.throws(()=>verifySelection(rows),/Профиль 1.*plan/);
 });
+
+test('Полметра по обеим осям и другая отделка не меняют тип дома',async()=>{
+ const {nearVolume}=await import('../tools/hybrid/fresh/select30.mjs');
+ const a={plan:'bar',floors:1,roof:'hip',width:10,depth:8,material:'brick'};
+ const b={...a,width:10.5,depth:7.5,material:'wood'};
+ assert.ok(nearVolume(a,b));
+ assert.ok(!nearVolume(a,{...b,width:11}));
+ assert.ok(!nearVolume(a,{...b,floors:2}));
+ assert.ok(!nearVolume(a,{...b,roof:'shed'}));
+});
