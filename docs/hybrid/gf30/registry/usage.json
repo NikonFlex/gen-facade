@@ -1,0 +1,386 @@
+{
+  "sha256": "e77c66a4ca15af370ce04cef196ad05020e0aeb940a32453653612eeadb1e377",
+  "usage": {
+    "1": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-9",
+      "example": "bar-1-0-9"
+    },
+    "2": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-9",
+      "example": "bar-1-0-9"
+    },
+    "3": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-9",
+      "example": "bar-1-0-9"
+    },
+    "5": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-13",
+      "example": "bar-1-0-13"
+    },
+    "6": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-13",
+      "example": "bar-1-0-13"
+    },
+    "7": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-13",
+      "example": "bar-1-0-13"
+    },
+    "8": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-15",
+      "example": "bar-1-0-15"
+    },
+    "9": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-18",
+      "example": "bar-1-0-18"
+    },
+    "10": {
+      "asked": 10,
+      "used": 10,
+      "request": "bar-2-0-11",
+      "example": "bar-2-0-11"
+    },
+    "11": {
+      "asked": 160,
+      "used": 136,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-11"
+    },
+    "16": {
+      "asked": 20,
+      "used": 12,
+      "request": "bar-1-0-15",
+      "example": "wing-1-1-15"
+    },
+    "20": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-8",
+      "example": "bar-1-0-8"
+    },
+    "22": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-21",
+      "example": "bar-1-0-21"
+    },
+    "29": {
+      "asked": 30,
+      "used": 15,
+      "request": "bar-1-0-9",
+      "example": "bar-1-0-10"
+    },
+    "30": {
+      "asked": 40,
+      "used": 4,
+      "request": "bar-1-0-1",
+      "example": "bar-1-0-1"
+    },
+    "31": {
+      "asked": 10,
+      "used": 10,
+      "request": "bar-1-0-14",
+      "example": "bar-1-0-14"
+    },
+    "36": {
+      "asked": 20,
+      "used": 16,
+      "request": "bar-1-0-4",
+      "example": "bar-1-0-4"
+    },
+    "37": {
+      "asked": 40,
+      "used": 20,
+      "request": "bar-1-0-10",
+      "example": "bar-1-0-17"
+    },
+    "39": {
+      "asked": 40,
+      "used": 32,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-23"
+    },
+    "41": {
+      "asked": 80,
+      "used": 80,
+      "request": "bar-1-0-14",
+      "example": "bar-1-0-14"
+    },
+    "42": {
+      "asked": 60,
+      "used": 60,
+      "request": "bar-1-0-14",
+      "example": "bar-1-0-14"
+    },
+    "45": {
+      "asked": 40,
+      "used": 20,
+      "request": "bar-1-0-17",
+      "example": "bar-1-0-17"
+    },
+    "47": {
+      "asked": 60,
+      "used": 60,
+      "request": "bar-1-0-6",
+      "example": "bar-1-0-6"
+    },
+    "49": {
+      "asked": 40,
+      "used": 0,
+      "request": "bar-1-0-16"
+    },
+    "50": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-19",
+      "example": "bar-1-0-19"
+    },
+    "51": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-20",
+      "example": "bar-1-0-20"
+    },
+    "53": {
+      "asked": 20,
+      "used": 0,
+      "request": "bar-1-0-14"
+    },
+    "54": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-8",
+      "example": "bar-1-0-8"
+    },
+    "57": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-1",
+      "example": "bar-1-0-1"
+    },
+    "59": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-1",
+      "example": "bar-1-0-1"
+    },
+    "60": {
+      "asked": 180,
+      "used": 180,
+      "request": "bar-1-0-8",
+      "example": "bar-1-0-8"
+    },
+    "62": {
+      "asked": 40,
+      "used": 0,
+      "request": "bar-1-0-13"
+    },
+    "63": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-19",
+      "example": "bar-1-0-19"
+    },
+    "64": {
+      "asked": 120,
+      "used": 120,
+      "request": "bar-1-0-2",
+      "example": "bar-1-0-2"
+    },
+    "65": {
+      "asked": 60,
+      "used": 60,
+      "request": "bar-1-0-5",
+      "example": "bar-1-0-5"
+    },
+    "66": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-21",
+      "example": "bar-1-0-21"
+    },
+    "67": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-16",
+      "example": "bar-1-0-16"
+    },
+    "69": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-14",
+      "example": "bar-1-0-14"
+    },
+    "70": {
+      "asked": 60,
+      "used": 0,
+      "request": "bar-1-0-15"
+    },
+    "75": {
+      "asked": 60,
+      "used": 20,
+      "request": "bar-1-0-6",
+      "example": "bar-1-0-15"
+    },
+    "86": {
+      "asked": 40,
+      "used": 10,
+      "request": "bar-1-0-23",
+      "example": "bar-1-1-24"
+    },
+    "89": {
+      "asked": 80,
+      "used": 80,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-11"
+    },
+    "90": {
+      "asked": 100,
+      "used": 100,
+      "request": "bar-1-0-3",
+      "example": "bar-1-0-3"
+    },
+    "91": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-8",
+      "example": "bar-1-0-8"
+    },
+    "92": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-19",
+      "example": "bar-1-0-19"
+    },
+    "93": {
+      "asked": 40,
+      "used": 40,
+      "request": "bar-1-0-1",
+      "example": "bar-1-0-1"
+    },
+    "94": {
+      "asked": 5,
+      "used": 0,
+      "request": "bar-2-0-10"
+    },
+    "95": {
+      "asked": 10,
+      "used": 9,
+      "request": "bar-2-0-8",
+      "example": "bar-2-0-8"
+    },
+    "97": {
+      "asked": 20,
+      "used": 0,
+      "request": "bar-1-0-2"
+    },
+    "98": {
+      "asked": 60,
+      "used": 0,
+      "request": "bar-1-0-3"
+    },
+    "99": {
+      "asked": 60,
+      "used": 15,
+      "request": "bar-1-0-12",
+      "example": "bar-1-0-21"
+    },
+    "103": {
+      "asked": 40,
+      "used": 20,
+      "request": "bar-1-0-3",
+      "example": "bar-1-0-7"
+    },
+    "105": {
+      "asked": 5,
+      "used": 5,
+      "request": "bar-2-0-21",
+      "example": "bar-2-0-21"
+    },
+    "109": {
+      "asked": 100,
+      "used": 88,
+      "request": "bar-1-0-8",
+      "example": "bar-1-0-8"
+    },
+    "110": {
+      "asked": 50,
+      "used": 50,
+      "request": "bar-1-0-8",
+      "example": "bar-1-0-8"
+    },
+    "111": {
+      "asked": 38,
+      "used": 26,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-11"
+    },
+    "116": {
+      "asked": 38,
+      "used": 26,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-11"
+    },
+    "117": {
+      "asked": 38,
+      "used": 26,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-11"
+    },
+    "118": {
+      "asked": 38,
+      "used": 26,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-11"
+    },
+    "119": {
+      "asked": 38,
+      "used": 26,
+      "request": "bar-1-0-11",
+      "example": "bar-1-0-11"
+    },
+    "125": {
+      "asked": 2,
+      "used": 2,
+      "request": "bar-2-0-19",
+      "example": "bar-2-0-19"
+    },
+    "127": {
+      "asked": 20,
+      "used": 0,
+      "request": "bar-1-0-14"
+    },
+    "132": {
+      "asked": 20,
+      "used": 4,
+      "request": "bar-1-0-2",
+      "example": "bar-1-0-2"
+    },
+    "140": {
+      "asked": 20,
+      "used": 0,
+      "request": "bar-1-0-5"
+    },
+    "144": {
+      "asked": 20,
+      "used": 20,
+      "request": "bar-1-0-5",
+      "example": "bar-1-0-5"
+    }
+  }
+}
