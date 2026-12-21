@@ -27,8 +27,11 @@ function studio25(){
     (j.drained?'подтверждён':'не подтверждён');
    return 'Стена '+(j.wall+1)+' · '+fit+water+'.';
   });
-  for(const s of supports)lines.push(s.status==='posts'?'Контакты стоек с плитой и землёй · 4 из 4.':
-   'Опирание не подтверждено. Контактов стоек · '+s.contacts+'.');
+  for(const [i,s] of supports.entries()){
+   const where='Площадка '+(i+1)+', стена '+(h.decks[s.deck].wall+1)+' · ';
+   lines.push(where+(s.status==='posts'?'контакты стоек с плитой и землёй · 4 из 4.':
+    'опирание не подтверждено. Контактов стоек · '+s.contacts+'.'));
+  }
   if(lines.length)lines.push('Проверена только геометрия дома, без расчёта прочности и гидравлики.');
   return lines.join(' ');
  }

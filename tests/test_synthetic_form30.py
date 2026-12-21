@@ -92,7 +92,12 @@ class Form30(unittest.TestCase):
         self.page.click("#open30")
         self.assertEqual(self.state()["wings"][0]["roof"], "shed")
         info = self.page.inner_text("#check27")
-        for text in ("4 из 4", "сток до выпуска подтверждён", "перепад 1 м"):
+        for text in (
+            "Площадка 1, стена 5",
+            "4 из 4",
+            "сток до выпуска подтверждён",
+            "перепад 1 м",
+        ):
             self.assertIn(text, info)
         self.sample(0)
         self.assertTrue(self.page.is_hidden("#check27"))
