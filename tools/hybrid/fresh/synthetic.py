@@ -27,6 +27,8 @@ def assemble(lib, three):
         "gf-composition": "composition.mjs",
         "gf-rooms": "rooms.mjs",
         "gf-wings": "wings.mjs",
+        "gf-colour": "colour.mjs",
+        "gf-balance": "balance.mjs",
         "gf-finishes": "finishes.mjs",
         "gf-sightlines": "sightlines.mjs",
         "gf-daylight": "daylight.mjs",

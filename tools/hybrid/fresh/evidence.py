@@ -29,6 +29,7 @@ TEST = {
     "pediment": "-pediment",
     "projection": "-projection",
     "streetRooms": "-streetRooms",
+    "balance": "-balance",
     "finishes": "-finishes",
     "wings": "-wings",
     "rooms": "-rooms",
@@ -132,7 +133,7 @@ def render(rows):
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
         "[Связи с кодом](evidence-status.tsv) · "
-        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 93)),
+        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 94)),
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",

@@ -36,7 +36,7 @@ id	state	module	param	limit	related
 35	измерение	composition	entryWindows, windowMirror	При совпадении осей эффект неразличим	-
 36	измерение	roofview	roofView.share, blocks	Ортогональная оболочка от пола, без свесов и площадок	V05
 37	измерение	linework	lineStudy.hide, horizontalShare	Отрезки собственной стены без теней, наклон отдельно	V05
-38	частично	composition	centroid, windowCentroid	Центр площади без контраста и оценок равновесия	-
+38	частично	balance	all, windows, weighted, balanceGoal	Две маски и номинальный контраст без оценки равновесия людьми	V05
 39	нужны данные	-	-	Нет траекторий взгляда	-
 40	нужны данные	-	-	Нет наблюдений на зеркальных парах	-
 41	нужны данные	-	-	Нет двух заданий на поиск	-
