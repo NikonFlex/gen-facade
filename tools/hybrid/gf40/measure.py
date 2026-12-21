@@ -7,6 +7,7 @@ import numpy as np
 
 from genfacade import baselines, config
 from genfacade.datasets import store
+from genfacade.metrics.measures import floor_of
 from genfacade.render.svg import sheet_svg
 from genfacade.schema import ElementClass, Mode, Source, Split
 from genfacade.snap import snap, snap_side
@@ -22,7 +23,8 @@ WINDOW = ElementClass.WINDOW
 
 def subset(sheet, floor):
     return sheet.model_copy(update={"facades": [
-        f.model_copy(update={"elements": [e for e in f.elements if e.floor == floor]})
+        f.model_copy(update={"elements": [e for e in f.elements
+                                          if floor_of(e, sheet.spec) == floor]})
         for f in sheet.facades]})
 
 

@@ -92,8 +92,8 @@ def infer(folder):
         arms = (("format", FUNCTION), ("short", FUNCTION), ("parse", PARSE))
     for start in range(0, len(prompts), 4):
         keys = list(prompts)[start:start+4]
-        batch = [prompts[k] for k in keys]
         for branch, instructions in arms:
+            batch = [prompts[k] for k in keys]
             if branch in ("short", "parse"):
                 batch = [p.split("\nКод")[0] for p in batch]
             answers = actor.call(batch, 401000+start, instructions)

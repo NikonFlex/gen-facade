@@ -11,4 +11,5 @@ window.inspectHouse = async (id,angle=.18,el=.14,range=2.35)=>{
   viewer.render();
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 };
+if(parent!==window)parent.postMessage("scene-ready",location.origin);
 </script></html>

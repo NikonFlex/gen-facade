@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 4.0 · Ночной эксперимент</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ee;color:#192f34;font:16px/1.48 Arial,sans-serif}
+main,header,footer{width:min(1360px,93%);margin:auto}header,nav,.line,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #b9c3c0;padding:19px 0}
+.logo{letter-spacing:-.8px;font-size:21px;font-weight:bold}.logo b{color:#bd4a25}
+small,.tag,footer{font:12px/1.5 monospace;letter-spacing:.04em}
+.tag,small{text-transform:uppercase}.tag{color:#aa3f1e}
+h1,h2,p{margin:0}h1{font:normal clamp(34px,4.8vw,69px)/1.07 Georgia;letter-spacing:-.04em;margin:12px 0 20px}
+h2{font-size:21px;letter-spacing:-.5px}a{color:inherit;text-underline-offset:4px}
+button,select{cursor:pointer;border:1px solid #b5c3c1;padding:10px 14px;border-radius:6px;color:inherit;background:#fff;font:inherit;max-width:100%}
+button:hover,select:hover{border-color:#b44d29}.on{background:#193a40;color:white;border-color:#193a40}
+.hero,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.hero{margin:27px 0 22px;align-items:center;gap:32px}.hero p{max-width:630px;color:#40575b}
+#stage,iframe{border:0;width:100%;height:315px;display:block;border-radius:10px;background:#1a2530}
+#stage{position:relative;overflow:hidden}#stage small{position:absolute;bottom:10px;left:15px;color:#fff;background:#13212cda;padding:3px 7px;border-radius:3px;pointer-events:none}
+nav{border-bottom:1px solid #b9c3c0;gap:24px}nav button{background:none;border:none;padding:14px 0;border-radius:0;font-weight:600;color:#52666b;border-bottom:3px solid transparent}
+nav .on{color:#ab4120;background:none;border-color:#ab4120}
+section{padding:18px 0}.card,article{background:white;border:1px solid #d5dad6;padding:17px;border-radius:9px;min-width:0}
+article{margin-bottom:14px}article p,.note{max-width:980px}article p+p{margin-top:9px}.note{font-size:14px;color:#466066;margin:13px 0}
+.card img{width:100%;height:260px;object-fit:contain;display:block;margin:10px 0}
+.line{justify-content:space-between}.line button{padding:6px 12px;font-size:14px}
+.ok{color:#08634c}.bad{color:#a0391a}
+#steps{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#steps button{text-align:left;font-size:15px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+footer{padding:20px 0 28px;border-top:1px solid #b9c3c0;margin-top:30px;justify-content:space-between}
+article{overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}td,th{padding:9px 5px;text-align:right;border-bottom:1px solid #dde4de}
+td:first-child,th:first-child{text-align:left}tr:last-child td{border-bottom:none}tr:hover{background:#f4f6f5}
+@media(max-width:780px){.hero,.grid{grid-template-columns:1fr;gap:12px}.hero{margin:20px 0 8px}#stage,iframe{height:228px}nav{gap:4px 16px}nav button{font-size:14px;padding:8px 0}section{gap:7px}button,select{font-size:14px;padding:8px}.card img{height:auto;max-height:300px}article,.card{padding:12px}body{font-size:15px}table{font-size:13px}header{padding:12px 0}small{font-size:10px}}
+</style></head>
+<body><header><span class="logo">GenFacade <b>4.0</b></span><small>ИТМО &nbsp; / &nbsp; пилот 22.12.26</small></header>
+<main><div class="hero"><div><div class="tag" id="tag"></div><h1 id="title"></h1><p id="lead"></p></div>
+<div id="stage"><iframe title="Вращаемая модель дома" src="scene.html"></iframe><small id="caption"></small></div></div>
+<nav id="tabs"></nav><section id="controls"></section><div id="view">Загружаю листы…</div></main>
+<footer><span>GenFacade / gf#860 · экспериментальная ветка</span><a href="results.md" download>Отчёт и методика ↓</a><a href="agent.json">Трассы Qwen ↓</a><a href="layout.json">Замеры GPT ↓</a><a href="data.zip">Архив измерений ↓</a></footer>
+<script type="module">
+const $=s=>document.querySelector(s), get=async f=>(await fetch(f+'.json')).json()
+const [agent,layouts,vision,pairs,flow,catalogue,texts]=await Promise.all(
+ ['agent','layout','vision','visual-pairs','pipeline','catalogue','text'].map(get)
+).catch(err=>{
+ $('#view').textContent='Не удалось загрузить результаты. Обновите страницу для повторной попытки.'
+ throw err
+})
+const houses=[...new Set(layouts.map(x=>x.id))].sort()
+const methods={search:'Qwen + поиск',hint:'Подсказка направления',guided:'Только измерения',critic:'С критиком',plain:'Независимые ответы',reversed:'Обратный порядок',template:'Правило шаблона',random:'Случайный поиск',format:'Исправленный формат',short:'Без таблицы',parse:'Только смысл',role:'Комната · конфликт формата',id:'Выбор номера'}
+const tabs=['Правка фасада','План → фасад','GPT + Qwen','Зрение','Сводка','Спорные случаи']
+let tab=location.hash==='#compare'?5:0,home='h01',role='entry',arm='search',seed=0,mode='with_openings',step=-1,example=tab===5?'r1-h08-1':Object.keys(flow)[0],key='parse'
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const list=(id,title,items,sel)=>'<select aria-label="'+title+'" id="'+id+'">'+Object.entries(items).map(([v,n])=>'<option value="'+v+'" '+(v==sel?'selected':'')+'>'+n+'</option>').join('')+'</select>'
+const pick=(id,title,items,sel)=>list(id,title,Object.fromEntries(items.map(x=>[x,x.toUpperCase()])),sel)
+const hero=(title,lead)=>{$('#title').textContent=title;$('#lead').textContent=lead;$('#tag').textContent='0'+(tab+1)+' / '+tabs[tab]}
+let wanted
+async function show(id,label){
+ wanted=id
+ const frame=$('iframe')
+ $('#caption').textContent=label+' · можно вращать'
+ if(frame.contentWindow.inspectHouse)await frame.contentWindow.inspectHouse(id,.44,.28,frame.clientWidth<450?3.5:2.9)
+}
+window.addEventListener('message',e=>{
+ if(e.source===$('iframe').contentWindow&&e.data==='scene-ready'&&wanted)show(wanted,$('#caption').textContent.split(' · ')[0])
+})
+const card=(title,id,sub='',png=false)=>'<div class="card"><div class="line"><h2>'+title+'</h2>'+(png?'':'<button data-model="'+id+'">В 3D ↗</button>')+'</div><a target="_blank" href="art/'+id+(png?'.png':'.svg')+'"><img alt="'+title+'" src="art/'+id+(png?'.png':'.svg')+'"></a>'+sub+'</div>'
+const grid=(...s)=>'<div class="grid">'+s.join('')+'</div>'
+const ok=v=>v?'<b class="ok">Выполнено</b>':'<b class="bad">Не выполнено</b>'
+const detail=(label,text)=>'<details><summary>'+label+'</summary><pre>'+esc(text)+'</pre></details>'
+const parts={main:'основа',accent:'акцент',anchor:'проём',area:'площадь',grid:'переплёт'}
+const view=$('#view'),c=$('#controls')
+function edit(flowMode){
+ const id=flowMode?example:home+'-'+role, rec=(flowMode?flow:agent)[id], method=flowMode?key:arm
+ const h=rec.arms[method],idx=step<0?h.length-1:step,r=h[idx],before=flowMode?id:home
+ c.innerHTML=(flowMode?pick('ex','Дом и запрос',Object.keys(flow),example):pick('home','Дом',houses,home)+list('role','Задание',{entry:'Главный вход',living:'Гостиная'},role))+list('arm','Способ',Object.fromEntries(Object.keys(rec.arms).filter(k=>k!=='first').map(k=>[k,methods[k]])),method)
+ const errors=Object.keys(parts).filter(k=>!r.criteria?.[k]).map(k=>parts[k])
+ const steps=h.map((a,i)=>'<button data-step="'+i+'" class="'+(idx===i?'on':'')+'">'+(i+1)+' · '+(a.action?.margin??'—')+' см → '+(a.area??'—')+' м² '+(a.success?'✓':'×')+'</button>').join('')
+ view.innerHTML='<article><p>'+esc(rec.request)+'</p><div id="steps">'+steps+'</div>'+ok(r.success)+(r.error?' · отказ формата':errors.length?' · Ошибки — '+errors.join(', '):' · Все пять условий соблюдены')+(r.advice?'<p>Совет критика — '+esc(r.advice)+'</p>':'')+'</article>'+
+ grid(card(flowMode?'После GPT':'Исходный лист',before),r.image?card('После правки',r.image):'<article>Нет допустимого действия</article>')+
+ (flowMode?'<p class="note">В первом запросе на комнату остался пример номера P. Исправленная версия, сокращение таблицы и выделение смысла проверены отдельно после обнаружения ошибки.</p>':'')+
+ '<p class="note">Выберите шаг, чтобы увидеть его чертёж. Нажмите на лист для увеличения. Проёмы зафиксированы инструментом. Площадь измерена за вычетом проёмов. Эталонный отступ не единственное допустимое решение.</p>'+
+ detail('Входной запрос',flowMode&&['parse','short'].includes(method)?rec.prompt.split('\nКод')[0]:method==='reversed'?rec.prompt.split('\n').slice(0,3).concat(rec.prompt.split('\n').slice(3).reverse()).join('\n'):rec.prompt)+detail('Действия и проверки',JSON.stringify({goal:rec.goal,history:h},null,2))
+ show(r.image||before,id+' / '+methods[method])
+}
+function draw(){
+ $('#tabs').innerHTML=tabs.map((x,i)=>'<button class="'+(tab===i?'on':'')+'" data-tab="'+i+'">'+x+'</button>').join('')
+ c.innerHTML=''
+ if(tab===0){hero('Кто подберёт ширину акцента?','Qwen выбрал отделку и проём, программа нашла отступ по площади. Вместе они выполнили 21 из 24 заданий. Правило для двух известных формулировок справилось со всеми 24.');edit(false)}
+ if(tab===1){
+ hero('Где окажутся окна?','На 12 домах с заданными проёмами дообучение подняло F1 окон с 0,656 до 0,835. Если повторять окна плана по этажам и брать высоты из таблицы по 31 обучающему дому, F1 достигает 0,955. Здесь можно рассмотреть каждую попытку.')
+ c.innerHTML=pick('home','Дом',houses,home)+list('mode','Данные плана',{with_openings:'С проёмами',blind:'Только вход'},mode)+list('seed','Seed',{0:'Seed 0',1:'Seed 1',2:'Seed 2'},seed)+'<button id="failure">Показать наложение</button>'
+ const r=layouts.find(x=>x.mode===mode&&x.id===home&&x.seed===seed)
+ const info=a=>{const [t,p,n]=a.window;return '<p>Окна · '+t+' совпадений, '+p+' предложено, '+n+' в цели</p>'+(a.errors.length?'<span class="bad">'+esc(a.errors.join(' · '))+'</span>':'<span class="ok">SVG прошёл проверку</span>')}
+ view.innerHTML=grid(card('Исходный GPT',r.initial.image,info(r.initial)),card('После 8 эпох',r.adapted.image,info(r.adapted)),card('Правило плана',r.rule.image,info(r.rule)),card('Целевой лист',home+'-'+mode))+
+ '<p class="note">Цель восстановлена из токенов. Совпадение на одной стене при IoU ≥ 0,5. В режиме «Только вход» окна плана не передаются. Архитектурный план ниже приведён для сверки.</p>'+
+ grid(...(mode==='with_openings'?[card('Таблица высот',catalogue[home].image,info(catalogue[home]))]:[]),...['initialRaw','adaptedRaw'].filter(k=>r[k].image).map(k=>card(k==='initialRaw'?'До привязки · исходный':'До привязки · 8 эпох',r[k].image,info(r[k]))),card('План первого этажа',home+'-floor1','',false).replace(/<button.*?<\/button>/,''))
+ show(r.adapted.image,home+' / GPT')
+ }
+ if(tab===2){hero('Две модели на одном доме','Сначала GPT расставляет окна на новом контуре. Затем Qwen получает задание по отделке. При выборе номера модель с поиском решила 10 задач из 34. Когда Qwen извлекал только четыре поля, а код выбирал окно и отступ, выполнены все 34. Формулировки подбирались на этой серии.');edit(true)}
+ if(tab===3){
+ hero('Видит ли критик дверь?','На одиночных картинках Qwen2.5-VL отвечал «да» 44 раза из 48. Когда обе картинки показали вместе, модель каждый раз выбирала верхнюю. Доверять ей контроль отделки рано.')
+ c.innerHTML=pick('home','Дом',houses,home)
+ const panel=(type,title)=>{let id=home+'-'+type;return card(title,id,'Ответы при двух кодировках — '+vision.filter(x=>x.name===id).map(x=>x.answer?'да':'нет').join(' / '),true)}
+ view.innerHTML=grid(panel('entry','Полоса у входа'),panel('shift','Полоса у окна'))+'<article>Парный показ с обменом мест — '+pairs.filter(x=>x.name===home).map(x=>x.raw==='A'?'верх':'низ').join(' / ')+'. Картинки подготовлены программно, отдельно от действий Qwen.</article>'
+ show(home+'-entry',home+' / контроль')
+ }
+ if(tab===5){
+ hero('Где лучше переспросить?','На 34 переформулировках Qwen справился с 31, словарь — с 33. В 30 случаях они согласились и оба были правы. В четырёх разошлись в выборе фона и акцента. Здесь можно сравнить обе версии. Это проверка на уже изученных примерах.')
+ c.innerHTML=pick('ex','Дом и запрос',Object.keys(texts),example)+Object.keys(texts).filter(k=>texts[k].conflict).map(k=>'<button data-example="'+k+'" class="'+(k===example?'on':'')+'">'+k.slice(3).toUpperCase()+'</button>').join('')
+ const row=texts[example],a=row.arms.qwen.at(-1),d=row.arms.lexicon.at(-1),base=flow[example],before=base.arms.parse.at(-1)
+ const mat={plaster:'штукатурка',wood:'дерево',metal:'металл',brick:'кирпич'}
+ const label=x=>'Фон — '+mat[x.action.main]+', акцент — '+mat[x.action.accent]
+ const first=example.endsWith('0')?a:d,second=first===a?d:a
+ const variant=(n,x)=>card('Вариант '+n,x.image,'<p>'+label(x)+'</p><button data-choice="'+(x===a?'qwen':'lexicon')+'">Выбрать '+n+'</button>')
+ view.innerHTML='<article><p>'+esc(row.prompt.split('\n')[0])+'</p><p><b>'+(row.conflict?'Какой вариант имел в виду автор?':'Обе версии совпали')+'</b></p></article>'+
+ (row.conflict?grid(variant('А',first),variant('Б',second))+'<article id="verdict" aria-live="polite">Выбор покажет, кто предложил каждый вариант. Исходные данные сохранятся.</article>':
+ grid(card('По шаблону',before.image),card('После перефразирования',a.image)))+
+ '<p class="note">Кнопки рядом с номером дома ведут к четырём спорным случаям. В списке доступны все 34 авторские фразы.</p>'+
+ detail('Исходная формулировка',base.request)+detail('Действия и проверки',JSON.stringify(row,null,2))
+ show(row.conflict?first.image:a.image,example+' / '+(row.conflict?'вариант А':'согласие'))
+ }
+ if(tab===4){
+ hero('Что дало улучшение','Сравниваем отдельно восстановление окон, исполнение правок и визуальную проверку. Синтетика получена одним генератором. Все выводы предварительные.')
+ const table=(headers,rows)=>'<table><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>'
+ const count=(d,k,i)=>Object.values(d).filter(x=>x.arms[k].at(i).success).length
+ view.innerHTML=grid('<article><h2>Окна · F1 при IoU ≥ 0,5</h2>'+table(['С проёмами','GPT','8 эпох','Правило','Таблица'],[['Пилот · 12','0,656','0,835','0,889','0,955'],['Новые · 17','0,662','0,868','0,873','0,948'],['Ручные · 15','0,565','0,669','0,851','0,803']])+'<p class="note">В пилоте три повторения на дом. На дополнительных выборках одно. Правило повторяет проёмы плана по этажам.</p><h2>После GPT · 34 правки</h2>'+table(['Один вызов','Сразу','С поиском'],Object.keys(flow[example].arms).map(k=>[methods[k],count(flow,k,0),count(flow,k,-1)]))+'</article>',
+ '<article><h2>Отделка · 24 правки</h2>'+table(['Вариант','Вызовы','Успехи'],[['Первый ответ',1,count(agent,'first',0)],...['plain','guided','critic','hint','search','template','random'].map(k=>[methods[k],k==='search'?1:['template','random'].includes(k)?0:4,count(agent,k,-1)])])+'<p class="note">Последнее предложение. Критик использует один из четырёх вызовов. Поиск подбирает отступ из шести значений за ≤ 4 измерения.</p></article>')
+ show('h03','h03 / исходный дом')
+ }
+}
+document.addEventListener('change',e=>{
+ const v=e.target.value
+ switch(e.target.id){case 'home':home=v;break;case 'role':role=v;break;case 'mode':mode=v;break;case 'seed':seed=+v;break;case 'ex':example=v;break;case 'arm':if(tab===2)key=v;else arm=v}
+ step=-1;draw()
+})
+document.addEventListener('click',e=>{
+ const d=e.target.dataset
+ if(d.model){show(d.model,e.target.previousElementSibling.textContent);$('#stage').scrollIntoView({block:'center',behavior:'smooth'});return}
+ if(d.choice){
+  const x=texts[example].arms[d.choice].at(-1)
+  const q=example.endsWith('0')?'А':'Б'
+  $('#verdict').innerHTML=ok(x.success)+' · Qwen предложил вариант '+q+', словарь — '+(q==='А'?'Б':'А')+'. В исходном задании — '+esc(flow[example].request)
+  show(x.image,example+' / ваш выбор')
+  return
+ }
+ if(d.tab!==undefined){tab=+d.tab;step=-1;if(tab===5)example='r1-h08-1';history.replaceState(null,'',tab===5?'#compare':location.pathname)}
+ else if(d.example)example=d.example
+ else if(d.step!==undefined)step=+d.step
+
+ else if(e.target.id==='failure'){mode='blind';seed=2;home='h22'}
+ else return
+ draw()
+})
+draw()
+</script></body></html>

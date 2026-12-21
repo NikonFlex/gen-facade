@@ -17,7 +17,7 @@ def first(text, mapping):
 
 
 def lexicon(text):
-    text = text.lower()
+    text = text.split("\nВысота стен")[0].lower()
     positions = sorted((m.start(), k) for k, p in MATERIALS.items() if (m := re.search(p, text)))
     if len(positions) != 2:
         return None
@@ -52,6 +52,26 @@ def infer(out):
         (out/"paraphrase.json").write_text(json.dumps(rows, ensure_ascii=False))
 
 
+def conflict(a, b):
+    fields = ("main", "accent", "grid", "anchor")
+    return not a or not b or any(not a.get(k) or a.get(k) != b.get(k) for k in fields)
+
+
+def alternatives():
+    path = visual.SITE/"text.json"
+    records = json.loads(path.read_text())
+    for task in pipeline.tasks():
+        row = records[task.name]
+        parsed = row["arms"]["qwen"]
+        lex = row["arms"]["lexicon"]
+        row["conflict"] = conflict(parsed[0]["action"], lex[0]["action"])
+        if row["conflict"] and lex[-1].get("safe"):
+            image = task.name+"-lex"
+            visual.save(image, envelope.draw(task, lex[-1]["action"]), task.cfg)
+            lex[-1]["image"] = image
+    path.write_text(json.dumps(records, ensure_ascii=False))
+
+
 def score():
     data = json.loads(Path("outputs/phrases/series/paraphrase.json").read_text())
     prompts = inputs()
@@ -78,5 +98,8 @@ def score():
 if __name__ == "__main__":
     if sys.argv[1] == "infer":
         infer(Path(sys.argv[2]))
+    elif sys.argv[1] == "compare":
+        alternatives()
     else:
         score()
+        alternatives()

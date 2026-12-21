@@ -127,3 +127,32 @@ def test_lexicon_handles_order():
 
     assert lexicon("У входа дерево, фон — кирпич. На всех окнах без делений.") == dict(
         main="brick", accent="wood", grid="none", anchor="entry")
+
+
+def test_lexicon_separates_request_from_glossary():
+    from tools.hybrid.gf40.language import lexicon
+
+    text = "Кухню выдели деревом, дом кирпичный. Без делений.\nВысота стен 3 м. entry=главный вход"
+    assert lexicon(text)["anchor"] == "kitchen"
+
+
+def test_floor_by_height_instead_of_generated_label(tmp_path):
+    from tools.hybrid.gf40.envelope import briefs, prepare
+    from tools.hybrid.gf40.measure import subset
+
+    task = next(briefs(prepare(tmp_path), "h02"))
+    sheet = task.base.model_copy(deep=True)
+    for f in sheet.facades:
+        for e in f.elements:
+            if e.cls == ElementClass.WINDOW:
+                e.floor = 2
+    assert any(e.cls == ElementClass.WINDOW for f in subset(sheet, 1).facades for e in f.elements)
+
+
+def test_conflict_detected_without_expected_answer():
+    from tools.hybrid.gf40.language import conflict
+
+    a = dict(main="wood", accent="metal", anchor="P4", grid="none", margin=80)
+    assert not conflict(a, dict(a, margin=45))
+    assert conflict(a, dict(a, main="metal", accent="wood"))
+    assert conflict(a, None)
