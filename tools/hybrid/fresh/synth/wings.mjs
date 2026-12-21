@@ -87,7 +87,7 @@ export function attach(h,api){
  h.extent={left,right,width:right-left,depth:Math.max(...ys)};
 }
 export function wallBase(w,ground){
- const [g,k]=ground?w.ground:[0,0],pts=[[0,g]];
+ const [g,k]=ground||w.floor===2?w.ground:[0,0],pts=[[0,g]];
  if(w.join){
   const {from,to,top}=w.join,y=u=>g+(k-g)*u/w.length;
   pts.push([from,y(from)],...top,[to,y(to)]);

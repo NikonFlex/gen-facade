@@ -16,7 +16,7 @@ function contour(h,floor){
   rows.push({wall:w.index,block:w.block??0,face,floor,from,to});
  }
  for(const w of h.walls){
-  if(w.block)continue;
+  if(w.block||w.floor&&w.floor!==floor)continue;
   const j=w.join;
   if(!j||floor>j.floors){push(w);continue}
   push(w,0,j.from);

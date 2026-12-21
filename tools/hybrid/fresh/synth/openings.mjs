@@ -84,12 +84,12 @@ function floorRow(w,h,i){
 }
 function wallReport(w,h,role){
  const {c}=h;
- const levels=Array.from({length:w.floors??c.floors},(_,i)=>({...floorRow(w,h,i),floor:i+1}));
+ const levels=w.floor?[{...floorRow(w,h,w.floor-1),floor:w.floor}]:Array.from({length:w.floors??c.floors},(_,i)=>({...floorRow(w,h,i),floor:i+1}));
  const area=sum(w.top.slice(1).map(([x,y],i)=>(x-w.top[i][0])*(y+w.top[i][1])/2),x=>x);
- return {...withTop(totals(levels),area-contactArea(w,0,c.level*c.floors)),role,levels};
+ return {...withTop(totals(levels),area-(w.floor===2?w.length*c.level:0)-contactArea(w,0,c.level*c.floors)),role,levels};
 }
 function wallArea(w,c){
- return w.length*(w.floors??c.floors)*c.level-contactArea(w,0,c.level*c.floors);
+ return w.length*(w.floor?1:w.floors??c.floors)*c.level-contactArea(w,0,c.level*c.floors);
 }
 export function measureHouse(h){
  const walls=h.walls.map((w,i)=>wallReport(w,h,h.brief?.roles[i]??'unknown'));
@@ -102,7 +102,7 @@ export function measureHouse(h){
 // Only supporting edges of the entire footprint can face the outside directly.
 function exposed(h,w){
  const [x,y]=w.start,[a,b]=w.end;
- return h.storeys[0].pts.every(([u,v])=>(a-x)*(v-y)-(b-y)*(u-x)>=-1e-8);
+ return h.storeys[(w.floor??1)-1].pts.every(([u,v])=>(a-x)*(v-y)-(b-y)*(u-x)>=-1e-8);
 }
 function assumedRoles(h,policy,rng,orientation){
  const roles=h.walls.map(w=>{
@@ -120,7 +120,7 @@ function roomMap(h,layout){
  requireRule(Array.isArray(h.c.rooms),'Зоны комнат задаются массивом');
  for(const z of h.c.rooms){
   requireRule(z&&Number.isInteger(z.wall)&&z.wall>=0&&z.wall<h.walls.length,'Нет стены комнаты');
-  requireRule(Number.isInteger(z.floor)&&z.floor>=1&&z.floor<=(h.walls[z.wall].floors??h.c.floors),'Нет этажа комнаты');
+  requireRule(Number.isInteger(z.floor)&&z.floor>=(h.walls[z.wall].floor??1)&&z.floor<=(h.walls[z.wall].floors??h.c.floors),'Нет этажа комнаты');
   requireRule(typeof z.use==='string'&&Object.hasOwn(layout.uses,z.use),'Неизвестный тип комнаты');
   const w=h.walls[z.wall],key=z.wall+'/'+z.floor;
   requireRule([z.from,z.to].every(Number.isFinite)&&z.from>=0&&z.to>z.from&&z.to<=w.length+1e-8,'Комната вне стены');
@@ -241,7 +241,7 @@ function alignEntry(h,w,row){
 function proposal(ctx,w,variant,scale){
  if(ctx.kept.has(w.index))return structuredClone(ctx.kept.get(w.index));
  const row=[];
- for(let f=0;f<(w.floors??ctx.h.c.floors);f++){
+ for(let f=(w.floor??1)-1;f<(w.floors??ctx.h.c.floors);f++){
   const {doors:level,bands}=segments(ctx,w,f);
   for(const band of bands){
    band.density=ctx.targets[w.index].density;
