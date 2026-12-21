@@ -136,7 +136,12 @@ class _Dumper(yaml.SafeDumper):
 
 
 def _string(dumper, value):
-    quoted = wire.NUMBER.fullmatch(value) or value in wire.LITERALS or "\n" in value
+    quoted = (
+        not value
+        or wire.NUMBER.fullmatch(value)
+        or value in wire.LITERALS
+        or any(c in value for c in "\n\r\x85\u2028\u2029")
+    )
     return dumper.represent_scalar("tag:yaml.org,2002:str", value, style='"' if quoted else None)
 
 
