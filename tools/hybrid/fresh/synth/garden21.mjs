@@ -56,10 +56,10 @@ function free([a,b,c,d],blocks,gap=.04){
  }
  return spans;
 }
-function painter(h,opts){
+function painter(h,opts,tints){
  const parts=[],base=h.c.base;
  const trim=[h.colors?.trim,h.c.colors?.trim,palette.metal].find(hex);
- const colors={...palette,trim};
+ const colors={...palette,trim,...tints};
  function add([x,z,u,v],[b,t],key,profile){
   const shape=profile??rectangle([0,0,1,1]);
   const points=shape.map(([a,y])=>[x+a*(u-x),b+y*(t-b)-base]);
@@ -155,8 +155,12 @@ const footprints={
  151:[2.1,1.42],152:[2.2,1.6],153:[1.65,1.25],154:[2.45,1.8],155:[.94,.8],
  156:[1.7,1],157:[2.96,.68],158:[1.52,.88],172:[2,.95],173:[.82,.82],174:[1.8,.66]
 };
+export function gardenSize(id,s){
+ if(!Object.hasOwn(footprints,id)||!Number.isFinite(s)||s<=0)throw new RangeError('Размер объекта двора');
+ return footprints[id].map(a=>a*s);
+}
 function place({depth,width,reserved,s,id}){
- const [w,d]=footprints[id].map(a=>a*s);
+ const [w,d]=gardenSize(id,s);
  const near=id>=172?1:1.55;
  for(let z=near;z+d<=depth-.3;z+=.25){
   const spans=free([.12,z,width-.12,z+d],reserved,.16);
@@ -241,8 +245,14 @@ function bench(part){
 }
 function object(ctx){
  const p=place(ctx);
- if(!p)return;
- const {id,s,add}=ctx,[x,z]=p;
+ if(p)objectAt(ctx,p);
+}
+export function gardenObject(h,{x,z,id,s},tints){
+ const {parts,add}=painter(h,{},tints);
+ objectAt({id,s,add},[x,z]);
+ return parts;
+}
+function objectAt({id,s,add},[x,z]){
  function part([a,y,u,t],[b,d],key,profile){
   add([x+a*s,z+b*s,x+u*s,z+d*s],[y*s,t*s],key,profile);
  }
