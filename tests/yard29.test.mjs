@@ -16,7 +16,7 @@ function clear(plan,[a,b,c,d]){
   assert.ok(x>=c||u<=a||z>=d||v<=b,[x,z,u,v].join());
 }
 for(const width of [9,10.5,13.5])test('Подъезд и стыки при ширине '+width,()=>{
- const h=home({width,entryAt:width===10.5?.38:.5});
+ const h=home({width,entryAt:width===10.5 ? .38 : .5});
  for(const sign of [0,1,-1]){
   const choices=plans(h,sign);
   assert.ok(choices.length);
@@ -50,9 +50,11 @@ test('Обход двух крыльев на плоскости, отказ н�
 test('Нельзя одобрить подъезд с узкой стоянкой или оторванным входом',()=>{
  const plan=plans(home({}))[0];
  const {parking,entry}=plan.zones;
+ const left=parking[0];
  parking[0]+=1;
  assert.throws(()=>validate(plan));
- parking[0]-=1;
+ parking[0]=left;
+ validate(plan);
  entry[3]-=.1;
  assert.throws(()=>validate(plan));
 });
@@ -74,4 +76,17 @@ test('Чужую калитку и уклон цоколя нельзя выда
 });
 test('При повторном пересечении стенки одного марша недостаточно',()=>{
  for(const sign of [-1,1])assert.throws(()=>stairway([[15,1],[15,-12],[14,-8],[13,-13]],sign),/стенк/);
+});
+test('Передняя пристройка отсекает конфликтную сторону, сохраняя второй обход',()=>{
+ for(const u of [2,10]){
+  const h=home({decks:[{...deck,wall:0,span:3,u,projection:4}]});
+  const choices=plans(h);
+  assert.ok(choices.length);
+  for(const plan of choices){
+   clear(plan,[u-1.5,0,u+1.5,4]);
+   assert.equal(plan.route[0][0]>6,u<6);
+   const bed=[u-.5,.2,u+.5,.7];
+   assert.throws(()=>validate({...plan,beds:[bed,...plan.beds]}),/цветник/);
+  }
+ }
 });

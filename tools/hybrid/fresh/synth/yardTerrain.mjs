@@ -44,7 +44,7 @@ export function stairway(route,sign){
  const run=(count-1)*tread;
  const front=wall+(sign>0?run:0),rear=front-run;
  const i=route.findIndex(([x,z],k)=>k>0&&z<rear&&route[k-1][1]>front&&route[k-1][0]===x);
- if(i<0||Math.abs(sign)!==1)throw Error('Для лестницы нужен прямой участок через стенку');
+ if(i<0||![-1,1].includes(sign)||route.some(([,z],k)=>k<i?z<=wall:z>=wall))throw Error('Для лестницы нужен прямой участок через стенку');
  const x=route[i][0];
  const steps=Array.from({length:count-1},(_,j)=>({
   start:front-(j+1)*tread,end:front-j*tread,height:sign*(j+1)*rise
