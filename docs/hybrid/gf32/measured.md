@@ -2,7 +2,7 @@
 
 ## Регистрация до извлечения признаков · 21.12.2026 14:42 UTC
 
-[проверено по [карточке Библиотеки Конгресса США](https://loc.gov/pictures/item/ks0205/)] Кандидат — William Allen White House, Mother's House, 923 North Exchange Street, Emporia, Kansas. Historic American Buildings Survey (HABS), номер KS-81-B, идентификатор `ks0205`. Жилой дом типа foursquare, первоначальная постройка около 1904 года. Страта — построенное здание. Проект `habs-ks-81-b`, семейство `habs-ks-81`. Консервативно объединяем весь ансамбль и все повторные публикации. Главный дом Red Rocks и гараж в обмер этого дома не включаем.
+[проверено по [карточке Библиотеки Конгресса США](https://loc.gov/pictures/item/ks0205/)] Кандидат — William Allen White House, Mother's House, 923 North Exchange Street, Emporia, Kansas. Historic American Buildings Survey (HABS), номер KS-81-B, идентификатор `ks0205`. Жилой дом типа foursquare, первоначальная постройка около 1904 года. Страта — историческое построенное здание (`measured_historic`). Проект `habs-ks-81-b`, семейство `habs-ks-81`. Консервативно объединяем весь ансамбль и все повторные публикации. Главный дом Red Rocks и гараж в обмер этого дома не включаем.
 
 Поиск по [новому корпусу](../new-data.md#регистрация-habs) и запросам `site:loc.gov/item "HABS" "four elevations" "house" floor plan cottage house drawings 2 sheets`, `site:loc.gov/item "floor plan and elevations" HABS small house cabin Virginia house log house`. Выбран один новый объект с доступными авторскими обмерами HABS и текстовой описью четырёх фасадов. Цель — проверить, удаётся ли связать планы и фасады и отделить окна от дверей, пристроек и проёмов вспомогательных уровней.
 
