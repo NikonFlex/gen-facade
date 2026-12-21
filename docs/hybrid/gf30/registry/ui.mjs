@@ -1,4 +1,4 @@
-import {select} from './filter.mjs'
+import {select,restoreSelection} from './filter.mjs'
 async function load(){
   const response=await fetch('registry.json',{signal:AbortSignal.timeout(15000)})
   if(!response.ok) throw Error(response.status)
@@ -9,7 +9,7 @@ const {rows,stages}=await load().catch(error=>{
   throw error
 })
 const kinds={D:'Направления',I:'Опись',E:'Элементы',Q:'Вопросы',S:'Дополнения'}
-const labels={purpose:'Назначение',geometry:'Геометрия',params:'Параметры',where:'Применимость',
+const labels={basis:'Основание',research:'Исследование',scope:'Проверено ранее',reason:'Пропуск в 2.4',purpose:'Назначение',geometry:'Геометрия',params:'Параметры',where:'Применимость',
   compatible:'Совместимость',history:'Дома',limit:'Ограничения',source:'Источники',trust:'Достоверность'}
 const form=document.querySelector('form'),list=document.querySelector('aside'),card=document.querySelector('article')
 const index=new Map(rows.map(r=>[r.id,r]))
@@ -31,7 +31,7 @@ function render(r){
   if(!r) return add(card,'p','Совпадений нет. Измените фильтры.')
   const top=add(card,'div','')
   top.className='top'
-  add(top,'small',r.id+' / '+index.get('D'+r.dir).name+' · '+r.versions.join(', '))
+  add(top,'small',r.id+' / '+index.get('D'+r.dir).name+' · '+(r.versions.join(', ')||'Нет применений в сериях'))
   add(top,'strong',r.status).className='s'+stages.indexOf(r.status)
   add(card,'h2',r.name)
   add(card,'p','Проверка · '+r.check).className='check'
@@ -44,9 +44,9 @@ function render(r){
   add(card,'h3','Связанные записи')
   for(const id of r.links) link(card,id,r.links.length>8?id:id+' · '+index.get(id).name)
 }
-function update(filters,id){
+function update({selection:filters,record,outside}){
   const result=select(rows,filters)
-  const current=result.find(r=>r.id===id)||result[0]
+  const current=record||result[0]
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.value===filters.kind))
   const counts=stages.map(s=>[s,result.filter(r=>r.status===s).length]).filter(([,n])=>n)
   document.querySelector('#count').textContent=['Найдено '+result.length,...counts.map(([s,n])=>s+' '+n)].join('  ·  ')
@@ -58,16 +58,22 @@ function update(filters,id){
     add(a,'div',row.name)
   }
   render(current)
+  if(outside){
+    const notice=document.createElement('p')
+    notice.textContent='Карточка вне текущего отбора. Фильтры сохранены.'
+    card.prepend(notice)
+  }
   const active=list.querySelector('[aria-current=true]')
   if(active) list.scrollTop+=active.getBoundingClientRect().top-list.getBoundingClientRect().top-1
 }
 function restore(){
-  const url=new URL(location.href),id=url.hash.slice(1)
-  for(const el of form.elements) if(el.name && el!==document.activeElement) el.value=url.searchParams.get(el.name)||''
-  const filters=Object.fromEntries(new FormData(form))
-  filters.kind=url.searchParams.get('kind')??(id[0]||'D')
-  if(index.has(id)&&!select([index.get(id)],filters).length) return change({kind:id[0]},id)
-  update(filters,id)
+  const url=new URL(location.href)
+  for(const el of form.elements){
+    if(!el.name) continue
+    const value=url.searchParams.get(el.name)||''
+    if(el.value!==value) el.value=value
+  }
+  update(restoreSelection(index,url,Object.fromEntries(new FormData(form))))
 }
 function change(filters,id=''){
   const url=new URL(location.href)
@@ -79,7 +85,7 @@ function change(filters,id=''){
 for(const [key,name] of Object.entries({'':'Все',...kinds})){
   const b=add(document.querySelector('nav'),'button',name+' · '+select(rows,{kind:key}).length)
   b.value=key
-  b.onclick=()=>change({kind:key})
+  b.onclick=()=>change({...Object.fromEntries(new FormData(form)),kind:key})
 }
 for(const d of directions) form.elements.dir.add(new Option(d.name,d.dir))
 for(const key of ['status','version','usage']){
@@ -89,7 +95,7 @@ for(const key of ['status','version','usage']){
 form.oninput=()=>{
   const filters=Object.fromEntries(new FormData(form))
   const kind=document.querySelector('nav [aria-pressed=true]')?.value
-  change({...filters,kind:filters.usage?'E':kind==='D'?'':kind})
+  change({...filters,kind:filters.usage?'E':kind})
 }
 form.onsubmit=e=>e.preventDefault()
 form.onreset=e=>{e.preventDefault();change({kind:''})}

@@ -21,7 +21,8 @@ test('снимок повторяем, ключи полны и разделен
     assert.ok(get('D'+r.dir))
     for(const id of r.links) assert.ok(get(id)?.links.includes(r.id),r.id+' '+id)
   }
-  assert.equal(new Set(rows.map(r=>r.status)).size,6)
+  assert.equal(new Set(data.stages).size,6)
+  assert.ok(rows.every(r=>data.stages.includes(r.status)))
 })
 
 test('связь по смыслу не засчитывается как вариант, вопросы ИЖС отделены от Q001',()=>{
@@ -54,4 +55,38 @@ test('все рёбра E → I совпадают с независимой п�
     count+=expected.length
   }
   assert.equal(count,243)
+})
+
+test('версия E требует применения в серии, отдельно от запроса и примера',()=>{
+  const counts={'2.1':91,'2.2':49,'2.3':56,'2.4':56}
+  for(const [version,count] of Object.entries(counts)){
+    assert.equal(select(rows,{kind:'E',version}).length,count)
+  }
+  assert.equal(select(rows,{kind:'E',version:'2.4',usage:'Только запрос'}).length,0)
+  assert.ok(!get('E4').versions.includes('2.2'))
+  const missed=select(rows,{usage:'Только запрос'})
+  assert.deepEqual(missed.map(r=>r.id),[49,53,62,70,94,97,98,127,140].map(i=>'E'+i))
+  for(const r of missed) assert.match(r.reason,/coverage24.md/)
+  assert.match(get('E62').reason,/1,42/)
+})
+
+test('опыт 2.4 отделён от приёмки 3.0, исследования привязаны к направлениям',()=>{
+  assert.equal(select(rows,{status:'Интегрировано и проверено'}).length,0)
+  for(const id of ['I47','S4']) assert.match(get(id).scope,/2.4/)
+  for(const id of ['D1','D2','D5']) assert.match(get(id).research,/gf#84[67]/)
+  assert.ok(new Set(select(rows,{kind:'D'}).map(r=>r.status)).size>1)
+  for(const r of select(rows,{kind:'D'})) assert.ok(r.basis)
+})
+
+import {restoreSelection} from '../docs/hybrid/gf30/registry/filter.mjs'
+test('неизвестный хеш открывает направления, внешняя карточка сохраняет отбор',()=>{
+  const index=new Map(rows.map(r=>[r.id,r]))
+  const bad=restoreSelection(index,new URL('https://example.test/registry/#ZZZ'),{})
+  assert.equal(bad.selection.kind,'D')
+  assert.equal(bad.record,undefined)
+  const url=new URL('https://example.test/registry/?kind=E&version=2.4#I47')
+  const result=restoreSelection(index,url,{version:'2.4'})
+  assert.deepEqual(result.selection,{kind:'E',version:'2.4'})
+  assert.equal(result.record.id,'I47')
+  assert.equal(result.outside,true)
 })
