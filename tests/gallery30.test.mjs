@@ -49,3 +49,8 @@ test('Учебные проекты строят план, фасады и уч�
   assert.ok(garden25(house,yard,{style:1}).rows.length,label);
  }
 });
+
+test('Разные размеры одной планировки на одном участке недостаточны',()=>{
+ const rows=Array.from({length:5},(_,i)=>({style:1,key:'shape'+i,plan:'bar',floors:1,plot:'same'}));
+ assert.throws(()=>verifySelection(rows),/Профиль 1.*plan/);
+});

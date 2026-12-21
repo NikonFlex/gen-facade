@@ -11,6 +11,12 @@ function contour({pts}){
 export function volumeKey({storeys,c}){
  return JSON.stringify([storeys.map(contour),c.floors,c.roof,Math.round(c.rise*2)]);
 }
+function diversity(rows,minimum,scope){
+ for(const [key,n] of Object.entries(minimum)){
+  const values=new Set(rows.map(r=>r[key]));
+  if(values.has(undefined)||values.size<n)throw Error(scope+' · '+key+' < '+n);
+ }
+}
 export function verifySelection(rows){
  const seen=new Set();
  for(const {id} of profiles21){
@@ -19,6 +25,8 @@ export function verifySelection(rows){
   for(const row of group)seen.add(row.key);
   const deficit=perStyle-(seen.size-before);
   if(deficit||group.length!==perStyle)throw Error('Профиль '+id+' · дефицит '+deficit);
+  diversity(group,{plan:5,floors:2,width:3,depth:3,openings:3,garden:5,plot:3,grade:3},'Профиль '+id);
  }
+ diversity(rows,{roof:4,material:10,plot:10,garden:7},'Витрина');
  if(rows.length!==seen.size)throw Error('Есть лишние проекты');
 }
