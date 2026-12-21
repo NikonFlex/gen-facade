@@ -3,7 +3,8 @@ import {load} from '../world33/cases.mjs';
 import {slots,score,choose,releaseCheck} from './series.mjs';
 import {build,config} from './candidate.mjs';
 
-const [source,previous,dir,part]=process.argv.slice(2);
+const [source,previous,dir,part,start]=process.argv.slice(2);
+const jobs=start?(await import('./schedule.mjs')).schedule(slots,start):slots;
 const {lib}=load(source);
 const read=name=>JSON.parse(readFileSync(name,'utf8'));
 const write=(name,value)=>writeFileSync(name,JSON.stringify(value),{flag:'wx'});
@@ -43,10 +44,10 @@ function select(slot,cache=[]){
  write(dir+'/'+slot.id+'-pick.json',winner);
 }
 if(part==='finish'){
- for(const slot of slots)select(slot,read(dir+'/'+slot.id+'.json'));
+ for(const slot of jobs)select(slot,read(dir+'/'+slot.id+'.json'));
  releaseCheck(used);
  write(dir+'/report.json',{config,past,log,training:false});
 }else{
  const [i,n]=part.split('/').map(Number);
- slots.forEach((s,j)=>{if((j>>1)%n===i)select(s)});
+ jobs.forEach((s,j)=>{if((j>>1)%n===i)select(s)});
 }

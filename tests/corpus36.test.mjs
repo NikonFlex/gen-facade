@@ -22,3 +22,11 @@ test('3.6 · вылезшее за пределы комнаты окно отк
  const zones=[{wall:0,from:0,to:1.55,floor:1,id:'1-1'}];
  assert.throws(()=>owners(house,zones),/комнат/);
 });
+
+test('3.6 · независимое начало серии с сохранением графика 3.5',async()=>{
+ const {schedule}=await import('../tools/hybrid/fresh/arch35/schedule.mjs');
+ const slots=[{seed:35100},{seed:35200}];
+ assert.deepEqual(schedule(slots,'361000'),[{seed:361000},{seed:361100}]);
+ assert.equal(slots[0].seed,35100);
+ assert.throws(()=>schedule(slots,'2.5'));
+});

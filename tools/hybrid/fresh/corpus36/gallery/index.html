@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 3.6 · Обучающий корпус</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap"><a class="brand" href="./">GenFacade <em>3.6</em></a><span id="counts"></span>
+<a href="report.json">Отчёт</a><a class="solid" download href="corpus.zip">Скачать корпус ↓</a></div></header>
+<main class="wrap">
+<nav><button id="back" aria-label="Предыдущий дом">←</button><select id="home" aria-label="Дом"></select>
+<button id="next" aria-label="Следующий дом">→</button><a id="open" class="solid" target="_blank" rel="noopener">Открыть в 3D ↗</a></nav>
+<section class="pair">
+<article class="scene"><img id="photo" alt="Вариант для корпуса"><div class="spec"><b id="name"></b><span id="split"></span></div></article>
+<article class="draw"><div id="tabs"></div><a id="full" target="_blank" rel="noopener"><img id="sheet" alt=""></a>
+<div class="hint"><span id="hint"></span><a id="save" download>SVG ↓</a></div></article>
+</section>
+<section class="pair info"><article>
+<small>01 &nbsp; / &nbsp; Текст → параметры</small>
+<p id="request"></p><pre id="yaml"></pre><div id="params"></div>
+</article><article>
+<small>04 &nbsp; / &nbsp; План → раскладка стен</small>
+<p id="masks"></p>
+<div id="tokens"></div>
+<hr><b>Что изменилось относительно 3.5</b>
+<p id="cost"></p><div id="source"></div>
+</article></section>
+<p class="notice">Профиль задаёт пожелание к облику. На вкладке «Цель шага 4» показана проекция для обучения. Участок, гараж, террасы, детали студии и точная форма крыши хранятся отдельно. Расчёт света служит для сравнения вариантов.</p>
+<div class="bar"><h2>Все дома</h2><select id="filter" aria-label="Фильтр"></select></div>
+<section id="cards"></section>
+<footer>GenFacade · Синтетические проекты · 1–2 этажа</footer></main>
+<script type="module" src="ui.mjs"></script>
+</html>

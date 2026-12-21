@@ -32,8 +32,8 @@ def step1(root, rows, records):
     return counts
 
 
-def step4(root, rows):
-    cfg = profile()
+def step4(root, rows, cfg=None):
+    cfg = cfg or profile()
     paths = cfg.data.paths.model_copy(update={"samples_dir": root})
     isolated = cfg.model_copy(update={"data": cfg.data.model_copy(update={"paths": paths})})
     source = Source.SYNTHETIC

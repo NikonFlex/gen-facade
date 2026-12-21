@@ -85,3 +85,28 @@ def test_reject_axis_overwrite(example):
     house["walls"][1]["openings"][1]["u"] += 0.1
     with pytest.raises(Reject):
         labels.make(house, parsed, "h01", config.load())
+
+
+def test_reject_loss_of_upper_window_even_with_matching_detail_count(example):
+    house, parsed = example
+    house["c"]["fixed"] = [wall["openings"].copy() for wall in house["walls"]]
+    house["walls"][1]["openings"].pop()
+    house["metrics"]["details"][1]["items"].pop()
+    with pytest.raises(Reject, match="studio_fixed"):
+        labels.make(house, parsed, "h01", config.load())
+
+
+def test_gable_accent_only_below_eaves_and_roof_is_measured(example):
+    house, parsed = example
+    house["c"]["roof"] = "gable"
+    house["planes"] = [[0.5, 0, 6], [-0.5, 0, 11]]
+    for i in (0, 2):
+        house["walls"][i]["top"] = [[0, 6], [5, 8.5], [10, 6]]
+    zone = house["metrics"]["finishes"]["zones"][0]
+    zone["points"] = [[4, 0], [6, 0], [6, 8], [5, 8.5], [4, 8]]
+    sheet, _, stats = labels._project(house, parsed, config.load())
+    assert stats["accent_above_m2"] == pytest.approx(4.5)
+    assert max(y for _, y in sheet.facades[0].zones[-1].shape) == sheet.spec.eaves_m
+    assert labels._roof_error(house, sheet) <= EPS
+    house["walls"][2]["top"][1][1] -= 0.3
+    assert labels._roof_error(house, sheet) == pytest.approx(0.3)

@@ -100,3 +100,25 @@ def test_unparsed_finish_and_distinct_phrasings(pair, cfg):
         assert "металл" in stats["request"] and stats["parser_unverified"] == 2
         requests.add(stats["request"])
     assert len(requests) >= 3
+
+
+def test_color_only_for_unspecified_texture(pair, cfg):
+    sample, scene = pair
+    scene["c"]["material"] = "slats"
+    main = next(m for m in sample.sheet.spec.materials if m.id == PaletteRole.MAIN)
+    main.kind = "wood"
+    _, stats = language.make(sample, scene, cfg)
+    assert stats["patch"]["materials"]["main"] == {"color": scene["colors"]["main"]}
+    assert "дерево" not in stats["request"]
+
+
+def test_literal_rejects_mismatched_hex(pair, cfg, monkeypatch):
+    sample, scene = pair
+    request = language._request
+
+    def changed(*args):
+        return request(*args).replace(scene["colors"]["main"], "#000000")
+
+    monkeypatch.setattr(language, "_request", changed)
+    with pytest.raises(Reject, match="text_hex"):
+        language.make(sample, scene, cfg)
