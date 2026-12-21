@@ -52,11 +52,21 @@ export function validate(plan){
  }
 }
 export const yardModes=['before','after','adaptive','terrain'];
+// A projecting upper storey shades planting space but leaves the entrance at grade.
+function overhangs(h){
+ return (h?.storeys.slice(1)??[]).flatMap(({pts})=>{
+  const front=Math.max(...pts.map(p=>-p[1]));
+  if(front<=0)return [];
+  const xs=pts.map(p=>p[0]);
+  return [[Math.min(...xs),0,Math.max(...xs),front]];
+ });
+}
 export function entrance(h){
  if(!h)return {house:[0,-8,12,0],porch:[3.4,0,8.6,2.4],entry:[5.35,2.4,6.65,9]};
  // Reserve the entire bounding rectangle, even across a recess. Rays still use the walls.
  const extra=(h.decks??[]).filter(d=>!d.original);
- const pts=[...h.storeys.flatMap(s=>s.pts),...extra.flatMap(d=>d.pts.map(([x,y])=>[x,Math.max(0,y)]))];
+ const upper=h.storeys.slice(1).concat(extra);
+ const pts=[...h.storeys[0].pts,...upper.flatMap(d=>d.pts.map(([x,y])=>[x,Math.max(0,y)]))];
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>-p[1]);
  const house=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)||0];
  const {x,foot,width}=stairSpec(h),half=Math.min(width,houseInput.site.width)/2;
@@ -87,10 +97,15 @@ export function alternatives(plot,style,sign=0,h){
  const {reserved=[],...main}=base;
  if([...Object.values(main),...reserved].some(r=>!inside(plot.ring,r)||sign&&crossesWall(r)))
   throw Error('Дом, крыльцо или вход пересекают границу участка или подпорную стенку');
+ const shade=overhangs(h);
+ if(shade.some(box=>!inside(plot.ring,box)))throw Error('Дом, крыльцо или консоль за границей участка');
  return routeOptions(plot.ring,style,base,!!sign).map(route=>
-  layout(plot,style,{mode,sign},route));
+  buildLayout(plot,style,{mode,sign,shade},route));
 }
 export function layout(plot,style,{mode='adaptive',sign=1}={},candidate){
+ return buildLayout(plot,style,{mode,sign,shade:[]},candidate);
+}
+function buildLayout(plot,style,{mode,sign,shade},candidate){
  if(!yardModes.includes(mode))throw Error('Неизвестный режим участка');
  const {ring}=plot;
  const {left}=style;
@@ -107,7 +122,7 @@ export function layout(plot,style,{mode='adaptive',sign=1}={},candidate){
   const [u,v]=ring[(j+1)%ring.length];return sum+x*v-z*u;
  },0))/2;
  if(mode==='before')return baseline(plot,style,zones,area);
- const items=[],used=[...Object.values(zones),...(routing?.reserved??[])],beds=[];
+ const items=[],used=[...Object.values(zones),...(routing?.reserved??[]),...shade],beds=[];
  if(routing)used.push(...checkRoute({ring,...routing}));
  // Leave a strip of grass beyond the entry and keep tall crowns off the facade.
  const lawn=routing?.lawn??[8.7,3.8,12.25,8.35],front=[zones.house[0],0,zones.house[2],9];

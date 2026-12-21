@@ -90,3 +90,36 @@ test('Передняя пристройка отсекает конфликтн�
   }
  }
 });
+test('gf#851 · консоль над крыльцом пропускает вход и исключает посадки под выносом',()=>{
+ const h=home({depth:9,floors:2});
+ h.storeys=[{pts:[[0,0],[12,0],[12,9],[0,9]]},
+  {pts:[[0,-1.5],[12,-1.5],[12,7],[0,7]]}];
+ for(const sign of [-1,0,1]){
+  const choices=plans(h,sign);
+  assert.ok(choices.length);
+  for(const plan of choices){
+   validate(plan);
+   assert.deepEqual(plan.zones.house,[0,-9,12,0]);
+   assert.equal(plan.zones.porch[3],plan.zones.entry[1]);
+   assert.ok(plan.items.length);
+   for(const [x,z,u,v] of plan.beds)assert.ok(x>=12||u<=0||z>=1.5||v<=0);
+   for(const {id,s,x,z} of plan.items){
+    const [w,d]=sizeOf(id,s);
+    assert.ok(x-w/2>=12||x+w/2<=0||z-d/2>=1.5||z+d/2<=0);
+   }
+  }
+ }
+});
+test('Въезд при ширине 14 м и сужении у улицы смещается внутрь с обеих сторон',()=>{
+ const h=home({width:14,entryAt:.5});
+ const plot={ring:[[.8,9],[13.2,9],[20,0],[20,-19],[-6,-19],[-6,0]]};
+ const choices=alternatives(plot,styles[0],0,h);
+ const sides=new Set();
+ for(const plan of choices){
+  validate(plan);
+  const [x,,u]=plan.zones.parking;
+  assert.ok(x>.8&&u<13.2);
+  sides.add(x<7);
+ }
+ assert.equal(sides.size,2);
+});
