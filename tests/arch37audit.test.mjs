@@ -6,7 +6,7 @@ function example(){
  const zones=[{id:'room',wall:0,from:0,to:7,floor:1}];
  const walls=[{index:0,openings:[{kind:'window',u:3.025,width:1.55,b:.9,t:2.4}]}];
  const geometry={walls,c:{level:3,rooms:zones},decor:{log:[{id:4,status:'applied'}]}};
- const selected={light:210,lux:{room:210},privateRays:2,rays:{room:2}};
+ const selected={applied:[4],light:210,lux:{room:210},privateRays:2,rays:{room:2}};
  const light={before:210,after:210,lower:0,points:1,raysBefore:2,raysAfter:2};
  return {geometry,copy:structuredClone(geometry),plan:{zones},selected,light};
 }
@@ -24,6 +24,7 @@ test('Сетка относится к краям проёма, центр мо�
 test('Запрещена подмена комнаты, деталей и результатов освещения',()=>{
  for(const change of [
   r=>{r.copy.c.rooms[0].id='other';},
+  r=>{r.copy.platforms=[{}];},
   r=>{r.copy.decor.log[0].status='skip';},
   r=>{r.light.after++;},
   r=>{r.light.before=r.light.after=0;},

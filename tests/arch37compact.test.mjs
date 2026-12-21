@@ -39,6 +39,8 @@ for(const floors of [1,2])for(const [width,depth,seed] of [[7,7,0],[8,8,1],[7.05
 
 test('3.7 · защита размеров компактной схемы и единственного входа',()=>{
  const c={...base,width:7,depth:8,floors:1};
- for(const bad of [{width:6.95},{depth:8.05},{plan:'wing'},{floors:3},{deck:'terrace'},
-  {entryAt:.4},{decks:[{wall:2}]}])assert.throws(()=>compact({...c,...bad},1),/План/);
+ for(const bad of [{width:6.95},{depth:8.05},{width:7.01},{plan:'wing'},{floors:3},
+  {points:[[0,0],[1,0],[.9,1],[0,1]]},{deck:'terrace'},{entryAt:.4},{decks:[{wall:2}]}]){
+  assert.throws(()=>compact({...c,...bad},1),/План/);
+ }
 });

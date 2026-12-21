@@ -128,3 +128,14 @@ def test_step4_separates_masks_and_splits_at_answer(tmp_path, monkeypatch):
     parts[Split.VAL].answer_at[0] = 0
     with pytest.raises(ValueError):
         split._prefixes(tmp_path, expected, cfg)
+
+
+def test_final_tie_keeps_both_storeys_after_filter():
+    rows = _rows()[:8]
+    points = {}
+    for row, depth in zip(rows, (80, 80, 80, 20, 80, 80, 80, 40), strict=True):
+        row["scheme"] = str(row["floors"])
+        points[row["id"]] = [(0, 0), (100, 0), (100, depth), (0, depth)]
+    stats = split.balanced(rows, points)
+    assert stats["counts"][Split.VAL]["bar"] == [1, 1]
+    assert {r["id"] for r in rows if r["split"] is Split.VAL} == {"3", "7"}

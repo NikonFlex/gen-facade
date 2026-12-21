@@ -33,3 +33,10 @@ test('Санузел, жилые окна и привязка краёв до о
  bath.u+=.011;
  assert.throws(()=>checkGrid(fixed));
 });
+
+test('Тесное окно не сужает весь ряд на метр',()=>{
+ const windows=[1,2.4].map((width,i)=>({u:1+i*4,kind:'window',width,b:.3,t:2.4}));
+ const house={walls:[{index:0,length:8,openings:windows,margins:[.45,.45]}],
+  r:{pier:.38},c:{level:3,rooms:[{wall:0,from:0,to:8,floor:1,use:'living'}]}};
+ assert.throws(()=>catalogue(house),/ширины/);
+});
