@@ -2,10 +2,10 @@
 import {stairSpec} from './approach.mjs';
 import {plots,inside,overlaps} from './yardGeometry.mjs';
 import {terrainProfile,stairway,earthworks} from './yardTerrain.mjs';
-import {routePlan,routeOptions,checkRoute} from './yardRoute.mjs';
+import {routePlan,routeOptions,checkRoute,yardSite} from './yardRoute.mjs';
 import {styles,sizeOf} from './yardGarden.mjs';
 export {plots,styles};
-export const houseInput={grade:0,site:{gate:6,depth:9,width:1.3,gateWidth:1.6}};
+export const houseInput={grade:0,site:yardSite};
 
 function footprint({id,x,z,s}){
  const [w,d]=sizeOf(id,s);
@@ -19,11 +19,13 @@ function crossesWall([,z,,v]){
 }
 export function validate(plan){
  const {ring,zones,items,beds=[],route,lawn}=plan;
- const used=[];
+ const used=[...(plan.reserved??[])];
+ if(used.some(r=>!inside(ring,r)))throw Error("Пристройка за границей участка");
  for(const [key,box] of Object.entries(zones)){
   if(!inside(ring,box)||used.some(other=>overlaps(box,other)))throw Error('Недоступная зона '+key);
   used.push(box);
  }
+ if(route&&!lawn)throw Error("Нет лужайки");
  if(lawn){
   if(lawn[2]-lawn[0]<3-1e-8||lawn[3]-lawn[1]<3-1e-8)throw Error("Лужайка меньше 3 × 3 м");
   if(!inside(ring,lawn)||used.some(r=>overlaps(r,lawn)))throw Error('Недоступная лужайка');
@@ -32,7 +34,7 @@ export function validate(plan){
  }
  if(plan.terrain){
   stairway(route,plan.terrain.sign);
-  if(Object.values(zones).some(r=>crossesWall(r)))throw Error('Зона на подпорной стенке');
+  if([...Object.values(zones),lawn,...(plan.reserved??[])].some(crossesWall))throw Error('Зона на подпорной стенке');
  }
  const occupied=[...used];
  for(const bed of beds){
@@ -53,18 +55,37 @@ export const yardModes=['before','after','adaptive','terrain'];
 export function entrance(h){
  if(!h)return {house:[0,-8,12,0],porch:[3.4,0,8.6,2.4],entry:[5.35,2.4,6.65,9]};
  // Reserve the entire bounding rectangle, even across a recess. Rays still use the walls.
- const pts=h.storeys[0].pts,xs=pts.map(p=>p[0]),zs=pts.map(p=>-p[1]);
+ const extra=(h.decks??[]).filter(d=>!d.original);
+ const pts=[...h.storeys.flatMap(s=>s.pts),...extra.flatMap(d=>d.pts.map(([x,y])=>[x,Math.max(0,y)]))];
+ const xs=pts.map(p=>p[0]),zs=pts.map(p=>-p[1]);
  const house=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)||0];
  const {x,foot,width}=stairSpec(h),half=Math.min(width,houseInput.site.width)/2;
  const reach=h.landing/2+.1;
  const porch=[x-reach,0,x+reach,foot];
  const entry=[x-half,foot,x+half,houseInput.site.depth];
- return {house,porch,entry};
+ const reserved=extra.filter(d=>d.pts.some(p=>p[1]<0)).map(({pts})=>{
+  const xs=pts.map(p=>p[0]);
+  return [Math.min(...xs),0,Math.max(...xs),Math.max(...pts.map(p=>-p[1]))];
+ });
+ return reserved.length?{house,porch,entry,reserved}:{house,porch,entry};
 }
-export function alternatives(plot,style,sign,h){
+function checkApproach(h,{entry}){
+ if(h?.c.grade)throw Error('Дом, крыльцо и двор требуют уклон основания 0%');
+ const path=h?.metrics?.approach;
+ if(!path)return;
+ const x=(entry[0]+entry[2])/2;
+ if(path.site.obstacles.length||Math.abs(path.site.width-(entry[2]-entry[0]))>1e-8||
+    path.site.depth!==entry[3]||path.site.gateWidth!==houseInput.site.gateWidth||
+    Math.abs(path.site.gate-x)>1e-8||path.yard.some(p=>Math.abs(p[0]-x)>1e-8))
+  throw Error('Дом, крыльцо и заданный подход требуют общей прямой дорожки');
+}
+export function alternatives(plot,style,sign=0,h){
  const mode=sign?'terrain':'adaptive';
  const base=entrance(h);
- if(Object.values(base).some(r=>!inside(plot.ring,r)||sign&&crossesWall(r)))
+ if(![-1,0,1].includes(sign))throw Error('Неизвестный рельеф');
+ checkApproach(h,base);
+ const {reserved=[],...main}=base;
+ if([...Object.values(main),...reserved].some(r=>!inside(plot.ring,r)||sign&&crossesWall(r)))
   throw Error('Дом, крыльцо или вход пересекают границу участка или подпорную стенку');
  return routeOptions(plot.ring,style,base,!!sign).map(route=>
   layout(plot,style,{mode,sign},route));
@@ -86,10 +107,10 @@ export function layout(plot,style,{mode='adaptive',sign=1}={},candidate){
   const [u,v]=ring[(j+1)%ring.length];return sum+x*v-z*u;
  },0))/2;
  if(mode==='before')return baseline(plot,style,zones,area);
- const items=[],used=Object.values(zones),beds=[];
+ const items=[],used=[...Object.values(zones),...(routing?.reserved??[])],beds=[];
  if(routing)used.push(...checkRoute({ring,...routing}));
  // Leave a strip of grass beyond the entry and keep tall crowns off the facade.
- const lawn=routing?.lawn??[8.7,3.8,12.25,8.35],front=[0,0,12,9];
+ const lawn=routing?.lawn??[8.7,3.8,12.25,8.35],front=[zones.house[0],0,zones.house[2],9];
  function place(id,x,z,s,role){
   const item={id,x,z,s,role},box=footprint(item);
   if(terrain&&crossesWall(box))return false;
@@ -100,16 +121,21 @@ export function layout(plot,style,{mode='adaptive',sign=1}={},candidate){
  // Matching low borders in the gap between the parking link and the gate.
  const [entryLeft,,entryRight,gate]=zones.entry;
  const linkEnd=zones.link[3],flanks=[entryLeft-.87,entryRight+.87];
- for(const x of flanks)beds.push([x-.74,linkEnd+.09,x+.74,gate-.09]);
+ const borders=flanks.filter(x=>{
+  const bed=[x-.74,linkEnd+.09,x+.74,gate-.09];
+  if(!inside(ring,bed)||[...used,lawn].some(r=>overlaps(r,bed)))return false;
+  beds.push(bed);
+  return true;
+ });
  style.border.forEach((id,j)=>{
   const z=linkEnd+(gate-linkEnd)*(j+.5)/style.border.length;
   const scale=Math.min(.91,1.21/sizeOf(id,1)[0]);
-  for(const x of flanks)place(id,x,z,scale,'entry');
+  for(const x of borders)place(id,x,z,scale,'entry');
  });
  // Frame the porch, keeping all high foliage outside the front elevation.
- for(const x of [1.73,10.27]){
+ for(const x of [front[0]+1.73,front[2]-1.73]){
   const bed=[x-1.42,.33,x+1.42,1.76];
-  if(used.some(r=>overlaps(r,bed)))continue;
+  if(!inside(ring,bed)||[...used,...beds,lawn].some(r=>overlaps(r,bed)))continue;
   beds.push(bed);
   for(const dx of [-.7,.7])place(style.border[1],x+dx,1.05,.56,'porch');
  }
