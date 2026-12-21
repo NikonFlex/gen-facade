@@ -100,6 +100,20 @@ def check_effects(house, gltf, nodes, data):
         check_roof(house["decor"]["rooftop"], gltf, nodes, data)
 
 
+def check_projection(roof, svg):
+    marks = re.findall(r'<g data-gf21-roof="(\d+)"><polygon points="([^"]+)" fill="([^"]+)"', svg)
+    faces = sorted(roof["projection"], key=lambda face: face["wall"])
+    require(len(marks) == len(faces), "roof SVG count")
+    for (number, coords, color), face in zip(marks, faces, strict=True):
+        points = [list(map(float, s.split(","))) for s in coords.split()]
+        require(
+            int(number) == roof["id"]
+            and color == face["color"]
+            and points == [[u, -y] for u, y in face["points"]],
+            "roof SVG face",
+        )
+
+
 def verify(prefix):
     house = json.loads(prefix.with_suffix(".json").read_bytes())
     require(house["c"] == json.loads(prefix.with_suffix(".settings").read_bytes()), "settings")
@@ -116,10 +130,13 @@ def verify(prefix):
     require(parts or house["decor"]["effects"] or house["decor"].get("rooftop"), "empty result")
     if "rooftop" in house["decor"]:
         feature = house["decor"]["rooftop"]
-        require(
-            svg.count(f'data-gf21-roof="{feature["id"]}"') == len(feature["projection"]), "roof SVG"
-        )
-    require({p["key"] for p in parts} == index.keys() == drawing.keys(), "part IDs")
+        check_projection(feature, svg)
+        if feature["triangles"]:
+            actual = vertices(gltf, data, children[0])
+            expected = [v for tri in feature["triangles"] for v in tri]
+            require(len(actual) == len(expected), "roof cut count")
+            for a, b in zip(actual, expected, strict=True):
+                require(math.dist(a, b) < EPS, "roof cut vertex")
     for p in parts:
         key = p["key"]
         node = index[key]

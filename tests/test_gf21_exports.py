@@ -46,3 +46,15 @@ def test_atlas_rejects_missing_visual_changes_and_wrong_exports():
         publish({1: {**row, "check": {"ids": [2]}}})
     with pytest.raises(ValueError, match="export"):
         publish({2: row})
+
+
+def test_roof_projection_requires_matching_color_and_points():
+    from tools.hybrid.fresh.verify21 import check_projection
+
+    face = {"wall": 3, "points": [[0, 0], [1, 0], [1, 1]], "color": "#223344"}
+    roof = {"id": 125, "projection": [face]}
+    svg = '<g data-gf21-roof="125"><polygon points="0,0 1,0 1,-1" fill="#223344"/></g>'
+    check_projection(roof, svg)
+    for wrong in [svg.replace("1,-1", "1,1"), svg.replace("223344", "000000"), svg + svg]:
+        with pytest.raises(ValueError, match="roof SVG"):
+            check_projection(roof, wrong)

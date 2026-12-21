@@ -1,3 +1,4 @@
+import {lab} from './colour.mjs';
 import {effects21} from './appearance21.mjs';
 import {catalog21} from './registry21.mjs';
 import {profiles21} from './styles21.mjs';
@@ -158,13 +159,18 @@ function densitySeries(state,c,items){
  }
  return rows;
 }
+// Keep the same light wall and dark trim in both controlled series.
+function comparisonTheme(lib){
+ const contrast=lib.themes.map(({colors})=>lab(colors.main)[0]-lab(colors.trim)[0]);
+ return contrast.indexOf(Math.max(...contrast));
+}
 function levels(state){
  if(state.limit<5)return;
  const lists=state.lists.filter(x=>x.length>=4&&!x.some(id=>effects.has(id))).sort((a,b)=>b.length-a.length);
  if(!lists.length)return;
  for(let i=0;i<32;i++){
   const items=lists[i%lists.length];
-  const c={...settings(state.lib,i),floors:2,grade:0,width:14,pitch:3.2};
+  const c={...settings(state.lib,i),theme:comparisonTheme(state.lib),floors:2,grade:0,width:14,pitch:3.2};
   const rows=densitySeries(state,c,items);
   if(!rows)continue;
   for(const row of rows)add(state,row,'levels');
@@ -175,7 +181,7 @@ function levels(state){
 function styles(state){
  const profiles=state.lib.gallery21?.styles??[];
  if(!profiles.length)return;
- const c={...settings(state.lib,0),width:14,floors:2,grade:0,roof:'gable',rise:3.9,deck:'terrace',span:5,profile:'wide',
+ const c={...settings(state.lib,0),theme:comparisonTheme(state.lib),width:14,floors:2,grade:0,roof:'gable',rise:3.9,deck:'terrace',span:5,profile:'wide',
   decks:[{wall:0,u:2,span:3,projection:1.6,floor:1,cover:true}]};
  const plain=render(state,c);
  const used=new Set();

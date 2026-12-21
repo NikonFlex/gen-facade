@@ -174,3 +174,12 @@ test('2.1 · один дом с крытой и открытой площадк�
  const data=collect({...lib,gallery21:{styles}},{limit:28});
  assert.equal(data.counts.styles,new Set(styles.map(p=>p.items.join())).size);
 });
+test('2.1 · видимость рельефа в двух сериях на общей контрастной палитре',()=>{
+ const dark=lib.themes[0];
+ const light={...dark,colors:{...dark.colors,main:'#f2f2ee',trim:'#242629'}};
+ const styles=[{name:'Пример',source:'gf#837 fixture',items:[37,60]}];
+ const data=collect({...lib,themes:[dark,light,dark],gallery21:{styles}},{engine:fixture(),limit:7});
+ const rows=data.cards.filter(x=>x.groups.some(g=>['levels','styles'].includes(g)));
+ assert.equal(rows.length,6);
+ assert.ok(rows.every(x=>x.c.theme===1));
+});
