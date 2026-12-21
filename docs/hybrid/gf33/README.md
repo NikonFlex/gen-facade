@@ -1,6 +1,6 @@
 # GenFacade 3.3 · Пилот генератора обучающих данных
 
-[Посмотреть дома](https://nikusya-vps--8837.getbb.app/) · [Скачать ZIP](https://nikusya-vps--8837.getbb.app/pilot.zip) · [Повторить](reproduce.md) · [Условия выпуска](protocol.md) · [Задача gf#855](../../tasks/gf-0855.md) · [Выбор формата и редактор YAML](format/README.md)
+[Посмотреть дома](https://nikusya-vps--8837.getbb.app/) · [Скачать ZIP](https://nikusya-vps--8837.getbb.app/pilot.zip) · [Повторить](reproduce.md) · [Условия выпуска](protocol.md) · [Задача gf#855](../../tasks/gf-0855.md) · [Выбор формата и редактор YAML](format/README.md) · [Дом из галереи с участком](rich/README.md)
 
 **Решение на 21.12.2026.** Выпустить 1 000 домов для отладки подготовки данных
 и проверки входов обеих моделей. Отложить массовое обучение до согласования
