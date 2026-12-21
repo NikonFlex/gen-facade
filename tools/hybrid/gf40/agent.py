@@ -87,7 +87,9 @@ class Actor:
                                          temperature=.65, top_p=.9, top_k=20,
                                          pad_token_id=self.tokenizer.pad_token_id)
         answers = self.tokenizer.batch_decode(tokens[:, length:], skip_special_tokens=True)
-        print(seed, length, "→", tokens.shape[1]-length, round(time.monotonic()-start, 2))
+        print(seed, length, "→", tokens.shape[1]-length, round(time.monotonic()-start, 2),
+              "at_limit", (tokens[:, -1] != self.tokenizer.pad_token_id).tolist()
+              if tokens.shape[1]-length == 96 else False)
         return answers
 
 
@@ -109,9 +111,61 @@ def four(tasks, actor, seed):
     return plain, guided
 
 
+def search(task, first):
+    """Бинарный поиск отступа при фиксированном выборе всех остальных полей Qwen."""
+    options = list(envelope.MARGINS)
+    history = [first]
+    while len(history) < K and history[-1].get("safe"):
+        prev = history[-1]
+        m = prev["action"]["margin"]
+        if prev["area"] < task.budget[0]:
+            options = [v for v in options if v > m]
+        elif prev["area"] > task.budget[1]:
+            options = [v for v in options if v < m]
+        else:
+            break
+        if not options:
+            break
+        action = dict(first["action"], margin=options[len(options)//2])
+        history.append(record(task, action))
+    return history
+
+
+def review_prompt(task, history):
+    facts = feedback(history).removesuffix("Верни полный JSON.")
+    catalogue = SYSTEM[SYSTEM.index("Функция"):SYSTEM.index("Формат {")]
+    return catalogue + "\n" + question(task) + facts + "Поясни одним предложением, что исправить."
+
+
+def direction(task, history):
+    brief = question(task) + feedback(history)
+    trial = history[-1]
+    if "area" not in trial:
+        return brief
+    lo, hi = task.budget
+    if trial["area"] < lo:
+        note = "Площадь МЕНЬШЕ минимума. Нужен больший отступ."
+    elif trial["area"] > hi:
+        note = "Площадь БОЛЬШЕ максимума. Нужен меньший отступ."
+    else:
+        note = "Площадь в интервале. Проверь назначение комнаты и материалы."
+    return brief + "\n" + note + " Учитывай прошлые измерения."
+
+
+def directed(tasks, actor, plain, seed):
+    histories = [row[:1] for row in plain]
+    for k in range(1, K):
+        prompts = [direction(t, h) for t, h in zip(tasks, histories, strict=True)]
+        batch = propose(tasks, actor.call(prompts, seed+k))
+        for h, row in zip(histories, batch, strict=True):
+            h.append(row)
+    return histories
+
+
 def critique(tasks, actor, history, seed):
     prompts = [question(t) + feedback(h[:2]) for t, h in zip(tasks, history, strict=True)]
-    comments = actor.call([SYSTEM + "\n" + p for p in prompts], seed+2, CRITIC)
+    reviews = [review_prompt(t, h[:2]) for t, h in zip(tasks, history, strict=True)]
+    comments = actor.call(reviews, seed+2, CRITIC)
     revised = [p + "\nСовет критика: " + c for p, c in zip(prompts, comments, strict=True)]
     last = propose(tasks, actor.call(revised, seed+3))
     return [(h[:2]+[dict(v, advice=c)]) for h, c, v in zip(history, comments, last, strict=True)]
@@ -129,10 +183,12 @@ def random_search(task, seed):
 def experiment(actor, tasks, folder, seed):
     start = time.monotonic()
     plain, guided = four(tasks, actor, seed)
+    hint = directed(tasks, actor, plain, seed)
     critic = critique(tasks, actor, guided, seed)
     reverse = propose(tasks, actor.call([question(t, True) for t in tasks], seed))
     for i, t in enumerate(tasks):
         arms = dict(plain=plain[i], guided=guided[i], critic=critic[i],
+                    hint=hint[i], search=search(t, plain[i][0]),
                     reversed=[reverse[i]], random=random_search(t, seed+i))
         report = dict(prompt=question(t), seed=seed, arms=arms, batch_sec=time.monotonic()-start)
         (folder/f"{t.name}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))

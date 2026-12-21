@@ -131,7 +131,7 @@ def preserved(before, after):
     return signatures(before) == signatures(after)
 
 
-def check(task, sheet):
+def check(task, sheet, anchor):
     ref = task.witness
     side, opening, _ = task.anchors[ref["anchor"]]
     f, zone = next((f, z) for f in sheet.facades for z in f.zones if z.role == ZoneRole.ACCENT)
@@ -142,13 +142,14 @@ def check(task, sheet):
                           opening.x_m + opening.w_m, opening.y_m + opening.h_m))
     panes = [e.variant.muntin for g in sheet.facades for e in g.elements
              if e.cls == ElementClass.WINDOW]
+    covered = f.side.index == side and bool(covers)
     criteria = dict(main=kinds["main"] == ref["main"], accent=kinds[zone.material] == ref["accent"],
                     grid=bool(panes) and all(p == ref["grid"] for p in panes),
-                    anchor=f.side.index == side and bool(covers),
+                    anchor=covered and anchor == ref["anchor"],
                     area=task.budget[0] <= area <= task.budget[1])
     violations = [v.rule for v in errors(validate(sheet, task.cfg.checks))]
     safe = preserved(task.base, sheet) and not violations
-    return dict(area=area, criteria=criteria, violations=violations, safe=safe,
+    return dict(area=area, covered=covered, criteria=criteria, violations=violations, safe=safe,
                 success=safe and all(criteria.values()),
                 score=sum(criteria.values()) if safe else -1)
 
@@ -160,4 +161,4 @@ def assess(task, action):
         return dict(error="schema", success=False, score=-1)
     sheet = draw(task, action)
     svg = sheet_svg(sheet, task.cfg)
-    return check(task, svg_sheet(svg, sheet))
+    return check(task, svg_sheet(svg, sheet), action["anchor"])
