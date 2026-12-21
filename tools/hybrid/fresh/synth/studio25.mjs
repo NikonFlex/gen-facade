@@ -1,3 +1,4 @@
+import {inspect27} from './study27.mjs';
 import {samples30} from './samples30.mjs';
 import {controls30} from './controls30.mjs';
 import {plots,styles,houseInput} from './yard.mjs';
@@ -18,14 +19,28 @@ function studio25(){
   el('site25').inert=value&&!!current;
   if(!value)el('next').disabled=false;
  }
+ function contacts(h){
+  const {joints,supports}=inspect27(h);
+  const lines=joints.map(j=>{
+   const fit=j.matches&&j.clear?'примыкание совпало, проёмы свободны':'проверьте примыкание и проёмы';
+   const water=j.drop===undefined?'':', перепад '+Number(j.drop.toFixed(2))+' м, сток до выпуска '+
+    (j.drained?'подтверждён':'не подтверждён');
+   return 'Стена '+(j.wall+1)+' · '+fit+water+'.';
+  });
+  for(const s of supports)lines.push(s.status==='posts'?'Контакты стоек с плитой и землёй · 4 из 4.':
+   'Опирание не подтверждено. Контактов стоек · '+s.contacts+'.');
+  if(lines.length)lines.push('Проверена только геометрия дома, без расчёта прочности и гидравлики.');
+  return lines.join(' ');
+ }
  function prepare(h,p){
+  const report=contacts(h);
   const state=p?.yard??yard;
   try{
    const garden=garden25(h,state,cardOf(state));
    const plan=garden.rows[garden.index].plan;
-   return {state,garden,land:yardScene(h,plan,garden.style)};
+   return {state,report,garden,land:yardScene(h,plan,garden.style)};
   }catch(e){
-   return {state,error:e.message};
+   return {state,report,error:e.message};
   }
  }
  function commit(next,scene25,p){
@@ -42,6 +57,8 @@ function studio25(){
   clear30();
   message('');
   showSource(cardOf(state));
+  el('check27').textContent=scene25.report;
+  el('check27').hidden=!scene25.report;
   showSite25(state,garden,error);
   el('glb').textContent=land?'↓ GLB с участком':'↓ GLB дома';
  }
@@ -121,6 +138,7 @@ function studio25(){
   }catch(e){message('Проект не загружен · '+e.message)}
  }
  const examples=new Map(samples30.map(([name,input],i)=>[String(i),{name,input}]));
+ examples.set('support',{name:'Крыло, сток и опоры площадки'});
  const names28={
   secondLight:'Второй свет',garage:'Гараж и подъезд',veranda:'Веранда',loggia:'Лоджия',
   terrace:'Терраса',balcony:'Балкон',porch:'Крыльцо',seams:'Швы облицовки',
@@ -134,6 +152,7 @@ function studio25(){
   const sample=examples.get(id);
   if(!sample){message('Неизвестный пример. Выберите решение из списка.');return}
   el('sample30').value=id;
+  if(id==='support')return load(JSON.stringify(lib.support27));
   const input={grade:0,...structuredClone(sample.input)};
   const card=cards.find(c=>c.input.plan===input.plan&&c.input.floors===(input.floors??lib.defaults.floors)&&!c.locked);
   if(!card){message('Нет исходного дома для примера');return}

@@ -74,7 +74,12 @@ test('опыт 2.4 отделён от приёмки 3.0, исследован�
   assert.equal(select(rows,{status:'Интегрировано и проверено'}).length,0)
   for(const id of ['I47','S4']) assert.match(get(id).scope,/2.4/)
   for(const id of ['D1','D2','D5']) assert.match(get(id).research,/gf#84[67]/)
-  assert.ok(new Set(select(rows,{kind:'D'}).map(r=>r.status)).size>1)
+  const source=readFileSync('tools/hybrid/fresh/synth/registry30.tsv','utf8')
+  for(const line of source.trim().split('\n').slice(1)){
+    const [id,,,,,,,,stage]=line.split('\t')
+    assert.equal(get('D'+id).status,{partial:'Частично',separate:'Реализовано отдельно'}[stage])
+  }
+  assert.match(get('D5').basis,/inspect27/)
   for(const r of select(rows,{kind:'D'})) assert.ok(r.basis)
 })
 
