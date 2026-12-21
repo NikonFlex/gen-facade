@@ -1,0 +1,207 @@
+{
+  "original": {
+    "applied": [
+      109,
+      111,
+      116,
+      117,
+      118,
+      119,
+      120,
+      93,
+      59,
+      57,
+      30,
+      134,
+      71,
+      180,
+      68
+    ],
+    "skipped": [
+      140,
+      10,
+      42,
+      53,
+      75
+    ],
+    "windows": 9,
+    "openings": 11,
+    "meshes": 563,
+    "scene_sha256": "73bd39d7101c246f4f9f652d5c3f3e7b929d6582cca7df3cecc9456a795499cb",
+    "cuts": 9,
+    "href": "studio/#gf25=%7B%22version%22%3A%222.5%22%2C%22input%22%3A%7B%22plan%22%3A%22bar%22%2C%22floors%22%3A1%2C%22width%22%3A14%2C%22depth%22%3A10%2C%22deck%22%3A%22none%22%2C%22entryAt%22%3A0.35%2C%22span%22%3A6%2C%22grade%22%3A0%2C%22projection%22%3A1.9000000000000001%2C%22canopy%22%3Afalse%2C%22level%22%3A3%2C%22profile%22%3A%22wide%22%2C%22composition%22%3A%22balanced%22%2C%22pitch%22%3A3.2%2C%22rhythm%22%3A%22regular%22%2C%22seed%22%3A372886%2C%22decks%22%3A%5B%7B%22wall%22%3A2%2C%22floor%22%3A1%2C%22u%22%3A7%2C%22span%22%3A2.4%2C%22projection%22%3A1.25%2C%22cover%22%3Atrue%7D%5D%2C%22fold%22%3A0%2C%22roof%22%3A%22shed%22%2C%22rise%22%3A4%2C%22theme%22%3A5%2C%22material%22%3A%22plaster%22%2C%22casing%22%3A%22plain%22%2C%22grid%22%3A%22thirds%22%2C%22secondary%22%3A%22slats%22%2C%22finish%22%3A%22plain%22%2C%22decor%22%3A%7B%22items%22%3A%5B109%2C111%2C116%2C117%2C118%2C119%2C120%2C93%2C59%2C57%2C30%2C134%2C140%2C68%2C10%2C42%2C53%2C71%2C180%2C75%5D%2C%22roofPattern%22%3A%22shingle_roof%22%7D%7D%2C%22yard%22%3A%7B%22house%22%3A%22bar-1-0-1%22%2C%22garden%22%3A%220%22%2C%22plot%22%3A0%2C%22grade%22%3A0%2C%22priority%22%3A%22path%22%2C%22day%22%3A172%2C%22front%22%3A0%2C%22view%22%3A%22front%22%7D%2C%22camera%22%3A%5B-0.75%2C0.3%2C0.88%5D%2C%22focus%22%3Atrue%7D",
+    "plan": {
+      "with_openings": {
+        "width": 10.327868852459016,
+        "outline_m": 4.5126952220551475,
+        "bad_sides": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "visible": 11,
+        "passed": false,
+        "condition_error": false
+      },
+      "blind": {
+        "width": 10.327868852459016,
+        "outline_m": 4.5126952220551475,
+        "bad_sides": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "visible": 1,
+        "passed": false,
+        "condition_error": false
+      }
+    },
+    "width_m": 10.327868852459016
+  },
+  "variant": {
+    "applied": [
+      109,
+      111,
+      116,
+      117,
+      118,
+      119,
+      120,
+      93,
+      59,
+      57,
+      134,
+      42,
+      71,
+      180,
+      68
+    ],
+    "skipped": [
+      30,
+      140,
+      10,
+      53,
+      75
+    ],
+    "windows": 9,
+    "openings": 11,
+    "meshes": 635,
+    "scene_sha256": "c7e2b004fcc483597c1afdc0f064140c37939c2352f64c85300ec7b700e7e555",
+    "cuts": 0,
+    "href": "studio/#gf25=%7B%22camera%22%3A%5B-0.75%2C0.3%2C0.88%5D%2C%22focus%22%3Atrue%2C%22input%22%3A%7B%22canopy%22%3Afalse%2C%22casing%22%3A%22plain%22%2C%22composition%22%3A%22balanced%22%2C%22deck%22%3A%22none%22%2C%22decks%22%3A%5B%7B%22cover%22%3Atrue%2C%22floor%22%3A1%2C%22projection%22%3A1.25%2C%22span%22%3A2.4%2C%22u%22%3A7%2C%22wall%22%3A2%7D%5D%2C%22decor%22%3A%7B%22items%22%3A%5B109%2C111%2C116%2C117%2C118%2C119%2C120%2C93%2C59%2C57%2C30%2C134%2C140%2C68%2C10%2C42%2C53%2C71%2C180%2C75%5D%2C%22roofPattern%22%3A%22shingle_roof%22%7D%2C%22depth%22%3A10%2C%22entryAt%22%3A0.35%2C%22finish%22%3A%22plain%22%2C%22fixed%22%3A%5B%5B%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A2.175%2C%22width%22%3A2.15%7D%2C%7B%22b%22%3A0.0%2C%22kind%22%3A%22entry%22%2C%22panes%22%3A1%2C%22t%22%3A2.4%2C%22u%22%3A4.9%2C%22width%22%3A0.9%7D%2C%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A8.175%2C%22width%22%3A2.15%7D%2C%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A11.225%2C%22width%22%3A2.15%7D%5D%2C%5B%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A4.975%2C%22width%22%3A2.05%7D%5D%2C%5B%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A1.7%2C%22width%22%3A2.1%7D%2C%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A4.3%2C%22width%22%3A2.1%7D%2C%7B%22b%22%3A0.0%2C%22kind%22%3A%22exit%22%2C%22panes%22%3A1%2C%22t%22%3A2.4%2C%22u%22%3A7.0%2C%22width%22%3A1.2%7D%2C%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A9.65%2C%22width%22%3A2.1%7D%2C%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A12.25%2C%22width%22%3A2.1%7D%5D%2C%5B%7B%22b%22%3A0.9%2C%22kind%22%3A%22window%22%2C%22panes%22%3A3%2C%22t%22%3A2.3%2C%22u%22%3A4.975%2C%22width%22%3A2.15%7D%5D%5D%2C%22floors%22%3A1%2C%22fold%22%3A0%2C%22grade%22%3A0%2C%22grid%22%3A%22thirds%22%2C%22level%22%3A3%2C%22material%22%3A%22plaster%22%2C%22pitch%22%3A3.2%2C%22plan%22%3A%22bar%22%2C%22profile%22%3A%22wide%22%2C%22projection%22%3A1.9000000000000001%2C%22rhythm%22%3A%22regular%22%2C%22rise%22%3A4%2C%22roof%22%3A%22shed%22%2C%22secondary%22%3A%22slats%22%2C%22seed%22%3A372886%2C%22span%22%3A6%2C%22theme%22%3A5%2C%22width%22%3A14%7D%2C%22version%22%3A%222.5%22%2C%22yard%22%3A%7B%22day%22%3A172%2C%22front%22%3A0%2C%22garden%22%3A%220%22%2C%22grade%22%3A0%2C%22house%22%3A%22bar-1-0-1%22%2C%22plot%22%3A0%2C%22priority%22%3A%22path%22%2C%22view%22%3A%22front%22%7D%7D",
+    "plan": {
+      "with_openings": {
+        "width": 14.0,
+        "outline_m": 0.0,
+        "bad_sides": [],
+        "visible": 11,
+        "passed": true,
+        "condition_error": false
+      },
+      "blind": {
+        "width": 14.0,
+        "outline_m": 0.0,
+        "bad_sides": [],
+        "visible": 1,
+        "passed": true,
+        "condition_error": false
+      }
+    },
+    "width_m": 14.0,
+    "labels": {
+      "roof_error_m": 1.6653345369377348e-16,
+      "zones": 8,
+      "opening_m": 0.0,
+      "assumed": {
+        "plinth": "plaster"
+      }
+    }
+  },
+  "language": {
+    "request": "Одноэтажный дом. Односкатная крыша. Стены покрыты штукатуркой. Всего окон 9.",
+    "patch": {
+      "floors": 1,
+      "roof_kind": "shed",
+      "materials": {
+        "main": {
+          "kind": "plaster"
+        }
+      }
+    },
+    "claims": 4
+  },
+  "modes": [
+    {
+      "mode": "blind",
+      "tokens": 246,
+      "prefix": true,
+      "condition_mismatch": false,
+      "given": 1,
+      "visible": 1,
+      "derived": [
+        "porch",
+        "porch"
+      ],
+      "before": {
+        "x_or_width_m": 8.881784197001252e-16,
+        "y_or_height_m": 0.0
+      },
+      "after": {
+        "x_or_width_m": 8.881784197001252e-16,
+        "y_or_height_m": 0.0
+      },
+      "validation": {},
+      "passed": true,
+      "opening_m": 8.881784197001252e-16,
+      "zone_m": 0.0,
+      "hashes": {
+        "a1-1-grid": "089dfe9d071eaeb4790a2b1dd413c85360d9b2a7f32d06c51bf23e465edbd594"
+      }
+    },
+    {
+      "mode": "with_openings",
+      "tokens": 296,
+      "prefix": true,
+      "condition_mismatch": false,
+      "given": 11,
+      "visible": 11,
+      "derived": [
+        "porch",
+        "porch"
+      ],
+      "before": {
+        "x_or_width_m": 8.881784197001252e-16,
+        "y_or_height_m": 0.0
+      },
+      "after": {
+        "x_or_width_m": 8.881784197001252e-16,
+        "y_or_height_m": 0.0
+      },
+      "validation": {},
+      "passed": true,
+      "opening_m": 8.881784197001252e-16,
+      "zone_m": 0.0,
+      "hashes": {
+        "a1-1-grid": "5f425c1262e4837efac13537469e850bd83c3a9cc9bacdb6d1b1cd25dbc0f438"
+      }
+    }
+  ],
+  "errors": {
+    "opening_m": 8.881784197001252e-16,
+    "zone_m": 0.0
+  },
+  "family": "a1-1",
+  "id": "a1-1-grid",
+  "split": "val",
+  "training": false,
+  "yard": "464c970273500cb833abda7c70dba8584f83d7764286a79978e61086e076ef77",
+  "inputs": {
+    "catalog.json": "fbc2db76254534d75ed563cd4c26ea964d9a253cfaa2b644efb41db21abe46de",
+    "index.html": "1e9b241105ce48c4efd86218c5972a2b17391aa01517ad694b4d9fb81a77319c",
+    "pools/free-1.json": "92c93497b01dd72c7c5aa2167fe2941700e082e774b23b87285a926dd370f488",
+    "gallery/projects.json": "880d8af94db47dee64f00add92e41ab64b399ab267f87b5237845168a44a8ac9"
+  },
+  "note": "В галерее все девять окон начинаются от пола. При фиксации проёмов студия отключает панорамное остекление (№ 30). Появились каменные подоконники (№ 42), нижняя грань окон поднялась на 90 см. Переплёт изменился с 3 × 1 на 3 × 3. Оба варианта имеют по 15 деталей из 20."
+}

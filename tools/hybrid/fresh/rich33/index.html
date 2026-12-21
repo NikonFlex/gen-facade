@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 3.3 · Дом с террасой a1-1</title>
+<style>
+:root{
+ --paper:#f5f5f0;--ink:#172e31;--dim:#516763;--line:#d5dcd5;--green:#006954;--light:#e4f2eb;
+ --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+ font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--paper)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p,pre,dl,dd,blockquote{margin:0}
+body{max-width:1390px;padding:0 clamp(16px,4vw,60px) 28px;margin:auto}
+header,footer,.row,.actions,.brand,nav,.switch,.title,.values,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.7px;gap:8px}
+.brand b{color:var(--green);font-weight:550}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.brand svg{height:30px;width:30px;color:var(--green)}
+a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:#874014}
+nav{gap:22px}
+nav a,.links a{font-size:15px}
+.primary,.secondary,button,select{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ font:inherit;font-size:15px;font-weight:550;min-height:42px;border-radius:8px;text-decoration:none;
+ color:var(--green);border:1px solid #aebfb7;cursor:pointer;background:white;padding:8px 14px}
+.primary,button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover,button[aria-pressed=true]:hover{background:#005545;color:white}
+.secondary:hover,select:hover,button:hover{background:#eaf1ec;color:var(--green)}
+:focus-visible{outline:3px solid #ce681f;outline-offset:3px}
+h1{font-size:clamp(29px,3vw,40px);line-height:1.15;font-weight:600;letter-spacing:-1.3px}
+h2{font-size:clamp(23px,2.1vw,30px);letter-spacing:-.75px;line-height:1.2;font-weight:600}
+h3{font-size:18px;font-weight:625;line-height:1.3;letter-spacing:-.3px}
+small,.hint,footer,dt{font-size:14px;color:var(--dim)}
+.values{gap:0;align-items:start}
+.values>div{flex:1}
+.values>div+div{padding-left:16px;border-left:1px solid var(--line)}
+dd{font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}
+.intro{margin:26px 0 20px;align-items:end;gap:18px}
+.intro p{color:var(--dim);margin-top:7px}
+.tag{color:var(--green);background:var(--light);padding:4px 8px;border-radius:5px;font:600 15px var(--mono)}
+.switch{gap:3px;background:#e6ebe5;border-radius:11px;padding:4px}
+.switch button{border:0;background:transparent;color:var(--dim);font-weight:500;min-height:38px}
+.switch button:hover{color:var(--ink);background:#f4f6f2}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #1f393323;color:var(--green);font-weight:650}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,.card{background:white;border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+article .row{padding:13px 18px}
+.version h3{display:flex;gap:10px;align-items:center}
+.version h3::before{content:"";width:9px;height:9px;border-radius:50%;background:#a87334;flex:none}
+#variant h3::before{background:var(--green)}
+.preview{display:block;cursor:zoom-in;background:#eef0e9}
+.preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+.preview.drawing img{background:white;border-top:1px solid #e4e9e5;padding:12px}
+.version .values{padding:14px 18px 10px}
+.version .row:last-child{padding-top:6px}
+.links{gap:17px}
+.description{margin:18px 0;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.description p{color:var(--dim);font-size:15px}
+.description b{color:var(--ink);font-weight:600}
+#note{margin:0 0 10px;padding:12px 16px;border-left:3px solid #a87334;background:#f8eedc;color:#594022;font-size:15px}
+#note:empty{display:none}
+summary{cursor:pointer;color:var(--green);font-weight:550;width:fit-content;padding:6px 0}
+details[open] summary{margin-bottom:9px}
+.details{padding:16px 18px;font-size:15px}
+.details p{margin-top:7px;overflow-wrap:anywhere}
+section{margin-top:30px;padding-top:24px;border-top:1px solid var(--line);scroll-margin-top:8px}
+.section-head{margin-bottom:18px}
+.section-head p{margin-top:6px;color:var(--dim);max-width:80ch}
+.step{font-size:14px;color:var(--green);font-weight:650;letter-spacing:.03em;display:block;margin-bottom:6px}
+.card{padding:20px}
+.card h3{margin-bottom:12px}
+blockquote{border-left:3px solid var(--green);padding:0 0 0 14px;font-size:18px;margin-block:14px}
+pre{font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;tab-size:2;
+ background:#f6f8f6;padding:14px;border:1px solid #e2e8e2;border-radius:8px;max-height:300px}
+.codehead{margin-bottom:10px}
+.codehead h3{margin:0}
+#patch{margin-top:8px}
+#yaml{min-height:170px}
+select{max-width:100%;color:var(--ink);font-weight:500}
+.data{margin-top:18px}
+.data .row{margin-bottom:14px}
+.sheet{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.sheet h3{margin:0}
+.sheet img{width:100%;height:clamp(260px,35vw,470px);aspect-ratio:auto}
+#condition,#answer{max-height:185px}
+#condition{margin-block:8px 16px}
+#answer{margin-top:8px}
+#measurements{margin-top:15px;justify-content:space-between}
+#modeNote{margin:4px 0 14px}
+#fail,[role=alert]{color:#8f2f15}
+#load{padding:26px 0}
+footer{padding-top:20px;margin-top:27px;border-top:1px solid var(--line)}
+footer p{max-width:70ch}
+@media(max-width:980px){
+ .intro{align-items:start}
+ .links{gap:12px}
+ .values>div+div{padding-left:11px}
+ .version .row,.version .values{padding-inline:13px}
+}
+@media(max-width:800px){
+ .pair,.description{grid-template-columns:minmax(0,1fr);gap:14px}
+ header{gap:10px;padding-block:14px}
+ nav a:not(.primary){display:none}
+ .brand{font-size:18px;gap:5px}.brand svg{width:24px;height:24px}
+ .primary{padding:9px 11px;font-size:14px}
+ .intro{margin:18px 0 14px;gap:12px}
+ .intro p{font-size:15px}
+ .switch{width:100%;flex-wrap:wrap}
+ .switch button{flex:1 1 auto;padding:7px 8px;min-height:40px;font-size:14px}
+ .sheet img{height:auto;max-height:70vh}
+ .card{padding:15px}
+ select{font-size:16px}
+ .data .row{gap:8px}
+ section{margin-top:20px;padding-top:20px}
+ .version .secondary{font-size:14px;padding:8px 10px}
+}
+@media(max-width:480px){
+ header .primary span{display:none}
+ .version h3{flex-basis:100%}.version .row:first-child{gap:4px}
+ .intro p{font-size:14px;text-wrap:balance}
+ .title{gap:8px}h1{font-size:27px}
+ .version h3{font-size:17px}
+ .version .values{padding:12px}
+ dd{font-size:17px}dt{font-size:13px}
+ .version .links{gap:10px}.version .links a{font-size:14px}
+ .version .row:last-child{padding-inline:12px;gap:6px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24V10L14 3l11 7v14H3Zm7 0V12h8v12M3 16h7m8 0h7"/></svg>
+  GenFacade <b>3.3</b>
+ </div>
+ <nav aria-label="Разделы примера">
+  <a href="#language">Шаг 1</a>
+  <a href="#layout">Шаг 4</a>
+  <a class="primary" href="example.zip" download aria-label="Скачать пример ZIP">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>
+   Скачать<span>пример</span> ZIP
+  </a>
+ </nav>
+</header>
+<div id="load" role="status">Загружаем данные проекта…</div>
+<main hidden>
+ <div class="row intro">
+  <div>
+   <div class="title"><h1>Дом с террасой</h1><span class="tag">a1-1</span></div>
+   <p>14 × 10 м · Один этаж · Односкатная крыша · Два выхода</p>
+  </div>
+  <div class="switch" id="views" role="group" aria-label="Что сравнить">
+   <button data-image="view.webp" aria-pressed="true">Вход</button>
+   <button data-image="rear.webp" aria-pressed="false">Терраса</button>
+   <button data-image="yard.webp" aria-pressed="false">Участок</button>
+   <button data-image="plan.svg" aria-pressed="false">План</button>
+   <button data-image="sheet.svg" aria-pressed="false">Фасады</button>
+  </div>
+ </div>
+ <template id="version">
+  <article class="version">
+   <div class="row"><h3></h3><small class="decoration"></small></div>
+   <a class="preview" target="_blank" rel="noopener"><img alt=""></a>
+   <dl class="values">
+    <div><dt>Ширина входа</dt><dd class="door"></dd></div>
+    <div><dt>Ширина по плану</dt><dd class="width"></dd></div>
+   </dl>
+   <div class="row">
+    <a class="secondary" target="_blank" rel="noopener">Открыть в 3D ↗</a>
+    <div class="links">
+     <a data-file="yard.json" download>Участок</a>
+     <a data-file="plan.svg" download>План</a>
+     <a data-file="sheet.svg" download>Фасады</a>
+     <a data-file="scene.glb" download>GLB ↓</a>
+    </div>
+   </div>
+  </article>
+ </template>
+ <div class="pair" id="compare"></div>
+ <div class="description">
+  <p><b>Почему меняется ширина.</b> При чтении плана масштаб определяется по входу шириной 0,90 м. У оригинала дверь шире, поэтому размеры дома занижены.</p>
+  <p><b>Что изменили для шага 4.</b> Вход сузили с сохранением оси. Проёмы привязали к сетке 5 см, ширину окон согласовали с типоразмерами модели. Участок, терраса и камера сохранены.</p>
+ </div>
+ <p id="note"></p>
+ <details>
+  <summary>Детали оформления и изменения проекта</summary>
+  <div class="pair" id="decor"></div>
+  <a href="changes.json" download>Все изменения · JSON ↓</a>
+ </details>
+ <section id="language">
+  <div class="section-head row">
+   <div><span class="step">Шаг 1</span><h2>Описание и параметры дома</h2>
+    <p>Оба шага используют вариант 3.3. Пример входит только в проверочную часть val. Обучение не запускалось.</p>
+   </div>
+   <a class="secondary" href="val.jsonl" download>Запись шага 1 · JSONL ↓</a>
+  </div>
+  <div class="pair">
+   <div class="card">
+    <h3>Запрос</h3>
+    <blockquote id="request"></blockquote>
+    <p id="claims" class="hint"></p>
+    <h3 style="margin-top:20px">Параметры из запроса</h3>
+    <pre id="patch" tabindex="0" aria-label="Параметры из запроса"></pre>
+   </div>
+   <div class="card">
+    <div class="row codehead">
+     <select id="document" aria-label="Документ в формате YAML">
+      <option value="answer.yaml">Ответ шага 1</option>
+      <option value="house.yaml">Параметры дома</option>
+      <option value="project.yaml">Проект студии</option>
+     </select>
+     <a id="download" href="answer.yaml" download>YAML ↓</a>
+    </div>
+    <pre id="yaml" tabindex="0" aria-label="Текст YAML"></pre>
+   </div>
+  </div>
+ </section>
+ <section id="layout">
+  <div class="section-head"><span class="step">Шаг 4</span><h2>От плана к фасадам</h2>
+   <p>Здесь показаны входной план GenPlan и фасады, которые можно описать словарём модели. Терраса и двор хранятся отдельно в проекте студии. Для цоколя задан только цвет, поэтому штукатурка на нём принята условно.</p>
+  </div>
+  <div class="pair sheet">
+   <article>
+    <div class="row"><h3>План GenPlan</h3><a href="genplan.svg" download>SVG ↓</a></div>
+    <a class="preview drawing" href="genplan.svg" target="_blank" rel="noopener"><img src="genplan.svg" alt="Открыть план GenPlan крупно"></a>
+   </article>
+   <article>
+    <div class="row"><h3>Фасады шага 4</h3><a href="facades.svg" download>SVG ↓</a></div>
+    <a class="preview drawing" href="facades.svg" target="_blank" rel="noopener"><img src="facades.svg" alt="Открыть лист фасадов крупно"></a>
+   </article>
+  </div>
+  <div class="card data">
+   <div class="row">
+    <h3>Условие и эталонный ответ</h3>
+    <div class="switch" id="modes" role="group" aria-label="Режим шага 4">
+     <button data-mode="blind" aria-pressed="true">Глухой куб</button>
+     <button data-mode="with_openings" aria-pressed="false">С проёмами</button>
+    </div>
+   </div>
+   <div class="row">
+    <p id="counts"></p>
+    <a id="txt" href="blind.txt" download>Обе строки · TXT ↓</a>
+   </div>
+   <p class="hint" id="modeNote"></p>
+   <h3>Условие</h3>
+   <pre id="condition" tabindex="0" aria-label="Условие шага 4"></pre>
+   <h3>Ответ</h3>
+   <pre id="answer" tabindex="0" aria-label="Эталонный ответ шага 4"></pre>
+   <p id="measurements" class="hint"></p>
+  </div>
+ </section>
+</main>
+<footer>
+ <p>Один синтетический проект для проверки записи и восстановления данных. Обобщение на другие дома не проверялось.</p>
+ <div class="links"><a href="report.json" download>Отчёт JSON ↓</a><a href="manifest.json" download>Состав файлов ↓</a></div>
+</footer>
+<script type="module">
+const $=selector=>document.querySelector(selector);
+const versions={original:'Оригинал галереи 3.1',variant:'Вариант для обучения 3.3'};
+const widths={original:'1,22 м',variant:'0,90 м'};
+const measurement=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const accuracy=new Intl.NumberFormat('ru-RU',{maximumSignificantDigits:5});
+const texts=new Map();
+async function file(path){
+ const response=await fetch(path,{signal:AbortSignal.timeout(20000)});
+ if(!response.ok)throw Error('Не удалось открыть '+path+' (HTTP '+response.status+').');
+ return response.text();
+}
+async function read(path){
+ if(!texts.has(path))texts.set(path,file(path));
+ try{return await texts.get(path)}
+ catch(error){texts.delete(path);throw error}
+}
+function switcher(selector,property,action){
+ const controls=Array.from(document.querySelectorAll(selector+' button'));
+ for(const button of controls)button.onclick=()=>{
+  for(const other of controls)other.setAttribute('aria-pressed',String(other===button));
+  action(button.dataset[property]);
+ };
+ controls.find(b=>b.getAttribute('aria-pressed')==='true').click();
+}
+function addVersion(key,item){
+ const panel=$('#version').content.firstElementChild.cloneNode(true);
+ panel.id=key;
+ const title=versions[key];
+ panel.querySelector('h3').textContent=title;
+ panel.querySelector('.decoration').textContent='Детали · '+item.applied.length+
+  ' из '+(item.applied.length+item.skipped.length);
+ panel.querySelector('.door').textContent=widths[key];
+ panel.querySelector('.width').textContent=measurement.format(item.width_m)+' м';
+ const live=panel.querySelector('.secondary');
+ const url=new URL(item.href,document.baseURI);
+ if(url.origin!==location.origin)throw Error('Ссылка на студию должна быть локальной.');
+ live.href=url.href;
+ live.setAttribute('aria-label','Открыть в 3D · '+title);
+ for(const link of panel.querySelectorAll('[data-file]')){
+  link.href=key+'/'+link.dataset.file;
+  link.download='a1-1-'+key+'-'+link.dataset.file;
+  link.setAttribute('aria-label','Скачать · '+link.textContent+' · '+title);
+ }
+ $('#compare').append(panel);
+ const detail=document.createElement('article');
+ detail.className='details';
+ const heading=document.createElement('h3');
+ heading.textContent=title;
+ detail.append(heading);
+ for(const [label,codes] of [['Применены',item.applied],['Пропущены',item.skipped]]){
+  const line=document.createElement('p');
+  line.textContent=label+' ('+codes.length+') · '+(codes.length?codes.join(', '):'—');
+  detail.append(line);
+ }
+ const cuts=document.createElement('p');
+ cuts.textContent='Замен контуров проёмов · '+item.cuts;
+ detail.append(cuts);
+ $('#decor').append(detail);
+}
+function images(name){
+ const drawing=name.endsWith('.svg');
+ for(const [key,title] of Object.entries(versions)){
+  const preview=$('#'+key+' .preview');
+  const img=preview.querySelector('img');
+  const path=key+'/'+name;
+  preview.classList.toggle('drawing',drawing);
+  preview.href=path;
+  img.alt=title+' · '+$('#views [aria-pressed=true]').textContent;
+  img.src=path;
+ }
+}
+async function documentText(){
+ const path=$('#document').value;
+ const node=$('#yaml');
+ $('#download').href=path;
+ node.textContent='Загружаем YAML…';
+ try{
+  const result=await read(path);
+  if($('#document').value===path){node.textContent=result;node.scrollTop=0}
+ }catch(error){
+  if($('#document').value===path)node.textContent=error.message;
+ }
+}
+async function tokens(rows,mode){
+ const blind=mode==='blind';
+ const row=rows.find(item=>item.visible===(blind?1:11));
+ const source=mode+'.txt';
+ const condition=$('#condition'),answer=$('#answer');
+ $('#txt').href=source;
+ $('#counts').textContent='Задано проёмов · '+row.visible+' из 11   /   Токенов в записи · '+row.tokens;
+ $('#modeNote').textContent=blind?
+  'План задаёт только вход. Окна и второй выход появляются в ответе.':
+  'План задаёт положение и ширину всех проёмов, включая обе двери.';
+ condition.textContent='Загружаем условие…';
+ answer.textContent='Загружаем ответ…';
+ const selected=()=>$('#modes [aria-pressed=true]').dataset.mode===mode;
+ try{
+  const lines=(await read(source)).trimEnd().split(/\r?\n/);
+  if(lines.length!==2||!lines.every(line=>line.trim()))throw Error('В '+source+' нужны две непустые строки.');
+  if(!selected())return;
+  [condition.textContent,answer.textContent]=lines;
+  condition.scrollTop=answer.scrollTop=0;
+ }catch(error){
+  if(!selected())return;
+  condition.textContent=error.message;
+  answer.textContent='Запись не прочитана.';
+ }
+}
+function build(data){
+ for(const key of Object.keys(versions))addVersion(key,data[key]);
+ switcher('#views','image',images);
+ $('#note').textContent=data.note;
+ $('#request').textContent=data.language.request;
+ $('#claims').textContent='Подтверждённых признаков · '+data.language.claims;
+ $('#patch').textContent=JSON.stringify(data.language.patch,null,2);
+ $('#document').onchange=documentText;
+ documentText();
+ switcher('#modes','mode',mode=>tokens(data.modes,mode));
+ const errors=data.errors;
+ $('#measurements').textContent='Ошибка после привязки · проёмы '+
+  accuracy.format(errors.opening_m)+' м · зоны отделки '+accuracy.format(errors.zone_m)+' м';
+ $('main').hidden=false;
+ $('#load').hidden=true;
+}
+try{
+ build(JSON.parse(await read('report.json')));
+}catch(error){
+ $('#load').setAttribute('role','alert');
+ $('#load').textContent='Не удалось показать проект. '+error.message+' Попробуйте обновить страницу.';
+}
+</script>
+</body>
+</html>
