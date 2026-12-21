@@ -36,3 +36,16 @@ test('Сдвиг второго этажа оставляет свободным
  assert.equal(body([1,4,1],[0,0,-1]),false);
  assert.ok(rows(h).some(r=>r.sun<r.sunWithoutNeighbours));
 });
+
+import * as context29 from '../tools/hybrid/fresh/synth/neighbours.mjs';
+test('Фасады соседа следуют четырём граням единственного объёма Three',()=>{
+ const {volumes}=home().metrics.neighbours;
+ const marks=context29.neighbourFacades(volumes[0]);
+ assert.ok(marks.some(m=>m.center[2]>-20)&&marks.some(m=>m.center[2]<-27));
+ assert.ok(marks.some(m=>m.center[0]<-6)&&marks.some(m=>m.center[0]>18));
+ for(const {center:[x,y,z],size} of marks){
+  assert.ok(size.every(v=>Number.isFinite(v)&&v>0));
+  assert.ok(x>=-6.02&&x<=18.02&&z>=-27.02&&z<=-19.98&&y<9&&y>volumes[0].bottom);
+ }
+ assert.deepEqual(context29.neighbourFacades({...volumes[0],top:0}),[]);
+});
