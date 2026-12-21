@@ -1,0 +1,503 @@
+{
+  "excluded": {
+    "0.025": [
+      "h04",
+      "h36"
+    ],
+    "0.05": [
+      "h02",
+      "h04",
+      "h07",
+      "h17",
+      "h25",
+      "h36",
+      "h47"
+    ],
+    "0.075": [
+      "h02",
+      "h04",
+      "h07",
+      "h08",
+      "h12",
+      "h14",
+      "h17",
+      "h19",
+      "h22",
+      "h23",
+      "h25",
+      "h29",
+      "h32",
+      "h36",
+      "h40",
+      "h42",
+      "h47",
+      "h48"
+    ]
+  },
+  "threshold": 0.05,
+  "families": {
+    "shape": {
+      "distinct": 41,
+      "repeated": 0,
+      "max_group": 1,
+      "train": 29,
+      "val": 12,
+      "shared": 0,
+      "val_seen": 0,
+      "min_group": 1
+    },
+    "plan": {
+      "distinct": 41,
+      "repeated": 0,
+      "max_group": 1,
+      "train": 29,
+      "val": 12,
+      "shared": 0,
+      "val_seen": 0
+    },
+    "coarse": {
+      "distinct": 33,
+      "repeated": 7,
+      "max_group": 3,
+      "train": 23,
+      "val": 10,
+      "shared": 0,
+      "val_seen": 0
+    },
+    "component": {
+      "distinct": 33,
+      "repeated": 7,
+      "max_group": 3,
+      "train": 23,
+      "val": 10,
+      "shared": 0,
+      "val_seen": 0
+    },
+    "component_sizes": {
+      "annex": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bar": [
+        3,
+        2,
+        1,
+        1
+      ],
+      "bay": [
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "court": [
+        2,
+        1,
+        1,
+        1,
+        1
+      ],
+      "t": [
+        2,
+        2,
+        1,
+        1
+      ],
+      "wing": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "counts": {
+      "train": {
+        "annex": [
+          2,
+          3
+        ],
+        "bar": [
+          2,
+          3
+        ],
+        "bay": [
+          3,
+          2
+        ],
+        "court": [
+          2,
+          2
+        ],
+        "t": [
+          2,
+          2
+        ],
+        "wing": [
+          3,
+          3
+        ]
+      },
+      "val": {
+        "annex": [
+          1,
+          1
+        ],
+        "bar": [
+          1,
+          1
+        ],
+        "bay": [
+          1,
+          1
+        ],
+        "court": [
+          1,
+          1
+        ],
+        "t": [
+          1,
+          1
+        ],
+        "wing": [
+          1,
+          1
+        ]
+      }
+    }
+  },
+  "step1": {
+    "train": 29,
+    "val": 12,
+    "distinct_text": 41,
+    "val_text_seen": 0,
+    "example_id": "h06"
+  },
+  "step4": {
+    "houses": 41,
+    "sequences": 82,
+    "tokens": 32990,
+    "by_split": {
+      "train": 58,
+      "val": 24,
+      "test": 0
+    },
+    "by_mode": {
+      "with_openings": 41,
+      "blind": 41
+    },
+    "length": {
+      "min": 242,
+      "median": 402,
+      "max": 611
+    },
+    "skipped": {},
+    "vocabulary": 684
+  },
+  "inputs": {
+    "outline": {
+      "threshold": 0.05,
+      "near": 0,
+      "unmatched": [],
+      "median": 0.06237118170259656,
+      "pairs": {
+        "h01": {
+          "distance": 0.05920021799850128,
+          "train": "h32"
+        },
+        "h03": {
+          "distance": 0.10990712074303399,
+          "train": "h15"
+        },
+        "h05": {
+          "distance": 0.07437604379291152,
+          "train": "h12"
+        },
+        "h09": {
+          "distance": 0.0844157501212136,
+          "train": "h40"
+        },
+        "h10": {
+          "distance": 0.061991359389128864,
+          "train": "h22"
+        },
+        "h18": {
+          "distance": 0.06275100401606426,
+          "train": "h23"
+        },
+        "h20": {
+          "distance": 0.08896049313533205,
+          "train": "h37"
+        },
+        "h24": {
+          "distance": 0.05092245989304811,
+          "train": "h12"
+        },
+        "h26": {
+          "distance": 0.06568747450020401,
+          "train": "h14"
+        },
+        "h28": {
+          "distance": 0.06171917436175989,
+          "train": "h40"
+        },
+        "h31": {
+          "distance": 0.055926708949964765,
+          "train": "h14"
+        },
+        "h35": {
+          "distance": 0.05437498023590426,
+          "train": "h23"
+        }
+      }
+    },
+    "step1": {
+      "input": {
+        "distinct": 41,
+        "repeated": 0,
+        "max_group": 1,
+        "train": 29,
+        "val": 12,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "answer": {
+        "distinct": 41,
+        "repeated": 0,
+        "max_group": 1,
+        "train": 29,
+        "val": 12,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "prompt": {
+        "distinct": 41,
+        "repeated": 0,
+        "max_group": 1,
+        "train": 29,
+        "val": 12,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "near": {
+        "threshold": 0.05,
+        "near": 0,
+        "unmatched": [],
+        "median": 0.23809523809523808,
+        "pairs": {
+          "h01": {
+            "distance": 0.25,
+            "train": "h27"
+          },
+          "h03": {
+            "distance": 0.42105263157894735,
+            "train": "h37"
+          },
+          "h05": {
+            "distance": 0.4,
+            "train": "h11"
+          },
+          "h09": {
+            "distance": 0.23809523809523808,
+            "train": "h06"
+          },
+          "h10": {
+            "distance": 0.23809523809523808,
+            "train": "h06"
+          },
+          "h18": {
+            "distance": 0.14285714285714285,
+            "train": "h21"
+          },
+          "h20": {
+            "distance": 0.2222222222222222,
+            "train": "h32"
+          },
+          "h24": {
+            "distance": 0.2777777777777778,
+            "train": "h32"
+          },
+          "h26": {
+            "distance": 0.13043478260869565,
+            "train": "h16"
+          },
+          "h28": {
+            "distance": 0.30434782608695654,
+            "train": "h22"
+          },
+          "h31": {
+            "distance": 0.13043478260869565,
+            "train": "h19"
+          },
+          "h35": {
+            "distance": 0.17391304347826086,
+            "train": "h39"
+          }
+        }
+      }
+    },
+    "step4": {
+      "with_openings": {
+        "input": {
+          "distinct": 41,
+          "repeated": 0,
+          "max_group": 1,
+          "train": 29,
+          "val": 12,
+          "shared": 0,
+          "val_seen": 0
+        },
+        "answer": {
+          "distinct": 41,
+          "repeated": 0,
+          "max_group": 1,
+          "train": 29,
+          "val": 12,
+          "shared": 0,
+          "val_seen": 0
+        },
+        "near": {
+          "threshold": 0.05,
+          "near": 0,
+          "unmatched": [],
+          "median": 0.44638897687678175,
+          "pairs": {
+            "h01": {
+              "distance": 0.4594594594594595,
+              "train": "h33"
+            },
+            "h03": {
+              "distance": 0.43548387096774194,
+              "train": "h39"
+            },
+            "h05": {
+              "distance": 0.5172413793103449,
+              "train": "h45"
+            },
+            "h09": {
+              "distance": 0.4722222222222222,
+              "train": "h39"
+            },
+            "h10": {
+              "distance": 0.4852941176470588,
+              "train": "h23"
+            },
+            "h18": {
+              "distance": 0.3888888888888889,
+              "train": "h06"
+            },
+            "h20": {
+              "distance": 0.40298507462686567,
+              "train": "h44"
+            },
+            "h24": {
+              "distance": 0.45121951219512196,
+              "train": "h12"
+            },
+            "h26": {
+              "distance": 0.4305555555555556,
+              "train": "h46"
+            },
+            "h28": {
+              "distance": 0.4666666666666667,
+              "train": "h21"
+            },
+            "h31": {
+              "distance": 0.44155844155844154,
+              "train": "h43"
+            },
+            "h35": {
+              "distance": 0.43283582089552236,
+              "train": "h42"
+            }
+          }
+        }
+      },
+      "blind": {
+        "input": {
+          "distinct": 41,
+          "repeated": 0,
+          "max_group": 1,
+          "train": 29,
+          "val": 12,
+          "shared": 0,
+          "val_seen": 0
+        },
+        "answer": {
+          "distinct": 41,
+          "repeated": 0,
+          "max_group": 1,
+          "train": 29,
+          "val": 12,
+          "shared": 0,
+          "val_seen": 0
+        },
+        "near": {
+          "threshold": 0.05,
+          "near": 0,
+          "unmatched": [],
+          "median": 0.26124031007751936,
+          "pairs": {
+            "h01": {
+              "distance": 0.32432432432432434,
+              "train": "h08"
+            },
+            "h03": {
+              "distance": 0.275,
+              "train": "h27"
+            },
+            "h05": {
+              "distance": 0.2857142857142857,
+              "train": "h29"
+            },
+            "h09": {
+              "distance": 0.2857142857142857,
+              "train": "h29"
+            },
+            "h10": {
+              "distance": 0.3170731707317073,
+              "train": "h22"
+            },
+            "h18": {
+              "distance": 0.24444444444444444,
+              "train": "h30"
+            },
+            "h20": {
+              "distance": 0.1891891891891892,
+              "train": "h32"
+            },
+            "h24": {
+              "distance": 0.2558139534883721,
+              "train": "h14"
+            },
+            "h26": {
+              "distance": 0.2222222222222222,
+              "train": "h38"
+            },
+            "h28": {
+              "distance": 0.26666666666666666,
+              "train": "h21"
+            },
+            "h31": {
+              "distance": 0.25,
+              "train": "h21"
+            },
+            "h35": {
+              "distance": 0.21428571428571427,
+              "train": "h29"
+            }
+          }
+        }
+      }
+    }
+  }
+}

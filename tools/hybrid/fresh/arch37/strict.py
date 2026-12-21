@@ -63,6 +63,10 @@ def prepare(site, dest):
         raise ValueError("Сохранилась близкая пара или потерян тип контура")
     if (dest / "step1/val.jsonl").read_bytes() != (site / "step1/val.jsonl").read_bytes():
         raise ValueError("Изменена проверочная часть")
+    for row in kept:
+        path = Path(Source.SYNTHETIC) / f"{row['id']}.json"
+        if (site / path).read_bytes() != (dest / path).read_bytes():
+            raise ValueError(f"{path} · изменён Sample")
     (dest / "report.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2) + "\n")
     (dest / "ids.json").write_text(dumps({r["id"]: r["split"] for r in kept}))
     return stats
