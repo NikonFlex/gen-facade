@@ -77,6 +77,26 @@ function edgeType(h,w){
  if(normal.every(d=>Math.abs(d)<eps))return 'rake';
 }
 
+// Exterior masonry breast and cap are one optional study assembly, not sizing guidance.
+function stack(ctx,axis){
+ const {h,w,a,b,id,box,add}=ctx;
+ const u=freeAxis(h,w,a,b,.42,axis);
+ if(u===undefined||Math.abs(u-axis)>eps)return;
+ const foot=between(...w.ground,u/w.length),head=elevation(w.top,u)+.72;
+ const neck=Math.min(...w.top.map(q=>q[1]))-.55;
+ if(id===114){
+  const level=x=>between(...w.ground,x/w.length);
+  add([[u-.4,level(u-.4)],[u+.4,level(u+.4)],[u+.4,foot+.3],[u-.4,foot+.3]],0,.8);
+  box(u-.34,u+.34,foot+.3,neck-.32,0,.76);
+  add([[u-.34,neck-.32],[u+.34,neck-.32],[u+.22,neck],[u-.22,neck]],0,.76);
+  box(u-.22,u+.22,neck,head,.38,.38);
+  box(u-.22,u+.22,neck,neck+.2,0,.38);
+ }else{
+  box(u-.29,u+.29,head,head+.11,.32,.5);
+  for(const x of [u-.18,u+.18])box(x-.035,x+.035,head+.11,head+.29,.39,.36);
+  add([[u-.32,head+.29],[u+.32,head+.29],[u+.32,head+.34],[u,head+.42],[u-.32,head+.34]],.3,.54);
+ }
+}
 function gable(ctx){
  const {h,w,a,b,id,s,box,add}=ctx;
  const [x,y]=w.top.reduce((p,q)=>p[1]>q[1]?p:q);
@@ -103,6 +123,7 @@ function gable(ctx){
   add([[-.4,0],[-.21,-.105],[-.21,-.02],[.2,-.02],[.35,-.12],[.35,.12],[.2,.02],[-.21,.02],[-.21,.105]]
    .map(([u,v])=>[x+u*s,t+v*s]),.07,.02);
  }else{
+  if(h.c.decor?.hearth)return stack(ctx,h.c.decor.hearth.u);
   // Exterior flue on its own plinth, clear of the rake board.
   const u=freeAxis(h,w,a,b,.37,x+.95);
   if(u===undefined)return;

@@ -57,6 +57,7 @@ function corner(h,w,opts){
 }
 export function build(h,w,id,opts){
  const c=h.c;
+ if(id===175&&w.block&&opts.wall===w.index)return annex(h,w,opts);
  if(c.plan!=='bar'||c.points||c.bay||c.recess||h.blocks.length||h.screens.length)return [];
  if(id===21)return niche(h,w,opts.scale,opts.color??h.colors?.trim??'#dccfb9');
  if(c.fixed||c.keep.some(k=>k.wall===w.index))return [];
@@ -74,7 +75,20 @@ function garage(h,w,opts){
  if(gateWidth<4||left<.3||right-left<2.8||right+.24>gate+gateWidth/2||depth<5||c.depth<6.2)return [];
  if(a.paving.flat().some(([x])=>x<right+.12)||obstacles.some(([x,,u])=>x<right&&u>left))return [];
  if(!free(h,w,left-.12,right+.12,0,2.4))return [];
- const b=-c.base+.02,t=b+2.35,l=left+.1,r=right-.1;
+ return garageParts(h,opts,[left,right],depth);
+}
+// A new front-facing bay on the right wing cannot silently displace a window.
+function annex(h,w,opts){
+ const {c}=h,block=h.blocks.find(b=>b.id===w.block);
+ if(c.plan!=='bar'||c.points||c.grade||c.site||c.fixed||c.plot||c.sightlines||c.neighbours.length)return [];
+ if(h.blocks.length!==1||block.wall!==1||w.index!==block.walls[0]||block.floors!==1)return [];
+ if(w.openings.length||block.to-block.from<6.2||c.rooms.length||c.decks.length||c.screens.length)return [];
+ const width=3.1*opts.scale,left=(w.length-width)/2;
+ if(width<2.8||left<.3||!free(h,w,left,w.length-left,0,2.4))return [];
+ return garageParts(h,opts,[left,w.length-left],block.from+2);
+}
+function garageParts(h,opts,[left,right],depth){
+ const c=h.c,b=-c.base+.02,t=b+2.35,l=left+.1,r=right-.1;
  if(t+.18>c.level||b<=-c.base)return [];
  const ink=h.colors?.trim??'#43454a',slab=h.colors?.plinth??'#8c897e';
  const door=opts.color??h.colors?.door??'#866352';

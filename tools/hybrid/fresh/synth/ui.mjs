@@ -55,6 +55,7 @@ const heading=t=>{const h=document.createElement('h3');h.textContent=t;form.appe
 field('plan','Контур',lib.plans,true);
 for(const [k,t] of Object.entries({width:'Ширина',depth:'Глубина',grade:'Уклон, %',base:'Цоколь у входа',floors:'Этажи',level:'Высота этажа'}))field(k,t);
 field('roof','Кровля',lib.roofs);field('rise','Подъём крыши');
+field('gableForm','Форма на прямоугольнике',{'':'Обычная',half:'Полувальма',cross:'Пересекающиеся щипцы'},true);
 field('breakRun','Излом · доля пути от края');field('fold','Усиление уклона · 0 без излома');
 field('coverRatio','Доля вылета навесов',null,true);
 field('deck','У входа',lib.decks,true);field('span','Ширина площадки');field('projection','Вылет');
@@ -92,10 +93,12 @@ function read(){
  c.paletteTarget=active.length?Object.fromEntries(active.map(k=>[k,el('goal'+k).valueAsNumber])):null;
  c.target=el('target').value===''?null:el('target').valueAsNumber/100;
  for(const [k,node] of Object.entries(controls))c[k]=typeof lib.defaults[k]==='number'?(node.value===''?NaN:Number(node.value)):node.value;
+ if(!c.gableForm)delete c.gableForm;
  return c;
 }
 function fill(c){
- for(const [k,node] of Object.entries(controls))node.value=c[k];
+ for(const [k,node] of Object.entries(controls))node.value=c[k]??'';
+ el('gableForm').disabled=c.plan!=='bar'||c.roof!=='gable'||!!c.points;
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
  briefInput={activity:c.activity,balanceGoal:c.balanceGoal,bay:c.bay,ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
@@ -198,6 +201,8 @@ async function update(input,history21){
 }
 form.onchange=e=>{
  if(['ridgeAt','roof','plan'].includes(e.target.id))briefInput.ridgeLock=null;
+ if(['plan','roof'].includes(e.target.id))el('gableForm').value='';
+ if(e.target.id==='gableForm'&&e.target.value)el('fold').value=0;
  if(e.target.id==='plan'){briefInput.bay=null;briefInput.recess=null}
  if(e.target.dataset.key==='across')el('deck'+e.target.dataset.index+'projection').disabled=e.target.value!=='';
  if(['rise','roof'].includes(e.target.id)&&briefInput.roofView){

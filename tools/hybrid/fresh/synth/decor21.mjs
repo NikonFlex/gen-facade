@@ -27,7 +27,7 @@ function options(h,o){
  if(exists(o,'opening'))check(Number.isInteger(o.opening)&&h.walls[o.wall]?.openings[o.opening],'Для проёма нужны стена и номер');
 }
 function validate(h,d){
- keys(d,[...paintKeys,'items','required','forbid','families','density','overrides','locks','intensity','kelvin','roofPattern']);
+ keys(d,[...paintKeys,'hearth','items','required','forbid','families','density','overrides','locks','intensity','kelvin','roofPattern']);
  options(h,d);validateAppearance(d);
  if(exists(d,'density'))check(level(d.density),'Насыщенность от 0 до 4');
  for(const k of ['items','required','forbid']){
@@ -59,11 +59,26 @@ export function pin21(h,id){
  const previous=d.locks??[];
  if(previous.some(x=>x.id===id))return previous;
  const opts=settings(d,id);
+ if(d.hearth&&[114,115].includes(id))opts.wall=d.hearth.wall;
  for(const k of ['material','color'])if(opts[k]===null)delete opts[k];
  const roof=h.decor.rooftop?.id===id?h.decor.rooftop:null;
  const colors=roof?roof.solids.map(p=>p.color):h.decor.parts.filter(p=>p.id===id).map(p=>p.color);
  const state=roof?JSON.stringify(roof):snapshot(h,id,h.decor.parts);
  return [...previous,{id,opts,colors,snapshot:state}];
+}
+// A synthetic hearth is a design input, never inferred from an available pier.
+function connectHearth(h,d,pins){
+ check(object(d.hearth),'Проверьте параметры очага');
+ keys(d.hearth,['wall','u']);
+ const {wall,u}=d.hearth;
+ check(Number.isInteger(wall)&&h.walls[wall]&&Number.isFinite(u),'Проверьте стену и ось очага');
+ const overrides={...d.overrides};
+ for(const id of [114,115]){
+  const o=pins.get(id)??settings(d,id);
+  check((pins.has(id)?o.wall:o.wall??wall)===wall&&o.scale===1,'Стена и масштаб трубы заданы очагом');
+  overrides[id]={...overrides[id],wall};
+ }
+ return {...d,overrides,required:[...d.required??[],114,115]};
 }
 function normalize(h,d){
  validate(h,d);
@@ -78,6 +93,7 @@ function normalize(h,d){
   options(h,lock.opts);
   pins.set(lock.id,lock.opts);
  }
+ if(exists(d,'hearth'))d=connectHearth(h,d,pins);
  const required=[...new Set([...pins.keys(),...d.required??[]])];
  for(const id of required){
   check(!forbid.includes(id),'Деталь '+id+' обязательна и запрещена');
@@ -108,6 +124,7 @@ function skipReason(h,id,d){
 // Resolve structural changes before constructing wall tops. The original options
 // stay intact, so removing decor restores the previous roof without a second input.
 export function roofVariant21(c){
+ if(c.gableForm==='half')return 123;
  if(c.roof!=='gable'||c.ridgeLock||c.roofView||c.lightGoal||c.wings?.length||c.rise<=0)return null;
  const d=c.decor;
  if(!object(d))return null;

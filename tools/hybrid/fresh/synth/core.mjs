@@ -1,3 +1,4 @@
+import {checkRoofForm,prepareRoofForm,roofFaces,roofGroups} from './roofForms.mjs';
 import {roofMap21,roofTile,swatch21,lamp21,modes21} from './appearance21.mjs';
 import {roofVariant21,specialPlanes21,decorate,resolvePlatforms,renderDecor21,available21} from './decor21.mjs';
 export {available21};
@@ -67,8 +68,9 @@ function polygon(points,c){
 }
 function options(lib,input){
  check(input&&typeof input==='object'&&!Array.isArray(input),'Ожидается объект настроек');
- for(const k of Object.keys(input))check(k==='decor'||Object.hasOwn(lib.defaults,k),'Неизвестный параметр '+k);
+ for(const k of Object.keys(input))check(k==='decor'||k==='gableForm'||Object.hasOwn(lib.defaults,k),'Неизвестный параметр '+k);
  const c={...lib.defaults,...input};
+ checkRoofForm(c);
  if(c.decor===null)delete c.decor;
  check(c.colors&&typeof c.colors==='object'&&!Array.isArray(c.colors),'Нужен словарь цветов');
  for(const [k,v] of Object.entries(c.colors)){
@@ -88,7 +90,10 @@ function options(lib,input){
  if(lib.materials)check(Object.hasOwn(lib.materials,c.material)&&lib.themes[c.theme],'Нет такой темы или покрытия');
  return c;
 }
-export const roofAt=(planes,x,y)=>Math.min(...planes.map(([a,b,d])=>a*x+b*y+d));
+export function roofAt(source,x,y){
+ if(Array.isArray(source))return Math.min(...source.map(([a,b,d])=>a*x+b*y+d));
+ return Math.max(...roofGroups(source).map(planes=>roofAt(planes,x,y)));
+}
 // Plan depth is -Z in Three. Intersect each triangle separately to preserve concavities.
 function clip(vertices,dist){
  const kept=[];
@@ -228,6 +233,7 @@ function construct(lib,c){
 
  const roofVariant=roofVariant21(c);
  if(roofVariant)h.roofVariant=roofVariant;
+ prepareRoofForm(h);
  h.detail=detailSpec(lib,c);
  const trim=c.casingFit===null?null:prepareTrim(lib,h);
  let offset=0;
@@ -237,7 +243,7 @@ function construct(lib,c){
   const margins=[i,(i+1)%pts.length].map(j=>clearance(pts,j,r));
   const ground=[start,end].map(p=>-c.base-p[1]*c.grade/100);
   const w={index:i,start,end,length,ground,margins,offset};
-  w.top=profile(planes,w,c.fold>0||!!roofVariant);
+  w.top=h.roofForm?.tops?.[i]??profile(planes,w,c.fold>0||!!roofVariant);
   h.walls.push(w);offset+=length;
  }
  attach(h,{roofPlanes,profile});
@@ -368,6 +374,7 @@ function wallMarkup(h,w,projection){
  const replaced=new Set(h.decor?.parts.filter(p=>p.wall===w.index&&p.cut).map(p=>p.opening));
  body+=w.openings.map((o,i)=>replaced.has(i)?'':panes(o,paints,h.metrics.details?.[w.index].items[i],projection&&h.metrics.operable?.walls[w.index][i])).join('');
  if(projection){
+  for(const face of roofFaces(h,w))body+='<g data-form="'+h.roofForm.kind+'">'+poly(face,p.roof)+'</g>';
   body+='<polyline points="'+coords(top)+'" fill="none" stroke="'+p.roof+'" stroke-width=".14"/>';
   for(const box of projected(h,w)){
    const [x,y]=box.local??box.center,[a,b]=box.size;
@@ -400,8 +407,9 @@ function wallParts(h,w){
  return (h.decor?.parts??[]).filter(p=>p.wall===w.index).sort((a,b)=>a.z+a.depth-b.z-b.depth);
 }
 function drawingBounds(h,w,fragment=false){
- if(!fragment&&!h.decor)return {...bounds(w),left:0,right:w.length};
+ if(!fragment&&!h.decor&&!h.roofForm)return {...bounds(w),left:0,right:w.length};
  const b=bounds(w),pts=[...wallParts(h,w),...roofMarks(h,w)].flatMap(p=>p.points);
+ pts.push(...roofFaces(h,w).flat());
  let left=0,right=w.length;
  for(const [u,y] of pts){
   left=Math.min(left,u);right=Math.max(right,u);
@@ -494,6 +502,7 @@ export function roofTriangles(h,T){
  return [h,...(h.blocks??[])].flatMap(b=>blockTriangles(b,T));
 }
 function blockTriangles(h,T){
+ if(h.roofForm?.triangles)return h.roofForm.triangles;
  const points=h.pts.map(p=>new T.Vector2(...p)),triangles=[];
  for(const ids of T.ShapeUtils.triangulateShape(points,[])){
   for(const a of h.planes){

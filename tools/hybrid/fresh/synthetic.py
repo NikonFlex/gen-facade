@@ -56,6 +56,7 @@ def assemble(lib, three):
         "gf-linework": "linework.mjs",
         "gf-strokes": "strokes.mjs",
         "gf-roofview": "roofview.mjs",
+        "gf-roofForms": "roofForms.mjs",
         "gf-approach": "approach.mjs",
         "gf-shade": "shade.mjs",
         "gf-rules": "rules.mjs",

@@ -1,3 +1,4 @@
+import {roofGroups} from './roofForms.mjs';
 import {exposedRects} from './screens.mjs';
 import {groundBounds} from './orientation.mjs';
 import {frame} from './details.mjs';
@@ -42,9 +43,13 @@ function settings(h){
 }
 // A rising ray may pass over an eave and still enter a slope.
 // Clip by all roof half-spaces, then intersect the remaining ray with the plan.
-export function blockHit(block,[x,y,z],[dx,dy,dz],limit=Infinity){
+export function blockHit(block,origin,direction,limit=Infinity){
+ if(block.roofForm?.kind!=='cross')return hitConvexRoof(block,origin,direction,limit);
+ return roofGroups(block).some(planes=>hitConvexRoof({pts:block.pts,planes},origin,direction,limit));
+}
+function hitConvexRoof({pts,planes},[x,y,z],[dx,dy,dz],limit){
  let lo=eps,hi=limit;
- for(const [a,b,c] of block.planes){
+ for(const [a,b,c] of planes){
   const k=dy-a*dx+b*dz,q=a*x-b*z+c-y;
   if(Math.abs(k)<1e-12){if(q<0)return false}
   else if(k>0)hi=Math.min(hi,q/k);
@@ -53,7 +58,6 @@ export function blockHit(block,[x,y,z],[dx,dy,dz],limit=Infinity){
  }
  const X=x+lo*dx,Z=-z-lo*dz;
  let inside=false;
- const pts=block.pts;
  for(let i=0;i<pts.length;i++){
   const [u,v]=pts[i],[p,q]=pts[(i+1)%pts.length];
   if((v>Z)!==(q>Z)&&X<u+(p-u)*(Z-v)/(q-v))inside=!inside;
