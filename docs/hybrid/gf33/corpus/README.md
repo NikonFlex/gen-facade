@@ -1,6 +1,6 @@
 # 240 домов с участками · GenFacade 3.3
 
-[Галерея](https://nikusya-vps--8843.getbb.app/) · [Архив ZIP](https://nikusya-vps--8843.getbb.app/corpus.zip) · [Протокол](protocol.md) · [Числа и идентификаторы](results.json) · [Описание полей](../world/README.md)
+[Галерея](https://nikusya-vps--8843.getbb.app/) · [Архив ZIP](https://nikusya-vps--8843.getbb.app/corpus.zip) · [Протокол](protocol.md) · [Числа и идентификаторы](results.json) · [Описание полей](../world/README.md) · [Ревизия архитектурных правил](rules.md)
 
 [Проверено в браузере] Для первого просмотра откройте
 [барнхаус](https://nikusya-vps--8843.getbb.app/?house=p04-33126),
