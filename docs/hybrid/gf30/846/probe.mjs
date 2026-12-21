@@ -33,18 +33,16 @@ const host=stepped.walls[wing.wall];
 assert.deepEqual(blocked(host,1,0,0),[2,6]);
 assert.equal(blocked(host,stepped.c.level+1,0,0),null);
 
-function meshArea([outside,...holes]){
+function triangulate([outside,...holes]){
  const ring=points=>points.slice(0,-1).map(p=>new T.Vector2(...p));
  const shell=ring(outside),voids=holes.map(ring),vertices=[shell,...voids].flat();
  const faces=T.ShapeUtils.triangulateShape(shell,voids);
- return faces.reduce((area,ids)=>{
-  const [a,b,c]=ids.map(i=>vertices[i]);
-  return area+Math.abs(b.clone().sub(a).cross(c.clone().sub(a)))/2;
- },0);
+ return faces.map(ids=>ids.map(i=>vertices[i].toArray()));
 }
 const script=fileURLToPath(new URL('sections.py',import.meta.url));
 const result=JSON.parse(execFileSync('python3',[script],{input:JSON.stringify([...plans.values()])}));
-for(const {rings,area} of result.parts)assert.ok(Math.abs(meshArea(rings)-area)<1e-8);
+const meshes=result.parts.map(({rings})=>({rings,faces:triangulate(rings)}));
+execFileSync('python3',[script,'--mesh'],{input:JSON.stringify(meshes)});
 assert.ok(result.parts.some(p=>p.rings.length>1));
 assert.deepEqual(result.report,{pairs:25,step:16,overhang:16,both:12});
 assert.equal(result.parts.length,82);

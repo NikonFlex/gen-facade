@@ -5,7 +5,7 @@ import sys
 from itertools import product
 from math import isclose
 
-from shapely import Polygon, box, get_parts
+from shapely import Polygon, box, get_parts, union_all
 from shapely.affinity import translate
 from shapely.geometry import mapping
 
@@ -25,6 +25,8 @@ def split(lower, upper):
 
 
 def attach(host, wing):
+    if any(p.is_empty or not p.is_valid for p in (host, wing)):
+        raise ValueError("invalid footprint")
     if host.intersection(wing).area or host.boundary.intersection(wing.boundary).length == 0:
         raise ValueError("invalid joint")
     return host.union(wing)
@@ -69,19 +71,23 @@ def check_cases():
 def check_rejections():
     base = box(0, 0, 12, 9)
     crossed = Polygon([(0, 0), (3, 4), (0, 4), (3, 0)])
-    for operation, shape, reason in [
-        (split, crossed, "invalid floor"),
-        (split, box(12, 0, 14, 2), "no overlap"),
-        (split, box(13, 0, 15, 2), "no overlap"),
-        (attach, box(12, 9, 14, 10), "invalid joint"),
-        (attach, box(11, 2, 14, 6), "invalid joint"),
+    for operation, first, second, reason in [
+        (attach, base, Polygon(), "invalid footprint"),
+        (attach, Polygon(), base, "invalid footprint"),
+        (attach, base, crossed, "invalid footprint"),
+        (attach, crossed, base, "invalid footprint"),
+        (split, base, crossed, "invalid floor"),
+        (split, base, box(12, 0, 14, 2), "no overlap"),
+        (split, base, box(13, 0, 15, 2), "no overlap"),
+        (attach, base, box(12, 9, 14, 10), "invalid joint"),
+        (attach, base, box(11, 2, 14, 6), "invalid joint"),
     ]:
         try:
-            operation(base, shape)
+            operation(first, second)
         except ValueError as exc:
             check(str(exc) == reason)
         else:
-            raise AssertionError(shape)
+            raise AssertionError((first, second))
 
 
 def surfaces(zones):
@@ -110,5 +116,41 @@ def run(plans):
     return {"report": report, "parts": parts}
 
 
+def verify_mesh(rings, faces):
+    target = Polygon(rings[0], rings[1:])
+    triangles = [Polygon(face) for face in faces]
+    if not all(t.area > 0 and t.exterior.is_ccw for t in triangles):
+        raise ValueError("orientation")
+    cover = union_all(triangles)
+    tolerance = 1e-8
+    if target.symmetric_difference(cover).area > tolerance:
+        raise ValueError("coverage")
+    if abs(sum(t.area for t in triangles) - cover.area) > tolerance:
+        raise ValueError("overlap")
+
+
+def check_mesh_rejections():
+    a, b, c, d = (0, 0), (1, 0), (1, 1), (0, 1)
+    first, second = [a, b, c], [a, c, d]
+    for faces, reason in [
+        ([first[::-1], second], "orientation"),
+        ([first, second, [a, a, b]], "orientation"),
+        ([first, first], "coverage"),
+        ([first, second, first], "overlap"),
+    ]:
+        try:
+            verify_mesh([[a, b, c, d]], faces)
+        except ValueError as exc:
+            check(str(exc) == reason)
+        else:
+            raise AssertionError(faces)
+
+
 if __name__ == "__main__":
-    json.dump(run(list(map(Polygon, json.load(sys.stdin)))), sys.stdout)
+    check_mesh_rejections()
+    data = json.load(sys.stdin)
+    if sys.argv[1:] == ["--mesh"]:
+        for item in data:
+            verify_mesh(item["rings"], item["faces"])
+    else:
+        json.dump(run(list(map(Polygon, data))), sys.stdout)
