@@ -40,3 +40,4 @@ article a{display:inline-block;margin:4px 8px 0 0}
 section{display:block}aside{max-height:28vh;margin-bottom:12px}dt{float:none;padding-bottom:0}dd{padding:2px 0 8px}
 nav button,form>*{flex:1 0 45%}form input{flex:1 0 100%}header span{font-size:12px}
 }
+header a{color:white}header a:hover{color:#173737}
