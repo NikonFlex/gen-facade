@@ -66,6 +66,8 @@ def module_files(*, yard, studio25):
         "gf-strokes": "strokes.mjs",
         "gf-roofview": "roofview.mjs",
         "gf-roofForms": "roofForms.mjs",
+        "gf-roof27": "roof27.mjs",
+        "gf-study27": "study27.mjs",
         "gf-approach": "approach.mjs",
         "gf-shade": "shade.mjs",
         "gf-rules": "rules.mjs",
