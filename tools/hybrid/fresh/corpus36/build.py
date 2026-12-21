@@ -47,21 +47,25 @@ def prepare(folder, result, card, lighting):
     (folder / "step1.json").write_text(dumps(record))
     language._example(folder, record)
     (folder / "labels.json").write_text(dumps(stats))
-    return card | families.keys(sample) | {
-        "modes": stats["modes"],
-        "text": words,
-        "light": lighting[key],
-        "roof_error_m": stats["roof_error_m"],
-        "lost": changes["lost"],
-        "pairs": changes["pairs"],
-    }
+    return (
+        card
+        | families.keys(sample)
+        | {
+            "modes": stats["modes"],
+            "text": words,
+            "light": lighting[key],
+            "roof_error_m": stats["roof_error_m"],
+            "lost": changes["lost"],
+            "pairs": changes["pairs"],
+        }
+    )
 
 
 def process(raw, site, cards):
     lighting = release.read(raw.parent / "light.json")
     results = {}
-    rejected = {c["id"]: c["error"] for c in cards if "error" in c}
-    folders = [raw / c["id"] for c in cards if "error" not in c]
+    rejected = {c["id"]: c["error"] for c in cards if c.get("error") is not None}
+    folders = [raw / c["id"] for c in cards if c.get("error") is None]
     with Pool(3) as pool:
         for folder, result in zip(folders, pool.imap(encode, folders), strict=True):
             if isinstance(result, str):

@@ -9,7 +9,16 @@ from genfacade.metrics import prompt
 from genfacade.metrics.prompt import ClaimKind
 from genfacade.models.ontology import FLOOR_RU, MATERIALS, ROOF_RU
 from genfacade.models.step1_schema import MaterialPatch, Step1Patch, Step1Response
-from genfacade.schema import EPS, Description, OpeningKind, PaletteRole, Source, TextKind, ZoneRole
+from genfacade.schema import (
+    EPS,
+    Description,
+    OpeningKind,
+    PaletteRole,
+    Source,
+    Split,
+    TextKind,
+    ZoneRole,
+)
 from genfacade.train import step1_records
 from genfacade.train.step1_records import CorpusRecord, LangKind, ModeKind
 from tools.hybrid.fresh.corpus36 import labels
@@ -170,12 +179,12 @@ def _example(root, row):
 
 def write(root: Path, rows: dict[str, list[dict]]) -> dict:
     """Сохранить обе части с повторным чтением и показать пример без смены формата обучения."""
-    require(set(rows) == {"train", "val"} and all(rows.values()), "step1_split")
+    require(set(rows) == {Split.TRAIN, Split.VAL} and all(rows.values()), "step1_split")
     ids = [row["id"] for group in rows.values() for row in group]
     require(len(ids) == len(set(ids)), "step1_duplicate")
     root.mkdir(exist_ok=True, parents=True)
     stats, prompts = {}, {}
-    for part in ("train", "val"):
+    for part in (Split.TRAIN, Split.VAL):
         path = root / f"{part}.jsonl"
         path.write_text(
             "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows[part]), encoding="utf-8"

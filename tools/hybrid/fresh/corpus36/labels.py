@@ -40,7 +40,7 @@ def _spec(house, zones, cfg):
     palette = {"main": c["material"], "plinth": c["material"]}
     for zone in zones:
         require(
-            zone["role"] == "accent"
+            zone["role"] == ZoneRole.ACCENT
             and zone["material"] == palette.setdefault("accent", zone["material"]),
             "accent_material",
         )
@@ -217,7 +217,11 @@ def make(house, parsed, key, cfg):
             sizes=len(sizes),
             zones=sum(len(f.zones) for f in sheet.facades),
             roof_form=c.get("gableForm")
-            or ("shift" if c["roof"] == "gable" and c.get("ridgeAt", 0.5) != 0.5 else c["roof"]),
+            or (
+                "shift"
+                if c["roof"] == RoofKind.GABLE and c.get("ridgeAt", 0.5) != 0.5
+                else c["roof"]
+            ),
             roof_error_m=_roof_error(house, sheet),
             unsupported=["decor", "yard", "decks", "roof_mesh"],
             modes={mode: _read(sample, parsed[mode], mode, cfg) for mode in Mode},
