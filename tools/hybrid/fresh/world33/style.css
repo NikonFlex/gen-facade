@@ -85,7 +85,8 @@ dl>div,.neighbour {display:flex; align-items:baseline; justify-content:space-bet
 dd {text-align:right; font-size:15px; font-weight:550; overflow-wrap:anywhere}
 details {margin-top:12px; font-size:14px}
 summary {cursor:pointer; color:var(--green); font-weight:550; width:fit-content}
-details p {margin-top:6px; color:var(--dim)}
+details p {margin-top:6px; color:var(--dim); white-space:pre-line}
+details dl {border-top:1px solid var(--line); margin-top:10px; padding-top:4px}
 .neighbour {align-items:center; padding-bottom:9px; border-bottom:1px solid var(--line)}
 .neighbour p {overflow-wrap:anywhere}
 .neighbour button {min-height:36px; font-size:14px; padding:7px 10px}

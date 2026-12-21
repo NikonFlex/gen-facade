@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const buttons = id => Array.from($(id).querySelectorAll('button'));
 const source = $('source');
+const catalog = new Map();
 const decimal = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
 const formats = {
   yaml: record => record.yaml,
@@ -169,6 +170,15 @@ function gardenInfo(data) {
     ['Дорожка',decimal.format(garden.path)+' м'],
     ['Ступеней',garden.steps],
   ]);
+  const {zones, lawn, items} = data.plan;
+  const size = ([x,z,u,v]) => decimal.format(u-x)+' × '+decimal.format(v-z)+' м';
+  facts('zones', [
+    ['Площадка',size(zones.retreat)], ['Парковка',size(zones.parking)],
+    ['Лужайка',size(lawn)],
+  ]);
+  const counts = new Map();
+  for (const {id} of items) counts.set(id,(counts.get(id) || 0)+1);
+  facts('plants', Array.from(counts, ([id,n])=>[catalog.get(id) || 'Код '+id,n]));
   $('sunTitle').textContent = 'Солнце на площадке №\u00a0'+garden.row;
   for (const [key,value] of [['actual',garden.sun],['bare',garden.sunWithoutNeighbours]]) {
     $(key).value = value;
@@ -203,8 +213,9 @@ function report() {
     ['Этажей',house.floors],['Проёмов',house.openings],
     ['Применено деталей',house.applied.length],['Пропущено',house.skipped.length],
   ]);
-  $('applied').textContent = 'Применены · '+(house.applied.join(', ') || 'нет');
-  $('skipped').textContent = 'Пропущены · '+(house.skipped.join(', ') || 'нет');
+  const list = codes => codes.map(id=>id+' · '+house.labels[id]).join('\n') || 'нет';
+  $('applied').textContent = 'Применены\n'+list(house.applied);
+  $('skipped').textContent = 'Пропущены\n'+list(house.skipped);
   gardenInfo(data);
   neighbours(data.neighbours);
 }
@@ -354,6 +365,7 @@ async function load() {
     const groups = new Map();
     $('examples').replaceChildren();
     for (const item of items) {
+      if (item.id.startsWith('decor-')) catalog.set(Number(item.id.slice(6)),item.title);
       if (!groups.has(item.group)) {
         const group = document.createElement('optgroup');
         group.label = item.group;
