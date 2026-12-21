@@ -135,7 +135,7 @@ def projection(sample, house, level):
     )
     for wall in rendered.sheet.facades:
         wall.zones = _zone_pair(spec, wall.side.length_m)
-    for part in house["decor"]["parts"]:
+    for part in house.get("decor", {}).get("parts", []):
         if "cut" in part:
             wall = rendered.sheet.facades[level["walls"].index(part["wall"])]
             _cut(wall.elements[part["opening"]], part["cut"], spec.plinth_m)
@@ -196,17 +196,20 @@ def roundtrip(sheet, rows, words, cfg):
     return summary
 
 
+def load_sample(sample, cfg, root):
+    paths = cfg.data.paths.model_copy(update={"samples_dir": root})
+    isolated = cfg.model_copy(update={"data": cfg.data.model_copy(update={"paths": paths})})
+    store.write(sample, root)
+    if store.read(root, sample.source, sample.id) != sample:
+        raise ValueError("Sample изменился при чтении")
+    corpus.build(sample.source, isolated)
+    return fit.load(sample.source, isolated)
+
+
 def probe(sample, cfg):
     with TemporaryDirectory() as name:
-        root = Path(name)
-        paths = cfg.data.paths.model_copy(update={"samples_dir": root})
-        isolated = cfg.model_copy(update={"data": cfg.data.model_copy(update={"paths": paths})})
-        store.write(sample, root)
-        if store.read(root, sample.source, sample.id) != sample:
-            raise ValueError("Sample изменился при чтении")
-        corpus.build(sample.source, isolated)
-        loaded = fit.load(sample.source, isolated)
-        return roundtrip(sample.sheet, loaded.parts[sample.split], loaded.words, isolated)
+        loaded = load_sample(sample, cfg, Path(name))
+        return roundtrip(sample.sheet, loaded.parts[sample.split], loaded.words, cfg)
 
 
 def _counts(plan):

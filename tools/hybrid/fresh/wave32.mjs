@@ -11,7 +11,7 @@ export function angle(triangles){
  return total?weighted/total*180/Math.PI:null;
 }
 
-export function shapeKey(points,stretch=false){
+export function shapeKey(points,stretch=false,precision=1e6){
  const lo=[0,1].map(i=>Math.min(...points.map(p=>p[i])));
  const size=lo.map((a,i)=>Math.max(...points.map(p=>p[i]))-a);
  if(Math.min(...size)<=0)throw Error('Вырожденная форма');
@@ -20,7 +20,7 @@ export function shapeKey(points,stretch=false){
  for(const a of [-1,1])for(const b of [-1,1])for(const swap of [false,true]){
   const coords=ring.map(([x,y])=>swap?[y*a,x*b]:[x*a,y*b]);
   const origin=[0,1].map(i=>Math.min(...coords.map(p=>p[i])));
-  const r=coords.map(p=>p.map((x,i)=>Math.round((x-origin[i])*1e6)));
+  const r=coords.map(p=>p.map((x,i)=>Math.round((x-origin[i])*precision)));
   for(const order of [r,r.toReversed()])for(let i=0;i<r.length;i++)
    variants.push(JSON.stringify(order.slice(i).concat(order.slice(0,i))));
  }

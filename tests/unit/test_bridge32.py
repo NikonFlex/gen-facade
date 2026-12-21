@@ -1,12 +1,14 @@
 """gf#854 · Метрический план и потери при записи через GenPlan."""
 
+import math
+
 import pytest
 
-from genfacade import config
+from genfacade import config, roof
 from genfacade.datasets import genplan_writer
 from genfacade.plan.preprocess import ENTRANCE_WIDTH_M, preprocess
-from genfacade.schema import Mode, Opening, OpeningKind, Side
-from tools.hybrid.fresh import bridge32
+from genfacade.schema import Mode, Opening, OpeningKind, Roof, RoofKind, Side
+from tools.hybrid.fresh import bridge32, transfer32
 
 
 def rectangle():
@@ -54,3 +56,48 @@ def test_reject_gap_shift_even_if_sides_unchanged():
     plan.openings[2].rect.x0_m += 0.001
     with pytest.raises(ValueError, match="разрывы"):
         bridge32.verify_gaps(plan)
+
+
+def test_transfer_keeps_sides_and_catches_sealed_door():
+    sides = rectangle()
+    sides[2].openings.append(Opening(kind=OpeningKind.DOOR, x_m=4, width_m=0.9))
+    draft = bridge32.draft(sides, 0.18)
+    plan = bridge32.metric_plan(draft, sides, Mode.BLIND)
+    other = plan.model_copy(deep=True)
+    other.outline = [(x + 1, y + 3) for x, y in other.outline]
+    assert transfer32.outline_error(plan, other) < 1e-9
+    other.outline[0] = (9.1, 3)
+    assert transfer32.outline_error(plan, other) == pytest.approx(0.1)
+    assert transfer32.condition_error(sides, plan.sides, Mode.BLIND)
+    assert not transfer32.condition_error(sides, sides, Mode.WITH_OPENINGS)
+    changed = [s.model_copy(deep=True) for s in sides]
+    changed[1].openings[0].x_m += 0.001
+    assert transfer32.condition_error(sides, changed, Mode.WITH_OPENINGS)
+
+
+def test_frame_uses_rendered_cells():
+    cells = [{"x": x, "y": y} for x in (2, 3) for y in (1, 2, 3)]
+    result = transfer32.frame(cells)
+    assert (result.cols, result.rows) == (2, 3)
+    with pytest.raises(ValueError, match="переплёт"):
+        transfer32.frame(cells[:-1])
+
+
+def test_missing_mode_rejected():
+    assert not transfer32.modes_pass({Mode.BLIND: {"passed": True}})
+    assert not transfer32.modes_pass({mode: {"passed": mode is Mode.BLIND} for mode in Mode})
+    assert transfer32.modes_pass({mode: {"passed": True} for mode in Mode})
+
+
+def test_roof_checks_mid_span():
+    sides = rectangle()
+    pitch = math.degrees(math.atan(0.5))
+    slopes = roof._roof_slopes(
+        [(0, 0), (-8, 0), (-8, 6), (0, 6)],
+        [s.orientation for s in sides],
+        {0},
+        Roof(kind=RoofKind.SHED, pitch_deg=pitch),
+        3,
+    )
+    line = roof.Roofline([(0, 0), (-8, 0), (-8, 6), (0, 6)], slopes, 3, 0.5, 0, False)
+    assert transfer32.top_error(line, 0, [(0, 3), (4, 4), (8, 3)], 0) == 1
