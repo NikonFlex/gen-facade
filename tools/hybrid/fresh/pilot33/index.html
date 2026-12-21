@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 3.3 · Каталог синтетических домов</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e31;--green:#006954;--line:#cfd8d3;--dim:#516966;--bg:#f4f4ef}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.45 system-ui,sans-serif}
+header,main{max-width:1480px;margin:auto;padding:0 4vw}
+header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-block:24px;border-bottom:1px solid var(--line)}
+strong{font-size:21px;letter-spacing:-.7px}strong span{color:var(--green)}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:#874014}
+main{padding-bottom:40px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3vw,40px);font-weight:550;letter-spacing:-1px;line-height:1.2}
+h2{font-size:18px;font-weight:600;letter-spacing:-.3px}
+sub,small,label,footer{font-size:14px;color:var(--dim)}
+.filters{display:grid;grid-template-columns:repeat(4,1fr) 1.2fr auto;align-items:end;gap:12px;margin:22px 0 30px}
+select,input,button,.button{font:inherit;font-size:15px;background:white;color:var(--ink);padding:10px 12px;border:1px solid #aebfb7;border-radius:8px;cursor:pointer;min-height:44px}
+select,input{display:block;width:100%;margin-top:5px}
+input{cursor:text}label{min-width:0}
+button:hover,.button:hover{background:#e5eee7}
+button:disabled{opacity:.55;cursor:default}
+a.button{text-decoration:none;display:inline-flex;align-items:center}
+.primary,[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+.primary:hover,[aria-pressed=true]:hover{color:white;background:#005745}
+:focus-visible{outline:3px solid #ed9854;outline-offset:3px}
+#caption{margin:9px 0 20px;max-width:900px}
+#position{font-variant-numeric:tabular-nums}
+.panel{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px}
+article{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+article .row{padding:14px 18px;border-bottom:1px solid #e4e9e5}
+.panel img,canvas{display:block;width:100%;height:clamp(390px,51vh,700px);object-fit:contain}
+.panel img{padding:15px;cursor:zoom-in}
+canvas{touch-action:none;cursor:grab;background:linear-gradient(#f7faf9,#e7ede8)}
+canvas:active{cursor:grabbing}
+[hidden]{display:none!important}
+.downloads{padding:14px 0}
+.actions{justify-content:flex-start}
+.meta{color:var(--dim);margin-bottom:5px}
+footer{padding-top:12px}
+#status{padding:24px 0}
+#reset{padding-inline:15px}
+#message{padding:14px 20px;color:#85421b}
+@media(min-width:1450px){header,main{padding-inline:55px}}
+@media(max-width:980px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+ header{padding-block:14px}header strong{font-size:18px}header .button{font-size:14px}
+ .panel{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 22px}
+ .panel img,canvas{height:clamp(265px,80vw,480px)}
+ #facades{height:auto;max-height:90vh}
+ .downloads .actions{gap:15px}
+ article .row{padding:12px}
+ select,input,button,.button{font-size:16px;padding-inline:8px}
+}
+</style>
+<header>
+ <strong>GenFacade <span>3.3</span></strong>
+ <a class="button primary" href="pilot.zip" download>Скачать весь набор ↓</a>
+</header>
+<main>
+ <div class="filters">
+  <label>Часть набора<select id="split"></select></label>
+  <label>Форма плана<select id="form"></select></label>
+  <label>Этажей<select id="floors"></select></label>
+  <label>Крыша<select id="roof"></select></label>
+  <label>Номер дома<input type="search" inputmode="numeric" id="query" placeholder="Например, 33000"></label>
+  <button id="reset">Сбросить</button>
+ </div>
+ <p id="status" role="status">Загружаем каталог…</p>
+ <section id="house" hidden>
+  <div class="row">
+   <div aria-live="polite">
+    <div class="meta" id="meta"></div>
+    <h1 id="title"></h1>
+   </div>
+   <div class="actions">
+    <button id="prev" aria-label="Предыдущий дом">←</button>
+    <span id="position"></span>
+    <button id="next" aria-label="Следующий дом">→</button>
+   </div>
+  </div>
+  <p id="caption"></p>
+  <div class="panel">
+   <article>
+    <div class="row">
+     <div class="actions">
+      <button id="showPlan" aria-pressed="true">План</button>
+      <button id="showModel" aria-pressed="false">Объём 3D</button>
+     </div>
+     <a id="downloadPlan" download>SVG ↓</a>
+    </div>
+    <a id="openPlan" target="_blank" rel="noopener"><img id="plan" alt="Открыть план GenPlan в полном размере"></a>
+    <canvas hidden tabindex="0" aria-label="Объём дома. Вращайте перетаскиванием или клавишами со стрелками."></canvas>
+    <p id="message" role="status" hidden></p>
+   </article>
+   <article>
+    <div class="row"><h2>Лист фасадов</h2><a class="button" id="downloadSheet" download>SVG ↓</a></div>
+    <a id="openSheet" target="_blank" rel="noopener"><img id="facades" alt="Открыть чертёж фасадов в полном размере"></a>
+   </article>
+  </div>
+  <div class="row downloads">
+   <small id="hint">Нажмите на чертёж, чтобы открыть его в полном размере.</small>
+   <div class="actions"><a id="labels" download>Разметка JSON ↓</a><a id="model" download>Геометрия 3D ↓</a></div>
+  </div>
+ </section>
+ <footer id="footer"></footer>
+</main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const names={
+ split:{train:'Обучение',val:'Проверка'},
+ form:{rectangle:'Прямоугольник',l:'Г-образный',u:'П-образный',projection:'С выступом'},
+ roof:{flat:'Плоская',hip:'Вальмовая',shed:'Односкатная',gable:'Двускатная',half_hip:'Полувальмовая',mansard:'Мансардная'},
+ floors:{}
+};
+const filters=Object.keys(names);
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+let rows=[],visible=[],at=0,show3d=false,current=null,scene=null,request=0,angle=0,elevation=0;
+const message=text=>{el('message').hidden=!text;el('message').textContent=text};
+async function read(path){
+ const response=await fetch(path);
+ if(!response.ok)throw Error('HTTP '+response.status);
+ return response.json();
+}
+function filter(seed){
+ visible=rows.filter(row=>filters.every(k=>!el(k).value||String(row[k])===el(k).value)
+  &&row.id.toLowerCase().includes(el('query').value.trim().toLowerCase()));
+ const found=visible.findIndex(r=>r.seed===seed);
+ display(Math.max(0,found));
+}
+function display(index){
+ request++;
+ current=visible[at=index];
+ el('status').hidden=!!current;
+ el('house').hidden=!current;
+ if(!current){el('status').textContent='Совпадений нет. Измените фильтры или сбросьте их.';return}
+ const {seed,id,text,split,form}=current;
+ const base='projects/'+encodeURIComponent(id)+'/';
+ el('title').textContent='Дом № '+seed;
+ el('meta').textContent=[names.split[split]??split,names.form[form]??form,id].join(' · ');
+ el('caption').textContent=text;
+ el('position').textContent=(at+1)+' из '+visible.length;
+ el('prev').disabled=at===0;
+ el('next').disabled=at===visible.length-1;
+ el('labels').href='synthetic/'+encodeURIComponent(id)+'.json';
+ el('model').href=base+'house.json';
+ el('model').download=id+'-3d.json';
+ for(const [what,link,save] of [['plan','openPlan','downloadPlan'],['facades','openSheet','downloadSheet']]){
+  el(what).src=el(link).href=el(save).href=base+what+'.svg';
+  el(save).download=id+'-'+what+'.svg';
+ }
+ history.replaceState(null,'','#'+seed);
+ view(show3d);
+}
+function move(step){
+ if(visible[at+step])display(at+step);
+}
+async function view(on){
+ const ticket=++request;
+ show3d=on;
+ canvas.hidden=!on;el('openPlan').hidden=on;el('downloadPlan').hidden=on;
+ el('showPlan').setAttribute('aria-pressed',String(!on));
+ el('showModel').setAttribute('aria-pressed',String(on));
+ el('hint').textContent=on?'Схема объёма без мелких деталей. Перетащите для вращения.':'Нажмите на чертёж, чтобы открыть его в полном размере.';
+ scene=null;message('');
+ if(!on)return;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ try{
+  const house=await read(el('model').href);
+  if(ticket!==request)return;
+  scene=geometry(house);
+  const [x,y]=house.walls[0].normal;
+  angle=Math.atan2(y,x)+.57;elevation=.45;
+  draw();
+ }catch(error){
+  if(ticket===request){message('Не удалось показать объём. Скачайте геометрию 3D.');canvas.hidden=true}
+ }
+}
+el('showModel').onclick=()=>view(true);el('showPlan').onclick=()=>view(false);
+el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);
+for(const k of [...filters,'query'])el(k).oninput=()=>filter(current?.seed);
+el('reset').onclick=()=>{
+ for(const k of [...filters,'query'])el(k).value='';
+ filter();
+};
+document.addEventListener('keydown',e=>{
+ if(e.target!==document.body)return;
+ if(e.key==='ArrowLeft')move(-1);
+ if(e.key==='ArrowRight')move(1);
+});
+// Orthographic preview in plan metres. Scanline depth keeps re-entrant walls and roofs ordered.
+function geometry(h){
+ const polygons=[],r=h.roof;
+ const add=(points,color,shade=1)=>{if(points?.length>2)polygons.push({points,color,shade})};
+ const rect=(x,y,u,v)=>[[x,y],[u,y],[u,v],[x,v]];
+ for(const w of h.walls){
+  const [nx,ny]=w.normal;
+  const wall=(pts,color,offset=0)=>add(pts.map(([u,z])=>[
+   w.left[0]-ny*u+nx*offset,w.left[1]+nx*u+ny*offset,z
+  ]),color,.86-.12*nx-.10*ny);
+  wall(w.outline??rect(0,0,w.length_m,w.height_m),w.color);
+  for(const z of w.zones)wall(z.outer,z.color,.001);
+  for(const b of w.relief)wall(rect(b.x0,b.y0,b.x1,b.y1),b.color,.002);
+  for(const o of w.openings){
+   const outline=o.outline??rect(o.x0,o.y0,o.x1,o.y1),pad=o.frame_m;
+   wall(outline,o.frame_color,.005);
+   const inner=outline.map(([x,y])=>[
+    x+pad*(1-2*(x-o.x0)/(o.x1-o.x0)),y+pad*(1-2*(y-o.y0)/(o.y1-o.y0))]);
+   wall(inner,o.cls==='window'?'#457388':o.door_color??'#735134',.009);
+   for(const [x,y,a,b] of o.muntin?.segments??[]){
+    if(Math.abs(x-a)<.001||Math.abs(y-b)<.001)
+     wall(rect(Math.min(x,a)-.018,Math.min(y,b)-.018,Math.max(x,a)+.018,Math.max(y,b)+.018),o.frame_color,.011);
+   }
+  }
+ }
+ for(const p of r.above)add(p,r.wall,.84);
+ for(const p of r.windows??[])add(p,r.glass);
+ const covers=[...r.faces];
+ if(r.flat)covers.push(r.flat.map(([x,y])=>[x,y,h.eaves_m]));
+ for(const slab of r.slabs??[])covers.push(slab.shape.map(([x,y])=>[x,y,slab.height_m]));
+ for(const p of covers){
+  const [[x,y,z],[a,b,c],[d,e,f]]=p;
+  const u=(b-y)*(f-z)-(e-y)*(c-z),v=(c-z)*(d-x)-(f-z)*(a-x),k=(a-x)*(e-y)-(b-y)*(d-x);
+  add(p,r.color,1-.48*Math.sign(k)*(u+.63*v)/(Math.hypot(u,v,k)||1));
+ }
+ return polygons;
+}
+function draw(){
+ if(!scene||canvas.hidden)return;
+ const ratio=Math.min(2,window.devicePixelRatio);
+ const w=canvas.width=Math.round(canvas.clientWidth*ratio),h=canvas.height=Math.round(canvas.clientHeight*ratio);
+ if(!w||!h)return;
+ const image=ctx.createImageData(w,h),pixels=new Uint32Array(image.data.buffer);
+ const depth=new Float32Array(w*h).fill(-Infinity);
+ const c=Math.cos(angle),s=Math.sin(angle),u=Math.cos(elevation),v=Math.sin(elevation);
+ const faces=scene.map(({points,color,shade})=>{
+  const rgb=parseInt((color||'#928b7f').slice(1),16);
+  const channel=i=>Math.min(255,Math.round(((rgb>>i)&255)*shade));
+  const paint=0xff000000|(channel(0)<<16)|(channel(8)<<8)|channel(16);
+  const pts=points.map(([x,y,z])=>[-s*x+c*y,v*(c*x+s*y)-u*z,u*(c*x+s*y)+v*z]);
+  return {pts,paint};
+ });
+ const all=faces.flatMap(f=>f.pts);
+ const bounds=i=>{const values=all.map(p=>p[i]);return [Math.min(...values),Math.max(...values)]};
+ const [x0,x1]=bounds(0),[y0,y1]=bounds(1);
+ const scale=.86*Math.min(w/(x1-x0),h/(y1-y0));
+ for(const {pts,paint} of faces){
+  for(const p of pts){p[0]=w/2+scale*(p[0]-(x0+x1)/2);p[1]=h/2+scale*(p[1]-(y0+y1)/2)}
+  const ys=pts.map(p=>p[1]),end=Math.max(...ys);
+  for(let y=Math.ceil(Math.min(...ys));y<end;y++){
+   const line=[];
+   for(let i=0;i<pts.length;i++){
+    const [x,a,z]=pts[i],[b,d,g]=pts[(i+1)%pts.length];
+    if((a>y)===(d>y))continue;
+    const t=(y-a)/(d-a);
+    line.push([x+(b-x)*t,z+(g-z)*t]);
+   }
+   line.sort((a,b)=>a[0]-b[0]);
+   for(let i=0;i+1<line.length;i+=2){
+    const [x,z]=line[i],[right,endZ]=line[i+1];
+    for(let j=Math.ceil(x);j<right;j++){
+     const k=y*w+j,d=z+(j-x)*(endZ-z)/(right-x);
+     if(d>depth[k]){pixels[k]=paint;depth[k]=d}
+    }
+   }
+  }
+ }
+ ctx.putImageData(image,0,0);
+}
+function rotate(dx,dy){
+ angle+=dx;elevation=Math.max(.07,Math.min(1.38,elevation+dy));draw();
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))rotate(-e.movementX*.01,e.movementY*.01)};
+canvas.onkeydown=e=>{
+ const delta={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];
+ if(delta){e.preventDefault();rotate(...delta)}
+};
+new ResizeObserver(draw).observe(canvas);
+try{
+ rows=await read('rows.json');
+ for(const k of filters){
+  el(k).add(new Option('Все',''));
+  for(const value of [...new Set(rows.map(r=>r[k]))].sort())
+   el(k).add(new Option(names[k][value]??value,value));
+ }
+ el('footer').textContent='Синтетические дома · '+rows.length+' в наборе. Описания составлены по шаблону.';
+ filter(Number(location.hash.slice(1)));
+}catch(error){
+ el('status').hidden=false;
+ el('status').textContent='Не удалось открыть каталог. Проверьте доступ к rows.json и перезагрузите страницу.';
+}
+</script>
+</html>

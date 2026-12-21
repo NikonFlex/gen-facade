@@ -28,6 +28,7 @@ def test_reject_shift_and_incomplete(tmp_path):
         check.measure(s.sheet, other, cfg)
 
 
+@pytest.mark.slow
 def test_release(tmp_path):
     from tools.hybrid.fresh.pilot33.release import publish, verify
 
