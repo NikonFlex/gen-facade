@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {test,assert,lib as base} from './gf21-fixtures.mjs';
 import {generate} from '../tools/hybrid/fresh/synth/core.mjs';
 import {pin21} from '../tools/hybrid/fresh/synth/decor21.mjs';
@@ -18,6 +19,7 @@ function check(input,id,removed=[]){
  const row=rows.find(r=>r.id===id);
  assert.deepEqual(row.skips,generate(lib,input).decor.log.filter(r=>r.id===id));
  assert.deepEqual(row.removed,removed);
+ assert.ok(Array.isArray(row.lost));
  assert.ok(row.patch,JSON.stringify(row));
  const next=generate(lib,{...input,...row.patch});
  assert.ok(next.decor.log.some(r=>r.id===id&&r.status==='applied'));
@@ -56,4 +58,35 @@ test('защищённые проёмы, запреты и фиксации со
  assert.equal(recommend28(lib,conflict)[0].patch,null);
  input.decor.forbid=[62];
  assert.equal(recommend28(lib,input)[0].reason,'Явный запрет');
+});
+test('потеря опоры видна даже без удаления запроса',()=>{
+ const row=check(house([89,70]),70);
+ assert.deepEqual(row.lost,[89]);
+});
+
+test('серия 2.4 · повтор всех рекомендаций',{skip:!process.env.GF24},()=>{
+ const read=name=>JSON.parse(readFileSync(process.env.GF24+'/'+name+'.json'));
+ const catalog=read('catalog'),{cards}=read('houses');
+ const counts={};
+ assert.equal(cards.length,480);
+ for(const {input,applied} of cards){
+  const before=structuredClone(input);
+  for(const {id,patch,lost,reason} of recommend28(catalog,input)){
+   const count=counts[id]??=[0,0];
+   count[0]++;
+   if(!patch){
+    assert.equal(id,62);
+    assert.match(reason,/закреп/i);
+    continue;
+   }
+   const next=generate(catalog,{...input,...patch});
+   const used=new Set(next.decor.log.filter(r=>r.status==='applied').map(r=>r.id));
+   assert.ok(used.has(id));
+   assert.deepEqual(new Set(lost),new Set(applied.filter(b=>!used.has(b))));
+   count[1]++;
+  }
+  assert.deepEqual(input,before);
+ }
+ assert.deepEqual(counts,{49:[40,40],53:[20,20],62:[40,17],70:[60,60],94:[5,5],
+  97:[20,20],98:[60,60],127:[20,20],140:[20,20]});
 });
