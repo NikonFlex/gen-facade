@@ -24,19 +24,55 @@ const byRange=(id,ranges)=>ranges.find(([end])=>+id<=end)[1]
 const scopes=table(tools+'synth/registry30.tsv')
 const research={
   1:'gf#846 · У 12 из 25 упорядоченных пар пяти планов есть и уступ, и нависание. В серии 2.4 у всех 240 двухэтажных домов этажи совпадают. Это опыт с контурами, без оценки частоты в застройке.',
-  2:'gf#847 · Вальма core проходит на bar и cut, отклоняется на wing, court и bay. Straight skeleton даёт на этих трёх планах 1, 2 и 2 ендовы. В отдельном опыте четыре ендовы выходят во внутренний двор.',
+  2:'gf#847 · В раннем опыте обычная вальма core прошла на bar и cut, получила отказ на wing, court и bay. Straight skeleton даёт на этих трёх планах 1, 2 и 2 ендовы. В отдельном опыте четыре ендовы выходят во внутренний двор.',
   5:'gf#847 · Сдвиг крайней стойки на 0,5 м нарушает контакт. В проверке стока крыла отклонены обратный ход, цикл и путь без выхода. Прочность не рассчитывалась.'}
+const trust='По коду и отчётам о проверках. Визуальная приёмка 3.0 не подтверждена.'
+const demos={
+  shift:'Сдвиг этажа',compound:'Составная вальма',secondLight:'Второй свет',loggia:'Лоджия',
+  garage:'Гараж',night:'Ночь',equipment:'Кондиционер',seams:'Швы панелей',
+  neighbour:'Соседний дом',gallery:'Галерея'
+}
+function example(key){
+  assert.ok(demos[key],key)
+  return {label:demos[key],href:key==='gallery'?'../gallery/':'../?demo='+key}
+}
+function reports(versions){
+  return versions.map(v=>{
+    const file=docs+'gf'+v.replace('.','')+'.md'
+    assert.ok(existsSync(file),file)
+    return file
+  }).join(' · ')
+}
 function directions(){
   return scopes.map(d=>{
     assert.ok(existsSync(docs+d.file))
-    const status={studied,partial,separate}[d.stage]
+    const status={partial,separate}[d.stage]
     assert.ok(status&&d.basis)
     const report=research[d.dir]
     const path=d.dir==='1'?'846/README.md':'847/README.md'
-    return {...d,id:'D'+d.dir,status,...(report?{research:report}:{}),versions:[d.version],links:d.links.split(' '),
+    const versions=d.versions.split(' ')
+    const previous=docs+d.file+(report?' · '+docs+'gf30/'+path:'')
+    return {...d,id:'D'+d.dir,status,...(report?{research:report}:{}),versions:[d.previous,...versions],
+      links:d.links.split(' '),examples:d.examples.split(' ').map(example),
       geometry:d.params,where:'Частные дома в 1–2 этажа',compatible:'См. связанные позиции',
-      source:docs+d.file+(report?' · '+docs+'gf30/'+path:''),trust:'Опыт предшествующей версии. Критерий 3.0 предложен для проверки.'}
+      source:reports(versions)+' · '+previous,trust}
   })
+}
+function updateEvidence(index){
+  const seen=new Set()
+  for(const entry of table(tools+'synth/registry30-evidence.tsv')){
+    const versions=entry.versions.split(' ')
+    for(const id of entry.ids.split(' ')){
+      const row=index.get(id)
+      assert.ok(row&&/^([IS])\d+$/.test(id)&&row.status!==excluded&&!seen.has(id),id)
+      seen.add(id)
+      const scope=row.scope||row.versions.join(', ')+' · '+row.limit
+      const check=id.startsWith('I')?inventoryCheck(id.slice(1),row.name):row.check
+      if(id.startsWith('I')) row.geometry='Опись 2.0 · '+row.geometry
+      Object.assign(row,{basis:entry.basis,limit:entry.limit,status:partial,scope,check,trust,
+        versions:[...row.versions,...versions],source:reports(versions)+' · '+row.source})
+    }
+  }
 }
 export function summarize(path){
   const raw=readFileSync(path)
@@ -96,6 +132,9 @@ const checks=[
   [195,'сравнить 24 профиля на одном контуре с явным списком запретов'],
   [196,'показать контакт опор и отказ на разрыве без вывода о прочности'],
   [197,'сверить ранжирование с независимыми оценками людей']]
+function inventoryCheck(id,name){
+  return 'Для «'+name+'» '+byRange(id,checks)+'.'
+}
 function inventory(){
   const lines=read(old+'inventory.list').split('\n').filter(l=>!l.startsWith('#'))
   return table(old+'inventory-coverage.tsv').map((r,i)=>{
@@ -116,7 +155,7 @@ function inventory(){
       limit:[r.gap==='—'?'Вариант не гарантирует полный охват позиции':r.gap,extra?.[2]].filter(Boolean).join('. '),
       source:old+'inventory.list · '+module+' · inventory-coverage.tsv #'+r.id+(extra?' · '+docs+extra[1]:''),
       trust:'Снимок описи 2.0. Сводная оценка без повторной приёмки.',
-      check:'Для «'+r.name+'» '+byRange(r.id,checks)+'. '+(extra?.[2]||note)}
+      check:inventoryCheck(r.id,r.name)+' '+(extra?.[2]||note)}
   })
 }
 
@@ -124,7 +163,7 @@ const elementDirs=[[21,6],[68,3],[88,4],[93,5],[108,4],[119,2],[120,7],[132,2],[
 const reasons={
   49:'Нет окна с нужным числом ячеек panes в trim21.',
   53:'Нет окна с нужным числом ячеек panes в trim21.',
-  62:'Вход шириной 1,22 м при минимуме 1,42 м в door21.',
+  62:'Вход 1,22 м. Порог листа в door21.leaf — 1,42 м внутри рамы. С двумя отступами по 0,07 м входу нужно 1,56 м. В 2.8 найдена правка для 17 из 40 запросов, у 23 вход закреплён · docs/hybrid/gf28.md',
   70:'20 конфликтов с E75. На остальных 40 одиночный портал проходит после отключения canopy.',
   94:'Один конфликт с E91, четыре с E95.',
   97:'Конфликт с E93.',
@@ -203,7 +242,7 @@ function additions(){
   for(const [dir,name,reason] of exclusions) rules.push([dir,name,'3.0',null,excluded,reason])
   return rules.map(([dir,name,version,file,status,limit,check],i)=>{
     const d=scopes[dir-1]
-    const scope=file==='garden24.md'?'2.4 · Проверена повторяемость выбора сада для 24 профилей. Качество сочетаний и интеграция 3.0 не подтверждены.':undefined
+    const scope=file==='garden24.md'?'2.4 · Проверена повторяемость выбора сада для 24 профилей. Качество сочетаний не оценивалось.':undefined
     return {...(scope?{scope}:{}),id:'S'+(i+1),name,dir,status,versions:[version],links:[],
       purpose:d.purpose,geometry:d.params,params:d.params,where:d.name,compatible:'Частные дома в 1–2 этажа',
       source:file?(file==='AGENTS.md'?file:docs+file):'gf#844 · границы стратегии 3.0',
@@ -215,6 +254,7 @@ export function build({usage}){
   const items=inventory()
   const rows=[...directions(),...items,...elements(usage),...questions(items),...additions()]
   const index=new Map(rows.map(r=>[r.id,r]))
+  updateEvidence(index)
   for(const row of rows){
     if(!row.id.startsWith('D')) row.links.push('D'+row.dir)
     for(const id of row.links){

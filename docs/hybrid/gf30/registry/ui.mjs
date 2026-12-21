@@ -9,7 +9,7 @@ const {rows,stages}=await load().catch(error=>{
   throw error
 })
 const kinds={D:'Направления',I:'Опись',E:'Элементы',Q:'Вопросы',S:'Дополнения'}
-const labels={basis:'Основание',research:'Исследование',scope:'Проверено ранее',reason:'Пропуск в 2.4',purpose:'Назначение',geometry:'Геометрия',params:'Параметры',where:'Применимость',
+const labels={basis:'Что проверено',research:'Ранний опыт',scope:'История',reason:'Пропуск в 2.4',purpose:'Назначение',geometry:'Геометрия',params:'Параметры',where:'Применимость',
   compatible:'Совместимость',history:'Дома',limit:'Ограничения',source:'Источники',trust:'Достоверность'}
 const form=document.querySelector('form'),list=document.querySelector('aside'),card=document.querySelector('article')
 const index=new Map(rows.map(r=>[r.id,r]))
@@ -34,7 +34,11 @@ function render(r){
   add(top,'small',r.id+' / '+index.get('D'+r.dir).name+' · '+(r.versions.join(', ')||'Нет применений в сериях'))
   add(top,'strong',r.status).className='s'+stages.indexOf(r.status)
   add(card,'h2',r.name)
-  add(card,'p','Проверка · '+r.check).className='check'
+  if(r.examples){
+    const links=add(card,'p','Проверить на примере · ')
+    for(const {href,label} of r.examples) add(links,'a',label).href=href
+  }
+  add(card,'p','Критерий приёмки · '+r.check).className='check'
   const dl=add(card,'dl','')
   for(const [key,title] of Object.entries(labels)){
     if(!r[key]) continue
@@ -90,6 +94,7 @@ for(const [key,name] of Object.entries({'':'Все',...kinds})){
 for(const d of directions) form.elements.dir.add(new Option(d.name,d.dir))
 for(const key of ['status','version','usage']){
   const values=key==='status'?stages:[...new Set(rows.flatMap(r=>key==='version'?r.versions:r.usage||[]))]
+  if(key==='version') values.sort((a,b)=>a.localeCompare(b,'ru',{numeric:true}))
   for(const value of values) form.elements[key].add(new Option(value,value))
 }
 form.oninput=()=>{
