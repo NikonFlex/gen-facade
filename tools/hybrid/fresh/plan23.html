@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenFacade 2.3 · Один план</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1480px;padding:20px 4vw 50px;color:#183d37;background:#faf9f4;font:16px/1.45 system-ui}
+header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #becac3;padding-bottom:15px}
+b,small{font:600 12px system-ui;letter-spacing:.1em;text-transform:uppercase}
+a{color:#246458;text-underline-offset:4px}h1,h2{font:normal clamp(31px,4vw,60px)/1.07 Georgia;margin:22px 0 12px;letter-spacing:-.03em}
+h2{font-size:30px}p{margin:8px 0}button,select{cursor:pointer;background:#faf9f4;color:inherit;font:inherit;border:1px solid #aebfb7;border-radius:20px;padding:8px 13px;max-width:100%}
+button[aria-pressed=true],button:hover,.open{color:white;background:#19483e}
+.open{border-radius:24px;padding:9px 16px;text-decoration:none}
+#controls{margin:16px 0;display:grid;grid-template-columns:160px auto;align-items:center;background:#e8eee8;padding:12px 20px;gap:20px;border-radius:14px}
+#plan{width:100%;height:118px}#plan line{cursor:pointer}#plan line:hover{stroke:#c05b20}
+.row{justify-content:flex-start;gap:7px}.row+.row{margin-top:12px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{min-width:0}
+article select{font:normal 23px Georgia;width:100%;padding:12px;border-radius:8px}
+.scene{position:relative;background:white;border-radius:10px;overflow:hidden;margin:10px 0;border:1px solid #dfe6dc}
+.scene img{position:absolute;display:block}
+.actions{font-size:14px;justify-content:flex-start}
+.note{font-size:14px;color:#80502d}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+#tiles button{padding:7px;border-radius:9px;text-align:left;font-size:14px}
+#tiles img{display:block;width:100%;height:126px;object-fit:contain;background:white;margin-bottom:5px;border-radius:5px}
+details{margin-top:20px;border-block:1px solid #c5d2c8;padding:12px 0;font-size:14px}summary{cursor:pointer}
+[hidden]{display:none}
+@media(max-width:750px){body{font-size:14px}#pair{grid-template-columns:100%}#controls{padding:10px;grid-template-columns:1fr;gap:6px}#plan{height:80px}#tiles{grid-template-columns:1fr 1fr}#tiles img{height:94px}button,select{padding:6px 10px}article select{font-size:19px}.row+.row{margin-top:6px}}
+</style>
+<header><b>GenFacade　/　2.3</b><a href="../forms/">Прошлый опыт ↗</a></header>
+<h1>Один план, разные фасады</h1>
+<p>Выбери контур и сравни два из 24 стилей. Габариты дома 12 × 9 м. Вход на стене 1.</p>
+<div id="controls">
+<svg id="plan" viewBox="-16 -16 152 122" aria-label="Контур с номерами стен"></svg>
+<div><div class="row"><select id="shape" aria-label="Форма плана"></select>
+<button id="one">1 этаж</button><button id="two">2 этажа</button>
+<select id="lock" aria-label="Расстановка проёмов"><option value="0">Проёмы выбирает генератор</option><option value="1">Одинаковые проёмы</option></select></div>
+<div class="row"><span>Стена</span><span id="walls" class="row"></span><button id="photo">Вид в объёме</button></div></div></div>
+<main id="pair">Загружаю варианты…</main>
+<details><summary>Как читать сравнение</summary>
+<p>Оба чертежа показывают выбранную стену в одном масштабе. Окно и дверь учитываются по исходному проёму. Доля окон — сумма прямоугольных оконных проёмов, делённая на площадь стены до линии кровли, без цоколя. Балконные двери исключены. Это не площадь чистого стекла.</p>
+<p>Симметрия окон — доля пересечения окон с их зеркальным отражением относительно середины стены в площади их объединения. Совпадение осей означает, что центр верхнего окна отличается от центра нижнего по горизонтали не более чем на 1 см. Это параметры опыта. Оценку красоты они не дают.</p>
+<p>На прямоугольном плане со свободными проёмами доступен общий ракурс. В нём камера подстраивается под каждый дом. Любой вариант можно открыть в отдельной 3D-студии. Ограничение до двух этажей действует в этой серии.</p>
+<p>Планы синтетические. В режиме фиксации проёмы взяты у одного контрольного дома на каждый контур и этажность. Стилевые сочетания — проектные гипотезы. Источники и оговорки доступны в <a href="../forms/">предыдущей серии</a>.</p></details>
+<h2>Все стили на выбранном плане</h2><p>Нажми на карточку, чтобы заменить второй дом.</p>
+<section id="tiles"></section>
+<script type="module">
+const el=id=>document.getElementById(id);
+const {cards,plans}=await (await fetch('houses.json')).json();
+const options=rows=>rows.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+el('shape').innerHTML=options(Object.entries(plans).map(([k,v])=>[k,v.name]));
+const roofs={flat:'Плоская',hip:'Вальмовая',shed:'Односкатная',gable:'Двускатная',half:'Полувальма',cross:'Пересекающиеся щипцы'};
+const decks={none:'крыльцо',terrace:'терраса',both:'терраса и балкон'};
+let plan,floors,lock,wall,a,b,photo,rows;
+function update(){
+ location.hash=[plan,floors,lock,wall,a,b,Number(photo)].join('/');
+}
+function walls(){
+ const pts=plans[plan].points.map(([x,y])=>[120*x,90*(1-y)]);
+ el('plan').innerHTML=`<polygon points="${pts.join(' ')}" fill="#faf9f4"/>`+pts.map(([x,y],i)=>{
+  const [u,v]=pts[(i+1)%pts.length],color=i===wall?'#bd5520':'#42655c';
+  const l=Math.hypot(u-x,v-y);
+  return `<g data-i="${i}"><line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${color}" stroke-width="${i===wall?6:3}"/><text fill="${color}" text-anchor="middle" x="${(x+u)/2-10*(v-y)/l}" y="${(y+v)/2+4+10*(u-x)/l}" font-size="12">${i+1}</text></g>`;
+ }).join('');
+ el('walls').innerHTML=pts.map((_,i)=>`<button data-i="${i}" aria-pressed="${i===wall}">${i+1}</button>`).join('');
+ document.querySelectorAll('[data-i]').forEach(n=>n.onclick=()=>{wall=+n.dataset.i;photo=false;update()});
+}
+function panel(r,index,box){
+ const v=r.views[wall],c=r.input,[x,y,w,h]=v.box,[l,t,W,H]=box;
+ const url='../forms/studio.html#input='+encodeURIComponent(JSON.stringify(c));
+ const pos=photo?'inset:0;width:100%':`left:${100*(x-l)/W}%;top:${100*(y-t)/H}%;width:${100*w/W}%;height:${100*h/H}%`;
+ const image=photo?r.id+'.webp':v.file;
+ return `<article><select aria-label="Стиль ${index+1}">${options(rows.map(j=>[j.style,j.style+' · '+j.label]))}</select>
+ <div class="scene" style="aspect-ratio:${photo?'960/680':W/H}"><img style="${pos}" src="${image}" alt="${r.label}"></div>
+ <p>${roofs[c.gableForm||c.roof]} · подъём ${c.rise} м · ${decks[c.deck]}</p>
+ <p>Стена ${wall+1} · окон ${v.count} · доля окон ${v.share}%</p>
+ <p>Симметрия окон ${v.mirror==null?'—':v.mirror+'%'}${v.upper?' · совпали оси '+v.aligned+' из '+v.upper:''}</p>
+ ${r.reason?'<p class="note">Балкон снят. '+r.reason+'.</p>':''}
+ <div class="actions"><a class="open" href="${url}">Открыть в 3D ↗</a><a href="${v.file}">SVG стены</a></div></article>`;
+}
+function draw(){
+ const [s,f,k,n,left,right,mode]=location.hash.slice(1).split('/');
+ plan=Object.hasOwn(plans,s)?s:'bar';floors=f==='1'?1:2;lock=Number(k==='1');
+ wall=Number.isInteger(+n)&&+n>=0&&+n<plans[plan].points.length?+n:0;
+ rows=cards.filter(r=>r.input.plan===plan&&r.input.floors===floors&&Number(r.locked)===lock);
+ a=rows.find(r=>r.style===+left)?.style||1;b=rows.find(r=>r.style===+right)?.style||8;
+ el('shape').value=plan;el('lock').value=lock;
+ el('one').ariaPressed=String(floors===1);el('two').ariaPressed=String(floors===2);
+ el('photo').hidden=plan!=='bar'||!!lock;
+ photo=!el('photo').hidden&&mode==='1';
+ el('photo').textContent=photo?'К чертежам':'Вид в объёме';
+ walls();compare();
+}
+function compare(){
+ const boxes=rows.map(r=>r.views[wall].box);
+ const lo=i=>Math.min(...boxes.map(v=>v[i])),hi=i=>Math.max(...boxes.map(v=>v[i]+v[i+2]));
+ const H=hi(1)-lo(1),W=Math.max(H*1.35,hi(0)-lo(0));
+ const box=[(hi(0)+lo(0)-W)/2,lo(1),W,H];
+ el('pair').innerHTML=[a,b].map((id,i)=>panel(rows[id-1],i,box)).join('');
+ el('pair').querySelectorAll('select').forEach((sel,i)=>{
+  sel.value=i?b:a;
+  sel.onchange=()=>{if(i)b=+sel.value;else a=+sel.value;update()};
+ });
+ el('tiles').innerHTML=rows.map(r=>`<button aria-pressed="${r.style===b}"><img loading="lazy" src="${photo?r.id+'.webp':r.views[wall].file}" alt="">${r.style}　${r.label}</button>`).join('');
+ el('tiles').querySelectorAll('button').forEach((t,i)=>t.onclick=()=>{b=i+1;update();el('controls').scrollIntoView()});
+}
+el('shape').onchange=()=>{plan=el('shape').value;wall=0;photo=false;update()};
+el('lock').onchange=()=>{lock=+el('lock').value;photo=false;update()};
+el('photo').onclick=()=>{photo=!photo;update()};
+el('one').onclick=()=>{floors=1;update()};
+el('two').onclick=()=>{floors=2;update()};
+window.onhashchange=draw;
+draw();
+</script></html>
