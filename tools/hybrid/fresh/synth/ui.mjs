@@ -24,6 +24,9 @@ function paint(){
  sky21.intensity=sky.ambient;stage.style.background=sky.sky;
  if(!current.metrics.shade)sun.intensity=sky.sun;
  const {c}=current,w=stage.clientWidth,h=stage.clientHeight,ratio=w/h;
+ if(studio?.frame(ratio)){
+  camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);return;
+ }
  const radius=Math.hypot(current.extent.width,current.extent.depth+(c.site?c.site.depth+.3:3))/2;
  const size=Math.max(radius*1.14/ratio,(current.eaves+c.rise+c.base+radius*2*Math.sin(lift))*.56)/zoom;
  Object.assign(camera,{left:-size*ratio,right:size*ratio,top:size,bottom:-size});
@@ -32,7 +35,7 @@ function paint(){
  camera.lookAt(0,y,0);camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);
 }
 new ResizeObserver(paint).observe(stage);
-stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag=e};
+stage.onpointerdown=e=>{if(e.target.closest("button"))return;stage.setPointerCapture(e.pointerId);drag=e};
 stage.onpointermove=e=>{
  if(!drag||!stage.hasPointerCapture(e.pointerId))return;
  angle-=(e.clientX-drag.clientX)*.01;lift=Math.max(.04,Math.min(1.48,lift+(e.clientY-drag.clientY)*.007));drag=e;paint();
@@ -182,22 +185,32 @@ function failure(message){
  el('detailBox').hidden=true;el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
- current=null;showEditor21(null);showProjection(null);showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
+ current=null;studio?.busy(true);showEditor21(null);showProjection(null);showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
 }
-async function update(input,history21){
+async function update(input,history21,project){
+ studio?.busy(true);
  clearOptions();el('pickLayouts').disabled=true;
  const rev=++revision;
  el('dropBalance').hidden=true;
  for(const id of exportsList)el(id).disabled=true;
  try{
-  const h=generate(lib,input),next=await model(T,h);
-  if(rev!==revision){release(next);return}
+  const h=generate(lib,input),outdoor=studio?.prepare(h,project);
+  const next=await model(T,h,{ground:!outdoor?.land});
+  if(rev!==revision){release(next);if(outdoor?.land)release(outdoor.land);return}
+  if(studio)studio.commit(next,outdoor,project);
   if(group){scene.remove(group);release(group)}
-  group=next;current=h;scene.add(group);display(h);showEditor21(h,history21);
+  group=next;current=h;scene.add(group);display(h);showEditor21(h,history21);studio?.busy(false);
   el('pickLayouts').disabled=false;el('varyProfile').disabled=!!h.c.fixed;
   el('adaptArea').disabled=!!h.c.fixed||h.c.target!==null||h.c.composition==='legacy';
   for(const id of exportsList)el(id).disabled=false;
- }catch(e){if(rev===revision)failure(e.message||'Ошибка построения')}
+ }catch(e){
+  if(rev!==revision)return;
+  if(project&&current){
+   studio.message('Проект не загружен · '+e.message);studio.busy(false);
+   for(const id of exportsList)el(id).disabled=false;
+   el('pickLayouts').disabled=false;
+  }else failure(e.message||'Ошибка построения');
+ }
 }
 form.onchange=e=>{
  if(['ridgeAt','roof','plan'].includes(e.target.id))briefInput.ridgeLock=null;
@@ -376,7 +389,7 @@ function openExample(){
  else if(location.hash==='#rooms')el('roomExample').click();
  else update({});
 }
-window.addEventListener('hashchange',openExample);
+if(!lib.houses)window.addEventListener('hashchange',openExample);
 
 el('glb').onclick=async()=>{
  const token=revision,seed=current.c.seed;
@@ -1397,7 +1410,8 @@ el('trialSave').onclick=()=>download(JSON.stringify(trialCopy.c,null,2),'trial.j
 el('trialSvg').onclick=()=>download(sheet(trialCopy),'trial.svg','image/svg+xml');
 el('trialDemo').onclick=()=>{el('trialBox').open=true;el('lightExample').click()};
 const showEditor21=editor21({update,generate,lib,resetExample:c=>{roleRestore=undefined;update(c)}});
-openExample();
+const studio=lib.houses?studio25():null;
+if(studio)studio.start();else openExample();
 function joinText(report){
  const lines=['Зелёный · проход в общей стене. Охра · другой проём.', 'Проходы от пола · ширина от '+report.minWidth+' м, высота от '+report.minHeight+' м'];
  for(const floor of report.floors){

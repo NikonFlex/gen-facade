@@ -1,0 +1,202 @@
+import {plots,styles,houseInput} from './yard.mjs';
+import {project24} from './project24.mjs';
+import {snapshot25,restore25,link25,garden25,peers25} from './project25.mjs';
+
+function studio25(){
+ const cards=lib.houses,cardOf=y=>cards.find(c=>c.id===y.house);
+ let readToken=0;
+ let yard=project24(cards,new URLSearchParams(location.search)),bounds,buildingBounds,focus=false;
+ const message=text=>el('message25').textContent=text;
+ const snapshot=()=>snapshot25(current.c,yard,[angle,lift,zoom],focus);
+ const fields=['garden','plot','grade','priority','front','day','row'];
+ const buttons=['save25','link25'];
+ function busy(value){
+  ++readToken;
+  for(const id of buttons)el(id).disabled=value;
+  el('site25').inert=value&&!!current;
+  if(!value)el('next').disabled=false;
+ }
+ function prepare(h,p){
+  const state=p?.yard??yard;
+  try{
+   const garden=garden25(h,state,cardOf(state));
+   const plan=garden.rows[garden.index].plan;
+   return {state,garden,land:yardScene(h,plan,garden.style)};
+  }catch(e){
+   return {state,error:e.message};
+  }
+ }
+ function commit(next,scene25,p){
+  const {land,state,garden,error}=scene25;
+  buildingBounds=new T.Box3().setFromObject(next);
+  if(land){land.name='garden25';next.add(land)}
+  bounds=land?new T.Box3().setFromObject(next):null;
+  yard=state;
+  if(p){
+   focus=p.focus;
+   [angle,lift,zoom]=p.camera;
+   roleRestore=undefined;
+  }
+  message('');
+  showSource(cardOf(state));
+  showSite25(state,garden,error);
+  el('glb').textContent=land?'↓ GLB с участком':'↓ GLB дома';
+ }
+ function frame(ratio){
+  if(!bounds)return false;
+  const box=focus?buildingBounds:bounds;
+  const target=box.getCenter(new T.Vector3()),extent=box.getSize(new T.Vector3());
+  camera.position.set(Math.sin(angle)*Math.cos(lift),Math.sin(lift),Math.cos(angle)*Math.cos(lift))
+   .multiplyScalar(95).add(target);
+  camera.lookAt(target);
+  const x=Math.abs(Math.cos(angle)),z=Math.abs(Math.sin(angle));
+  const wide=x*extent.x+z*extent.z;
+  const high=Math.sin(lift)*(z*extent.x+x*extent.z)+Math.cos(lift)*extent.y;
+  const size=Math.max(wide/ratio,high)*.53/zoom;
+  Object.assign(camera,{left:-size*ratio,right:size*ratio,top:size,bottom:-size});
+  return true;
+ }
+ function showSource(card){
+  el('style25').value=card.style;
+  el('shape25').value=card.input.plan;
+  el('floors25').value=card.input.floors;
+  el('fixed25').value=Number(card.locked);
+  el('source25').textContent=card.id+' · Открытие заменит правки дома. '+(card.reason??'');
+ }
+ function showSite25(state,garden,error){
+  const row=el('row25'),list=el('rows25'),result=el('result25');
+  row.replaceChildren(new Option('По приоритету',''));
+  list.replaceChildren();
+  garden?.rows.forEach((r,i)=>{
+   row.add(new Option('№ '+(i+1),i));
+   const line=document.createElement('p');
+   line.textContent=summary25(r,i);
+   if(i===garden.index)line.style.fontWeight='bold';
+   list.append(line);
+  });
+  for(const k of fields)el(k+'25').value=state[k]??'';
+  result.classList.toggle('warning',!!error);
+  el('section').innerHTML='';
+  if(error){result.textContent='Без сада · '+error;return}
+  const {rows,index,style,reason}=garden,r=rows[index],t=r.plan.terrain;
+  if(t)el('section').innerHTML=gradeSection(r.plan,plots[state.plot].name).html;
+  const grade=t?' Выемка '+t.cut.toFixed(1)+' м³, насыпь '+t.fill.toFixed(1)+' м³.':'';
+  result.textContent=style.name+' · '+Math.round(r.plan.area)+' м². '+reason+' '+summary25(r,index)+grade;
+ }
+ function summary25(r,i){
+  const pct=n=>n.toFixed(1)+'%';
+  return '№ '+(i+1)+' · '+r.path.toFixed(1)+' м · '+r.steps+' ступ. · улица '+pct(r.street)+
+   ' · солнце '+pct(r.sun)+' · окна '+pct(r.view);
+ }
+ function changeYard(k){
+  if(!current)return;
+  const value=el(k+'25').value;
+  const parsed=value===''?undefined:typeof yard[k]==='string'?value:Number(value);
+  const state={...yard,row:undefined,[k]:parsed};
+  const p=snapshot25(current.c,state,[angle,lift,zoom],focus);
+  const next=prepare(current,p),old=group.getObjectByName('garden25');
+  if(!old||!next.land){update(current.c,undefined,p);return}
+  group.remove(old);release(old);
+  commit(group,next);busy(false);
+  paint();
+ }
+ function openCard(card,state=yard){
+  const camera25={front:[.52,.8,1],back:[3.58,.86,1],top:[0,Math.PI/2,1]};
+  const p=snapshot25(card.input,{...state,house:card.id},camera25[state.view]);
+  return update(p.input,undefined,p);
+ }
+ function load(text){
+  try{
+   const p=restore25(cards,text);
+   return update(p.input,undefined,p);
+  }catch(e){message('Проект не загружен · '+e.message)}
+ }
+ async function start(){
+  if(location.hash.startsWith('#gf25='))await load(location.hash);
+  if(!current){
+   const warning=el('message25').textContent;
+   await openCard(cardOf(yard));
+   if(warning)message(warning);
+  }
+ }
+ function files(){
+  el('save25').onclick=()=>download(JSON.stringify(snapshot(),null,2),'project.json','application/json');
+  el('load25').onclick=()=>el('file25').click();
+  el('file25').onchange=async e=>{
+   const file=e.target.files[0];
+   if(!file)return;
+   e.target.value='';
+   const token=++readToken;
+   try{
+    const text=await file.text();
+    if(token===readToken)await load(text);
+   }catch(err){
+    if(token===readToken)message('Ошибка чтения · '+err.message);
+   }
+  };
+  el('link25').onclick=async()=>{
+   const url=new URL(location.href);
+   url.search='';url.hash=link25(snapshot());
+   history.replaceState(null,'',url);
+   try{await navigator.clipboard.writeText(url.href);message('Ссылка скопирована')}
+   catch{message('Ссылка на проект в адресной строке')}
+  };
+  window.addEventListener('hashchange',()=>{
+   if(location.hash.startsWith('#gf25='))load(location.hash);
+  });
+ }
+ function compare25(){
+  const grid=el('grid25'),dialog=el('peers25');
+  grid.replaceChildren();
+  for(const card of peers25(cards,chosenCard())){
+   const h=generate(lib,card.input);
+   const item=document.createElement('button'),image=new Image();
+   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation21(h,h.walls[0]));
+   image.alt=card.id;
+   item.append(image,card.label);
+   item.onclick=()=>{
+    dialog.close();
+    openCard(card,{...yard,row:undefined});
+    stage.scrollIntoView();
+   };
+   grid.append(item);
+  }
+  dialog.showModal();
+ }
+ function chosenCard(){
+  return cards.find(c=>c.style===+el('style25').value&&c.input.plan===el('shape25').value&&
+   c.input.floors===+el('floors25').value&&Number(c.locked)===+el('fixed25').value);
+ }
+ function setup25(){
+  for(const a of document.querySelectorAll('#tools25 a'))a.onclick=e=>{
+   e.preventDefault();el(a.hash.slice(1)).scrollIntoView();
+  };
+  document.title='GenFacade 2.5 · Дом и участок';
+  el('offline').download='GenFacade25.html';
+  stage.append(el('view25'));
+  form.before(el('side25'));el('side25').append(form);
+  for(const [id,title] of new Map(cards.map(c=>[c.style,c.label])))el('style25').add(new Option(title,id));
+  for(const id of new Set(cards.map(c=>c.input.plan)))el('shape25').add(new Option(lib.plans[id].name,id));
+  plots.forEach((p,i)=>el('plot25').add(new Option(p.name,i)));
+  styles.forEach((s,i)=>el('garden25').add(new Option(s.name,i)));
+  for(const k of fields)el(k+'25').onchange=()=>changeYard(k);
+  el('start25').onclick=()=>openCard(chosenCard(),{...yard,row:undefined});
+  el('compare25').onclick=compare25;
+ }
+ function controls25(){
+  el('next').onclick=()=>openCard(cards[Math.floor(Math.random()*cards.length)],{...yard,row:undefined});
+  el('reset').onclick=()=>openCard(cardOf(yard),{...yard,row:undefined});
+  el('reset').textContent='К исходному дому';
+  el('walls25').onclick=()=>el('toSheet21').click();
+  el('basis25').onclick=()=>el('evidence').showModal();
+  el('whole25').onclick=()=>{focus=false;angle=.52;lift=.8;zoom=1;paint()};
+  el('near25').onclick=()=>{focus=true;angle=.48;lift=.38;zoom=1;paint()};
+  el('top25').onclick=()=>{focus=false;angle=0;lift=Math.PI/2;zoom=1;paint()};
+  stage.onwheel=e=>{
+   e.preventDefault();zoom=Math.min(8,Math.max(.25,zoom*Math.exp(-e.deltaY*.001)));paint();
+  };
+  files();
+ }
+ setup25();controls25();
+ return {start,busy,prepare,commit,frame,message};
+}

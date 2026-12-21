@@ -30,8 +30,7 @@ def integrated_catalog(lib, houses):
     return {**lib, "houses": cards}
 
 
-def assemble(lib, three, *, yard=False):
-    modules = {}
+def module_files(*, yard, studio25):
     files = {
         "gf-composition": "composition.mjs",
         "gf-rooms": "rooms.mjs",
@@ -74,7 +73,9 @@ def assemble(lib, three, *, yard=False):
         "texture": "TextureUtils.js",
         "exporter": "GLTFExporter.js",
     }
-    if yard:
+    if studio25:
+        files["gf-project25"] = "project25.mjs"
+    if yard or studio25:
         for name in (
             "yard", "yardGarden", "yardGeometry", "yardObjects", "yardRoute", "yardTerrain",
             "yardGrading", "yardRays", "yardChoice", "project24", "garden24",
@@ -83,6 +84,12 @@ def assemble(lib, three, *, yard=False):
     for module in sorted(SRC.glob("*21.mjs")):
         if module.stem not in {"audit21", "gallery21"}:
             files[f"gf-{module.stem}"] = module.name
+    return files
+
+
+def assemble(lib, three, *, yard=False, studio25=False):
+    files = module_files(yard=yard, studio25=studio25)
+    modules = {}
     for key, name in files.items():
         source = ((SRC if name.endswith(".mjs") else three) / name).read_text()
         for other, file in files.items():
@@ -90,11 +97,18 @@ def assemble(lib, three, *, yard=False):
         modules[key] = "data:text/javascript;base64," + base64.b64encode(source.encode()).decode()
     license_text = (three / "three-license.txt").read_text()
     ui = "yardUI.mjs" if yard else "ui.mjs"
-    script = "\n".join((SRC / name).read_text() for name in ("core.mjs", "scene.mjs", ui))
+    scripts = ["core.mjs", "scene.mjs"]
+    if yard or studio25:
+        scripts.append("yardScene.mjs")
+    if studio25:
+        scripts.append("studio25.mjs")
+    script = "\n".join((SRC / name).read_text() for name in [*scripts, ui])
     for key, name in files.items():
         script = script.replace(f"'./{name}'", f"'{key}'")
     page = (SRC / ("yard.html" if yard else "studio.html")).read_text()
-    if yard:
+    if studio25:
+        page = page.replace("<header>", (SRC / "studio25.html").read_text() + "<header>")
+    if yard or studio25:
         page = page.replace("<!--EVIDENCE-->", (SRC / "yardEvidence.html").read_text())
     page = page.replace("/*SCRIPT*/", script).replace("/*MODULES*/", json.dumps(modules))
     data = json.dumps(lib, ensure_ascii=False).replace("<", "\\u003c")
@@ -106,6 +120,7 @@ def main():
     parser.add_argument("--config", type=Path, default=SRC / "library.json")
     parser.add_argument("--three", type=Path, default=d39.ROOT / "handout/volumes")
     parser.add_argument("--studio-dir", type=Path, default=OUT)
+    parser.add_argument("--studio25", action="store_true", help="Unified editor with --houses")
     parser.add_argument("--yard", action="store_true", help="Build the 70-scene landscape gallery")
     parser.add_argument("--houses", type=Path, help="Final houses.json for the integrated yard")
     parser.add_argument("--batch", type=Path)
@@ -114,7 +129,9 @@ def main():
     parser.add_argument("--mix", action="store_true")
     parser.add_argument("--holdout", action="store_true", help="Only the held-out family in --mix")
     args = parser.parse_args()
-    if args.houses and (not args.yard or args.batch):
+    if args.studio25 and (not args.houses or args.yard or args.batch):
+        parser.error("--studio25 requires --houses without --yard or --batch")
+    if args.houses and not args.studio25 and (not args.yard or args.batch):
         parser.error("--houses requires --yard without --batch")
     if args.holdout and not args.mix:
         parser.error("--holdout requires --mix")
@@ -131,7 +148,7 @@ def main():
         (args.studio_dir / "catalog.json").write_text(json.dumps(lib))
         if args.houses:
             lib = integrated_catalog(lib, args.houses)
-        page.write_text(assemble(lib, args.three, yard=args.yard))
+        page.write_text(assemble(lib, args.three, yard=args.yard, studio25=args.studio25))
         print(page)
 
 
