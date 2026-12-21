@@ -46,8 +46,8 @@ function spaces(c,pts,floor,seed){
  return rooms;
 }
 
-// Every shared edge is a partition. Only edges onto the hall contain a door.
-function partition(a,b){
+// Every shared edge is a partition. By default only edges onto the hall contain a door.
+function partition(a,b,passage){
  const [x,y,u,v]=a.box,[l,t,r,d]=b.box;
  const left=Math.max(x,l),right=Math.min(u,r),top=Math.max(y,t),bottom=Math.min(v,d);
  if(right<left-eps||bottom<top-eps)return null;
@@ -55,7 +55,7 @@ function partition(a,b){
  const length=Math.hypot(right-left,bottom-top);
  if(length<eps)return null;
  const doors=[];
- if([a,b].some(isHub)){
+ if(passage?passage(a,b):[a,b].some(isHub)){
   check(length>=1.2,'мало места у двери');
   const stair=[a,b].find(r=>r.name==='Лестница');
   const offset=stair?(stair.id.startsWith('1-')?.53:length-.53):length/2;
@@ -64,10 +64,10 @@ function partition(a,b){
  return {a:[left,top],b:[right,bottom],doors};
 }
 
-function walls(rooms){
+function walls(rooms,passage){
  const out=[];
  for(const [i,a] of rooms.entries())for(const b of rooms.slice(i+1)){
-  const p=partition(a,b);
+  const p=partition(a,b,passage);
   if(p)out.push(p);
  }
  return out;
@@ -86,24 +86,29 @@ function intervals(pts,rooms,floor){
  });
 }
 
-export function makePlan(input,seed){
+export function makePlan(input,seed,layout=spaces,passage){
  const pts=(input.points??library.plans[input.plan].points).map(([x,y])=>[x*input.width,y*input.depth]);
  const floors=Array.from({length:input.floors},(_,i)=>{
-  const rooms=spaces(input,pts,i+1,seed);
-  return {floor:i+1,rooms,partitions:walls(rooms)};
+  const rooms=layout(input,pts,i+1,seed);
+  return {floor:i+1,rooms,partitions:walls(rooms,passage)};
  });
  return {pts,floors,zones:floors.flatMap(f=>intervals(pts,f.rooms,f.floor))};
 }
 
-function verifyFloor(plan,f,h){
+function verifyFloor(plan,f,h,passage){
  const {rooms,partitions,floor}=f;
  check(Math.abs(rooms.reduce((s,r)=>s+area(r.box),0)-h.storeys[floor-1].area)<eps,'расхождение площадей');
- check(JSON.stringify(walls(rooms))===JSON.stringify(partitions),'нет прохода из коридора');
+ check(JSON.stringify(walls(rooms,passage))===JSON.stringify(partitions),'некорректная дверь или перегородка');
  for(const r of rooms){
   check(Math.min(...dims(r.box))>=1.2-eps&&pointInPlan(plan.pts,mid(r.box)),'контур или размер комнаты');
-  check(isHub(r)||partition(r,rooms.find(isHub))?.doors.length,'изолированная комната');
   if(r.use!=='storage')check(h.metrics.rooms.some(v=>v.id===r.id&&v.windows>0),'нет окна '+r.name);
  }
+ const reachable=new Set([rooms.find(r=>r.name===(floor===1?'Прихожая':'Лестница'))]);
+ check(!reachable.has(undefined),'нет начала маршрута');
+ for(const a of reachable)for(const b of rooms){
+  if(!reachable.has(b)&&partition(a,b,passage)?.doors.length)reachable.add(b);
+ }
+ check(reachable.size===rooms.length,'изолированная комната');
  const zones=intervals(plan.pts,rooms,floor);
  check(JSON.stringify(zones)===JSON.stringify(plan.zones.filter(z=>z.floor===floor)),'подмена границ');
  for(const w of h.walls){
@@ -112,9 +117,9 @@ function verifyFloor(plan,f,h){
  }
 }
 
-export function checkPlan(plan,h){
+export function checkPlan(plan,h,passage){
  check(JSON.stringify(plan.pts)===JSON.stringify(h.pts)&&plan.floors.length===h.c.floors,'другой контур или этаж');
- for(const f of plan.floors)verifyFloor(plan,f,h);
+ for(const f of plan.floors)verifyFloor(plan,f,h,passage);
  if(h.c.floors===2){
   const [a,b]=plan.floors.map(f=>f.rooms.find(r=>r.name==='Лестница')?.box);
   check(a&&JSON.stringify(a)===JSON.stringify(b),'расхождение лестниц');

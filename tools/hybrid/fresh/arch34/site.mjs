@@ -1,5 +1,5 @@
 // Plan XY points into the plot. Screen Y goes toward the street like the garden's Z axis.
-export function siteSvg({plan,geometry:h,garden,neighbours}){
+export function siteSvg({plan,geometry:h,garden,neighbours},garage=null){
  const {ring,zones,beds,route,items}=plan;
  const others=neighbours.map(({bounds:[x,y,u,v]})=>[x,-v,u,-y]);
  const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]);
@@ -13,7 +13,11 @@ export function siteSvg({plan,geometry:h,garden,neighbours}){
  parts.push('<polyline points="'+route.join(' ')+'" stroke="#d7c6ae" stroke-width="1.1" stroke-linejoin="round" fill="none"/>');
  parts.push(...items.map(p=>'<circle cx="'+p.x+'" cy="'+p.z+'" r="'+(.43*p.s)+'" fill="#70936d"/>'));
  parts.push(polygon(h.pts.map(([a,b])=>[a,-b]),'#23574f'));
- parts.push(label(zones.parking,'Авто'),label(zones.retreat,'Отдых'),label([0,0,h.c.width,-2],'Дом','#fff'));
+ if(garage){
+  const [a,z,b,v]=garage.bounds,side=garage.side===1?b:a;
+  parts.push(rect(garage.bounds,"#d39861","#854d2c"),rect([a+.23,v-.12,b-.23,v],"#fff"),rect([side-.08,4.05,side+.08,4.95],"#fff"));
+ }
+ parts.push(label(zones.parking,garage?"Гараж":"Авто"),label(zones.retreat,'Отдых'),label([0,0,h.c.width,-2],'Дом','#fff'));
  others.forEach((b,i)=>parts.push(rect(b,'#d7dcde','#94a1a8'),label(b,'Сосед '+neighbours[i].id)));
  parts.push(label([x,d+y-2.6,x+w,d+y],'Улица · участок '+Math.round(garden.area)+' м²'));
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[x,y,w,d].join(' ')+'" font-family="sans-serif" font-size=".76" text-anchor="middle" stroke-width=".08">'+parts.join('')+'</svg>';

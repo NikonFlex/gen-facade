@@ -6,11 +6,11 @@ export const schedule=style=>({style,plan:['bar','wing','court'][(style-1)%3],fl
 export const config={seed:34100,budget:36,target:3};
 const fields=['material','roof','garden','plot','grade','neighbours'];
 
-export function proposals(lib,slot){
+export function proposals(lib,slot,options=config){
  const {style,plan,floors}=slot;
  const houses=lib.houses.filter(r=>r.style===style&&!r.locked&&r.input.plan===plan&&r.input.floors===floors);
  if(!houses.length)throw Error('Нет исходных карточек профиля '+style);
- return proposals31({...lib,houses},null,{...config,mode:'free',style});
+ return proposals31({...lib,houses},null,{...options,mode:'free',style});
 }
 
 export function prepare(raw,slot,i){

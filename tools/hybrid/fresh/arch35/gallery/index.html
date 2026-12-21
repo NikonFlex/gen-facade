@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 3.5 · Архитектурный атлас</title><link rel="stylesheet" href="style.css">
+<header><a class="brand" href="./">GenFacade <em>3.5</em></a><span>48 домов · 24 профиля</span><a href="annex/">Низкое крыло ↗</a><a href="corpus.zip" download>Вся серия ↓</a></header>
+<main><nav><button id="prev" aria-label="Предыдущий дом">←</button><select id="home" aria-label="Выбор дома"></select><button id="next" aria-label="Следующий дом">→</button><a id="open" target="_blank" rel="noopener">Открыть в 3D ↗</a></nav>
+<section id="focus"></section>
+<section id="feedback">
+<select aria-label="Оценка дома" id="mark">
+<option value="">Без оценки</option><option>Нравится</option><option>Вопрос к плану</option><option>Вопрос к крыше</option><option>Вопрос к фасадам</option><option>Стиль не узнаётся</option><option>Вопрос к участку</option></select>
+<input type="text" id="comment" aria-label="Комментарий" placeholder="Что заметили в этом доме?">
+<button id="download">Мои отметки ↓</button><span id="status"></span>
+</section>
+<section class="band"><div><small>Коллекция · 01 — 48</small><h2>Все дома</h2></div>
+<select id="filter" aria-label="Фильтр"><option value="">Вся серия</option><option>1 этаж</option><option>2 этажа</option></select></section>
+<div id="all"></div>
+<footer>Исследовательская серия · Схемы без учёта толщины перегородок. Профиль обозначает замысел. Изменения в 3D не обновляют сохранённые планы.</footer>
+</main><script type="module" src="ui.mjs"></script></html>

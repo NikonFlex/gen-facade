@@ -68,10 +68,10 @@ function drawing(h){
  for(const v of h.roofForm?.valleys??[])lines.push(paths(v.map(([x,,z])=>[x,-z]),'#b54d29',.09));
  return paint.join('')+lines.join('')+paths([...h.pts,h.pts[0]],'#243a38',.105);
 }
-export function roofSvg(h){
- const {width:w,depth:d}=h.c,{label,angles}=roofReport(h);
+export function roofSvg(h,report=roofReport(h)){
+ const {width:w,depth:d}=h.c,{label,angles}=report;
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1.35 ${w+2} ${d+2.9}" font-family="sans-serif" text-anchor="middle" fill="#263e3a">
  <text x="${w/2}" y="-.55" font-size=".42">Вход · ${w} м</text>
  ${drawing(h)}
- <text x="${w/2}" y="${d+.92}" font-size=".42">${label} · ${angles[0].toFixed(1)}° · ${d} м в глубину</text></svg>`;
+ <text x="${w/2}" y="${d+.92}" font-size=".42">${label} · ${report.pitchText??angles[0].toFixed(1)}° · ${d} м в глубину</text></svg>`;
 }

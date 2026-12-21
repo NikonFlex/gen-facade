@@ -20,6 +20,10 @@ function advantage(a,b){
  return {better:false,label:'порядок при равенстве'};
 }
 
+export function bestFacade(rows,pool){
+ return pool.reduce((a,b)=>advantage(rows[b],rows[a]).better?b:a);
+}
+
 export function rankFacades(rows){
  const control=rows[0];
  const blocked=rows.map(row=>{
@@ -28,13 +32,9 @@ export function rankFacades(rows){
   return criteria.slice(0,3).flatMap(([k,d,label])=>control[k]!==null&&
    (row[k]===null||d*(row[k]-control[k])<0)?[label]:[]);
  });
- let index=-1;
- for(const [i,row] of rows.entries()){
-  if(blocked[i].length)continue;
-  if(index<0||advantage(row,rows[index]).better)index=i;
- }
- if(index<0)throw Error('Фасады · '+[...new Set(blocked.flat())].join(' / '));
- return {index,blocked};
+ const pool=rows.map((_,i)=>i).filter(i=>!blocked[i].length);
+ if(!pool.length)throw Error('Фасады · '+[...new Set(blocked.flat())].join(' / '));
+ return {index:bestFacade(rows,pool),blocked};
 }
 
 function alternatives(input){
@@ -45,10 +45,10 @@ function alternatives(input){
  }
  return list;
 }
-function explanation(control,selected,changed){
+function explanation(control,selected,changed,label){
  const text=['Раскладка «'+selected.layoutName+'». Окон — '+selected.windows+'.'];
  if(changed===null)text.push('Контроль отклонён. '+control.reason);
- else if(changed)text.push('Проёмы изменились. Преимущество перед контролем — '+advantage(selected,control).label+'.');
+ else if(changed)text.push('Проёмы изменились. Преимущество перед контролем — '+label+'.');
  else text.push('Проёмы совпали с контрольной раскладкой.');
  if(selected.axes!==null)text.push('Совпадение осей — '+Math.round(selected.axes*100)+' %.');
  if(selected.light!==null)text.push('Минимум небесного света в расчётных точках — '+selected.light.toFixed(1)+' лк.');
@@ -56,23 +56,28 @@ function explanation(control,selected,changed){
  if(selected.unavailable)text.push(selected.unavailable);
  return text.join(' ');
 }
-export function chooseFacade(lib,input,plan){
+export function chooseFacade(lib,input,plan,{measure,rank=rankFacades}={}){
  const base={...input,rooms:plan.zones,roles:roles(lib,input)};
  if(input.decor)base.decor={...input.decor,forbid:[...new Set([...(input.decor.forbid??[]),...cuts])]};
  const options=alternatives(input).map(v=>({...base,...v}));
  const cache=new Map();
  const candidates=options.map(data=>{
   const name=[data.composition,data.rhythm,data.order].join('/');
-  const result=variant(()=>diagnose(generate(lib,data),plan,cache));
+  const result=variant(()=>{
+   const house=generate(lib,data);
+   return {...diagnose(house,plan,cache),...measure?.(house)};
+  });
   if(result.error)return {name,reason:result.error};
   return {name,...result};
  });
- const {index,blocked}=rankFacades(candidates);
+ const {index,blocked,previous,loss=[]}=rank(candidates);
  const selected=candidates[index],control=candidates[0];
  for(const repeat of cache.get(selected.rayGeometry).leaveOut)repeat();
  const changed=control.reason?null:selected.layout!==control.layout;
- const report={control,selected,changed,explanation:explanation(control,selected,changed),
+ const lostOn=i=>loss[i]??advantage(selected,candidates[i]).label;
+ const report={control,selected,changed,...(previous?{previous}:{}),
+  explanation:explanation(control,selected,changed,changed?lostOn(0):null),
   candidates:candidates.map((row,i)=>({...row,blocked:blocked[i],
-   lostOn:blocked[i].length||i===index?null:advantage(selected,row).label}))};
+   lostOn:blocked[i].length||i===index?null:lostOn(i)}))};
  return {input:options[index],report};
 }
