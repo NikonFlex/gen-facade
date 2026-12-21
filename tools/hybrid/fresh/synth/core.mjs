@@ -1,3 +1,4 @@
+import {cutWindows} from './openings28.mjs';
 import {upperPlan,upperPlanes,joinStoreys,plans26} from './storeys26.mjs';
 import {checkRoofForm,prepareRoofForm,roofFaces,roofGroups} from './roofForms.mjs';
 import {roofMap21,roofTile,swatch21,lamp21,modes21} from './appearance21.mjs';
@@ -34,7 +35,7 @@ import {prepareDecks,validateAccess,deckMetrics,otherPlatforms} from './decks.mj
 import {describe} from './composition.mjs';
 import {Constraint,compose} from './openings.mjs';
 import {attach,blocked,wallBase} from './wings.mjs';
-import {detailSpec,detailReport,validateDetails,defaultDetail} from './details.mjs';
+import {detailSpec,detailReport,validateDetails,defaultDetail,openingCeiling} from './details.mjs';
 export {Constraint};
 function check(ok,message){if(!ok)throw new Constraint(message)}
 const finite=Number.isFinite,eps=1e-8;
@@ -200,7 +201,7 @@ function validateRow(h,w){
   check(Number.isInteger(o.panes)&&o.panes>0&&o.panes<=8&&o.width/o.panes>.12,'Переплёт');
   const f=Math.floor(o.b/c.level),base=f*c.level;
   check(!w.floor||w.floor===f+1,"Проём вне этажа стены");
-  check(f<(w.floors??c.floors)&&o.t<=base+c.level-r.lintel,'Проём пересекает перекрытие или карниз');
+  check(f<(w.floors??c.floors)&&o.t<=openingCeiling(h,w,o)-r.lintel,'Проём пересекает перекрытие или карниз');
   check(o.u-o.width/2>=w.margins[0]-eps&&o.u+o.width/2<=w.length-w.margins[1]+eps,'Отступ от угла');
   const span=blocked(w,o.b,r.corner,r.roofGap);
   check(!span||o.u+o.width/2<=span[0]+eps||o.u-o.width/2>=span[1]-eps,'Окно пересекает примыкание крыла');
@@ -319,6 +320,7 @@ function construct(lib,c){
   roofTile(h,lib);
   h.platforms=resolvePlatforms(h);
  }
+ cutWindows(h);
  return h;
 }
 

@@ -70,6 +70,7 @@ def module_files(*, yard, studio25):
         "gf-shade": "shade.mjs",
         "gf-rules": "rules.mjs",
         "gf-openings": "openings.mjs",
+        "gf-openings28": "openings28.mjs",
         "three": "three.module.js",
         "texture": "TextureUtils.js",
         "exporter": "GLTFExporter.js",

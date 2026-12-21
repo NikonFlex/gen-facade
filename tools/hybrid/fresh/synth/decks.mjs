@@ -49,6 +49,18 @@ function bridge(h,d){
  check(d.projection>=h.r.clearance,'Малый пролёт веранды');
  validate(h,facing(d,b.index));
 }
+function validateLoggia(h,w,d){
+ check(d.loggia===true&&d.floor===2&&!w.block&&d.across===undefined&&d.cover&&h.c.coverRatio===1,
+  'Лоджия требует второго этажа и полного покрытия без перехода');
+ const n=h.pts.length;
+ const flanks=[h.pts[(w.index+n-1)%n],h.pts[(w.index+2)%n]];
+ for(const [i,p] of flanks.entries()){
+  const end=i?w.end:w.start;
+  const edge=[p[0]-end[0],p[1]-end[1]];
+  check(Math.abs(dot(edge,d.axis))<eps&&dot(edge,d.normal)>=d.projection-eps,
+   'Лоджия выходит из прямоугольного углубления фасада');
+ }
+}
 function place(h,input,kind,original){
  const {c,r}=h;
  const d={...input,kind,original,id:h.decks.length};
@@ -57,6 +69,7 @@ function place(h,input,kind,original){
  const w=h.walls[d.wall];
  d.base=(d.floor-1)*c.level;
  Object.assign(d,footprint(w,d.u,d.span,d.projection));
+ if(d.loggia!==undefined&&d.loggia!==false)validateLoggia(h,w,d);
  d.ground=d.pts.map(p=>ground(c,p));
  check(Math.max(...d.ground)<d.base-r.slab-eps,'Площадка пересекает склон');
  if(!original){
@@ -89,7 +102,7 @@ export function prepareDecks(h){
  place(h,{wall:0,floor:1,u,span:h.landing,projection:h.terrace?c.projection:1,cover:c.canopy},'entry',true);
  if(h.balcony)place(h,{wall:0,floor:2,u,span:c.span,projection:c.projection,cover:false},'exit',true);
  for(const d of c.decks){
-  check(d&&Object.keys(d).every(k=>['wall','floor','u','span','projection','cover','across'].includes(k)),'Параметры площадки');
+  check(d&&Object.keys(d).every(k=>['wall','floor','u','span','projection','cover','across','loggia'].includes(k)),'Параметры площадки');
   place(h,{cover:false,...d},'exit',false);
  }
  const e=h.extent;
@@ -229,7 +242,7 @@ export function deckMetrics(h){
   const area=span*projection;
   return {id,wall,floor,span,projection,normal,area,cover,coverDepth:cover?projection*h.c.coverRatio:0,coveredArea:overhead(h,d),
    type:d.across!==undefined?'veranda':floor>1?'balcony':id===0&&!h.terrace?'porch':'terrace',
-   ...endpoint(h,d),...(d.across!==undefined?{other:endpoint(h,facing(d,d.across))}:{}),drop:d.ground.map(y=>base-y)};
+   ...(d.loggia?{loggia:true}:{}),...endpoint(h,d),...(d.across!==undefined?{other:endpoint(h,facing(d,d.across))}:{}),drop:d.ground.map(y=>base-y)};
  });
 }
 function appendBoxes(h,d,out){
