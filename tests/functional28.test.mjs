@@ -4,7 +4,7 @@ import {generate,sheet,elevation21} from '../tools/hybrid/fresh/synth/core.mjs';
 import inputs from './functional28.json' with {type:'json'};
 
 const lib=process.env.GF24?JSON.parse(readFileSync(process.env.GF24+'/catalog.json')):
- {...base,materials:{slats:{},panel_grid:{},stone:{}},themes:Array(16).fill({colors:{
+ {...base,materials:{slats:{},panel_grid:{},siding_narrow:{},siding_wide:{},stone:{}},themes:Array(16).fill({colors:{
  main:'#eeeeee',trim:'#221122',accent:'#994422',plinth:'#443333',roof:'#333333'}})};
 const make=c=>generate(lib,c);
 const source=inputs.secondLight;
@@ -59,6 +59,32 @@ test('Студия воспроизводит все функциональны�
  assert.equal(houses.balcony.decks[1].floor,2);
  assert.equal(houses.terrace.decks[0].projection,2);
  assert.notDeepEqual(houses.scaleSmall.decor.parts[0].points,houses.scaleLarge.decor.parts[0].points);
+ assert.deepEqual(houses.narrow.walls,houses.wide.walls);
+ assert.deepEqual(houses.day.walls,houses.night.walls);
+ assert.equal(houses.night.decor.effects.time,'night');
+ if(process.env.GF24){
+  assert.match(sheet(houses.narrow),/scale\(0.01\)" width="10.2"/);
+  assert.match(sheet(houses.wide),/scale\(0.01\)" width="20.3"/);
+ }
  assert.equal(houses.lighting.decor.effects.intensity,2);
  if(process.env.GF24)assert.match(sheet(houses.seams),/url\(#paint-panel_grid-/);
+});
+
+test('Лоджия требует боковых стен, полного покрытия и размещения внутри углубления',()=>{
+ const input=inputs.loggia;
+ const m=make(input).metrics.decks[1];
+ assert.equal(m.loggia,true);
+ near(m.coveredArea,m.area);
+ for(const patch of [{projection:2.1},{wall:0},{cover:false},{floor:1}])
+  assert.throws(()=>make({...input,decks:[{...input.decks[0],...patch}]}),/оджи/);
+});
+
+test('Поперечина на стыке, свет и несколько двусветных окон',()=>{
+ const h=build({u:3},[{...win,u:9}],{grid:'half',decor:{required:[144]}});
+ const m=h.metrics.walls[2];
+ assert.equal(m.windows,2);
+ near(m.glassArea,h.metrics.details[2].items[0].glass*2);
+ near(m.levels[0].glassArea,m.glassArea/2);
+ assert.equal(h.decor.parts.filter(p=>p.cut).length,2);
+ assert.equal(h.decor.parts.filter(p=>p.glass&&p.color==='#ffda96').length,8);
 });
