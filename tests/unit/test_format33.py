@@ -148,3 +148,23 @@ def test_studio_decor_keys_preserve_types():
     forms = representations("G1", data)
     assert "overrides={1=on 2=no 3=1.9000000000000001}" in forms["compact"]
     assert read_yaml("G1", forms["yaml"]) == data
+
+
+def test_yaml_next_line():
+    data = {"reply": "первая\x85вторая"}
+    assert read_yaml("R1", render_yaml("R1", data)) == data
+
+
+def test_named_edit_examples(monkeypatch):
+    from tools.hybrid.fresh.format33 import measure, server
+
+    monkeypatch.setattr(measure, "pilot_data", lambda _: {"rect-033000": {"reply": "Дом"}})
+    monkeypatch.setattr(measure, "house", lambda *_: {})
+    monkeypatch.setattr(measure, "gallery", lambda _: {"a22-4": {}})
+    edits = {
+        key: compact(kind, data)
+        for key, _, kind, data, _ in server.examples(None, None)
+        if key in ("edit", "porch")
+    }
+    assert edits["edit"] == "N1 chimneys=0 gutters=false"
+    assert edits["porch"].startswith("N1 porch_roof={")
