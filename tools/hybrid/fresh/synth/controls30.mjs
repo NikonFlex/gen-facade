@@ -1,15 +1,18 @@
 import {recommend28} from './compat28.mjs';
 import {variants210} from './variants210.mjs';
+import {plots,styles} from './yard.mjs';
 import {catalog21} from './registry21.mjs';
 
 const names=new Map(catalog21.map(([id,,,label])=>[id,label]));
-const fields={'input.width':'Ширина','input.depth':'Глубина','input.floors':'Этажи','input.seed':'Seed',
+const fields={'input.width':'Ширина','input.depth':'Глубина','input.floors':'Этажи','input.seed':'Зерно','input.upper':'Контур верха',
  'yard.plot':'Участок','yard.grade':'Рельеф','yard.garden':'Сад','yard.row':'Площадка'};
 function describe(base,next){
  const diff=[];
  for(const [key,name] of Object.entries(fields)){
   const [section,k]=key.split('.'),v=next[section][k];
-  if(v!==base[section][k])diff.push(name+' → '+(k==='row'?v+1:v));
+  if(JSON.stringify(v)===JSON.stringify(base[section][k]))continue;
+  const caption={plot:plots[v]?.name,garden:styles[v]?.name,grade:v===1?'Подъём':v===-1?'Спуск':'Ровный',row:v+1};
+  diff.push(name+' → '+(caption[k]??v));
  }
  return diff.join(', ');
 }

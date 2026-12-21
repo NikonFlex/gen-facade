@@ -7,7 +7,7 @@ import {chooseYard,compareYards} from './yardChoice.mjs';
 function settings(lib,base,locks){
  if(base?.version!=='2.5'||!base.input||!base.yard)throw Error('Нужен проект 2.5');
  if(!Array.isArray(locks))throw Error('Нужен список фиксаций');
- const fields=new Set([...Object.keys(lib.defaults),'decor','gableForm'].map(k=>'input.'+k));
+ const fields=new Set([...Object.keys(lib.defaults),'decor','gableForm','upper'].map(k=>'input.'+k));
  for(const k of Object.keys(project24(lib.houses,new URLSearchParams())))fields.add('yard.'+k);
  for(const key of locks)if(!fields.has(key))throw Error('Неизвестная фиксация '+key);
  return fields;
@@ -45,7 +45,8 @@ function apply(lib,base,patch,locks,fields){
   for(const [key,value] of Object.entries(changes)){
    const path=section+'.'+key;
    if(!fields.has(path)||path==='yard.house')throw Error('Недоступный параметр '+path);
-   if(locks.includes(path)&&JSON.stringify(project[section][key])!==JSON.stringify(value))
+   const prior=section==='input'&&!Object.hasOwn(project.input,key)?lib.defaults[key]:project[section][key];
+   if(locks.includes(path)&&JSON.stringify(prior)!==JSON.stringify(value))
     throw Error('Закреплён параметр '+path);
    project[section][key]=structuredClone(value);
   }

@@ -81,8 +81,17 @@ def module_files(*, yard, studio25):
             files[f"gf-{name}"] = f"{name}.mjs"
     if yard or studio25:
         for name in (
-            "yard", "yardGarden", "yardGeometry", "yardObjects", "yardRoute", "yardTerrain",
-            "yardGrading", "yardRays", "yardChoice", "project24", "garden24",
+            "yard",
+            "yardGarden",
+            "yardGeometry",
+            "yardObjects",
+            "yardRoute",
+            "yardTerrain",
+            "yardGrading",
+            "yardRays",
+            "yardChoice",
+            "project24",
+            "garden24",
         ):
             files[f"gf-{name}"] = f"{name}.mjs"
     for module in sorted(SRC.glob("*21.mjs")):

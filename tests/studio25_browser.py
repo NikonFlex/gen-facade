@@ -67,6 +67,8 @@ def check_rejection(page):
 
 
 def check_missing(page):
+    if not page.is_visible("#compare25"):
+        page.locator("details").filter(has=page.locator("#compare25")).locator("summary").click()
     page.eval_on_selector("#style25", "s => s.selectedIndex = -1")
     page.click("#compare25")
     page.click("#start25")

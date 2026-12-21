@@ -59,3 +59,12 @@ test('При фиксации дома меняется только выбра�
  assert.equal(variants[0].index,1);
  assert.deepEqual(variants[0].project,{...base,yard:{...base.yard,row:1}});
 });
+
+test('Фиксация учитывает неявную ширину и отдельный верхний этаж',()=>{
+ const input={plan:'bar',floors:2,grade:0,deck:'none',roof:'flat'};
+ const p={...base,input};
+ const upper=[[1,1],[10,1],[10,7],[1,7]];
+ const next=edit210(catalog,p,{input:{width:lib.defaults.width,upper}},['input.width']).project;
+ assert.deepEqual(next.input.upper,upper);
+ assert.throws(()=>edit210(catalog,next,{input:{upper:null}},['input.upper']),/Закреплён параметр input.upper/);
+});
