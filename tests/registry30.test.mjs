@@ -100,7 +100,7 @@ test('E62 разделяет порог листа и ширину входа, �
 })
 
 test('направления ведут к примерам и разделяют интеграцию и визуальную приёмку',()=>{
-  const expected=['shift','compound','secondLight','loggia garage','compound','gallery',
+  const expected=['shift','compound','secondLight','loggia garage','support','gallery',
     'seams','night equipment','neighbour','neighbour','shift','gallery']
   expected.forEach((names,i)=>{
     const d=get('D'+(i+1))

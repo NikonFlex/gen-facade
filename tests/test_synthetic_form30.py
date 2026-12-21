@@ -87,8 +87,31 @@ class Form30(unittest.TestCase):
         self.sample(3)
         self.assertTrue(page.is_disabled("#addUpper"))
 
+    def test_support(self):
+        self.page.select_option("#sample30", "support")
+        self.page.click("#open30")
+        self.assertEqual(self.state()["wings"][0]["roof"], "shed")
+        info = self.page.inner_text("#check27")
+        for text in ("4 из 4", "сток до выпуска подтверждён", "перепад 1 м"):
+            self.assertIn(text, info)
+        self.sample(0)
+        self.assertTrue(self.page.is_hidden("#check27"))
+
+    def test_functional(self):
+        examples = json.loads(Path(__file__).with_name("functional28.json").read_text())
+        for name, expected in examples.items():
+            with self.subTest(name=name):
+                self.page.select_option("#sample30", name)
+                self.page.click("#open30")
+                state = self.state()
+                for key, value in expected.items():
+                    self.assertEqual(state[key], value, key)
+                yard = self.page.locator("#result25")
+                self.assertEqual("warning" in (yard.get_attribute("class") or ""), name == "garage")
+
     def test_examples(self):
-        self.assertEqual(self.page.locator("#sample30 option").count(), len(self.samples))
+        ids = self.page.locator("#sample30 option").evaluate_all("opts => opts.map(o=>o.value)")
+        self.assertEqual([x for x in ids if x.isdigit()], list(map(str, range(len(self.samples)))))
         for index in range(len(self.samples)):
             with self.subTest(index=index):
                 original = self.sample(index)
