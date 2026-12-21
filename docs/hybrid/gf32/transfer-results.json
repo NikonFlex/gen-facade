@@ -1,0 +1,213 @@
+{
+  "original": {
+    "modes": {
+      "with_openings": {
+        "tokens": 269,
+        "prefix": true,
+        "condition_mismatch": false,
+        "given": 11,
+        "visible": 11,
+        "derived": [
+          "porch",
+          "porch"
+        ],
+        "before": {
+          "x_or_width_m": 0.04348299551219714,
+          "y_or_height_m": 0.020000000000000018
+        },
+        "after": {
+          "x_or_width_m": 0.0,
+          "y_or_height_m": 0.020000000000000018
+        },
+        "validation": {},
+        "passed": false,
+        "guard": null
+      },
+      "blind": {
+        "tokens": 224,
+        "prefix": false,
+        "condition_mismatch": true,
+        "given": 2,
+        "visible": 1,
+        "derived": [
+          "porch",
+          "porch"
+        ],
+        "before": {
+          "x_or_width_m": 0.04348299551219714,
+          "y_or_height_m": 0.020000000000000018
+        },
+        "after": {
+          "x_or_width_m": 0.04348299551219714,
+          "y_or_height_m": 0.020000000000000018
+        },
+        "validation": {},
+        "passed": false,
+        "guard": null
+      }
+    },
+    "render": true,
+    "validation": {},
+    "claims": [
+      {
+        "kind": "style",
+        "passed": false
+      },
+      {
+        "kind": "unverifiable",
+        "passed": null
+      },
+      {
+        "kind": "unverifiable",
+        "passed": null
+      },
+      {
+        "kind": "unverifiable",
+        "passed": null
+      },
+      {
+        "kind": "unverifiable",
+        "passed": null
+      },
+      {
+        "kind": "roof",
+        "passed": true
+      },
+      {
+        "kind": "material",
+        "passed": true
+      },
+      {
+        "kind": "style",
+        "passed": false
+      }
+    ],
+    "roof_error_m": 1.6653345369377348e-16,
+    "zones": 8,
+    "openings_m": 0.0,
+    "plan": {
+      "with_openings": {
+        "width": 10.327868852459016,
+        "outline_m": 4.5126952220551475,
+        "bad_sides": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "visible": 11,
+        "passed": false,
+        "condition_error": false
+      },
+      "blind": {
+        "width": 10.327868852459016,
+        "outline_m": 4.5126952220551475,
+        "bad_sides": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "visible": 1,
+        "passed": false,
+        "condition_error": true
+      }
+    },
+    "palette": false,
+    "route": "metric",
+    "layout_passed": false,
+    "training_eligible": false
+  },
+  "control": {
+    "modes": {
+      "with_openings": {
+        "tokens": 266,
+        "prefix": true,
+        "condition_mismatch": false,
+        "given": 9,
+        "visible": 9,
+        "derived": [
+          "porch"
+        ],
+        "before": {
+          "x_or_width_m": 0.0,
+          "y_or_height_m": 0.0
+        },
+        "after": {
+          "x_or_width_m": 0.0,
+          "y_or_height_m": 0.0
+        },
+        "validation": {},
+        "passed": true,
+        "guard": null
+      },
+      "blind": {
+        "tokens": 226,
+        "prefix": true,
+        "condition_mismatch": false,
+        "given": 1,
+        "visible": 1,
+        "derived": [
+          "porch"
+        ],
+        "before": {
+          "x_or_width_m": 0.0,
+          "y_or_height_m": 0.0
+        },
+        "after": {
+          "x_or_width_m": 0.0,
+          "y_or_height_m": 0.0
+        },
+        "validation": {},
+        "passed": true,
+        "guard": null
+      }
+    },
+    "render": true,
+    "validation": {},
+    "claims": [
+      {
+        "kind": "floors",
+        "passed": true
+      },
+      {
+        "kind": "roof",
+        "passed": true
+      },
+      {
+        "kind": "total_windows",
+        "passed": true
+      }
+    ],
+    "roof_error_m": 1.6653345369377348e-16,
+    "zones": 8,
+    "openings_m": 0.0,
+    "plan": {
+      "with_openings": {
+        "width": 14.0,
+        "outline_m": 0.0,
+        "bad_sides": [],
+        "visible": 9,
+        "passed": true,
+        "condition_error": false
+      },
+      "blind": {
+        "width": 14.0,
+        "outline_m": 0.0,
+        "bad_sides": [],
+        "visible": 1,
+        "passed": true,
+        "condition_error": false
+      }
+    },
+    "palette": true,
+    "route": "svg",
+    "extra_door": {
+      "given": 2,
+      "visible": 1,
+      "mismatch": true
+    },
+    "layout_passed": true,
+    "training_eligible": false
+  }
+}
