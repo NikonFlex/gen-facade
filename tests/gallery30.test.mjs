@@ -33,3 +33,19 @@ test('Узкий участок со ступенями у границы не �
   assert.ok(boxes.every(b=>b.size.every(n=>n>0)));
  }
 });
+
+import {samples30} from '../tools/hybrid/fresh/synth/samples30.mjs';
+import {generate,sheet} from '../tools/hybrid/fresh/synth/core.mjs';
+import {garden25} from '../tools/hybrid/fresh/synth/project25.mjs';
+import {execFileSync} from 'node:child_process';
+
+test('Учебные проекты строят план, фасады и участок',()=>{
+ const cmd='from tools.hybrid.fresh.synthetic import catalog,SRC; import json; print(json.dumps(catalog(SRC/"library.json")))';
+ const lib=JSON.parse(execFileSync('python3',['-c',cmd]));
+ const yard={garden:'0',plot:0,grade:0,front:0,day:172,priority:'base'};
+ for(const [label,input] of samples30){
+  const house=generate(lib,input);
+  assert.match(sheet(house),/<svg/,label);
+  assert.ok(garden25(house,yard,{style:1}).rows.length,label);
+ }
+});

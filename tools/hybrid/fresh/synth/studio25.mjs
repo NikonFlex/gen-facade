@@ -1,3 +1,4 @@
+import {samples30} from './samples30.mjs';
 import {controls30} from './controls30.mjs';
 import {plots,styles,houseInput} from './yard.mjs';
 import {project24} from './project24.mjs';
@@ -174,7 +175,17 @@ function studio25(){
   for(const a of document.querySelectorAll('#tools25 a[href^="#"]'))a.onclick=e=>{
    e.preventDefault();el(a.hash.slice(1)).scrollIntoView();
   };
-  document.title='GenFacade 2.5 · Дом и участок';
+  el('links21').hidden=true;
+  const samples=el('sample30');
+  samples30.forEach(([name],index)=>samples.add(new Option(name,index)));
+  el('open30').onclick=()=>{
+   const input=structuredClone(samples30[+samples.value][1]);
+   const house=cards.find(c=>c.input.plan===input.plan&&c.input.floors===input.floors&&!c.locked).id;
+   const state=project24(cards,new URLSearchParams({house,garden:'0'}));
+   const p=snapshot25(input,state,[.55,.47,1],true);
+   update(input,undefined,p);
+  };
+  document.title='GenFacade 2.7 · Дом и участок';
   el('offline').download='GenFacade25.html';
   stage.append(el('view25'));
   form.before(el('side25'));el('side25').append(form);

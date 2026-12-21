@@ -30,7 +30,7 @@ header .line{width:100%}
 #stage{height:clamp(440px,61vh,810px)}
 @media(max-width:850px){#stage{height:350px}#tools25 strong{width:100%}#footprint{display:none}#view25{max-width:95%}#site25{margin-top:12px}}
 </style>
-<div id="tools25"><strong>GenFacade　/　2.5</strong>
+<div id="tools25"><strong>GenFacade　/　2.7</strong>
 <nav id="nav30"><a href="gallery/">Галерея</a> · <a href="registry/">Реестр</a></nav>
 <button class="primary" id="save25">Сохранить проект</button>
 <button id="load25">Загрузить JSON</button><input id="file25" type="file" accept=".json,application/json" hidden>
@@ -41,7 +41,9 @@ header .line{width:100%}
 <div id="view25"><button id="whole25">Участок</button><button id="near25">Дом</button><button id="top25">План</button><button id="walls25">Фасады</button></div>
 <div id="side25">
 <aside id="site25">
-<details class="wide" open><summary>Исходный дом · серия 2.3</summary>
+<label class="wide">Примеры объёмов и крыш<select id="sample30"></select></label>
+<button class="wide" id="open30">Открыть пример вместо проекта</button>
+<details class="wide"><summary>Исходный дом · серия 2.3</summary>
 <div class="grid25">
 <label class="wide">Направление<select id="style25"></select></label>
 <label>Контур<select id="shape25"></select></label>
