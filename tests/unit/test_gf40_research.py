@@ -56,3 +56,15 @@ def test_feedback_contains_measurements_only_and_preserves_best(tmp_path):
     rejected = agent.record(task, {})
     assert agent.best([sample, rejected]) == sample
     assert agent.parse('{"main":"wood"} trailing') is None
+
+
+def test_solver_never_changes_semantics_and_critic_gets_no_json_instruction(tmp_path):
+    from tools.hybrid.gf40 import agent, envelope
+
+    task = next(envelope.briefs(envelope.prepare(tmp_path), "h04"))
+    first = agent.record(task, dict(task.witness, margin=80))
+    choices = agent.search(task, first)
+    assert 1 < len(choices) <= 4 and choices[-1]["success"]
+    assert all(t["action"]["anchor"] == first["action"]["anchor"] for t in choices)
+    assert "Верни полный JSON" not in agent.review_prompt(task, [first])
+    assert len(agent.search(task, agent.record(task, {}))) == 1
