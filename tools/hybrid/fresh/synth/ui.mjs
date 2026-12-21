@@ -127,7 +127,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget||c.balanceGoal)el('finishBox').open=true;
- showActivity(h);showProjection(h);showRidge(h);showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ resetTrial(h);showActivity(h);showProjection(h);showRidge(h);showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -145,6 +145,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ resetTrial(null);
  showActivity(null);
  el('dropBalance').hidden=!briefInput.balanceGoal;
  el('balanceMap').replaceChildren();el('balanceStats').textContent='';
@@ -331,6 +332,7 @@ function openExample(){
  if(location.hash==='#street'){el('streetExample').click();return}
  if(location.hash==='#balance'){el('balanceExample').click();return}
  if(location.hash==='#activity'){el('activityExample').click();return}
+ if(location.hash==='#trial'){el('trialDemo').click();return}
  if(location.hash==='#plot'){el('plotExample').click();return}
  if(location.hash==='#axes'){el('sightExample').click();return}
  if(location.hash==='#veranda'){el('verandaExample').click();return}
@@ -1314,6 +1316,57 @@ function showActivity(h){
  }
  el('activityText').textContent=lines.join('\n');
 }
+let trialCopy=null;
+function resetTrial(h){
+ trialCopy=null;
+ el('trialPair').replaceChildren();el('trialStats').textContent='';
+ el('trialSave').disabled=el('trialSvg').disabled=true;
+ const pick=el('trialWindow');
+ if(h===undefined)return;
+ pick.replaceChildren();
+ if(h)for(const w of h.walls)w.openings.forEach((o,j)=>{
+  if(o.kind==='window')pick.add(new Option('Стена '+(w.index+1)+' · этаж '+(1+Math.floor(o.b/h.c.level))+' · '+o.u.toFixed(2)+' м',w.index+'/'+j));
+ });
+ el('trialShape').disabled=!pick.options.length;
+ el('trialTheme').disabled=!h||!!h.c.paletteTarget||!!h.c.balanceGoal;
+ el('trialDemo').disabled=!!h?.c.fixed;
+}
+function compareTrial(shape){
+ resetTrial();
+ if(!current)return;
+ try{
+  const [i,j]=(el('trialWindow').value||'0/'+current.walls[0].openings.findIndex(o=>o.kind==='entry')).split('/').map(Number),h=current,o=h.walls[i].openings[j];
+  const options=shape?proportions(h,{wall:i,u:o.u,floor:Math.floor(o.b/h.c.level)+1,
+   preserve:el('preserved').value,ratio:el('trialRatio').valueAsNumber,shift:el('trialShift').valueAsNumber}):
+   restyle(h,{theme:(h.c.theme+1)%lib.themes.length});
+  const after=generate(lib,options);
+  const lines=[];
+  if(!shape){
+   const diff=styleDiff(h,after);
+   if(!diff.ok)throw Error('Изменилось задание · '+diff.deviations[0].path);
+   lines.push('Проверено проёмов '+diff.summary.checked.openings+' · геометрия, роли, стекло и задание сохранены. Ручные цвета сброшены.');
+  }
+  for(const [house,name] of [[h,'Исходный'],[after,'Копия']]){
+   const w=house.walls[i],v=w.openings[j],d=house.metrics.details[i].items[j];
+   const box=document.createElement('div'),image=document.createElement('img');
+   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wallImage(house,w));
+   image.style.width='100%';image.alt=name;
+   box.append(name+' · '+lib.themes[house.metrics.finishes.palette.selected].name,image);
+   el('trialPair').append(box);
+   lines.push(name+' · проём '+(v.width*(v.t-v.b)).toFixed(4)+' м² · стекло '+d.glass.toFixed(4)+' м²');
+   for(const p of house.metrics.daylight?.points??[])lines.push(p.id+' · '+p.lux.toFixed(2)+' лк от неба');
+  }
+  trialCopy=after;
+  el('trialStats').textContent=lines.join('\n');
+  el('trialSave').disabled=el('trialSvg').disabled=false;
+ }catch(e){el('trialStats').textContent=e.message}
+}
+el('trialTheme').onclick=()=>compareTrial(false);
+el('trialShape').onclick=()=>compareTrial(true);
+el('trialBox').onchange=()=>resetTrial();
+el('trialSave').onclick=()=>download(JSON.stringify(trialCopy.c,null,2),'trial.json','application/json');
+el('trialSvg').onclick=()=>download(sheet(trialCopy),'trial.svg','image/svg+xml');
+el('trialDemo').onclick=()=>{el('trialBox').open=true;el('lightExample').click()};
 openExample();
 function joinText(report){
  const lines=['Зелёный · проход в общей стене. Охра · другой проём.', 'Проходы от пола · ширина от '+report.minWidth+' м, высота от '+report.minHeight+' м'];

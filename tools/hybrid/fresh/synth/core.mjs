@@ -1,3 +1,5 @@
+import {restyle,styleDiff} from './restyle.mjs';
+import {proportions} from './proportions.mjs';
 import {activity} from './activity.mjs';
 import {balance} from './balance.mjs';
 import {streetRooms} from './streetRooms.mjs';
