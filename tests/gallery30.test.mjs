@@ -16,3 +16,20 @@ test('Нельзя добрать пять проектов копиями и с
  const rows=Array.from({length:5},()=>({style:1,key:'same'}));
  assert.throws(()=>verifySelection(rows),/1.*4/);
 });
+
+import {retaining} from '../tools/hybrid/fresh/synth/yardGrading.mjs';
+import {plots} from '../tools/hybrid/fresh/synth/yard.mjs';
+
+test('Узкий участок со ступенями у границы не даёт бесконечные стойки и отрицательные размеры',()=>{
+ for(const x of [-2.45,14.45,5])for(const sign of [-1,1]){
+  const boxes=[];
+  const solid=()=> (center,size)=>{
+   boxes.push({center,size});
+   return {rotation:{}};
+  };
+  retaining(plots[1].ring,[[x,1],[x,-14]],sign,0,solid);
+  assert.ok(boxes.length>0);
+  assert.ok(boxes.every(b=>b.center.every(Number.isFinite)));
+  assert.ok(boxes.every(b=>b.size.every(n=>n>0)));
+ }
+});

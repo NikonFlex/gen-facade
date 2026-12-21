@@ -41,6 +41,8 @@ export function retaining(ring,route,sign,base,solid){
  const [left,rear,right,front]=stairs.box;
  const span=splitRing(ring,wall)[1].filter(p=>p[1]===wall).map(p=>p[0]);
  for(const [x,u] of [[Math.min(...span)+.12,left],[right,Math.max(...span)-.12]]){
+  // The stair can reach the boundary inset. Two post centres need 35 mm each.
+  if(u-x<=.07)continue;
   const n=Math.ceil((u-x)/1.35);
   for(let j=0;j<n;j++){
    const width=(u-x)/n;
