@@ -30,6 +30,7 @@ def assemble(lib, three):
         "gf-colour": "colour.mjs",
         "gf-balance": "balance.mjs",
         "gf-restyle": "restyle.mjs",
+        "gf-shortlist": "shortlist.mjs",
         "gf-proportions": "proportions.mjs",
         "gf-activity": "activity.mjs",
         "gf-finishes": "finishes.mjs",

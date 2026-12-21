@@ -35,6 +35,30 @@ def test_status_consistency():
 
 
 def test_experiment_links():
-    reports = [f"d{day}.md" for day in range(66, 97)]
+    reports = [f"d{day}.md" for day in range(66, 98)]
     for name in [*reports, "evidence-status.tsv"]:
         assert evidence.REPORT.with_name(name).is_file()
+
+
+def test_original_sources():
+    rows = evidence.build()
+    for r in rows:
+        assert r["basis"]
+        assert any(c["links"] for c in r["studies"] + r["extra"]) or r["id"] == "79"
+    assert "PlanG_36x24.pdf#page=4" in rows[78]["basis"]
+    for code, links in [(13, {"I1", "B1", "U2"}), (41, {"V01", "X3"}), (55, {"RY15"})]:
+        r = rows[code - 1]
+        assert links <= {c["id"] for c in r["extra"]}
+
+
+def test_trial_per_module():
+    for row in evidence.build():
+        if row["module"] != "-":
+            assert "Опыт D" in evidence.implementation(row)
+
+
+def test_split_implementation_links():
+    rows = evidence.build()
+    for i, part in [(63, "ridge-lock"), (66, "join-demo"), (75, "shortlist")]:
+        assert f"synthetic-{part}.test.mjs" in evidence.implementation(rows[i - 1])
+    assert evidence.TEST.keys() == evidence.EXPERIMENTS.keys()

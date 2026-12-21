@@ -36,10 +36,9 @@ TEST = {
     "finishes": "-finishes",
     "wings": "-wings",
     "rooms": "-rooms",
-    "core": "",
     "openings": "-openings",
     "composition": "-composition",
-    "audit": "",
+    "shortlist": "-shortlist",
 }
 
 
@@ -64,6 +63,31 @@ def validate_status(entry):
         raise ValueError(entry)
 
 
+def basis(route):
+    name = route["original"]
+    if name not in {
+        "README.md",
+        "field.md",
+        "grammars.md",
+        "massing.md",
+        "perception.md",
+        "rhythm.md",
+        "rooms.md",
+        "terraces.md",
+    }:
+        raise ValueError(name)
+    lines = (library.IJS / name).read_text().splitlines()
+    prefix = "| " + route["id"] + " |"
+    line = (
+        1 if name == "field.md" else next(i for i, t in enumerate(lines, 1) if t.startswith(prefix))
+    )
+    link = f"[{name}](../ijs/{name}#L{line})"
+    if route["id"] == "79":
+        url = "https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf"
+        link += f" · [San Diego, Plan G, лист плана]({url}#page=4)"
+    return link
+
+
 def build():
     criteria = library.table(library.IJS / "criteria.tsv")
     routes = library.table(library.IJS / "routes.tsv")
@@ -78,7 +102,7 @@ def build():
             raise ValueError(code)
         studies = [cards[k] for k in cards[code].get("studies", [])]
         extra = [cards[k] for k in entry["related"].split() if k != "-"]
-        rows.append({**a, **b, **entry, "studies": studies, "extra": extra})
+        rows.append({**a, **b, **entry, "studies": studies, "extra": extra, "basis": basis(b)})
     return rows
 
 
@@ -92,16 +116,36 @@ def refs(cards):
     )
 
 
+EXPERIMENTS = dict(
+    zip(
+        """openings composition rooms wings decks finishes details linework roofview approach
+        shade veranda sightlines orientation operable views screens boundaries spacing casing
+        daylight recesses neighbours wing-links pediment projection streetRooms balance activity
+        restyle proportions shortlist""".split(),
+        range(66, 98),
+        strict=True,
+    )
+)
+
+
 def implementation(r):
     key = r["module"]
     if key == "-":
         return "—"
-    suite = f"../../tests/synthetic{TEST[key]}.test.mjs"
-    src = f"../../tools/hybrid/fresh/synth/{key}.mjs"
-    for path in (src, suite):
+    paths = [
+        (key, f"../../tools/hybrid/fresh/synth/{key}.mjs"),
+        (r["param"], f"../../tests/synthetic{TEST[key]}.test.mjs"),
+    ]
+    if key in {"pediment", "wing-links"}:
+        part, suite = ("ridge-lock", "ridge-lock") if key == "pediment" else ("core", "join-demo")
+        paths.append((part, f"../../tools/hybrid/fresh/synth/{part}.mjs"))
+        paths.append(("Проверка сборки", f"../../tests/synthetic-{suite}.test.mjs"))
+    day = EXPERIMENTS[key]
+    paths.append((f"Опыт D{day}", f"d{day}.md"))
+    for _, path in paths:
         if not (REPORT.parent / path).is_file():
             raise ValueError(path)
-    return f"[{key}]({src}) · [{r['param']}]({suite})"
+    return " · ".join(f"[{text}]({path})" for text, path in paths)
 
 
 def card(r):
@@ -113,6 +157,7 @@ def card(r):
         f"- **{r['state']}** · {implementation(r)} · {r['limit']}.",
         f"- Условие · {r['condition']}",
         f"- Маршрут «{r['route']}» · {r['next_measure']}",
+        f"- Основание вопроса · {r['basis']}",
         f"- Карточки · {refs(r['studies'])}",
         f"- Дополнительный контекст · {context} · Методы · {methods}",
         f"- Повторно использовать · {r['reuse']} · Сравнить · {r['compare']}",
@@ -130,13 +175,14 @@ def render(rows):
         "Измерение означает расчёт на синтетической геометрии. Частично — доступен только "
         "указанный признак или параметр. Пробел требует разработки, данные — наблюдений.",
         "Ссылки на параметры ведут к тестам модуля. Тесты не доказывают научные выводы.",
-        "Связи карточек взяты из библиотеки. Дополнительный контекст и методы подобраны вручную "
+        "Связи карточек взяты из библиотеки. Дополнительный контекст и методы "
+        "включают ссылки исходных протоколов и материалы "
         "для проверки аналогий. Прочтение всех первоисточников не заявлено.",
         "Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.",
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "
         "[Связи с кодом](evidence-status.tsv) · "
-        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 97)),
+        + " · ".join(f"[D{i}](d{i}.md)" for i in range(66, 98)),
         "",
         "Пересборка · `python -m tools.hybrid.fresh.evidence`.",
         "",

@@ -40,3 +40,10 @@ test('Выше крыла нет развёртки, проёмы различа
  assert.match(render(1,[{wall:1,doors:lib.joinExamples.one}]),/#57a38b/);
  assert.match(render(1,[{wall:1,doors:lib.joinExamples.low}]),/#dfad62/);
 });
+test('D89 · passageSize меняет классификацию метрового прохода без перекройки дома',()=>{
+ const joins=[{wall:1,doors:lib.joinExamples.one}];
+ const count=minWidth=>geometryOnly(lib,{...lib.wingExample,passageSize:{minWidth},
+  sightlines:{floor:1,tolerance:.1,partitions:[],joins}}).metrics.wingLinks.floors[0].count;
+ assert.equal(count(1),1);
+ assert.equal(count(1.01),0);
+});

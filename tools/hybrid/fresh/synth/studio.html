@@ -27,7 +27,7 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 .windowView>div{flex:1 1 245px;min-width:0}#detailZoom svg{width:100%;height:230px;display:block}
 #detailStats{white-space:pre-line;line-height:1.75;font-size:14px;margin-top:8px}
 #notchInputs,#lightInputs,#plotControls,#shadeInputs,#siteControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}#boundaryMap svg{width:100%;max-height:290px}#notchMap svg,#lightMap svg,#viewMap svg,#plotMap svg,#axisPlan svg,#sitePlot svg{width:100%;max-height:430px}#siteBlocks{width:100%;box-sizing:border-box}
-#shadePlot svg{width:100%;max-height:350px}#notchExamples[hidden],#screenDemo[hidden],#shadeHead[hidden]{display:none}#projectionMap svg,#ridgeMap svg{display:block;width:100%;max-height:370px}</style>
+#shadePlot svg{width:100%;max-height:350px}#notchExamples[hidden],#screenDemo[hidden],#shadeHead[hidden]{display:none}#projectionMap svg,#ridgeMap svg{display:block;width:100%;max-height:370px}#shortCards{align-items:stretch}#shortCards strong{display:block;font-size:16px;min-height:3em}#shortCards p{min-height:3em}#choices .line>label{flex:1 1 155px}#choices .line{margin:8px 0}</style>
 <header><div><strong>GenFacade 2.0</strong>　<small>Синтетические дома</small></div>
 <div class="line"><a href="./index.html" id="offline" download="GenFacade2.html">Скачать генератор</a><button id="recessExample">Двор и ниша</button><button id="lightExample">Свет по зонам</button><button id="trimExample">Наличники</button><button id="spacingExample">Две сетки</button><button id="boundaryExample">Ритм у границ</button><button id="screenExample">Экраны</button><button id="viewExample">Из комнаты</button><button id="operableExample">Створки</button><button id="plotExample">Две улицы</button><button id="sightExample">Сквозные оси</button><button id="verandaExample">Веранда</button><button id="shadeExample">Тень</button><button id="siteExample">Участок</button><button id="roofExample">Крыша</button><button id="lineExample">Линии</button><button id="detailExample">Окна</button><button id="finishExample">Отделка</button><button id="deckExample">Терраса и балкон</button><button id="wingExample">Дом с крыльями</button><button id="roomExample">Кухня-гостиная</button><button id="reset">Сбросить</button><button id="variant">Другой ритм</button><button id="next" class="primary">Новый дом ↗</button></div></header>
 <div id="error" hidden role="alert"></div>
@@ -37,6 +37,15 @@ textarea{font:13px/1.35 monospace}p{max-width:90ch}#hint{position:absolute;botto
 <div id="status" aria-live="polite">Сборка…</div>
 <div id="stats"></div><nav><button id="front">Вход</button><button id="back">Двор</button><button id="zoom">Ближе</button><button id="glb">↓ GLB с участком</button><button id="svg">↓ SVG</button><button id="json">↓ Дом JSON</button><button id="settings">↓ Настройки</button></nav>
 </article>
+<details id="choices"><summary>Выбрать до трёх раскладок окон</summary>
+<p>Доля стекла считается от площади стен до карниза без стекла дверей в числителе. Сравним три последовательных seed. Сначала покажем ближайшую к цели раскладку, затем самые разные по площади и положению окон на всех стенах. При закреплённых окнах проверим только текущую. Подбор площади добавляет попытку с расчётной целью по проёмам, если она ещё не задана. При выборе варианта эта цель сохранится в форме.</p>
+<div class="line"><label>Чистое стекло окон, %<input type="number" min="0" max="100" step="any" id="glassGoal" value="16" placeholder="Без цели"></label>
+<label>Допуск, п.п.<input type="number" min="0" max="100" step="any" id="glassBand" value="2"></label>
+<label>Различие от, %<input type="number" min="0" max="100" step="any" id="distinct" value="15"></label></div>
+<div class="line"><label><input id="varyProfile" type="checkbox"> Разрешить другие форматы окон</label><label><input id="adaptArea" type="checkbox"> Подобрать площадь проёмов под стекло</label><button class="primary" id="pickLayouts">Сравнить</button></div>
+<p id="choiceStatus" aria-live="polite"></p><div id="shortCards" class="windowView"></div>
+<details><summary>Все попытки и причины отказов</summary><div id="shortLog" style="white-space:pre-line;line-height:1.75"></div></details>
+</details>
 <details id="projectionBox"><summary>Балконы и выступы · план и зазоры</summary>
 <div class="line"><button id="overWing">Балкон над крылом</button><button id="bayExample">Эркер с балконом</button>
 <label>Показать<select id="projectionFloor"></select></label><button id="saveProjection">↓ Схема SVG</button></div>
