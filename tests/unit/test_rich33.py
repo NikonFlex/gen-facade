@@ -50,3 +50,17 @@ def test_wrong_grid_and_mask():
     ):
         with pytest.raises(ValueError):
             release.require_modes(wrong)
+
+
+def test_step4_type_budget_is_applied_before_assembly():
+    from genfacade import config
+
+    row = [
+        dict(kind="window", width=w, u=1.1 + i * 3 + w / 2, b=0.9, t=2.3, panes=3)
+        for i, w in enumerate([2.15] * 3 + [2.05] + [2.1] * 4 + [2.2])
+    ]
+    fixed = project.layout({"walls": [{"openings": row}]}, config.load())[0]
+    assert len({o["width"] for o in fixed}) == 3
+    assert fixed[-1]["width"] == pytest.approx(2.15)
+    assert fixed[-1]["u"] - fixed[-1]["width"] / 2 == pytest.approx(25.1)
+    assert row[-1]["width"] == 2.2
