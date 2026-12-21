@@ -1,0 +1,14 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Контроль отделки</title>
+<style>body{margin:0}#stage{width:100vw;height:100vh;overflow:hidden}canvas{display:block}</style>
+<div id="stage"></div>
+<script type="module">
+import {HouseStage} from "/static/house3d.js";
+const settings = await (await fetch("/look.json")).json();
+const viewer = new HouseStage(document.querySelector("#stage"), settings);
+window.inspectHouse = async (id,angle=.18,el=.14,range=2.35)=>{
+  await viewer.load("/art/"+id+".3d.json");
+  viewer.view={azimuth:angle,elevation:el,distance:viewer.radius*range};
+  viewer.render();
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+};
+</script></html>
