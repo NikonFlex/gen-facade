@@ -110,3 +110,15 @@ def test_gable_accent_only_below_eaves_and_roof_is_measured(example):
     assert labels._roof_error(house, sheet) <= EPS
     house["walls"][2]["top"][1][1] -= 0.3
     assert labels._roof_error(house, sheet) == pytest.approx(0.3)
+
+
+def test_metal_cassettes_keep_source_and_project_both_masks(example):
+    house, parsed = example
+    house["c"]["material"] = "cassette"
+    sample, stats = labels.make(house, parsed, "h04", config.load())
+    assert house["c"]["material"] == "cassette"
+    assert sample.sheet.spec.materials[0].kind == "metal"
+    assert set(stats["modes"]) == set(Mode)
+    house["c"]["material"] = "unlisted"
+    with pytest.raises(Reject, match="material"):
+        labels.make(house, parsed, "h04", config.load())
