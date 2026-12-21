@@ -2,6 +2,7 @@ import {test,assert,lib,geometryOnly} from './gf21-fixtures.mjs';
 import {alternatives,plots,styles,validate} from '../tools/hybrid/fresh/synth/yard.mjs';
 import {paving} from '../tools/hybrid/fresh/synth/yardRoute.mjs';
 import {sizeOf} from '../tools/hybrid/fresh/synth/yardGarden.mjs';
+import {stairway} from '../tools/hybrid/fresh/synth/yardTerrain.mjs';
 
 const home=options=>geometryOnly(lib,{plan:'bar',width:12,depth:8,grade:0,deck:'none',...options});
 const plans=(h,sign=0)=>alternatives(plots[0],styles[0],sign,h);
@@ -54,4 +55,23 @@ test('Нельзя одобрить подъезд с узкой стоянко�
  parking[0]-=1;
  entry[3]-=.1;
  assert.throws(()=>validate(plan));
+});
+test('Площадка сбоку требует места до ограды и обхода по наружной стороне',()=>{
+ const h=home({decks:[{...deck,wall:1,u:4,span:4,projection:4}]});
+ for(const sign of [-1,0,1]){
+  const choices=plans(h,sign);
+  assert.ok(choices.length);
+  for(const plan of choices)clear(plan,[12,-6,16,-2]);
+  assert.throws(()=>alternatives(plots[1],styles[0],sign,h),/границ/);
+ }
+});
+test('Чужую калитку и уклон цоколя нельзя выдать за согласованное размещение',()=>{
+ const site={gate:5,depth:9,width:1.3,gateWidth:1.6};
+ const h=home({site});
+ assert.throws(()=>plans(h),/подход/);
+ const sloped=home({grade:-2});
+ assert.throws(()=>plans(sloped),/уклон/);
+});
+test('При повторном пересечении стенки одного марша недостаточно',()=>{
+ for(const sign of [-1,1])assert.throws(()=>stairway([[15,1],[15,-12],[14,-8],[13,-13]],sign),/стенк/);
 });
