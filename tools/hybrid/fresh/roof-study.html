@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Две крыши · GenFacade</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:26px 4%;max-width:1460px;color:#213b35;background:#f6f4ea;font:16px/1.48 system-ui}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{border-bottom:1px solid #bec6ba;padding-bottom:14px;font-size:14px}a{color:#176255;text-underline-offset:4px}
+h1,h2{font:normal clamp(34px,4vw,62px)/1.08 Georgia;margin:26px 0 10px}h2{font-size:26px;margin:0}
+p{margin:8px 0}section,.controls{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.controls{grid-template-columns:1fr 1.5fr .7fr .7fr;margin:22px 0 14px}
+label,small{font-size:14px;color:#526960}select{font:inherit;font-size:16px;padding:10px;width:100%;margin-top:5px;border:1px solid #bac4bb;border-radius:6px;color:#203e34;background:white}
+article,details{min-width:0;background:#fffefa;border:1px solid #d6dacd;border-radius:10px;padding:18px}
+img{display:block;width:100%;height:clamp(210px,21vw,360px);margin:8px 0;background:linear-gradient(#f4f6f0,#faf9f3)}
+article a{font-size:14px}strong{color:#914221}details{margin-top:14px}summary{cursor:pointer;font-weight:600}
+#change{padding:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;border-bottom:1px solid #deded5;padding:6px 2px;overflow-wrap:anywhere}th{width:33%}
+@media(max-width:780px){section{grid-template-columns:100%}.controls{grid-template-columns:1fr 1fr;gap:8px}article{padding:12px}body{padding:14px}label:nth-child(2){grid-row:1;grid-column:1/3}label:first-child{grid-column:1/3}h2{font-size:21px}img{height:185px}}
+</style>
+<nav><b>GENFACADE　/　ОПЫТ 02</b><a href="../report/">К обзору 2.1 ↗</a></nav>
+<h1>Один дом, две крыши</h1>
+<p>Окна и двери закреплены. Масштаб одинаковый. Что из выбранного оформления останется после смены крыши?</p>
+<div class="controls"><label>Дом<select id="house"></select></label><label>Профиль оформления<select id="profile"></select></label><label>Насыщенность<select id="density"></select></label><label>Стена<select id="wall"></select></label></div>
+<main>Загружаем результаты…</main>
+<script type="module">
+const $=s=>document.querySelector(s);
+const response=await fetch('runs.json');
+const {houses,profiles,names,data,sources}=await response.json();
+const selectors=[...document.querySelectorAll('select')];
+const initial=location.hash.slice(1).split('-');
+const options=[Object.entries(houses).map(([id,h])=>[id,id+' · '+h.width+' × '+h.depth+' м · '+h.floors+' эт.']),
+ profiles.map(p=>[p.id,p.id+' · '+p.label]),[0,1,2,3,4].map(i=>[i,i===4?'4 · полная':i]),[0,1,2,3].map(i=>[i,i+1])];
+selectors.forEach((s,i)=>{
+ for(const [v,label] of options[i])s.add(new Option(label,v));
+ s.value=initial[i];
+ if(!s.value)s.value=['A','19','4','0'][i];
+ s.onchange=draw;
+});
+const escape=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const list=ids=>ids.map(id=>id+' · '+escape(names[id])).join(', ')||'нет';
+function draw(){
+ const [house,p,d,w]=selectors.map(s=>s.value);
+ history.replaceState(null,'','#'+[house,p,d,w].join('-'));
+ const {g,f,delta}=data.find(r=>r.house===house&&r.id===+p&&r.density===+d);
+ const {items}=profiles[p-1],s=sources[p-1],base=houses[house];
+ const decor=+d===4?{items}:{items,density:+d};
+ const card=(run,title,roof)=>{
+  const input={...base,decor,roof};
+  const link='../index.html#input='+encodeURIComponent(JSON.stringify(input));
+  return '<article><div class="row"><h2>'+title+'</h2><a href="'+link+'">Открыть в 3D ↗</a></div>'+
+   '<img src="'+run.views[w]+'" alt="'+title+', стена '+(+w+1)+'">'+
+   '<small>Применено на всём доме · '+run.ids.length+' из '+items.length+'</small><p>'+list(run.ids)+'</p></article>';
+ };
+ const rows=g.log.flatMap((r,i)=>{
+  if(r.wall!==null&&r.wall!==+w)return [];
+  const status=t=>t.status==='skip'?escape(t.reason):'Применено · '+t.count;
+  return ['<tr><td>'+list([r.id])+(r.wall===null?' (дом)':'')+'</td><td>'+status(r)+'</td><td>'+status(f.log[i])+'</td></tr>'];
+ });
+ const diff=delta.idLost.concat(delta.idGained);
+ const reason=+d===0?'При нулевой насыщенности оформление отключено.':
+ diff.some(i=>[109,110,114,116,117,127].includes(i))?'Генератор проверяет тип кромки крыши. Например, у плоской крыши нет наклонного края фронтона. Ограничения на трубы и водосток относятся к текущему алгоритму.':'';
+ const windows=base.fixed[w].filter(o=>o.kind==='window');
+ const ratios=[...new Set(windows.map(o=>((o.t-o.b)/o.width).toFixed(2)))];
+ $('main').innerHTML='<section>'+card(g,'Двускатная','gable')+card(f,'Плоская','flat')+'</section>'+
+ '<div id="change"><strong>После замены на плоскую</strong><p>Исчезли — '+list(delta.idLost)+'. Появились — '+list(delta.idGained)+'.</p>'+
+ '<p>Изменений статуса по стенам и дому — '+(delta.lost.length+delta.gained.length)+'. Изменений числа частей у сохранённых деталей — '+delta.resized.length+'.</p>'+reason+'</div>'+
+ '<small>На этой стене окон — '+windows.length+'. Высота / ширина — '+(ratios.join(', ')||'—')+'. Смещение проёмов — 0 мм.</small>'+
+ '<details><summary>Журнал выбранной стены и узлов дома</summary><p>Число после «Применено» показывает количество частей или эффектов. Узел дома может быть скрыт с этой стороны.</p><table><tr><th>Заявка</th><th>Двускатная</th><th>Плоская</th></tr>'+rows.join('')+'</table></details>'+
+ '<details><summary>Что подтверждает литература</summary><p>'+escape(s.scope)+' · '+escape(s.evidence_type)+'</p><p>Крыша — '+escape(s.roof)+'. Окна — '+escape(s.window)+'. Материалы — '+escape(s.materials)+'.</p><p>Пробелы — '+escape(s.gaps)+'. Знак ? означает отсутствие подтверждения.</p><a href="'+escape(s.url)+'">'+escape(s.locator)+'</a></details>'+
+ '<p><small>360 пар на трёх модельных домах. Профили — экспериментальные наборы. Сравнение показывает поведение программы и не оценивает архитектурное качество. <a href="runs.json" download>Данные опыта ↓</a></small></p>';
+}
+draw();
+</script></html>
