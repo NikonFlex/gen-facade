@@ -72,11 +72,15 @@ function frontage(ring,base,mirror){
  const fits=r=>inside(ring,box(r));
  const street=flip(ring[mirror?1:0][0]);
  const [near,foot,far,gate]=box(base.entry);
- const limit=Math.min(3.6,near-1.75);
+ const limit=near-1.75;
+ const preferred=Math.min(3.6,limit);
  // Pull the car towards the outer third of the frontage if the whole bay fits.
  let right=Math.max(-3,3.6+street*.53);
- while(right<limit&&!fits([right-3.8,3.1,right,gate]))right+=.25;
- right=Math.min(limit,right);
+ while(right<preferred&&!fits([right-3.8,3.1,right,gate]))right+=.25;
+ right=Math.min(preferred,right);
+ // Keep the original bay when possible. A narrowing frontage can force it inwards.
+ while(right<limit&&(right-3.4<=street||!fits([right-3.4,3.35,right,gate])))
+  right=Math.min(limit,right+.25);
  const parking=box([right-3.4,3.35,right,gate]);
  // Reuse the shared coordinates. Reflecting x twice can move a joint by one ulp.
  const link=mirror?[base.entry[2],4,parking[0],5]:[parking[2],4,base.entry[0],5];
