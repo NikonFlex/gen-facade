@@ -35,8 +35,8 @@ def test_status_consistency():
 
 
 def test_experiment_links():
-    reports = [f"d{day}.md" for day in range(66, 98)]
-    for name in [*reports, "evidence-status.tsv"]:
+    reports = [f"d{day}.md" for day in range(66, 99)]
+    for name in [*reports, "evidence-status.tsv", "d98-primary.tsv"]:
         assert evidence.REPORT.with_name(name).is_file()
 
 
@@ -62,3 +62,37 @@ def test_split_implementation_links():
     for i, part in [(63, "ridge-lock"), (66, "join-demo"), (75, "shortlist")]:
         assert f"synthetic-{part}.test.mjs" in evidence.implementation(rows[i - 1])
     assert evidence.TEST.keys() == evidence.EXPERIMENTS.keys()
+
+
+def test_primary_evidence():
+    rows = evidence.build()
+    for r in rows:
+        assert r["locator"] and r["observation"] and r["transfer"]
+        assert r["primary_url"].startswith("https://")
+        if r["primary"] != "PlanG":
+            assert r["primary"] in {s["id"] for s in r["studies"] + r["extra"]}
+    assert "A1" in rows[78]["locator"]
+
+
+def test_wrong_source():
+    row = evidence.build()[0]
+    for patch in ({"id": "02"}, {"primary": "PlanG"}, {"locator": " "}, {"primary": "RY15"}):
+        with pytest.raises(ValueError):
+            evidence.primary_source(row, {**row, **patch})
+
+
+def test_primary_pages():
+    rows = evidence.build()
+    for i, page in [(7, 10), (10, 6), (17, 10), (25, 16), (26, 55), (27, 4), (81, 27)]:
+        assert rows[i - 1]["primary_url"].endswith(f"#page={page}")
+
+
+def test_primary_role():
+    rows = evidence.build()
+    for r in rows:
+        key = r["primary"]
+        direct = key in {c["id"] for c in r["studies"]}
+        label = "Карточка вопроса" if direct else "Дополнительный контекст"
+        if key == "PlanG":
+            label = "Чертёж"
+        assert label + " · [Источник " + key + "]" in "\n".join(evidence.card(r))

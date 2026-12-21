@@ -1,5 +1,6 @@
 """Generate the implementation register from the existing research cards."""
 
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -63,6 +64,30 @@ def validate_status(entry):
         raise ValueError(entry)
 
 
+PLAN_G = "https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf#page=4"
+
+
+def primary_source(row, record):
+    code = row["id"]
+    if code != record["id"] or not all(
+        (record.get(k) or "").strip() for k in ("locator", "observation", "transfer")
+    ):
+        raise ValueError(code)
+    links = {s["id"]: s["links"][0][1] for s in row["studies"] + row["extra"] if s["links"]}
+    if code in {"78", "79"}:
+        links["PlanG"] = PLAN_G
+    if record["primary"] not in links:
+        raise ValueError(code)
+    direct = {s["id"] for s in row["studies"]}
+    role = "Карточка вопроса" if record["primary"] in direct else "Дополнительный контекст"
+    url = links[record["primary"]]
+    if url == PLAN_G:
+        role = "Чертёж"
+    if page := re.search(r"PDF с\. (\d+)", record["locator"]):
+        url = url.partition("#")[0] + "#page=" + page[1]
+    return {**record, "primary_url": url, "role": role}
+
+
 def basis(route):
     name = route["original"]
     if name not in {
@@ -82,9 +107,8 @@ def basis(route):
         1 if name == "field.md" else next(i for i, t in enumerate(lines, 1) if t.startswith(prefix))
     )
     link = f"[{name}](../ijs/{name}#L{line})"
-    if route["id"] == "79":
-        url = "https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf"
-        link += f" · [San Diego, Plan G, лист плана]({url}#page=4)"
+    if route["id"] in {"78", "79"}:
+        link += f" · [San Diego, Plan G, лист плана]({PLAN_G})"
     return link
 
 
@@ -95,14 +119,16 @@ def build():
     registry = library.table(REPORT.with_name("evidence-status.tsv"))
     cards = {c["id"]: c for c in library.cards()}
     rows = []
-    for a, b, entry in zip(criteria, routes, registry, strict=True):
+    primary = library.table(REPORT.with_name("d98-primary.tsv"))
+    for a, b, entry, record in zip(criteria, routes, registry, primary, strict=True):
         validate_status(entry)
         code = a["id"]
         if code != entry["id"]:
             raise ValueError(code)
         studies = [cards[k] for k in cards[code].get("studies", [])]
         extra = [cards[k] for k in entry["related"].split() if k != "-"]
-        rows.append({**a, **b, **entry, "studies": studies, "extra": extra, "basis": basis(b)})
+        row = {**a, **b, **entry, "studies": studies, "extra": extra, "basis": basis(b)}
+        rows.append({**row, **primary_source(row, record)})
     return rows
 
 
@@ -161,8 +187,11 @@ def card(r):
         f"- Условие · {r['condition']}",
         f"- Маршрут «{r['route']}» · {r['next_measure']}",
         f"- Основание вопроса · {r['basis']}",
+        f"- {r['role']} · [Источник {r['primary']}](<{r['primary_url']}>)"
+        f" · {r['locator']} · {r['observation']}.",
+        f"- Решение для опыта · {r['transfer']}.",
         f"- Карточки · {refs(r['studies'])}",
-        f"- Дополнительный контекст · {context} · Методы · {methods}",
+        f"- Связанные работы · {context} · Методы · {methods}",
         f"- Повторно использовать · {r['reuse']} · Сравнить · {r['compare']}",
         "",
     ]
@@ -180,7 +209,7 @@ def render(rows):
         "Ссылки на параметры ведут к тестам модуля. Тесты не доказывают научные выводы.",
         "Связи карточек взяты из библиотеки. Дополнительный контекст и методы "
         "включают ссылки исходных протоколов и материалы "
-        "для проверки аналогий. Прочтение всех первоисточников не заявлено.",
+        "для аналогий. [Сверка фрагментов](d98.md) даёт основание для каждого вопроса.",
         "Единицы счёта — вопросы. Связанные работы могут опираться на общие выборки.",
         "",
         "[Вопросы](../ijs/criteria.tsv) · [Протоколы](../ijs/routes.tsv) · "

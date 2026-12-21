@@ -1,16 +1,11 @@
+import {holdout,reference} from './control-plans.mjs';
 import assert from 'node:assert/strict';
 import {geometryOnly} from './core.mjs';
 import {difference,shortlist} from './shortlist.mjs';
 import lib from './library.json' with {type:'json'};
 
 const adaptArea=process.argv.includes('--adapt-area');
-const families=process.argv.includes('--holdout')?{
- H:[[0,0],[1,0],[1,.28],[.7,.28],[.7,.72],[1,.72],[1,1],[0,1],[0,.72],[.3,.72],[.3,.28],[0,.28]]
-}:{
- bar:null,
- double:[[0,0],[1,0],[1,1],[.8,1],[.8,.58],[.61,.58],[.61,1],[.39,1],[.39,.58],[.2,.58],[.2,1],[0,1]],
- angled:[[0,0],[1,0],[1,.62],[.32,1],[0,.83]]
-};
+const families=process.argv.includes('--holdout')?holdout:reference;
 function spread(rows){
  if(rows.length<2)return '-';
  return Math.min(...rows.flatMap((p,i)=>rows.slice(0,i).map(q=>difference(p.rows,q.rows)))).toFixed(6);
