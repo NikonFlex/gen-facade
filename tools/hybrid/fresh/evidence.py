@@ -128,6 +128,9 @@ EXPERIMENTS = dict(
 )
 
 
+ASSEMBLY = {"pediment": ("ridge-lock", "ridge-lock"), "wing-links": ("core", "join-demo")}
+
+
 def implementation(r):
     key = r["module"]
     if key == "-":
@@ -136,8 +139,8 @@ def implementation(r):
         (key, f"../../tools/hybrid/fresh/synth/{key}.mjs"),
         (r["param"], f"../../tests/synthetic{TEST[key]}.test.mjs"),
     ]
-    if key in {"pediment", "wing-links"}:
-        part, suite = ("ridge-lock", "ridge-lock") if key == "pediment" else ("core", "join-demo")
+    if key in ASSEMBLY:
+        part, suite = ASSEMBLY[key]
         paths.append((part, f"../../tools/hybrid/fresh/synth/{part}.mjs"))
         paths.append(("Проверка сборки", f"../../tests/synthetic-{suite}.test.mjs"))
     day = EXPERIMENTS[key]
