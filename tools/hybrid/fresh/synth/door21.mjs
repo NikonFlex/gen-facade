@@ -21,17 +21,19 @@ function painter(h,opening,id,opts){
  function rect([x,y,r,t],color=paint,z=0,depth=.04*s){
   polygon([[x,y],[r,y],[r,t],[x,t]],color,z,depth);
  }
- return {s,paint,light,dark,glass:role('glass'),rect,polygon,parts,holes:[],face:.036*s};
+ return {s,paint,light,dark,glass:role('glass'),rect,polygon,parts,holes:[],face:.036*s,
+  sidePaint:id===60?paint:null};
 }
 const inset=([l,b,r,t],d)=>[l+d,b+d,r-d,t-d];
 const area=([l,b,r,t],[x,y,u,v])=>[l+x*(r-l),b+y*(t-b),l+u*(r-l),b+v*(t-b)];
 function ring(p,box,width){
  const [x,y,r,t]=box,[a,b,c,d]=inset(box,width);
- const {rect,light,dark,face,s}=p;
+ const {rect,light,dark,face,s,sidePaint}=p;
  rect([x,y,r,b],dark,face,.012*s);
  rect([x,d,r,t],light,face,.012*s);
- rect([x,b,a,d],light,face,.012*s);
- rect([c,b,r,d],dark,face,.012*s);
+ // A horizontal reflection exchanges the jambs but preserves top and bottom.
+ rect([x,b,a,d],sidePaint??light,face,.012*s);
+ rect([c,b,r,d],sidePaint??dark,face,.012*s);
  return [a,b,c,d];
 }
 function panel(p,box){

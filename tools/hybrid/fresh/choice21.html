@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade · Сравнение назначений</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:clamp(16px,4vw,48px);background:#f7f5ef;color:#143933;font:16px/1.5 system-ui}
+nav,header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:#155e54;text-underline-offset:4px}h1{font:normal clamp(36px,5vw,64px)/1.07 Georgia;letter-spacing:-.04em;margin:36px 0 18px}
+p{max-width:78ch}small{color:#45635b}select{font:inherit;width:100%;padding:10px;border:1px solid #becdc6;color:inherit;background:white;border-radius:8px}
+label{min-width:0;flex:1 1 270px}header{margin:26px 0}article{margin:20px 0;padding:20px;background:#fff;border-radius:14px;border:1px solid #d5dad4}
+h2{font:normal 27px Georgia;margin:0}figure{padding:10px;background:#f6f7f3;border-radius:8px;margin:0}
+img{display:block;width:100%;height:174px}figcaption{font-size:13px;color:#526960}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:10px}summary{cursor:pointer}details{margin-top:14px}
+@media(max-width:600px){article{padding:12px}img{height:152px}}
+</style>
+<nav><b>GenFacade · Исследование</b><a href="../">Студия ↗</a><a href="../report/">Отчёт</a></nav>
+<h1>Один дом, разные назначения</h1>
+<p>Окна и двери закреплены. Меняется порядок установки деталей. Вариант остаётся в списке, если ни один другой не добавляет деталь с сохранением всех уже выполненных пунктов. Равные наборы могут выглядеть по-разному.</p>
+<small>Название профиля обозначает исходную заявку. Опыт не оценивает красоту и не подтверждает историческую точность стиля.</small>
+<header><label>Дом<select id="house"><option>Двускатная крыша</option><option>Плоская крыша</option><option>Срезанный угол</option></select></label><label>Профиль<select id="profile"></select></label><label>Что сохранить<select id="scope"><option>Детали на доме</option><option>Детали на тех же стенах</option></select></label></header>
+<main aria-live="polite">Загрузка…</main>
+<footer><a href="audit.json">Все измерения и причины пропусков</a> · <a href="https://github.com/NikonFlex/gen-facade/blob/research/gf21-details/docs/hybrid/gf21/selection.md">Методика и литература</a></footer>
+<script type="module">
+const [house,profile,scope]=document.querySelectorAll('select'),main=document.querySelector('main');
+function add(parent,tag,text,cls){
+ const el=document.createElement(tag);
+ if(text!=null)el.textContent=text;
+ if(cls)el.className=cls;
+ parent.append(el);
+ return el;
+}
+async function start(){
+ const {houses,names}=await (await fetch('audit.json')).json();
+ for(const p of houses[0].profiles)profile.add(new Option(p.id+' · '+p.label));
+ function render(){
+  const h=houses[house.selectedIndex],p=h.profiles[profile.selectedIndex];
+  const rows=p.rows,front=scope.selectedIndex?p.byWall:p.front,shown=new Map();
+  main.replaceChildren();
+  add(main,'p','Запрошено · '+p.items.map(id=>id+' '+names[id]).join(', '));
+  add(main,'b','Порядков проверено — '+rows.length+'. Осталось — '+front.length+'. Разных наборов среди них — '+new Set(front.map(i=>(scope.selectedIndex?rows[i].targets:rows[i].ids).join())).size+'.');
+  const metrics=add(main,'details');
+  add(metrics,'summary','Ритм исходных окон и пропорции');
+  for(const [w,floors] of h.walls.entries())for(const f of floors)
+   add(metrics,'p','Стена '+(w+1)+', этаж '+f.floor+' · шаг осей, м — '+(f.steps.join(', ')||'нет пары')+' · высота / ширина — '+f.ratios.join(', '));
+  for(const i of new Set([0,...front,p.reverse])){
+   const r=rows[i];
+   if(r.error){add(main,'p','Отказ · '+r.error);continue}
+   const identity=r.targets.join()+r.views.join()+':'+r.ids.join();
+   const title=i===0?'Исходный порядок':i===p.reverse?'Обратный порядок':'Порядок №'+(i+1);
+   if(shown.has(identity)){
+    add(shown.get(identity),'p',title+' даёт те же номера и SVG всех стен.');
+    continue;
+   }
+   const card=add(main,'article'),line=add(card,'div',null,'line');
+   shown.set(identity,card);
+   add(line,'h2',title);
+   const input={...h.input,decor:{items:r.order,density:4}};
+   add(line,'a','Открыть в студии ↗').href='../index.html#input='+encodeURIComponent(JSON.stringify(input));
+   add(card,'p',(front.includes(i)?'Оставлен':'Есть более полный набор')+' · применены '+(r.ids.join(', ')||'0 из '+p.items.length));
+   const grid=add(card,'div',null,'views');
+   r.views.forEach((v,w)=>{
+    const fig=add(grid,'figure'),img=add(fig,'img');
+    img.src=v+'.svg';img.alt='Стена '+(w+1);const here=r.targets.filter(t=>t.endsWith('@'+w)).map(t=>t.split('@')[0]);
+    add(fig,'figcaption',img.alt+' · '+(here.join(', ')||'без настенных назначений'));
+   });
+   const whole=r.targets.filter(t=>t.endsWith('@house')).map(t=>t.split('@')[0]);
+   if(whole.length)add(card,'small','На уровне дома · '+whole.join(', '));
+   const reasons=add(card,'details');
+   add(reasons,'summary','Порядок и пропуски · '+Object.keys(r.missing).length);
+   add(reasons,'p',r.order.join(' → '));
+   for(const [id,list] of Object.entries(r.missing))add(reasons,'p',names[id]+' — '+list.join(' · '));
+  }
+ }
+ house.onchange=profile.onchange=scope.onchange=render;
+ render();
+}
+start().catch(e=>{main.textContent='Не удалось загрузить результаты. '+e.message});
+</script></html>

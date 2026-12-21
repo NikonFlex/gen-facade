@@ -90,15 +90,52 @@ function fixture(ctx,x,y){
  if(id===134)return [part([-.09,.09,-.17,.17,0,.065]),part([-.068,.068,-.139,.139,.065,.097],true)];
  return lantern(ctx,part);
 }
+// spans() returns disjoint ordered intervals cut by the door itself.
+// Compare their boundaries outwards from the door, preferring free space
+// at the first difference. Identical profiles retain the original left tie.
+function preferRight(free,u){
+ const left=free.filter(([,r])=>r<=u).flat().reverse().map(x=>u-x);
+ const right=free.filter(([l])=>l>=u).flat().map(x=>x-u);
+ for(let i=0;i<Math.min(left.length,right.length);i++){
+  const delta=right[i]-left[i];
+  if(Math.abs(delta)>eps)return i%2===0?delta<0:delta>0;
+ }
+ return right.length>left.length;
+}
+// A pin selects among feasible placements only. Rebuild the prisms locally,
+// including the original arithmetic for old pins. decor21 still checks the
+// entire snapshot (wall, opening, colours, depth and all vertices).
+function pinnedLantern(ctx,centres,y,place){
+ const lock=ctx.h.c.decor?.locks?.find(l=>l.id===ctx.id);
+ if(!lock)return;
+ let saved;
+ try{saved=JSON.parse(lock.snapshot)}catch{return []}
+ for(const x of centres)for(const parts of [place(x),fixture(ctx,x,y)]){
+  if(parts.every((p,i)=>JSON.stringify(p.points)===JSON.stringify(saved?.[i]?.[2]?.points)))return parts;
+ }
+ return [];
+}
 function entrance(ctx,o){
  const {id,w}=ctx,y=o.b+defaults.axis;
  const model=fixture(ctx,0,y),points=model.flatMap(p=>p.points);
  const [left,right]=range(points.map(p=>p[0])),[bottom,top]=range(points.map(p=>p[1]));
  if(top>Math.min(o.t,ctx.h.c.level,...w.top.map(p=>p[1]))-defaults.gap)return [];
  const free=spans(ctx,[bottom,top,Math.max(...model.map(p=>p.z+p.depth))]);
- const centres=[-1,1].map(k=>o.u+k*(o.width/2+defaults.offset))
+ const offset=o.width/2+defaults.offset;
+ const centres=[-1,1].map(k=>o.u+k*offset)
   .filter(x=>free.some(([l,r])=>x+left>=l&&x+right<=r));
  if(id===136&&centres.length!==2)return [];
+ if(id===133&&centres.length){
+  // Use one local model and the same arithmetic from the opposite wall
+  // ends. Independent sums can straddle a half-millimetre rounding tie.
+  function place(x){
+   const rightSide=x>o.u,origin=(rightSide?o.u:w.length-o.u)+offset;
+   const project=dx=>rightSide?origin+dx:w.length-(origin-dx);
+   return model.map(p=>({...p,points:p.points.map(([dx,y])=>[project(dx),y])}));
+  }
+  const pinned=pinnedLantern(ctx,centres,y,place);
+  return pinned??place(centres.length===2&&preferRight(free,o.u)?centres[1]:centres[0]);
+ }
  return centres.slice(0,id===136?2:1).flatMap(x=>fixture(ctx,x,y));
 }
 function pendant(ctx,o){
