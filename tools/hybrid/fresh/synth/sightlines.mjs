@@ -163,8 +163,9 @@ export function partitionFaces(h){
  }
  return out;
 }
-export function sightImage(h,light=false){
- const r=h.metrics.sightlines,pts=h.storeys[r.floor-1].pts;
+export function sightImage(h,light=false,activity=false){
+ const report=activity?h.metrics.activity:null;
+ const r=report&&!report.plan?{floor:report.floor,parts:[]}:h.metrics.sightlines,pts=h.storeys[r.floor-1].pts;
  const color={clear:'#087764',outside:'#b33629',wall:'#b33629',joint:'#b33629',height:'#a5670b',unknown:'#656281'};
  const line=([x,y],[u,v],stroke,size,extra='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+stroke+'" stroke-width="'+size+'" '+extra+'/>';
  let s='<polygon points="'+pts.join(' ')+'" fill="#f3f0e9" stroke="#264446" stroke-width=".14"/>';
@@ -182,7 +183,18 @@ export function sightImage(h,light=false){
    s+=line(point(o.u-o.width/2,0),point(o.u+o.width/2,0),o.kind==='window'?'#6da7bb':'#c99962',.2);
   }
  }
- if(light)for(const [i,p] of h.metrics.daylight.points.entries()){
+ if(report){
+  const items=h.c.activity.items;
+  for(const z of report.windows){
+   const item=items.find(a=>a.id===z.equipmentId);
+   if(item)s+=line(z.origin,[item.x,item.y],z.state==='match'?'#087764':'#b33629',.09);
+   else s+='<circle cx="'+z.x+'" cy="'+z.y+'" r=".17" fill="#806b96"/>';
+  }
+  for(const [i,a] of items.entries()){
+   s+='<g transform="translate('+a.x+' '+a.y+') scale(1 -1)"><circle r=".3" fill="#2a445b"/><text y=".13" font-size=".4" text-anchor="middle" fill="white">'+(i+1)+'</text></g>';
+  }
+ }
+ else if(light)for(const [i,p] of h.metrics.daylight.points.entries()){
   s+='<g transform="translate('+p.x+' '+p.y+') scale(1 -1)" data-lux="'+p.lux+'"><circle r=".32" fill="#185449"/><text y=".13" font-size=".39" text-anchor="middle" fill="white">'+(i+1)+'</text></g>';
  }
  else for(const p of r.pairs)if(p.a){

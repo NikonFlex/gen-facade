@@ -91,7 +91,7 @@ function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k];
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
- briefInput={balanceGoal:c.balanceGoal,bay:c.bay,ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
+ briefInput={activity:c.activity,balanceGoal:c.balanceGoal,bay:c.bay,ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -101,7 +101,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('spacingExample').disabled=el('boundaryExample').disabled=el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('streetExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('spacingExample').disabled=el('boundaryExample').disabled=el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('activityExample').disabled=el('streetExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -127,7 +127,7 @@ function display(h){
  el('status').textContent=(c.points?'Свой контур':lib.plans[c.plan].name)+'　/　'+c.width+' × '+c.depth+' м　/　стен '+h.walls.length+'　/　проёмов '+total+'　/　seed '+c.seed;
  colorInputs(h.colors);
  if(c.paletteTarget||c.balanceGoal)el('finishBox').open=true;
- showProjection(h);showRidge(h);showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
+ showActivity(h);showProjection(h);showRidge(h);showJoins(h);showNeighbours(h);showNotch(h);showLight(h);showSpacing(h);showBoundaries(h);showViews(h);showOperable(h);showPlot(h);showAxes(h);showShade(h);showSite(h);showRoof(h);showLines(h);showDetails(h);showFinishes(h);showMetrics(h);showRooms(h);showDecks(h);
  const e=h.extent;
  const outline=coords(h.storeys[0].pts.map(([x,z])=>[x,z-e.depth]));
  const patches=h.decks.map(d=>'<polygon points="'+coords(d.pts.map(([x,z])=>[x,z-e.depth]))+'" fill="#d79c68" stroke="#975524" stroke-width=".1"/>').join('');
@@ -145,6 +145,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ showActivity(null);
  el('dropBalance').hidden=!briefInput.balanceGoal;
  el('balanceMap').replaceChildren();el('balanceStats').textContent='';
  streetReport(null);
@@ -201,7 +202,7 @@ form.onchange=e=>{
   if(locked){
    roleRestore={...briefInput};
    briefInput.roles=current.brief.roles;briefInput.keep=[];
-  }else if(roleRestore!==undefined){briefInput={...roleRestore,balanceGoal:briefInput.balanceGoal,ridgeLock:briefInput.ridgeLock,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
+  }else if(roleRestore!==undefined){briefInput={...roleRestore,activity:briefInput.activity,balanceGoal:briefInput.balanceGoal,ridgeLock:briefInput.ridgeLock,neighbours:briefInput.neighbours,daylight:briefInput.daylight,spacing:briefInput.spacing,screens:briefInput.screens,viewStudy:briefInput.viewStudy,operable:briefInput.operable,plot:briefInput.plot,sightlines:briefInput.sightlines,sunStudy:briefInput.sunStudy,site:briefInput.site,roofView:briefInput.roofView,lineStudy:briefInput.lineStudy};roleRestore=undefined}
  }
  if(!locked)briefInput.casingFit=null;
  if(!locked||['canopy','coverRatio'].includes(e.target.id))briefInput.lightGoal=null;
@@ -329,6 +330,7 @@ function openExample(){
  if(location.hash==='#operable'){el('operableExample').click();return}
  if(location.hash==='#street'){el('streetExample').click();return}
  if(location.hash==='#balance'){el('balanceExample').click();return}
+ if(location.hash==='#activity'){el('activityExample').click();return}
  if(location.hash==='#plot'){el('plotExample').click();return}
  if(location.hash==='#axes'){el('sightExample').click();return}
  if(location.hash==='#veranda'){el('verandaExample').click();return}
@@ -1271,6 +1273,46 @@ function showBalance(h){
   el('balanceStats').textContent=lines.join('\n');
  };
  pick.onchange();
+}
+el('activityExample').onclick=()=>{roleRestore=undefined;update(lib.activityExample)};
+el('dropActivity').onclick=()=>{briefInput.activity=null;update(read())};
+el('saveActivity').onclick=()=>download(sightImage(current,false,true),'activity.svg','image/svg+xml');
+function applyEquipment(swap){
+ try{
+  const c=JSON.parse(el('equipment').value);
+  if(swap){
+   const [a,b]=c.items;
+   [a.x,a.y,b.x,b.y]=[b.x,b.y,a.x,a.y];
+  }
+  briefInput.activity={...c,samples:+el('activitySamples').value,tolerance:el('activityTolerance').valueAsNumber};
+  update(read());
+ }catch(e){cancel(e)}
+}
+el('applyActivity').onclick=()=>applyEquipment(false);
+el('swapItems').onclick=()=>applyEquipment(true);
+function showActivity(h){
+ const r=h?.metrics.activity,a=h?.c.activity;
+ el('activityMap').replaceChildren();el('activityText').textContent='';
+ el('saveActivity').disabled=!r;
+ if(!h)return;
+ el('swapItems').disabled=a?.items.length!==2;
+ el('equipment').value=JSON.stringify({floor:a?.floor??1,items:a?.items??[]},null,1);
+ el('activitySamples').replaceChildren(...Array.from({length:9},(_,i)=>new Option(2*i+1,2*i+1)));
+ el('activitySamples').value=r?.samples??1;
+ el('activityTolerance').value=r?.tolerance??.1;
+ if(!r)return;
+ el('activityBox').open=true;
+ el('activityMap').innerHTML=sightImage(h,false,true);
+ const title=k=>lib.layout.uses[k]?.name??k;
+ const why={plan:'нет плана',blocked:'нет прямой связи',tie:'ничья','no-equipment':'нет оборудования','no-zone':'нет зоны'};
+ const lines=a.items.map((v,i)=>(i+1)+' · '+v.id+' · '+title(v.use));
+ for(const room of r.rooms){
+  lines.push('',room.id+' · этаж '+r.floor+' · окон '+room.windows);
+  for(const v of r.windows.filter(w=>w.room===room.id)){
+   lines.push('Стена '+(v.wall+1)+' · '+v.u.toFixed(2)+' м · '+title(v.zone)+' → '+(v.reason?why[v.reason]:v.equipmentId+' · '+v.distance.toFixed(2)+' м'));
+  }
+ }
+ el('activityText').textContent=lines.join('\n');
 }
 openExample();
 function joinText(report){

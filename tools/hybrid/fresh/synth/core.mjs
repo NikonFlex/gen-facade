@@ -1,3 +1,4 @@
+import {activity} from './activity.mjs';
 import {balance} from './balance.mjs';
 import {streetRooms} from './streetRooms.mjs';
 import {bayPlan,projectionImage,projection,peakHeight as peak} from './projection.mjs';
@@ -242,6 +243,7 @@ function construct(lib,c){
  if(trim)fitTrim(h,trim,clearStrip);
  h.metrics.decks=deckMetrics(h);
  h.metrics.projection=projection(h);
+ if(c.activity!==null)h.metrics.activity=activity(h,c.activity,lib.layout.uses);
  if(c.plot)h.metrics.streetRooms=Object.fromEntries(Object.keys(c.plot.streets).map(k=>[k,streetRooms(h,k)]));
  if(c.passages!==null||h.decks.some(d=>d.across!==undefined))h.metrics.links=connectivity(h);
  h.metrics.details=detailReport(h);
