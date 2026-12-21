@@ -37,12 +37,13 @@ test('четыре объёма, другая отделка и третий э�
 
 test('новая комбинация меняет выбор D при одинаковых частотах отдельных признаков',()=>{
  const pool=[row('a',1),row('b',2,{plan:'bay',roof:'flat'}),row('c',1,{score:.91}),
-  row('d',1,{plan:'bay',score:.90}),row('e',2,{plan:'bay',roof:'flat',score:0})];
+  row('d',1,{plan:'bay',score:.72}),row('e',2,{plan:'bay',roof:'flat',score:0})];
  const {report}=select(pool,{...config,quota:2});
  assert.deepEqual(report.C.ids,['a','b','c','e']);
  assert.deepEqual(report.D.ids,['a','b','d','e']);
  assert.equal(report.C.pairs['plan×roof'].unique,2);
  assert.equal(report.D.pairs['plan×roof'].unique,3);
+ assert.equal(report.D.pairs['style×plan'].unique,2);
 });
 
 test('энтропия в битах, частоты применённых деталей и расстояния внутри профиля',()=>{
