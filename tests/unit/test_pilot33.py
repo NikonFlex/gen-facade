@@ -42,3 +42,38 @@ def test_release(tmp_path):
         verify(site)
     with pytest.raises(FileExistsError):
         publish(site, count=4, workers=1)
+
+
+def test_resume_and_changed_settings(tmp_path):
+    from tools.hybrid.fresh.pilot33 import release
+
+    stage = tmp_path / "work"
+    stage.mkdir()
+    release.resume(stage, {"count": 3})
+    release.resume(stage, {"count": 3})
+    with pytest.raises(ValueError):
+        release.resume(stage, {"count": 4})
+
+
+def test_plan_and_variant_mutations():
+    from genfacade.datasets.synthetic import contour
+    from tools.hybrid.fresh.pilot33 import check
+    from tools.hybrid.fresh.pilot33.generate import profile
+
+    cfg = profile()
+    s = build.sample(33000, cfg)
+    draft = contour.draft(33000, build.with_norms(cfg).synthetic)
+    assert check.metric(draft, s.plan, cfg.synthetic.canvas.margin_m) < 1e-6
+    assert s.plan is not None
+    s.plan.walls[0].x0_m += 0.02
+    with pytest.raises(check.Reject, match="scale"):
+        check.metric(draft, s.plan, cfg.synthetic.canvas.margin_m)
+    other = s.sheet.model_copy(deep=True)
+    e = next(e for f in other.facades for e in check.boxes(f) if e.variant)
+    e.variant.cols += 1
+    with pytest.raises(check.Reject, match="variant"):
+        check.measure(s.sheet, other, cfg)
+    other = s.sheet.model_copy(deep=True)
+    other.facades[0].zones.pop()
+    with pytest.raises(check.Reject, match="zone_count"):
+        check.measure(s.sheet, other, cfg)
