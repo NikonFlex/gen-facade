@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {load} from '../world33/cases.mjs';
 import {freePool,hash} from '../pool32.mjs';
 import {profiles21} from '../synth/styles21.mjs';
@@ -8,6 +8,7 @@ import {link25} from '../synth/project25.mjs';
 import {plots} from '../synth/yard.mjs';
 import {configCheck,checkRelease} from './candidate.mjs';
 import {select} from './select.mjs';
+import {studio} from './studio.mjs';
 
 const [site,wave,work,settings]=process.argv.slice(2);
 const read=file=>JSON.parse(readFileSync(file));
@@ -62,7 +63,7 @@ const audit={config,priorVolumes:prior.size,attempts:all.length,available:pool.l
  methods:report,training:false};
 mkdirSync(work+'/site');
 mkdirSync(work+'/site/studio');
-copyFileSync(site+'/index.html',work+'/site/studio/index.html');
+studio(site,work+'/site');
 save('choices',rows);
 save('site/projects',rows.map(card));
 save('site/report',audit);

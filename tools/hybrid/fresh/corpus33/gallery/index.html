@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дома с участками · GenFacade 3.3</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ui.mjs"></script>
+</head>
+<body>
+<svg class="icons" aria-hidden="true">
+ <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.8 13A5.9 5.9 0 0 1 12 4.5 5.9 5.9 0 0 1 20.2 13Z"/></symbol>
+ <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="note" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4zm4 5h8m-8 4h5"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 16V3m-6 7 6 6 6-6M3 16v5h18v-5"/></symbol>
+ <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+</svg>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24V10L14 3l11 7v14H3Zm7 0V12h8v12M3 16h7m8 0h7"/></svg>
+  GenFacade <b>3.3</b>
+ </div>
+ <nav aria-label="Скачать">
+  <button id="export" disabled title="Скачать мои отметки в JSON">
+   <svg aria-hidden="true"><use href="#download"/></svg>Мои отметки <span id="amount"></span>
+  </button>
+  <a id="archive" hidden href="corpus.zip" download class="primary"><svg aria-hidden="true"><use href="#download"/></svg>Архив ZIP</a>
+ </nav>
+</header>
+<main>
+ <div class="heading">
+  <h1>Дома с участками</h1>
+  <div class="tabs" role="group" aria-label="По отметкам" hidden>
+   <button data-filter="all" aria-pressed="true">Все</button>
+   <button data-filter="favorite"><svg aria-hidden="true"><use href="#heart"/></svg>Избранное</button>
+   <button data-filter="rejected"><svg aria-hidden="true"><use href="#cross"/></svg>Брак</button>
+   <button data-filter="noted" title="С комментарием" aria-label="С комментарием"><svg aria-hidden="true"><use href="#note"/></svg></button>
+  </div>
+ </div>
+ <form hidden aria-label="Фильтры домов" autocomplete="off">
+  <div id="primary">
+   <input type="search" name="query" aria-label="Поиск по номеру или описанию" placeholder="Поиск">
+   <button type="button" id="more" aria-controls="extra" aria-expanded="false">
+    <svg aria-hidden="true"><use href="#tune"/></svg>Фильтры <span id="extraCount"></span>
+   </button>
+   <button type="button" id="reset">Сбросить</button>
+  </div>
+  <div id="extra" hidden></div>
+ </form>
+ <div class="status">
+  <strong id="count" role="status">Загружаем проекты…</strong>
+  <span id="hint" hidden>Откройте дом для просмотра и оценки</span>
+  <button id="retry" hidden>Повторить загрузку</button>
+ </div>
+ <p class="warning" id="problem" role="alert" hidden></p>
+ <section aria-label="Проекты" id="grid"></section>
+ <noscript>Для просмотра включите JavaScript.</noscript>
+</main>
+<footer>
+ <span>Синтетические проекты · Отметки сохраняются в этом браузере</span>
+ <a href="report.json" download>Отчёт о сборке JSON ↓</a>
+</footer>
+<template>
+ <article class="card">
+  <button class="view">
+   <span class="photo"><img alt="" width="800" height="600" loading="lazy"></span>
+   <span class="caption"><strong></strong><span class="id"></span></span>
+   <span class="dimensions"></span>
+  </button>
+  <div class="marks">
+   <button data-mark="favorite" title="В избранное"><svg aria-hidden="true"><use href="#heart"/></svg></button>
+   <button data-mark="rejected" title="Отметить брак"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <span class="commented" hidden><svg aria-hidden="true"><use href="#note"/></svg>Комментарий</span>
+ </article>
+</template>
+<dialog aria-labelledby="name">
+ <div class="controls">
+  <button id="prev" autofocus aria-label="Предыдущий дом" title="Предыдущий дом (←)">←</button>
+  <span id="position" aria-live="polite"></span>
+  <button id="next" aria-label="Следующий дом" title="Следующий дом (→)">→</button>
+  <button id="close" aria-label="Закрыть" title="Закрыть (Esc)"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+ </div>
+ <div class="layout">
+  <div id="large" class="photo"></div>
+  <div class="info">
+   <span class="id" id="code"></span>
+   <h2 id="name"></h2>
+   <p id="dimensions"></p>
+   <div class="actions">
+    <a class="primary" id="studio" target="_blank" rel="noopener">Открыть в 3D ↗</a>
+    <a id="sheet" target="_blank" rel="noopener">Лист фасадов ↗</a>
+   </div>
+   <dl id="facts"></dl>
+   <details>
+    <summary id="detailsCount"></summary>
+    <div id="parts"></div>
+   </details>
+   <div class="files">
+    <span>Скачать</span>
+    <a data-file="project.yaml">YAML</a><a data-file="project.g1">G1</a><a data-file="project.json">JSON</a>
+    <a data-file="observed.json">Расчёты</a><a id="imageFile">Кадр</a>
+   </div>
+   <div class="review">
+    <div class="actions">
+     <button id="favorite" data-mark="favorite"><svg aria-hidden="true"><use href="#heart"/></svg>Избранное</button>
+     <button id="reject" data-mark="rejected"><svg aria-hidden="true"><use href="#cross"/></svg>Брак</button>
+    </div>
+    <label for="comment">Комментарий</label>
+    <textarea id="comment" rows="2" placeholder="Что стоит проверить?"></textarea>
+    <small id="saveState"></small>
+   </div>
+  </div>
+ </div>
+</dialog>
+</body>
+</html>
