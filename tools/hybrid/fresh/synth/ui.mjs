@@ -75,8 +75,21 @@ function field(key,title,map,wide=false){
 const heading=t=>{const h=document.createElement('h3');h.textContent=t;form.append(h)};
 field('plan','Контур',lib.plans,true);
 for(const [k,t] of Object.entries({width:'Ширина',depth:'Глубина',grade:'Уклон, %',base:'Цоколь у входа',floors:'Этажи',level:'Высота этажа'}))field(k,t);
+form.insertAdjacentHTML('beforeend',`
+ <button class="wide" id="addUpper">Отдельный второй этаж · скопировать низ</button>
+ <label class="wide" id="upperLabel">Верх · x вправо, y в глубину, м
+ <textarea rows="5" id="upper"></textarea>
+ По паре чисел через пробел на строку, без повтора первой точки. Для применения выйдите из поля.</label>
+ <button class="wide" id="removeUpper">Повторять контур первого этажа</button>
+ <small class="wide" id="upperHint"></small>`);
+el('addUpper').onclick=()=>update({...read(),upper:current.pts});
+el('removeUpper').onclick=()=>{
+ const c=read();
+ delete c.upper;
+ update(c);
+};
 field('roof','Кровля',lib.roofs);field('rise','Подъём крыши');
-field('gableForm','Форма на прямоугольнике',{'':'Обычная',half:'Полувальма',cross:'Пересекающиеся щипцы'},true);
+field('gableForm','Форма крыши',{'':'Обычная',half:'Полувальма',cross:'Пересекающиеся щипцы',compound:'Составная вальма'},true);
 field('breakRun','Излом · доля пути от края');field('fold','Усиление уклона · 0 без излома');
 field('coverRatio','Доля вылета навесов',null,true);
 field('deck','У входа',lib.decks,true);field('span','Ширина площадки');field('projection','Вылет');
@@ -119,11 +132,12 @@ function read(){
 }
 function fill(c){
  for(const [k,node] of Object.entries(controls))node.value=c[k]??'';
- el('gableForm').disabled=c.plan!=='bar'||c.roof!=='gable'||!!c.points;
+ el('upper').value=(c.upper??[]).map(p=>p.join(' ')).join('\n');
  for(const k of goals)el('goal'+k).value=c.paletteTarget?.[k]??'';
  el("texture").checked=c.texture;
  briefInput={activity:c.activity,balanceGoal:c.balanceGoal,bay:c.bay,ridgeLock:c.ridgeLock,passageSize:c.passageSize,neighbours:c.neighbours,recess:c.recess,lightGoal:c.lightGoal,daylight:c.daylight,casingFit:c.casingFit,spacing:c.spacing,screens:c.screens,viewStudy:c.viewStudy,operable:c.operable,plot:c.plot,sightlines:c.sightlines,passages:c.passages,sunStudy:c.sunStudy,site:c.site,roofView:c.roofView,lineStudy:c.lineStudy,bands:c.bands,roles:c.roles,rooms:c.rooms,keep:c.keep};
  if(c.decor)briefInput.decor=c.decor;
+ if(c.upper)briefInput.upper=c.upper;
  el('canopy').checked=c.canopy;
  partFields(c,'deck');partFields(c,'wing');
  el('target').value=c.target===null?'':+(c.target*100).toFixed(8);
@@ -145,10 +159,30 @@ function syncLocks(c){
  el('notchExamples').hidden=!!locked;
  for(const k of ['profile','composition','pitch','seed','variant','next','plan','width','depth','level','floors','deck'])el(k).disabled=!!locked;
  el('plan').disabled=!!locked||!!points;
+ const separate=!!c.upper;
+ el('floors').disabled=!!locked||separate;
+ el('addUpper').hidden=separate;
+ el('upperLabel').hidden=el('removeUpper').hidden=!separate;
+ el('upper').disabled=el('removeUpper').disabled=!!locked;
+ const hint=locked?'Снимите фиксацию проёмов для изменения контура.':
+  c.floors!==2?'Для отдельного верха выберите два этажа.':
+  c.gableForm||c.ridgeLock||c.roofView||c.decor?'Для отдельного верха нужна обычная крыша без привязок и декора.':
+  c.finish!=='plain'||c.bands?.length?'Для отдельного верха нужна сплошная отделка.':
+  !['none','terrace'].includes(c.deck)||c.decks?.length||c.screens?.length?'Оставьте вход или террасу первого этажа.':
+  c.wings?.some(w=>w.roof!=='flat')?'Для отдельного верха нужны плоские крыши крыльев.':'';
+ el('upperHint').textContent=hint;
+ el('upperHint').hidden=!hint;
+ el('addUpper').disabled=!!hint;
+ const shape=el('gableForm');
+ const gable=c.plan==='bar'&&c.roof==='gable'&&!c.points&&!c.bay&&!c.recess&&!c.ridgeLock&&!c.roofView;
+ const compound=c.rise>0&&!c.roofView&&!c.ridgeLock&&!c.lightGoal&&!c.sunStudy&&!c.daylight&&!c.viewStudy;
+ for(const option of shape.options)if(option.value)option.disabled=separate||!(option.value==='compound'?compound:gable);
+ shape.disabled=separate||(!c.gableForm&&!gable&&!compound);
  el('rhythm').disabled=!!locked||c.composition==='legacy';
  el('target').disabled=!!locked;
  el('entryGap').disabled=el('entryAt').disabled=el('order').disabled=!!locked||c.composition==='legacy';
  el('breakRun').disabled=el('fold').disabled=el('ridgeAt').disabled=c.roof!=='gable';
+ if(c.gableForm)el('fold').disabled=true;
  el('rise').disabled=c.roof==='flat';
  el('span').disabled=el('projection').disabled=c.deck==='none';
 }
@@ -242,8 +276,15 @@ async function update(input,history21,project){
 }
 form.onchange=e=>{
  if(['ridgeAt','roof','plan'].includes(e.target.id))briefInput.ridgeLock=null;
- if(['plan','roof'].includes(e.target.id))el('gableForm').value='';
- if(e.target.id==='gableForm'&&e.target.value)el('fold').value=0;
+ if(e.target.id==='upper'){
+  const upper=e.target.value.trim().split(/\r?\n/).map(line=>line.trim().split(/\s+/).map(Number));
+  return update({...read(),upper});
+ }
+ if(e.target.id==='roof'||(e.target.id==='plan'&&el('gableForm').value!=='compound'))el('gableForm').value='';
+ if(e.target.id==='gableForm'&&e.target.value){
+  el('fold').value=0;
+  if(e.target.value==='compound')el('roof').value='hip';
+ }
  if(e.target.id==='plan'){briefInput.bay=null;briefInput.recess=null}
  if(e.target.dataset.key==='across')el('deck'+e.target.dataset.index+'projection').disabled=e.target.value!=='';
  if(['rise','roof'].includes(e.target.id)&&briefInput.roofView){
@@ -251,7 +292,7 @@ form.onchange=e=>{
   briefInput.roofView=camera;
  }
  if(e.target.id==='roof'&&e.target.value!=='gable')el('fold').value=0;
- if(e.target.id==='roof'&&e.target.value!=='gable'&&el('order').value==='gable')el('order').value='observe';
+ if(['roof','gableForm'].includes(e.target.id)&&el('roof').value!=='gable'&&el('order').value==='gable')el('order').value='observe';
  if(e.target.id==='composition'&&e.target.value==='legacy'&&!locked){el('entryAt').value=.5;el('entryGap').value=0}
  if(['theme','goalroof','goaltrim'].includes(e.target.id))briefInput.balanceGoal=null;
  if(e.target.id==='theme'){

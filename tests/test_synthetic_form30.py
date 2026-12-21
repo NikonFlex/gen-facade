@@ -16,10 +16,14 @@ class Form30(unittest.TestCase):
         cls.addClassCleanup(driver.stop)
         browser = driver.chromium.launch(args=["--enable-unsafe-swiftshader"])
         cls.addClassCleanup(browser.close)
-        cls.page = browser.new_page(device_scale_factor=0.5)
-        cls.page.set_default_timeout(30000)
+        cls.page = browser.new_page(
+            device_scale_factor=0.25, viewport={"width": 960, "height": 640}
+        )
+        cls.page.set_default_timeout(60000)
         cls.page.goto(Path(os.environ["GF30_STUDIO"]).resolve().as_uri())
         cls.page.wait_for_function("() => document.querySelector('#code').value.length > 0")
+
+        cls.samples = cls.page.evaluate("async () => (await import('gf-samples30')).samples30")
 
     def state(self):
         self.page.wait_for_function("() => !document.querySelector('#save25').disabled")
@@ -29,7 +33,10 @@ class Form30(unittest.TestCase):
     def sample(self, index):
         self.page.select_option("#sample30", str(index))
         self.page.click("#open30")
-        return self.state()
+        state = self.state()
+        for key, value in self.samples[index][1].items():
+            self.assertEqual(state[key], value, key)
+        return state
 
     def save(self):
         with self.page.expect_download() as download:
@@ -81,7 +88,8 @@ class Form30(unittest.TestCase):
         self.assertTrue(page.is_disabled("#addUpper"))
 
     def test_examples(self):
-        for index in range(self.page.locator("#sample30 option").count()):
+        self.assertEqual(self.page.locator("#sample30 option").count(), len(self.samples))
+        for index in range(len(self.samples)):
             with self.subTest(index=index):
                 original = self.sample(index)
                 material = next(
