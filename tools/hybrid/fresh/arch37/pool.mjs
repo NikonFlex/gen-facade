@@ -6,20 +6,28 @@ import {prepare} from '../arch34/selection.mjs';
 import {build} from '../arch35/candidate.mjs';
 import {choose} from '../arch35/series.mjs';
 import {makePlan} from './rooms.mjs';
+import {compact} from './compact.mjs';
+import {alternate} from './alternate.mjs';
+import {catalogue} from './catalogue.mjs';
 import {schedule,dimensions,classify} from './shape.mjs';
 
 const [studio,dir,start,rotation,part]=process.argv.slice(2);
-const {lib}=load(studio),jobs=schedule(start,Number(rotation));
+const final=process.env.GF37_FINAL==='1';
+const {lib}=load(studio),jobs=schedule(start,Number(rotation),final);
 const save=(name,data)=>writeFileSync(dir+'/'+name+'.json',JSON.stringify(data),{flag:'wx'});
 const read=name=>JSON.parse(readFileSync(dir+'/'+name+'.json'));
 
 function prepareBase(raw,slot,i){
  const base=prepare(raw,slot,i),c=base.input;
- Object.assign(c,dimensions(slot.outline,slot.seed+i));
+ Object.assign(c,dimensions(slot.outline,slot.seed+i,slot.small));
  if(slot.plan==='bar')delete c.points;
  if(c.depth>9)base.yard.grade=0;
  c.span=Math.min(c.span,c.width-2);
- if(slot.plan!==slot.outline){
+ if(slot.small){
+  c.deck='none';
+  c.canopy=false;
+  delete c.decks;
+ }else if(slot.plan!==slot.outline){
   delete c.decks;
  }else if(c.decks){
   const deck=c.decks[0],end=slot.plan==='bar'?c.width/2:c.points[deck.wall][0]*c.width;
@@ -32,6 +40,11 @@ function prepareBase(raw,slot,i){
 function collect(slot){
  const attempts=[],found=[],path=slot.id;
  const options=slot.outline===slot.plan?{prepareBase}:{prepareBase,layout:makePlan};
+ if(final){
+  options.projectWindows=catalogue;
+  if(slot.small)options.layout=compact;
+  else if(slot.outline!==slot.plan&&slot.alternate)options.layout=alternate;
+ }
  for(let i=0;i<24&&found.length<2;i++){
   const seed=slot.seed+i;
   try{

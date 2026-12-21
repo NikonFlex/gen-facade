@@ -41,11 +41,31 @@ def sizes(rows):
     }
 
 
+def attach_design(site, rows, stats, design):
+    if set(design["houses"]) != {r["id"] for r in rows}:
+        raise ValueError("Состав архива отличается от утверждённых сцен")
+    stats["design"] = design["totals"]
+    (site / "design.json").write_text(dumps(design))
+    for row in rows:
+        key = row["id"]
+        data = design["houses"][key]
+        row["design"] = {k: data[k] for k in ("light", "pairs", "lost", "added", "removed")}
+        (site / "houses" / key / "design.json").write_text(dumps(data))
+
+
 def encode(dest):
     raw, site = dest / "raw", dest / "work"
     site.mkdir()
     rows, results, rejected = build.process(raw, site, read(raw / "rows.json"))
-    stats = {"families": split.assign(rows), "rejected": rejected}
+    if (dest / "design.json").exists():
+        points = {
+            k: [(round(x * 1e6), round(y * 1e6)) for x, y in result[0].plan.outline]
+            for k, result in results.items()
+        }
+        families = split.balanced(rows, points)
+    else:
+        families = split.assign(rows)
+    stats = {"families": families, "rejected": rejected}
     stats.update(build.write(site, rows, results))
     stats["inputs"] = split.audit(site, rows, build.settings())
     stats["sizes"] = {"all": sizes(rows)}
@@ -55,6 +75,8 @@ def encode(dest):
     selection = read(dest / "pool" / "selection.json")
     (site / "selection.json").write_text(dumps(selection))
     stats["attempts"] = sum(len(r["attempts"]) for r in selection["log"])
+    if (dest / "design.json").exists():
+        attach_design(site, rows, stats, read(dest / "design.json"))
     (site / "projects.json").write_text(dumps(rows))
     (site / "measured.json").write_text(dumps(stats))
     print(stats["sizes"], flush=True)
@@ -85,6 +107,8 @@ def customize(site, stats, rows):
     html = html.replace(
         '<a href="report.json">', '<a href="plans.html">Атлас планов</a><a href="report.json">'
     )
+    if "design" in stats:
+        html = html.replace("при привязке к сетке", "при подборе окон и деталей")
     page.write_text(html.replace('<html lang="ru">', '<html lang="ru" data-plans>'))
 
 

@@ -7,13 +7,13 @@ import {chooseFacade} from './facade.mjs';
 import {styleEvidence} from './series.mjs';
 
 export const config={budget:36,target:2};
-export function build(lib,slot,i,{prepareBase=prepare,layout=makePlan}={}){
+export function build(lib,slot,i,{prepareBase=prepare,layout=makePlan,projectWindows}={}){
  const {style,id,alternate}=slot,seed=slot.seed+i;
  const raw=proposals(lib,slot,{seed,budget:1})[0];
  const base=prepareBase(raw,slot,i);
  const plan=layout(base.input,seed,alternate);
  const input=roofInput(base.input,style,seed);
- const facade=chooseFacade(lib,input,plan);
+ const facade=chooseFacade(lib,input,plan,projectWindows);
  const project=JSON.parse(JSON.stringify({...base,input:facade.input}));
  const {row,observed}=inspect(lib,project,style,id),h=observed.geometry;
  assert.equal(h.c.plan,slot.plan);

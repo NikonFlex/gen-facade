@@ -76,7 +76,7 @@ export function rankFacades(rows){
  }
  return {index:bestFacade(rows,pool),blocked,previous:rows[index],loss};
 }
-export function chooseFacade(lib,input,plan){
+export function chooseFacade(lib,input,plan,projectWindows){
  const measure=h=>({composition35:measureFacade(h)});
- return choose34(lib,input,plan,{measure,rank:rankFacades});
+ return choose34(lib,input,plan,{measure,rank:rankFacades,projectWindows});
 }

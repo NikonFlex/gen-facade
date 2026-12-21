@@ -4,12 +4,13 @@ import {schedule as shift} from '../arch35/schedule.mjs';
 
 export const types=['bar','wing','court','t','bay','annex'];
 
-export function schedule(start,rotation=0){
+export function schedule(start,rotation=0,final=false){
  if(!Number.isInteger(rotation)||rotation<0||rotation>=types.length)throw Error('Сдвиг 0…5');
  return shift(slots,start).map(slot=>{
   const k=slot.style-1,outline=types[(k+3*(slot.floors-1)+rotation)%6];
   const plan=types.indexOf(outline)<3?outline:'wing';
-  return {...slot,outline,plan,alternate:Boolean(Math.floor(k/6)%2)};
+  const extra=final?{small:outline==='bar'&&Math.floor(k/6)>=2}:{};
+  return {...slot,...extra,outline,plan,alternate:Boolean(Math.floor(k/6)%2)};
  });
 }
 
@@ -54,7 +55,12 @@ function rear(name,w,pick){
  return projection(name,w,pick);
 }
 
-export function dimensions(name,seed){
+export function dimensions(name,seed,small=false){
+ if(small){
+  if(name!=='bar')throw Error('Компактная схема требует прямоугольника');
+  const pick=stream(seed);
+  return {width:pick(140,160)/20,depth:pick(140,160)/20,points:[[0,0],[1,0],[1,1],[0,1]]};
+ }
  if(!types.includes(name))throw Error('Неизвестный тип плана');
  const pick=stream(seed),w=name==='bar'?pick(180,270):pick(240,['wing','court'].includes(name)?320:300);
  const pts=[[0,0],[w,0],...rear(name,w,pick)];

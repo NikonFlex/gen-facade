@@ -3,6 +3,7 @@
 import hashlib
 import json
 from collections import Counter, defaultdict
+from itertools import product
 from statistics import median
 
 from genfacade.datasets import store
@@ -243,3 +244,35 @@ def audit(site, rows, cfg):
         "step1": _texts(site, expected),
         "step4": _prefixes(site, expected, cfg),
     }
+
+
+def _pair(rows, points):
+    groups = list(_groups(rows))
+    options = []
+    levels = [[r for r in rows if r["floors"] == f] for f in (1, 2)]
+    for a, b in product(*levels):
+        ids = {a["id"], b["id"]}
+        if any(group & ids and group - ids for group in groups):
+            continue
+        kept = Counter(
+            r["floors"]
+            for r in rows
+            if r["id"] not in ids
+            and all(_distance(points[r["id"]], points[k]) > _NEAR + 1e-12 for k in ids)
+        )
+        ranks = sorted(hashlib.sha256(k.encode()).digest() for k in ids)
+        score = -min(kept[1], kept[2]), a["scheme"] == b["scheme"], -kept.total(), ranks
+        options.append((score, ids))
+    if not options:
+        raise ValueError("Нет проверочной пары из целых семейств")
+    return min(options)[1]
+
+
+def balanced(rows, points):
+    """Одна проверочная пара на форму, с учётом будущего исключения соседей."""
+    chosen = set()
+    for kind in sorted({r["outline"] for r in rows}):
+        chosen.update(_pair([r for r in rows if r["outline"] == kind], points))
+    for row in rows:
+        row["split"] = Split.VAL if row["id"] in chosen else Split.TRAIN
+    return verify(rows)

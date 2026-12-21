@@ -21,10 +21,11 @@ function invariant(h,plan){
  }));
 }
 
-export function improve(lib,card,project,plan,old){
+export function improve(lib,card,project,plan,old,refine){
  const {id,style}=card,cache=new Map(),inputs=new Map();
  const [composition,rhythm,order]=old.previous.name.split('/');
  const input={...project.input,composition,rhythm,order};
+ if(old.previousFixed)input.fixed=old.previousFixed;
  const house=generate(lib,input),shape=invariant(house,plan);
  const profile=profiles21[style-1].items;
  function evaluate(name,c,h=generate(lib,c)){
@@ -41,7 +42,7 @@ export function improve(lib,card,project,plan,old){
  assert.deepEqual(base.quality,old.previous.composition35);
  const tries=[];
  for(const {name,fixed} of variants(house,plan)){
-  const row=variant(()=>evaluate(name,{...input,fixed}));
+  const row=variant(()=>evaluate(name,{...input,fixed:refine?refine(fixed):fixed}));
   if(row.error){tries.push({name,error:row.error});if(name==='lock')break;continue}
   if(name==='lock')assert.equal(row.layout,base.layout);
   row.blocked=guard(base,row);

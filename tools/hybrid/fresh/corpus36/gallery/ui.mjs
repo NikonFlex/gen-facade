@@ -6,7 +6,7 @@ const level=r=>r.floors===1?'1 этаж':'2 этажа';
 const part=r=>r.split==='train'?'Обучение':'Проверка';
 const title=r=>r.id.slice(1)+' · '+(atlas?names[r.outline]+' · ':'')+r.label;
 const metric=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:1});
-const format=r=>[part(r),level(r),names[r.outline],r.roof,...(r.garage?['С гаражом']:[])];
+const format=r=>[part(r),level(r),names[r.outline],r.roof,...(r.design&&r.width<=8?['Компактные']:[]),...(r.garage?['С гаражом']:[])];
 function link(parent,path,text){
  const a=document.createElement('a');
  a.href=path;a.textContent=text;a.target='_blank';a.rel='noopener';$(parent).append(a);
@@ -32,7 +32,7 @@ function cards(){
 function drawings(r,root){
  const options={floor1:['Этаж 1',(atlas?size(r)+' · ':'')+r.scheme],...(r.floors===2?{floor2:['Этаж 2','Верхние окна входят в ответ модели']}:{}) ,
   site:['Участок',r.plot+' · Соседи — '+r.neighbours+(r.garage?' · Гараж':'')],
-  roof:['Крыша',r.roof],sheet:['Фасады','Пересобранный проект студии'],before:[atlas?'До привязки':'Исходник 3.5','До привязки окон к сетке'],
+  roof:['Крыша',r.roof],sheet:['Фасады','Пересобранный проект студии'],before:r.design?['Свободный вариант','Тот же план и композиция до подбора типоразмеров и деталей']:[atlas?'До привязки':'Исходник 3.5','До привязки окон к сетке'],
   genplan:['План SVG','Внешние стены и проёмы первого этажа'],target:['Цель шага 4','Разметка стен до карниза. Крышу достраивает код.']};
  function select(key){
   tab=key;
@@ -48,10 +48,10 @@ function drawings(r,root){
  select(options[tab]?tab:'floor1');
 }
 function details(r,root){
- const a=r.modes.blind,b=r.modes.with_openings,l=r.light;
+ const a=r.modes.blind,b=r.modes.with_openings,delta=r.design??r,l=delta.light;
  $('request').textContent=r.text.request;
  $('masks').textContent='В глухом режиме задан только вход ('+a.tokens+' токенов на пример). В режиме с планом задано проёмов — '+b.given+' ('+b.tokens+' токенов). В ответе проёмов на всех этажах — '+r.openings+'.';
- $('cost').textContent='Минимум света по дому — '+metric(l.before)+' → '+metric(l.after)+' лк. Стало темнее в '+l.lower+' из '+l.points+' точек. Потеряно пар окон на общей оси — '+r.lost+' из '+r.pairs+'.'+
+ $('cost').textContent='Минимум света по дому — '+metric(l.before)+' → '+metric(l.after)+' лк. Стало темнее в '+l.lower+' из '+l.points+' точек. Потеряно пар окон на общей оси — '+delta.lost+' из '+delta.pairs+'.'+
   (r.roof_error_m>1e-6?' Расхождение верхней линии стен у проекции крыши до '+metric(r.roof_error_m)+' м.':'');
  for(const id of ['source','params','tokens'])$(id).replaceChildren();
  link('params',root+'step1.json','Запись шага 1');
@@ -60,7 +60,11 @@ function details(r,root){
  link('tokens',root+'with_openings.txt','С проёмами ↗');
  link('tokens','synthetic/'+r.id+'.json','Sample');
  link('source',root+'project.yaml','Проект YAML');
- link('source',root+'changes.json','Изменения окон');
+ if(r.design){
+  $('cost').textContent+=' Деталей добавлено — '+delta.added.length+', убрано — '+delta.removed.length+'.';
+  link('source',root+'design.json','Подбор окон');
+ }
+ link('source',root+'changes.json',r.design?'Проверка экспорта':'Изменения окон');
  link('source',root+'labels.json','Проверки');
  $('yaml').textContent='';
  fetch(root+'patch.yaml').then(x=>x.text()).then(text=>{if(r===current)$('yaml').textContent=text;});

@@ -21,6 +21,12 @@ assert.equal(new Set(cards.map(c=>c.signature)).size,cards.length);
 
 function derive(card,plan,before,original){
  const rejected=[];
+ if(card.native){
+  const {observed,row}=inspect(lib,before,card.style,card.id);
+  checkPlan(plan,observed.geometry);
+  assert.deepEqual(original.walls,observed.geometry.walls);
+  return {project:before,observed,row,reserve:'native',rejected};
+ }
  for(const reserve of [-1,0,.1,.2]){
   const project={...before,input:{...before.input,fixed:layout(original,reserve)}};
   try{
@@ -47,7 +53,7 @@ function convert(card){
   removed:card.applied.filter(n=>!row.applied.includes(n))};
  mkdirSync(dir);
  cpSync(old+'roof.svg',dir+'roof.svg');
- cpSync(old+'sheet.svg',dir+'before.svg');
+ cpSync(old+(card.native?'free.svg':'sheet.svg'),dir+'before.svg');
  for(const f of plan.floors)save(dir+'floor'+f.floor+'.svg',planSvg(plan,h,f.floor));
  save(dir+'sheet.svg',sheet(h));
  save(dir+'site.svg',siteSvg(observed,card.garage));

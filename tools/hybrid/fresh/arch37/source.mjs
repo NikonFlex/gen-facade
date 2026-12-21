@@ -4,7 +4,8 @@ import {load} from '../world33/cases.mjs';
 import {inspect} from '../corpus33/candidate.mjs';
 import {studio} from '../corpus33/studio.mjs';
 import {profiles21} from '../synth/styles21.mjs';
-import {sheet} from '../synth/core.mjs';
+import {refineGrid} from './catalogue.mjs';
+import {generate as buildHouse,sheet} from '../synth/core.mjs';
 import {hash} from '../pool32.mjs';
 import {improve} from '../arch35/improve.mjs';
 import {guard} from '../arch35/joint.mjs';
@@ -22,7 +23,7 @@ const {log}=read(pool+'/selection');
 function generate({id,seed,outline}){
  const {row,plan,facade,evidence}=read(pool+'/'+id+'-pick');
  const {style,signature}=row,changed=facade.previous.layout!==facade.selected.layout;
- const {project,audit}=improve(lib,{id,style,signature,changed,evidence},row.project,plan,facade);
+ const {project,audit}=improve(lib,{id,style,signature,changed,evidence},row.project,plan,facade,facade.previousFixed?refineGrid:null);
  assert.deepEqual(guard(audit.base,audit.selected),[]);
  const {observed,row:final}=inspect(lib,project,style,id),h=observed.geometry;
  assert.equal(final.signature,signature);
@@ -32,9 +33,17 @@ function generate({id,seed,outline}){
  mkdirSync(dir,{recursive:true});
  for(const [k,v] of Object.entries({observed,project,audit,plan}))write(dir+k+'.json',v);
  write(dir+'roof.svg',roofSvg(h));
+ if(facade.previousFixed){
+  const {fixed,...initial}=row.project.input;
+  const {composition,rhythm,order}=project.input;
+  const free=buildHouse(lib,{...initial,composition,rhythm,order});
+  checkPlan(plan,free);
+  write(dir+'free.json',free);
+  write(dir+'free.svg',sheet(free));
+ }
  write(dir+'sheet.svg',sheet(h));
  const {width,depth,floors}=h.c,roof=roofReport(h,style);
- write(dir+'card.json',{id,style,seed,width,depth,floors,scheme:plan.scheme,
+ write(dir+'card.json',{...(facade.previousFixed?{native:true}:{}),id,style,seed,width,depth,floors,scheme:plan.scheme,
   label:profiles21[style-1].label,area:h.storeys.reduce((s,v)=>s+v.area,0),
   outline,roof:roof.label,roofText:roof.explanation,applied:final.applied,material:final.material,
   plot:observed.garden.plot,garden:observed.garden.style,neighbours:final.neighbours,grade:final.grade,

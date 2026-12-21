@@ -56,7 +56,7 @@ function explanation(control,selected,changed,label){
  if(selected.unavailable)text.push(selected.unavailable);
  return text.join(' ');
 }
-export function chooseFacade(lib,input,plan,{measure,rank=rankFacades}={}){
+export function chooseFacade(lib,input,plan,{measure,rank=rankFacades,projectWindows}={}){
  const base={...input,rooms:plan.zones,roles:roles(lib,input)};
  if(input.decor)base.decor={...input.decor,forbid:[...new Set([...(input.decor.forbid??[]),...cuts])]};
  const options=alternatives(input).map(v=>({...base,...v}));
@@ -64,8 +64,11 @@ export function chooseFacade(lib,input,plan,{measure,rank=rankFacades}={}){
  const candidates=options.map(data=>{
   const name=[data.composition,data.rhythm,data.order].join('/');
   const result=variant(()=>{
+   if(projectWindows)data.fixed=projectWindows(generate(lib,data));
    const house=generate(lib,data);
-   return {...diagnose(house,plan,cache),...measure?.(house)};
+   const study=diagnose(house,plan,cache);
+   if(projectWindows&&!(study.light>0))throw Error('Нет света в контрольной точке');
+   return {...study,...measure?.(house)};
   });
   if(result.error)return {name,reason:result.error};
   return {name,...result};
@@ -79,5 +82,6 @@ export function chooseFacade(lib,input,plan,{measure,rank=rankFacades}={}){
   explanation:explanation(control,selected,changed,changed?lostOn(0):null),
   candidates:candidates.map((row,i)=>({...row,blocked:blocked[i],
    lostOn:blocked[i].length||i===index?null:lostOn(i)}))};
+ if(projectWindows&&previous)report.previousFixed=options[candidates.indexOf(previous)].fixed;
  return {input:options[index],report};
 }
