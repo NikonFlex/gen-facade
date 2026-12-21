@@ -1,3 +1,4 @@
+import {validateDetails} from '../tools/hybrid/fresh/synth/details.mjs';
 import {readFileSync} from 'node:fs';
 import {test,assert,lib as base} from './gf21-fixtures.mjs';
 import {generate,sheet,elevation21} from '../tools/hybrid/fresh/synth/core.mjs';
@@ -27,6 +28,7 @@ test('Один вырез и общая рама в SVG и сцене, повт�
  assert.equal(m.windows,1);
  near(m.windowArea,12.48);
  near(m.glassArea,h.metrics.details[2].items[0].glass);
+ near(h.decor.glassArea,m.glassArea);
  for(const row of m.levels)near(row.windowArea,6.24);
  const fixed=h.walls.map(w=>w.openings);
  assert.equal(sheet(make({...source,keep:[],fixed})),sheet(h));
@@ -87,4 +89,30 @@ test('Поперечина на стыке, свет и несколько дв�
  near(m.levels[0].glassArea,m.glassArea/2);
  assert.equal(h.decor.parts.filter(p=>p.cut).length,2);
  assert.equal(h.decor.parts.filter(p=>p.glass&&p.color==='#ffda96').length,8);
+});
+
+test('Пояс прерывается по краям окна, конфликт с деталью на проёме объяснён',()=>{
+ const decor=id=>build({},[],{decor:{wall:2,required:[id]}});
+ const belt=decor(10).decor.parts.filter(p=>p.id===10);
+ assert.ok(belt.length>0);
+ for(const p of belt)assert.ok(p.points.every(([x])=>x<=4.8)||p.points.every(([x])=>x>=7.2));
+ assert.throws(()=>decor(44),/Второй свет.*gf21-44/);
+});
+
+test('Отключение лоджии возвращает обычную площадку',()=>{
+ const input=inputs.loggia;
+ const deck={...input.decks[0],loggia:false,projection:2.1};
+ assert.equal(make({...input,decks:[deck]}).metrics.decks[1].type,'balcony');
+ assert.throws(()=>make({...input,decks:[{...deck,loggia:0}]}),/оджи/);
+});
+
+test('Проверка обрамления различает второй свет и выход наличника за карниз',()=>{
+ const h=build({t:6.05}),w=h.walls[2];
+ const check=spec=>validateDetails(h,w,()=>true,[{spec}]);
+ assert.doesNotThrow(()=>check(h.detail));
+ assert.throws(()=>check({...h.detail,head:.4,side:.1,depth:.05}),/карниз/);
+ assert.throws(()=>validateDetails(h,w,()=>false),/перекрыто/);
+ const fixed=h.walls.map(w=>w.openings);
+ const fitted=make({...source,keep:[],fixed,casing:'board',casingFit:{scope:'window'}});
+ assert.equal(fitted.metrics.details[2].items[0].casing,'board');
 });
