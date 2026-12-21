@@ -10,12 +10,13 @@ section a{padding:18px;border:1px solid #d5dad4;border-radius:14px;background:wh
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #c9cfc5;padding:12px 6px}th:first-child,td:first-child{text-align:left}
 aside{display:flex;gap:6px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:min(275px,100%)}img{display:block;width:100%;border-radius:8px}figcaption{font-size:14px;margin:8px 0}footer{margin-top:42px;border-top:1px solid #c9cfc5;padding:16px 0}
 @media(max-width:600px){table{font-size:13px}td,th{padding:9px 2px}section{grid-template-columns:1fr 1fr}section a{padding:12px;font-size:14px}}
+select{display:block;width:100%;margin-top:6px;padding:10px;font:inherit;color:inherit;background:white;border-radius:8px}#choices{grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}#choices[hidden]{display:none}#choices label{min-width:0}
 </style>
 <nav><b>GenFacade 2.1</b><a href="../">Студия</a><a href="../gallery/">Галерея</a><a href="../atlas/">Атлас</a><a href="../../gf2/">Версия 2.0</a></nav>
 <h1>Проверка оформления дома</h1>
-<small>21 декабря 2026 · Студия 5842f3d0 · База 1bbaee68</small>
+<small>21 декабря 2026 · Студия a9d4df87 · База 1bbaee68</small>
 <p>Во всех 7 800 принятых контрольных случаях без декора новая версия сохранила геометрию исходной. В режиме с деталями 1 000 дополнительных отказов объясняются намеренным конфликтом — одна и та же деталь одновременно обязательна и запрещена.</p>
-<section><a href="../gallery/"><strong>1 000</strong>демонстраций ↗</a><a href="../gallery/#group=pairs"><strong>250</strong>пар домов ↗</a><a href="../atlas/"><strong>183</strong>примера деталей ↗</a><a href="../gallery/#group=styles"><strong>23</strong>оформления ↗</a></section>
+<section><a href="../gallery/"><strong>1 000</strong>демонстраций ↗</a><a href="../gallery/#group=pairs"><strong>250</strong>пар домов ↗</a><a href="../atlas/"><strong>183</strong>примера деталей ↗</a><a href="../gallery/#group=styles"><strong>24</strong>оформления ↗</a></section>
 <aside><figure><img src="../atlas/125-a.webp" alt="Исходный скат"><figcaption>Скат до оформления</figcaption></figure><figure><img src="../atlas/125-b.webp" alt="Врезанная люкарна"><figcaption><a href="../atlas/#part-125">№125 · Двускатная люкарна</a></figcaption></figure></aside>
 <h2>10 000 исходных номеров</h2>
 <p>Каждый вход проверен в трёх режимах. Повторы и отказы остаются на своих местах. Для режима с деталями заранее выбраны 5, 9, 10, 37, 60 и 133.</p>
@@ -26,8 +27,48 @@ aside{display:flex;gap:6px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:min(2
 <p>В режиме с деталями сохранились все проёмы 6 800 домов с полной фиксацией и 6 000 отдельных проёмов с частичной. Из 343 150 пар проёмов не пересеклась ни одна. У 1 000 пар проёмы зеркальны, а полный набор оформленных деталей не отразился ни разу. У двери сохраняются светлая и тёмная стороны филёнки, у фонаря — порядок выбора стороны.</p>
 <h2>Дополнительная серия</h2>
 <p>Проверены 1 440 входов с одним, двумя и тремя этажами, четырьмя планами и уклонами от 0 до 16%. При включённом балконе обе версии приняли 960 домов и отклонили 480 одноэтажных. Без площадок приняты все 1 440. Во всех принятых случаях проёмы совпали, оформление повторилось.</p>
+<h2 id="pairs">Две детали на одном доме</h2>
+<p>Из 16 653 пар у 15 230 оба номера применились хотя бы на одном из трёх домов. На всех трёх — у 9 859. Для 1 423 пар совместного применения здесь не было. Из 49 959 запросов в 28 855 есть общая стена. Ещё 41 проверка намеренного противоречия дала ожидаемый отказ.</p>
+<p>Выберите два номера. В каждой строке можно открыть тот же вход в студии и посмотреть журнал по стенам. Первая строка использует пример меньшего номера, вторая — большего с seed 824 и обратным порядком, третья — дом с террасой. В каждом случае запрошены только эти два номера.</p>
+<section id="choices" hidden><label>Первая деталь<select id="first"></select></label><label>Вторая деталь<select id="second"></select></label></section>
+<div id="outcomes" aria-live="polite">Загрузка таблицы…</div>
+<small>«Обе на доме» включает разные стены и параметры сцены. «Общая стена» не гарантирует общий проём. Частичный конфликт означает, что на одной из стен есть отказ из-за пересечения с другой деталью 2.1.</small>
+<script>
+(async()=>{
+ const out=document.querySelector('#outcomes');
+ try{
+  const [results,catalog]=await Promise.all([fetch('pairs.tsv').then(r=>r.text()),fetch('../atlas/checks.json').then(r=>r.json())]);
+  const rows=results.trim().split('\n').map(line=>line.split('\t'));
+  if(rows.length!==182||Object.keys(catalog).length!==183)throw Error();
+  const selectors=Array.from(document.querySelectorAll('#choices select'));
+  function show(){
+   const [a,b]=selectors.map(el=>Number(el.value)).sort((x,y)=>x-y);
+   out.replaceChildren();
+   if(a===b){out.textContent='Выберите два разных номера.';return}
+   const inputs=[catalog[a].input,{...catalog[b].input,seed:824},{plan:'bar',width:14,depth:10,deck:'terrace',span:5,floors:2,seed:838}];
+   inputs.forEach((base,i)=>{
+    const bits=parseInt(rows[a-1][b-a][i],16);
+    const input={...base,decor:{items:i===1?[b,a]:[a,b],density:4}};
+    const link=document.createElement('a'),line=document.createElement('p');
+    link.href='../index.html#input='+encodeURIComponent(JSON.stringify(input));
+    link.textContent=['Пример №'+a,'Пример №'+b+' с seed 824','Терраса'][i]+' ↗';
+    const result=['обе пропущены','только №'+a,'только №'+b,bits&4?'общая стена':'обе на доме'][bits&3];
+    line.append(link,' — '+result+(bits&8?' · есть конфликт':''));
+    out.append(line);
+   });
+  }
+  selectors.forEach((el,i)=>{
+   for(const {info:[id,,,name]} of Object.values(catalog))el.add(new Option(id+' · '+name,id));
+   el.value=i?'68':'60';
+   el.onchange=show;
+  });
+  document.querySelector('#choices').hidden=false;
+  show();
+ }catch{out.textContent='Для просмотра пар откройте отчёт на сервере студии с таблицей pairs.tsv.'}
+})();
+</script>
 <h2>Что можно проверить глазами</h2>
-<p>В галерее 974 разных геометрии, 326 сочетаний и 1 000 разных SVG первого фасада. Доступны <a href="../gallery/#group=levels">пять уровней насыщенности</a> и <a href="../gallery/#group=evening">30 вечерних сцен</a>. Хай-тек и барнхаус используют один набор и показаны один раз.</p>
-<p>В отдельном атласе 75 примеров P0, 64 P1 и 44 P2. На каждый номер есть вход с разными кадрами до и после. Сверены 10 282 призмы, для кровельных узлов отдельно проверены сетки. Часть номеров обозначает параметры сцены. Просмотр выборочный. Все сочетания, перенос на реальные здания и инженерные свойства не проверены.</p>
+<p>В галерее 973 разных геометрии, 327 сочетаний и 1 000 разных SVG первого фасада. Доступны <a href="../gallery/#group=levels">пять уровней насыщенности</a> и <a href="../gallery/#group=evening">30 вечерних сцен</a>. Хай-тек и барнхаус различаются остеклением фронтона.</p>
+<p>В отдельном атласе 75 примеров P0, 64 P1 и 44 P2. На каждый номер есть вход с разными кадрами до и после. Сверены 10 227 призм, для кровельных узлов отдельно проверены сетки. Часть номеров обозначает параметры сцены. Просмотрены все 183 пары. Для №147 и №148 меняется один параметр вечернего освещения. Инженерные свойства не проверены.</p>
 <footer><a href="https://github.com/NikonFlex/gen-facade/tree/research/gf21-details/docs/hybrid/gf21">Методика и команды</a> · <a href="https://github.com/NikonFlex/gen-facade/blob/research/gf21-details/docs/hybrid/gf21/review.md">Ревью</a> · <a href="https://github.com/NikonFlex/gen-facade/blob/research/gf21-details/docs/hybrid/gf21/status.tsv">Ведомость позиций</a> · <a href="../gallery/manifest.json">Карта галереи</a></footer>
 </html>

@@ -28,20 +28,20 @@ id	priority	name	task	basis	question	module	test	atlas	status	prisms	gallery	lim
 27	P1	Пятиугольные под коньком	828	direct_source	Q018	shape21.mjs	synthetic-shape21.test.mjs	#part-27	example_verified	3	0	Условия семейства в shape21.md
 28	P1	Треугольные	828	direct_source	Q019	shape21.mjs	synthetic-shape21.test.mjs	#part-28	example_verified	45	0	Условия семейства в shape21.md
 29	P1	Окна во фронтоне	828	direct_source	Q020	shape21.mjs	synthetic-shape21.test.mjs	#part-29	example_verified	4	2	Накладное остекление
-30	P1	Панорамное остекление в пол	828	direct_source	Q021	aperture21.mjs	synthetic-aperture21.test.mjs	#part-30	example_verified	63	3	Свободная стена, без fixed и keep
+30	P1	Панорамное остекление в пол	828	direct_source	Q021	aperture21.mjs	synthetic-aperture21.test.mjs	#part-30	example_verified	63	4	Свободная стена, без fixed и keep
 31	P1	Парные группы	828	direct_source	Q022	shape21.mjs	synthetic-shape21.test.mjs	#part-31	example_verified	75	1	Условия семейства в shape21.md
 32	P1	Тройные группы	828	direct_source	Q022	shape21.mjs	synthetic-shape21.test.mjs	#part-32	example_verified	105	0	Условия семейства в shape21.md
 33	P2	Утопленные окна	828	direct_source	Q023	shape21.mjs	synthetic-shape21.test.mjs	#part-33	example_verified	150	0	Относительная глубина
 34	P2	Глубокие откосы	828	direct_source	Q023	shape21.mjs	synthetic-shape21.test.mjs	#part-34	example_verified	150	0	Относительная глубина
 35	P2	Угловое остекление	828	direct_source	Q024	aperture21.mjs	synthetic-aperture21.test.mjs	#part-35	example_verified	10	0	Пара стен 0 и 1 без фиксации
-36	P2	Остеклённые фронтоны	828	direct_source	Q025	shape21.mjs	synthetic-shape21.test.mjs	#part-36	example_verified	16	1	Накладное остекление
-37	P0	Узкие плоские наличники	829	direct_source	Q026	trim21.mjs	synthetic-trim21.test.mjs	#part-37	example_verified	45	624	Условия семейства в trim21.md
+36	P2	Остеклённые фронтоны	828	direct_source	Q025	shape21.mjs	synthetic-shape21.test.mjs	#part-36	example_verified	16	2	Накладное остекление
+37	P0	Узкие плоские наличники	829	direct_source	Q026	trim21.mjs	synthetic-trim21.test.mjs	#part-37	example_verified	45	623	Условия семейства в trim21.md
 38	P0	Широкие декоративные наличники	829	direct_source	Q026	trim21.mjs	synthetic-trim21.test.mjs	#part-38	example_verified	105	80	Условия семейства в trim21.md
 39	P0	Треугольные сандрики	829	direct_source	Q027	trim21.mjs	synthetic-trim21.test.mjs	#part-39	example_verified	30	37	Условия семейства в trim21.md
 40	P0	Сегментные сандрики	829	direct_source	Q027	trim21.mjs	synthetic-trim21.test.mjs	#part-40	example_verified	30	0	Условия семейства в trim21.md
 41	P0	Верхние перемычки	829	direct_source	Q028	trim21.mjs	synthetic-trim21.test.mjs	#part-41	example_verified	30	39	Условия семейства в trim21.md
 42	P0	Каменные подоконники	829	direct_source	Q029	trim21.mjs	synthetic-trim21.test.mjs	#part-42	example_verified	60	198	Условия семейства в trim21.md
-43	P0	Наклонные отливы	829	direct_source	Q029	trim21.mjs	synthetic-trim21.test.mjs	#part-43	example_verified	120	120	Ступенчатый наклон
+43	P0	Наклонные отливы	829	direct_source	Q029	trim21.mjs	synthetic-trim21.test.mjs	#part-43	example_verified	120	120	Отклонение до 4,375 мм
 44	P0	Тонкие металлические отливы	829	direct_source	Q029	trim21.mjs	synthetic-trim21.test.mjs	#part-44	example_verified	30	79	Условия семейства в trim21.md
 45	P0	Филёнчатые ставни	829	direct_source	Q030	trim21.mjs	synthetic-trim21.test.mjs	#part-45	example_verified	270	42	Условия семейства в trim21.md
 46	P0	Жалюзийные ставни	829	direct_source	Q030	trim21.mjs	synthetic-trim21.test.mjs	#part-46	example_verified	840	0	Условия семейства в trim21.md
@@ -54,7 +54,7 @@ id	priority	name	task	basis	question	module	test	atlas	status	prisms	gallery	lim
 53	P0	Декоративные фрамуги	829	direct_source	Q035	trim21.mjs	synthetic-trim21.test.mjs	#part-53	example_verified	30	1	Условия семейства в trim21.md
 54	P1	Цветочницы под окнами	829	direct_source	Q036	trim21.mjs	synthetic-trim21.test.mjs	#part-54	example_verified	105	1	Условия семейства в trim21.md
 55	P1	Французские ограждения	829	direct_source	Q036	trim21.mjs	synthetic-trim21.test.mjs	#part-55	example_verified	115	0	Условия семейства в trim21.md
-56	P2	Маркизы	829	direct_source	Q037	trim21.mjs	synthetic-trim21.test.mjs	#part-56	example_verified	270	0	Ступенчатый наклон
+56	P2	Маркизы	829	direct_source	Q037	trim21.mjs	synthetic-trim21.test.mjs	#part-56	example_verified	75	0	Два поперечных ската
 57	P2	Наружные солнцезащитные ламели	829	direct_source	Q037	trim21.mjs	synthetic-trim21.test.mjs	#part-57	example_verified	165	0	Условия семейства в trim21.md
 58	P2	Рольставни	829	direct_source	Q037	trim21.mjs	synthetic-trim21.test.mjs	#part-58	example_verified	195	0	Условия семейства в trim21.md
 59	P0	Гладкая дверь	830	direct_source	Q038	door21.mjs	synthetic-door21.test.mjs	#part-59	example_verified	1	37	Условия семейства в door21.md
@@ -83,7 +83,7 @@ id	priority	name	task	basis	question	module	test	atlas	status	prisms	gallery	lim
 82	P1	Левосторонняя лестница	831	direct_source	Q053	porch21.mjs	synthetic-porch21.test.mjs	#part-82	example_verified	11	0	Условия семейства в porch21.md
 83	P1	Правосторонняя лестница	831	direct_source	Q053	porch21.mjs	synthetic-porch21.test.mjs	#part-83	example_verified	1	0	Условия семейства в porch21.md
 84	P2	Двусторонняя лестница	831	analogy	Q054	porch21.mjs	synthetic-porch21.test.mjs	#part-84	example_verified	4	0	Условия семейства в porch21.md
-85	P1	Поручни лестницы	831	direct_source	Q055	porch21.mjs	synthetic-porch21.test.mjs	#part-85	example_verified	22	0	Ступенчатый поручень
+85	P1	Поручни лестницы	831	direct_source	Q055	porch21.mjs	synthetic-porch21.test.mjs	#part-85	example_verified	162	0	Отклонение до 6 мм
 86	P1	Боковые стенки крыльца	831	direct_source	Q056	porch21.mjs	synthetic-porch21.test.mjs	#part-86	example_verified	2	0	Условия семейства в porch21.md
 87	P1	Покрытие ступеней	831	direct_source	Q057	porch21.mjs	synthetic-porch21.test.mjs	#part-87	example_verified	2	0	Условия семейства в porch21.md
 88	P2	Пандус	831	direct_source	Q058	porch21.mjs	synthetic-porch21.test.mjs	#part-88	example_verified	1	0	Условия семейства в porch21.md
@@ -118,7 +118,7 @@ id	priority	name	task	basis	question	module	test	atlas	status	prisms	gallery	lim
 117	P0	Водосточные трубы	833	direct_source	Q076	roof21.mjs	synthetic-roof21.test.mjs	#part-117	example_verified	4	52	Условия семейства в roof21.md
 118	P0	Воронки	833	direct_source	Q077	roof21.mjs	synthetic-roof21.test.mjs	#part-118	example_verified	4	53	Условия семейства в roof21.md
 119	P0	Хомуты	833	direct_source	Q077	roof21.mjs	synthetic-roof21.test.mjs	#part-119	example_verified	36	45	Условия семейства в roof21.md
-120	P0	Текстуры скатов	833	direct_source	Q078	appearance21.mjs	synthetic-appearance21.test.mjs	#part-120	example_verified	0	39	В листе образец, в GLB UV и текстура
+120	P0	Текстуры скатов	833	direct_source	Q078	appearance21.mjs	synthetic-appearance21.test.mjs	#part-120	example_verified	0	40	В листе образец, в GLB UV и текстура
 121	P1	Подшивка свесов	833	direct_source	Q079	roof21.mjs	synthetic-roof21.test.mjs	#part-121	example_verified	90	0	Условия семейства в roof21.md
 122	P1	Мансардная форма кровли	833	direct_source	Q080	appearance21.mjs	synthetic-appearance21.test.mjs	#part-122	example_verified	0	0	Двускатная основа без пристроек
 123	P1	Полувальмовая кровля	833	direct_source	Q080	appearance21.mjs	synthetic-appearance21.test.mjs	#part-123	example_verified	0	0	Двускатная основа без пристроек

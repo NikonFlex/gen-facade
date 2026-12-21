@@ -24,14 +24,14 @@
 
 ## Повтор
 
-Из корня дерева с Python проекта для сборки и Playwright для Chromium.
+Из корня дерева с Python проекта для сборки и Playwright для Chromium. THREE указывает на каталог модулей Three.js из версии 2.0. На время перестройки панель блокирует повторные действия.
 
 ```sh
 out=$(mktemp -d)
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /root/dev/gen-facade/.venv/bin/python -B \
-  -m tools.hybrid.fresh.synthetic --three /tmp/gf2.4Ew0/three --studio-dir "$out"
+  -m tools.hybrid.fresh.synthetic --three "$THREE" --studio-dir "$out"
 GF21_PYTHON=/root/.venvs/welta/bin/python GF21_STUDIO="$out/index.html" \
-  taskset -c 0 node --test tests/synthetic-edit21.test.mjs
+  node --test tests/synthetic-edit21.test.mjs
 ```
 
 [Проверено 21.12.2026] На исходной сборке проверка выбора № 5 упала.

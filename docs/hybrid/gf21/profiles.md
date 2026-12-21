@@ -4,30 +4,30 @@
 
 | Направление | Применено | Не применилось | Демонстрация |
 |---|---|---|---|
-| 1 · Современный минимализм | 30, 174 | — | [№0205](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-90bc250086d21b0e) |
-| 2 · Хай-тек | 30 | 132 | [№0239](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-959c621dae690a41) |
-| 3 · Современная архитектура | 98 | — | [№0273](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-735e8c4be11568c7) |
-| 4 · Барнхаус | 30 | 132 | [№0239](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-959c621dae690a41) |
-| 5 · Скандинавский | 30, 36, 98, 110, 144, 149, 163 | 140, 158 | [№0307](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-f88a5a96851e5356) |
-| 6 · Шведская дача | 149, 163 | 156, 172 | [№0341](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-92e447695b4e9c47) |
-| 7 · Финский деревянный дом | 103 | — | [№0375](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-653ebebd3d1ea458) |
-| 8 · Альпийское шале | 20, 54, 109, 110 | — | [№0409](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-df5e250f3fba7b31) |
-| 9 · Фахверк | 1, 2, 3, 29 | 4 | [№0443](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-d76766bc9a8ead61) |
-| 10 · Русский деревянный дом | 20, 29, 94 | 106 | [№0477](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-66622464e041a75e) |
-| 11 · Русская усадьба | 10, 11, 39, 89, 117 | — | [№0511](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-f86be422ee665a19) |
-| 12 · Современный российский коттедж | 90 | 107 | [№0545](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-80ed53d3cd9e47f4) |
-| 13 · Классика | 5, 89 | 11, 62 | [№0579](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-5615912d1326d5ba) |
-| 14 · Неоклассика | 11, 31, 41, 42, 53, 89 | 62, 99, 127 | [№0613](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-6f9ebc023b81f631) |
-| 15 · Английский кирпичный дом | 5, 6, 16, 42, 70, 114 | 11 | [№0647](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-f10b2f2298c71b22) |
-| 16 · Георгианский | 5, 41, 49, 70 | 11 | [№0681](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-db5ab5c4a5029b12) |
-| 17 · Американский колониальный | 37, 109, 114 | — | [№0715](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-ae4848a7ceeba8be) |
-| 18 · Американский Farmhouse | 9, 75, 154 | — | [№0749](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-80250b051a2ca379) |
-| 19 · Craftsman | 50, 92, 109, 110, 125 | — | [№0783](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-e810e1421659cfbd) |
-| 20 · Prairie | 11, 42, 109, 114, 116, 117, 173 | 175 | [№0817](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-2c84fb914fc6d833) |
-| 21 · Средиземноморский | 22, 105 | — | [№0851](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-8946dc2206e9b9f8) |
-| 22 · Прованс | 11, 41 | — | [№0885](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-060fde3e1dde1eb0) |
-| 23 · Итальянская вилла | 11, 39, 70, 89 | 29, 86 | [№0919](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-72d28446554a5182) |
-| 24 · Испанская вилла | 114, 172 | 173 | [№0953](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-1529fcdbfce7727f) |
+| 1 · Современный минимализм | 30, 174 | — | [№0199](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-90bc250086d21b0e) |
+| 2 · Хай-тек | 30 | 132 | [№0232](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-959c621dae690a41) |
+| 3 · Современная архитектура | 98 | — | [№0265](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-735e8c4be11568c7) |
+| 4 · Барнхаус | 30, 36 | 132 | [№0298](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-ca3aea0edb95fb18) |
+| 5 · Скандинавский | 30, 36, 98, 110, 144, 149, 163 | 140, 158 | [№0331](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-f88a5a96851e5356) |
+| 6 · Шведская дача | 149, 163 | 156, 172 | [№0364](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-92e447695b4e9c47) |
+| 7 · Финский деревянный дом | 103 | — | [№0397](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-653ebebd3d1ea458) |
+| 8 · Альпийское шале | 20, 54, 109, 110 | — | [№0430](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-df5e250f3fba7b31) |
+| 9 · Фахверк | 1, 2, 3, 29 | 4 | [№0463](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-d76766bc9a8ead61) |
+| 10 · Русский деревянный дом | 20, 29, 94 | 106 | [№0496](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-66622464e041a75e) |
+| 11 · Русская усадьба | 10, 11, 39, 89, 117 | — | [№0529](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-f86be422ee665a19) |
+| 12 · Современный российский коттедж | 90 | 107 | [№0562](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-80ed53d3cd9e47f4) |
+| 13 · Классика | 5, 89 | 11, 62 | [№0595](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-5615912d1326d5ba) |
+| 14 · Неоклассика | 11, 31, 41, 42, 53, 89 | 62, 99, 127 | [№0628](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-6f9ebc023b81f631) |
+| 15 · Английский кирпичный дом | 5, 6, 16, 42, 70, 114 | 11 | [№0661](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-f10b2f2298c71b22) |
+| 16 · Георгианский | 5, 41, 49, 70 | 11 | [№0694](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-db5ab5c4a5029b12) |
+| 17 · Американский колониальный | 37, 109, 114 | — | [№0727](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-ae4848a7ceeba8be) |
+| 18 · Американский Farmhouse | 9, 75, 154 | — | [№0760](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-80250b051a2ca379) |
+| 19 · Craftsman | 50, 92, 109, 110, 125 | — | [№0793](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-e810e1421659cfbd) |
+| 20 · Prairie | 11, 42, 109, 114, 116, 117, 173 | 175 | [№0826](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-2c84fb914fc6d833) |
+| 21 · Средиземноморский | 22, 105 | — | [№0859](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-8946dc2206e9b9f8) |
+| 22 · Прованс | 11, 41 | — | [№0892](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-060fde3e1dde1eb0) |
+| 23 · Итальянская вилла | 11, 39, 70, 89 | 29, 86 | [№0925](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-72d28446554a5182) |
+| 24 · Испанская вилла | 114, 172 | 173 | [№0958](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-1529fcdbfce7727f) |
 | 8 · Заксельн после перестройки | 114 | — | Вариант в студии |
 | 9 · Зойберсдорф, кресты во фронтоне | 1, 2, 3, 54 | 4 | Вариант в студии |
 | 14 · Пенсильвания, парадное обрамление | 11, 69, 89 | — | Вариант в студии |
@@ -42,8 +42,8 @@
 
 | Уровень | Виды | Призмы | Карточка |
 |---|---|---:|---|
-| 0 | — | 0 | [№0035](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-6338dc59e76ce9a1) |
-| 1 | 11, 37 | 69 | [№0069](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-5f67d4b79ffb8704) |
-| 2 | 5, 37, 60, 118 | 97 | [№0103](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-cc10056eda2d381a) |
-| 3 | 5, 7, 37, 42, 60, 74, 109, 116, 117, 118, 133 | 241 | [№0137](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-7b122472e4663c7c) |
-| 4 | 5, 6, 7, 37, 42, 60, 74, 109, 111, 116, 117, 118, 119, 133 | 335 | [№0171](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-c977b0cdef3b4300) |
+| 0 | — | 0 | [№0034](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-6338dc59e76ce9a1) |
+| 1 | 11, 37 | 69 | [№0067](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-5f67d4b79ffb8704) |
+| 2 | 5, 37, 60, 118 | 97 | [№0100](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-cc10056eda2d381a) |
+| 3 | 5, 7, 37, 42, 60, 74, 109, 116, 117, 118, 133 | 241 | [№0133](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-7b122472e4663c7c) |
+| 4 | 5, 6, 7, 37, 42, 60, 74, 109, 111, 116, 117, 118, 119, 133 | 335 | [№0166](https://nikusya-vps--18789.getbb.app/gf21/gallery/#house=gf21-c977b0cdef3b4300) |
