@@ -1,3 +1,4 @@
+import {streetRooms} from './streetRooms.mjs';
 import {bayPlan,projectionImage,projection,peakHeight as peak} from './projection.mjs';
 import {pediment} from './pediment.mjs';
 import {lockRidge} from './ridge-lock.mjs';
@@ -189,6 +190,8 @@ function validateRow(h,w){
   }
   for(const p of w.openings.slice(0,i)){
    const gap=Math.abs(p.u-o.u)-(p.width+o.width)/2;
+   if((p.kind==="entry"&&o.kind==="window"&&f===0)||(o.kind==="entry"&&p.kind==="window"&&p.b<c.level))
+    check(gap>=c.entryGap-eps,"Окно слишком близко к входу");
    check(gap>=r.pier-eps||o.b>=p.t+r.pier-eps||p.b>=o.t+r.pier-eps,'Слишком узкий простенок');
   }
  }
@@ -238,6 +241,7 @@ function construct(lib,c){
  if(trim)fitTrim(h,trim,clearStrip);
  h.metrics.decks=deckMetrics(h);
  h.metrics.projection=projection(h);
+ if(c.plot)h.metrics.streetRooms=Object.fromEntries(Object.keys(c.plot.streets).map(k=>[k,streetRooms(h,k)]));
  if(c.passages!==null||h.decks.some(d=>d.across!==undefined))h.metrics.links=connectivity(h);
  h.metrics.details=detailReport(h);
  if(trim)delete h.localTrim;

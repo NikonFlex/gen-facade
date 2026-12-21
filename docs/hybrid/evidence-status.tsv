@@ -24,7 +24,7 @@ id	state	module	param	limit	related
 23	измерение	boundaries	windows.edge, nearest, angle	До двух концов открытого участка этажа, формат и ширина отдельно	E2 J3
 24	измерение	composition	largest	Все максимумы одной стены по площади	J3
 25	измерение	shade	sunStudy, glass.without, delta	Сохраняются прямые лучи ясного неба, без расчёта освещённости комнат	G036.1 S4 S6
-26	частично	rooms	zones.role, zones.use	Назначение зоны вводится явно	A002.1
+26	частично	streetRooms	entryGap, proximity, streetWindows	Первый этаж у двери, явные зоны и улицы, без оград вдоль границы	A002.1
 27	частично	decks	room, use, door	Установлен выход по заданной зоне без проверки проходов внутри	-
 28	измерение	composition	inside, outside, controlMean	Перестановки внутри этажа, вырожденный случай constant	J3
 29	измерение	openings	openToSolid	С дверями, без арок и цоколя	-
@@ -79,7 +79,7 @@ id	state	module	param	limit	related
 78	частично	rooms	sill, head, formats	Явные отметки без прогноза по ширине	A002.1
 79	измерение	rooms	primary, crossWall, crossWallSpan	По ID помещения, угловой блок из двух рам не распознаётся	-
 80	частично	rooms	id, zones.use	Границы вводятся явно, оборудование неизвестно	-
-81	частично	openings	rooms.wall, roles	Отрезки вместо связности всего плана	-
+81	измерение	streetRooms	plot.streets, rooms.id, entryWindows, corner	Участок с двумя явными улицами и именованными комнатами по отрезкам наружных стен	-
 82	измерение	neighbours	plot.bounds, neighbours, windows, daylight	Просвет по нормали, свет в точках по этажам и комнатам, без отражений и вывода о комфорте	RM03
 83	измерение	daylight	daylight.points, sky, lightGoal.minimum	Прямой вклад неба в точках по явному плану, без солнца и отражений	G036.1
 84	частично	views	viewStudy.curtain, open, clear	Геометрия непрозрачной шторы, без разницы освещения и ответов жильцов	-

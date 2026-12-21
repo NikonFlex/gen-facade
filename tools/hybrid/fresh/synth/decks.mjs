@@ -135,7 +135,8 @@ function neighbourCuts(h,w,floor,sill){
 export function splitAtDoors(h,w,floor,left,right,sill){
  const ranges=[],obstacles=neighbourCuts(h,w,floor,sill);
  for(const d of doorsOn(h,w,floor)){
-  obstacles.push([d.u-h.r.door/2-h.r.pier,d.u+h.r.door/2+h.r.pier]);
+  const gap=d.kind==='entry'?Math.max(h.r.pier,h.c.entryGap):h.r.pier;
+  obstacles.push([d.u-h.r.door/2-gap,d.u+h.r.door/2+gap]);
   if(sill<h.r.rail+.10)for(const x of railEnds(d))obstacles.push([x-h.r.pier/2,x+h.r.pier/2]);
  }
  for(const [a,b] of obstacles.sort((u,v)=>u[0]-v[0])){

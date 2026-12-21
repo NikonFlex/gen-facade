@@ -42,6 +42,7 @@ def assemble(lib, three):
         "gf-views": "views.mjs",
         "gf-operable": "operable.mjs",
         "gf-orientation": "orientation.mjs",
+        "gf-streetRooms": "streetRooms.mjs",
         "gf-veranda": "veranda.mjs",
         "gf-decks": "decks.mjs",
         "gf-details": "details.mjs",

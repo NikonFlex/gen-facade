@@ -57,6 +57,7 @@ let roleRestore;
 heading('Оси · доля ширины слева');
 field('entryAt','Вход');field('ridgeAt','Конёк');
 field('order','Приоритет на первой стене',lib.layout.order,true);
+field('entryGap','Минимум от окна до входа, м',null,true);
 heading('Фасады');
 const goals=['roof','trim'];
 for(const k of goals){
@@ -100,7 +101,7 @@ function fill(c){
 function syncLocks(c){
  el('clearBands').hidden=!c.bands?.length;
  el('addDeck').disabled=!!locked||c.composition==='legacy';
- el('spacingExample').disabled=el('boundaryExample').disabled=el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
+ el('spacingExample').disabled=el('boundaryExample').disabled=el('screenExample').disabled=el('viewExample').disabled=el('operableExample').disabled=el('streetExample').disabled=el('plotExample').disabled=el('sightExample').disabled=el('verandaExample').disabled=el('shadeExample').disabled=el('siteExample').disabled=el('roofExample').disabled=el('detailExample').disabled=el('finishExample').disabled=el('deckExample').disabled=el('wingExample').disabled=el('roomExample').disabled=!!locked;
  el('addWing').disabled=!!locked||c.floors<2||!!c.roles||c.composition==='legacy';
  for(const item of form.querySelectorAll('.fields input,.fields button,.fields select'))item.disabled=!!locked;
  el('freeOther').hidden=!c.keep?.length;
@@ -114,7 +115,7 @@ function syncLocks(c){
  el('plan').disabled=!!locked||!!points;
  el('rhythm').disabled=!!locked||c.composition==='legacy';
  el('target').disabled=!!locked;
- el('entryAt').disabled=el('order').disabled=!!locked||c.composition==='legacy';
+ el('entryGap').disabled=el('entryAt').disabled=el('order').disabled=!!locked||c.composition==='legacy';
  el('breakRun').disabled=el('fold').disabled=el('ridgeAt').disabled=c.roof!=='gable';
  el('rise').disabled=c.roof==='flat';
  el('span').disabled=el('projection').disabled=c.deck==='none';
@@ -144,6 +145,7 @@ function cancel(e){
  failure(e.message);
 }
 function failure(message){
+ streetReport(null);
  el('notchSummary').textContent='';el('notchMap').replaceChildren();el('saveNotch').disabled=true;
  el('coverResult').textContent='';el('lightMap').replaceChildren();el('lightSummary').textContent='';el('saveLight').disabled=true;
  el('spaceRows').replaceChildren();el('spaceResult').replaceChildren();
@@ -184,7 +186,7 @@ form.onchange=e=>{
  }
  if(e.target.id==='roof'&&e.target.value!=='gable')el('fold').value=0;
  if(e.target.id==='roof'&&e.target.value!=='gable'&&el('order').value==='gable')el('order').value='observe';
- if(e.target.id==='composition'&&e.target.value==='legacy'&&!locked)el('entryAt').value=.5;
+ if(e.target.id==='composition'&&e.target.value==='legacy'&&!locked){el('entryAt').value=.5;el('entryGap').value=0}
  if(e.target.id==='theme'){
   colors={};
   for(const k of goals)el('goal'+k).value='';
@@ -320,6 +322,7 @@ function openExample(){
  if(location.hash==='#screens'){el('screenExample').click();return}
  if(location.hash==='#views'){el('viewExample').click();return}
  if(location.hash==='#operable'){el('operableExample').click();return}
+ if(location.hash==='#street'){el('streetExample').click();return}
  if(location.hash==='#plot'){el('plotExample').click();return}
  if(location.hash==='#axes'){el('sightExample').click();return}
  if(location.hash==='#veranda'){el('verandaExample').click();return}
@@ -799,10 +802,12 @@ function showPlot(h){
  el('savePlot').disabled=!r;
  el('plotMap').innerHTML=r?plotImage(h):'';
  const table=el('plotTable');
+ streetReport(null);
  table.replaceChildren();el('plotStats').textContent='';
  if(!r)return;
  el('plotBox').open=true;
  const names={front:'Передняя улица',right:'Правая улица',rear:'Задняя улица',left:'Левая улица',unknown:'Без севера'};
+ streetReport(h.metrics.streetRooms,names);
  const fmt=v=>v===null?'—':v.toFixed(2),pct=v=>v===null?'—':(100*v).toFixed(1)+'%';
  for(const [k,d] of [...Object.entries(r.streets),['Все уличные',r.public],['Остальные',r.other],...Object.entries(r.sectors)]){
   if(!d.ids.length)continue;
@@ -1207,6 +1212,29 @@ function showProjection(h){
  pick.onchange();
 }
 
+el('streetExample').onclick=()=>{roleRestore=undefined;el('streetPick').replaceChildren();update(lib.streetExample)};
+function streetReport(streets,names){
+ const pick=el('streetPick'),report=el('streetReport'),previous=pick.value;
+ pick.replaceChildren();report.textContent='';pick.hidden=true;
+ if(!streets)return;
+ for(const k of Object.keys(streets))pick.add(new Option(names[k],k));
+ pick.value=streets[previous]?previous:Object.keys(streets).find(k=>k!=='front')??'front';
+ pick.hidden=false;
+ pick.onchange=()=>{
+  const r=streets[pick.value];
+  if(!r.applicable){report.textContent=r.reason;return}
+  const lines=['Передняя улица / выбранная улица · число окон, прочерк — нет стены'];
+  for(const a of r.rooms){
+   const use=a.uses.map(k=>lib.layout.uses[k].name??k).join(', ');
+   lines.push(a.id+' · '+use+' · этаж '+a.floor+' · '+(a.entry?a.entryWindows:'—')+' / '+(a.street?a.streetWindows:'—')+(a.corner?' · обе улицы':''));
+  }
+  lines.push('Окна рядом с входом · первый этаж, просвет между краями');
+  if(!r.proximity.windows?.length)lines.push('Нет окон рядом с входом');
+  for(const w of r.proximity.windows??[])lines.push((w.id??'Без комнаты')+' · '+(w.u<r.proximity.entry.u?'слева':'справа')+' · '+w.gap.toFixed(2)+' м');
+  report.textContent=lines.join('\n');
+ };
+ pick.onchange();
+}
 openExample();
 function joinText(report){
  const lines=['Зелёный · проход в общей стене. Охра · другой проём.', 'Проходы от пола · ширина от '+report.minWidth+' м, высота от '+report.minHeight+' м'];
