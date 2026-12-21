@@ -71,8 +71,13 @@ function sill({o,b,id,s,d,slab,add}){
   if(r>base.x+base.width+eps)slab(box(base.x+base.width,base.y,r,b),z,'stone');
   add(box(l,low,r,b),z,.064*s,'stone');
  }else if(id===43){
-  // The protocol extrudes only along z. Each tread shares a vertical face with the next.
-  for(const i of range(8))add(box(l,b-.1*s,r,b-i*.007*s),z+i*.012*s,.012*s,'metal');
+  // The outward fall is along the extrusion. Quantise to the nearest
+  // height, keeping both end levels exact and the error below 6 mm.
+  const run=.096*s,fall=.049*s,n=7;
+  for(const i of range(n+1)){
+   const start=run*Math.max(0,i-.5)/n,end=run*Math.min(n,i+.5)/n;
+   add(box(l,b-.1*s,r,b-fall*i/n),z+start,end-start,'metal');
+  }
  }else{
   add(box(l,b-.009*s,r,b),z,.055*s,'metal');
   add(box(l,b-.04*s,r,b),z+.055*s,.009*s,'metal');
@@ -185,14 +190,17 @@ function guard({h,d,b,s,o,slab,add}){
 
 function awning({s,o,d,slab,add}){
  const a=d.outer.width/2+.08*s,l=o.u-a,r=o.u+a,y=d.outer.t;
- const step=.042*s,n=16,drop=.016*s;
- slab(box(l,y,r,y+.1*s),step,'metal');
- for(const i of range(n)){
-  const top=y+.08*s-i*drop;
-  add(box(l,top-.035*s,r,top),(i+1)*step,step,'accent');
+ // A transverse ridge gives two planar slopes in the wall-local section.
+ // Keep the first low edge at least as far out as the old fourth strip.
+ const lip=.042*s,front=.714*s,peak=y+.08*s,edge=y-.16*s;
+ const frameDepth=Math.max(...d.parts.filter(p=>p.layer!=='sill').map(p=>p.depth));
+ const back=Math.max(4*lip,frameDepth+.01);
+ if(back>=front-lip-eps)return;
+ slab(box(l,y,r,y+.1*s),back,'metal');
+ for(const [z,end,t] of [[back,front-lip,.035*s],[front-lip,front,.13*s]]){
+  add([[l,edge-t],[o.u,peak-t],[o.u,peak],[l,edge]],z,end-z,'accent');
+  add([[o.u,peak-t],[r,edge-t],[r,edge],[o.u,peak]],z,end-z,'accent');
  }
- const top=y+.08*s-(n-1)*drop;
- add(box(l,top-.13*s,r,top-.035*s),n*step,step,'accent');
 }
 
 function shade({id,s,o,d,b,t,slab,add}){

@@ -171,7 +171,7 @@ test('2.1 · прикладная матрица учитывает надстр
 test('2.1 · один дом с крытой и открытой площадками поддерживает все отличающиеся наборы',async()=>{
  const {profiles21}=await import('../tools/hybrid/fresh/synth/styles21.mjs');
  const styles=profiles21.map(p=>({name:p.label,items:p.items,source:String(p.id)}));
- const data=collect({...lib,gallery21:{styles}},{limit:28});
+ const data=collect({...lib,gallery21:{styles}},{limit:5+styles.length});
  assert.equal(data.counts.styles,new Set(styles.map(p=>p.items.join())).size);
 });
 test('2.1 · видимость рельефа в двух сериях на общей контрастной палитре',()=>{

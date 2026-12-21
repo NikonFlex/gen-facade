@@ -34,7 +34,7 @@ function show(){
   card.innerHTML='<small></small><h2></h2><div></div><footer><a>Ссылка на пару</a><a>В студию ↗</a></footer>';
   card.querySelector('small').textContent=names[f]+' · '+p;
   card.querySelector('h2').textContent=id+' · '+label;
-  for(const [suffix,caption] of [['a','2.0'],['b','2.1']]){
+  for(const [suffix,caption] of id===147?[['a','6500 K'],['b','2700 K']]:id===148?[['a','×0,1'],['b','×2']]:[['a','2.0'],['b','2.1']]){
    const fig=document.createElement('figure');
    fig.innerHTML='<img loading="lazy" width="560" height="360"><figcaption></figcaption>';
    fig.firstChild.src=id+'-'+suffix+'.webp';fig.firstChild.alt=caption+' · '+label;

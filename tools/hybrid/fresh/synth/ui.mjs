@@ -130,7 +130,7 @@ function syncLocks(c){
 }
 function display(h){
  const {c}=h;
- fill(c);paint();showEditor21(h);
+ fill(c);paint();
  const wallChoice=el('wallExport21'),previous=wallChoice.value;
  wallChoice.replaceChildren(...h.walls.map(w=>new Option(w.index+1,w.index)));
  if(previous&&h.walls[previous])wallChoice.value=previous;
@@ -179,9 +179,9 @@ function failure(message){
  el('detailBox').hidden=true;el('finishBox').hidden=true;el('deckBox').hidden=true;el('roomBox').hidden=true;el('report').hidden=true;el('stats').replaceChildren();
  el('drawing').replaceChildren();el('footprint').replaceChildren();el('chips').replaceChildren();
  if(group){scene.remove(group);release(group);group=null}
- current=null;showProjection(null);showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
+ current=null;showEditor21(null);showProjection(null);showRidge(null);showJoins(null);showNeighbours(null);renderer.clear();
 }
-async function update(input){
+async function update(input,history21){
  clearOptions();el('pickLayouts').disabled=true;
  const rev=++revision;
  el('dropBalance').hidden=true;
@@ -190,7 +190,7 @@ async function update(input){
   const h=generate(lib,input),next=await model(T,h);
   if(rev!==revision){release(next);return}
   if(group){scene.remove(group);release(group)}
-  group=next;current=h;scene.add(group);display(h);
+  group=next;current=h;scene.add(group);display(h);showEditor21(h,history21);
   el('pickLayouts').disabled=false;el('varyProfile').disabled=!!h.c.fixed;
   el('adaptArea').disabled=!!h.c.fixed||h.c.target!==null||h.c.composition==='legacy';
   for(const id of exportsList)el(id).disabled=false;

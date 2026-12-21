@@ -180,14 +180,15 @@ export function localPoint21(w,u,y,z){
  return [x+u*dx+z*db,y,-b-u*db+z*dx];
 }
 const range=xs=>[Math.min(...xs),Math.max(...xs)];
-function envelope(w,p){
+export function envelope(w,p){
  const [a,b]=range(p.points.map(q=>q[0]));
  const rect=[a,b].flatMap(u=>[p.z,p.z+p.depth].map(z=>localPoint21(w,u,0,z)));
  const [x,,v]=rect[0],[r,,s]=rect[1],[t,,q]=rect[2];
- return {rect,y:range(p.points.map(q=>q[1])),axes:[[r-x,s-v],[t-x,q-v]]};
+ return {rect,x:range(rect.map(v=>v[0])),z:range(rect.map(v=>v[2])),y:range(p.points.map(q=>q[1])),axes:[[r-x,s-v],[t-x,q-v]]};
 }
 const overlap=([a,b],[c,d])=>Math.min(b,d)-Math.max(a,c)>1e-7;
-function intersects(a,b){
+export function intersects(a,b){
+ if(a.x[1]<=b.x[0]||b.x[1]<=a.x[0]||a.z[1]<=b.z[0]||b.z[1]<=a.z[0])return false;
  if(!overlap(a.y,b.y))return false;
  for(const [x,z] of [...a.axes,...b.axes]){
   const length=Math.hypot(x,z);

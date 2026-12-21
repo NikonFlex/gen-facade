@@ -38,3 +38,12 @@ export function example21(id){
  if(id===147||id===148)Object.assign(decor,{items:[133,144,145],kelvin:2700,intensity:2});
  return {...structuredClone(examples21.get(id)),decor};
 }
+
+// Keep the same lit windows, fixture and sky for the two lighting controls.
+export function reference21(id){
+ const input=example21(id);
+ if(id===147)input.decor.kelvin=6500;
+ else if(id===148)input.decor.intensity=.1;
+ else input.decor=null;
+ return input;
+}

@@ -143,11 +143,7 @@ test('gf829 · relief distinguishes profiles, arch, slope, open guard and roller
  assert.ok(last(40).points.length>10);
  assert.ok(get(41).every(p=>p.points.every(([,y])=>y>=2.55)));
  assert.ok(last(42).depth>last(44).depth);
- for(const id of [43,56]){
-  const steps=get(id);
-  assert.ok(steps.length>=8);
-  assert.ok(steps.slice(1).every((p,i)=>p.z>=steps[i].z&&p.points[2][1]<steps[i].points[2][1]));
- }
+ assert.ok(get(56).some(p=>p.points[2][1]!==p.points[3][1]));
  assert.ok(get(45).some(p=>p.z>0));
  assert.ok(get(46).length>get(47).length);
  assert.ok(get(47).every(p=>p.points[2][1]-p.points[0][1]>2));
@@ -173,4 +169,77 @@ test('gf829 · five plans with base trim and different profiles',()=>{
   }
   assert.deepEqual(h,before);
  }
+});
+
+const near=(x,y)=>assert.ok(Math.abs(x-y)<eps,x+' ≠ '+y);
+test('43 · уклон наружу, стык с полкой и ошибка по всему выносу до 6 мм',()=>{
+ const h=side([windowAt(3)]),item=h.metrics.details[1].items[0];
+ const sill=item.parts.find(p=>p.layer==='sill');
+ for(const scale of [.75,1,1.25]){
+  const steps=onSide(h,43,{scale}),run=.096*scale,fall=.049*scale;
+  assert.ok(steps.length>=8);
+  verify(h,h.walls[1],steps);
+  near(steps[0].z,sill.depth);
+  near(steps[0].points[2][1],item.inner.b);
+  near(steps.at(-1).points[2][1],item.inner.b-fall);
+  near(steps.at(-1).z+steps.at(-1).depth,sill.depth+run);
+  for(const [i,p] of steps.entries()){
+   if(i){
+    near(p.z,steps[i-1].z+steps[i-1].depth);
+    assert.ok(p.z>steps[i-1].z&&p.points[2][1]<steps[i-1].points[2][1]);
+   }
+   for(const z of [p.z,p.z+p.depth]){
+    const target=item.inner.b-fall*(z-sill.depth)/run;
+    for(const [,y] of p.points.slice(2))assert.ok(Math.abs(y-target)<=.006+eps);
+   }
+   near(p.points[0][1],item.inner.b-.1*scale);
+  }
+ }
+});
+
+test('56 · два непрерывных ската, стыки конька, короба и свеса без проникновения',()=>{
+ for(const casing of ['plain','board','crown'])for(const scale of [.75,1,1.25]){
+  const h=side([windowAt(3)],{casing}),d=h.metrics.details[1].items[0];
+  const parts=onSide(h,56,{scale}),[back,left,right,lipL,lipR]=parts;
+  assert.equal(parts.length,5);
+  verify(h,h.walls[1],parts);
+  const x=d.outer.u,a=d.outer.width/2+.08*scale,y=d.outer.t;
+  near(back.z,0);
+  near(back.points[0][1],y);
+  near(back.points[2][1],y+.1*scale);
+  assert.ok(back.depth>=Math.max(...d.parts.filter(p=>p.layer!=='sill').map(p=>p.depth))+.01-eps);
+  for(const [p,q,sign] of [[left,lipL,-1],[right,lipR,1]]){
+   near(p.z,back.depth);
+   near(p.z+p.depth,q.z);
+   near(q.z+q.depth,.714*scale);
+   near(q.depth,.042*scale);
+   for(const [part,thickness] of [[p,.035],[q,.13]]){
+    const peak=y+.08*scale,edge=y-.16*scale;
+    const heights=sign<0?[edge,peak]:[peak,edge];
+    for(const i of [0,1]){
+     near(part.points[i][0],x+a*(sign<0?i-1:i));
+     near(part.points[3-i][0],part.points[i][0]);
+     near(part.points[3-i][1],heights[i]);
+     near(part.points[i][1],heights[i]-thickness*scale);
+    }
+   }
+  }
+ }
+});
+
+test('43, 56 · граничный вынос по высоте и глубокая верхняя доска на закреплённом окне',()=>{
+ const scale=1.25;
+ for(const delta of [0,5e-9,2e-8]){
+  const h=side([windowAt(3,{b:.125-delta,t:2.795+delta})],{casing:'crown'});
+  for(const id of [43,56])assert.equal(onSide(h,id,{scale}).length>0,delta<=eps);
+ }
+ const custom=structuredClone(lib);
+ custom.casings.crown.depth=.4;
+ const openings=[windowAt(3)];
+ const input={...base,casing:'crown',keep:[{wall:1,openings}]};
+ const h=geometryOnly(custom,input),parts=onSide(h,56,{scale:.75});
+ assert.equal(parts.length,5);
+ verify(h,h.walls[1],parts);
+ near(parts[1].z,.41);
+ assert.deepEqual(h.walls[1].openings,openings);
 });

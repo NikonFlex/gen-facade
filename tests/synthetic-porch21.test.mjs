@@ -268,3 +268,64 @@ test('77, 78 · при keep можно раздвинуть опоры на ши
   assert.deepEqual(h.walls[0].openings,openings);
  }
 });
+
+test('85 · на обеих сторонах марша отклонение от линии подъёма до 6 мм, непрерывные стыки',()=>{
+ for(const base of [.18,.32,.45,.9,1.8])for(const scale of [.75,1,1.25]){
+  const h=house({base,site,grade:20}),st=h.metrics.approach.stairs;
+  const rails=draw(h,85,{scale}),t=.055*scale;
+  for(const sign of [-1,1]){
+   const edge=st.x+sign*st.width/2;
+   const line=rails.filter(p=>sign*(p.points[0][0]-st.x)>0).sort((a,b)=>a.z-b.z);
+   assert.ok(line.length);
+   near(line[0].z,st.depth);
+   near(top(line[0]),h.r.rail);
+   near(top(line.at(-1)),h.r.rail-(st.risers-1)*st.rise);
+   near(line.at(-1).z+line.at(-1).depth,st.foot);
+   for(const [i,p] of line.entries()){
+    checkShape(p,h.walls[0]);
+    near(range(p,0)[sign<0?1:0],edge);
+    near(range(p,0)[sign<0?0:1],edge+sign*t);
+    for(const z of [p.z,p.z+p.depth]){
+     const ideal=h.r.rail-(z-st.depth)*st.rise/st.tread;
+     assert.ok(Math.abs(top(p)-ideal)<=.006+1e-8);
+    }
+    if(i){
+     const prev=line[i-1];
+     near(prev.z+prev.depth,p.z);
+     assert.ok(top(prev)>=top(p)&&top(p)>bottom(prev));
+    }
+   }
+   checkPosts(line,st,t,base);
+  }
+ }
+});
+
+function checkPosts(line,st,t,base){
+ const starts=Array.from({length:st.risers-1},(_,i)=>st.depth+i*st.tread);
+ starts.push(st.foot-t);
+ for(const z of starts){
+  const post=line.filter(p=>p.z>=z-1e-8&&p.z<z+t-1e-8);
+  near(post[0].z,z);
+  near(post.at(-1).z+post.at(-1).depth,z+t);
+  for(const p of post)near(bottom(p),-base);
+ }
+ for(const p of line){
+  if(!starts.some(z=>p.z>=z-1e-8&&p.z<z+t-1e-8))near(top(p)-bottom(p),t);
+ }
+}
+
+test('85 · пересекающиеся стойки и препятствие с одной стороны исключают обе ветви',()=>{
+ const scale=1.25;
+ for(const tread of [.12,.1375,.14]){
+  const custom={...lib,rules:{...lib.rules,tread}};
+  const h=geometryOnly(custom,{deck:'none',base:.18});
+  const parts=draw(h,85,{scale});
+  if(tread<.1375)assert.deepEqual(parts,[]);
+  else assert.ok(parts.length);
+ }
+ for(const intrusion of [0,5e-9,2e-8]){
+  const obstacles=[[7.055-intrusion,1.01,7.2,1.04,2]];
+  const h=house({site:{...site,obstacles}});
+  assert.equal(draw(h,85).length>0,intrusion<=1e-8);
+ }
+});

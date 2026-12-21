@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { collect } from '../tools/hybrid/fresh/synth/gallery21.mjs';
 import { profiles21, variants21 } from '../tools/hybrid/fresh/synth/styles21.mjs';
 
 const read = name => readFileSync(new URL('../docs/hybrid/gf21/styles' + name, import.meta.url), 'utf8');
@@ -74,13 +75,32 @@ test('Итоговая строка охвата совпадает с матр�
   const summary = [rows.length, ...counts, ...coverage].join(' | ');
   assert.ok(report.includes(`| Всего | ${summary} |`));
   const distinct = list => new Set(list.map(p => p.items.join(','))).size;
-  assert.equal(distinct(profiles21), 23);
-  assert.equal(distinct([...profiles21, ...variants21]), 30);
-  assert.deepEqual(profiles21[1].items, profiles21[3].items);
+  assert.equal(distinct(profiles21), profiles21.length);
+  assert.equal(distinct([...profiles21, ...variants21]), profiles21.length + variants21.length);
+});
+
+test('Хай-тек и барнхаус различаются на одном доме галереи после пропуска фонаря', () => {
+  const lib = JSON.parse(readFileSync(new URL('../tools/hybrid/fresh/synth/library.json', import.meta.url)));
+  lib.materials = {slats: {}};
+  lib.themes = [{colors: {main: '#eeeeee', trim: '#222222', accent: '#996633',
+    roof: '#444444', plinth: '#777777'}, accent_trim: '#885522'}];
+  const styles = [profiles21[1], profiles21[3]].map(({id, label, items}) =>
+    ({name: label, source: 'gf#837 · ' + id, items}));
+  const {cards} = collect({...lib, gallery21: {styles}}, {limit: 2});
+  assert.deepEqual(cards.map(c => c.style?.name), ['Хай-тек', 'Барнхаус']);
+  const [tech, barn] = cards;
+  assert.equal(tech.geometry, barn.geometry);
+  assert.notEqual(tech.view, barn.view);
+  assert.deepEqual(tech.ids, [30]);
+  assert.deepEqual(barn.ids, [30, 36]);
+  for (const card of cards) assert.ok(card.skips.some(s => s.id === 132 && s.reason));
 });
 
 test('Различаем описание, аналогию и пробел даже у соседних направлений', () => {
   const state = (style, item) => rows[item - 1][style + 2];
+  assert.equal(state(2, 24), 'H');
+  assert.equal(state(4, 36), 'E');
+  assert.equal(state(4, 124), 'H');
   assert.equal(state(10, 29), 'E');
   assert.equal(state(10, 106), 'E');
   assert.equal(state(21, 105), 'E');

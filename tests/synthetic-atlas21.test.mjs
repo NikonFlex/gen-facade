@@ -89,3 +89,16 @@ test('Кровля · новая палитра не перекрашивает 
   assert.deepEqual(a.decor.rooftop,h.decor.rooftop);
  }
 });
+test('сравнение световых параметров оставляет вечер и один прибор',async()=>{
+ const {reference21}=await import('../tools/hybrid/fresh/synth/examples21.mjs');
+ for(const [id,key] of [[147,'kelvin'],[148,'intensity']]){
+  const h=geometryOnly(lib,example21(id)),base=geometryOnly(lib,reference21(id));
+  assert.deepEqual(h.decor.parts,base.decor.parts);
+  const a={...h.decor.effects},b={...base.decor.effects};
+  assert.equal(a.time,'evening');
+  assert.notEqual(a[key],b[key]);
+  delete a[key];delete b[key];
+  assert.deepEqual(a,b);
+ }
+ assert.equal(reference21(144).decor,null);
+});

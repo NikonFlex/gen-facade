@@ -183,27 +183,47 @@ function wingWalls({h,st,door,deck,piece,scale}){
  });
 }
 
-function stairs({h,st,scale:s,piece},id){
- const out=[],ground=-h.c.base;
- for(let i=1;i<st.risers;i++){
-  const y=-st.rise*i,start=st.depth+st.tread*(i-1),z=[start,start+st.tread];
-  if(id===87){
-   // An overlay raises the first step and reduces the last rise.
-   const t=Math.min(.006*s,h.r.step-st.rise);
-   if(t<=eps)return [];
-   out.push(piece(rect([st.x-st.width/2,st.x+st.width/2],[y,y+t]),z,'accent'));
-   continue;
+// Split at the actual post faces before rounding the rail elevation.
+// On each span the end slices are half as long, preserving both end
+// heights and bounding the error along z by half a vertical increment.
+function railSpan({h,st,piece},u,[start,end],post){
+ const t=u[1]-u[0],run=end-start;
+ const height=z=>h.r.rail-(z-st.depth)*st.rise/st.tread;
+ const n=Math.ceil(run*st.rise/st.tread/.012);
+ return Array.from({length:n+1},(_,i)=>{
+  const top=height(start+run*i/n),low=post?-h.c.base:top-t;
+  const z=start+run*Math.max(0,i-.5)/n;
+  const next=start+run*Math.min(n,i+.5)/n;
+  return piece(rect(u,[low,top]),[z,next]);
+ });
+}
+
+function handrails(ctx){
+ const {st,scale}=ctx,t=.055*scale,out=[];
+ if(!(st.tread>=2*t-eps&&st.rise>0&&st.risers>=2))return [];
+ // Snap near-tangent end posts to a common face rather than leave a sliver.
+ const footPost=near(st.tread,2*t)?st.foot-st.tread+t:st.foot-t;
+ for(const sign of signs){
+  const x=st.x+sign*st.width/2,u=span(x,x+sign*t);
+  for(let i=1;i<st.risers;i++){
+   const start=st.depth+(i-1)*st.tread;
+   const end=i===st.risers-1?footPost:st.depth+i*st.tread;
+   out.push(...railSpan(ctx,u,[start,start+t],true));
+   if(end>start+t+eps)out.push(...railSpan(ctx,u,[start+t,end],false));
   }
-  for(const sign of signs){
-   const x=st.x+sign*st.width/2,t=.055*s,u=span(x,x+sign*t);
-   // A post at each riser joins the two adjacent horizontal handrail segments.
-   const top=y+h.r.rail;
-   out.push(piece(rect(u,[ground,top+st.rise]),[start,start+t]));
-   out.push(piece(rect(u,[top-t,top]),[start+t,z[1]]));
-   if(i===st.risers-1)out.push(piece(rect(u,[ground,top-t]),[z[1]-t,z[1]]));
-  }
+  out.push(...railSpan(ctx,u,[footPost,st.foot],true));
  }
  return out;
+}
+
+function overlays({h,st,scale:s,piece}){
+ // An overlay raises the first step and reduces the last rise.
+ const t=Math.min(.006*s,h.r.step-st.rise);
+ if(t<=eps)return [];
+ return Array.from({length:st.risers-1},(_,i)=>{
+  const y=-st.rise*(i+1),start=st.depth+st.tread*i;
+  return piece(rect([st.x-st.width/2,st.x+st.width/2],[y,y+t]),[start,start+st.tread],'accent');
+ });
 }
 
 export {buildPorch as build};
@@ -225,6 +245,6 @@ function buildPorch(h,w,id,opts={}){
    if(!flight.length)return [];
    parts.push(...flight);
   }
- }else parts=id===86?wingWalls(ctx):stairs(ctx,id);
+ }else parts=id===86?wingWalls(ctx):id===85?handrails(ctx):overlays(ctx);
  return parts.every(p=>fits(ctx,p))?parts:[];
 }

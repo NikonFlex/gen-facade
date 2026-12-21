@@ -24,17 +24,22 @@ function selectList(){
  }
  value('part21',9);
 }
-function options(d){
- const id=selected(),o={...d,...d.overrides?.[id]};
+function options(d,fill){
+ const id=selected(),lock=d.locks?.find(l=>l.id===id);
+ const o=lock?.opts??{...d,...d.overrides?.[id]};
  value('size21',o.scale??1);
- value('paint21',o.color??'#70462f');
+ value('paint21',o.color??fill??'#70462f');
  byId('custom21').checked=!!o.color;
  value('mat21',o.material);
  value('wall21',o.wall===undefined?'':o.wall+1);
  value('floor21',o.floor);
  value('opening21',o.opening===undefined?'':o.opening+1);
  value('family21',d.families?.[row()[1]]);
- byId('lock21').textContent=d.locks?.some(l=>l.id===id)?'Открепить':'Закрепить';
+ byId('lock21').textContent=lock?'Открепить':'Закрепить';
+ for(const field of document.querySelectorAll('#options21 input,#options21 select,#items21,#required21,#forbid21,#remove21')){
+  field.disabled=!!lock;
+ }
+ byId('selection21').textContent=lock?'Группа '+id+' закреплена. Открепите для правки.':fill?'Группа '+id+' · все стены с этой деталью':'';
 }
 function readOptions(){
  const o={scale:byId('size21').valueAsNumber};
@@ -46,15 +51,19 @@ function readOptions(){
  }
  return o;
 }
-function change(d,action){
- const id=selected(),o=structuredClone(d);
- for(const key of ['items','required','forbid'])o[key]=(o[key]??[]).filter(i=>i!==id);
- if(action!=='remove')o[action].push(id);
+export function change21(d,action,id,opts){
+ const o=structuredClone(d);
+ for(const key of ['items','required','forbid']){
+  if(key===action){
+   o[key]??=[];
+   if(!o[key].includes(id))o[key].push(id);
+  }else if(o[key])o[key]=o[key].filter(i=>i!==id);
+ }
  o.overrides??={};
  if(action==='remove'){
   delete o.overrides[id];
   o.locks=o.locks?.filter(l=>l.id!==id)??[];
- }else o.overrides[id]=readOptions();
+ }else o.overrides[id]=opts;
  return o;
 }
 function showChips(d,choose){
@@ -79,37 +88,96 @@ function explain(h){
  byId('summary21').textContent='Размещено видов · '+new Set(log.filter(r=>r.status==='applied').map(p=>p.id)).size+
   '　/　Пропусков по стенам · '+log.filter(r=>r.status==='skip').length;
 }
+// Keep only accepted decor inputs. A different house starts a new history.
+export function history21(history,action,current,decor){
+ if(!history)return {past:[],future:[]};
+ const {past,future}=history;
+ if(action==='undo')return {past:past.slice(0,-1),decor:past.at(-1),future:[...future,current]};
+ if(action==='redo')return {past:[...past,current],decor:future.at(-1),future:future.slice(0,-1)};
+ return {past:[...past.slice(-29),current],decor,future:[]};
+}
+function groupId(h,node){
+ const key=node.dataset.gf21;
+ return key?h.decor.parts.find(p=>p.key===key)?.id:h.decor.rooftop?.id;
+}
+function highlight(h,id,clicked){
+ const keys=new Set(h?.decor?.parts.filter(p=>p.id===id).map(p=>p.key));
+ let first;
+ for(const node of byId('drawing').querySelectorAll('[data-gf21],[data-gf21-roof]')){
+  const active=keys.has(node.dataset.gf21)||Number(node.dataset.gf21Roof)===id;
+  node.classList.toggle('selected21',active);
+  if(active)first??=node;
+ }
+ return (clicked??first)?.querySelector('polygon')?.getAttribute('fill');
+}
 export function editor21({update,generate,lib,resetExample}){
- let h,settings={},d={};
- const apply=decor=>{
-  try{generate(lib,{...settings,decor})}
-  catch(e){byId('summary21').textContent=e.message;return}
-  update({...settings,decor});
+ let h,settings={},d={},history=history21(),active=false;
+ const apply=(decor,action='edit')=>{
+  if(!h)return;
+  const next=history21(history,action,settings.decor,decor);
+  const input={...settings,decor:next.decor};
+  if(next.decor===undefined)delete input.decor;
+  if(action==='edit'&&JSON.stringify(settings.decor)===JSON.stringify(decor)){explain(h);return}
+  try{generate(lib,input)}
+  catch(e){
+   value('density21',d.density??4);
+   value('family21',d.families?.[row()[1]]);
+   byId('summary21').textContent=e.message;
+   return;
+  }
+  update(input,next);
  };
- const choose=id=>{value('part21',id);options(d);showChips(d,choose)};
+ const choose=(id,clicked)=>{
+  active=true;
+  value('part21',id);
+  options(d,highlight(h,id,clicked));
+  showChips(d,choose);
+ };
+ byId('drawing').onclick=e=>{
+  const group=e.target.closest('[data-gf21],[data-gf21-roof]');
+  if(!group||!h?.decor)return;
+  const id=groupId(h,group);
+  if(!available21.includes(id))return;
+  choose(id,group);
+  byId('options21').open=true;
+  byId('part21').focus({preventScroll:true});
+  byId('decor21').scrollIntoView({block:'start'});
+ };
+ byId('toSheet21').onclick=()=>{
+  byId('walls').open=true;
+  (byId('drawing').querySelector('.selected21')??byId('walls')).scrollIntoView({block:'center'});
+ };
+ byId('undo21').onclick=()=>apply(undefined,'undo');
+ byId('redo21').onclick=()=>apply(undefined,'redo');
  selectList();
  setupRecipes({get:()=>d,apply,update:resetExample});
  const lights=setupLights(()=>d,apply);
  byId('part21').onchange=()=>choose(selected());
  byId('paint21').oninput=()=>{byId('custom21').checked=true};
- for(const a of ['items','required','forbid','remove'])byId(a+'21').onclick=()=>apply(change(d,a));
+ for(const a of ['items','required','forbid','remove'])byId(a+'21').onclick=()=>apply(change21(d,a,selected(),readOptions()));
  byId('density21').onchange=e=>apply({...d,density:Number(e.target.value)});
  byId('family21').onchange=e=>{
   const families={...d.families},f=row()[1];
   if(e.target.value==='')delete families[f];else families[f]=Number(e.target.value);
   apply({...d,families});
  };
- byId('clear21').onclick=()=>{const c={...settings};delete c.decor;update(c)};
+ byId('clear21').onclick=()=>apply(undefined);
  byId('decorDemo').onclick=()=>{
   const base=generate(lib,{plan:'bar',width:12,depth:8,deck:'none',grade:0,composition:'balanced',floors:2,seed:23});
   resetExample({...base.c,roles:base.brief.roles,fixed:base.walls.map(w=>w.openings),
    decor:{items:[9,5,6,7,37,60,74,133].filter(id=>available21.includes(id)),density:4}});
  };
  setupLock(()=>({d,h}),apply);
- return house=>{
-  h=house;settings=h.c;d=settings.decor??{};
+ return (house,next)=>{
+  h=house;
+  history=next??history21();
+  byId('undo21').disabled=!history.past.length;
+  byId('redo21').disabled=!history.future.length;
+  if(!next)active=false;
+  settings=h?.c??{};d=settings.decor??{};
   value('density21',d.density??4);
-  choose(selected());explain(h);lights(h);
+  options(d,active?highlight(h,selected()):undefined);
+  showChips(d,choose);explain(h);lights(h??{});
  };
 }
 function setupLock(state,apply){
