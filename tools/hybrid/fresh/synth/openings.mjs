@@ -157,6 +157,7 @@ function brief(h,lib,rng){
  requireRule(Array.isArray(roles)&&roles.length===h.walls.length&&roles.every(r=>typeof r==='string'&&Object.hasOwn(layout.roles,r)),'Проверьте роли всех стен');
  requireRule(roles[0]==='street','У входа задайте улицу');
  requireRule(c.target===null||Number.isFinite(c.target)&&c.target>0&&c.target<1,'Цель окон должна быть между 0 и 1');
+ requireRule(c.composition!=='legacy'||c.fixed!==null||!c.entryGap,'Исходная сетка не учитывает отступ от входа');
  requireRule(c.composition!=='legacy'||c.fixed!==null||(!c.rooms.length&&!c.roles&&c.target===null),'Исходная сетка не учитывает роли, зоны и цель');
  for(const d of h.decks)requireRule(roles[d.wall]!=='blank'&&roles[d.across]!=='blank','Площадка требует выход на неглухой стене');
  checkRooms(h,layout,roles,frame);
