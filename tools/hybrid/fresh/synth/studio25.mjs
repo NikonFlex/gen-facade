@@ -97,6 +97,10 @@ function studio25(){
   const value=el(k+'25').value;
   const parsed=value===''?undefined:typeof yard[k]==='string'?value:Number(value);
   const state={...yard,row:undefined,[k]:parsed};
+  if(k==='front'&&current.c.plot){
+   const input={...current.c,plot:{...current.c.plot,front:parsed}};
+   return update(input,undefined,snapshot25(input,state,[angle,lift,zoom],focus));
+  }
   const p=snapshot25(current.c,state,[angle,lift,zoom],focus);
   const next=prepare(current,p),old=group.getObjectByName('garden25');
   if(!old||!next.land){update(current.c,undefined,p);return}
@@ -116,8 +120,30 @@ function studio25(){
    return update(p.input,undefined,p);
   }catch(e){message('Проект не загружен · '+e.message)}
  }
+ const examples=new Map(samples30.map(([name,input],i)=>[String(i),{name,input}]));
+ const names28={
+  secondLight:'Второй свет',garage:'Гараж и подъезд',veranda:'Веранда',loggia:'Лоджия',
+  terrace:'Терраса',balcony:'Балкон',porch:'Крыльцо',seams:'Швы облицовки',
+  narrow:'Узкий модуль',wide:'Широкий модуль',scaleSmall:'Мелкие детали',scaleLarge:'Крупные детали',
+  equipment:'Инженерное оборудование',day:'Дневной свет',night:'Ночной свет',lighting:'Подсветка'
+ };
+ for(const [key,input] of Object.entries(lib.functional28))examples.set(key,{name:names28[key],input});
+ function openDemo(key){
+  if(key==='neighbour')return load(JSON.stringify(lib.context29['8-4']));
+  const id=key==='shift'?'0':key==='compound'?'4':key;
+  const sample=examples.get(id);
+  if(!sample){message('Неизвестный пример. Выберите решение из списка.');return}
+  el('sample30').value=id;
+  const input={grade:0,...structuredClone(sample.input)};
+  const card=cards.find(c=>c.input.plan===input.plan&&c.input.floors===(input.floors??lib.defaults.floors)&&!c.locked);
+  if(!card){message('Нет исходного дома для примера');return}
+  const state=project24(cards,new URLSearchParams({house:card.id,garden:'0'}));
+  const camera=['secondLight','loggia','veranda'].includes(id)?[3.43,.34,1]:[.55,.47,1];
+  return update(input,undefined,snapshot25(input,state,camera,true));
+ }
  async function start(){
   if(location.hash.startsWith('#gf25='))await load(location.hash);
+  else if(new URLSearchParams(location.search).has('demo'))await openDemo(new URLSearchParams(location.search).get('demo'));
   if(!current){
    const query=new URLSearchParams(location.search);
    const replaced=Object.keys(yard).filter(k=>query.has(k)&&
@@ -201,16 +227,10 @@ function studio25(){
   };
   el('links21').hidden=true;
   const samples=el('sample30');
-  samples30.forEach(([name],index)=>samples.add(new Option(name,index)));
-  el('open30').onclick=()=>{
-   const input=structuredClone(samples30[+samples.value][1]);
-   const house=cards.find(c=>c.input.plan===input.plan&&c.input.floors===input.floors&&!c.locked).id;
-   const state=project24(cards,new URLSearchParams({house,garden:'0'}));
-   const p=snapshot25(input,state,[.55,.47,1],true);
-   update(input,undefined,p);
-  };
-  document.title='GenFacade 2.7 · Дом и участок';
-  el('offline').download='GenFacade25.html';
+  for(const [id,{name}] of examples)samples.add(new Option(name,id));
+  el('open30').onclick=()=>openDemo(samples.value);
+  document.title='GenFacade 3.0 · Предпросмотр';
+  el('offline').download='GenFacade30.html';
   stage.append(el('view25'));
   form.before(el('side25'));el('side25').append(form);
   for(const [id,title] of new Map(cards.map(c=>[c.style,c.label])))el('style25').add(new Option(title,id));

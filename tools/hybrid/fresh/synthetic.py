@@ -107,7 +107,8 @@ def assemble(lib, three, *, yard=False, studio25=False):
         context = {
             file.stem: json.loads(file.read_text()) for file in sorted(samples.glob("*.json"))
         }
-        lib = {**lib, "context29": context}
+        details = json.loads((samples.parents[1] / "functional28.json").read_text())
+        lib = {**lib, "context29": context, "functional28": details}
     files = module_files(yard=yard, studio25=studio25)
     modules = {}
     for key, name in files.items():

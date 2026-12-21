@@ -632,7 +632,8 @@ function readParts(kind){
   parts[index]??={};
   if(key==='across'){
    if(node.value!=='')parts[index].across=node.valueAsNumber-1;
-  }else if(key==='cover')parts[index][key]=node.checked;
+  }else if(key==='loggia'){if(node.checked)parts[index].loggia=true}
+  else if(key==='cover')parts[index][key]=node.checked;
   else parts[index][key]=key==='roof'?node.value:node.valueAsNumber-(key==='wall'?1:0);
  }
  for(const d of parts)if(d.across!==undefined)delete d.projection;
@@ -642,7 +643,7 @@ function partFields(c,kind){
  const panel=el(kind+'Fields'),wing=kind==='wing',title=wing?'Крыло':'Площадка';
  panel.replaceChildren();
  const labels=wing?{wall:'Стена №',floors:'Этажей',from:'Начало, м',to:'Конец, м',depth:'Глубина, м',rise:'Подъём, м',roof:'Крыша'}:
-  {wall:'Стена №',floor:'Этаж',u:'Ось от края, м',span:'Ширина, м',across:'Встречная стена № (веранда)',projection:'Вылет, м',cover:'Навес '};
+  {wall:'Стена №',floor:'Этаж',u:'Ось от края, м',span:'Ширина, м',across:'Встречная стена № (веранда)',projection:'Вылет, м',cover:'Навес ',loggia:'Лоджия '};
  c[kind+'s'].forEach((part,i)=>{
   const heading=document.createElement('h3');
   heading.textContent=title+' '+(i+1);
@@ -651,7 +652,7 @@ function partFields(c,kind){
    const label=document.createElement('label'),node=document.createElement(key==='roof'?'select':'input');
    label.textContent=name;
    if(key==='roof')for(const [id,title] of Object.entries(lib.roofs))node.add(new Option(title,id));
-   else if(key==='cover')Object.assign(node,{type:'checkbox',checked:!!part.cover});
+   else if(key==='cover'||key==='loggia')Object.assign(node,{type:'checkbox',checked:!!part[key]});
    else Object.assign(node,{type:'number',step:['floor','floors','wall','across'].includes(key)?1:.1});
    node.value=key==='wall'?part.wall+1:key==='across'?(part.across===undefined?'':part.across+1):part[key]??1.6;
    if(key==='projection')node.disabled=part.across!==undefined;

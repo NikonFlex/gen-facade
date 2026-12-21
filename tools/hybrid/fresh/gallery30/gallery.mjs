@@ -16,7 +16,7 @@ export function describe(p) {
 
 export function filterOptions(projects, key) {
   const values = new Map(projects.map(p => [String(p[key]), captions[key]?.(p) ?? p[key]]));
-  return new Map([...values].sort((a, b) => a[1].localeCompare(b[1], 'ru')));
+  return new Map([...values].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'ru')));
 }
 
 export function filterProjects(projects, filters) {
