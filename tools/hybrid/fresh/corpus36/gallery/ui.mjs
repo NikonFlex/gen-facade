@@ -1,10 +1,12 @@
+import {names,size} from './names.mjs';
+const atlas=document.documentElement.hasAttribute('data-plans');
 const $=id=>document.getElementById(id);
 const rows=await fetch('projects.json').then(r=>r.json());
 const level=r=>r.floors===1?'1 этаж':'2 этажа';
 const part=r=>r.split==='train'?'Обучение':'Проверка';
-const title=r=>r.id.slice(1)+' · '+r.label;
+const title=r=>r.id.slice(1)+' · '+(atlas?names[r.outline]+' · ':'')+r.label;
 const metric=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:1});
-const format=r=>[part(r),level(r),r.roof,...(r.garage?['С гаражом']:[])];
+const format=r=>[part(r),level(r),names[r.outline],r.roof,...(r.garage?['С гаражом']:[])];
 function link(parent,path,text){
  const a=document.createElement('a');
  a.href=path;a.textContent=text;a.target='_blank';a.rel='noopener';$(parent).append(a);
@@ -22,15 +24,15 @@ function cards(){
   tile.className='tile';tile.href='#'+r.id;tile.setAttribute('aria-current',String(r===current));
   const img=new Image();img.loading='lazy';img.src=r.image;img.alt=title(r);
   const b=document.createElement('b'),span=document.createElement('span');
-  b.textContent=title(r);span.textContent=level(r)+' · '+part(r);
+  b.textContent=title(r);span.textContent=(atlas?size(r)+' · ':'')+level(r)+' · '+part(r);
   tile.append(img,b,span);$('cards').append(tile);
   tile.onclick=()=>window.scrollTo(0,0);
  }
 }
 function drawings(r,root){
- const options={floor1:['Этаж 1',r.scheme],...(r.floors===2?{floor2:['Этаж 2','Верхние окна входят в ответ модели']}:{}) ,
+ const options={floor1:['Этаж 1',(atlas?size(r)+' · ':'')+r.scheme],...(r.floors===2?{floor2:['Этаж 2','Верхние окна входят в ответ модели']}:{}) ,
   site:['Участок',r.plot+' · Соседи — '+r.neighbours+(r.garage?' · Гараж':'')],
-  roof:['Крыша',r.roof],sheet:['Фасады','Пересобранный проект студии'],before:['Исходник 3.5','До привязки окон к сетке'],
+  roof:['Крыша',r.roof],sheet:['Фасады','Пересобранный проект студии'],before:[atlas?'До привязки':'Исходник 3.5','До привязки окон к сетке'],
   genplan:['План SVG','Внешние стены и проёмы первого этажа'],target:['Цель шага 4','Разметка стен до карниза. Крышу достраивает код.']};
  function select(key){
   tab=key;

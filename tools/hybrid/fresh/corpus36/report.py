@@ -16,7 +16,10 @@ def coverage(rows):
     return {
         "houses": len(rows),
         "garages": sum(bool(r["garage"]) for r in rows),
-        "pairs": {p: [combos[p, f] for f in (1, 2)] for p in ("bar", "wing", "court")},
+        "pairs": {
+            p: [combos[p, f] for f in (1, 2)]
+            for p in sorted({"bar", "wing", "court"} | set(counts["outline"]))
+        },
         "details": Counter(n for r in rows for n in r["applied"]),
         **counts,
     }

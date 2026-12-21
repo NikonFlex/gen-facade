@@ -1,0 +1,373 @@
+{
+  "first36": {
+    "axes_m": [
+      {
+        "distinct": 6,
+        "max": 15.0,
+        "min": 11.0
+      },
+      {
+        "distinct": 8,
+        "max": 12.5,
+        "min": 9.0
+      }
+    ],
+    "dimensions": 19,
+    "floors": {
+      "1": 23,
+      "2": 23
+    },
+    "forms": {
+      "l": 15,
+      "rectangle": 15,
+      "u": 16
+    },
+    "keys": {
+      "coarse": {
+        "distinct": 27,
+        "largest": 8,
+        "shared": 1,
+        "val_seen": 3
+      },
+      "oriented": {
+        "distinct": 36,
+        "largest": 3,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "plan": {
+        "distinct": 36,
+        "largest": 3,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "shape": {
+        "distinct": 34,
+        "largest": 6,
+        "shared": 0,
+        "val_seen": 0
+      }
+    },
+    "kinds": {
+      "bar": 15,
+      "court": 16,
+      "wing": 15
+    },
+    "max_at_size": 5,
+    "n": 46,
+    "roofs": {
+      "flat": 10,
+      "gable": 14,
+      "hip": 16,
+      "shed": 6
+    },
+    "sha256": "068191402d1582c97a6201775b1bca6c1b014aab13e7e66aad24bb97639321ea",
+    "split": {
+      "train": 37,
+      "val": 9
+    },
+    "squares": {
+      "train": 6
+    },
+    "with_text": 46
+  },
+  "gallery33": {
+    "axes_m": [
+      {
+        "distinct": 5,
+        "max": 16,
+        "min": 9
+      },
+      {
+        "distinct": 4,
+        "max": 10,
+        "min": 7
+      }
+    ],
+    "dimensions": 20,
+    "floors": {
+      "1": 120,
+      "2": 120
+    },
+    "forms": {
+      "diagonal": 101,
+      "l": 45,
+      "rectangle": 45,
+      "u": 49
+    },
+    "keys": {
+      "coarse": {
+        "distinct": 170,
+        "largest": 12,
+        "shared": null,
+        "val_seen": null
+      },
+      "oriented": {
+        "distinct": 210,
+        "largest": 5,
+        "shared": null,
+        "val_seen": null
+      },
+      "plan": {
+        "distinct": 210,
+        "largest": 5,
+        "shared": null,
+        "val_seen": null
+      },
+      "shape": {
+        "distinct": 209,
+        "largest": 5,
+        "shared": null,
+        "val_seen": null
+      }
+    },
+    "kinds": {
+      "bar": 45,
+      "bay": 49,
+      "court": 49,
+      "cut": 52,
+      "wing": 45
+    },
+    "max_at_size": 17,
+    "n": 240,
+    "roofs": {
+      "flat": 10,
+      "gable": 158,
+      "hip": 36,
+      "shed": 36
+    },
+    "sha256": "1fe4cb73fe4f5d4562704433bfd2fc26012982834fe5e730f9166670bf52e7f2",
+    "split": {},
+    "squares": {
+      "gallery": 1
+    },
+    "with_text": null
+  },
+  "legacy": {
+    "axes_m": [
+      {
+        "distinct": 193,
+        "max": 14.85,
+        "min": 4.7
+      },
+      {
+        "distinct": 207,
+        "max": 14.8,
+        "min": 4.0
+      }
+    ],
+    "dimensions": 7231,
+    "floors": {
+      "1": 2996,
+      "2": 5679,
+      "3": 1321
+    },
+    "forms": {
+      "l": 1540,
+      "projection": 2620,
+      "rectangle": 5060,
+      "u": 776
+    },
+    "keys": {
+      "coarse": {
+        "distinct": 2237,
+        "largest": 1015,
+        "shared": 161,
+        "val_seen": 432
+      },
+      "oriented": {
+        "distinct": 8522,
+        "largest": 29,
+        "shared": 87,
+        "val_seen": 105
+      },
+      "plan": {
+        "distinct": 8467,
+        "largest": 54,
+        "shared": 94,
+        "val_seen": 112
+      },
+      "shape": {
+        "distinct": 8041,
+        "largest": 941,
+        "shared": 84,
+        "val_seen": 138
+      }
+    },
+    "kinds": {
+      "annex": 966,
+      "bay": 948,
+      "l": 1540,
+      "rectangle": 5060,
+      "t": 706,
+      "u": 776
+    },
+    "max_at_size": 42,
+    "n": 9996,
+    "roofs": {
+      "flat": 2466,
+      "gable": 2518,
+      "hip": 2509,
+      "shed": 2503
+    },
+    "sha256": "00179dae4cc6b80496367ff9439e247f023009d3a95aac0efbfd416ec452b8f9",
+    "split": {
+      "train": 9492,
+      "val": 504
+    },
+    "squares": {
+      "train": 891,
+      "val": 50
+    },
+    "with_text": 0
+  },
+  "pilot33": {
+    "axes_m": [
+      {
+        "distinct": 182,
+        "max": 14.15,
+        "min": 4.9
+      },
+      {
+        "distinct": 190,
+        "max": 14.3,
+        "min": 4.0
+      }
+    ],
+    "dimensions": 932,
+    "floors": {
+      "1": 515,
+      "2": 443,
+      "3": 42
+    },
+    "forms": {
+      "l": 158,
+      "projection": 257,
+      "rectangle": 516,
+      "u": 69
+    },
+    "keys": {
+      "coarse": {
+        "distinct": 414,
+        "largest": 88,
+        "shared": 33,
+        "val_seen": 117
+      },
+      "oriented": {
+        "distinct": 966,
+        "largest": 4,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "plan": {
+        "distinct": 963,
+        "largest": 5,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "shape": {
+        "distinct": 902,
+        "largest": 81,
+        "shared": 0,
+        "val_seen": 0
+      }
+    },
+    "kinds": {
+      "annex": 102,
+      "bay": 91,
+      "l": 158,
+      "rectangle": 516,
+      "t": 64,
+      "u": 69
+    },
+    "max_at_size": 4,
+    "n": 1000,
+    "roofs": {
+      "flat": 69,
+      "gable": 609,
+      "hip": 296,
+      "shed": 26
+    },
+    "sha256": "4f320cf5e5b4bb7a5dea759a1b219f2b807448d7b532b4147385df068257b9ed",
+    "split": {
+      "train": 811,
+      "val": 189
+    },
+    "squares": {
+      "train": 81
+    },
+    "with_text": 1000
+  },
+  "second36": {
+    "axes_m": [
+      {
+        "distinct": 6,
+        "max": 15.0,
+        "min": 11.0
+      },
+      {
+        "distinct": 8,
+        "max": 12.5,
+        "min": 9.0
+      }
+    ],
+    "dimensions": 18,
+    "floors": {
+      "1": 24,
+      "2": 23
+    },
+    "forms": {
+      "l": 16,
+      "rectangle": 15,
+      "u": 16
+    },
+    "keys": {
+      "coarse": {
+        "distinct": 28,
+        "largest": 8,
+        "shared": 3,
+        "val_seen": 5
+      },
+      "oriented": {
+        "distinct": 37,
+        "largest": 4,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "plan": {
+        "distinct": 37,
+        "largest": 4,
+        "shared": 0,
+        "val_seen": 0
+      },
+      "shape": {
+        "distinct": 35,
+        "largest": 8,
+        "shared": 0,
+        "val_seen": 0
+      }
+    },
+    "kinds": {
+      "bar": 15,
+      "court": 16,
+      "wing": 16
+    },
+    "max_at_size": 5,
+    "n": 47,
+    "roofs": {
+      "flat": 10,
+      "gable": 13,
+      "hip": 18,
+      "shed": 6
+    },
+    "sha256": "2c007b25931908fa309424f411095e0b6d13bbcb39a46a5c71b217f840c27911",
+    "split": {
+      "train": 38,
+      "val": 9
+    },
+    "squares": {
+      "train": 8
+    },
+    "with_text": 47
+  }
+}

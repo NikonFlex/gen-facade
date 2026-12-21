@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 3.7 · Атлас планов</title>
+<link rel="stylesheet" href="style.css">
+<style>
+h1{font-size:clamp(25px,3vw,39px);line-height:1.15;letter-spacing:-.04em;margin:28px 0 8px}
+h2{font-size:20px;letter-spacing:-.02em;margin:22px 0 10px}
+h2 small{font-weight:500;letter-spacing:0;margin-left:10px;color:#62746f;text-transform:none}
+p{color:#516460;margin:0 0 16px}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tools span{font-size:14px;color:#516460}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.plan{display:block;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:white}
+.plan:hover{border-color:var(--accent);box-shadow:0 3px 8px #003f3412;text-decoration:none}
+.plan div{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:450;color:#516460}
+.plan b{font-size:14px;color:var(--ink)}
+.plan img{width:100%;display:block}
+.plan i{font-style:normal;color:var(--accent)}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(max-width:590px){.plan{padding:7px}.plan div,.plan b{font-size:11px}.tools{gap:7px}.tools select{max-width:49%;font-size:14px}}
+</style>
+<header><div class="wrap"><a class="brand" href="./">GenFacade <em>3.7</em></a><a href="./">Дома в 3D ↗</a><a class="solid" download href="corpus.zip">Скачать корпус ↓</a></div></header>
+<main class="wrap">
+<h1>Атлас планов</h1>
+<p>Первые этажи в одном масштабе. Вход сверху. Нажмите на план, чтобы увидеть фасады, остальные этажи и участок.</p>
+<div class="tools">
+<select id="floors" aria-label="Этажность"><option value="">Все этажи</option><option value="1">Один этаж</option><option value="2">Два этажа</option></select>
+<select id="split" aria-label="Часть корпуса"><option value="">Весь корпус</option><option value="train">Обучение</option><option value="val">Проверка</option></select>
+<span id="total"></span></div>
+<div id="all"></div>
+<footer>Габариты в метрах · Т-образный план, эркер и пристройка отличаются глубиной и положением выступа. У пристройки столько же этажей, сколько у дома.</footer>
+</main>
+<script type="module">
+import {names,size} from './names.mjs';
+const $=id=>document.getElementById(id);
+const rows=await fetch('projects.json').then(r=>r.json());
+function show(){
+ const shown=rows.filter(r=>(!$('floors').value||r.floors===+$('floors').value)&&(!$('split').value||r.split===$('split').value));
+ $('total').textContent=shown.length+' из '+rows.length;
+ $('all').replaceChildren();
+ for(const [key,name] of Object.entries(names)){
+  const batch=shown.filter(r=>r.outline===key).sort((a,b)=>a.floors-b.floors||a.width-b.width);
+  const title=document.createElement('h2'),grid=document.createElement('div');
+  title.innerHTML=name+'<small>'+batch.length+'</small>';
+  grid.className='grid';
+  for(const r of batch){
+   const el=document.createElement('a');
+   el.href='./#'+r.id;el.className='plan';
+   el.innerHTML='<div><b>№ '+r.id.slice(1)+'</b><i>'+size(r)+'</i></div>'+
+    '<img src="houses/'+r.id+'/overview.svg" alt="'+name+'">'+
+    '<div><span>'+(r.floors===1?'1 этаж':'2 этажа')+'</span>'+(r.split==='val'?'Проверка':'Обучение')+'</div>';
+   grid.append(el);
+  }
+  $('all').append(title,grid);
+ }
+}
+$('floors').onchange=$('split').onchange=show;
+show();
+</script></html>

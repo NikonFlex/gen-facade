@@ -41,7 +41,7 @@ def sequences(site, rows):
             raise ValueError("Неполная разметка")
 
 
-def publish(source, site):
+def publish(source, site, *, customize=None):
     rows = release.read(site / "projects.json")
     inputs = release.read(source / "projects.json")
     shoot.check_rows(rows)
@@ -55,6 +55,8 @@ def publish(source, site):
         raise ValueError("Повтор снимка")
     sequences(site, rows)
     copytree(Path(__file__).with_name("gallery"), site, dirs_exist_ok=True)
+    if customize is not None:
+        customize(site, stats, rows)
     (site / "report.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2) + "\n")
     draft = site.parent / "review.zip"
     files = [p for p in site.rglob("*") if p.is_file()]

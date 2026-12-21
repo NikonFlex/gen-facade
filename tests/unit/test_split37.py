@@ -11,8 +11,9 @@ from tools.hybrid.fresh.arch37 import split
 def _rows():
     return [
         dict(id=str(i), plan=i, coarse=i, shape=i, outline=p, floors=f)
-        for i, (p, f, _) in enumerate(product(("bar", "wing", "court", "t", "bay", "annex"),
-                                               (1, 2), range(4)))
+        for i, (p, f, _) in enumerate(
+            product(("bar", "wing", "court", "t", "bay", "annex"), (1, 2), range(4))
+        )
     ]
 
 
@@ -22,7 +23,7 @@ def test_balance_beats_size_and_ignores_order():
     assert stats["component"]["val"] == 12
     assert stats["component"]["train"] == 36
     for i in range(0, 48, 4):
-        assert sum(r["split"] is Split.VAL for r in rows[i:i + 4]) == 1
+        assert sum(r["split"] is Split.VAL for r in rows[i : i + 4]) == 1
     reverse = _rows()[::-1]
     assert split.assign(reverse) == stats
     assert reverse[::-1] == rows
@@ -65,5 +66,65 @@ def test_near_respects_scale_reflection_vertex_count_and_boundary():
 
 def test_edit_counts_substitution_insertion_and_deletion():
     assert split._edit((1, 2, 3), (0, 1, 2, 4)) == 0.5
-    assert split._edit((1, 2, 3), (2, 3)) == pytest.approx(1/3)
+    assert split._edit((1, 2, 3), (2, 3)) == pytest.approx(1 / 3)
     assert split._edit((1, 2), (1, 2)) == 0
+
+
+def test_component_sizes_and_coverage():
+    rows = _rows()
+    rows[1]["coarse"] = rows[0]["coarse"]
+    rows[2]["plan"] = rows[1]["plan"]
+    stats = split.assign(rows)
+    assert stats["component_sizes"]["bar"] == [3, 1, 1, 1, 1, 1]
+    assert stats["counts"][Split.VAL]["bar"] == [1, 1]
+
+
+def test_normalized_prompt_does_not_conflate_different_answers(tmp_path):
+    import json
+
+    folder = tmp_path / "step1"
+    folder.mkdir()
+    for part, prompt in ((Split.TRAIN, "Дом   у моря"), (Split.VAL, "дом у моря")):
+        row = dict(
+            id=part,
+            messages=[
+                {"role": "system", "content": "sys"},
+                {"role": "user", "content": prompt},
+                {"role": "assistant", "content": part},
+            ],
+        )
+        (folder / f"{part}.jsonl").write_text(json.dumps(row))
+    stats = split._texts(tmp_path, {p: p for p in split.PARTS})
+    assert stats["prompt"]["val_seen"] == stats["near"]["near"] == 1
+    assert stats["input"]["val_seen"] == stats["answer"]["val_seen"] == 0
+
+
+def test_step4_separates_masks_and_splits_at_answer(tmp_path, monkeypatch):
+    import numpy
+
+    from genfacade import config
+    from genfacade.schema import Mode
+    from genfacade.train import fit, tokens
+
+    parts = {
+        p: fit.Sequences(
+            [numpy.array([0, 1, i]), numpy.array([i, 1, 0])],
+            [1, 1],
+            [p, p],
+            [Mode.BLIND, Mode.WITH_OPENINGS],
+        )
+        for i, p in enumerate(split.PARTS, 2)
+    }
+    loaded = fit.Corpus(parts, ["x", tokens.Mark.ANSWER, "y", "z"], 3)
+    monkeypatch.setattr(fit, "load", lambda *_: loaded)
+    cfg = config.load()
+    expected = {p: p for p in split.PARTS}
+    stats = split._prefixes(tmp_path, expected, cfg)
+    assert stats[Mode.BLIND]["input"]["val_seen"] == 1
+    assert stats[Mode.BLIND]["answer"]["val_seen"] == 0
+    assert stats[Mode.WITH_OPENINGS]["input"]["val_seen"] == 0
+    assert stats[Mode.WITH_OPENINGS]["answer"]["val_seen"] == 1
+    assert stats[Mode.WITH_OPENINGS]["near"]["median"] == 0.5
+    parts[Split.VAL].answer_at[0] = 0
+    with pytest.raises(ValueError):
+        split._prefixes(tmp_path, expected, cfg)

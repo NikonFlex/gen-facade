@@ -8,8 +8,14 @@ from tools.hybrid.fresh.arch37 import history
 
 def _row(width, depth, split):
     outline = [(0, 0), (width, 0), (width, depth), (0, depth)]
-    return dict(history.geometry(outline), split=split, kind=ContourKind.RECT,
-                floors=1, roof="gable", texts=0)
+    return dict(
+        history.geometry(outline),
+        split=split,
+        kind=ContourKind.RECT,
+        floors=1,
+        roof="gable",
+        texts=0,
+    )
 
 
 def test_seen_houses_and_shared_families_have_different_denominators():
@@ -25,8 +31,7 @@ def test_seen_houses_and_shared_families_have_different_denominators():
 
 def test_gallery_is_unsplit_and_diagonal_is_not_a_rectangle():
     row = _row(10, 5, None)
-    row.update(history.geometry([(0, 0), (10, 0), (10, 4), (9, 5), (0, 5)]),
-               kind="cut", texts=None)
+    row.update(history.geometry([(0, 0), (10, 0), (10, 4), (9, 5), (0, 5)]), kind="cut", texts=None)
     report = history.summarize([row])
     assert report["forms"] == {"diagonal": 1}
     assert report["keys"]["plan"]["shared"] is None
@@ -36,3 +41,14 @@ def test_gallery_is_unsplit_and_diagonal_is_not_a_rectangle():
 def test_refuse_non_synthetic_before_collecting_metrics():
     with pytest.raises(ValueError, match="synthetic"):
         history.measure_sample({"source": "manual"})
+
+
+def test_square_bounding_box_is_not_always_a_square_house():
+    row = _row(10, 10, Split.TRAIN)
+    other = dict(
+        row,
+        **history.geometry([(0, 0), (10, 0), (10, 4), (4, 4), (4, 10), (0, 10)]),
+        kind=ContourKind.L,
+        split=Split.VAL,
+    )
+    assert history.summarize([row, other])["squares"] == {"train": 1}
