@@ -1,6 +1,7 @@
 """Исследовательские кодеки 3.3 не меняют обучающие форматы gf#855."""
 
 import pytest
+
 from tools.hybrid.fresh.format33.codec import compact, parse, read_yaml, render_yaml
 
 
@@ -98,3 +99,37 @@ def test_studio_and_types():
             compact("G1", document | other)
     with pytest.raises(ValueError):
         parse("R1", wire)
+
+
+def test_unknown_profile():
+    with pytest.raises(ValueError):
+        parse("P1", "P1 2 hip imaginary")
+
+
+def test_survey_and_canonical():
+    from tools.hybrid.fresh.format33.measure import representations, stats
+
+    d = {"style": "classic", "floors": 1, "roof_kind": "hip"}
+    values = representations("P1", d)
+    assert values["body"] == "1 hip classic"
+    assert values["named"] == "N1 floors=1 roof_kind=hip style=classic"
+    assert stats([4, 8, 7, 5]) == {"mean": 6.0, "median": 6.0, "p95": 8, "max": 8, "total": 24}
+
+
+def test_both_directions_and_bad_request():
+    from tools.hybrid.fresh.format33.server import convert
+
+    kinds = {"one": "P1"}
+    req = {"id": "one", "source": "compact", "text": "P1 1 hip classic"}
+    converted = convert(req, kinds, len)
+    assert "floors: 1" in converted["yaml"]
+    result = convert(
+        dict(req, source="yaml", text=converted["yaml"].replace("floors: 1", "floors: 2")),
+        kinds,
+        len,
+    )
+    assert result["compact"] == "P1 2 hip classic"
+    assert result["tokens"]["compact"] == len(result["compact"])
+    for delta in [{"source": "bad"}, {"id": "other"}, {"text": "P1 - hip"}, {"text": 123}]:
+        with pytest.raises(ValueError):
+            convert(req | delta, kinds, len)
