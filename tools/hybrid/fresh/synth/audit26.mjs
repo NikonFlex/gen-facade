@@ -32,6 +32,8 @@ function verify(options,step,overhang){
   assert.doesNotMatch(wallImage(h,w),/NaN|undefined|Infinity/);
  }
  assert.equal(h.metrics.boundaries[1].length,b.pts.length);
+ assert.equal(sheet(h).match(/data-plan26=/g)?.length,2);
+ assert.equal(sheet(h).match(/data-opening26=/g)?.length,h.walls.flatMap(w=>w.openings).length);
  assert.doesNotMatch(sheet(h),/NaN|undefined|Infinity/);
  assert.equal(JSON.stringify(generate(lib,JSON.parse(JSON.stringify(h.c)))),JSON.stringify(h));
  const fixed=h.walls.map(w=>w.openings);
@@ -58,6 +60,17 @@ const joined=build({upper:shift,wings:[wing]});
 const locked=joined.walls.map(w=>w.openings);
 locked[1]=fixed[4];
 assert.throws(()=>build({upper:shift,wings:[wing],fixed:locked}),/примыкание/);
+let both=0;
+for(const plan in lib.plans)for(const {points} of Object.values(lib.plans)){
+ const upper=points.map(([x,y])=>[12*x,9*y]);
+ const house=build({plan,upper});
+ const {step,overhang,overlap}=house.interface26;
+ near(overlap+step,house.storeys[0].area);
+ near(overlap+overhang,house.storeys[1].area);
+ near(horizontal(roofTriangles(house,T),house.c.level),step+overhang);
+ if(step>0&&overhang>0)both++;
+}
+assert.equal(both,12);
 const cards=read('houses').cards;
 for(const card of cards)generate(lib,card.input);
 console.log('gf26 OK, legacy cards:',cards.length);
