@@ -64,3 +64,26 @@ def test_step4_type_budget_is_applied_before_assembly():
     assert fixed[-1]["width"] == pytest.approx(2.15)
     assert fixed[-1]["u"] - fixed[-1]["width"] / 2 == pytest.approx(25.1)
     assert row[-1]["width"] == 2.2
+
+
+def test_repacked_detail_and_zip(tmp_path):
+    import json
+    from zipfile import ZipFile
+
+    report = {"applied": [30, 42], "skipped": []}
+    h = {
+        "c": {"decor": {"items": [30, 42]}},
+        "decor": {"log": [{"id": 30, "status": "applied"}, {"id": 42, "status": "skip"}]},
+    }
+    folder = tmp_path / "variant"
+    folder.mkdir()
+    (folder / "house.json").write_text(json.dumps(h))
+    (tmp_path / "report.json").write_text(json.dumps({"variant": report}))
+    release.seal(tmp_path)
+    with pytest.raises(ValueError, match="applied"):
+        release.confirm_details(tmp_path, "variant")
+    release.pack(tmp_path)
+    with ZipFile(tmp_path / "example.zip", "w") as archive:
+        archive.writestr("report.json", "other")
+    with pytest.raises(ValueError, match="zip"):
+        release.verify(tmp_path)
