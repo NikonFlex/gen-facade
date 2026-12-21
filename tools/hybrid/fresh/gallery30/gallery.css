@@ -1,0 +1,110 @@
+:root {
+  --ink: #173a32;
+  --muted: #52635c;
+  --line: #cdd2c8;
+  --accent: #a04221;
+  --paper: #faf9f4;
+}
+* { box-sizing: border-box }
+body {
+  margin: auto;
+  padding: 0 4vw 60px;
+  max-width: 1650px;
+  color: var(--ink);
+  background: var(--paper);
+  font: 15px/1.5 system-ui, sans-serif;
+}
+p, h1, h2 { margin: 0 }
+a { color: inherit; text-underline-offset: 4px }
+nav, .bar, .brand { display: flex; align-items: center }
+nav { gap: 24px; height: 74px; border-bottom: 1px solid var(--line) }
+nav a, .card { text-decoration: none }
+.brand { gap: 10px; margin-right: auto; font-size: 20px; font-weight: 700; letter-spacing: -.04em }
+.brand svg, .stage, a:hover, summary:hover, button:enabled:hover { color: var(--accent) }
+header { padding: clamp(26px, 3vw, 52px) 0; color: var(--muted) }
+.stage { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .12em }
+h1, h2 { font: 400 clamp(40px, 5vw, 80px)/1.08 Georgia, serif; color: var(--ink); letter-spacing: -.035em }
+h1 { margin: 8px 0 14px }
+.fields, section { display: grid; gap: 16px }
+form {
+  position: relative;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+  --control-top: 40px;
+}
+.fields { margin-right: 260px; grid-template-columns: 1.4fr .8fr 1fr 1fr }
+label { min-width: 0; font-size: 13px; color: var(--muted) }
+select, button, summary {
+  font: 500 15px system-ui, sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+  height: 44px;
+}
+select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: white;
+  text-overflow: ellipsis;
+}
+select:hover { border-color: var(--ink) }
+button, summary { position: absolute; top: var(--control-top) }
+button { right: 0; background: none; border: 0; padding: 0 }
+button:disabled { color: var(--muted); opacity: .7; cursor: default }
+summary { right: 96px; display: flex; align-items: center; gap: 8px; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::before { content: '+'; font-size: 21px }
+details[open] summary::before { content: '−' }
+#extra { margin-top: 14px }
+.bar { justify-content: space-between; margin: 22px 0; color: var(--muted); font-size: 14px }
+strong { color: var(--ink); font-weight: 600 }
+section { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 22px }
+.card { color: var(--muted); font-size: 14px; overflow-wrap: anywhere }
+.scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4/3;
+  background: #e8e9df;
+  border-radius: 8px;
+  overflow: hidden;
+}
+img { position: absolute; width: 100%; height: 100%; object-fit: contain }
+.number {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 13px monospace;
+}
+h2 { font-size: clamp(24px, 2vw, 32px); margin: 16px 0 8px; letter-spacing: -.02em }
+h2::before { content: '↗'; float: right; color: var(--accent); font: 22px/1 system-ui }
+.card:hover h2 { color: var(--accent) }
+.card:hover .scene { outline: 2px solid var(--accent) }
+.dimensions { margin-bottom: 4px; color: var(--ink); font-weight: 550; font-size: 15px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
+@media (max-width: 1050px) {
+  section { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  form { --control-top: 8px; padding-top: 58px }
+  .fields { margin-right: 0 }
+  summary { left: 0; right: auto }
+}
+@media (max-width: 720px) {
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .bar { flex-wrap: wrap; gap: 4px 16px }
+  nav { gap: 14px; font-size: 14px; height: 60px }
+  .brand { font-size: 17px; gap: 6px }
+  .stage { font-size: 10px; letter-spacing: .08em }
+  select { font-size: 16px }
+}
+@media (max-width: 580px) {
+  section { grid-template-columns: 100% }
+  .bar span { font-size: 12px }
+}
