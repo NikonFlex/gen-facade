@@ -1,11 +1,12 @@
 import {plantParts} from './yardGarden.mjs';
 import {basis} from './decks.mjs';
-import {screen,blockHit,finishBoxes,siteBoxes} from './shade.mjs';
+import {screen,finishBoxes,siteBoxes} from './shade.mjs';
+import {houseScreen} from './neighbours.mjs';
 import {views} from './views.mjs';
 import {level} from './yardTerrain.mjs';
 
 export function yardRays(h,density=1){
- const fixed=[...h.platforms,...siteBoxes(h),...h.walls.flatMap(w=>finishBoxes(h,w))];
+ const fixed=[...h.platforms,...siteBoxes(h,false),...h.walls.flatMap(w=>finishBoxes(h,w))];
  const diff=(a,b)=>a.map((v,i)=>v-b[i]);
  const sum=arr=>arr.reduce((s,n)=>s+n,0);
  const samples=(n,f)=>Array.from({length:n},(_,i)=>f((i+.5)/n));
@@ -32,8 +33,10 @@ export function yardRays(h,density=1){
   const tests=boxes.map(b=>screen(b,null,limit));
   return (p,d)=>tests.some(fn=>fn(p,d));
  }
- const structure=screens(fixed),short=screens(fixed,1-1e-8);
- const body=(p,d,limit)=>[h,...h.blocks].some(b=>blockHit(b,p,d,limit));
+ const neighbours=h.metrics.neighbours?.volumes.map(v=>v.box)??[];
+ const all=fixed.concat(neighbours);
+ const structure=screens(all),short=screens(all,1-1e-8),body=houseScreen(h);
+ const without=neighbours.length?screens(fixed):structure;
  function patio([x,z,u,v],height,deck=.12){
   return samples(4*density,t=>samples(3*density,q=>[x+t*(u-x),deck-h.c.base+height,z+q*(v-z)])).flat();
  }
@@ -82,5 +85,5 @@ export function yardRays(h,density=1){
   }
   return [panes.length*targets.length,bare,garden,connected.length];
  }
- return {panes,diff,sum,samples,gardenBoxes,screens,body,structure,short,patio,perimeter,exposure,windowLinks};
+ return {panes,diff,sum,samples,gardenBoxes,screens,body,structure,without,short,patio,perimeter,exposure,windowLinks};
 }

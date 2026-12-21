@@ -1,5 +1,6 @@
 // All distances are horizontal projections in metres.
 import {alternatives} from './yard.mjs';
+import {overlaps} from './yardGeometry.mjs';
 import {yardRays} from './yardRays.mjs';
 import {solar} from './shade.mjs';
 import {level,terrainProfile} from './yardTerrain.mjs';
@@ -15,10 +16,29 @@ export function chooseYard(rows,priority){
  });
 }
 
-export function compareYards(h,plot,style,{sign=0,front=0,day=172}={}){
+function context(h,ring,front){
+ if(!h.metrics.neighbours)return;
+ if(h.c.plot.front!=null&&h.c.plot.front!==front)throw Error('Согласуйте азимут входа дома и сада');
+ const xs=ring.map(p=>p[0]),ys=ring.map(p=>-p[1]);
+ const bounds=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+ if(h.metrics.neighbours.volumes.some(n=>overlaps(n.bounds,bounds)))
+  throw Error('Сосед пересекает габарит выбранного участка');
+}
+function sunshine(floor,dirs,{body,structure,without},shade){
+ let light=0,bare=0;
+ for(const p of floor)for(const d of dirs){
+  if(body(p,d)||without(p,d)||shade(p,d))continue;
+  bare++;
+  if(structure===without||!structure(p,d))light++;
+ }
+ const total=floor.length*dirs.length;
+ return {sun:100*light/total,sunWithoutNeighbours:100*bare/total};
+}
+export function compareYards(h,plot,style,{sign=0,front=h.c.plot?.front??0,day=172}={}){
+ context(h,plot.ring,front);
  const door=h.metrics.details[0].items.find(o=>o.kind==='entry');
  if(!door||![-1,0,1].includes(sign))throw Error('Нужны главный вход и известный рельеф');
- const {samples,gardenBoxes,screens,body,structure,patio,exposure,windowLinks}=yardRays(h);
+ const rays=yardRays(h),{samples,gardenBoxes,screens,patio,exposure,windowLinks}=rays;
  const cfg={latitude:60,longitude:30,utc:3,day,front};
  const dirs=samples(48,t=>solar(cfg,24*t)).filter(p=>p.altitude>0).map(p=>p.dir);
  const {ring}=plot;
@@ -38,12 +58,10 @@ export function compareYards(h,plot,style,{sign=0,front=0,day=172}={}){
   const seats=patio(retreat,1.2,top),floor=patio(retreat,.001,top);
   const [outside,,visible]=exposure(street,seats,blocked);
   const [inside,,links]=windowLinks(seats,blocked);
-  let light=0;
-  for(const p of floor)for(const d of dirs)if(!body(p,d)&&!structure(p,d)&&!shade(p,d))light++;
   const [x,z]=route[0];
   const path=route.slice(1).reduce((s,[u,v],i)=>s+Math.hypot(u-route[i][0],v-route[i][1]),
    z+Math.abs(x-door.inner.u));
   return {plan,path,steps:sign?terrainProfile.count:0,street:100*visible/outside,
-   view:100*links/inside,sun:100*light/(floor.length*dirs.length)};
+   view:100*links/inside,...sunshine(floor,dirs,rays,shade)};
  });
 }

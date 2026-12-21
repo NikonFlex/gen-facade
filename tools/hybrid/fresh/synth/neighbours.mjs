@@ -41,14 +41,29 @@ function distanceTo(p,n,b){
  }
  return hi>=lo-eps?lo:null;
 }
+// Clip the upper solid at the slab before testing its own footprint and roof.
+export function houseScreen(h){
+ const low=h.c.upper?{pts:h.pts,planes:[[0,0,h.c.level]]}:h;
+ const blocks=[low,...h.blocks];
+ const upper=h.c.upper&&{pts:h.storeys[1].pts,planes:h.planes};
+ return (p,d,limit=Infinity)=>{
+  if(blocks.some(b=>blockHit(b,p,d,limit)))return true;
+  if(!upper)return false;
+  const delta=h.c.level-p[1];
+  if(delta>0&&d[1]<=0)return false;
+  const start=delta>0?delta/d[1]:0;
+  const end=d[1]<0?Math.min(limit,delta/d[1]):limit;
+  return end>start&&blockHit(upper,p.map((v,i)=>v+start*d[i]),d,end-start);
+ };
+}
 export function neighbours(h){
  const c=h.c;
  check(Array.isArray(c.neighbours)&&c.neighbours.length<=64,'список до 64 зданий');
  if(!c.neighbours.length)return;
  check(c.plot,'нужны границы участка');
- const volumes=masses(c),windows=[];
+ const volumes=masses(c),windows=[],hit=houseScreen(h);
  for(const w of h.walls){
-  const {point,normal}=basis(w);
+  const {point,normal}=basis(w),{sector,azimuth}=h.brief.orientation[w.index];
   for(const [index,o] of w.openings.entries()){
    if(o.kind!=='window')continue;
    const p=point(o.u,0),height=(o.b+o.t)/2,floor=1+Math.floor(o.b/c.level);
@@ -62,9 +77,30 @@ export function neighbours(h){
    hits.sort((a,b)=>a.distance-b.distance||b.angle-a.angle);
    const first=hits[0]??null;
    const highest=hits.reduce((a,b)=>b.angle>a.angle?b:a,first);
-   const own=[h,...h.blocks].some(b=>blockHit(b,[p[0],height,-p[1]],[normal[0],0,-normal[1]],first?.distance??Infinity));
-   windows.push({wall:w.index,index,floor,room:room?.id??null,use:room?.use??null,height,first,highest,own});
+   const own=hit([p[0],height,-p[1]],[normal[0],0,-normal[1]],first?.distance??Infinity);
+   windows.push({wall:w.index,index,floor,sector,azimuth,room:room?.id??null,use:room?.use??null,height,first,highest,own});
   }
  }
  h.metrics.neighbours={volumes,windows};
+}
+
+// Schematic markings only. The opaque mass in scene.mjs remains the sole occluder.
+export function neighbourFacades({bounds:[x,y,u,v],bottom,top}){
+ const height=top-bottom,marks=[];
+ if(height<2.4||Math.min(u-x,v-y)<2)return marks;
+ const floors=Math.min(3,Math.max(1,Math.round(height/3.2)));
+ function face(horizontal,start,end,edge){
+  const length=end-start,count=Math.min(8,Math.floor(length/2));
+  function mark(a,b,w,h){
+   const center=horizontal?[a,b,edge]:[edge,b,a];
+   marks.push({center,size:horizontal?[w,h,.01]:[.01,h,w]});
+  }
+  mark((start+end)/2,top-.12,length,.18);
+  for(let i=0;i<count;i++)for(let j=0;j<floors;j++){
+   mark(start+length*(i+.5)/count,bottom+height*(j+.52)/floors,1.15,1.32);
+  }
+ }
+ for(const z of [-v-.006,-y+.006])face(true,x,u,z);
+ for(const a of [x-.006,u+.006])face(false,-v,-y,a);
+ return marks;
 }

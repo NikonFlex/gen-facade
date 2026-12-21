@@ -1,3 +1,4 @@
+import {neighbourFacades} from './neighbours.mjs';
 import {surface,retaining,pathTriangles,contours} from './yardGrading.mjs';
 import {level,terrainProfile,stairway} from './yardTerrain.mjs';
 import {renderPlants} from './yardGarden.mjs';
@@ -26,6 +27,13 @@ function yardScene(home,{ring,zones,items,beds=[],route,terrain},style,raw=false
  const base=-home.c.base;
  const root=new T.Group(),sign=terrain?.sign??0;
  surface(T,root,base,ring,style,sign,raw);
+ for(const volume of home.metrics.neighbours?.volumes??[]){
+  const mark=solid(T,root,"#536777");
+  for(const {center,size} of neighbourFacades(volume)){
+   const panel=mark(center,size);
+   panel.castShadow=false;panel.name="neighbour-facade";panel.userData.neighbour=volume.id;
+  }
+ }
  if(raw){
   contours(ring,sign,base,color=>solid(T,root,color));
   return root;
