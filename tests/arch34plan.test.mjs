@@ -43,3 +43,12 @@ test('3.4 · луч в каждое крыло и во двор, выше и н�
   assert.equal(hit(x,y+.01,z),false);
  }
 });
+
+test('3.4 · продольный холл, санузел у боковой стены и вертикальные проходы',()=>{
+ const plan=makePlan({plan:'bar',floors:2,width:11,depth:12},34100);
+ for(const f of plan.floors){
+  assert.ok(f.partitions.some(p=>p.a[0]===p.b[0]&&p.doors.length));
+  assert.ok(!plan.zones.some(z=>z.use==='bath'&&z.wall===0));
+  assert.equal(f.rooms.find(r=>r.name==='Лестница').box[1],0);
+ }
+});
