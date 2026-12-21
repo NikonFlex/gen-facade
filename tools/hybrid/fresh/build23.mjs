@@ -5,8 +5,10 @@ import {proposals} from './showcase22.mjs';
 import {checkGeometry} from './bench22/verify.mjs';
 import {elevation21} from './synth/core.mjs';
 import {mirrorIoU} from './synth/composition.mjs';
-const [catalog,out]=process.argv.slice(2);
+import {refine} from './refine23.mjs';
+const [catalog,out,baseline]=process.argv.slice(2);
 const lib=JSON.parse(readFileSync(catalog));
+const prior=baseline?new Map(JSON.parse(readFileSync(baseline)).cards.map(c=>[c.id,c])):null;
 mkdirSync(out,{recursive:true});
 function measures(h,w){
  const windows=w.openings.filter(o=>o.kind==='window');
@@ -19,8 +21,8 @@ function measures(h,w){
 }
 function example(base,p,locked){
  const {theme,material}=proposals(p)[0];
- const {input,h,reason}=variant(lib,base,{style:p.id,theme,material},locked);
- const id=[input.plan,input.floors,Number(locked),p.id].join('-');
+ const id=[base.c.plan,base.c.floors,Number(locked),p.id].join('-');
+ const {input,h,reason}=prior?refine(lib,base,prior.get(id),p.id):variant(lib,base,{style:p.id,theme,material},locked);
  const {openings}=checkGeometry(h,input);
  const applied=[...new Set(h.decor.log.filter(r=>r.status==='applied').map(r=>r.id))];
  const views=h.walls.map(w=>{
@@ -39,5 +41,5 @@ for(const plan of plans23)for(const floors of [1,2]){
  }
  console.log(plan,floors,cards.length);
 }
-writeFileSync(out+'/houses.json',JSON.stringify({cards,plans:lib.plans}));
+writeFileSync(out+'/houses.json',JSON.stringify({cards,plans:lib.plans,comparison:!!prior}));
 copyFileSync(new URL('plan23.html',import.meta.url),out+'/index.html');

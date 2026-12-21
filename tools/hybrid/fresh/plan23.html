@@ -34,25 +34,28 @@ details{margin-top:20px;border-block:1px solid #c5d2c8;padding:12px 0;font-size:
 <div><div class="row"><select id="shape" aria-label="Форма плана"></select>
 <button id="one">1 этаж</button><button id="two">2 этажа</button>
 <select id="lock" aria-label="Расстановка проёмов"><option value="0">Проёмы выбирает генератор</option><option value="1">Одинаковые проёмы</option></select></div>
-<div class="row"><span>Стена</span><span id="walls" class="row"></span><button id="photo">Вид в объёме</button></div></div></div>
+<div class="row"><span>Стена</span><span id="walls" class="row"></span><button id="before" hidden>До и после</button><button id="photo">Вид в объёме</button></div></div></div>
+<p id="caution" class="note" hidden>Меняются крыша, площадки, окна и отделка. В новой серии убраны предметы участка. Сравнение показывает совместный эффект.</p>
 <main id="pair">Загружаю варианты…</main>
 <details><summary>Как читать сравнение</summary>
 <p>Оба чертежа показывают выбранную стену в одном масштабе. Окно и дверь учитываются по исходному проёму. Доля окон — сумма прямоугольных оконных проёмов, делённая на площадь стены до линии кровли, без цоколя. Балконные двери исключены. Это не площадь чистого стекла.</p>
-<p>Симметрия окон — доля пересечения окон с их зеркальным отражением относительно середины стены в площади их объединения. Совпадение осей означает, что центр верхнего окна отличается от центра нижнего по горизонтали не более чем на 1 см. Это параметры опыта. Оценку красоты они не дают.</p>
+<p>В режиме «До и после» оба списка переключают один и тот же стиль. Симметрия окон — доля пересечения окон с их зеркальным отражением относительно середины стены в площади их объединения. Совпадение осей означает, что центр верхнего окна отличается от центра нижнего по горизонтали не более чем на 1 см. Это параметры опыта. Оценку красоты они не дают.</p>
 <p>На прямоугольном плане со свободными проёмами доступен общий ракурс. В нём камера подстраивается под каждый дом. Любой вариант можно открыть в отдельной 3D-студии. Ограничение до двух этажей действует в этой серии.</p>
 <p>Планы синтетические. В режиме фиксации проёмы взяты у одного контрольного дома на каждый контур и этажность. Стилевые сочетания — проектные гипотезы. Источники и оговорки доступны в <a href="../forms/">предыдущей серии</a>.</p></details>
 <h2>Все стили на выбранном плане</h2><p>Нажми на карточку, чтобы заменить второй дом.</p>
 <section id="tiles"></section>
 <script type="module">
 const el=id=>document.getElementById(id);
-const {cards,plans}=await (await fetch('houses.json')).json();
+const {cards,plans,comparison}=await (await fetch('houses.json')).json();
+const previous=comparison?(await (await fetch('../plan/houses.json')).json()).cards:[];
+el('before').hidden=!comparison;
 const options=rows=>rows.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 el('shape').innerHTML=options(Object.entries(plans).map(([k,v])=>[k,v.name]));
 const roofs={flat:'Плоская',hip:'Вальмовая',shed:'Односкатная',gable:'Двускатная',half:'Полувальма',cross:'Пересекающиеся щипцы'};
 const decks={none:'крыльцо',terrace:'терраса',both:'терраса и балкон'};
-let plan,floors,lock,wall,a,b,photo,rows;
+let plan,floors,lock,wall,a,b,photo,rows,paired;
 function update(){
- location.hash=[plan,floors,lock,wall,a,b,Number(photo)].join('/');
+ location.hash=[plan,floors,lock,wall,a,b,Number(photo),Number(paired)].join('/');
 }
 function walls(){
  const pts=plans[plan].points.map(([x,y])=>[120*x,90*(1-y)]);
@@ -64,25 +67,38 @@ function walls(){
  el('walls').innerHTML=pts.map((_,i)=>`<button data-i="${i}" aria-pressed="${i===wall}">${i+1}</button>`).join('');
  document.querySelectorAll('[data-i]').forEach(n=>n.onclick=()=>{wall=+n.dataset.i;photo=false;update()});
 }
+function notes(r){
+ const c=r.input,parts=[];
+ if(r.reason)parts.push('Балкон снят. '+r.reason);
+ const request=previous.find(c=>c.id===r.id)??r;
+ if(r.locked&&request.input.decor.items.some(i=>i>=22&&i<=36))parts.push('Фиксация проёмов отключает фигурные вставки и остекление фронтона.');
+ if(c.plan!=='bar'&&[9,15].includes(r.style))parts.push('Полувальма и пересечение щипцов доступны только на прямоугольнике.');
+ if(['wing','court','bay'].includes(c.plan)&&[5,11,12,13,14,16,20,21,23].includes(r.style))parts.push('Вальмовая крыша недоступна на вогнутом плане.');
+ return parts.map(t=>'<p class="note">'+t+'</p>').join('');
+}
 function panel(r,index,box){
+ const root=paired&&!index?'../plan/':'';
  const v=r.views[wall],c=r.input,[x,y,w,h]=v.box,[l,t,W,H]=box;
  const url='../forms/studio.html#input='+encodeURIComponent(JSON.stringify(c));
  const pos=photo?'inset:0;width:100%':`left:${100*(x-l)/W}%;top:${100*(y-t)/H}%;width:${100*w/W}%;height:${100*h/H}%`;
  const image=photo?r.id+'.webp':v.file;
- return `<article><select aria-label="Стиль ${index+1}">${options(rows.map(j=>[j.style,j.style+' · '+j.label]))}</select>
- <div class="scene" style="aspect-ratio:${photo?'960/680':W/H}"><img style="${pos}" src="${image}" alt="${r.label}"></div>
- <p>${roofs[c.gableForm||c.roof]} · подъём ${c.rise} м · ${decks[c.deck]}</p>
+ return `<article>${paired?(index?'<b>После</b>':'<b>До</b>'):''}<select aria-label="Стиль ${index+1}">${options(rows.map(j=>[j.style,j.style+' · '+j.label]))}</select>
+ <div class="scene" style="aspect-ratio:${photo?'960/680':W/H}"><img style="${pos}" src="${root}${image}" alt="${r.label}"></div>
+ <p>${c.fold?'Ломаная':roofs[c.gableForm||c.roof]} · подъём ${c.rise} м · ${decks[c.deck]}${c.canopy?' с навесом':''}</p>
  <p>Стена ${wall+1} · окон ${v.count} · доля окон ${v.share}%</p>
  <p>Симметрия окон ${v.mirror==null?'—':v.mirror+'%'}${v.upper?' · совпали оси '+v.aligned+' из '+v.upper:''}</p>
- ${r.reason?'<p class="note">Балкон снят. '+r.reason+'.</p>':''}
- <div class="actions"><a class="open" href="${url}">Открыть в 3D ↗</a><a href="${v.file}">SVG стены</a></div></article>`;
+ ${notes(r)}
+ <div class="actions"><a class="open" href="${url}">Открыть в 3D ↗</a><a href="${root}${v.file}">SVG стены</a></div></article>`;
 }
 function draw(){
- const [s,f,k,n,left,right,mode]=location.hash.slice(1).split('/');
+ const [s,f,k,n,left,right,mode,vers]=location.hash.slice(1).split('/');
  plan=Object.hasOwn(plans,s)?s:'bar';floors=f==='1'?1:2;lock=Number(k==='1');
  wall=Number.isInteger(+n)&&+n>=0&&+n<plans[plan].points.length?+n:0;
  rows=cards.filter(r=>r.input.plan===plan&&r.input.floors===floors&&Number(r.locked)===lock);
  a=rows.find(r=>r.style===+left)?.style||1;b=rows.find(r=>r.style===+right)?.style||8;
+ paired=comparison&&vers==='1';
+ el('before').ariaPressed=String(!!paired);
+ el('caution').hidden=!paired;
  el('shape').value=plan;el('lock').value=lock;
  el('one').ariaPressed=String(floors===1);el('two').ariaPressed=String(floors===2);
  el('photo').hidden=plan!=='bar'||!!lock;
@@ -91,14 +107,15 @@ function draw(){
  walls();compare();
 }
 function compare(){
- const boxes=rows.map(r=>r.views[wall].box);
+ const old=paired?previous.find(r=>r.id===rows[b-1].id):null;
+ const boxes=(paired?[...rows,old]:rows).map(r=>r.views[wall].box);
  const lo=i=>Math.min(...boxes.map(v=>v[i])),hi=i=>Math.max(...boxes.map(v=>v[i]+v[i+2]));
  const H=hi(1)-lo(1),W=Math.max(H*1.35,hi(0)-lo(0));
  const box=[(hi(0)+lo(0)-W)/2,lo(1),W,H];
- el('pair').innerHTML=[a,b].map((id,i)=>panel(rows[id-1],i,box)).join('');
+ el('pair').innerHTML=[a,b].map((id,i)=>panel(!i&&old?old:rows[id-1],i,box)).join('');
  el('pair').querySelectorAll('select').forEach((sel,i)=>{
-  sel.value=i?b:a;
-  sel.onchange=()=>{if(i)b=+sel.value;else a=+sel.value;update()};
+  sel.value=i||paired?b:a;
+  sel.onchange=()=>{if(i||paired)b=+sel.value;else a=+sel.value;update()};
  });
  el('tiles').innerHTML=rows.map(r=>`<button aria-pressed="${r.style===b}"><img loading="lazy" src="${photo?r.id+'.webp':r.views[wall].file}" alt="">${r.style}　${r.label}</button>`).join('');
  el('tiles').querySelectorAll('button').forEach((t,i)=>t.onclick=()=>{b=i+1;update();el('controls').scrollIntoView()});
@@ -106,6 +123,7 @@ function compare(){
 el('shape').onchange=()=>{plan=el('shape').value;wall=0;photo=false;update()};
 el('lock').onchange=()=>{lock=+el('lock').value;photo=false;update()};
 el('photo').onclick=()=>{photo=!photo;update()};
+el('before').onclick=()=>{paired=!paired;update()};
 el('one').onclick=()=>{floors=1;update()};
 el('two').onclick=()=>{floors=2;update()};
 window.onhashchange=draw;
