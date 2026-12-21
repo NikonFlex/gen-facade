@@ -1,0 +1,665 @@
+{
+  "ranges": [
+    21,
+    36,
+    58,
+    73,
+    88,
+    108,
+    132,
+    148,
+    174,
+    183
+  ],
+  "alternatives": [
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      8,
+      9
+    ],
+    [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28
+    ],
+    [
+      31,
+      32
+    ],
+    [
+      37,
+      38
+    ],
+    [
+      39,
+      40,
+      41
+    ],
+    [
+      42,
+      43,
+      44
+    ],
+    [
+      45,
+      46,
+      47,
+      48
+    ],
+    [
+      49,
+      50,
+      51,
+      52,
+      53
+    ],
+    [
+      56,
+      57,
+      58
+    ],
+    [
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67
+    ],
+    [
+      69,
+      70
+    ],
+    [
+      74,
+      75,
+      76
+    ],
+    [
+      77,
+      78
+    ],
+    [
+      79,
+      80,
+      81
+    ],
+    [
+      82,
+      83,
+      84
+    ],
+    [
+      89,
+      90,
+      91,
+      92,
+      93
+    ],
+    [
+      94,
+      95,
+      96,
+      97,
+      101,
+      105
+    ],
+    [
+      98,
+      99,
+      100
+    ],
+    [
+      122,
+      123
+    ],
+    [
+      125,
+      126
+    ],
+    [
+      133,
+      134,
+      135
+    ],
+    [
+      145,
+      146
+    ],
+    [
+      149,
+      150
+    ],
+    [
+      151,
+      152,
+      153,
+      154,
+      155
+    ],
+    [
+      160,
+      161,
+      162,
+      163,
+      164,
+      165
+    ],
+    [
+      166,
+      167,
+      168
+    ]
+  ],
+  "samples": [
+    {
+      "ids": "4",
+      "source": "merimee",
+      "values": {
+        "brace_pattern": "X",
+        "bay_location": "both_sides"
+      }
+    },
+    {
+      "ids": "9",
+      "source": "corner",
+      "values": {
+        "nominal_board_widths_in": [
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "ids": "10",
+      "source": "belt",
+      "values": {
+        "profile_series": [
+          "4/4",
+          "5/4"
+        ]
+      }
+    },
+    {
+      "ids": "13",
+      "source": "battens",
+      "values": {
+        "width_mm": 42,
+        "depth_mm": 42,
+        "gap_mm": 42
+      }
+    },
+    {
+      "ids": "22",
+      "source": "spec",
+      "values": {
+        "example_frame_m": [
+          1.2,
+          1.5
+        ],
+        "example_radius_m": 0.6
+      }
+    },
+    {
+      "ids": "23",
+      "source": "outline",
+      "values": {
+        "height_to_width_ratio": 0.5
+      }
+    },
+    {
+      "ids": "24",
+      "source": "outline",
+      "values": {
+        "height_to_width_ratio": 1.0
+      }
+    },
+    {
+      "ids": "25",
+      "source": "outline",
+      "values": {
+        "half_axes_ratio_to_frame": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "ids": "37",
+      "source": "trim20",
+      "values": {
+        "side_m": 0.09,
+        "head_m": 0.09,
+        "depth_m": 0.04
+      }
+    },
+    {
+      "ids": "41",
+      "source": "trim20",
+      "values": {
+        "side_m": 0.135,
+        "head_m": 0.21,
+        "depth_m": 0.075
+      }
+    },
+    {
+      "ids": "45",
+      "source": "AD",
+      "values": {
+        "leaf_width_in": [
+          9,
+          36
+        ]
+      }
+    },
+    {
+      "ids": "46",
+      "source": "AD",
+      "values": {
+        "louver_spacing_in": 1.75,
+        "louver_angle_deg": 17,
+        "leaf_width_in": [
+          9,
+          36
+        ]
+      }
+    },
+    {
+      "ids": "49",
+      "source": "gridSpec",
+      "values": {
+        "layout": "uniform",
+        "variable_fields": [
+          "cols",
+          "rows"
+        ]
+      }
+    },
+    {
+      "ids": "53",
+      "source": "fan20",
+      "values": {
+        "cut_ratio": 0.72
+      }
+    },
+    {
+      "ids": "54",
+      "source": "flowerBox",
+      "values": {
+        "height_in": 8,
+        "width_in": 9.5,
+        "length_in": 30
+      }
+    },
+    {
+      "ids": "68",
+      "source": "handle",
+      "values": {
+        "length_mm": 1400,
+        "centres_mm": 1200
+      }
+    },
+    {
+      "ids": "73",
+      "source": "doorbird",
+      "values": {
+        "height_mm": 157,
+        "width_mm": 75,
+        "depth_mm": 35
+      }
+    },
+    {
+      "ids": "89",
+      "source": "porchNumbers",
+      "values": {
+        "base_m": 0.12,
+        "capital_m": 0.12,
+        "flare_ratio": 1.5
+      }
+    },
+    {
+      "ids": "90",
+      "source": "d39porch",
+      "values": {
+        "demo_post_width_m": 0.18,
+        "demo_post_height_m": 2.56
+      }
+    },
+    {
+      "ids": "91",
+      "source": "porchNumbers",
+      "values": {
+        "brace_m": 0.42,
+        "drop_limit_m": 0.8
+      }
+    },
+    {
+      "ids": "92",
+      "source": "porchNumbers",
+      "values": {
+        "pedestal_max_m": 0.95,
+        "pedestal_ratio": 0.38,
+        "flare_ratio": 1.8
+      }
+    },
+    {
+      "ids": "93",
+      "source": "column",
+      "values": {
+        "steel_ratio": 0.42
+      }
+    },
+    {
+      "ids": "94",
+      "source": "porchNumbers",
+      "values": {
+        "step_m": 0.14
+      }
+    },
+    {
+      "ids": "95",
+      "source": "porchNumbers",
+      "values": {
+        "bay_m": 1.2
+      }
+    },
+    {
+      "ids": "96",
+      "source": "porchNumbers",
+      "values": {
+        "step_m": 0.075
+      }
+    },
+    {
+      "ids": "96",
+      "source": "rails20",
+      "values": {
+        "pitch_limit_m": 0.2,
+        "bar_m": 0.042
+      }
+    },
+    {
+      "ids": "98",
+      "source": "d39porch",
+      "values": {
+        "deck_material": "wood",
+        "demo_plate_m": [
+          5.5,
+          0.38,
+          2.25
+        ]
+      }
+    },
+    {
+      "ids": "99",
+      "source": "d39porch",
+      "values": {
+        "deck_material": "stone",
+        "demo_plate_m": [
+          5.5,
+          0.38,
+          2.25
+        ]
+      }
+    },
+    {
+      "ids": "100",
+      "source": "d39porch",
+      "values": {
+        "deck_material": "concrete",
+        "demo_plate_m": [
+          5.5,
+          0.38,
+          2.25
+        ]
+      }
+    },
+    {
+      "ids": "109,110",
+      "source": "schemaRoof",
+      "values": {
+        "overhang_default_m": 0,
+        "gable_override_m": null
+      }
+    },
+    {
+      "ids": "112",
+      "source": "barge",
+      "values": {
+        "edge": "gable"
+      }
+    },
+    {
+      "ids": "115",
+      "source": "cap",
+      "values": {
+        "product": "180317",
+        "inside_diameter_mm": 100,
+        "outside_diameter_mm": 150,
+        "A_mm": 70,
+        "B_mm": 266
+      }
+    },
+    {
+      "ids": "117",
+      "source": "pipeNumbers",
+      "values": {
+        "drawing_scale": 0.72
+      }
+    },
+    {
+      "ids": "118",
+      "source": "funnel",
+      "values": {
+        "funnel_height_m": 0.08
+      }
+    },
+    {
+      "ids": "119",
+      "source": "clamp",
+      "values": {
+        "heights_ratio": [
+          0.35,
+          0.72
+        ],
+        "clamp_height_m": 0.03
+      }
+    },
+    {
+      "ids": "120",
+      "source": "roofMap",
+      "values": {
+        "asset": "RoofingTiles001",
+        "maps": [
+          "Color",
+          "NormalGL",
+          "Roughness"
+        ]
+      }
+    },
+    {
+      "ids": "122",
+      "source": "schemaRoof",
+      "values": {
+        "break_frac": 0.45
+      }
+    },
+    {
+      "ids": "123",
+      "source": "schemaRoof",
+      "values": {
+        "hip_frac": 0.4
+      }
+    },
+    {
+      "ids": "128",
+      "source": "vent",
+      "values": {
+        "duct_mm": 160,
+        "outer_diameter_mm": 225,
+        "approx_height_mm": 500
+      }
+    },
+    {
+      "ids": "132",
+      "source": "dome",
+      "values": {
+        "example_hole_cm": [
+          60,
+          60
+        ]
+      }
+    },
+    {
+      "ids": "133",
+      "source": "creek",
+      "values": {
+        "height_mm": 235,
+        "length_mm": 175,
+        "width_mm": 200
+      }
+    },
+    {
+      "ids": "134",
+      "source": "resonate",
+      "values": {
+        "height_mm": 180,
+        "length_mm": 120,
+        "width_mm": 93,
+        "temperature_K": [
+          2000,
+          6500
+        ]
+      }
+    },
+    {
+      "ids": "135",
+      "source": "appear",
+      "values": {
+        "height_mm": 240,
+        "length_mm": 117,
+        "width_mm": 84,
+        "temperature_K": [
+          2000,
+          6500
+        ]
+      }
+    },
+    {
+      "ids": "136",
+      "source": "kichler",
+      "values": {
+        "fixtures": 2,
+        "height_above_ground_in": [
+          67,
+          72
+        ],
+        "door_height_fraction": [
+          "1/4",
+          "1/3"
+        ]
+      }
+    },
+    {
+      "ids": "139",
+      "source": "stepLight",
+      "values": {
+        "tread_intervals": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "ids": "141",
+      "source": "calla",
+      "values": {
+        "height_mm": 400,
+        "width_mm": 104,
+        "length_mm": 104
+      }
+    },
+    {
+      "ids": "147",
+      "source": "appear",
+      "values": {
+        "temperature_K": [
+          2000,
+          6500
+        ]
+      }
+    },
+    {
+      "ids": "173",
+      "source": "pot",
+      "values": {
+        "height_cm": 12,
+        "outer_diameter_cm": 15
+      }
+    },
+    {
+      "ids": "174",
+      "source": "bench",
+      "values": {
+        "width_cm": 120,
+        "depth_cm": 40,
+        "height_cm": 45
+      }
+    },
+    {
+      "ids": "176",
+      "source": "carport",
+      "values": {
+        "plan_cm": [
+          289,
+          495
+        ]
+      }
+    },
+    {
+      "ids": "177",
+      "source": "outdoor",
+      "values": {
+        "height_mm": 550,
+        "width_mm": 765,
+        "depth_mm": 285
+      }
+    },
+    {
+      "ids": "178",
+      "source": "guard",
+      "values": {
+        "mesh_mm": [
+          25,
+          25
+        ],
+        "wire_mm": 2.64
+      }
+    },
+    {
+      "ids": "182",
+      "source": "camera",
+      "values": {
+        "horizontal_deg": 185,
+        "vertical_deg": 185
+      }
+    }
+  ],
+  "topics": [
+    "composition",
+    "style",
+    "material",
+    "density"
+  ]
+}

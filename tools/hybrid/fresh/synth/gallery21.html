@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Атлас фасадов · GenFacade 2.1</title>
+<style>
+:root{--ink:#172e2a;--muted:#586965;--line:#d6dbd5;--paper:#f8f8f4;--accent:#bc492c;--soft:#e6ebe3;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+body:has(dialog[open]){overflow:hidden}
+main,header,footer{max-width:1536px;margin:auto;padding:0 clamp(16px,4vw,70px)}
+header,footer,.row,.actions,.meta,nav,.filters,.tagline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.row,.meta{justify-content:space-between}
+header{height:74px;border-bottom:1px solid var(--line)}
+footer{color:var(--muted);padding-block:26px;font-size:13px;border-top:1px solid var(--line)}
+a{color:inherit;text-underline-offset:4px}
+button,input,select,.button{font:inherit;font-size:14px;color:inherit;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;min-width:0}
+a,button,select{cursor:pointer;touch-action:manipulation}
+button:hover,.button:hover,select:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.button,.logo,.icon{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.logo{font-size:20px;font-weight:650;letter-spacing:-.7px}
+.logo small,.tagline,.num,.label{font:12px ui-monospace,monospace;letter-spacing:.07em}
+.logo small{color:var(--accent);border:1px solid;border-radius:6px;padding:3px 5px}
+.icon{width:44px;padding:0;font-size:22px;line-height:1}
+.hero{padding:42px 0 30px}
+h1,h2,p{margin:0}
+h1,h2{font:normal clamp(40px,5.2vw,80px)/1.1 Georgia,serif;letter-spacing:-.05em}
+h2{font-size:clamp(28px,3vw,42px);margin:12px 0}
+.tagline,.label{color:var(--accent);text-transform:uppercase}
+.tagline:before{content:'';width:30px;border-top:2px solid}
+h1{margin-top:10px}
+#stats,.muted,.num{color:var(--muted)}
+#stats{margin-top:14px}
+.sketch{width:32%;max-height:138px;color:var(--muted)}
+nav{gap:7px}
+nav a,.pill{border-radius:99px;background:var(--soft);padding:10px 15px;text-decoration:none;font-size:14px;white-space:nowrap}
+nav a:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+nav small{margin-left:7px;opacity:.8}
+[aria-current],.primary,button[aria-pressed=true]{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.filters{padding:20px 0 24px;margin-top:22px;border-top:1px solid var(--line)}
+.filters label{flex:1;min-width:120px}
+.filters input,.filters select{width:100%}
+.filters label:first-child{flex:1.55;min-width:180px}
+#results{margin-bottom:14px}
+#grid,.duo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+article{position:relative;background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+article:hover{box-shadow:0 8px 25px #172e2a0c}
+.open{display:block;text-decoration:none}
+.stage{display:grid;position:relative;place-items:center;aspect-ratio:1.62;background:linear-gradient(155deg,#f3f1e9,#e9e9df);overflow:hidden}
+article:nth-child(3n+2) .stage{background:linear-gradient(155deg,#eef2f1,#dfe8e6)}
+article:nth-child(3n) .stage{background:linear-gradient(155deg,#f4efe9,#ece3d9)}
+.stage.evening.stage,.stage.night.stage{background:linear-gradient(165deg,#21324b,#655e78 60%,#efb58a)}
+.stage.night.stage{background:linear-gradient(155deg,#091326,#314261)}
+.stage img{position:absolute;width:90%;height:78%;object-fit:contain;object-position:50% 100%;bottom:10%}
+.stage:after{position:absolute;content:'';bottom:10%;width:92%;border-bottom:1px solid #54645959}
+article .stage img{height:70%}
+.meta{padding:16px 18px;gap:6px}
+.meta strong{font-size:17px;font-weight:600;letter-spacing:-.35px}
+.meta p{width:100%;font-size:14px}
+.swatches{display:flex;padding-right:4px}
+.swatches i{width:19px;height:19px;border-radius:50%;border:1px solid #0002;margin-right:-4px}
+.badge{position:absolute;left:12px;top:12px;font-size:12px;border-radius:8px;background:#ffffffed;padding:6px 9px}
+.tools{display:flex;gap:6px;position:absolute;top:8px;right:8px}
+.tools button{border-radius:50%;border:none}
+.heart[aria-pressed=true]{background:var(--accent)}
+#pages{display:flex;justify-content:center;align-items:center;margin:26px 0;gap:14px}
+#empty{text-align:center;padding:56px 10px}
+dialog{border:none;background:var(--paper);color:inherit;width:min(1050px,96vw);max-width:96vw;max-height:94dvh;padding:clamp(14px,2.4vw,32px);border-radius:20px}
+dialog::backdrop{background:#10241f9e}
+dialog .stage{border-radius:13px;aspect-ratio:auto;height:min(46vh,480px)}
+dialog .stage img{height:84%}
+dialog .actions{margin-top:16px}
+.duo{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.duo .stage{height:min(36vh,340px)}
+figure{margin:0;min-width:0}
+figcaption{margin-top:10px}
+figcaption a{margin-right:12px}
+details{margin-top:12px;overflow-wrap:anywhere}
+summary{cursor:pointer}
+#notice{position:fixed;z-index:5;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 18px;background:var(--ink);color:white;border-radius:12px;max-width:92vw}
+#notice:empty,[hidden]{display:none}
+@media(min-width:1450px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1050px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+@media(max-width:720px){
+ header{height:64px}.logo{font-size:17px}.hero{padding:26px 0 20px}.sketch{display:none}
+ nav{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:3px 16px 8px;scrollbar-width:thin}
+ .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding:14px 0}
+ .filters label,.filters label:first-child{min-width:0}.filters label:first-child{grid-column:span 2}
+ .filters input,.filters select,button,.button{padding-inline:10px;font-size:14px}
+ input[type=search]{font-size:16px}
+ .duo{grid-template-columns:1fr;gap:14px}
+ dialog .stage{height:32vh}.duo .stage{height:23vh}
+ dialog .actions{gap:6px}dialog .row{gap:5px}
+ #stats{font-size:14px}.meta{padding:12px}
+}
+@media(max-width:600px){#grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header>
+ <a class="logo" href="#"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 28V12L16 3l13 9v16H3Zm7 0V15l6-4 6 4v13m-6 0V16"/></svg>GenFacade <small>2.1</small></a>
+ <a href="../index.html" class="button">Студия ↗</a>
+</header>
+<main>
+ <div class="hero row">
+  <div><div class="tagline">Коллекции домов</div><h1>Атлас фасадов</h1><p id="stats">Загружаем галерею…</p></div>
+  <svg class="sketch" aria-hidden="true" viewBox="0 0 390 140" stroke="currentColor" fill="none">
+   <path opacity=".45" stroke-dasharray="3 4" d="M0 16H386M0 55H386M0 91H386M32 4V140M183 4V140M285 4V140M359 4V140"/>
+   <path d="M0 127H390M32 127V55L108 16l75 39v72M22 55l86-45 84 45H22Zm161 0h176v72M120 16h205l42 39h-8M32 91h151M273 127V80h24v47M267 80h36l-18-11z"/>
+   <path id="window" d="M53 63h17v20H53zm8.5 0v20M53 71h17"/>
+   <g id="windows"><use href="#window" x="46"/><use href="#window" x="92"/><use href="#window" x="156"/><use href="#window" x="194"/><use href="#window" x="260"/><use href="#window" x="288"/></g>
+   <use href="#window" y="35"/><use href="#windows" y="35"/>
+   <circle cx="108" cy="37" r="8"/><path stroke="#bc492c" stroke-width="2" d="M273 127V80h24v47M98 127V98h19v29"/>
+  </svg>
+ </div>
+ <nav id="collections" aria-label="Коллекции"></nav>
+ <div class="filters">
+  <label><input id="q" type="search" aria-label="Поиск по номеру или названию" placeholder="Номер или название"></label>
+  <label><select id="plan" aria-label="План"><option value="">Все планы</option></select></label>
+  <label><select id="roof" aria-label="Крыша"><option value="">Все крыши</option></select></label>
+  <label><select id="floor" aria-label="Этажность"><option value="">Все этажи</option></select></label>
+  <label><select id="part" aria-label="ID детали"><option value="">Все детали</option></select></label>
+ </div>
+ <div class="row" id="results"><span id="count" aria-live="polite"></span><button id="reset">Сбросить</button></div>
+ <div id="grid"></div>
+ <div id="empty" hidden>Нет подходящих домов. Измените фильтры или коллекцию.</div>
+ <div id="pages"></div>
+</main>
+<footer><span>GenFacade 2.1 · Первая стена</span><a href="manifest.json">Карта сборки JSON ↗</a></footer>
+<dialog id="detail" aria-labelledby="heading"></dialog>
+<div id="notice" role="status"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names={all:'Все дома',pairs:'До и после',levels:'Насыщенность',styles:'Стили',simple:'Простые',rich:'Богатый декор',complex:'Сочетания',evening:'Вечер',stars:'♥ Избранное'};
+const key='genfacade.gallery21.favorites',size=24,filters=['q','plan','roof','floor','part'];
+const dialog=$('detail');
+let data,rows,byId,stars=new Set(),timer;
+const params=()=>new URLSearchParams(location.hash.slice(1));
+function link(values,reset=false){
+ const p=reset?new URLSearchParams():params();
+ for(const [k,v] of Object.entries(values))v?p.set(k,v):p.delete(k);
+ return '#'+p;
+}
+function node(tag,text,cls){
+ const el=document.createElement(tag);
+ if(text!=null)el.textContent=text;
+ if(cls)el.className=cls;
+ return el;
+}
+function anchor(text,href,cls){
+ const el=node('a',text,cls);
+ el.href=href;
+ return el;
+}
+function button(text,label,click,cls,pressed){
+ const el=node('button',text,cls);
+ el.title=label;
+ el.setAttribute('aria-label',label);
+ if(pressed!==undefined)el.setAttribute('aria-pressed',pressed);
+ el.onclick=click;
+ return el;
+}
+function notify(text){
+ const el=$('notice');
+ (dialog.open?dialog:document.body).append(el);
+ el.textContent=text;
+ clearTimeout(timer);
+ timer=setTimeout(()=>el.textContent='',2600);
+}
+function favorite(x){
+ const on=stars.has(x.id);
+ return button(on?'♥':'♡','Избранное · '+x.number,()=>{
+  if(on)stars.delete(x.id);else stars.add(x.id);
+  try{localStorage.setItem(key,JSON.stringify([...stars]))}
+  catch{notify('Избранное доступно только до перезагрузки')}
+  draw();
+ },'icon heart',on);
+}
+const title=x=>x.style?.name??(x.groups.includes('levels')?'Уровень '+x.c.decor.density:x.plan);
+const dimensions=x=>x.c.width+' × '+x.c.depth+' м · '+x.c.floors+' эт. · '+x.roof.toLowerCase()+' крыша';
+function stage(x,lazy=false){
+ const box=node('div',null,'stage '+(x.time??'day')),img=node('img');
+ img.alt='Фасад · '+x.number+' · '+x.plan;
+ if(lazy)img.loading='lazy';
+ img.onerror=()=>box.replaceChildren(node('span','SVG недоступен'));
+ img.src=x.image;
+ box.append(img);
+ return box;
+}
+function card(x,pin){
+ const el=node('article'),a=anchor(null,link({house:x.id,with:null}),'open');
+ const meta=node('div',null,'meta'),swatches=node('span',null,'swatches');
+ for(const color of x.colors){
+  const swatch=node('i');
+  swatch.style.backgroundColor=color;
+  swatches.append(swatch);
+ }
+ meta.append(node('strong',title(x)),swatches,node('p',dimensions(x),'muted'));
+ const badge=x.number+(x.before?' · 2.0 ↔ 2.1':'');
+ a.append(stage(x,true),meta,node('span',badge,'badge'));
+ const tools=node('div',null,'tools');
+ tools.append(favorite(x),button('⇄','Сравнить · '+x.number,()=>{
+  if(pin&&pin!==x)location.hash=link({house:pin.id,with:x.id});
+  else{
+   location.hash=link({pin:pin?null:x.id});
+   if(!pin)notify('Нажмите ⇄ на другом доме');
+  }
+ },'icon',pin===x));
+ el.append(a,tools);
+ return el;
+}
+function filter(x,p){
+ const group=p.get('group'),q=(p.get('q')||'').trim().toLowerCase();
+ return (!group||(group==='stars'?stars.has(x.id):x.groups.includes(group)))&&
+  (!p.get('plan')||p.get('plan')===x.plan)&&(!p.get('roof')||p.get('roof')===x.roof)&&
+  (!p.get('floor')||+p.get('floor')===x.c.floors)&&(!p.get('part')||x.ids.includes(+p.get('part')))&&
+  [x.number,x.id,x.plan,title(x)].some(s=>s.toLowerCase().includes(q));
+}
+function navigation(p){
+ const nav=$('collections');
+ nav.replaceChildren();
+ for(const [k,label] of Object.entries(names)){
+  const count=k==='stars'?rows.filter(x=>stars.has(x.id)).length:data.counts[k];
+  if(!count&&k!=='stars')continue;
+  const a=anchor(label,link({group:k==='all'?null:k,page:null,house:null,with:null}));
+  a.append(node('small',count));
+  if((p.get('group')||'all')===k)a.setAttribute('aria-current','page');
+  nav.append(a);
+ }
+ const active=nav.querySelector('[aria-current]');
+ if(active)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-16;
+}
+function grid(p){
+ const list=rows.filter(x=>filter(x,p)),pages=Math.ceil(list.length/size);
+ const page=Math.min(pages||1,Math.max(1,parseInt(p.get('page'),10)||1));
+ const pin=byId.get(p.get('pin'));
+ $('count').replaceChildren(node('strong','Найдено '+list.length));
+ if(pin)$('count').append(' · ',anchor('Отменить '+pin.number+' ×',link({pin:null})),' · Нажмите ⇄ на другом доме');
+ $('empty').hidden=!!list.length;
+ $('grid').replaceChildren(...list.slice((page-1)*size,page*size).map(x=>card(x,pin)));
+ const bar=$('pages');
+ bar.replaceChildren();
+ if(page>1)bar.append(anchor('← Назад',link({page:page-1}),'button'));
+ if(pages>1)bar.append(node('span',page+' / '+pages,'num'));
+ if(page<pages)bar.append(anchor('Дальше →',link({page:page+1}),'button'));
+}
+function figure(x,label,before=false){
+ const item=before?x.before:x;
+ const fig=node('figure'),caption=node('figcaption');
+ caption.append(node('strong',label),node('p',dimensions(x),'muted'),
+  anchor('В студию ↗','../index.html#input='+encodeURIComponent(JSON.stringify(item.c))),
+  anchor('SVG ↗',item.image));
+ fig.append(stage({...x,image:item.image,time:before?'day':x.time}),caption);
+ return fig;
+}
+function info(x){
+ const el=node('details'),parts=x.ids.join(', ')||'нет';
+ el.append(node('summary',x.number+' · Позиций '+x.ids.length+' · Пропусков '+x.skips.length),
+  node('p','Примитивов '+x.partCount+' · Применены ID — '+parts),node('p',x.id,'num'));
+ if(x.style)el.append(node('p',x.style.source));
+ for(const skip of x.skips)el.append(node('p','№'+skip.id+' · '+(skip.wall==null?'дом':'стена '+(skip.wall+1))+' · '+skip.reason));
+ return el;
+}
+async function copy(x,y){
+ const url=new URL(link({house:x.id,with:y?.id},true),location.href).href;
+ try{await navigator.clipboard.writeText(url);notify('Ссылка скопирована')}
+ catch{window.prompt('Скопируйте ссылку',url)}
+}
+function closeCard(){location.hash=link({house:null,with:null})}
+function detail(x,y){
+ document.body.append($('notice'));
+ if(!x){
+  if(dialog.open)dialog.close();
+  if(params().has('house'))notify('Такого дома нет в этой сборке');
+  return;
+ }
+ const top=node('div',null,'row'),controls=node('div',null,'actions');
+ top.append(node('span',x.number+' / '+x.plan,'label'),favorite(x),button('×','Закрыть',closeCard,'icon'));
+ const h=node('h2',y?'Сравнение':title(x));h.id='heading';
+ const pair=y||x.before,content=node('div',null,pair?'duo':'');
+ if(y)content.append(figure(x,x.number+' · '+title(x)),figure(y,y.number+' · '+title(y)));
+ else{
+  if(pair)content.append(figure(x,'2.0 · До',true));
+  content.append(figure(x,pair?'2.1 · После':x.plan));
+ }
+ controls.append(button('Ссылка','Копировать ссылку',()=>copy(x,y),'primary'));
+ if(y)controls.append(anchor('Завершить сравнение',link({house:null,with:null,pin:null}),'button'));
+ else controls.append(anchor('Сравнить с другим',link({house:null,pin:x.id}),'button'));
+ dialog.replaceChildren(top,h,content,controls,info(x));
+ if(y)dialog.append(info(y));
+ if(!dialog.open)dialog.showModal();
+}
+function draw(){
+ const p=params(),x=byId.get(p.get('house')),y=byId.get(p.get('with'));
+ for(const id of filters)$(id).value=p.get(id)||'';
+ navigation(p);
+ grid(p);
+ detail(x,y===x?null:y);
+}
+function stat(n,one,few,many){
+ const form=new Intl.PluralRules('ru').select(n);
+ return n+' '+({one,few,many}[form]??many);
+}
+function optionsFor(rows){
+ const options={plan:rows.map(x=>x.plan),roof:rows.map(x=>x.roof),floor:rows.map(x=>x.c.floors),part:data.diversity.positions};
+ for(const [id,values] of Object.entries(options)){
+  for(const v of [...new Set(values)].sort((a,b)=>String(a).localeCompare(String(b),'ru',{numeric:true}))){
+   $(id).add(new Option(id==='floor'?v+' эт.':id==='part'?'Деталь '+v:v,v));
+  }
+  if(!values.length)$(id).parentNode.hidden=true;
+ }
+}
+async function init(){
+ const response=await fetch('manifest.json');
+ if(!response.ok)throw Error(response.status);
+ data=await response.json();
+ rows=data.cards;
+ byId=new Map(rows.map((x,i)=>{x.number='№'+String(i+1).padStart(4,'0');return [x.id,x]}));
+ try{stars=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{notify('Локальное хранилище недоступно')}
+ $('stats').textContent=[stat(rows.length,'дом','дома','домов'),stat(data.diversity.plans,'план','плана','планов'),
+  stat(data.counts.pairs,'пара','пары','пар')+' до и после'].join(' · ');
+ optionsFor(rows);
+ for(const id of filters)$(id).oninput=()=>{
+  history.replaceState(null,'',link({[id]:$(id).value,page:null}));
+  draw();
+ };
+ $('reset').onclick=()=>location.hash='';
+ dialog.oncancel=e=>{e.preventDefault();closeCard()};
+ dialog.onclick=e=>{
+  const r=dialog.getBoundingClientRect();
+  if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeCard();
+ };
+ window.onhashchange=e=>{
+  draw();
+  const old=new URLSearchParams(new URL(e.oldURL).hash.slice(1));
+  if(params().get('page')!==old.get('page'))$('collections').scrollIntoView();
+ };
+ draw();
+}
+init().catch(error=>{
+ $('stats').textContent='Не удалось открыть галерею. Проверьте доступ к manifest.json через HTTP.';
+ console.error(error);
+});
+</script>
+</html>

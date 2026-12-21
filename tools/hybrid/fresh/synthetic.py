@@ -64,6 +64,9 @@ def assemble(lib, three):
         "texture": "TextureUtils.js",
         "exporter": "GLTFExporter.js",
     }
+    for module in sorted(SRC.glob("*21.mjs")):
+        if module.stem not in {"audit21", "gallery21"}:
+            files[f"gf-{module.stem}"] = module.name
     for key, name in files.items():
         source = ((SRC if name.endswith(".mjs") else three) / name).read_text()
         for other, file in files.items():
@@ -83,6 +86,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=SRC / "library.json")
     parser.add_argument("--three", type=Path, default=d39.ROOT / "handout/volumes")
+    parser.add_argument("--studio-dir", type=Path, default=OUT)
     parser.add_argument("--batch", type=Path)
     parser.add_argument("--settings", type=Path)
     parser.add_argument("--count", type=int, default=1)
@@ -96,11 +100,12 @@ def main():
     if not 1 <= args.count <= 10000 or (not args.batch and (args.settings or args.count != 1)):
         parser.error("Use --batch PATH with --count 1..10000 or --settings")
     lib = catalog(args.config)
-    OUT.mkdir(parents=True, exist_ok=True)
     if args.batch:
         run_batch(lib, args)
     else:
-        page = OUT / "index.html"
+        args.studio_dir.mkdir(parents=True, exist_ok=True)
+        page = args.studio_dir / "index.html"
+        (args.studio_dir / "catalog.json").write_text(json.dumps(lib))
         page.write_text(assemble(lib, args.three))
         print(page)
 

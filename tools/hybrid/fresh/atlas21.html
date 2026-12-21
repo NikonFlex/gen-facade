@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атлас деталей · GenFacade 2.1</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f2ed;color:#173b35;font:16px/1.45 system-ui;margin:auto;max-width:1536px;padding:clamp(12px,3vw,48px)}
+a{color:inherit;text-underline-offset:4px}nav,section{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav strong{margin-right:auto;letter-spacing:.04em}h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.05em;line-height:1;margin:40px 0 16px}
+section{padding:16px 0;position:sticky;top:0;background:#f3f2ed;z-index:2}input,select{background:white;border:1px solid #cdd7cf;padding:10px;font:inherit;border-radius:8px;min-width:0;max-width:100%}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:18px}
+article{background:white;overflow:hidden;border-radius:15px;box-shadow:0 2px 6px #15342a0d}
+h2{font-size:19px;margin:6px 18px 16px;line-height:1.2}small{display:block;color:#546e68;margin:16px 18px 0}
+div{display:flex;gap:2px}figure{position:relative;margin:0;width:50%}img{display:block;width:100%;height:auto;aspect-ratio:14/9}figcaption{position:absolute;left:8px;top:8px;color:white;background:#113a34dd;border-radius:4px;padding:3px 8px;font-size:12px}
+footer{padding:12px 18px;display:flex;justify-content:space-between;font-size:14px}
+@media(max-width:620px){section{gap:6px;position:static}input{width:100%}div{display:block}figure{width:100%}nav{font-size:14px}}
+</style>
+<nav><strong>GenFacade 2.1</strong><a href="../">Студия</a><a href="../gallery/">Галерея</a><a href="../report/">Отчёт</a></nav>
+<h1>Атлас деталей</h1>
+<p>Один ракурс и одинаковые исходные проёмы в каждой паре. Откройте пример в студии, чтобы повернуть дом или изменить параметры.</p>
+<section><input type="search" aria-label="Поиск" placeholder="Номер или название"><select aria-label="Семейство"><option value="">Все семейства</option></select><select aria-label="Приоритет"><option value="">Все приоритеты</option><option>P0</option><option>P1</option><option>P2</option></select><output aria-live="polite"></output></section>
+<main></main>
+<script>
+const rows=/*ROWS*/;
+const names={wall:'Стены',shape:'Остекление',trim:'Отделка окон',door:'Двери',porch:'Крыльцо',deck:'Настилы и ограждения',roof:'Кровля',light:'Свет',garden:'Участок',equipment:'Оборудование'};
+const [family,priority]=document.querySelectorAll('select'),search=document.querySelector('input'),grid=document.querySelector('main');
+for(const [key,name] of Object.entries(names))family.add(new Option(name,key));
+function show(){
+ const q=search.value.trim().toLowerCase();
+ grid.replaceChildren();
+ for(const {info:[id,f,p,label],input} of rows){
+  if(family.value&&family.value!==f||priority.value&&priority.value!==p)continue;
+  if(q&&q!==String(id)&&!label.toLowerCase().includes(q))continue;
+  const card=document.createElement('article');
+  card.id='part-'+id;
+  card.innerHTML='<small></small><h2></h2><div></div><footer><a>Ссылка на пару</a><a>В студию ↗</a></footer>';
+  card.querySelector('small').textContent=names[f]+' · '+p;
+  card.querySelector('h2').textContent=id+' · '+label;
+  for(const [suffix,caption] of [['a','2.0'],['b','2.1']]){
+   const fig=document.createElement('figure');
+   fig.innerHTML='<img loading="lazy" width="560" height="360"><figcaption></figcaption>';
+   fig.firstChild.src=id+'-'+suffix+'.webp';fig.firstChild.alt=caption+' · '+label;
+   fig.lastChild.textContent=caption;card.querySelector('div').append(fig);
+  }
+  const [link,studio]=card.querySelectorAll('a');
+  link.href='#'+card.id;studio.href='../index.html#input='+encodeURIComponent(JSON.stringify(input));
+  grid.append(card);
+ }
+ document.querySelector('output').textContent=grid.children.length+' из '+rows.length;
+}
+document.querySelector('section').oninput=show;show();
+document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'});
+</script></html>

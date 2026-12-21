@@ -1,0 +1,22 @@
+id	d98	checked	source	pdf_pages	unit	count	width	height	head	bottom	area_each	location	limit
+D1	29	2026-12-21	https://www.sciencedirect.com/science/article/abs/pii/S0272494412000126	NA	NA	NA	NA	NA	NA	NA	NA	Introduction, первый абзац	фрагмент издателя
+D99	29,78,79	2026-12-21	../d99-capacity.tsv	NA	NA	NA	NA	NA	NA	NA	NA	100 заданий, 7800 accepted и fixed	синтетика
+G-A	29,78,79	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	4	60	48	NA	NA	2880	Front ×3, Back ×1	типовой проект
+G-B	29,78,79	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	3	48	24	80	56	1152	Left ×2, Right ×1	типовой проект
+G-C	29,78,79	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	4	36	24	NA	NA	864	по одному на сторону	типовой проект
+G-D	29,78,79	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	1	96	48	NA	NA	4608	Back	типовой проект
+G-E	29,78,79	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	1	36	36	NA	NA	1296	Back	типовой проект
+G-F	29	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	2	24	80	NA	NA	1920	Front, боковые вставки двери 1	типовой проект
+G-1	29	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	1	36	80	NA	NA	2880	Front, дверь	типовой проект
+G-4	29	2026-12-21	https://www.sandiegocounty.gov/content/dam/sdc/pds/bldg/adu_info/PlanG_36x24.pdf	4,6,7	in	1	72	80	NA	NA	5760	Back, дверь	типовой проект
+S-A	29,78,79	2026-12-21	https://www.salinas.gov/files/sharedassets/city/v/1/community-development/housing-documents/plan-set-2a-for-public-distribution.pdf	8,9,14	in	4	30	24	80	56	720	A, по два в спальне	Craftsman
+S-B	29,78,79	2026-12-21	https://www.salinas.gov/files/sharedassets/city/v/1/community-development/housing-documents/plan-set-2a-for-public-distribution.pdf	8,9,14	in	4	36	54	80	26	1944	A ×3, B ×1 (спальня)	конфликт назначения
+S-C	29,78,79	2026-12-21	https://www.salinas.gov/files/sharedassets/city/v/1/community-development/housing-documents/plan-set-2a-for-public-distribution.pdf	8,9,14	in	2	30	18	80	62	540	C, две ванные	Craftsman
+S-D	29,78,79	2026-12-21	https://www.salinas.gov/files/sharedassets/city/v/1/community-development/housing-documents/plan-set-2a-for-public-distribution.pdf	8,9,14	in	1	72	48	80	32	3456	D, правая спальня	Craftsman
+S-E	29,78,79	2026-12-21	https://www.salinas.gov/files/sharedassets/city/v/1/community-development/housing-documents/plan-set-2a-for-public-distribution.pdf	8,9,14	in	1	30	36	80	44	1080	C, кухня	Craftsman
+S-F	29,78,79	2026-12-21	https://www.salinas.gov/files/sharedassets/city/v/1/community-development/housing-documents/plan-set-2a-for-public-distribution.pdf	8,9,14	in	1	30	24	NA	NA	720	A, фронтон	конфликт отметки
+S-G	29,78,79	2026-12-21	https://www.salinas.gov/files/sharedassets/city/v/1/community-development/housing-documents/plan-set-2a-for-public-distribution.pdf	8,9,14	in	2	24	18	80	62	432	B и D, ванные	Craftsman
+P-W1	78,79	2026-12-21	https://www.newforestnpa.gov.uk/wp-content/uploads/2026/03/P574-201-Rev-A-Proposed.pdf	1,2	mm	5	1022	1275	NA	NA	1303050	Front ×2, Rear ×2, Side A ×1	только дом 1, ведомость
+P-W2	78,79	2026-12-21	https://www.newforestnpa.gov.uk/wp-content/uploads/2026/03/P574-201-Rev-A-Proposed.pdf	1,2	mm	2	685	1050	NA	NA	719250	Side A, WC и Lounge	только дом 1, ведомость
+P-W3	78,79	2026-12-21	https://www.newforestnpa.gov.uk/wp-content/uploads/2026/03/P574-201-Rev-A-Proposed.pdf	1,2	mm	1	1022	1050	NA	NA	1073100	Rear, Kitchen	только дом 1, ведомость
+P-W4	78,79	2026-12-21	https://www.newforestnpa.gov.uk/wp-content/uploads/2026/03/P574-201-Rev-A-Proposed.pdf	1,2	mm	1	797	1050	NA	NA	836850	Front, Bath	только дом 1, ведомость
