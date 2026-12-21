@@ -1,13 +1,14 @@
 import {generate,elevation21,sheet} from './synth/core.mjs';
 import {check31} from './synth/check31.mjs';
 import {link25} from './synth/project25.mjs';
+import {facade,measureWall} from './facade32.mjs';
 import {choose,control,rowsOf} from './control32.mjs';
 
 const $=id=>document.getElementById(id);
 const read=name=>fetch(name+'.json').then(r=>r.json());
 const [lib,{projects,examples,summary}]=await Promise.all([read('catalog'),read('index')]);
-const names={1:'Одиночное',2:'Пара',3:'Тройка',axis:'Общая ось'};
-const outcomes={moved:'Сдвиг выполнен',already:'Уже выполнено',conflict:'Не хватает места',
+const names={wall:'Весь фасад',1:'Одиночное',2:'Пара',3:'Тройка',axis:'Общая ось'};
+const outcomes={limit:'Превышен предел',moved:'Сдвиг выполнен',already:'Уже выполнено',conflict:'Не хватает места',
  rejected:'Отказ при сборке',na:'Запрос неприменим'};
 const metres=x=>x.toFixed(3).replace('.',',')+' м';
 const current=id=>Number($(id).value);
@@ -26,8 +27,10 @@ function download(id,body,type){
 }
 function show(id,label,h,q){
  const r=row(h,q),top=row(h,q,1);
- const boxes=k==='axis'?[r.boxes[q.start],top?.boxes[q.upper]].filter(Boolean):r.boxes.slice(q.start,q.start+k);
- const marks=boxes.map(b=>{
+ const wall=k==='wall',metrics=wall?measureWall(h,q.wall):null;
+ const boxes=wall?rowsOf(h).filter(t=>t.wall===q.wall).flatMap(t=>t.boxes):k==='axis'?[r.boxes[q.start],top?.boxes[q.upper]].filter(Boolean):r.boxes.slice(q.start,q.start+k);
+ const reference=wall&&q.mirror?'<path d="M'+metrics.centre+' '+(-h.c.floors*h.c.level)+'V0" stroke="#61ecd6" stroke-width=".046" stroke-dasharray=".22 .08"/>':'';
+ const marks=reference+boxes.map(b=>{
   const y=-b.t-.055,height=b.t-b.b+.11;
   return '<rect x="'+(b.left-.055)+'" y="'+y+'" width="'+(b.width+.11)+'" height="'+height+
    '" stroke="#d95a16" stroke-width=".065" fill="#ffb24c" fill-opacity=".12"/>'+
@@ -35,6 +38,12 @@ function show(id,label,h,q){
  }).join('');
  const svg=elevation21(h,h.walls[q.wall]);
  $(id).src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent($('overlay').checked?svg.replace('</svg>',marks+'</svg>'):svg);
+ if(wall){
+  const {matched,total,windows,mirrorError}=metrics;
+  const axes=total?'Общие оси　'+matched+' из '+total+'　·　Без пары　'+(windows-2*matched):'Окна на одном этаже';
+  $(label).textContent=axes+'　·　Отклонение от симметрии　'+metres(mirrorError);
+  return;
+ }
  const gaps=r.gaps.map(g=>g===null?'разрыв':metres(g)).join(' · ');
  $(label).textContent=k==='axis'?(boxes.length===2?'Расхождение осей　'+metres(Math.abs(boxes[0].axis-boxes[1].axis)):'Нет второго ряда'):
   'Группы　'+r.sizes.join(' + ')+(gaps?'　/　Зазоры　'+gaps:'');
@@ -43,7 +52,23 @@ function render(){
  const q={wall:current('wall'),floor:current('floor'),start:current('start'),k};
  if(k==='axis')q.upper=current('upper');
  for(const b of $('modes').children)b.setAttribute('aria-pressed',String(b.value===String(k)));
- const result=control(lib,project.input,base,q),{h,input,status,reason}=result;
+ const whole=k==='wall';
+ q.limit=current('limit');
+ q.mirror=$('mirror').checked;
+ const result=(whole?facade:control)(lib,project.input,base,q),{h,input,status,reason}=result;
+ const entrance=base.walls[q.wall].openings.some(o=>o.kind==='entry');
+ $('symmetry').textContent='Симметрия относительно '+(entrance?'входа':'середины стены');
+ $('moves').replaceChildren();
+ $('moves').hidden=!whole||status!=='moved';
+ if(whole&&status==='moved')for(const r of rowsOf(base).filter(t=>t.wall===q.wall)){
+  for(const [i,b] of r.boxes.entries()){
+   const dx=h.walls[q.wall].openings[b.voidId].u-b.axis;
+   if(Math.abs(dx)<1e-8)continue;
+   const cell=document.createElement('span');
+   cell.textContent='Этаж '+(r.floor+1)+' · окно '+(i+1)+(dx>0?' → ':' ← ')+metres(Math.abs(dx));
+   $('moves').append(cell);
+  }
+ }
  const failed=!!reason;
  $('title').textContent=failed?'Без изменений':names[k];
  $('info').className=failed?'warn':'';
@@ -70,10 +95,12 @@ function select(q={}){
  const upper=levels.find(t=>t.floor===r.floor+1);
  options('upper',upper?upper.boxes.map(index):[[-1,'Нет']],q.upper);
  $('upper').parentElement.hidden=k!=='axis';
+ for(const key of ['start','floor'])$(key).parentElement.hidden=k==='wall';
+ for(const key of ['mirrorLabel','cap'])$(key).hidden=k!=='wall';
  render();
 }
 function automatic(){
- const q=choose(base,k);
+ const q=k==='wall'?{wall:0}:choose(base,k);
  select(q??{});
 }
 function changeHouse(q){
@@ -93,15 +120,22 @@ async function load(style,id,q){
 }
 function example(i){
  const e=examples[i];
+ if(e.k==='wall'){
+  $('mirror').checked=true;
+  $('limit').value='.5';
+ }
  k=e.k;
  $('examples').value=i;
  return load(e.style,e.id,e.q);
 }
 options('style',projects.map(p=>[p.style,p.style+' · '+p.label]));
+examples.push({style:1,id:1,k:'wall',status:'moved',q:{wall:0}});
 options('examples',[['','Выбрать пример…'],...examples.map((e,i)=>[i,names[e.k]+' · '+outcomes[e.status]])]);
 for(const r of summary){
  const tr=$('results').insertRow();
  for(const x of [names[r.k],r.na,r.already,r.moved,r.rejected+r.conflict,r.median===null?'—':metres(r.median)])tr.insertCell().textContent=x;
+}
+for(const r of [{k:'wall'},...summary]){
  const b=document.createElement('button');
  b.textContent=names[r.k];b.value=r.k;
  b.onclick=()=>{
@@ -125,4 +159,11 @@ $('controls').onchange=e=>{
  }
 };
 $('overlay').onchange=render;
-await example(examples.findIndex(e=>e.k===2&&e.status==='moved'));
+$('mirror').onchange=()=>{$('examples').value='';render()};
+await example(examples.length-1);
+const report=await read('facade');
+for(const [id,title] of [['base','Исходный дом'],['single','Одна ось'],['axes','Все оси'],['wall','Все оси и симметрия']]){
+ const r=report.both[id],tr=$('wallResults').insertRow();
+ for(const x of [title,r.matched,r.covered,r.full])tr.insertCell().textContent=x;
+}
+$('comparison').hidden=false;

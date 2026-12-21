@@ -43,7 +43,7 @@ function satisfied(h,q,rows){
  return Math.abs(r.boxes[q.start].axis-top.boxes[q.upper].axis)<=h.r.axisTolerance+1e-8;
 }
 
-function domain(h,w,b){
+export function domain(h,w,b){
  const o=w.openings[b.voidId],half=o.width/2;
  let lo=w.margins[0]+half,hi=w.length-w.margins[1]-half;
  function exclude(l,r){
@@ -99,10 +99,13 @@ function restore(n,open,lo=-Infinity,hi=Infinity){
  for(const {node,min,max} of n.children)restore(node,open,x+min,x+max);
 }
 
+export function excluded(h){
+ return h.c.fixed||h.c.keep?.length||h.c.rooms?.length||openings(h).flat().some(o=>o.doubleHeight);
+}
 const na=reason=>({status:'na',reason});
 export function planMove(h,q){
  if(!q)return na('Нет подходящего участка или второго ряда');
- if(h.c.fixed||h.c.keep?.length||h.c.rooms?.length||openings(h).flat().some(o=>o.doubleHeight))
+ if(excluded(h))
   return na('Закрепления, зоны комнат и второй свет исключены');
  const rows=rowsOf(h),row=find(rows,q),axis=q.k==='axis';
  const top=axis&&upperRow(rows,q);
@@ -129,7 +132,10 @@ export function planMove(h,q){
 }
 
 export function control(lib,input,h,q){
- const result=planMove(h,q);
+ return rebuild(lib,input,h,q,planMove(h,q),satisfied);
+}
+
+export function rebuild(lib,input,h,q,result,verify){
  if(result.status!=='moved')return {...result,h,input};
  const {fixed,...stats}=result,next={...input,fixed};
  let after;
@@ -143,7 +149,7 @@ export function control(lib,input,h,q){
  for(const w of h.walls)for(const [i,o] of w.openings.entries()){
   const moved=after.walls[w.index].openings[i],floor=Math.floor(o.b/h.c.level);
   const target=w.index===q.wall&&o.kind==='window'&&
-   (floor===q.floor||q.k==='axis'&&floor===q.floor+1);
+   (q.k==='wall'||floor===q.floor||q.k==='axis'&&floor===q.floor+1);
   if(JSON.stringify(target?{...moved,u:o.u}:moved)!==JSON.stringify(o))
    throw Error('Изменены защищённые параметры проёма');
  }
@@ -152,6 +158,6 @@ export function control(lib,input,h,q){
   const order=row=>row.boxes.map(b=>b.voidId).join(',');
   if(order(r)!==order(find(rows,r)))throw Error('Нарушен порядок окон');
  }
- if(!satisfied(after,q,rows))throw Error('Запрос не выполнен');
+ if(!verify(after,q,rows))throw Error('Запрос не выполнен');
  return {...stats,h:after,input:next};
 }

@@ -22,24 +22,37 @@ th,td{border-bottom:1px solid #c8d1cc;text-align:right;font-size:15px;padding:10
 .scroll{overflow:auto}footer{margin-top:30px;border-top:1px solid #becbc6;border-bottom:none}
 @media(max-width:805px){.duo{grid-template-columns:1fr}#controls label{min-width:40%}#controls label:first-child{min-width:100%}
 nav button{flex:1;padding:8px}article{padding:12px}img{height:200px}th,td{font-size:14px}#examples{width:100%}}
+[hidden]{display:none!important}input{accent-color:#126652}
+#moves{justify-content:flex-start;gap:8px;margin-top:12px;font-size:14px}
+#moves span{padding:5px 9px;background:#e4e9e4;border-radius:6px}
+#comparison th:last-child{max-width:280px}
+@media(max-width:805px){#controls label:first-child{min-width:100%}#modes{width:100%}#modes button{min-width:30%}}
 </style>
 <header><span>GENFACADE　/　3.2　　 ИССЛЕДОВАНИЕ</span><a href="https://nikusya-vps--8833.getbb.app/">Как считаются группы ↗</a></header>
 <h1>Композиция окон</h1>
-<p>Выберите первое окно слева и задайте размер группы. Для общей оси укажите ещё одно окно этажом выше. Размеры окон, двери, стены и крыша останутся на месте.</p>
+<p>Выравнивайте окна всей стены сразу или задайте отдельную группу. Размеры проёмов, положение дверей и форма дома сохраняются.</p>
 <div class="line"><nav id="modes" aria-label="Команда"></nav><select aria-label="Примеры" id="examples"></select></div>
 <section id="controls">
 <label>Профиль исходного дома<select id="style"></select></label><label>Попытка<select id="id"></select></label>
 <label>Стена<select id="wall"></select></label><label>Этаж<select id="floor"></select></label>
 <label>Первое окно<select id="start"></select></label><label hidden>Окно выше<select id="upper"></select></label>
+<label id="cap">Сдвиг до<select id="limit"><option value=".1">10 см</option><option value=".25">25 см</option><option value=".5" selected>50 см</option><option value="1">1 м</option><option value="2">2 м</option><option value="100">Без лимита</option></select></label>
 </section>
-<div class="line"><label><input id="overlay" type="checkbox" checked> Выделить окна и оси</label><small id="meta"></small></div>
+<div class="line"><label id="mirrorLabel"><input id="mirror" type="checkbox" checked> <span id="symmetry">Симметрия относительно входа</span></label><label><input id="overlay" type="checkbox" checked> Выделить окна и оси</label><small id="meta"></small></div>
 <div id="info" role="status">Загружаю дома…</div>
 <section class="duo">
 <article><div class="line"><h3>Исходный фасад</h3><small>01　/　regular</small></div><img id="base" alt="Исходный фасад"><div id="left" class="measure"></div></article>
 <article><div class="line"><h3 id="title">Результат</h3><small id="delta"></small></div><img id="next" alt="Результат запроса"><div id="right" class="measure"></div></article>
 </section>
+<div class="line" id="moves" hidden></div>
 <div class="line downloads"><nav><a class="action primary" id="studio" target="_blank" rel="noopener">Открыть в 3D ↗</a><a class="action" id="svg">Лист SVG ↓</a><a class="action" id="json">Проект 2.5 ↓</a></nav><small id="export"></small></div>
-<small>Оранжевый контур отмечает выбранные окна. В группе простенок не шире половины меньшего окна. Допуск общей оси 1 см. Каждая команда начинается с исходного дома. В опыте сняты декоративные элементы, кроме конструктивных вариантов крыши.</small>
+<small id="explain">Оранжевый контур отмечает выбранные окна. В группе простенок не шире половины меньшего окна. Допуск общей оси 1 см. Каждая команда начинается с исходного дома. В опыте сняты декоративные элементы, кроме конструктивных вариантов крыши.</small>
+<section id="comparison" hidden>
+<h2>Что меняется на всей стене</h2>
+<p>На 876 домах окна есть на обоих этажах входной стены. Считаем совпадения с допуском 1 см. Для двух команд всей стены предел сдвига в опыте — 50 см.</p>
+<div class="scroll"><table><thead><tr><th>Вариант</th><th>Общие оси из 2 300</th><th>Дома со всеми осями</th><th>Из них с симметрией и сохранением групп и пар</th></tr></thead><tbody id="wallResults"></tbody></table></div>
+<p><small>Если окон разное число, для совпадения всех осей каждому окну меньшего ряда нужна своя пара. Отказы посчитаны с исходным домом. <a href="facade.csv" download>Скачать результаты по домам</a></small></p>
+</section>
 <h2>Четыре запроса на 1 778 домах</h2>
 <p>Для групп брали начало самого длинного ряда без разрывов, для оси — первое нижнее окно и ближайшее верхнее на первой подходящей стене. Изменения в браузере в таблицу не входят.</p>
 <div class="scroll"><table><thead><tr><th>Команда</th><th>Нет участка или этажа</th><th>Уже выполнено</th><th>Выполнено сдвигом</th><th>Отказ</th><th>Медиана сдвига¹</th></tr></thead><tbody id="results"></tbody></table></div>

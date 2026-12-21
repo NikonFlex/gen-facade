@@ -109,6 +109,9 @@ out=tmp/gf32/control-replay
 node --test tests/{control32,grammar32}.test.mjs
 node "$f/runControl32.mjs" tmp/gf31/site "$out/parts"
 node "$f/buildControl32.mjs" tmp/gf31/site "$out"
+# С появлением команды всей стены студия показывает и второй опыт
+node "$f/runFacade32.mjs" tmp/gf31/site "$out/facade/parts"
+node "$f/buildFacade32.mjs" tmp/gf31/site "$out/facade" "$out/site"
 cmp docs/hybrid/gf32/control-results.json "$out/site/report.json"
 esbuild "$f/controlStudio32.mjs" --bundle --format=esm --outfile="$out/site/app.js"
 python3 -m http.server 8835 --bind 127.0.0.1 --directory "$out/site"

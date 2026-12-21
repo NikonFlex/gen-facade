@@ -13,6 +13,26 @@ def download(page, selector):
     return save.value.path().read_bytes()
 
 
+def check_facade(page):
+    assert page.locator("#moves span").count() == 4
+    wall = json.loads(download(page, "#json"))["input"]["fixed"][0]
+    assert [round(o["u"], 6) for o in wall] == [2.68, 5.5, 8.32, 2.68, 8.32]
+    assert "2 из 2" in page.inner_text("#right")
+    page.select_option("#limit", ".1")
+    assert page.locator("#info.warn").count() == 1
+    assert not json.loads(download(page, "#json"))["input"].get("fixed")
+    page.select_option("#limit", ".5")
+    page.uncheck("#mirror")
+    assert "2 из 2" in page.inner_text("#right")
+    page.check("#mirror")
+    assert page.locator("#wallResults tr").count() == 4
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#modes button[value=axis]")
+    assert "0,010 м" in page.inner_text("#right")
+    page.click("#modes button[value=wall]")
+    assert "2 из 2" in page.inner_text("#right")
+
+
 def check(browser, url, studio):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors = []
@@ -30,6 +50,7 @@ def check(browser, url, studio):
     assert download(view, "#glb").startswith(b"glTF")
     view.close()
     page.set_viewport_size({"width": 390, "height": 860})
+    check_facade(page)
     examples = page.request.get(url.rstrip("/") + "/index.json").json()["examples"]
     for i, row in enumerate(examples):
         before = page.get_attribute("#json", "href")

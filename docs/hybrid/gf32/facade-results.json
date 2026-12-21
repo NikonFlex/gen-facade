@@ -1,0 +1,352 @@
+{
+  "hash": "e2f10c223bcf7bc86ad72dcbe82f62304662ee03a58cd72f3e2445983e1b1877",
+  "all": {
+    "n": 1778,
+    "total": 2300,
+    "odd": 450,
+    "asymmetric": 533,
+    "base": {
+      "status": {
+        "base": 1778
+      },
+      "reasons": {},
+      "matched": 429,
+      "covered": 140,
+      "full": 590,
+      "lost": 0,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 1.14835017013852,
+      "medianShift": null,
+      "maximum": null
+    },
+    "single": {
+      "status": {
+        "moved": 572,
+        "na": 902,
+        "already": 152,
+        "conflict": 137,
+        "rejected": 15
+      },
+      "reasons": {
+        "Несовместимы интервалы центров и простенков": 137,
+        "Ограждение пересекает проём": 13,
+        "Обрамление пересекает навес": 1,
+        "Обрамление пересекает перила": 1
+      },
+      "matched": 1001,
+      "covered": 219,
+      "full": 590,
+      "lost": 36,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 1.1834881943969688,
+      "medianShift": 0.2316666916012764,
+      "maximum": 3.475583642721176
+    },
+    "axes": {
+      "status": {
+        "moved": 273,
+        "na": 902,
+        "already": 139,
+        "conflict": 175,
+        "limit": 249,
+        "rejected": 40
+      },
+      "reasons": {
+        "Нет окон для сопоставления": 902,
+        "Совместить оси с сохранением групп и отступов не удалось": 175,
+        "Ограждение пересекает проём": 39,
+        "Обрамление пересекает навес": 1
+      },
+      "matched": 1071,
+      "covered": 412,
+      "full": 700,
+      "lost": 0,
+      "gain": 110,
+      "loss": 0,
+      "mirrorMean": 1.1376101602904625,
+      "medianShift": 0.3362500000000006,
+      "maximum": 0.4989918434371603
+    },
+    "wall": {
+      "status": {
+        "moved": 117,
+        "already": 588,
+        "conflict": 758,
+        "limit": 281,
+        "rejected": 34
+      },
+      "reasons": {
+        "Слева и справа от входа разное число окон": 533,
+        "Совместить оси с сохранением групп и отступов не удалось": 225,
+        "Ограждение пересекает проём": 33,
+        "Обрамление пересекает навес": 1
+      },
+      "matched": 695,
+      "covered": 255,
+      "full": 705,
+      "lost": 0,
+      "gain": 115,
+      "loss": 0,
+      "mirrorMean": 1.1474685275773617,
+      "medianShift": 0.2783333333333342,
+      "maximum": 0.4989918434371603
+    }
+  },
+  "both": {
+    "n": 876,
+    "total": 2300,
+    "odd": 233,
+    "asymmetric": 266,
+    "base": {
+      "status": {
+        "base": 876
+      },
+      "reasons": {},
+      "matched": 429,
+      "covered": 140,
+      "full": 109,
+      "lost": 0,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 1.3032487820863465,
+      "medianShift": null,
+      "maximum": null
+    },
+    "single": {
+      "status": {
+        "moved": 572,
+        "already": 152,
+        "conflict": 137,
+        "rejected": 15
+      },
+      "reasons": {
+        "Несовместимы интервалы центров и простенков": 137,
+        "Ограждение пересекает проём": 13,
+        "Обрамление пересекает навес": 1,
+        "Обрамление пересекает перила": 1
+      },
+      "matched": 1001,
+      "covered": 219,
+      "full": 109,
+      "lost": 36,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 1.3745677399990424,
+      "medianShift": 0.2316666916012764,
+      "maximum": 3.475583642721176
+    },
+    "axes": {
+      "status": {
+        "moved": 273,
+        "already": 139,
+        "conflict": 175,
+        "limit": 249,
+        "rejected": 40
+      },
+      "reasons": {
+        "Совместить оси с сохранением групп и отступов не удалось": 175,
+        "Ограждение пересекает проём": 39,
+        "Обрамление пересекает навес": 1
+      },
+      "matched": 1071,
+      "covered": 412,
+      "full": 219,
+      "lost": 0,
+      "gain": 110,
+      "loss": 0,
+      "mirrorMean": 1.281449994974652,
+      "medianShift": 0.3362500000000006,
+      "maximum": 0.4989918434371603
+    },
+    "wall": {
+      "status": {
+        "moved": 116,
+        "already": 108,
+        "conflict": 474,
+        "limit": 144,
+        "rejected": 34
+      },
+      "reasons": {
+        "Слева и справа от входа разное число окон": 266,
+        "Совместить оси с сохранением групп и отступов не удалось": 208,
+        "Ограждение пересекает проём": 33,
+        "Обрамление пересекает навес": 1
+      },
+      "matched": 695,
+      "covered": 255,
+      "full": 224,
+      "lost": 0,
+      "gain": 115,
+      "loss": 0,
+      "mirrorMean": 1.3014661563473768,
+      "medianShift": 0.2783333333333342,
+      "maximum": 0.4989918434371603
+    }
+  },
+  "multi": {
+    "n": 772,
+    "total": 2196,
+    "odd": 203,
+    "asymmetric": 236,
+    "base": {
+      "status": {
+        "base": 772
+      },
+      "reasons": {},
+      "matched": 424,
+      "covered": 135,
+      "full": 109,
+      "lost": 0,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 1.1277537993622282,
+      "medianShift": null,
+      "maximum": null
+    },
+    "single": {
+      "status": {
+        "moved": 493,
+        "already": 147,
+        "conflict": 118,
+        "rejected": 14
+      },
+      "reasons": {
+        "Несовместимы интервалы центров и простенков": 118,
+        "Ограждение пересекает проём": 13,
+        "Обрамление пересекает перила": 1
+      },
+      "matched": 917,
+      "covered": 135,
+      "full": 109,
+      "lost": 35,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 1.1483638373732366,
+      "medianShift": 0.20600000023841858,
+      "maximum": 1.973736710846424
+    },
+    "axes": {
+      "status": {
+        "moved": 234,
+        "already": 134,
+        "conflict": 175,
+        "limit": 189,
+        "rejected": 40
+      },
+      "reasons": {
+        "Совместить оси с сохранением групп и отступов не удалось": 175,
+        "Ограждение пересекает проём": 39,
+        "Обрамление пересекает навес": 1
+      },
+      "matched": 1027,
+      "covered": 368,
+      "full": 219,
+      "lost": 0,
+      "gain": 110,
+      "loss": 0,
+      "mirrorMean": 1.1090392654104821,
+      "medianShift": 0.33625000000000016,
+      "maximum": 0.4989918434371603
+    },
+    "wall": {
+      "status": {
+        "moved": 116,
+        "already": 108,
+        "conflict": 370,
+        "limit": 144,
+        "rejected": 34
+      },
+      "reasons": {
+        "Слева и справа от входа разное число окон": 236,
+        "Совместить оси с сохранением групп и отступов не удалось": 134,
+        "Ограждение пересекает проём": 33,
+        "Обрамление пересекает навес": 1
+      },
+      "matched": 690,
+      "covered": 250,
+      "full": 224,
+      "lost": 0,
+      "gain": 115,
+      "loss": 0,
+      "mirrorMean": 1.1257310271506509,
+      "medianShift": 0.2783333333333342,
+      "maximum": 0.4989918434371603
+    }
+  },
+  "other": {
+    "n": 902,
+    "total": 0,
+    "odd": 217,
+    "asymmetric": 267,
+    "base": {
+      "status": {
+        "base": 902
+      },
+      "reasons": {},
+      "matched": 0,
+      "covered": 0,
+      "full": 481,
+      "lost": 0,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 0.997916484920899,
+      "medianShift": null,
+      "maximum": null
+    },
+    "single": {
+      "status": {
+        "na": 902
+      },
+      "reasons": {},
+      "matched": 0,
+      "covered": 0,
+      "full": 481,
+      "lost": 0,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 0.997916484920899,
+      "medianShift": null,
+      "maximum": null
+    },
+    "axes": {
+      "status": {
+        "na": 902
+      },
+      "reasons": {
+        "Нет окон для сопоставления": 902
+      },
+      "matched": 0,
+      "covered": 0,
+      "full": 481,
+      "lost": 0,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 0.997916484920899,
+      "medianShift": null,
+      "maximum": null
+    },
+    "wall": {
+      "status": {
+        "already": 480,
+        "conflict": 284,
+        "limit": 137,
+        "moved": 1
+      },
+      "reasons": {
+        "Слева и справа от входа разное число окон": 267,
+        "Совместить оси с сохранением групп и отступов не удалось": 17
+      },
+      "matched": 0,
+      "covered": 0,
+      "full": 481,
+      "lost": 0,
+      "gain": 0,
+      "loss": 0,
+      "mirrorMean": 0.9979098548472827,
+      "medianShift": 0.00598032640197399,
+      "maximum": 0.00598032640197399
+    }
+  }
+}
