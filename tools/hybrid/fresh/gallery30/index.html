@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дома с участками · GenFacade</title>
+  <link rel="stylesheet" href="gallery.css">
+  <script type="module" src="gallery.mjs"></script>
+</head>
+<body>
+  <nav aria-label="Разделы">
+    <a class="brand" href="../">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M2 28V12L12 4l10 8v16H2Zm10 0V12l10-8 8 8v16h-8" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>GenFacade
+    </a>
+    <a href="../registry/">Реестр</a>
+    <a href="../">Обзор</a>
+  </nav>
+  <main>
+    <header>
+      <p class="stage">Исследовательская серия · Этап 2.5</p>
+      <h1>Дома с участками</h1>
+      <p id="summary"></p>
+    </header>
+    <form hidden autocomplete="off" aria-label="Фильтры каталога">
+      <div class="fields" id="primary"></div>
+      <details>
+        <summary>Ещё фильтры</summary>
+        <div class="fields" id="extra"></div>
+      </details>
+      <button type="button">Сбросить</button>
+    </form>
+    <div class="bar">
+      <strong role="status">Загружаем проекты…</strong>
+      <span hidden>Выберите дом, чтобы открыть его в студии</span>
+    </div>
+    <section aria-label="Проекты"></section>
+    <noscript>Для просмотра каталога включите JavaScript.</noscript>
+  </main>
+  <template>
+    <a class="card">
+      <div class="scene">
+        <img width="640" height="480" loading="lazy" alt="">
+        <span class="number"></span>
+      </div>
+      <h2></h2>
+      <p class="dimensions"></p>
+      <p class="house"></p>
+      <p class="site"></p>
+      <span class="sr">Открыть в студии</span>
+    </a>
+  </template>
+</body>
+</html>
