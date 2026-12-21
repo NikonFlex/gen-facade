@@ -256,6 +256,7 @@ function enforceLock(ctx,id){
  const parts=roof?roof.solids:ctx.parts.filter(p=>p.id===id);
  check(parts.length===lock.colors.length,'Изменилась опора детали '+id);
  parts.forEach((p,i)=>{p.color=lock.colors[i]});
+ if(roof)for(const view of roof.projection)view.color=parts[view.solid].color;
  const state=roof?JSON.stringify(roof):snapshot(ctx.h,id,parts);
  check(state===lock.snapshot,'Изменилась опора или вид детали '+id+' · снимите фиксацию');
 }

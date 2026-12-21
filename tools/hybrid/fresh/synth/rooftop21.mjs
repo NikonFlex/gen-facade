@@ -9,7 +9,7 @@ const mean=(points,i)=>points.reduce((s,p)=>s+p[i],0)/points.length;
 const fan=face=>face.slice(2).map((p,i)=>[face[0],face[i+1],p]);
 
 // Join corresponding vertices of two convex sections with planar faces.
-function builder(world,viewSlope){
+function builder(world,viewSlope,flat){
  const solids=[],views=[];
  function loft(role,color,a,b){
   const points=[...a,...b].map(world),center=[0,1,2].map(i=>mean(points,i));
@@ -24,13 +24,14 @@ function builder(world,viewSlope){
    if(dot(normal,sub(p,center))<0)face.reverse();
    triangles.push(...fan(face));
    const [a,b,c]=face,[nx,,nz]=cross(sub(b,a),sub(c,a));
-   if(nz< -1e-10)views.push({wall:2,depth:-mean(face,2),face,color});
-   if(nx>1e-10)views.push({wall:1,depth:mean(face,0),face,color});
-   if(nz>1e-10)views.push({wall:0,depth:mean(face,2),face,color});
+   if(nz< -1e-10)views.push({solid:solids.length,wall:2,depth:-mean(face,2),face,color});
+   // On a gable the opposite slope hides every solid below the ridge.
+   if(flat&&nx>1e-10)views.push({solid:solids.length,wall:1,depth:mean(face,0),face,color});
+   if(nz>1e-10)views.push({solid:solids.length,wall:0,depth:mean(face,2),face,color});
    // At fixed Y, larger Y - slope*X is closer to wall 3. Sort inclined
    // faces by this offset so the backing never paints over the upper cells.
    const depth=viewSlope?mean(face,1)-viewSlope*mean(face,0):-mean(face,0);
-   if(nx< -1e-10)views.push({wall:3,depth,face,color});
+   if(nx< -1e-10)views.push({solid:solids.length,wall:3,depth,face,color});
   }
   solids.push({role,color,triangles});
  }
@@ -43,8 +44,8 @@ function builder(world,viewSlope){
   for(const x of [f,b-t])box(role,color,map,t-w,w-t,x,x+t,lo,hi);
  }
  function projection(depth,width){
-  return views.sort((a,b)=>a.depth-b.depth).map(({wall,face,color})=>({
-   wall,color,points:face.map(([x,y,z])=>[[x,-z,width-x,depth+z][wall],y])
+  return views.sort((a,b)=>a.depth-b.depth).map(({wall,face,color,solid})=>({
+   wall,color,solid,points:face.map(([x,y,z])=>[[x,-z,width-x,depth+z][wall],y])
   }));
  }
  return {solids,loft,box,rim,projection};
@@ -166,7 +167,7 @@ export function roofFeature(h,id,opts={}){
  const end=flat?width:width*ridgeAt,center=end/(2*scale);
  const world=([u,x,y])=>[x*scale,h.eaves+y*scale,u*scale-depth/2];
  const viewSlope=id===126?1/3:id===125?0:m;
- const g=builder(world,viewSlope),palette=h.colors??h.c.colors;
+ const g=builder(world,viewSlope,flat),palette=h.colors??h.c.colors;
  const trim=color??materials[material]??palette.roof??materials.metal;
  const glass=palette.glass??h.r.glass;
  let hole=null;

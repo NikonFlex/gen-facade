@@ -75,3 +75,17 @@ test('2.1 · объёмные наличники 2.0 занимают место
   assert.throws(()=>decorate(h),/наличник/,String(id));
  }
 });
+test('Кровля · конёк скрывает обратную сторону узла ниже вершины',()=>{
+ for(const id of [124,125,126,131]){
+  const h=geometryOnly(lib,example21(id));
+  assert.deepEqual([...new Set(h.decor.rooftop.projection.map(p=>p.wall))].sort(),[0,2,3]);
+ }
+});
+test('Кровля · новая палитра не перекрашивает проекции закреплённого узла',async()=>{
+ const {pin21}=await import('../tools/hybrid/fresh/synth/core.mjs');
+ for(const id of [124,125,126,131,132]){
+  const h=geometryOnly(lib,example21(id)),locks=pin21(h,id);
+  const a=geometryOnly(lib,{...h.c,colors:{roof:'#126633',main:'#acebbe'},decor:{locks}});
+  assert.deepEqual(a.decor.rooftop,h.decor.rooftop);
+ }
+});
