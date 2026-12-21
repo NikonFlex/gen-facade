@@ -44,11 +44,22 @@ function settings(h){
 // A rising ray may pass over an eave and still enter a slope.
 // Clip by all roof half-spaces, then intersect the remaining ray with the plan.
 export function blockHit(block,origin,direction,limit=Infinity){
+ if(block.interface26){
+  const [lower,upper]=block.storeys,base=block.c.level;
+  return hitConvexRoof({pts:lower.pts,planes:[[0,0,base]]},origin,direction,limit)||
+   hitConvexRoof({pts:upper.pts,planes:block.planes,base},origin,direction,limit);
+ }
  if(block.roofForm?.kind!=='cross')return hitConvexRoof(block,origin,direction,limit);
  return roofGroups(block).some(planes=>hitConvexRoof({pts:block.pts,planes},origin,direction,limit));
 }
-function hitConvexRoof({pts,planes},[x,y,z],[dx,dy,dz],limit){
+function hitConvexRoof({pts,planes,base},[x,y,z],[dx,dy,dz],limit){
  let lo=eps,hi=limit;
+ // The upper volume starts at the slab, leaving open air below a cantilever.
+ if(base!==undefined){
+  if(Math.abs(dy)<1e-12){if(y<base)return false}
+  else if(dy>0)lo=Math.max(lo,(base-y)/dy);
+  else hi=Math.min(hi,(base-y)/dy);
+ }
  for(const [a,b,c] of planes){
   const k=dy-a*dx+b*dz,q=a*x-b*z+c-y;
   if(Math.abs(k)<1e-12){if(q<0)return false}
