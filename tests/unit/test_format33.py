@@ -133,3 +133,18 @@ def test_both_directions_and_bad_request():
     for delta in [{"source": "bad"}, {"id": "other"}, {"text": "P1 - hip"}, {"text": 123}]:
         with pytest.raises(ValueError):
             convert(req | delta, kinds, len)
+
+
+def test_studio_decor_keys_preserve_types():
+    from tools.hybrid.fresh.format33.measure import representations
+
+    data = {
+        "version": "2.5",
+        "input": {"decor": {"overrides": {"1": "on", "2": "no", "3": 1.9000000000000001}}},
+        "yard": {"garden": "0", "plot": 0},
+        "camera": [-0.1, 1, 1.2],
+        "focus": True,
+    }
+    forms = representations("G1", data)
+    assert "overrides={1=on 2=no 3=1.9000000000000001}" in forms["compact"]
+    assert read_yaml("G1", forms["yaml"]) == data

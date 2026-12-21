@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade 3.3 · Сравнение форматов</title>
+<style>
+:root{
+ --paper:#f5f5f0;--ink:#172e31;--dim:#516763;--line:#d5dcd5;--green:#006954;--light:#e4f2eb;
+ --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+ font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--paper)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+body{max-width:1340px;padding:0 clamp(16px,4vw,60px) 30px;margin:auto}
+header,.row,.tools,.brand,.editor-head,.caption{display:flex;align-items:center;gap:12px}
+header,.row,.editor-head{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--dim)}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.7px;color:var(--ink);gap:8px}
+.brand b{color:var(--green);font-weight:550}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.brand svg{height:30px;width:30px;color:var(--green)}
+h1{font-size:clamp(27px,3vw,39px);line-height:1.16;font-weight:600;letter-spacing:-1.3px}
+h2{font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.4px}
+small,.hint,footer{font-size:14px;color:var(--dim)}
+.intro{margin:26px 0 23px;flex-wrap:wrap}
+.intro p{margin-top:7px;max-width:56ch;color:var(--dim)}
+button,select{font:inherit;color:inherit;cursor:pointer;background:white;font-size:15px;
+ min-height:42px;border:1px solid #aebfb7;border-radius:8px;padding:8px 13px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover,select:hover{background:#eaf1ec;border-color:var(--green)}
+button:disabled,select:disabled{opacity:.55;cursor:progress}
+:focus-visible{outline:3px solid #d67632;outline-offset:3px}
+.example{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 8px;align-items:end;width:min(100%,470px)}
+.example label{font-size:14px;color:var(--dim);min-width:0}
+select{display:block;color:var(--ink);width:100%;margin-top:5px;text-overflow:ellipsis}
+#reset{padding-inline:12px}
+#note{grid-column:1/-1;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,.stats{background:white;border:1px solid var(--line);border-radius:14px}
+article{min-width:0}
+.editor-head{padding:12px 16px;flex-wrap:wrap;gap:6px}
+.tools{gap:4px}
+.tools button{min-width:40px;border:0;min-height:40px;font-size:14px;color:var(--green);padding:7px}
+.caption{gap:9px}
+.mark{color:var(--green);background:var(--light);padding:4px 7px;border-radius:5px;font:600 14px/1.2 var(--mono)}
+#panel-yaml .mark{color:#77522d;background:#f8eedc}
+textarea{width:100%;display:block;resize:vertical;min-height:130px;height:clamp(195px,31vh,440px);
+ font:16px/1.65 var(--mono);color:#163d34;tab-size:2;background:#fcfdfb;padding:16px 19px;
+ border:solid #e0e6e1;border-width:1px 0;outline-offset:-3px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pair.short textarea{height:clamp(135px,19vh,200px)}
+textarea:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+textarea[aria-invalid=true]{outline:2px solid #a64228;outline-offset:-2px}
+.bottom{padding:12px 16px;flex-wrap:wrap}
+.convert{border-color:var(--green);color:white;background:var(--green);font-weight:550}
+.convert:hover{color:white;background:#005545}
+#panel-yaml .convert{color:var(--green);background:#fff;border-color:#76a498}
+#panel-yaml .convert:hover{background:var(--light)}
+.count{font-size:14px;white-space:nowrap;color:var(--dim);font-variant-numeric:tabular-nums}
+.status{margin:12px 0 18px;font-size:15px;color:var(--green);overflow-wrap:anywhere}
+.status[data-tone=error]{color:#8f2f15;background:#ffede5;padding:11px 15px;border-radius:8px}
+.status[data-tone=pending]{color:#7b4a1f}
+.stats{padding:18px 20px;display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);align-items:center;gap:18px}
+.stats h2{margin-bottom:5px}
+#delta{font-size:15px}
+.chart{display:grid;grid-template-columns:auto minmax(50px,1fr) auto;gap:6px 13px;align-items:center;font-size:14px}
+.chart b{text-align:right;font:600 15px var(--mono)}
+.track{background:#eef1ed;border-radius:3px;height:10px}
+.track i{display:block;background:var(--green);height:100%;border-radius:3px}
+#bar-yaml{background:#ac7538}
+#bar-json{background:#7d9097}
+summary{cursor:pointer;color:var(--green);font-weight:550}
+details{margin-top:16px}
+details p{max-width:85ch;margin-block:8px}
+code{font:15px var(--mono);background:#e5ebe6;color:#123e34;padding:2px 4px;border-radius:3px}
+footer{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
+#load{margin-top:24px}
+@media(max-width:980px){
+ .example{width:100%}.intro{gap:15px}.intro p{max-width:none}
+ .editor-head{padding:9px 12px}.bottom{padding:10px 12px}.count{font-size:13px}
+}
+@media(max-width:760px){
+ header{padding:15px 0}.brand{font-size:18px}.brand svg{width:24px;height:24px}
+ .intro{margin:18px 0}.intro p{font-size:15px}.pair,.stats{grid-template-columns:minmax(0,1fr);gap:12px}
+ .stats{padding:16px}.editor-head{gap:4px}.tools{gap:0}.tools button{padding-inline:8px}
+ .tools span{display:none}.convert{font-size:14px;padding-inline:10px}
+ textarea{height:clamp(150px,27vh,360px);padding:12px}
+ .pair.short textarea{height:130px}
+ select{font-size:16px}h2{font-size:17px}
+ .bottom{gap:5px}.convert svg{transform:rotate(90deg)}
+ .status{margin:12px 0}.chart{gap:5px 10px}
+}
+@media(max-width:380px){header small{display:none}.editor-head{padding-inline:8px}.caption{gap:5px}.tools button{min-width:34px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24V10L14 3l11 7v14H3Zm7 0V12h8v12M3 16h7m8 0h7"/></svg>
+  GenFacade <b>3.3</b>
+ </div>
+ <small>Локальный редактор</small>
+</header>
+<main>
+ <div class="intro row">
+  <div>
+   <h1>Сравнение форматов</h1>
+   <p>Меняйте значения с любой стороны и переводите запись обратно. Дом при этом не перестраивается.</p>
+  </div>
+  <div class="example" hidden>
+   <label>Пример<select id="examples"></select></label>
+   <button id="reset" type="button" aria-label="Вернуть исходный пример" title="Вернуть исходный пример">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>
+   </button>
+   <small id="note"></small>
+  </div>
+ </div>
+ <template id="editor">
+  <article>
+   <div class="editor-head">
+    <div class="caption"><span class="mark" aria-hidden="true"></span><h2><label></label></h2></div>
+    <div class="tools">
+     <button class="copy" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V5q0-2 2-2h10"/></svg>
+      <span>Копировать</span>
+     </button>
+     <button class="upload" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 16v5h18v-5"/></svg></button>
+     <input type="file" hidden>
+     <button class="download" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg></button>
+    </div>
+   </div>
+   <textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+   <div class="bottom row">
+    <span class="count"></span>
+    <button class="convert" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+   </div>
+  </article>
+ </template>
+ <div class="pair" hidden></div>
+ <div class="status" id="status" role="status" aria-live="polite">Загружаем примеры…</div>
+ <button id="retry" type="button" hidden>Повторить загрузку</button>
+ <section class="stats" hidden>
+  <div>
+   <h2>Токены Qwen3</h2>
+   <p id="delta"></p>
+   <small>Без шаблона чата, инструкций и служебных токенов.</small>
+  </div>
+  <div class="chart">
+   <span>Короткая запись</span><div class="track"><i id="bar-compact"></i></div><b id="num-compact"></b>
+   <span>YAML</span><div class="track"><i id="bar-yaml"></i></div><b id="num-yaml"></b>
+   <span>JSON без пробелов</span><div class="track"><i id="bar-json"></i></div><b id="num-json"></b>
+  </div>
+ </section>
+ <details>
+  <summary>Как читать короткую запись</summary>
+  <p>Начало задаёт тип документа и версию. В <code>P1 1 hip classic</code> за <code>P1</code> идут этажность, крыша и стиль. Здесь один этаж, вальмовая крыша и классический стиль.</p>
+  <p>Пропущенную позицию обозначает <code>-</code>. Явные <code>0</code> и <code>false</code> сохраняют значение. Остальные параметры задаются по имени. Например, <code>P1 - - - chimneys=0 gutters=false</code> отключает дымоходы и водостоки.</p>
+  <p><code>R1</code> содержит ответ шага 1, <code>H1</code> описывает параметры дома HouseSpec, <code>G1</code> хранит проект студии с участком и камерой. У этих документов поля именованные.</p>
+ </details>
+</main>
+<footer>Преобразование выполняет сервер в памяти. После успеха оба редактора покажут текст в стандартной записи. Черновики исчезнут при перезагрузке страницы. Для перевода с клавиатуры нажмите Ctrl + Enter или ⌘ + Enter.</footer>
+<script type="module">
+const $=selector=>document.querySelector(selector);
+const sides=['compact','yaml'];
+const titles={compact:'Короткая запись',yaml:'YAML'};
+const editors={},drafts=new Map();
+const choice=$('#examples'),status=$('#status');
+const formatter=new Intl.NumberFormat('ru-RU');
+let active,busy=false;
+function announce(text,tone='ok'){
+ status.textContent=text;
+ status.dataset.tone=tone;
+ if(tone==='error')status.scrollIntoView({block:'nearest'});
+}
+function lock(on){
+ busy=on;
+ $('.pair').setAttribute('aria-busy',String(on));
+ for(const action of document.querySelectorAll('button,select'))action.disabled=on;
+ for(const {field} of Object.values(editors))field.readOnly=on;
+}
+async function request(path,data){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),30000);
+ try{
+  const init=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{};
+  const response=await fetch(path,{...init,signal:controller.signal,cache:'no-store'});
+  const value=await response.json();
+  if(value.error)throw new Error(value.error);
+  if(!response.ok)throw new Error('Сервер отклонил запрос (HTTP '+response.status+').');
+  return value;
+ }catch(error){
+  if(controller.signal.aborted)throw new Error('Сервер не ответил за 30 секунд. Повторите попытку.');
+  if(error instanceof TypeError)throw new Error('Не удалось связаться с сервером. Проверьте соединение.');
+  if(error instanceof SyntaxError)throw new Error('Не удалось прочитать ответ сервера.');
+  throw error;
+ }finally{clearTimeout(timeout)}
+}
+function checked(value){
+ if(!sides.every(k=>typeof value[k]==='string')||
+    ![...sides,'json'].every(k=>Number.isSafeInteger(value.tokens?.[k])&&value.tokens[k]>=0))
+  throw new Error('Неполный ответ сервера. Для сравнения нужны оба текста и три счётчика токенов.');
+ return value;
+}
+function makeDraft(example){
+ return {example,record:example,compact:example.compact,yaml:example.yaml};
+}
+function dirty(side){return active[side]!==active.record[side]}
+function stats(){
+ const counts=active.record.tokens;
+ const stale=sides.some(dirty);
+ const maximum=Math.max(counts.compact,counts.yaml,counts.json,1);
+ for(const side of ['compact','yaml','json']){
+  $('#num-'+side).textContent=stale?'—':formatter.format(counts[side]);
+  $('#bar-'+side).style.width=(stale?0:100*counts[side]/maximum)+'%';
+  if(side==='json')continue;
+  const {box,field}=editors[side];
+  box.querySelector('.count').textContent=dirty(side)?'Изменено':stale?'Предыдущая запись':
+   'Qwen3 · '+formatter.format(counts[side]);
+  field.removeAttribute('aria-invalid');
+ }
+ const diff=counts.compact-counts.yaml;
+ let summary='В обеих записях одинаковое число токенов.';
+ if(diff){
+  const percent=counts.yaml?(Math.abs(diff)*100/counts.yaml).toLocaleString('ru-RU',{maximumFractionDigits:1})+' %':null;
+  const part=percent??formatter.format(Math.abs(diff));
+  summary='В короткой записи на '+part+(diff>0?' больше':' меньше')+' токенов, чем в YAML.';
+ }
+ $('#delta').textContent=stale?'Переведите изменённый текст, чтобы пересчитать токены.':summary;
+}
+function render(){
+ $('.pair').classList.toggle('short',sides.every(k=>active[k].length<140&&active[k].split('\n').length<=4));
+ $('#note').textContent=active.example.note;
+ editors.compact.box.querySelector('.mark').textContent=active.record.compact.split(/\s/,1)[0].slice(0,2);
+ for(const side of sides){
+  const field=editors[side].field;
+  if(field.value!==active[side])field.value=active[side];
+ }
+ stats();
+}
+function changed(side){
+ active[side]=editors[side].field.value;
+ stats();
+ const edits=sides.filter(dirty);
+ if(!edits.length)announce('Обе записи совпадают с последней проверенной версией.');
+ else if(edits.length===1)announce('Изменена одна запись. Переведите её, чтобы обновить вторую.','pending');
+ else announce('Изменены обе записи. Выберите, какую из них использовать для преобразования.','pending');
+}
+function selectExample(){
+ active=drafts.get(choice.value);
+ render();
+ if(sides.some(dirty))announce('Открыт черновик. Переведите изменения для проверки.','pending');
+ else announce('Значения совпадают. Можно редактировать любую запись.');
+}
+async function convert(source){
+ if(busy)return;
+ const target=source==='compact'?'yaml':'compact';
+ if(dirty(target)&&!confirm('Заменить изменения в поле «'+titles[target]+'» результатом преобразования?'))return;
+ lock(true);
+ announce('Проверяем запись и считаем токены…','pending');
+ try{
+  const value=checked(await request('/api/convert',{id:active.example.id,source,text:active[source]}));
+  active.record=value;
+  for(const key of sides)active[key]=value[key];
+  render();
+  announce('Готово. '+titles[source]+' → '+titles[target]+'. Обе записи проверены.');
+  if(matchMedia('(max-width:760px)').matches)editors[target].box.scrollIntoView({block:'nearest'});
+ }catch(error){
+  editors[source].field.setAttribute('aria-invalid','true');
+  announce('Оба текста оставлены без изменений. '+error.message,'error');
+ }finally{lock(false)}
+}
+async function copy(side){
+ const field=editors[side].field;
+ try{
+  await navigator.clipboard.writeText(field.value);
+  announce('Скопировано в буфер обмена.');
+ }catch{
+  field.focus();field.select();
+  announce('Текст выделен. Скопируйте его с клавиатуры или через меню устройства.','pending');
+ }
+}
+function download(side){
+ const link=document.createElement('a');
+ link.download=active.example.id+(side==='compact'?'.txt':'.yaml');
+ link.href=URL.createObjectURL(new Blob([active[side]],{type:'text/plain;charset=utf-8'}));
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+async function upload(side,input){
+ const file=input.files[0];input.value='';
+ if(!file||busy)return;
+ if(dirty(side)&&!confirm('Заменить изменения в поле «'+titles[side]+'» содержимым файла?'))return;
+ lock(true);
+ try{
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  editors[side].field.value=text;
+  changed(side);
+  announce('Файл открыт в поле «'+titles[side]+'». Переведите его, чтобы проверить.','pending');
+ }catch{announce('Не удалось открыть текстовый файл в кодировке UTF-8.','error')}
+ finally{lock(false)}
+}
+function editor(side){
+ const box=$('#editor').content.firstElementChild.cloneNode(true);
+ const yaml=side==='yaml';
+ box.id='panel-'+side;
+ const field=box.querySelector('textarea');
+ const file=box.querySelector('input');
+ const label=box.querySelector('label');
+ field.id=label.htmlFor=side;
+ field.setAttribute('aria-describedby','status');
+ label.textContent=titles[side];
+ box.querySelector('.mark').textContent=yaml?'Y':'';
+ file.accept=yaml?'.yaml,.yml,.txt':'.txt,.gf,.gf33';
+ file.onchange=()=>upload(side,file);
+ const tools=[
+  ['copy','Копировать',()=>copy(side)],
+  ['upload','Открыть файл',()=>file.click()],
+  ['download','Скачать файл',()=>download(side)]
+ ];
+ for(const [cls,name,action] of tools){
+  const button=box.querySelector('.'+cls);
+  button.title=name+' · '+titles[side];
+  button.setAttribute('aria-label',button.title);
+  button.onclick=action;
+ }
+ const run=box.querySelector('.convert');
+ if(yaml){
+  run.querySelector('path').setAttribute('d','M21 12H3m7-7-7 7 7 7');
+  run.append('В короткую запись');
+ }else run.prepend('В YAML');
+ run.onclick=()=>convert(side);
+ field.oninput=()=>changed(side);
+ field.onkeydown=e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();convert(side)}
+ };
+ $('.pair').append(box);
+ return {field,box};
+}
+async function load(){
+ lock(true);
+ $('#retry').hidden=true;
+ announce('Загружаем примеры…');
+ try{
+  const data=await request('/api/examples');
+  if(!Array.isArray(data)||!data.length)throw new Error('Сервер не вернул примеры.');
+  const examples=data.map(checked);
+  drafts.clear();choice.replaceChildren();
+  for(const example of examples){
+   choice.add(new Option(example.title,example.id));
+   drafts.set(String(example.id),makeDraft(example));
+  }
+  selectExample();
+  for(const item of document.querySelectorAll('.example,.pair,.stats'))item.hidden=false;
+ }catch(error){
+  announce(error.message,'error');$('#retry').hidden=false;
+ }finally{lock(false)}
+}
+for(const side of sides)editors[side]=editor(side);
+choice.onchange=selectExample;
+$('#retry').onclick=load;
+$('#reset').onclick=()=>{
+ if(sides.some(k=>active[k]!==active.example[k])&&!confirm('Вернуть обе записи к исходному примеру?'))return;
+ drafts.set(choice.value,makeDraft(active.example));
+ selectExample();
+};
+load();
+</script>
+</body>
+</html>

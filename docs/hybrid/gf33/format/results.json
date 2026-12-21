@@ -1,0 +1,491 @@
+{
+  "tokenizer": {
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "special": false,
+    "library": "0.22.2",
+    "yaml": "6.0.3"
+  },
+  "rule_example": {
+    "text": "P1 <floors> <roof_kind> <style> then space-separated key=value. Use - for absent slots, {key=value ...} for maps, [a,b] for lists, JSON quotes for text.",
+    "tokens": 45
+  },
+  "pilot_patch": {
+    "all": {
+      "n": 1000,
+      "compact_shorter": 1000,
+      "ties": 0,
+      "saved_pct": 54.24,
+      "tokens": {
+        "json": {
+          "mean": 15.888,
+          "median": 16.0,
+          "p95": 17,
+          "max": 18,
+          "total": 15888
+        },
+        "yaml": {
+          "mean": 15.27,
+          "median": 15.0,
+          "p95": 17,
+          "max": 17,
+          "total": 15270
+        },
+        "compact": {
+          "mean": 7.27,
+          "median": 7.0,
+          "p95": 9,
+          "max": 9,
+          "total": 7270
+        },
+        "body": {
+          "mean": 4.27,
+          "median": 4.0,
+          "p95": 6,
+          "max": 6,
+          "total": 4270
+        },
+        "named": {
+          "mean": 12.587,
+          "median": 12.0,
+          "p95": 14,
+          "max": 14,
+          "total": 12587
+        }
+      }
+    },
+    "unique": {
+      "n": 59,
+      "compact_shorter": 59,
+      "ties": 0,
+      "saved_pct": 54.6,
+      "tokens": {
+        "json": {
+          "mean": 16.017,
+          "median": 16,
+          "p95": 18,
+          "max": 18,
+          "total": 945
+        },
+        "yaml": {
+          "mean": 15.271,
+          "median": 15,
+          "p95": 17,
+          "max": 17,
+          "total": 901
+        },
+        "compact": {
+          "mean": 7.271,
+          "median": 7,
+          "p95": 9,
+          "max": 9,
+          "total": 429
+        },
+        "body": {
+          "mean": 4.271,
+          "median": 4,
+          "p95": 6,
+          "max": 6,
+          "total": 252
+        },
+        "named": {
+          "mean": 12.678,
+          "median": 13,
+          "p95": 14,
+          "max": 14,
+          "total": 748
+        }
+      }
+    },
+    "input_sha256": "5aacc6778f0143569f41e832c9fb34f4df6e2ea62d6493f8b53ec51addcbfec1"
+  },
+  "pilot_response": {
+    "all": {
+      "n": 1000,
+      "compact_shorter": 1000,
+      "ties": 0,
+      "saved_pct": 8.43,
+      "tokens": {
+        "json": {
+          "mean": 62.888,
+          "median": 63.0,
+          "p95": 64,
+          "max": 65,
+          "total": 62888
+        },
+        "yaml": {
+          "mean": 65.27,
+          "median": 65.0,
+          "p95": 67,
+          "max": 67,
+          "total": 65270
+        },
+        "compact": {
+          "mean": 57.587,
+          "median": 57.0,
+          "p95": 59,
+          "max": 59,
+          "total": 57587
+        },
+        "body": {
+          "mean": 55.587,
+          "median": 55.0,
+          "p95": 57,
+          "max": 57,
+          "total": 55587
+        }
+      }
+    },
+    "unique": {
+      "n": 59,
+      "compact_shorter": 59,
+      "ties": 0,
+      "saved_pct": 8.47,
+      "tokens": {
+        "json": {
+          "mean": 63.017,
+          "median": 63,
+          "p95": 65,
+          "max": 65,
+          "total": 3718
+        },
+        "yaml": {
+          "mean": 65.271,
+          "median": 65,
+          "p95": 67,
+          "max": 67,
+          "total": 3851
+        },
+        "compact": {
+          "mean": 57.678,
+          "median": 58,
+          "p95": 59,
+          "max": 59,
+          "total": 3403
+        },
+        "body": {
+          "mean": 55.678,
+          "median": 56,
+          "p95": 57,
+          "max": 57,
+          "total": 3285
+        }
+      }
+    },
+    "input_sha256": "08135c3c3909e8ba9b66a355d76d7d13bc2e91d3268084c147fe70b50218fefe"
+  },
+  "pilot_spec": {
+    "all": {
+      "n": 1000,
+      "compact_shorter": 1000,
+      "ties": 0,
+      "saved_pct": 12.3,
+      "tokens": {
+        "json": {
+          "mean": 199.863,
+          "median": 201.0,
+          "p95": 216,
+          "max": 223,
+          "total": 199863
+        },
+        "yaml": {
+          "mean": 224.925,
+          "median": 227.0,
+          "p95": 244,
+          "max": 252,
+          "total": 224925
+        },
+        "compact": {
+          "mean": 175.271,
+          "median": 177.0,
+          "p95": 188,
+          "max": 195,
+          "total": 175271
+        },
+        "body": {
+          "mean": 173.271,
+          "median": 175.0,
+          "p95": 186,
+          "max": 193,
+          "total": 173271
+        }
+      }
+    },
+    "unique": {
+      "n": 1000,
+      "compact_shorter": 1000,
+      "ties": 0,
+      "saved_pct": 12.3,
+      "tokens": {
+        "json": {
+          "mean": 199.863,
+          "median": 201.0,
+          "p95": 216,
+          "max": 223,
+          "total": 199863
+        },
+        "yaml": {
+          "mean": 224.925,
+          "median": 227.0,
+          "p95": 244,
+          "max": 252,
+          "total": 224925
+        },
+        "compact": {
+          "mean": 175.271,
+          "median": 177.0,
+          "p95": 188,
+          "max": 195,
+          "total": 175271
+        },
+        "body": {
+          "mean": 173.271,
+          "median": 175.0,
+          "p95": 186,
+          "max": 193,
+          "total": 173271
+        }
+      }
+    },
+    "input_sha256": "f3c6313567c32a03086c4331cc75d868419d8e1839b55e2d71930e3bf999bbf4"
+  },
+  "gallery": {
+    "all": {
+      "n": 120,
+      "compact_shorter": 120,
+      "ties": 0,
+      "saved_pct": 11.58,
+      "tokens": {
+        "json": {
+          "mean": 349.9,
+          "median": 353.0,
+          "p95": 393,
+          "max": 412,
+          "total": 41988
+        },
+        "yaml": {
+          "mean": 517.633,
+          "median": 529.0,
+          "p95": 578,
+          "max": 618,
+          "total": 62116
+        },
+        "compact": {
+          "mean": 309.367,
+          "median": 312.0,
+          "p95": 349,
+          "max": 372,
+          "total": 37124
+        },
+        "body": {
+          "mean": 307.367,
+          "median": 310.0,
+          "p95": 347,
+          "max": 370,
+          "total": 36884
+        }
+      }
+    },
+    "unique": {
+      "n": 120,
+      "compact_shorter": 120,
+      "ties": 0,
+      "saved_pct": 11.58,
+      "tokens": {
+        "json": {
+          "mean": 349.9,
+          "median": 353.0,
+          "p95": 393,
+          "max": 412,
+          "total": 41988
+        },
+        "yaml": {
+          "mean": 517.633,
+          "median": 529.0,
+          "p95": 578,
+          "max": 618,
+          "total": 62116
+        },
+        "compact": {
+          "mean": 309.367,
+          "median": 312.0,
+          "p95": 349,
+          "max": 372,
+          "total": 37124
+        },
+        "body": {
+          "mean": 307.367,
+          "median": 310.0,
+          "p95": 347,
+          "max": 370,
+          "total": 36884
+        }
+      }
+    },
+    "input_sha256": "780372dac539ce0a0deb24129d352a29b1809f9963ae0f6b6dc5f36cb0c7bb82"
+  },
+  "manual_patch": {
+    "all": {
+      "n": 14,
+      "compact_shorter": 6,
+      "ties": 3,
+      "saved_pct": 8.45,
+      "tokens": {
+        "json": {
+          "mean": 21.143,
+          "median": 14.5,
+          "p95": 61,
+          "max": 61,
+          "total": 296
+        },
+        "yaml": {
+          "mean": 21.071,
+          "median": 14.0,
+          "p95": 65,
+          "max": 65,
+          "total": 295
+        },
+        "compact": {
+          "mean": 19.357,
+          "median": 15.5,
+          "p95": 57,
+          "max": 57,
+          "total": 271
+        },
+        "body": {
+          "mean": 17.214,
+          "median": 13.5,
+          "p95": 55,
+          "max": 55,
+          "total": 241
+        },
+        "named": {
+          "mean": 17.857,
+          "median": 12.5,
+          "p95": 54,
+          "max": 54,
+          "total": 250
+        }
+      }
+    },
+    "unique": {
+      "n": 14,
+      "compact_shorter": 6,
+      "ties": 3,
+      "saved_pct": 8.45,
+      "tokens": {
+        "json": {
+          "mean": 21.143,
+          "median": 14.5,
+          "p95": 61,
+          "max": 61,
+          "total": 296
+        },
+        "yaml": {
+          "mean": 21.071,
+          "median": 14.0,
+          "p95": 65,
+          "max": 65,
+          "total": 295
+        },
+        "compact": {
+          "mean": 19.357,
+          "median": 15.5,
+          "p95": 57,
+          "max": 57,
+          "total": 271
+        },
+        "body": {
+          "mean": 17.214,
+          "median": 13.5,
+          "p95": 55,
+          "max": 55,
+          "total": 241
+        },
+        "named": {
+          "mean": 17.857,
+          "median": 12.5,
+          "p95": 54,
+          "max": 54,
+          "total": 250
+        }
+      }
+    },
+    "input_sha256": "d1872333424b4d1a9a44b2a63982f14f3087f890963b0aea2bd74ad8b983336d"
+  },
+  "manual_response": {
+    "all": {
+      "n": 18,
+      "compact_shorter": 18,
+      "ties": 0,
+      "saved_pct": 10.5,
+      "tokens": {
+        "json": {
+          "mean": 56.611,
+          "median": 49.0,
+          "p95": 106,
+          "max": 106,
+          "total": 1019
+        },
+        "yaml": {
+          "mean": 58.778,
+          "median": 50.5,
+          "p95": 113,
+          "max": 113,
+          "total": 1058
+        },
+        "compact": {
+          "mean": 50.667,
+          "median": 44.5,
+          "p95": 98,
+          "max": 98,
+          "total": 912
+        },
+        "body": {
+          "mean": 48.667,
+          "median": 42.5,
+          "p95": 96,
+          "max": 96,
+          "total": 876
+        }
+      }
+    },
+    "unique": {
+      "n": 18,
+      "compact_shorter": 18,
+      "ties": 0,
+      "saved_pct": 10.5,
+      "tokens": {
+        "json": {
+          "mean": 56.611,
+          "median": 49.0,
+          "p95": 106,
+          "max": 106,
+          "total": 1019
+        },
+        "yaml": {
+          "mean": 58.778,
+          "median": 50.5,
+          "p95": 113,
+          "max": 113,
+          "total": 1058
+        },
+        "compact": {
+          "mean": 50.667,
+          "median": 44.5,
+          "p95": 98,
+          "max": 98,
+          "total": 912
+        },
+        "body": {
+          "mean": 48.667,
+          "median": 42.5,
+          "p95": 96,
+          "max": 96,
+          "total": 876
+        }
+      }
+    },
+    "input_sha256": "942d546e09d51a3abe360a0d1c4b4723cb5f7ed2264c2a9818f84d8340eecca4"
+  }
+}
