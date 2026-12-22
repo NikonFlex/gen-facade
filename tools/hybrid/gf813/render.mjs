@@ -99,21 +99,21 @@ export function choices(item,line){
  return variants(item.project.input,line,item.split==='hold');
 }
 
-function draw(item){
+export function draw(item,select=choices){
  const {id,key,split,project:{input}}=item;
  const base=generate(lib,structuredClone(input));
  const all=lines(input);
- const chosen=['hold','menu'].includes(split)?all:all.slice(0,1);
+ const chosen=["train","dev"].includes(split)?all.slice(0,1):all;
  const samples=chosen.map(line=>{
   const windows=line.ids.map(i=>input.fixed[line.w][i]);
   const source=image(base,line.w,windows);
-  const rows=choices(item,line).map(opt=>measure(base,line,windows,opt));
+  const rows=select(item,line).map(opt=>measure(base,line,windows,opt));
   return {...line,before:windows.map(edges),source,rows};
  });
  return {id,key,split,samples};
 }
 
-function series(code){
+export function series(code){
  return Array.from({length:48},(_,i)=>{
   const name='h'+String(i+1).padStart(2,'0');
   const dir=(code===511?root:'outputs/gf811/')+'series/source/houses/'+name;

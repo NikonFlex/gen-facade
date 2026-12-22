@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ритм окон · GF8.13</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(1100px,94%);background:#f4f4f0;color:#163037;font:16px/1.45 system-ui,sans-serif}
+header{margin-top:24px;color:#0a6b60;letter-spacing:1.5px;font-weight:700;font-size:13px}
+h1{font-size:clamp(28px,4vw,40px);margin:7px 0;letter-spacing:-.04em}p{margin:6px 0 15px}
+nav,.pair,.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+nav{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin:12px 0}button,select{cursor:pointer;background:white;border-radius:8px;padding:10px;font:inherit;border:1px solid #becac9;color:inherit;min-width:0}button{background:#0b5a51;color:white;padding:8px 18px;font-size:21px}
+article,section{background:white;border:1px solid #d5dddd;border-radius:14px;padding:16px}
+h2{font-size:21px;margin:0 0 10px;letter-spacing:-.02em}figure{margin:0;padding:10px;background:#eff3f2;border-radius:9px}
+figcaption,b,th{font-weight:620}img{width:100%;height:258px;object-fit:contain;display:block;margin:6px 0}
+small,footer{font-size:14px;color:#48646b}footer{margin:18px 0 30px}
+.fact{padding:10px 12px;border-radius:8px;background:#e4f2ee;color:#16514b}
+.warn{background:#fff0dd;color:#844717}.facts{margin:12px 0}.line{display:inline-block;width:20px;height:4px;background:#fa4b21;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:10px 0;font-size:15px;text-align:right}
+td,th{border-bottom:1px solid #dce5e4;padding:6px 3px}td:first-child,th:first-child{text-align:left}
+.hit{color:#ab460b;font-weight:700}section{margin-top:14px}section select{width:100%;font-size:15px}tr:last-child{font-weight:600}
+@media(max-width:680px){header{margin-top:14px}article,section{padding:9px}figure{padding:8px}.pair,.facts{grid-template-columns:1fr;gap:6px}img{height:170px}button{padding:7px 12px}table{font-size:12px}th,td{padding:6px 2px}small{font-size:13px}select{font-size:14px}h2{font-size:18px}}
+</style>
+<header>GF8.13 · ВИЗУАЛЬНЫЙ КРИТИК</header>
+<h1>Что изменилось в ритме окон?</h1>
+<p id="lead"></p>
+<nav><button id="prev" aria-label="Назад">←</button><select id="case" aria-label="Пример"></select><button id="next" aria-label="Далее">→</button></nav>
+<article></article>
+<section>
+<h2>Сколько ухудшений обнаружили</h2>
+<select id="set" aria-label="Серия проверки"><option value="transfer">Проверка на серии 501</option><option value="hold">Новая серия 511</option><option value="menu">Меню агента · 461, 481, 491</option></select>
+<div id="summary"></div>
+</section>
+<footer>Исследовательские варианты на синтетических чертежах. Подходят ряды от трёх окон. Наблюдения одного дома зависимы. Нужна отдельная проверка освещения, приватности, конструкции и композиции всего дома.</footer>
+<script>
+const {examples,stats}=/*DATA*/;
+const $=s=>document.querySelector(s),picker=$('#case'),set=$('#set');
+const fmt=x=>x.toLocaleString('ru',{maximumFractionDigits:2}),keys=['cnn','template','match'];
+const names={truth:'Геометрия',cnn:'Сеть',template:'Шаблон',match:'Сеть + шаблон'};
+const labels={row10:'Весь ряд вправо на 10 см',wideAll:'Все окна шире на 20 см',decor:'Смена декора',palette:'Другая палитра',height:'Подъём верха окна'};
+function name(r){
+ if(labels[r.name])return labels[r.name];
+ const [,key,n]=r.name.match(/^([a-z]+)(-?\d+)$/);
+ if(['action','menu'].includes(key))return 'Действие '+n+' из меню';
+ const title={move:'Сдвиг',small:'Сдвиг',joint:'Расширение и сдвиг',width:'Ширина крайнего окна'}[key];
+ return title+' '+(+n>0?'+':'')+n+' см';
+}
+function figure(r,i){
+ const edges=i?r.after:r.before;
+ const gaps=edges.slice(1).map(([l],j)=>fmt(l-edges[j][1]));
+ return '<figure><figcaption>'+(i?'После правки':'Исходный дом')+'</figcaption><img alt="Фасад" src="'+r.images[i]+'"><small>Между окнами, см · '+gaps.join(' / ')+'</small></figure>';
+}
+function facts(r){
+ const a=Math.max(...r.truth);
+ const verdict=a>=10?'Ритм ухудшился':a>0?'Малое ухудшение':a===0?'Разброс не вырос':'Разброс уменьшился';
+ const other=r.other.length?'Другие замечания по стене · '+r.other.map(k=>k==='вертикаль'?'оси между этажами':k).join(', '):'Других ухудшений по проверенным правилам стены нет';
+ return '<div class="facts"><div class="fact '+(a>0?'warn':'')+'"><b>'+verdict+'</b> по геометрии ряда</div><div class="fact '+(r.other.length?'warn':'')+'">'+other+'</div></div>';
+}
+function render(){
+ const r=examples[+picker.value];
+ const rows=['truth',...keys].map(k=>{
+  const cells=r[k]?r[k].map((x,i)=>'<td class="'+(x>=(stats.thresholds[k]?.[i]??10)?'hit':'')+'">'+(x>0?'+':'')+fmt(x)+'</td>').join(''):'<td colspan="2">Некорректная ширина окна</td>';
+  return '<tr><td>'+names[k]+'</td>'+cells+'</tr>';
+ }).join('');
+ const flag=r.outside?'<p class="fact warn">Сдвиг края на '+fmt(r.cm)+' см выходит за диапазон 30 см. Нужна проверка по координатам. Прогнозы показаны для разбора ошибки.</p>':'';
+ $('article').innerHTML='<h2>'+name(r)+' · этаж '+r.floor+'</h2><div class="pair">'+figure(r,0)+figure(r,1)+'</div><small><i class="line"></i> Проверяемый ряд. Пунктиром показаны исходные оси окон. Расстояния между краями окон могут включать дверь.</small>'+facts(r)+flag+'<table><tr><th>Изменение разброса</th><th>Шаг осей, см</th><th>Простенки, см</th></tr>'+rows+'</table><small>Плюс означает рост неравномерности. Для осей учитываем средний шаг. Цветом отмечены сигналы каждого метода. В геометрии для опыта берём рост от 10 см. Меньшие отклонения также проверяет код.</small>';
+}
+function summary(){
+ const data=stats[set.value];
+ const body=keys.map(k=>{
+  const a=data[k].either;
+  return '<tr><td>'+names[k]+'</td><td>'+a.tp+' из '+(a.tp+a.fn)+'</td><td>'+a.fp+'</td><td>'+data[k].abstained+'</td></tr>';
+ }).join('');
+ const status=set.value==='transfer'?'Серия не участвовала в обучении и настройке. Здесь все крупные ухудшения касаются простенков.':'На этой выборке объединённый метод добавили после разбора ошибок.';
+ $('#summary').innerHTML='<p>'+data.n+' правок рядов на '+data.houses+' домах. '+status+'</p><table><tr><th>Метод</th><th>Найдено</th><th>Ложные тревоги</th><th>Без оценки</th></tr>'+body+'</table><small>За пределы 30 см вышли '+data.large+' правок. Они включены в исходный подсчёт. Ухудшений меньше 10 см · '+data.small+'.</small>';
+}
+$('#lead').textContent='Сдвиг всего ряда сохранил ритм во всех '+stats.shift.n+' пробах. В '+stats.shift.other+' из них нарушились другие связи окон.';
+picker.replaceChildren(...examples.map((r,i)=>new Option((i+1)+' / '+examples.length+' · '+r.id+' · стена '+r.wall+' · '+name(r),i)));
+function move(d){picker.selectedIndex=(picker.selectedIndex+picker.length+d)%picker.length;render()}
+$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);picker.onchange=render;set.onchange=summary;
+render();summary();
+</script></html>

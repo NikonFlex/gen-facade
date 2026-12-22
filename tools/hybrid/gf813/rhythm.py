@@ -94,7 +94,11 @@ def cases(doc, stats):
                 continue
             delta, y = label(sample, row)
             after = tiles(row["image"], len(sample["ids"]))
-            if numpy.array_equal(first, after) and not y.any() and doc["split"] != MENU:
+            if (
+                numpy.array_equal(first, after)
+                and not y.any()
+                and doc["split"] in (critic.TRAIN, critic.DEV, critic.HOLD)
+            ):
                 stats["identical"] += 1
                 continue
             info = dict(
@@ -139,6 +143,14 @@ def unique(data):
     return [dict(target=float(y)) for y in targets[idx]], frames[idx]
 
 
+def estimate(base, signed):
+    metrics(base)
+    proposed = base + decode(signed)
+    if (proposed[:, 1] <= proposed[:, 0]).any() or (numpy.diff(proposed.mean(axis=1)) <= 0).any():
+        return None
+    return change(base, proposed).tolist()
+
+
 def predict(net, data):
     rows, frames = data[:2]
     same = numpy.all(frames[:, 0] == frames[:, 1], axis=(1, 2))
@@ -149,7 +161,7 @@ def predict(net, data):
         base = numpy.array(row["before"], float)
         for k, raw in predictions.items():
             signed = numpy.where(same[offset:stop], 0, raw[offset:stop])
-            row[k] = change(base, base + decode(signed)).tolist()
+            row[k] = estimate(base, signed)
             row[k + "_edges"] = signed.tolist()
         offset = stop
     if offset != len(frames):

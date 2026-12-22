@@ -22,3 +22,35 @@ test('two 48 px patches per source opening, no text labels',()=>{
  assert.match(svg,/width="288" height="48"/);
  assert.equal(svg.match(/<use /g).length,6);
 });
+
+test('rhythm never overrides the other composition rules',async()=>{
+ const {otherRules}=await import('../tools/hybrid/gf813/gallery.mjs');
+ assert.deepEqual(otherRules([{rule:'шаг осей'},{rule:'простенки'},{rule:'вертикаль'},{rule:'симметрия'},{rule:'симметрия'}]),['вертикаль','симметрия']);
+});
+
+test('only changed window rows enter the transfer experiment',async()=>{
+ const {changed}=await import('../tools/hybrid/gf813/transfer.mjs');
+ const after=structuredClone(input);
+ after.fixed[0][4].width+=.1;
+ assert.equal(changed(input,after,lines(input)[0]),false);
+ after.fixed[0][0].width+=.1;
+ assert.equal(changed(input,after,lines(input)[0]),true);
+});
+
+test('requested travel is checked at both edges before visual inference',async()=>{
+ const {travel}=await import('../tools/hybrid/gf813/scope.mjs');
+ const after=structuredClone(input);
+ after.fixed[0][0].u+=.25;
+ after.fixed[0][0].width+=.1;
+ assert.equal(travel(input,after,lines(input)[0]),30);
+ after.fixed[0][0].width+=.1;
+ assert.equal(travel(input,after,lines(input)[0]),35);
+});
+
+test('both facades retain the original axis as a visual reference',async()=>{
+ const {guides}=await import('../tools/hybrid/gf813/gallery.mjs');
+ const svg=guides([[100,240],[310,390]],6);
+ assert.match(svg,/x1="1.7"/);
+ assert.match(svg,/x1="3.5"/);
+ assert.equal(svg.match(/stroke-dasharray/g).length,2);
+});
