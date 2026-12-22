@@ -34,3 +34,26 @@ test('flower boxes must appear, cannot consume light, decor or another rule',()=
  for(const f of [{kind:'lost',id:54},{kind:'added',id:56},{kind:'added',id:54,opening:null}])
   assert(reject(original,next,[...additions,f]));
 });
+
+import {openings} from '../tools/hybrid/gf818/views.mjs';
+test('flower labels keep original opening indices and do not leak across walls',()=>{
+ const h={decor:{parts:[{wall:0,opening:1,id:54},{wall:0,opening:1,id:54}]},
+  walls:[0,1].map(()=>({openings:[{kind:'entry'},{kind:'window',u:1,b:.9,width:1}]}))};
+ assert.deepEqual(openings(h,0),[{u:1,b:.9,width:1,yes:true}]);
+ assert.equal(openings(h,1)[0].yes,false);
+});
+
+import {withoutBoxes} from '../tools/hybrid/gf818/paired.mjs';
+test('paired rendering removes only planters and does not edit the source house',()=>{
+ const house={decor:{parts:[{id:54},{id:44}]}};
+ assert.deepEqual(withoutBoxes(house).decor.parts,[{id:44}]);
+ assert.equal(house.decor.parts.length,2);
+});
+
+import {checkFront,localOnly} from '../tools/hybrid/gf818/review.mjs';
+test('tiny visible remnants do not count as a light entrance, new rooms require scope',()=>{
+ assert.equal(checkFront({area:45,main:1e-14}).visible,false);
+ assert.equal(checkFront({area:45,main:24}).visible,true);
+ assert.equal(localOnly(['1-3'],['1-3','1-4']),false);
+ assert.equal(localOnly(['1-3'],[]),true);
+});
