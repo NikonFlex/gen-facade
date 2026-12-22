@@ -1,0 +1,63 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Свет и композиция · GF8.11</title>
+<style>
+*{box-sizing:border-box}body{max-width:1020px;margin:auto;padding:28px 16px;font:16px/1.5 system-ui;color:#192f34;background:#f6f5f0}h1{font-size:clamp(28px,4.4vw,47px);letter-spacing:-.04em}h2{font-size:22px}p,h1,h2{margin:6px 0 12px}small,b{font-weight:680;color:#11675e}
+section{padding:21px;margin:18px 0;background:#fff;border:1px solid #dedfd8;border-radius:12px}
+button,select{padding:8px 12px;font:inherit;border:1px solid #bbc9c6;border-radius:7px;background:white;color:inherit;cursor:pointer;max-width:100%}button[aria-pressed=true]{background:#145950;color:white;border-color:#145950}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}nav select{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}figure{margin:0;text-align:center;background:#eff2f1;padding:12px 4px 3px}img{width:100%;height:220px;object-fit:contain;display:block}figcaption{font-size:14px;font-weight:650}aside{padding:13px 15px;background:#e4f4ed;margin:10px 0;border-radius:5px}.bad{background:#fff0df}
+table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:7px;border-bottom:1px solid #ddd}td:first-child,th:first-child{text-align:left}tr:last-child td{background:#e4f4ed}.scroll{overflow:auto}footer{font-size:14px}summary{cursor:pointer}details{margin-top:12px}
+@media(max-width:670px){body{padding:14px 9px}section{padding:12px}img{height:150px}figure{padding-top:6px}nav select{margin:0}.grid{gap:4px}th,td{padding:5px;font-size:14px}}
+</style>
+<small>ИТМО　/　GF8.11　/　Исследовательская серия</small>
+<h1>Больше света без разрыва оконного ряда</h1>
+<p>Заказчик просит японский сад и на 10% больше света в самой тёмной гостиной. На доме 501-h23 агент может согласованно изменить окна кухни и двух спален. На выбор есть четыре попытки.</p>
+<section><h2>Как агент нашёл решение</h2>
+<nav id="steps"><button>1 · Выше на 20 см</button><button>2 · Шире на 20 см</button><button>3 · Выше на 10 см</button>
+<select aria-label="Стена" id="wall"><option>Стена 1</option><option>Стена 2</option><option>Стена 3</option><option>Стена 4</option></select></nav>
+<div class="grid"><figure><figcaption>Исходник</figcaption><img id="base" alt="Исходный фасад"></figure><figure><figcaption id="name"></figcaption><img id="result" alt="Вариант"></figure></div>
+<aside id="response"></aside>
+<small>Показана одна стена. Измерения относятся к проекту целиком.</small></section>
+<section>
+<nav><h2>Что изменилось на серии</h2><select aria-label="Серия" id="series"><option>24 новых дома</option><option>149 знакомых домов</option></select></nav>
+<div class="scroll"><table><thead><tr><th>Режим</th><th>Полностью</th><th>S</th><th>A</th><th>Другие комнаты</th></tr></thead><tbody></tbody></table></div>
+<p>S отражает выполнение просьбы, A — долю выполненных применимых рекомендаций из 12. Во всех строках учтена проверка декора. В первых трёх она выполнена после поиска, в последней — сразу после каждой попытки.</p>
+<small>Сначала гостиная — дополнительная проверка после просмотра результатов. Веса сети не менялись.</small></section>
+<section><h2>Слепое сравнение фасадов</h2>
+<p>В какой версии окна лучше согласованы между собой и с деталями стены? Сначала сравните сами, затем откройте разбор.</p>
+<nav><button id="prev">←</button><b id="num"></b><button id="next">→</button></nav>
+<div class="grid"><figure><figcaption>А</figcaption><img id="left" alt="Вариант А"></figure><figure><figcaption>Б</figcaption><img id="right" alt="Вариант Б"></figure></div>
+<details id="reveal"><summary>Показать исходник и оценку агента</summary><aside id="explain"></aside></details></section>
+<footer>Синтетические проекты 3.7. Три просьбы на каждый дом. Пятнадцать пар отобраны для диагностики. Визуальный просмотр одним агентом не заменяет оценку архитектора.</footer>
+<script>
+const {data,old,example,pictures,pairs,frames,base}=/*payload*/;
+const el=k=>document.getElementById(k);
+const fmt=x=>x.toLocaleString('ru',{maximumFractionDigits:2});
+const explanations=['Отказ. На первой стене исчезли декоративные элементы над двумя окнами.','Отказ. Движок обнаружил рост числа лучей с улицы в две спальни.','Принято. Верх восьми окон поднят согласованно. Свет вырос с '+fmt(base.lux)+' до '+fmt(example.lux)+' лк. Сад изменён, прежний декор сохранён. S '+fmt(example.s)+', A '+fmt(example.a)+'.'];
+let step=2,pair=0;
+function draw(){
+ const i=el('wall').selectedIndex;
+ el('base').src=pictures[0][i];el('result').src=pictures[step+1][i];
+ el('name').textContent=step===2?'Выбранный вариант':'Отклонённая проба';
+ document.querySelectorAll('#steps button').forEach((btn,j)=>btn.setAttribute('aria-pressed',j===step));
+ el('response').textContent=explanations[step];el('response').className=step===2?'':'bad';
+}
+document.querySelectorAll('#steps button').forEach((btn,i)=>btn.onclick=()=>{step=i;draw()});
+el('wall').onchange=draw;
+function table(){
+ const stats=el('series').selectedIndex?old:data;
+ document.querySelector('tbody').innerHTML=Object.entries({priorSafe:'Прежнее меню',livingSafe:'Только гостиная',linkedSafe:'Связанные комнаты',staged:'Сначала гостиная'}).map(([k,label])=>{
+  const r=stats[k];return '<tr><td>'+label+'</td><td>'+r.full+' из '+r.n+'</td><td>'+fmt(r.s)+'</td><td>'+fmt(r.a)+'</td><td>'+r.other+'</td></tr>';
+ }).join('');
+}
+el('series').onchange=table;
+function show(){
+ const a=pairs[pair];
+ el('left').src=frames[2*pair];el('right').src=frames[2*pair+1];el('reveal').open=false;
+ el('num').textContent='Пара '+(pair+1)+' из '+pairs.length;
+ const category={mirror:'Снизилась зеркальная симметрия.',line:'Нарушена общая линия верха.',clean:'Прежняя численная проверка пройдена.'};
+ el('explain').textContent=a.id+' · Стена '+a.wall+' · Исходник '+(a.editedLeft?'Б':'А')+'. '+category[a.group]+' '+a.vote[1];
+}
+el('prev').onclick=()=>{pair=(pair+14)%15;show()};el('next').onclick=()=>{pair=(pair+1)%15;show()};
+draw();table();show();
+</script></html>
