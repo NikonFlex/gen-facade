@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GF8.18 · Вторая правка</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f3ef;color:#172f35;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:28px 20px 56px}
+header,.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #aebebb;padding-bottom:14px}
+a,b{color:#096955}a{text-underline-offset:4px}
+h1,h2{font:normal clamp(30px,4vw,47px)/1.1 Georgia,serif;margin:23px 0 10px;letter-spacing:-.03em}
+h2{font-size:33px}p{margin:8px 0 18px}
+select{max-width:100%;font:inherit;background:white;color:inherit;padding:9px 14px;border:1px solid #96aba7;border-radius:7px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+figure{margin:0;background:white;overflow:hidden;border-radius:12px;border:1px solid #d5dfdc}
+figcaption{padding:14px 18px;font-weight:600}
+img{display:block;width:100%;height:auto;object-fit:contain}
+footer{padding:13px 18px;font-variant-numeric:tabular-nums;background:#e7ecec}
+figure+figure footer,.note{background:#d7eee3}
+.note{padding:13px 18px;border-radius:8px}
+small,.small{color:#4d6366;font-size:14px}
+details{margin:12px 0}summary{cursor:pointer;color:#096955}
+section{margin-top:30px;padding-top:10px;border-top:1px solid #aebebb}
+#pics{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){main{padding:16px 14px 44px}.row,#pics{grid-template-columns:1fr}select{font-size:14px}h2{font-size:29px}}
+</style>
+<main>
+<header><b>ИТМО　/　GF8.18</b><a href="#pilot">Отделка и зрение ↓</a></header>
+<h1>После первой удачной правки</h1>
+<p>Просьба — японский сад и больше света в самой тёмной гостиной. Сравните первый выбор агента с результатом после дополнительных проверок. Всего доступно четыре попытки.</p>
+<div class="bar"><select id="job" aria-label="Дом и просьба"></select><select id="wall" aria-label="Стена"></select></div>
+<div class="row" id="pair"></div>
+<div class="note" id="result"></div>
+<p class="small" id="affected"></p>
+<details><summary>Как прошли попытки</summary><ol id="trace"></ol><div id="blocks"><b>Почему другие варианты не прошли</b><ul id="issues"></ul></div></details>
+<p class="small">S — выполнение просьбы из 100. Сад даёт 30 баллов, прирост света до 70. A — процент выполненных применимых рекомендаций из 12. Показаны фрагменты фасадов. На новой серии 571 полностью выполнены 66 из 72 просьб. Во всех трёх случаях роста A улучшился один и тот же дом. Простое правило выбрало те же проекты.</p>
+<section id="pilot">
+<div class="bar"><h2>Заметила ли сеть цветочницы?</h2><select id="style" aria-label="Пример с отделкой"></select></div>
+<p>Отдельный опыт на знакомых домах. Окна и сад сохраняем. Алгоритм подбирает светлую отделку с тёмными рамами и добавляет цветочницы. Сеть смотрит на фрагменты под окнами второго и третьего чертежей.</p>
+<div class="row" id="pics"></div><div class="note" id="eye"></div><p id="control"></p>
+<small>Синтетические проекты. Выводы относятся к этому генератору. Эстетика и готовность к строительству не оценивались.</small>
+</section>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+const fmt=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:1});
+const labels=['Отступы','Простенки','Пропорции окон','Водосток','Пояс','Контраст','Ритм','Высота верха окон','Доля остекления','Основное покрытие','Силуэт кровли','Вставка и пояс'];
+function picture(title,png,legend){
+ const f=document.createElement('figure');
+ const cap=document.createElement('figcaption'),img=new Image(),foot=document.createElement('footer');
+ cap.textContent=title;img.src='data:image/png;base64,'+png;img.alt=title;foot.textContent=legend;
+ f.append(cap,img,foot);return f;
+}
+for(const j of data.cases){
+ const flag=j.pair[1].a>j.pair[0].a?' · улучшение':j.s<100?' · частично':'';
+ el('job').add(new Option(j.id+' · свет +'+j.target+'%'+flag,j.id+'/'+j.target));
+}
+function draw(change){
+ const j=data.cases[el('job').selectedIndex],f=data.frames[j.id];
+ if(change)el('wall').replaceChildren(...j.walls.map(i=>new Option('Стена '+(+i+1),i)));
+ const w=el('wall').value;
+ el('pair').replaceChildren(...j.pair.map((r,i)=>picture(['Первый выбор','После поиска'][i],
+  f.shots[r.code]?.[w]??f.walls[w].left,'S '+fmt(j.s)+'　 A '+fmt(r.a)+'　 '+fmt(r.lux)+' лк')));
+ const [a,b]=j.pair;
+ el('blocks').hidden=!Object.keys(j.issues).length;
+ el('issues').replaceChildren(...Object.entries(j.issues).sort((a,b)=>b[1]-a[1]).map(([why,count])=>{
+  const li=document.createElement('li');li.textContent=count+' × '+why;return li;
+ }));
+ const improved=labels.filter((_,k)=>a.flags[k]===false&&b.flags[k]===true);
+ const note=improved.length?'Улучшено · '+improved.join(', ')+'.':j.s<100?
+  'Цель выполнена частично. Лучший S в этом меню — '+fmt(j.maximum)+'. Максимальный прирост света '+(100*(j.maxLux/j.base-1)).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%.':
+  j.limit>b.a&&j.n===4?'Все четыре попытки ушли на просьбу. В меню оставался лучший вариант.':'Балл A сохранился.';
+ el('result').textContent=note+' До изменения окон было '+fmt(j.base)+' лк. '+(b.garden?'Японский сад подтверждён.':'Сад не подтверждён.');
+ const extra=b.outside.filter(r=>!a.outside.includes(r));
+ el('affected').textContent=extra.length?'Для улучшения нужны ещё комнаты '+extra.join(', ')+'. Если их окна менять нельзя, сохраняем первый вариант.':b.outside.length?'Правка затронула окна за пределами гостиных. Комнаты '+b.outside.join(', ')+'.':'Окна других комнат не менялись.';
+ el('trace').replaceChildren(...j.trace.map((s,i)=>{
+  const li=document.createElement('li');li.textContent=(i<j.n?'Первый поиск · ':'Доработка · ')+s;return li;
+ }));
+}
+el('job').onchange=()=>draw(true);el('wall').onchange=()=>draw(false);draw(true);
+data.samples.forEach((s,i)=>el('style').add(new Option(s.id+' · стена '+s.wall,i)));
+function show(){
+ const s=data.samples[el('style').selectedIndex];
+ const wins=s.boxes.filter(x=>x.before<.5&&x.after>=.5).length;
+ el('pics').replaceChildren(...s.pics.map((p,i)=>picture(['После правки окон','Смена палитры','С цветочницами'][i],p,
+  ['Исходная палитра',s.front.visible?(s.material==='plaster'?'Штукатурка':'Кирпич'):'Основная стена скрыта','Добавлены под окнами'][i])));
+ const status=s.front.visible?'Светлая отделка видна на '+Math.round(100*s.front.fraction)+'% открытой площади уличной стены. ':'Частично. Пояс закрывает светлую отделку у входа. ';
+ el('eye').textContent=status+'Вторая сеть верно распознала добавление детали в '+wins+' из '+s.boxes.length+' пар. Первая пропустила все добавления.';
+}
+el('style').onchange=show;show();
+const {houses,paired:p,rgb:r}=data.control;
+el('control').textContent='На резервной серии из '+houses+' домов первая сеть заметила '+r.tp+' из '+(r.tp+r.fn)+' цветочниц, вторая — '+p.tp+'. Ложных срабатываний у первой '+r.fp+', у второй '+p.fp+'.';
+</script></html>
