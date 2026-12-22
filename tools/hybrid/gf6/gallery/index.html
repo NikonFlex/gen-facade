@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ИИ-архитектор · три попытки</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">GenFacade 3.7 · Запись прогона</div>
+          <h1>ИИ-архитектор · три попытки</h1>
+          <p id="taskStatement" class="task-line"></p>
+        </div>
+        <div id="heroPills" class="hero-pills"></div>
+      </div>
+
+      <details class="summary-details">
+        <summary>Общая сводка по всем домам, методам и формуле балла</summary>
+        <p id="summaryText" class="summary-text"></p>
+        <p id="scoreExplain" class="score-explain"></p>
+        <div id="methodBoard" class="method-board"></div>
+      </details>
+    </header>
+
+    <section class="toolbar" aria-label="Управление сценой и методом">
+      <div class="tool-group">
+        <span class="tool-label">Метод</span>
+        <div id="methodBar" class="seg-group"></div>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Ракурс</span>
+        <div class="seg-group">
+          <button type="button" id="side-street" class="seg-btn active">Улица</button>
+          <button type="button" id="side-garden" class="seg-btn">Сад</button>
+          <button type="button" id="resetCamera" class="seg-btn">Сброс</button>
+        </div>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Кадр</span>
+        <div class="seg-group">
+          <button type="button" id="frame-house" class="seg-btn active">Дом</button>
+          <button type="button" id="frame-plot" class="seg-btn">Участок</button>
+        </div>
+        <div class="seg-group" aria-label="Синхронное увеличение">
+          <button type="button" id="zoomOut" class="seg-btn" title="Отдалить">−</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button type="button" id="zoomIn" class="seg-btn" title="Приблизить">+</button>
+        </div>
+      </div>
+      <div class="tool-group tool-right">
+        <button type="button" id="prevHouse" class="ghost-btn" title="Предыдущий дом">←</button>
+        <button type="button" id="nextHouse" class="ghost-btn" title="Следующий дом">→</button>
+      </div>
+    </section>
+
+    <div id="errorBanner" class="error-banner" hidden></div>
+
+    <main class="workspace">
+      <aside class="rail">
+        <input id="searchInput" type="search" placeholder="Поиск по дому…">
+        <div id="houseCount" class="rail-count"></div>
+        <div id="houseList" class="house-list"></div>
+      </aside>
+
+      <section class="stage-col">
+        <div class="house-banner">
+          <div>
+            <h2 id="houseTitle">—</h2>
+            <p id="methodHint" class="house-meta"></p>
+          </div>
+          <div class="banner-actions">
+            <a id="hashLink" class="hash-link" href="#">#дом</a>
+            <button type="button" id="copyLink" class="ghost-btn">Копировать ссылку</button>
+          </div>
+        </div>
+
+        <div class="viewport-pair">
+          <article id="card-before" class="vp-card">
+            <header class="vp-head">
+              <h3>До · исходный проект</h3>
+              <span class="badge badge-tie">Старт</span>
+            </header>
+            <div class="vp-stage"></div>
+            <div id="beforeMetrics" class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a id="beforeStudio" class="studio-btn" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+
+          <article id="card-after" class="vp-card">
+            <header class="vp-head">
+              <h3 id="afterTitle">После · шаг 3</h3>
+              <span id="afterBadge" class="badge badge-tie"></span>
+            </header>
+            <div class="vp-stage"></div>
+            <div id="afterMetrics" class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a id="afterStudio" class="studio-btn" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+        </div>
+
+        <section class="steps-section" aria-label="Три шага">
+          <div class="section-head">
+            <h3>Шаги и решения (нажмите шаг, чтобы увидеть сцену)</h3>
+            <span class="hint-text">Потяните любое 3D-окно — оба крутятся синхронно</span>
+          </div>
+          <div id="stepStrip" class="step-strip"></div>
+          <div id="decisionCard" class="decision-card"></div>
+          <div class="wd-section">
+            <div class="wd-title-row">
+              <strong>Изменённые окна (относительно исходного дома)</strong>
+              <span class="wd-legend">
+                <i class="wd-sw wd-sw-before"></i>было
+                <i class="wd-sw wd-sw-after"></i>стало
+              </span>
+            </div>
+            <div id="windowDiffBox" class="wd-grid"></div>
+          </div>
+        </section>
+
+        <section class="bottom-grid">
+          <div class="panel">
+            <h3>Траектория балла по шагам</h3>
+            <div id="trajectoryBox" class="traj-box"></div>
+            <p class="traj-caption">Тёмная линия — выбранный метод (точки кликабельны); тонкие линии — альтернативы для сравнения.</p>
+          </div>
+
+          <div class="panel">
+            <h3>Финальное сравнение всех методов на этом доме</h3>
+            <div class="table-wrap">
+              <table class="cmp-table">
+                <thead>
+                  <tr>
+                    <th>Метод</th>
+                    <th>Балл</th>
+                    <th>Свет (лк)</th>
+                    <th>Лучи</th>
+                    <th>Принято / отказов</th>
+                  </tr>
+                </thead>
+                <tbody id="compareBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
