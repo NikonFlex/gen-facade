@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Декор в ритме окон · GF8.20</title>
+<style>
+:root{
+ --paper:#f6f5f0; --ink:#142e38; --muted:#4b6469; --line:#d5ddd9;
+ --pine:#066657; --mint:#e1f1ea; --amber:#8b4e23; --sand:#fff1df;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1120px,96%);margin:auto;padding:22px 10px 40px}
+a{color:var(--pine);text-underline-offset:3px}
+a:focus-visible,select:focus-visible{outline:3px solid var(--pine);outline-offset:3px}
+header,figcaption,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--line);padding-bottom:12px;color:var(--pine);font-size:14px}
+header strong{letter-spacing:.08em}
+h1,h2{font:normal clamp(31px,4vw,48px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:19px 0 8px}
+h2{font-size:29px}
+p{margin:8px 0 14px}
+.muted,label,footer,dt,th,#attempts{font-size:14px;color:var(--muted)}
+nav,.sheets,dl{display:grid;gap:14px}
+nav{grid-template-columns:1fr 1fr 1.3fr}
+label{min-width:0}
+select{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #aebfb9;border-radius:6px;
+ background:white;color:var(--ink);font:500 16px system-ui}
+.sheets{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 10px}
+figure{margin:0;border:1px solid var(--line);border-radius:11px;background:white;overflow:hidden}
+figcaption{font-size:18px;padding:11px 15px;font-weight:650}
+figcaption b{font-size:15px;white-space:nowrap}
+#choice{border-color:var(--pine)}
+#choice figcaption{color:var(--pine);background:var(--mint)}
+img,canvas{display:block;width:100%;height:clamp(160px,24vw,285px);object-fit:contain}
+dl{grid-template-columns:1fr 1fr 1.5fr;margin:0;padding:12px 15px;gap:6px;border-top:1px solid var(--line)}
+dd{margin:0;font-size:21px;font-weight:600;letter-spacing:-.025em}
+dl,table,figcaption{font-variant-numeric:tabular-nums}
+#result{padding:10px 15px;border-radius:8px;background:var(--mint);color:var(--pine);overflow-wrap:anywhere}
+#result.partial{color:var(--amber);background:var(--sand)}
+#reason:not(:empty){display:block;margin-top:3px}
+details{margin:12px 0}
+summary{cursor:pointer;color:var(--pine);font-weight:550}
+#attempts{padding-left:22px;overflow-wrap:anywhere}
+#attempts li{margin:5px 0}
+.pass{color:var(--pine)}
+.fail{color:var(--amber)}
+section{border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;text-align:right;background:white}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line)}
+thead th{font-weight:500}
+th:first-child{text-align:left}
+tbody tr.active,tbody tr.active th{color:var(--pine);background:var(--mint)}
+footer{margin-top:15px}
+@media(max-width:740px){
+ .sheets{grid-template-columns:1fr}
+ img,canvas{height:auto;max-height:290px}
+ nav{grid-template-columns:1fr 1fr;gap:9px}
+ label:last-child{grid-column:span 2}
+ main{max-width:575px;padding:14px 6px 28px}
+ select{font-size:15px;padding:9px 5px}
+ th,td{font-size:13px;padding:7px 5px}
+ .flex{display:block}
+ dd{font-size:18px}
+ dt{font-size:13px}
+ dl{padding:11px}
+ header{font-size:12px}
+}
+[hidden]{display:none!important}
+#highlight{cursor:pointer;background:white;color:var(--pine);font:500 15px system-ui;padding:8px 14px;
+border-radius:7px;border:1px solid var(--pine);margin-bottom:10px}
+#highlight[aria-pressed=true]{color:white;background:var(--pine)}
+#highlight:disabled{opacity:.6;cursor:default}
+</style>
+</head>
+<body>
+<main>
+<header><strong>ИТМО　/　GF8.20</strong><a id="link">Ссылка на пример ↗</a></header>
+<h1>Декор в ритме окон</h1>
+<p>Просьба — оформить все окна на стене входа. Сохраняем размеры проёмов, отделку и прежние детали. Проверяем ряды, симметрию и освещённость комнат.</p>
+<nav aria-label="Выбор примера">
+<label>Дом<select id="house"></select></label>
+<label>Украшение<select id="job"></select></label>
+<label>Способ выбора<select id="method"></select></label>
+</nav>
+<div class="sheets">
+<figure id="base"><figcaption>Было<b class="coverage"></b></figcaption></figure>
+<figure id="choice"><figcaption>После выбора<b class="coverage"></b></figcaption></figure>
+</div>
+<template id="sheet">
+<img alt="">
+<dl>
+<div><dt>Просьба S</dt><dd class="score-s"></dd></div>
+<div><dt>Правила A</dt><dd class="score-a"></dd></div>
+<div><dt>Потеря света</dt><dd class="loss"></dd></div>
+</dl>
+</template>
+<button type="button" id="highlight" aria-pressed="false">Подсветить изменения</button>
+<div id="result" aria-live="polite"><strong id="winner"></strong><span id="reason"></span></div>
+<details id="log"><summary id="history"></summary><ol id="attempts"></ol></details>
+<p class="muted">S — процент окон с нужной деталью на стене входа. A — процент выполненных применимых рекомендаций из 12. Для ставней учитываем только филёнчатые и дощатые. Показана наибольшая расчётная потеря света среди проверенных комнат. В этом опыте предел составляет 5% для каждой комнаты.</p>
+<section>
+<div class="flex"><h2>Итоги по всем просьбам</h2><span class="muted" id="sample"></span></div>
+<table id="summary" aria-label="Полные результаты и средние оценки">
+<thead><tr><th scope="col">Метод</th><th scope="col">Полностью</th><th scope="col">Из них новых</th><th scope="col">S</th><th scope="col">A</th></tr></thead>
+<tbody></tbody>
+</table>
+</section>
+<footer>Синтетические дома. Сандрики — декоративные элементы над окнами. Перебор показывает предел испытанного набора деталей. В отдельной проверке учли шов между досками ставней. Число полностью выполненных просьб сохранилось. Оценка света приближённая. Эстетика и пригодность к строительству не оценивались.</footer>
+</main>
+<script id="payload" type="application/json">/*PAYLOAD*/</script>
+<script>
+'use strict';
+const {data,initial,methods,jobs,details}=JSON.parse(document.getElementById('payload').textContent);
+const {cases,images}=data;
+const get=id=>document.getElementById(id);
+const fmt=(x,n=1)=>x.toLocaleString('ru-RU',{maximumFractionDigits:n});
+const houses=new Set(cases.map(c=>c.id));
+const route=(c,m)=>'#'+encodeURIComponent(c.id)+'/'+c.job+'/'+m;
+const choices=id=>cases.filter(c=>c.id===id);
+const label=x=>x.code===null?'Исходный вариант':details[x.code]+
+ (x.scale===null?'':' · масштаб ×'+fmt(x.scale,2));
+
+function sheet(id,variant,title){
+ const card=get(id);
+ const img=card.querySelector('img');
+ img.src='data:image/png;base64,'+images[variant.image];
+ img.alt=title+' · '+card.querySelector('figcaption').firstChild.textContent;
+ card.querySelector('.coverage').textContent=variant.total?variant.covered+' из '+variant.total:'Без окон';
+ card.querySelector('.score-s').textContent=fmt(variant.s)+'%';
+ card.querySelector('.score-a').textContent=fmt(variant.a)+'%';
+ card.querySelector('.loss').textContent=fmt(variant.loss,2)+'%';
+}
+
+function outcome(variant){
+ get('winner').textContent=label(variant);
+ get('reason').textContent=variant.reason;
+ get('result').classList.toggle('partial',variant.s<100);
+ get('log').hidden=!variant.attempts.length;
+ get('history').textContent='Проверено вариантов · '+variant.attempts.length;
+ get('attempts').replaceChildren(...variant.attempts.map(t=>{
+  const li=document.createElement('li');
+  li.className=t.ok?'pass':'fail';
+  const status=t.ok?'Допущено':'Отклонено';
+  li.textContent=[label(t),status,t.reason].filter(Boolean).join(' · ');
+  return li;
+ }));
+}
+
+const highlight=get('highlight');
+function clearMask(){
+ get('choice').querySelector('canvas')?.remove();
+ get('choice').querySelector('img').hidden=false;
+ highlight.setAttribute('aria-pressed','false');
+ highlight.textContent=highlight.disabled?'Чертёж не изменился':'Подсветить изменения';
+}
+highlight.onclick=()=>{
+ if(highlight.getAttribute('aria-pressed')==='true')return clearMask();
+ const img=get('choice').querySelector('img');
+ const first=get('base').querySelector('img');
+ if(!img.complete||!first.complete)return;
+ const canvas=document.createElement('canvas');
+ canvas.setAttribute('aria-label','Изменённые участки чертежа выделены оранжевым');
+ canvas.width=img.naturalWidth;
+ canvas.height=img.naturalHeight;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const pixels=source=>{
+  ctx.drawImage(source,0,0);
+  return ctx.getImageData(0,0,canvas.width,canvas.height);
+ };
+ const a=pixels(first).data,b=pixels(img),d=b.data;
+ let changed=0;
+ for(let i=0;i<d.length;i+=4){
+  const diff=Math.max(...[0,1,2].map(j=>Math.abs(a[i+j]-d[i+j])));
+  if(diff>=8){
+   d.set([255,103,23],i);
+   changed++;
+  }
+ }
+ canvas.dataset.pixels=changed;
+ ctx.putImageData(b,0,0);
+ img.hidden=true;
+ img.after(canvas);
+ highlight.setAttribute('aria-pressed','true');
+ highlight.textContent='Убрать оранжевую подсветку';
+};
+
+function draw(c,m){
+ highlight.disabled=c.base.image===c[m].image;
+ clearMask();
+ get('house').value=c.id;
+ get('job').replaceChildren(...choices(c.id).map(x=>new Option(jobs[x.job],x.job)));
+ get('job').value=c.job;
+ get('method').value=m;
+ get('link').href=route(c,m);
+ sheet('base',c.base,c.id);
+ sheet('choice',c[m],c.id+' · '+jobs[c.job]);
+ outcome(c[m]);
+ for(const row of get('summary').tBodies[0].rows)row.classList.toggle('active',row.dataset.method===m);
+}
+
+function navigate(){
+ const path=location.hash;
+ const m=path.split('/')[2];
+ const selected=Object.hasOwn(methods,m)&&cases.find(c=>route(c,m)===path);
+ if(selected)draw(selected,m);
+ else{
+  const c=cases[initial.index];
+  draw(c,initial.method);
+  location.replace(route(c,initial.method));
+ }
+}
+
+function select(){
+ const available=choices(get('house').value);
+ const c=available.find(x=>x.job===get('job').value)??available[0];
+ const m=get('method').value;
+ draw(c,m);
+ location.hash=route(c,m);
+}
+
+function summary(){
+ const count=cases.length;
+ const full=cases.filter(c=>c.base.s===100).length;
+ get('sample').textContent='Домов '+houses.size+' · заданий '+count+' · уже выполнено '+full;
+ for(const [m,title] of Object.entries(methods)){
+  const row=get('summary').tBodies[0].insertRow();
+  row.dataset.method=m;
+  const name=document.createElement('th');
+  name.textContent=title;
+  name.scope='row';
+  row.append(name);
+  const completed=cases.filter(c=>c[m].s===100);
+  const added=completed.filter(c=>c.base.s<100);
+  const mean=key=>fmt(cases.reduce((sum,c)=>sum+c[m][key],0)/count,2);
+  for(const value of [completed.length,added.length,mean('s'),mean('a')])row.insertCell().textContent=value;
+ }
+}
+
+for(const figure of document.querySelectorAll('figure'))figure.append(get('sheet').content.cloneNode(true));
+for(const id of houses)get('house').add(new Option(id,id));
+for(const [m,name] of Object.entries(methods))get('method').add(new Option(name,m));
+for(const control of document.querySelectorAll('select'))control.addEventListener('change',select);
+window.addEventListener('hashchange',navigate);
+summary();
+navigate();
+</script>
+</body>
+</html>
