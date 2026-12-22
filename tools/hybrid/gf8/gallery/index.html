@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Что можно изменить в доме</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">Каталог возможностей GenFacade 3.7</div>
+          <h1>Что можно изменить в доме</h1>
+          <p class="task-line">Одиночное действие из каталога 3.7, без агента и без оценки эстетики.</p>
+        </div>
+        <div id="heroStats" class="stat-pills"></div>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Управление просмотром">
+      <div class="tool-group">
+        <label class="tool-label" for="houseSelect">Дом</label>
+        <select id="houseSelect"></select>
+        <button type="button" id="prevHouse" class="ghost-btn" title="Предыдущий дом">←</button>
+        <button type="button" id="nextHouse" class="ghost-btn" title="Следующий дом">→</button>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Ракурс</span>
+        <div class="seg-group">
+          <button type="button" id="side-street" class="seg-btn active">Улица</button>
+          <button type="button" id="side-garden" class="seg-btn">Сад</button>
+          <button type="button" id="resetCamera" class="seg-btn">Сброс</button>
+        </div>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Кадр</span>
+        <div class="seg-group">
+          <button type="button" id="frame-house" class="seg-btn active">Дом</button>
+          <button type="button" id="frame-plot" class="seg-btn">Участок</button>
+        </div>
+        <div class="seg-group" aria-label="Синхронное увеличение">
+          <button type="button" id="zoomOut" class="seg-btn">−</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button type="button" id="zoomIn" class="seg-btn">+</button>
+        </div>
+      </div>
+      <div class="tool-group tool-right">
+        <a id="hashLink" class="hash-link" href="#">#дом/действие</a>
+      </div>
+    </section>
+
+    <div id="errorBanner" class="error-banner" hidden></div>
+
+    <main class="workspace">
+      <aside class="rail">
+        <input id="searchInput" type="search" placeholder="Поиск по действиям…">
+        <select id="familySelect" aria-label="Семейство действий"></select>
+        <div id="actionCount" class="rail-count"></div>
+        <div id="actionList" class="action-list"></div>
+      </aside>
+
+      <section class="stage-col">
+        <div class="action-banner">
+          <div>
+            <h2 id="actionTitle">—</h2>
+            <p id="actionMeta" class="action-meta"></p>
+          </div>
+          <div id="entryBadge" class="badge badge-tie">—</div>
+        </div>
+
+        <div id="statusNotice" class="status-notice" hidden></div>
+
+        <div class="viewport-pair">
+          <article id="card-before" class="vp-card">
+            <header class="vp-head">
+              <h3>Исходник</h3>
+              <span class="badge badge-tie">База</span>
+            </header>
+            <div class="vp-stage"></div>
+            <div id="beforeMetrics" class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a id="beforeStudio" class="studio-btn" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+
+          <article id="card-after" class="vp-card">
+            <header class="vp-head">
+              <h3>После правки</h3>
+              <span id="afterBadge" class="badge badge-tie">—</span>
+            </header>
+            <div class="vp-stage"></div>
+            <div id="afterMetrics" class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a id="afterStudio" class="studio-btn" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
