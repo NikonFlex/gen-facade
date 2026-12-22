@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отделка у входа · GF8.19</title>
+<style>
+:root{
+ --ink:#16313a; --muted:#51666b; --paper:#f5f5f0; --line:#d3deda; --accent:#126455;
+ --tint:#e0efe7; --warm:#8c4c24; --sand:#fbf0df;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1280px,96%);margin:auto;padding:20px 10px 40px}
+header,.pair,.scores,figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid var(--line);padding-bottom:12px;color:var(--accent);font-size:14px}
+header strong{letter-spacing:.08em}
+h1,h2{font:normal clamp(30px,3.8vw,48px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:20px 0 10px}
+h2{font-size:30px}
+p{margin:0 0 14px}
+.intro,footer,.small{color:var(--muted)}
+footer,.small,dt,th,figcaption span{font-size:14px}
+nav,.row{display:grid;gap:14px}
+nav{grid-template-columns:1fr 1.4fr 1.6fr 1.3fr}
+label{color:var(--muted);font-size:14px;min-width:0}
+select{display:block;width:100%;margin-top:4px;padding:10px;background:white;border:1px solid #aebfb9;
+ border-radius:7px;color:var(--ink);font:500 16px system-ui}
+select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#request{margin:16px 0;border-left:4px solid var(--accent);padding:10px 16px;background:var(--tint);
+ font-size:clamp(16px,1.8vw,20px)}
+.row{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0;background:white;overflow:hidden;border:1px solid var(--line);border-radius:12px}
+#choice{border-color:var(--accent)}
+figcaption{padding:14px 16px;font-weight:650;font-size:18px}
+figcaption span{font-weight:500;color:var(--muted)}
+#choice figcaption{color:var(--accent);background:var(--tint)}
+img{display:block;width:100%;height:clamp(150px,17vw,235px);object-fit:contain}
+.facts{padding:12px 16px 16px;border-top:1px solid var(--line)}
+.scores{font-size:15px;flex-wrap:wrap}
+.scores b,.share{font-size:22px;font-weight:600;letter-spacing:-.025em}
+.share{color:var(--accent)}
+.meter{height:7px;position:relative;background:#e4eae7;margin:4px 0 14px;border-radius:4px}
+.meter::before{content:"";position:absolute;left:50%;height:13px;top:-3px;border-left:2px solid var(--ink)}
+.bar{background:var(--accent);height:100%;border-radius:inherit}
+dl{margin:8px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.reason{margin:14px 0 0;padding:9px 11px;font-size:14px;color:var(--warm);background:var(--sand);
+ border-radius:6px;overflow-wrap:anywhere}
+.reason:empty{display:none}
+.reason.success{color:var(--accent);background:var(--tint)}
+figure,table{font-variant-numeric:tabular-nums}
+.guide{margin-top:16px}
+table{width:100%;border-collapse:collapse;text-align:right;background:white}
+th,td{padding:9px 16px;border-bottom:1px solid var(--line)}
+thead th{color:var(--muted);font-weight:500}
+th:first-child{text-align:left}
+tbody tr.active{background:var(--tint);color:var(--accent)}
+footer{margin-top:18px}
+@media(max-width:900px){
+ nav{grid-template-columns:1fr 1fr}
+ .row{grid-template-columns:1fr}
+ img{height:auto;max-height:300px}
+ main{max-width:660px}
+}
+@media(max-width:560px){
+ main{padding:14px 8px 24px}
+ nav{gap:10px}
+ select{font-size:14px;padding:9px 4px}
+ header{font-size:12px}
+ th,td{padding:7px 5px;font-size:13px}
+ figcaption{font-size:17px}
+ .scores b,.share{font-size:20px}
+}
+@media(max-width:380px){nav{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>ИТМО　/　GF8.19</strong><span id="count"></span></header>
+<h1>Сколько отделки видно у входа?</h1>
+<p class="intro">Заказчик хочет, чтобы выбранный материал занимал хотя бы половину открытой площади стены с дверью. Палитра меняется у всего дома. На чертежах показана только стена входа.</p>
+<nav aria-label="Сравнить варианты">
+<label>Дом<select id="house"></select></label>
+<label>Просьба<select id="job">
+<option value="plaster">Штукатурка</option><option value="brick">Кирпич</option><option value="wood">Дерево</option>
+</select></label>
+<label>Границы пояса<select id="allowed">
+<option value="false">Сохранить</option><option value="true">Можно сузить</option>
+</select></label>
+<label>Кто выбирает<select id="method"></select></label>
+</nav>
+<p id="request" aria-live="polite"></p>
+<div class="row">
+<figure id="base"><figcaption>Было<span>Исходник</span></figcaption></figure>
+<figure id="direct"><figcaption>Прямая правка<span>Без сужения</span></figcaption></figure>
+<figure id="choice"><figcaption>Выбор<span></span></figcaption></figure>
+</div>
+<template id="card">
+<img alt="">
+<div class="facts">
+<div class="pair"><span class="small">Нужное покрытие</span><b class="share"></b></div>
+<div class="meter" aria-hidden="true"><div class="bar"></div></div>
+<div class="scores"><span>Просьба S　<b class="score-s"></b></span><span>Правила A　<b class="score-a"></b></span></div>
+<dl>
+<dt>Основа</dt><dd class="material"></dd>
+<dt>Палитра</dt><dd class="theme"></dd>
+<dt>Средний контраст</dt><dd class="contrast"></dd>
+<dt>Худшее окно</dt><dd class="minimum"></dd>
+<dt>Пояс</dt><dd class="belt"></dd>
+</dl>
+<p class="reason"></p>
+</div>
+</template>
+<p class="small guide">Отметка на шкале показывает порог 50%. Контраст рам измеряется в OKLab по границам окон. Если заказчик разрешил сужение, можно оставить по периметру нижнюю полосу высотой 60 см с прежним материалом.</p>
+<section id="diagnosis" hidden>
+<h2>После проверки</h2>
+<p id="verdict"></p>
+<p class="small">Дополнительный опыт после разбора ошибок. Проверяем каждое окно и видимое изменение чертежа. Если нужно, пробуем другую палитру или цвет кровли на поясе. Материал пояса сохраняем. Увидеть результат можно в меню «Кто выбирает».</p>
+</section>
+<section>
+<h2>Основной опыт</h2>
+<p class="small">S показывает выполнение просьбы из 100 баллов. A — процент выполненных применимых рекомендаций из 12. В таблице приведены средние баллы. Полное выполнение означает S = 100. За видимое покрытие даём до 70 баллов, за светлоту рам и средний контраст от 0,25 — ещё по 15.</p>
+<table id="summary" aria-label="Сравнение методов на всей выборке">
+<thead><tr><th scope="col">Метод</th><th scope="col">Полностью</th><th scope="col">S</th><th scope="col">A</th></tr></thead>
+<tbody></tbody>
+</table>
+</section>
+<footer>Синтетические дома. Названия палитр описывают цвета, материал указан в строке «Основа». Для каждого проверены три просьбы в двух режимах. Перебор показывает предел доступных вариантов. Оценки относятся к условиям эксперимента. Вкус заказчика и пригодность к строительству не проверялись.</footer>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent);
+const initial=data.cases[/*INITIAL*/];
+const names={direct:'Прямая правка',rule:'Правило',net:'Сеть',oracle:'Перебор'};
+const get=id=>document.getElementById(id);
+const fmt=(x,n=1)=>x.toLocaleString('ru-RU',{maximumFractionDigits:n});
+const write=(node,selector,text)=>node.querySelector(selector).textContent=text;
+
+function summary(){
+ for(const [id,title] of Object.entries(names)){
+  const row=get('summary').tBodies[0].insertRow();
+  row.dataset.method=id;
+  const caption=document.createElement('th');
+  caption.scope='row';
+  caption.textContent=title;
+  row.append(caption);
+  const {full,s,a}=data.stats[id];
+  const values={full:full+' / '+data.cases.length,'score-s':fmt(s,2),'score-a':fmt(a,2)};
+  for(const [key,value] of Object.entries(values)){
+   const cell=row.insertCell();
+   cell.className=key;
+   cell.textContent=value;
+  }
+ }
+}
+
+function render(id,v){
+ const card=get(id),image=card.querySelector('img');
+ image.alt=card.querySelector('figcaption').textContent+' · '+v.material+' · '+v.theme;
+ image.src='data:image/png;base64,'+data.images[v.image];
+ write(card,'.share',fmt(100*v.share)+'%');
+ card.querySelector('.bar').style.width=100*v.share+'%';
+ write(card,'.score-s',fmt(v.s));
+ write(card,'.score-a',fmt(v.a));
+ write(card,'.material',v.material);
+ write(card,'.theme',v.theme);
+ write(card,'.contrast',v.contrast===null?'Нет замера':fmt(v.contrast,3));
+ write(card,'.minimum',v.minimum==null?'Нет замера':fmt(v.minimum,3));
+ write(card,'.belt',v.reduce?'Сужен до 60 см':'Без сужения');
+ write(card,'.reason',v.reason|| (v.s===100?'Просьба выполнена полностью':''));
+ card.querySelector('.reason').classList.toggle('success',v.s===100&&(!v.reason||v.source==='belt'||v.source==='direct'));
+}
+
+function show(){
+ const id=get('house').value,job=get('job').value,method=get('method').value;
+ const allowed=get('allowed').value==='true';
+ const item=data.cases.find(c=>c.id===id&&c.job===job&&c.allowed===allowed);
+ get('request').textContent=item.text;
+ write(get('choice'),'figcaption span',method==='checked'?'После проверки':names[method]);
+ render('base',item.base);
+ render('direct',item.direct);
+ render('choice',item[method]);
+ for(const row of get('summary').tBodies[0].rows)row.classList.toggle('active',row.dataset.method===method);
+}
+
+function start(){
+ const ids=new Set(data.cases.map(c=>c.id));
+ for(const id of ids)get('house').add(new Option(id,id));
+ get('count').textContent='Домов '+ids.size+'　/　Заданий '+data.cases.length;
+ for(const method of ['net','rule','oracle'])get('method').add(new Option(names[method],method));
+ if(data.review){
+  get('method').add(new Option('После проверки','checked'));
+  const r=data.review.net;
+  get('diagnosis').hidden=false;
+  get('verdict').textContent='Первый выбор сети прошёл более строгую проверку в '+r.original+' из '+r.total+' заданий. Дополнительными правками удалось довести результат до '+r.verified+' из '+r.total+'. Применение тех же проверок с геометрическим правилом дало '+data.review.rule.verified+' из '+r.total+'.';
+ }
+ get('house').value=initial.id;
+ get('job').value=initial.job;
+ get('allowed').value=String(initial.allowed);
+ for(const figure of document.querySelectorAll('figure'))figure.append(get('card').content.cloneNode(true));
+ for(const select of document.querySelectorAll('select'))select.addEventListener('change',show);
+ summary();
+ show();
+}
+start();
+</script>
+</body>
+</html>
