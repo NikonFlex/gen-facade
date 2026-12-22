@@ -20,7 +20,7 @@ const read=name=>JSON.parse(readFileSync('outputs/gf86/'+name+'.json'));
 const {houses,records}=read('web/data');
 const tints=read('repairs').filter(t=>t.pick>=0);
 
-function inspect(ctx,p,g,label) {
+export function inspect(ctx,p,g,label) {
  const job=jobs[g];
  const phase=p.input.gf84Vent?'vent':p.input.roof===ctx.project.input.roof?'base':'rise';
  const raw=g===0?trial(ctx,p,phase):measure(ctx,p,job);

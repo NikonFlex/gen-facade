@@ -39,3 +39,18 @@ test('extra permission switches materialization on while retaining door, site an
  assert.match(changed,/\.\.\.JOB_FAMILIES\[job\], 'window'/);
  assert.throws(()=>windowPermission(changed));
 });
+test('window bound counts frozen failures once and never assumes movable gutters are fixed',async()=>{
+ const {locked}=await import('../tools/hybrid/gf87/report.mjs');
+ const row={rules:Array.from({length:12},()=>({pass:false})),facts:{roof:'flat'}};
+ assert.deepEqual(locked('roof',row),[0,1,2,6,7,8]);
+ assert.deepEqual(locked('color',row),[0,1,2,6,7,8,3]);
+ assert.deepEqual(locked('garden',row),[3]);
+ row.facts.roof='hip';
+ assert.deepEqual(locked('garden',row),[]);
+});
+test('supplementary pitch search starts at the first grid point above the diagnostic angle',async()=>{
+ const {heights}=await import('../tools/hybrid/gf87/repair.mjs');
+ assert.deepEqual(heights(1,5.51869411505623),[1.1,1.15,1.2]);
+ assert.deepEqual(heights(1,3.9316714800222363),[1.55,1.6,1.65]);
+ assert.throws(()=>heights(1,0));
+});
