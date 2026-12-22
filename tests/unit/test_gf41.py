@@ -115,3 +115,22 @@ def test_scope_hidden_undo_drift():
     assert summary["hidden"] == 2
     assert summary["undo"] == [1, 0]
     assert summary["drift"] == 1
+
+
+def test_recovery_keeps_unspecified_floor_and_duplicates(monkeypatch):
+    from types import SimpleNamespace
+
+    from tools.hybrid.gf41 import recovery
+
+    one = SimpleNamespace(cls="door", floor=1, x_m=1., y_m=0., w_m=1., h_m=2.)
+    unknown = SimpleNamespace(**{**vars(one), "floor": None})
+    monkeypatch.setattr(recovery.repair, "positions", lambda sheet: sheet)
+    result = recovery.openings({(0, "a"): one, (0, "b"): unknown, (0, "c"): unknown})
+    assert sorted(result.values()) == [1, 2]
+
+
+def test_recovery_invalid_tool_does_not_pass():
+    from tools.hybrid.gf41.recovery import verify_action
+
+    with pytest.raises(ValueError):
+        verify_action({"key": "bad"}, [{"op": "lift", "ok": True}], {"feedback": {"lift": "error"}})

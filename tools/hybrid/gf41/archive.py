@@ -6,6 +6,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path("outputs")
 SITE = ROOT/"site"
 FILES = [
+    "night/recovery.json", "night/recovery-probe.json", "night/local-revert.json",
+    "rescue/series/rescue.json",
     "night/scope.json", "night/undo-probe.json", "night/object-gate.json",
     "night/action-audit.json", "night/rich.json", "night/paired.json", "site/pairs-control.json",
     "night/advice.json", "night/crossed.json", "advice/series/advice.json",
@@ -34,6 +36,7 @@ def build():
         for uid in json.loads((ROOT/"night/manifest.json").read_text())["ids"]:
             z.write(ROOT/f"night/{uid}-with_openings-adapted-0.sheet")
             z.write(ROOT/f"fresh/external/houses/{uid[3:]}/observed.json")
+        z.write(Path("tools/hybrid/gf41/rescue-input.json"))
         for path in paths:
             z.write(path)
         for name in ("neon-holdout", "neon-pairs", "neon-scope", "neon-object"):
