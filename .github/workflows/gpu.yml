@@ -11,7 +11,7 @@ on:
       job:
         description: "photo_dev — рендер трёх домов dev, photo_scores — пересчёт PNG из photo_dev (model_run), dev_pair — парное обучение gf#717 только на home-3060 (параметры фиксированы); probe — проверить GPU; train — обучить модель шага 4; finetune — дообучить её на коттеджах BuildingNet; eval — оценить на val; visual — таблица метрик с FID и KID; realtest — таблица против реального теста с FID и KID; retrain — всё сразу: корпус, обучение, дообучение по флагу, реальный тест новой и прежней модели одной таблицей; stability — реальный тест модели по вариантам сэмплинга (variants) и сводка с разбросом по seed; plans — genfacade run на непрямоугольных планах в обоих режимах моделью model_run (gf#306); owl — OWLv2 ищет окна и двери на листах фасадов строим.дом.рф (gf#342); swap — модель model_run на настоящих домах с признаком условия, подменённым на синтетический (gf#373, tools/condition_swap.py); genbase — базовый подход «картинка генератора + vtracer + OWLv2»: SDXL и/или SD 1.5 + ControlNet на стенах реального теста (gf#17); train_step1 — собрать корпус 4 800 + 200, обучить QLoRA Qwen3-4B-Instruct-2507 и оценить 3 строки (gf#575)"
         type: choice
-        options: [gf40_rich, gf40_challenge, gf40_selection, gf40_contrast, gf40_router, gf40_repair, gf40_adapt, gf40_dialogue, gf40_focus, gf40_text, gf40_seeds, gf40_follow, gf40_pipeline, gf40_pairs, gf40_vision, gf40_dev, gf40_agent, gf40_transfer, showcase100, photo_dev, photo_scores, dev_pair, e2e_pilot, frontier_qwen_pack, studio_native_pilot, studio_native_train, studio_native_resume, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, rest_em, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
+        options: [gf40_paired, gf40_rich, gf40_challenge, gf40_selection, gf40_contrast, gf40_router, gf40_repair, gf40_adapt, gf40_dialogue, gf40_focus, gf40_text, gf40_seeds, gf40_follow, gf40_pipeline, gf40_pairs, gf40_vision, gf40_dev, gf40_agent, gf40_transfer, showcase100, photo_dev, photo_scores, dev_pair, e2e_pilot, frontier_qwen_pack, studio_native_pilot, studio_native_train, studio_native_resume, studio_native_eval, studio_native_serve, studio_compare, studio_train_edit, studio_prepare, studio_serve, probe, train, finetune, eval, visual, realtest, retrain, rest_em, stability, plans, owl, diag, swap, genbase, train_step1, eval_step1, eval_ref, smoke_studio_gpu, eval_prompt_visual, step4_qlora_vs_gpt, step4_qlora_full]
         default: probe
       edit_run:
         description: "Номер studio_train_edit на home-3060 (0 — релиз)"
@@ -307,11 +307,26 @@ jobs:
           path: base
           run-id: 49796572411
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        if: inputs.job == 'gf40_paired'
+        with:
+          name: gf40-50931061289
+          path: short
+          run-id: 50931061289
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        if: inputs.job == 'gf40_paired'
+        with:
+          name: gf40-50935189380
+          path: rich
+          run-id: 50935189380
+          github-token: ${{ github.token }}
       - name: Проверка входов и эксперимент
         run: |
           source "$HOME/venvs/genfacade/bin/activate"
           python -c "import torch; print(torch.__version__, torch.cuda.get_device_name())"
           case "$PILOT" in
+            gf40_paired) python -m tools.hybrid.gf41.paired outputs/series ;;
             gf40_rich) python -m tools.hybrid.gf41.rich outputs/series ;;
             gf40_challenge) python -m tools.hybrid.gf41.challenge outputs/series ;;
             gf40_selection) python -m tools.hybrid.gf41.selection outputs/series ;;

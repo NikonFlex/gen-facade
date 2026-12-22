@@ -73,3 +73,11 @@ def test_repair_uses_real_checks():
     stats = score_choices(row, [{"id": 2}, {"id": 1}, {"id": 1}])
     assert stats["first"] and stats["any"] and not stats["last"]
     assert stats["accepted"] == "clip" and stats["repeated_failure"] == 1
+
+
+def test_paired_metric_requires_both():
+    from tools.hybrid.gf41.paired import joint
+    yes, no = {"exact": True}, {"exact": False}
+    assert joint([[yes, no, yes]], [[no, yes, yes]]) == [[False, False, True]]
+    with pytest.raises(ValueError):
+        joint([[yes]], [[no, yes]])
