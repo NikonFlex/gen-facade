@@ -6,6 +6,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path("outputs")
 SITE = ROOT/"site"
 FILES = [
+    "night/combo.json", "night/combo411.json", "night/combo-stats.json",
+    "night/combo-axes.json", "night/combo-order.json",
     "night/recovery.json", "night/recovery-probe.json", "night/local-revert.json",
     "rescue/series/rescue.json",
     "night/scope.json", "night/undo-probe.json", "night/object-gate.json",

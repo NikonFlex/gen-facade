@@ -134,3 +134,24 @@ def test_recovery_invalid_tool_does_not_pass():
 
     with pytest.raises(ValueError):
         verify_action({"key": "bad"}, [{"op": "lift", "ok": True}], {"feedback": {"lift": "error"}})
+
+
+def test_combo_detects_one_cm_plan_change():
+    from types import SimpleNamespace
+
+    from tools.hybrid.gf41.combo import locks
+
+    w = SimpleNamespace(id="o", cls="door", fixed=["x_m"], x_m=1., w_m=1.)
+    face = SimpleNamespace(side=SimpleNamespace(index=0), elements=[w])
+    sheet = SimpleNamespace(facades=[face])
+    old = locks(sheet)
+    w.x_m += .01
+    assert locks(sheet) != old
+
+
+def test_combo_order_preserves_candidate_identity():
+    from tools.hybrid.gf41.combo_order import choose
+
+    row = {"arms": {"base": {"pick": 2}, "hybrid": {"pick": 0, "stats": [1, 2, 3]}}}
+    assert choose(row, "base") == 3
+    assert choose(row, "hybrid") == 1
