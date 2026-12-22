@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenFacade · Шесть правок</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#192f31;font:16px/1.48 system-ui,sans-serif}
+main,header{width:min(1200px,94%);margin:auto}header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:18px 0;justify-content:space-between;border-bottom:1px solid #bec9c5}
+a{color:#176156;text-underline-offset:4px}small,th{font:600 12px/1.4 monospace;text-transform:uppercase;letter-spacing:1px;color:#516c69}
+h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.05em;line-height:1.04;margin:14px 0}
+h2{font-size:24px;letter-spacing:-.03em}p{margin:10px 0}section{margin:24px 0}
+.grid{display:grid;grid-template-columns:1fr 1.16fr;gap:26px;align-items:center}
+iframe{width:100%;height:330px;border:none;border-radius:20px;background:#e6e9e5}
+button,select{cursor:pointer;background:white;color:inherit;border:1px solid #c8d4cd;border-radius:9px;padding:10px 14px;font:inherit;max-width:100%}
+button.active{background:#194f47;color:white}button.miss{box-shadow:inset 0 -4px #d77951}
+nav{gap:7px}article,details{padding:18px;background:white;border-radius:15px;margin-top:12px}
+#text{font-size:clamp(19px,2.1vw,28px);margin:12px 0;line-height:1.25}
+#verdict{font-weight:bold}.bad{color:#9e3b18}.ok{color:#197456}
+.sheets{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}figure{margin:0;padding:14px;border:1px solid #d5dad6;background:white;border-radius:14px}img{width:100%;display:block}
+figcaption{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+summary{cursor:pointer}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;border-bottom:1px solid #ced8d2;padding:10px}td:first-child,th:first-child{text-align:left}
+tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
+@media(max-width:740px){.grid,.sheets{grid-template-columns:1fr;gap:12px}iframe{height:236px}nav button{padding:8px 13px}header{font-size:14px}section{margin:16px 0}.row{gap:8px}article{padding:14px}}
+</style>
+<header><strong>GenFacade &nbsp; / &nbsp; 4.0</strong><a href="/">← Первый цикл</a><a href="night.json">Данные JSON</a></header>
+<main><section class="grid"><div><small>ИТМО &nbsp; / &nbsp; серия 411000</small><h1>Шесть правок<br>одного дома</h1>
+<p>Модель получает очередную просьбу и два состояния отделки. Ошибка может остаться на следующих шагах. Пройдите диалог по порядку или выберите спорный ответ.</p>
+<div class="row"><select id="home" aria-label="Дом"></select><select id="arm" aria-label="Метод"></select></div></div>
+<div><iframe title="Текущий фасад" src="scene.html"></iframe><small id="caption">Результат шага · вращайте дом</small></div></section>
+<nav id="steps"></nav>
+<article><small id="label"></small><div id="text"></div><div id="verdict"></div><p id="state"></p></article>
+<section class="sheets" id="sheets"></section>
+<details><summary>Предложения модели и проверка состояния</summary><pre id="trace"></pre></details>
+<section><h2>Как часто сохраняется замысел</h2><div class="scroll"><table><thead><tr><th>Метод</th><th>Шаги / 72</th><th>Весь диалог / 12</th><th>Финал / 12</th><th>Ложные остановки</th></tr></thead><tbody id="results"></tbody></table></div>
+<p>Верный шаг требует совпадения всех пяти параметров и решения — выполнить, уточнить или отказать. Финал может совпасть даже после ошибки. Рыжая метка под номером означает расхождение на этом шаге.</p>
+<p>12 авторских диалогов на разных домах. Каталог ограничен отделкой и переплётами. Проёмы зафиксированы программно. Правила написаны при известных формулировках.</p></section>
+<section id="repairs" hidden><h2>Что исправляет программа</h2>
+<p>12 ошибочных листов GPT. Программа выбирает локальную операцию по типу нарушения. В таблице ниже Qwen выбирает из тех же семи инструментов. У каждого варианта три вызова.</p>
+<select aria-label="Дефект" id="fault"></select>
+<article><small>Проверка чертежа</small><p id="issue"></p><strong id="action"></strong><p id="delta"></p></article>
+<section class="sheets" id="drawings"></section>
+<div class="scroll"><table><thead><tr><th>Отчёт модели</th><th>Последняя попытка</th><th>Есть решение</th></tr></thead><tbody id="repairtable"></tbody></table></div>
+<p>Набор инструментов составлен по этим же ошибкам. Валидатор может принять непропорционально большой сдвиг или очень узкую дверь.</p></section>
+<footer><a href="second.md">Результаты ↓</a> · <a href="second.zip">Архив измерений ↓</a></footer></main>
+<script type="module">
+const $=id=>document.getElementById(id)
+const {scenes,report}=await (await fetch("night.json")).json()
+const names={plain:"Русские команды",bare:"Без состояния",greedy:"JSON · жадный",router:"Qwen · два этапа",one:"Qwen · один ответ",adapter:"Qwen · QLoRA",guided:"Qwen · с проверкой",critic:"Qwen · с критиком",retry:"Qwen · три попытки",rule:"Словарь"}
+const arms=Object.keys(names).filter(k=>report[k])
+scenes.forEach((s,i)=>$("home").add(new Option("Дом "+s.id.slice(3).toUpperCase(),i)))
+arms.forEach(k=>$("arm").add(new Option(names[k],k)))
+let i=0, wanted
+const frame=document.querySelector("iframe")
+function display(){
+ if(wanted && frame.contentWindow.inspectHouse) frame.contentWindow.inspectHouse(wanted,.44,.28,frame.clientWidth<450?3.5:2.9)
+}
+window.addEventListener("message",e=>{if(e.source===frame.contentWindow&&e.data==="scene-ready")display()})
+const label={ok:"выполнить",ask:"уточнить",refuse:"отказать"}
+const fields={main:"фон",accent:"полоса",anchor:"место",margin:"отступ",grid:"переплёт"}
+const terms={wood:"дерево",metal:"металл",brick:"кирпич",plaster:"штукатурка",entry:"вход",living:"гостиная",kitchen:"кухня",colonial:"сетка",none:"цельное стекло",casement:"вертикали"}
+function render(){
+ const arm=$("arm").value, scene=scenes[+$("home").value], steps=scene.arms[arm], r=steps[i]
+ $("steps").replaceChildren(...steps.map((t,j)=>{const b=document.createElement("button");b.className=(j===i?"active ":"")+(t.exact?"":"miss");b.textContent=j+1;b.onclick=()=>{i=j;render()};return b}))
+ $("label").textContent="Запрос "+(i+1)+" из 6"
+ $("text").textContent=r.text
+ $("verdict").className=r.exact?"ok":"bad"
+ $("verdict").textContent=(r.exact?"Совпало":"Расхождение")+" · ответ — "+(label[r.status]||r.status)+" · ожидалось — "+label[r.expected]
+ const diff=Object.keys(fields).filter(k=>r.state[k]!==r.goal[k])
+ $("state").textContent=(diff.length?diff:Object.keys(fields)).map(k=>fields[k]+" — "+(terms[r.state[k]]||r.state[k])+(diff.includes(k)?" (нужно "+(terms[r.goal[k]]||r.goal[k])+")":"")).join("  ·  ")
+ $("trace").textContent=JSON.stringify({предложение:r.proposal,ответы:r.history,итог:r.state,цель:r.goal,ошибкиSVG:r.render.errors,проёмыСохранены:r.render.preserved},null,2)
+ $("sheets").innerHTML=[[r.from,"До запроса"],[r.render,"Результат"],[r.reference,"Цель"]].map(([s,title])=>'<figure><figcaption>'+title+'<small>'+(s.errors.length?"Ошибка":"SVG")+'</small></figcaption>'+(s.key?'<a target="_blank" href="art/'+s.key+'.svg"><img alt="'+title+'" src="art/'+s.key+'.svg"></a>':"Проём отсутствует")+'</figure>').join("")
+ wanted=r.render.key;frame.hidden=!wanted;display()
+ $("results").innerHTML=arms.map(k=>{const s=report[k];return '<tr class="'+(k===arm?"current":"")+'"><td>'+names[k]+'</td><td>'+s.correct+'</td><td>'+s.dialogues+'</td><td>'+s.final+'</td><td>'+s.false_stop+'</td></tr>'}).join("")
+}
+$("home").onchange=()=>{i=0;render()};$("arm").onchange=render;render()
+const repairs=await (await fetch("repair.json")).json()
+const modes={retry:"Без отчёта",last:"Последняя проверка",history:"Вся история"}
+repairs.forEach((s,i)=>$("fault").add(new Option(s.key,i)))
+function defect(){
+ const i=+$("fault").value, r=repairs[i]
+ $("issue").textContent=r.prompt
+ $("action").textContent=r.tool
+ $("delta").textContent="Сумма сдвигов проёмов — "+r.score.distance+" м. "+(r.score.ok?"Проверка пройдена.":"Остались замечания.")
+ $("drawings").innerHTML=["before","after"].map((k,j)=>'<figure><figcaption>'+(j?"После":"До")+'</figcaption><a target="_blank" href="art/repair-'+i+'-'+k+'.svg"><img alt="Лист фасадов" src="art/repair-'+i+'-'+k+'.svg"></a></figure>').join("")
+ $("repairtable").innerHTML=Object.entries(modes).map(([k,n])=>'<tr><td>'+n+'</td><td>'+(r.arms[k].last?"Успех":"Ошибка")+'</td><td>'+(r.arms[k].any?"Да":"Нет")+'</td></tr>').join("")
+}
+$("fault").onchange=defect;$("repairs").hidden=false;defect()
+</script></html>
