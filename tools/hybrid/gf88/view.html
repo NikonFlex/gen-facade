@@ -1,0 +1,68 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Четыре попытки · GF8.8</title>
+<style>
+*{box-sizing:border-box}body{max-width:1000px;margin:auto;padding:3vw 16px;font:16px/1.5 system-ui,sans-serif;color:#193537;background:#f1f3eb}
+header,section{background:white;border-radius:14px;padding:clamp(16px,3vw,32px);margin-bottom:16px}header{background:#113f3d;color:white}header p{color:#d5e8e4}small{font-weight:700;letter-spacing:1px}h1,h2{line-height:1.13;margin:.42em 0}h1{font-size:clamp(26px,4vw,40px)}p{margin:.65em 0;color:#415955}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{font-size:14px;text-align:right;padding:10px 6px;border-bottom:1px solid #e1e9e4}th:first-child,td:first-child{text-align:left}th{font-size:12px;color:#57706e}.hit{color:#08604c;background:#e3f3e9;font-weight:650}.bad{color:#984017;background:#fef5ed}select{font:inherit;border:1px solid #9eb4ad;border-radius:7px;padding:6px;color:#133a38;max-width:100%;background:white}
+.controls,.views{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.views figure{margin:0;flex:1;min-width:0;text-align:center;border:1px solid #dfe4dd;border-radius:9px;padding:8px}img{width:100%;display:block}b{color:#08614d}
+@media(max-width:600px){body{padding:9px;font-size:14px}td,th{font-size:11px;padding:7px 2px;overflow-wrap:anywhere}table{table-layout:fixed}td:first-child,th:first-child{width:32%}.views{display:block}.views figure{margin-top:8px}select{width:100%}}
+</style>
+<header><small>ИТМО　/　GF8.8　/　72 ДОМА　/　216 ЗАДАНИЙ</small>
+<h1>Как агент выбирает правку окна</h1>
+<p>Заказчик хочет японский сад и больше света в самой тёмной гостиной. У каждого метода четыре попытки. Отказ тоже расходует попытку.</p></header>
+<section><h2>Сравнение на отложенных домах</h2>
+<table><thead><tr><th>Метод</th><th>S за 1 ход</th><th>S за 4 хода</th><th>A за 4 хода</th><th>Полных</th><th>Отказов</th></tr></thead><tbody id="matrix"></tbody></table>
+<p>S показывает исполнение просьбы, A — долю выполненных рекомендаций из применимых. Шкала от 0 до 100. Полное исполнение означает S = 100. Отказы посчитаны за 864 попытки каждого метода.</p>
+<p id="ceiling"></p></section>
+<section><h2>Посмотреть четыре хода</h2>
+<div class="controls"><select id="job" aria-label="Дом и просьба"></select><select id="method" aria-label="Метод"></select></div>
+<p id="brief"></p>
+<table><thead><tr><th>Попытка</th><th>Свет, лк</th><th>S</th><th>A</th><th>Решение</th></tr></thead><tbody id="steps"></tbody></table>
+<p id="conclusion"></p>
+<div id="drawing"><p id="caption"></p><div class="views"><figure>Исходник<img alt="До правки"></figure><figure>Выбор сети<img alt="После правки"></figure></div></div>
+</section>
+<section><small>ДОПОЛНИТЕЛЬНЫЙ ОПЫТ　/　47 ДОМОВ　/　141 ЗАДАНИЕ</small>
+<h2>Смена тактики после отказа</h2>
+<p>Сеть предлагает первую правку. После отказа алгоритм пробует другой тип изменения. Если за три попытки ничего не подошло, остаётся попытка сделать сад. Для сравнения тот же порядок проверен без нейросети.</p>
+<table><thead><tr><th>Метод</th><th>S за 1 ход</th><th>S за 4 хода</th><th>A за 4 хода</th><th>Полных</th><th>Отказов</th></tr></thead><tbody id="other"></tbody></table>
+<p>Протокол этого опыта составлен после разбора основной серии. Повторный контур исключён.</p></section>
+<footer>Синтетические дома 3.7. Агент получает известную цель, параметры дома и ответы на собственные попытки. Рекомендации и расчёт освещённости действуют внутри модели.</footer>
+<script>
+const {extra,names,results,jobs,records,example,wall,images}=/*DATA*/;
+const $=id=>document.getElementById(id);
+const f=x=>x.toFixed(2).replace('.',',');
+for (const [k,name] of Object.entries({switch:'Сеть со сменой тактики',control:'Смена тактики без сети',geometry:'Геометрия',neural:'Исходная сеть'})) {
+ const v=extra[k],r=v[4],tr=$('other').insertRow();
+ if(k==='switch')tr.className='hit';
+ for(const x of [name,f(v[1].s),f(r.s),f(r.a),r.full,r.refusals])tr.insertCell().textContent=x;
+}
+const labels={0:'Исходник',1:'Шире на 30 см',2:'Шире на 20 см',3:'Шире на 10 см',4:'Подоконник ниже на 10 см',5:'Только сад',7:'Верх выше на 20 см',8:'Верх выше на 10 см',9:'Верх выше на 30 см',10:'Верх +20 см и ширина +10 см',11:'Верх и ширина +10 см',12:'Верх +10 см и выравнивание',13:'Верх +10 см и ритм',14:'Верх +20 см и ритм',15:'Верх +20 см и выравнивание'};
+const reason=x=>x.replaceAll('applied','потеря деталей').replaceAll('outlets','меньше выпусков').replaceAll('checks','проверки проёмов').replaceAll('; ',', ');
+for(const [id,title] of Object.entries(names)){
+ const row=results.methods[id],t=row[4],tr=$('matrix').insertRow();
+ if(id==='neural')tr.className='hit';
+ for(const value of [title,f(row[1].s),f(t.s),f(t.a),t.full,t.refusals])tr.insertCell().textContent=value;
+ $('method').add(new Option(title,id));
+}
+$('ceiling').textContent='Перебор всего меню даёт S '+f(results.ceiling.s)+' и полное исполнение в '+results.ceiling.full+' из '+jobs.length+' случаев.';
+jobs.forEach((j,i)=>$('job').add(new Option(j.house+' · свет +'+j.target+'%',i)));
+$('job').selectedIndex=example;
+function update(){
+ const i=$('job').selectedIndex,j=jobs[i],m=$('method').value;
+ const run=j.runs[m],{base,results:trials}=records[j.house];
+ $('brief').textContent='Было '+f(base.lux)+' лк. Нужно не меньше '+f(base.lux*(1+j.target/100))+' лк и японский сад. Во всех пробах предусмотрен сад.';
+ $('steps').replaceChildren();
+ run.steps.forEach((c,n)=>{
+  const t=trials[c],tr=$('steps').insertRow();
+  tr.insertCell().textContent=(n+1)+'. '+labels[c];
+  if(!t.ok){const td=tr.insertCell();td.colSpan=4;td.textContent='Отказ · '+reason(t.reason);tr.className='bad';return}
+  const s=30*Number(t.garden)+70*Math.max(0,Math.min(1,(t.lux/base.lux-1)*100/j.target));
+  if(run.pick===c)tr.className='hit';
+  for(const v of [f(t.lux),f(s),f(t.a),c===run.pick?'Итог':'Допущено'])tr.insertCell().textContent=v;
+ });
+ $('conclusion').textContent=labels[run.pick]+' · S '+f(run.s)+' · A '+f(run.a)+' · Новых замечаний по сравнению с исходником — '+run.new+'.';
+ $('drawing').hidden=i!==example||m!=='neural';
+}
+$('caption').textContent='Один из изменённых фасадов · стена '+wall;
+document.querySelectorAll('img').forEach((img,i)=>img.src=images[i]);
+$('job').onchange=update;$('method').onchange=update;update();
+</script></html>

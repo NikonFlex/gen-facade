@@ -30,3 +30,20 @@ test('the analytic screen has the same distances as 3.7',async()=>{
  const line=readFileSync('tools/hybrid/gf88/policy.py','utf8').match(/^LINTEL, PIER, CORNER = (.*)$/m);
  assert.deepEqual(line[1].split(',').map(Number),[lib.rules.lintel,lib.rules.pier,lib.rules.corner]);
 });
+test('live session rejects rechecking a choice or requesting guesses outside menu',async()=>{
+ const {serve}=await import('../tools/hybrid/gf88/live.mjs');
+ const calls=[];
+ const run=serve(new Map([[1,'p'],[5,'q']]),p=>calls.push(p));
+ assert.throws(()=>run(2));
+ run(5);
+ assert.throws(()=>run(5));
+ assert.deepEqual(calls,['q']);
+});
+test('extra homes remain separate from the benchmark',()=>{
+ const rows=dataset(true),main=dataset();
+ assert.equal(rows.length,239);
+ assert.ok(rows.some(x=>x.id==='471-h30')&&!rows.some(x=>x.id==='461-h47'));
+ assert.equal(rows.filter(x=>x.split==='extra').length,47);
+ assert.deepEqual(rows.slice(0,main.length).map(x=>x.id),main.map(x=>x.id));
+ assert.equal(new Set(rows.map(x=>x.key)).size,rows.length);
+});

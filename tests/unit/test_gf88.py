@@ -56,3 +56,45 @@ def test_neural_feedback_and_no_lookahead():
     net = network.model(len(a))
     assert net(torch.tensor([a, b], dtype=torch.float32)).shape == (2, 4)
     assert all(map(torch.isfinite, net(torch.tensor([a], dtype=torch.float32))[0]))
+
+
+def test_pairing_uses_one_vote_per_house():
+    from tools.hybrid.gf88 import evaluate
+
+    a = evaluate.paired([1.0, 1.0, 1.0, -1.0, -1.0, -1.0])
+    assert (a["diff"], a["low"], a["high"]) == (0.0, -1.0, 1.0)
+    with pytest.raises(ValueError):
+        evaluate.paired([1.0, 2.0])
+
+
+def test_audit_catches_changed_feedback_and_decisions():
+    from tools.hybrid.gf88 import audit
+
+    row = dict(
+        id="461-h01", base=example(), actions=[dict(code=k, result=example()) for k in range(1, 5)]
+    )
+    run = dict(steps=[1, 2, 3, 4], pick=0, s=0, a=90, new=0)
+    d = dict(house=row["id"], target=5, runs=dict(neural=run))
+    live = dict(
+        house=row["id"],
+        base=example(),
+        answers={str(k): example() for k in range(1, 5)},
+        target=5,
+        **run,
+    )
+    audit.verify(row, d, live)
+    with pytest.raises(ValueError):
+        audit.verify(row, d, dict(live, steps=[1, 2, 3, 3]))
+    live["answers"]["2"]["lux"] += 1
+    with pytest.raises(ValueError):
+        audit.verify(row, d, live)
+
+
+def test_switch_after_failure_and_reserve_last_turn():
+    from tools.hybrid.gf88 import second
+
+    x = dict(up=10, dw=0, down=0)
+    menu = {8: x, 3: dict(x, up=0, dw=10), 5: dict(x, up=0)}
+    failed = [(7, x, dict(ok=False, reason="геометрия"))]
+    assert set(second.alternatives(menu, failed)) == {3}
+    assert second.propose(example(), menu, 5, failed * 3, first=None) == 5

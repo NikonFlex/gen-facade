@@ -19,9 +19,10 @@ export const lib=load(DEFAULT_SITE).lib;
 export const read=file=>JSON.parse(readFileSync(file));
 const sets=[['train','series441',48],['train','series451',48],['dev','gf7/series471',24],
  ['test','gf6/series461',36],['test','gf82/series481',36]];
-export function dataset(){
+export function dataset(extended=false){
+ const extra=extended?sets.slice(2).map(([,path,n])=>['extra',path,48,n+1]):[];
  const seen=new Set(),out=[];
- for(const [split,path,n] of sets)for(let i=1;i<=n;i++){
+ for(const [split,path,n,first=1] of [...sets,...extra])for(let i=first;i<=n;i++){
   const name='h'+String(i).padStart(2,'0'),dir='outputs/'+path+'/source/houses/'+name;
   const house=loadHouse({id:name,dir});
   const pts=house.plan.pts.map(pt=>pt.map(x=>+x.toFixed(6)));
@@ -138,10 +139,12 @@ function scan(item){
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const [part='0',count='1',limit='192']=process.argv.slice(2);
- mkdirSync(root+'rows',{recursive:true});
- for(const [i,item] of dataset().slice(0,+limit).entries()){
-  if(i%+count!==+part)continue;
-  const file=root+'rows/'+item.id+'.json';
+ const extra=process.argv[5]==='extra';
+ const out=root+(extra?'extra/':'rows/');
+ mkdirSync(out,{recursive:true});
+ for(const [i,item] of dataset(extra).slice(0,+limit).entries()){
+  if(i%+count!==+part||extra&&item.split!=='extra')continue;
+  const file=out+item.id+'.json';
   if(existsSync(file)){assert.equal(read(file).key,item.key);continue;}
   const row=scan(item);
   save(file,row);
