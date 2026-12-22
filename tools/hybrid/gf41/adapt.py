@@ -60,13 +60,13 @@ def encode(tok, row):
     return prefix+answer, [-100]*len(prefix)+answer
 
 
-def train(actor, out):
+def train(actor, out, generator=examples):
     import torch
     from peft import LoraConfig, TaskType, get_peft_model, prepare_model_for_kbit_training
 
     torch.manual_seed(860)
-    train = [encode(actor.tokenizer, r) for r in examples(860, 240)]
-    probe = [encode(actor.tokenizer, r) for r in examples(861, 12)]
+    train = [encode(actor.tokenizer, r) for r in generator(860, 240)]
+    probe = [encode(actor.tokenizer, r) for r in generator(861, 12)]
     length = max(len(x) for x, _ in train+probe)
     print("max_length", length, flush=True)
     if length > 700:

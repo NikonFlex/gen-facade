@@ -5,6 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path("outputs")
 SITE = ROOT/"site"
 FILES = [
+    "night/heights.json", "night/heights-ci.json", "night/damage.json",
     "night/manifest.json", "night/rows.json", "night/first-exam.json", "night/all-exam.json",
     "night/unseen-exam.json", "night/axes.json", "night/diversity.json", "night/delta.json",
     "night/repairs.json", "night/selection.json", "site/night.json", "site/repair.json",

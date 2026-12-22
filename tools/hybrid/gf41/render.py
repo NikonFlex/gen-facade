@@ -1,5 +1,6 @@
 """Материализация каждого шага на зафиксированном каркасе GPT."""
 import json
+import sys
 
 from genfacade import config
 from genfacade.render.svg import sheet_svg
@@ -30,10 +31,18 @@ def materialize(t, state, key):
     return dict(key=key, errors=problems, preserved=envelope.preserved(t.base, sheet))
 
 
-def render():
+def render(challenge=False):  # noqa: C901
     cfg = config.load()
     ids = json.loads((ledger.OUT/"manifest.json").read_text())["ids"]
-    runs = json.loads((ledger.OUT/"replay.json").read_text())
+    source = "challenge.json" if challenge else "replay.json"
+    dest = "challenge.json" if challenge else "night.json"
+    prefix = "challenge" if challenge else "night"
+    runs = json.loads((ledger.OUT/source).read_text())
+    if challenge:
+        for scripts in runs.values():
+            for uid, turns in zip(ids, scripts, strict=True):
+                for turn in turns:
+                    turn["uid"] = uid
     if any(len(d) != len(ids) for d in runs.values()):
         raise ValueError("Число диалогов отличается от числа домов")
     scenes = []
@@ -44,7 +53,7 @@ def render():
         def draw(state, cache=cache, t=t):
             token = tuple(sorted(state.items()))
             if token not in cache:
-                cache[token] = materialize(t, state, f"night-{t.name}-{len(cache)}")
+                cache[token] = materialize(t, state, f"{prefix}-{t.name}-{len(cache)}")
             return cache[token]
 
         scene = dict(id=uid, start=draw(session.START), arms={})
@@ -61,8 +70,8 @@ def render():
         scenes.append(scene)
     report = {arm: replay.summarize(runs[arm]) for arm in runs}
     data = dict(scenes=scenes, report=report)
-    (visual.SITE/"night.json").write_text(json.dumps(data, ensure_ascii=False))
+    (visual.SITE/dest).write_text(json.dumps(data, ensure_ascii=False))
 
 
 if __name__ == "__main__":
-    render()
+    render("--challenge" in sys.argv)

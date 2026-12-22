@@ -50,3 +50,26 @@ def test_repair_budget():
     assert choose('{"id":2}', 4) == 2
     for bad in ['{"id":true}', '{"id":0}', '{"id":5}', '{"id":1,"drop":1}', '[]']:
         assert choose(bad, 4) is None
+
+
+def test_command_language():
+    from tools.hybrid.gf41.contrast import parse
+    from tools.hybrid.gf41.session import initial, step
+    assert parse("НАЗАД") == {"op": "undo"}
+    assert parse("место=вход место=кухня") is None
+    assert step(initial(), parse("отступ=45 рамки=сетка"))[1] == "ok"
+    assert step(initial(), parse("отступ=13"))[0] == initial()
+
+
+def test_stale_results_rejected():
+    from tools.hybrid.gf41.replay import evaluate
+    with pytest.raises(ValueError, match="неполная выгрузка"):
+        evaluate("one", [[]])
+
+
+def test_repair_uses_real_checks():
+    from tools.hybrid.gf41.repair_report import score_choices
+    row = dict(options=["fill", "clip"], scores={"clip": {"ok": True}, "fill": {"ok": False}})
+    stats = score_choices(row, [{"id": 2}, {"id": 1}, {"id": 1}])
+    assert stats["first"] and stats["any"] and not stats["last"]
+    assert stats["accepted"] == "clip" and stats["repeated_failure"] == 1
