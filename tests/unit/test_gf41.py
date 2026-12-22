@@ -98,3 +98,20 @@ def test_crossed_keeps_previous_only_when_visible():
     b = [{"grid": "none"}, *a]
     assert visible("plain", a) == visible("plain", b)
     assert visible("rich", a) != visible("rich", b)
+
+
+def test_scope_hidden_undo_drift():
+    from tools.hybrid.gf41 import replay, scope_report, session
+
+    scene = [("a", "main=brick"), ("b", "main=metal"), ("c", "ask"), ("d", "undo")]
+    stack = session.initial()
+    records = []
+    for raw in ('{"op":"refuse"}', '{"op":"set","main":"metal"}', '{"op":"ask"}', '{"op":"undo"}'):
+        stack, status = session.step(stack, session.read(raw))
+        records.append(dict(history=[dict(raw=raw)], state=stack[-1], status=status))
+    rows, = replay.evaluate("rich", [records], [scene])
+    scope_report.trace(scene, rows, lambda _: dict(band=None, valid=True, preserved=True))
+    summary = scope_report.summarize([rows])
+    assert summary["hidden"] == 2
+    assert summary["undo"] == [1, 0]
+    assert summary["drift"] == 1
