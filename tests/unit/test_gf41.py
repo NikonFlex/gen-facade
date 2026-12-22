@@ -89,3 +89,12 @@ def test_adviser_has_no_actor_command():
     assert "верни один JSON" not in ADVISER
     assert "Без пояснений" not in ADVISER
     assert "отменить последнюю" in ADVISER
+
+
+def test_crossed_keeps_previous_only_when_visible():
+    from tools.hybrid.gf41.crossed import visible
+    from tools.hybrid.gf41.session import initial
+    a = initial()
+    b = [{"grid": "none"}, *a]
+    assert visible("plain", a) == visible("plain", b)
+    assert visible("rich", a) != visible("rich", b)

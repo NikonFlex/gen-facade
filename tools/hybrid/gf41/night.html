@@ -21,7 +21,7 @@ summary{cursor:pointer}.scroll{overflow:auto}table{width:100%;border-collapse:co
 tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
 @media(max-width:740px){.grid,.sheets{grid-template-columns:1fr;gap:12px}iframe{height:236px}nav button{padding:8px 13px}header{font-size:14px}section{margin:16px 0}.row{gap:8px}article{padding:14px}}
 </style>
-<header><strong>GenFacade &nbsp; / &nbsp; 4.0</strong><a href="/">← Первый цикл</a><a id="switch" href="?series=neon">Диалоги Neon →</a><a id="data" href="night.json">Данные JSON</a></header>
+<header><strong>GenFacade &nbsp; / &nbsp; 4.0</strong><a href="/">← Первый цикл</a><a href="#paired">Контроль пар</a><a id="switch" href="?series=neon">Диалоги Neon →</a><a id="data" href="night.json">Данные JSON</a></header>
 <main><section class="grid"><div><small>ИТМО &nbsp; / &nbsp; серия 411000</small><h1>Шесть правок<br>одного дома</h1>
 <p>На каждом шаге проверяем просьбу и все предыдущие решения, которые остались в силе. Смените метод, чтобы сравнить ответы на одном шаге.</p>
 <div class="row"><select id="home" aria-label="Дом"></select><select id="arm" aria-label="Метод"></select></div></div>
@@ -33,6 +33,14 @@ tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
 <section><h2>Как часто сохраняется замысел</h2><div class="scroll"><table><thead><tr><th>Метод</th><th>Шаги / 72</th><th>Весь диалог / 12</th><th>Финал / 12</th><th>Ложные остановки</th></tr></thead><tbody id="results"></tbody></table></div>
 <p>Верный шаг требует совпадения всех пяти параметров и решения — выполнить, уточнить или отказать. Финал может совпасть даже после ошибки. Рыжая метка под номером означает расхождение на этом шаге.</p>
 <p id="scope">12 авторских диалогов на разных домах. Каталог ограничен отделкой и переплётами. Проёмы зафиксированы программно. Правила написаны при известных формулировках.</p></section>
+<section id="paired" hidden><h2>Одна просьба, две формулировки</h2>
+<p>12 новых диалогов Neon. В каждом шесть ходов с общей целью и двумя независимыми историями. Для зачёта пары должны совпасть все пять полей и решение на обоих шагах.</p>
+<div class="scroll"><table><thead><tr><th>Метод</th><th>Кратко /72</th><th>Разговорно /72</th><th>Оба /72</th><th>Целиком /12</th></tr></thead><tbody id="pairedRows"></tbody></table></div>
+<div class="row"><select id="pairedArm" aria-label="Метод парного контроля"></select><select id="pairedScene" aria-label="Номер диалога"></select><select id="pairedTurn" aria-label="Номер хода"></select></div>
+<div class="grid"><article><small>Кратко</small><p id="briefText"></p><strong id="briefStatus"></strong><pre id="briefRaw"></pre></article>
+<article><small>Разговорно</small><p id="spokenText"></p><strong id="spokenStatus"></strong><pre id="spokenRaw"></pre></article></div>
+<p id="sameContext"></p><details><summary>Состояния до и после, общая цель</summary><pre id="pairDetails"></pre></details>
+</section>
 <section id="repairs" hidden><h2>Что исправляет программа</h2>
 <p>12 ошибочных листов GPT. Программа выбирает локальную операцию по типу нарушения. В таблице ниже Qwen выбирает из тех же семи инструментов. У каждого варианта три вызова.</p>
 <select aria-label="Дефект" id="fault"></select>
@@ -104,4 +112,29 @@ function defect(){
  $("repairtable").innerHTML=Object.entries(modes).map(([k,n])=>'<tr><td>'+n+'</td><td>'+(r.arms[k].last?"Успех":"Ошибка")+'</td><td>'+(r.arms[k].any?"Да":"Нет")+'</td></tr>').join("")
 }
 $("fault").onchange=defect;$("repairs").hidden=false;defect()
+const pairedData=await (await fetch("pairs-control.json")).json()
+const pairedNames={rich:"QLoRA · составные фразы",short:"QLoRA · шаблоны",base:"Qwen · JSON",plain:"Qwen · русские команды",rule:"Словарь"}
+for(const [k,v] of Object.entries(pairedNames)) $("pairedArm").add(new Option(v,k))
+for(let j=0;j<12;j++) $("pairedScene").add(new Option("Диалог "+(j+1),j))
+for(let j=0;j<6;j++) $("pairedTurn").add(new Option("Шаг "+(j+1),j))
+function showPairs(){
+ const arm=$("pairedArm").value,di=+$("pairedScene").value,ti=+$("pairedTurn").value
+ $("pairedRows").innerHTML=Object.entries(pairedNames).map(([k,name])=>{
+   const r=pairedData.report[k]
+   return '<tr class="'+(k===arm?'current':'')+'"><td>'+name+'</td><td>'+r.brief.correct+'</td><td>'+r.spoken.correct+'</td><td>'+r.both+'</td><td>'+r.perfect+'</td></tr>'
+ }).join("")
+ const [a,b]=pairedData.methods[arm].map(ds=>ds[di][ti])
+ for(const [key,r] of [["brief",a],["spoken",b]]){
+  $(key+"Text").textContent=r.text
+  $(key+"Status").textContent=r.exact?"Цель достигнута":"Расхождение с целью"
+  $(key+"Status").className=r.exact?"ok":"bad"
+  $(key+"Raw").textContent=r.history[0]?.raw||JSON.stringify(r.proposal)
+ }
+ $("sameContext").textContent=JSON.stringify(a.before)===JSON.stringify(b.before)?"Перед этим шагом пять полей совпадали.":"Пять полей уже различались до этого шага. На ответ могла повлиять предыдущая ошибка."
+ $("pairDetails").textContent=JSON.stringify({кратко:[a.before,a.state],разговорно:[b.before,b.state],цель:a.goal,решение:a.expected},null,2)
+}
+for(const k of ["pairedArm","pairedScene","pairedTurn"]) $(k).onchange=showPairs
+$("paired").hidden=false;showPairs()
+
+if(location.hash==="#paired") $("paired").scrollIntoView()
 </script></html>
