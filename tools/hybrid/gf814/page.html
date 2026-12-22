@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Окна на одной оси · GF8.14</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f2ed;color:#153837;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1110px,96%);margin:24px auto}header,nav,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-top:4px solid #0a6c60;padding:12px 0;color:#116258;font-size:13px;font-weight:650;letter-spacing:1.6px}
+h1{font-size:clamp(26px,4vw,40px);margin:0;line-height:1.12;letter-spacing:-.03em}p{margin:9px 0 15px}
+button,select{font:inherit;padding:9px 13px;border:1px solid #b2c5bd;border-radius:8px;color:#143d39;background:white;min-width:0;cursor:pointer}
+select{flex:1;font-weight:600;text-overflow:ellipsis}button:hover,button.active,#next{background:#096457;color:white;border-color:#096457}
+nav{margin:16px 0 10px}.quick{display:flex;gap:6px;flex-wrap:wrap}.quick button{font-size:14px;padding:7px 12px}
+article{margin-top:12px}.pair,.bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure,section{margin:0;padding:13px 18px;background:white;border-radius:12px;border:1px solid #dae1db}
+figcaption{font-weight:650;display:flex;justify-content:space-between;gap:8px}small,footer{font-weight:400;font-size:14px;color:#506461}
+.frame{position:relative;margin:0 auto}img,svg{display:block;width:100%;height:auto}svg{position:absolute;inset:0}.off svg{display:none}
+.legend{display:flex;align-items:center;gap:16px;font-size:14px;margin:9px 0 14px;flex-wrap:wrap}
+.legend b{color:#036c79}.legend strong{color:#ab3b12}#overlay{accent-color:#086457}
+h2{font-size:18px;margin:0 0 8px}table{width:100%;font-size:15px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-top:1px solid #e1e6e2;padding:6px 0}td:first-child,th:first-child{text-align:left}
+th{font-size:13px;color:#526761;font-weight:500}.ok{color:#076d53}.bad{color:#ab3b12}
+section p{font-size:15px;margin:7px 0 0}footer{margin-top:14px}.summary{margin-top:12px;background:#dfebe5}
+@media(max-width:720px){.pair,.bottom{grid-template-columns:minmax(0,1fr)}main{margin:12px auto;width:94%}header{font-size:11px;letter-spacing:.8px}
+nav{gap:6px}button,select{padding:9px 6px;font-size:14px}figure,section{padding:10px}th,td{font-size:13px}figcaption{font-size:15px}.legend{gap:6px}.quick button{font-size:13px}}
+#log{margin-top:12px;padding:13px;border:1px solid #bfcec7;background:white;border-radius:12px}
+#log summary{cursor:pointer;font-weight:600}#log td{text-align:left;vertical-align:top;padding:7px}#log td:first-child{min-width:94px}#log details{margin-top:4px}
+</style>
+<main>
+<header><span>GF8.14 &nbsp; / &nbsp; ИТМО</span><span>ОКНА · ФАСАД</span></header>
+<h1>Достаточно ли сдвинуть окна вместе?</h1>
+<p>На доме 521-h22 нужно сдвинуть левое нижнее окно вправо на 10 см. Сравните три способа сохранить композицию.</p>
+<div class="quick"><button>1 · Одно окно</button><button>2 · Вся вертикаль</button><button>3 · Две пары навстречу</button></div>
+<nav><select aria-label="Пример" id="case"></select><button id="next">Далее →</button></nav>
+<article></article>
+<section class="summary"></section>
+<details id="log"><summary>Проверки по каждой стене и причины отказов</summary>
+<p>Одна строка — отдельный опыт с одной стеной. Свет измеряется в самой тёмной из контрольных точек. Чем больше лучей с улицы попадает в спальни, тем хуже приватность. Для отказов можно развернуть повторные пробы. Знак «+» указывает прибавку к ширине каждого окна стены.</p>
+<table><thead><tr><th>Дом и стена</th><th>Проверка выбранного варианта</th></tr></thead><tbody></tbody></table></details>
+<footer>Синтетические развёртки. Сеть знает исходные проёмы и ищет новые границы по двум изображениям. Симметрию и оси считает код. Нет проверки по фотографиям. Окончательный выбор требует точной геометрии, проверки освещения, приватности и остальных правил дома.</footer>
+</main>
+<script>
+const {cases,summary,choices,audit}=/*DATA*/;
+const $=s=>document.querySelector(s),sel=$('#case');
+const text={one10:'Одно окно вправо на 10 см',axis10:'Вся вертикаль вправо на 10 см',balanced:'Две группы навстречу на 10 см',width10:'Шире на 10 см',row:'Ряд вправо на 10 см',wall:'Все окна вправо на 10 см',theme:'Другая палитра',decor:'Смена декора','small-5':'Сдвиг влево на 5 см'};
+function title(c){
+ const name=text[c.name]??(c.name.startsWith('menu')?'Меню GF8.8 · №'+c.name.slice(4):c.name.replace('one','Сдвиг, см · ').replace('axis','Вся вертикаль, см · ').replace('width','Изменение ширины, см · '));
+ return c.key[0]+' · Стена '+(c.key[1]+1)+' · '+name+(c.net.exact?'':' · ошибка сети');
+}
+cases.forEach((c,i)=>sel.add(new Option(title(c),i)));
+const fmt=x=>Number(x.toFixed(2)).toLocaleString('ru-RU');
+function picture(c,after){
+ const [w,h]=c.box;
+ const line=c.truth.links.map(([i])=>{
+  const x=20+c.before[i].u*40;
+  return '<path d="M'+x+' 7V'+(h-7)+'" stroke="#006d86" stroke-width="1.7" stroke-dasharray="6 4"/>';
+ }).join('');
+ const marks=c.edges.map((p,i)=>{
+  if(!p)return '';
+  const o=c.before[i],u=100*o.u,b=50*o.width;
+  if(Math.max(Math.abs(p[0]-u+b),Math.abs(p[1]-u-b))<1e-5)return '';
+  const left=after?p[0]:u-b,right=after?p[1]:u+b;
+  return '<rect x="'+(20+left*.4)+'" y="'+(h-20-o.t*40)+'" width="'+((right-left)*.4)+'" height="'+((o.t-o.b)*40)+'" stroke="#f25316" stroke-width="2" fill="none"/>';
+ }).join('');
+ return '<figure><figcaption>'+(after?'После правки':'Исходная стена')+'<small>'+(after?'Поиск по изображению':'Известные проёмы')+'</small></figcaption><div class="frame" style="max-width:'+w*315/h+'px"><img alt="Развёртка стены" src="data:image/png;base64,'+(after?c.image:c.source)+'"><svg viewBox="0 0 '+w+' '+h+'">'+marks+line+'</svg></div></figure>';
+}
+function reason(r){
+ return r.replaceAll('Неверное число типоразмеров','больше трёх типоразмеров на дом').replaceAll('Нет трёх связанных пар','симметрия ухудшилась, третьей пары нет').replaceAll('; ',', ');
+}
+function status(r){
+ if(r.ok)return 'Проверки пройдены. Минимум света '+fmt(r.light)+' → '+fmt(r.after)+' лк, лучей '+r.rays+' → '+r.afterRays+'.';
+ const t=r.attempts[0];
+ return 'Вариант отклонён. Причина — '+reason(r.reason)+'.'+(t.light==null?'':' Минимум света '+fmt(r.light)+' → '+fmt(t.light)+' лк, лучей '+r.rays+' → '+t.rays+'.');
+}
+function show(i){
+ sel.value=i;
+ document.querySelectorAll('.quick button').forEach((el,k)=>el.classList.toggle('active',i===k));
+ const c=cases[i],t=c.truth;
+ const value=(n,unit)=>n===null?'нет пары':fmt(n)+unit;
+ const tr=(key,label,unit)=>'<tr><td>'+label+'</td>'+['truth','net','template'].map(m=>'<td>'+value(c[m][key],unit)+'</td>').join('')+'</tr>';
+ const scope=t.axis?'Отражение относительно оси «'+t.axis+'»'+(t.storey?', этаж '+t.storey:', вся стена')+'.':'Потери симметрии нет.';
+ const more=t.other.length?'Другие ухудшения по координатам — '+t.other.join(', ')+'.':'Остальные проверенные связи окон на стене сохранились.';
+ const notes=['Окно ушло от оси верхнего на 10 см. Расположение стало менее симметричным.','Верхнее окно последовало за нижним. Ось восстановилась, потеря симметрии осталась.','Правая пара сместилась влево. Обе вертикали сохранены, симметрия не ухудшилась.'];
+ $('article').innerHTML='<div class="pair">'+picture(c,false)+picture(c,true)+'</div><div class="legend"><label><input id="overlay" type="checkbox" checked> Разметка</label><b>┊ Исходные общие оси</b><strong>□ Изменённые окна по оценке сети</strong></div>'+
+ '<div class="bottom"><section><h2>Потеря относительно исходника</h2><table><tr><th>Показатель</th><th>Точно</th><th>Сеть</th><th>Шаблон</th></tr>'+tr('vertical','Расхождение',' см')+tr('mirror','Симметрия',' п.п.')+'</table><small>'+scope+'</small></section>'+
+ '<section><h2 class="'+(c.net.exact?'ok':'bad')+'">'+(c.net.exact?'Все границы найдены точно':'Ошибка границы до '+fmt(c.net.error)+' см')+'</h2><p>'+(notes[i]??('Наибольшее перемещение края окна — '+fmt(c.travel)+' см.'))+'</p><p>'+more+'</p></section></div>';
+ const record=audit.find(r=>r.key.join()===c.key.slice(0,2).join()&&r.name===c.name);
+ if(record){
+  const msg=document.createElement('p');
+  msg.className=record.ok?'ok':'bad';
+  msg.textContent=status(record);
+  $('article section:last-child').append(msg);
+ }
+ $('#overlay').onchange=e=>$('article').classList.toggle('off',!e.target.checked);
+}
+sel.onchange=()=>show(+sel.value);
+$('#next').onclick=()=>show((+sel.value+1)%cases.length);
+document.querySelectorAll('.quick button').forEach((el,i)=>el.onclick=()=>show(i));
+const scores=summary.scores;
+$('.summary').innerHTML='<h2>Серия 521 · '+summary.houses+' домов · '+summary.walls+' стен</h2>Все границы окон восстановлены точно в '+scores.net.exact+' из '+summary.n+' вариантов у сети, в '+scores.template.exact+' у шаблона. <p>Проба сдвига на 10 см на '+choices.eligible+' стенах с общей осью. Среди пяти способов на '+choices.possible+' стенах нашёлся вариант без ухудшения проверяемых связей по координатам.</p>';
+const passed=audit.filter(r=>r.ok).length;
+$('.summary').insertAdjacentHTML('beforeend','<p><b>После проверки света, приватности и остальных ограничений осталось '+passed+' из '+audit.length+'.</b> Это отдельные стены на '+new Set(audit.map(r=>r.key[0])).size+' домах. Варианты с разных стен одного дома не объединялись.</p>');
+text.third='Средняя пара на 5 см к центру крайних осей';
+for(const r of audit){
+ const line=$('#log tbody').insertRow();
+ line.insertCell().textContent=r.key[0]+' · '+(r.key[1]+1);
+ const cell=line.insertCell();
+ const msg=document.createElement('div');
+ msg.textContent=text[r.name]+'. '+status(r);
+ msg.className=r.ok?'ok':'bad';
+ cell.append(msg);
+ if(!r.ok){
+  const details=document.createElement('details');
+  details.innerHTML='<summary>Повторные пробы</summary>';
+  for(const a of r.attempts){
+   const item=document.createElement('div');
+   item.textContent=text[a.name]+(a.cm?' +'+a.cm+' см':'')+' — '+reason(a.reason)+(a.light==null?'':' ('+fmt(a.light)+' лк, лучей '+a.rays+')');
+   details.append(item);
+  }
+  cell.append(details);
+ }
+}
+show(0);
+</script>
+</html>
