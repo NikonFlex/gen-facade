@@ -25,7 +25,8 @@ export function adaptStudio(html) {
   const updated=patch(src);
   html=replace(html,marker+old,marker+Buffer.from(updated).toString('base64'));
  }
- return html;
+ // Studio also embeds a second generator inline for interactive previews.
+ return input(html);
 }
 
 // One isolated process. Only these modules are intercepted, before loading the generator.

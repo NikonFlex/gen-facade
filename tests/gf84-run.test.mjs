@@ -32,6 +32,7 @@ test('Отказ и более высокий A не могут перебить
 test('В Студии те же две поправки, пропуск модуля блокирует сборку',()=>{
  const html=readFileSync('/root/dev/gf40/outputs/final431/source/studio/index.html','utf8');
  const changed=adaptStudio(html);
+ assert.ok(changed.includes("k==='gf84Vent'")&&changed.includes("k==='gf84Tint'"));
  for(const [k,flag] of [['roof21','gf84Vent'],['finishes','gf84Tint']]){
   const src=changed.split('"gf-'+k+'": "data:text/javascript;base64,')[1].split('"')[0];
   assert.ok(Buffer.from(src,'base64').toString().includes(flag));
