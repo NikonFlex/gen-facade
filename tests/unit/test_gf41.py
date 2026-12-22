@@ -81,3 +81,11 @@ def test_paired_metric_requires_both():
     assert joint([[yes, no, yes]], [[no, yes, yes]]) == [[False, False, True]]
     with pytest.raises(ValueError):
         joint([[yes]], [[no, yes]])
+
+
+def test_adviser_has_no_actor_command():
+    from tools.hybrid.gf41.advice import ADVISER
+    assert "Не пиши JSON" in ADVISER
+    assert "верни один JSON" not in ADVISER
+    assert "Без пояснений" not in ADVISER
+    assert "отменить последнюю" in ADVISER
