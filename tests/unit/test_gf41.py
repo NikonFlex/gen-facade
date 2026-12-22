@@ -37,3 +37,16 @@ def test_reachable_script():
         for _, command in scene:
             current, status = step(current, action(command))
             assert status in ("ok", "ask", "refuse")
+
+
+def test_axis_pairing():
+    from tools.hybrid.gf41.axes import pairing
+    assert pairing([1., 1.04], [1.01, .96], .05) == {0: 1, 1: 0}
+    assert pairing([1.], [1.051], .05) == {}
+
+
+def test_repair_budget():
+    from tools.hybrid.gf41.fix_actor import choose
+    assert choose('{"id":2}', 4) == 2
+    for bad in ['{"id":true}', '{"id":0}', '{"id":5}', '{"id":1,"drop":1}', '[]']:
+        assert choose(bad, 4) is None
