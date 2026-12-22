@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три пожелания к одному дому · GF8.22</title>
+<style>
+:root{
+ --paper:#f6f5f0; --ink:#142e36; --muted:#485e64; --rule:#ced9d6;
+ --green:#096855; --mint:#e1f1ea; --orange:#944717; --sand:#fff1df;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,96%);margin:auto;padding:16px 0 32px}
+h1,h2{font:normal clamp(30px,4vw,47px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:16px 0 7px}
+h2{font-size:26px;margin-top:8px}
+p{margin:6px 0 12px}
+a{color:inherit;text-underline-offset:3px}
+header,figcaption,.values,nav,#stages,.pair,section{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{border-bottom:1px solid var(--rule);padding:0 0 10px;font-size:14px;color:var(--green)}
+header strong{letter-spacing:.08em}
+header span{flex:auto}
+.small,footer,label,th,.label{color:var(--muted);font-size:14px}
+nav{margin:16px 0;align-items:flex-end;flex-wrap:wrap}
+label{flex:1}
+select,button{font:500 15px system-ui;color:var(--ink);border-radius:8px;padding:9px 13px;cursor:pointer}
+select{display:block;width:100%;margin-top:4px;background:white;border:1px solid #aebfb9}
+button{color:inherit;background:none;border:none}
+select:hover,button:hover{box-shadow:inset 0 0 0 1px var(--green)}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+#stages{border-radius:10px;padding:3px;gap:3px;background:#e4eae6}
+#stages [aria-pressed=true]{background:var(--green);color:white}
+.pair,section{align-items:stretch}
+figure,article{flex:1;min-width:0;margin:0}
+figure{background:white;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+figcaption{background:#e8ede9;padding:9px 15px;font-weight:600}
+#choice{border-color:var(--green)}
+#choice figcaption,.active{color:var(--green);background:var(--mint)}
+img{display:block;width:100%;height:clamp(195px,22vw,265px);object-fit:contain}
+.values{border-top:1px solid var(--rule);padding:10px 15px 7px;gap:12px;font-size:14px;flex-wrap:wrap}
+b{white-space:nowrap}
+progress{display:block;height:6px;width:100%;border:0;appearance:none;margin-top:5px}
+progress::-webkit-progress-bar{border-radius:3px;background:#e2ebe6}
+progress::-webkit-progress-value{border-radius:3px;background:var(--green)}
+.values span{flex:1;min-width:0}
+.values span:last-child{flex:1.55}
+.label{padding:0 15px 10px;overflow-wrap:anywhere}
+#issues{padding:8px 14px;background:var(--sand);color:var(--orange);border-left:3px solid;margin-bottom:12px;font-size:14px}
+ul{margin:4px 0;padding-left:22px}
+details{margin:8px 0 12px}
+summary{cursor:pointer;color:var(--green)}
+section{margin:12px 0 18px;border-top:1px solid var(--rule);padding-top:8px;gap:23px}
+table{width:100%;background:white;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 9px;border-bottom:1px solid var(--rule);text-align:right}
+th{text-align:left;font-weight:500}
+thead th{text-align:right;background:#e9ede9}
+th:first-child{text-align:left}
+.active th{color:inherit}
+.error{color:var(--orange);background:var(--sand);font-weight:600}
+#vision th,#vision td{text-align:center}
+#vision th:first-child{width:10%}
+#vision thead th{padding:4px;font-size:13px}
+footer{padding-top:13px;border-top:1px solid var(--rule)}
+@media(max-width:890px){
+ .pair,section{flex-direction:column}
+ main{max-width:620px}
+ #stages{width:100%}
+ #stages button{flex:1;font-size:14px;padding:6px}
+ label:first-child{flex:1.6}
+ label{min-width:0}
+ select{font-size:14px;padding:8px 5px}
+ nav{gap:9px}
+ header span{display:none}
+ header,th,td,#vision thead th{font-size:13px}
+ img{height:auto;max-height:270px}
+ figcaption{font-size:15px}
+ .values,figcaption{padding:9px 10px}
+ .values{gap:9px}
+ th,td{padding:7px 4px;overflow-wrap:anywhere}
+ table{table-layout:fixed}
+ #summary th:first-child{width:35%}
+}
+</style>
+</head>
+<body>
+<main>
+<header><strong>ИТМО　/　GF8.22</strong><span>Фасад с главным входом</span><a id="link">Ссылка на пример ↗</a></header>
+<h1>Три пожелания к одному дому</h1>
+<p>Расширить окна гостиных на 10 см, добавить ставни на все окна уличного фасада с входом и сделать его светлым со штукатуркой и тёмными рамами.</p>
+<nav aria-label="Сравнить варианты">
+<label>Подборка<select id="filter"></select></label>
+<label>Дом<select id="house"></select></label>
+<div id="stages" role="group" aria-label="Чертёж справа"></div>
+</nav>
+<div class="pair"><figure id="base"></figure><figure id="choice"></figure></div>
+<template id="card">
+ <figcaption><span></span><b class="s"></b></figcaption>
+ <img alt="">
+ <div class="goals values"></div>
+ <div class="values"><span>Правила A　<b class="a"></b></span><span>Потеря света　<b class="loss"></b></span></div>
+ <div class="label"></div>
+</template>
+<p class="small">S — среднее выполнение трёх пожеланий. A — доля выполненных рекомендаций среди применимых из 12. Показан фасад входа в фиксированном ракурсе. Остальную часть дома проверяет программа. Палитра и материал общие для всего дома.</p>
+<details class="small">
+<summary>Как измеряем выполнение просьбы</summary>
+<p>Ширину оцениваем по окну гостиной с наименьшим приростом. Полный балл требует расширения каждого окна гостиной на 10 см. Для ставней считаем долю оформленных окон стены входа. Полный балл за отделку требует светлой штукатурки хотя бы на половине открытой площади стены и тёмных контрастных рам. Пояс первого этажа может остаться тёмным.</p>
+<p>При равном S предпочитаем больший A, затем меньшее число изменений. Допускаем расширение других окон той же стены. В контрольных точках комнат расчётная потеря света ограничена 5%.</p>
+</details>
+<aside id="issues" hidden><strong>Что мешало при подборе вариантов</strong><ul></ul></aside>
+<section>
+<article>
+<h2>Все дома</h2>
+<p class="small">Если первая общая правка не проходит проверку, дом возвращается к исходному виду. Совместный поиск сравнивает сочетания правок.</p>
+<table id="summary" aria-label="Сводка по домам">
+<thead><tr><th>Вариант</th><th>S = 100%</th><th>Средний S</th><th>Средний A</th></tr></thead>
+<tbody></tbody>
+</table>
+<p class="small" id="gain"></p>
+</article>
+<article>
+<h2>Распознавание ставней</h2>
+<p class="small" id="why">Сеть ищет новые ставни по разнице двух изображений окна. Меняем эталон сравнения. Верная пара ответов — «Ставни» на итоговом чертеже и «Нет новой детали», когда скрыли ставни только у этого окна.</p>
+<table id="vision" aria-label="Ответы сети по окнам" hidden>
+<thead><tr><th rowspan="2">№</th><th colspan="2">С исходным домом</th><th colspan="2">С той же отделкой и окнами</th></tr>
+<tr><th>Со ставнями</th><th>Без них</th><th>Со ставнями</th><th>Без них</th></tr></thead>
+<tbody></tbody>
+</table>
+<p class="small" id="empty"></p>
+<p class="small" id="checks"></p>
+</article>
+</section>
+<footer>Исследовательские эскизы синтетических домов. Размеры сложенных ставней условные. Работу механизма не проверяли. Ответы сети служат для диагностики и не влияют на выбор проекта.</footer>
+</main>
+<script id="payload" type="application/json">/*PAYLOAD*/</script>
+<script>
+'use strict';
+const {cases,initial,filters,checks,summary,stages,names,expected}=JSON.parse(document.getElementById('payload').textContent);
+const get=id=>document.getElementById(id);
+const filter=get('filter'),house=get('house');
+const partNames={width:'Ширина',shutters:'Ставни',finish:'Отделка и рамы'};
+const options={all:'Все дома',gain:'Поиск помог',partial:'Выполнено частично',errors:'Ошибки сети'};
+const percent=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+const route=(i,k)=>'#'+encodeURIComponent(cases[i].id)+'/'+k;
+const index=()=>cases.findIndex(c=>c.id===house.value);
+const active=()=>get('stages').querySelector('[aria-pressed=true]').value;
+
+function image(figure,c,k){
+ const v=c[k],card=get('card').content.cloneNode(true);
+ const query=selector=>card.querySelector(selector);
+ query('figcaption span').textContent=stages[k];
+ query('img').src='data:image/png;base64,'+v.image;
+ query('img').alt='Фасад входа · '+c.id+' · '+stages[k];
+ query('.s').textContent='S '+percent(v.s);
+ query('.a').textContent=percent(v.a);
+ query('.loss').textContent=percent(v.loss);
+ query('.label').textContent=v.label;
+ for(const [key,name] of Object.entries(partNames)){
+  const item=document.createElement('span'),score=document.createElement('b'),bar=document.createElement('progress');
+  score.className=key;
+  score.textContent=percent(v[key]);
+  bar.max=100;
+  bar.value=v[key];
+  bar.setAttribute('aria-label',name);
+  item.append(name+' ',score,bar);
+  query('.goals').append(item);
+ }
+ figure.replaceChildren(card);
+}
+
+function labelRow(table,label){
+ const row=table.tBodies[0].insertRow();
+ const th=document.createElement('th');
+ th.scope='row';
+ th.textContent=label;
+ row.append(th);
+ return row;
+}
+
+function predictions(windows,stage){
+ const table=get('vision');
+ table.hidden=!windows.length||stage!=='best';
+ table.tBodies[0].replaceChildren();
+ get('why').hidden=table.hidden;
+ get('empty').textContent=stage!=='best'?'Чтобы проверить новые ставни, выберите «Совместный поиск».':
+  !windows.length?'Для этого варианта нет пар для проверки.':'Ошибки сети выделены оранжевым. Номер соответствует проёму в проекте.';
+ if(table.hidden)return;
+ for(const w of windows){
+  const row=labelRow(table,w.opening+1);
+  for(const [i,answer] of [...w.direct,...w.isolated].entries()){
+   const cell=row.insertCell();
+   cell.textContent=names[answer];
+   cell.classList.toggle('error',answer!==expected[i%2]);
+  }
+ }
+}
+
+function display(i,k){
+ const c=cases[i];
+ if(!filters[filter.value].includes(i))filter.value='all';
+ house.replaceChildren(...filters[filter.value].map(n=>new Option(cases[n].id,cases[n].id)));
+ house.value=c.id;
+ for(const button of get('stages').children)button.setAttribute('aria-pressed',String(button.value===k));
+ for(const row of get('summary').tBodies[0].rows)row.classList.toggle('active',row.dataset.stage===k);
+ get('link').href=route(i,k);
+ image(get('base'),c,'base');
+ image(get('choice'),c,k);
+ get('issues').hidden=!c.issues.length;
+ get('issues').querySelector('ul').replaceChildren(...c.issues.map(text=>{
+  const item=document.createElement('li');
+  item.textContent=text;
+  return item;
+ }));
+ predictions(c.vision??[],k);
+}
+
+function navigate(){
+ const key=location.hash.split('/')[1];
+ const i=Object.hasOwn(stages,key)?cases.findIndex((_,n)=>route(n,key)===location.hash):-1;
+ if(i>=0)return display(i,key);
+ display(initial,'best');
+ location.replace(route(initial,'best'));
+}
+
+function select(i,key){
+ const hash=route(i,key);
+ if(location.hash===hash)display(i,key);
+ else location.hash=hash;
+}
+
+function setup(){
+ for(const [key,name] of Object.entries(options)){
+  const size=filters[key].length,option=new Option(name+' · '+size,key);
+  option.disabled=!size;
+  filter.add(option);
+ }
+ for(const [k,name] of Object.entries(stages)){
+  const button=document.createElement('button');
+  button.value=k;
+  button.textContent=name;
+  button.onclick=()=>select(index(),k);
+  get('stages').append(button);
+  const t=summary[k],row=labelRow(get('summary'),name);
+  row.dataset.stage=k;
+  for(const value of [t.full+' / '+cases.length,percent(t.s),percent(t.a)])row.insertCell().textContent=value;
+ }
+ get('gain').textContent='Совместный поиск повысил S по сравнению с первой попыткой на '+filters.gain.length+' из '+cases.length+' домов.';
+ if(checks.total)get('checks').textContent='По всей серии обе оценки верны при сравнении с исходником у '+checks.direct+
+  ' из '+checks.total+' окон, с той же отделкой и окнами — у '+checks.isolated+' из '+checks.total+'.';
+ house.onchange=()=>select(index(),active());
+ filter.onchange=()=>select(filters[filter.value].includes(index())?index():filters[filter.value][0],'best');
+ window.addEventListener('hashchange',navigate);
+ navigate();
+}
+setup();
+</script>
+</body>
+</html>
