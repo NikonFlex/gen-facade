@@ -14,19 +14,19 @@ ROOT = Path("outputs/confirm/external")
 OUT = Path("outputs/repeat")
 
 
-def freeze():
-    data = generalize.examples(ROOT, OUT, "rotation")
-    samples = {"r3-"+k[3:]: s for k, s in data.items()}
-    old = OUT/"input"
+def freeze(root=ROOT, out=OUT, prefix="r3-", previous_sets=()):
+    data = generalize.examples(root, out, "rotation")
+    samples = {prefix+k[3:]: s for k, s in data.items()}
+    old = out/"input"
     previous = [store.read(old, Source.SYNTHETIC, k).plan.outline
                 for k, v in json.loads((old/"ids.json").read_text()).items() if v == "val"]
     for folder, source in [("hold/work", Path("outputs/rotation/adapted.json")),
-                           ("fresh/external", OLD/"manifest.json")]:
+                           ("fresh/external", OLD/"manifest.json"), *previous_sets]:
         previous += [store.read(Path("outputs")/folder, Source.SYNTHETIC, k[3:]).plan.outline
                      for k in json.loads(source.read_text())["ids"]]
     record = dict(ids=list(samples), unseen=[k for k, s in samples.items()
                   if generalize.distant(s.plan.outline, previous)], seeds=list(transfer.SEEDS))
-    manifest = OUT/"manifest.json"
+    manifest = out/"manifest.json"
     if manifest.exists() and json.loads(manifest.read_text()) != record:
         raise ValueError("изменился состав серии")
     manifest.write_text(json.dumps(record))

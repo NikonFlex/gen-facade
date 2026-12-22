@@ -20,8 +20,18 @@ figcaption{display:flex;justify-content:space-between;font-size:14px;margin-bott
 summary{cursor:pointer}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;border-bottom:1px solid #ced8d2;padding:10px}td:first-child,th:first-child{text-align:left}
 tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
 @media(max-width:740px){.grid,.sheets{grid-template-columns:1fr;gap:12px}iframe{height:236px}nav button{padding:8px 13px}header{font-size:14px}section{margin:16px 0}.row{gap:8px}article{padding:14px}}
+@media(max-width:740px){
+ .scroll table,.scroll tbody,.scroll tr{display:block;width:100%}
+ .scroll thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+ .scroll tr{background:white;border-radius:12px;margin:9px 0;padding:9px 14px}
+ .scroll tr.current{background:#d9ebe4}
+ .scroll td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;white-space:normal;font-size:15px}
+ .scroll td:first-child{font-weight:bold;font-size:16px;padding-bottom:7px}
+ .scroll td:last-child{border:0}
+ .scroll td:not(:first-child)::before{content:attr(data-label);font-size:14px;color:#516c69;text-align:left}
+}
 </style>
-<header><strong>GenFacade &nbsp; / &nbsp; 4.0</strong><a href="/">← Первый цикл</a><a href="#paired">Контроль пар</a><a id="switch" href="?series=neon">Диалоги Neon →</a><a id="data" href="night.json">Данные JSON</a></header>
+<header><strong>GenFacade &nbsp; / &nbsp; 4.0</strong><a href="/">← Первый цикл</a><a href="#control">Проверка геометрии</a><a href="#conflicts">Отмена</a><a href="#repairs">Ремонт</a><a href="#paired">Контроль пар</a><a id="switch" href="?series=neon">Диалоги Neon →</a><a id="data" href="night.json">Данные JSON</a></header>
 <main><section class="grid"><div><small>ИТМО &nbsp; / &nbsp; серия 411000</small><h1>Шесть правок<br>одного дома</h1>
 <p>На каждом шаге проверяем просьбу и все предыдущие решения, которые остались в силе. Смените метод, чтобы сравнить ответы на одном шаге.</p>
 <div class="row"><select id="home" aria-label="Дом"></select><select id="arm" aria-label="Метод"></select></div></div>
@@ -30,7 +40,7 @@ tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
 <article><small id="label"></small><div id="text"></div><div id="verdict"></div><p id="state"></p></article>
 <section class="sheets" id="sheets"></section>
 <details><summary>Предложения модели и проверка состояния</summary><pre id="trace"></pre></details>
-<section><h2>Как часто сохраняется замысел</h2><div class="scroll"><table><thead><tr><th>Метод</th><th>Шаги / 72</th><th>Весь диалог / 12</th><th>Финал / 12</th><th>Ложные остановки</th></tr></thead><tbody id="results"></tbody></table></div>
+<section><h2>Как часто сохраняется замысел</h2><div class="scroll"><table><thead><tr><th>Метод</th><th>Шаги / 72</th><th>Весь диалог / 12</th><th>Финал / 12</th><th>Уточнить / 6</th><th>Отказать / 8</th><th>Ложные остановки / 58</th></tr></thead><tbody id="results"></tbody></table></div>
 <p>Верный шаг требует совпадения всех пяти параметров и решения — выполнить, уточнить или отказать. Финал может совпасть даже после ошибки. Рыжая метка под номером означает расхождение на этом шаге.</p>
 <p id="scope">12 авторских диалогов на разных домах. Каталог ограничен отделкой и переплётами. Проёмы зафиксированы программно. Правила написаны при известных формулировках.</p></section>
 <section id="paired" hidden><h2>Одна просьба, две формулировки</h2>
@@ -41,24 +51,50 @@ tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
 <article><small>Разговорно</small><p id="spokenText"></p><strong id="spokenStatus"></strong><pre id="spokenRaw"></pre></article></div>
 <p id="sameContext"></p><details><summary>Состояния до и после, общая цель</summary><pre id="pairDetails"></pre></details>
 </section>
+<section id="conflicts"><small>Новый контроль Neon · 12 диалогов</small><h2>Что на самом деле отменилось</h2>
+<p>Во всех 12 диалогах каждый метод выдал команду отмены. Если редактор успел принять лишнюю правку, отмена может вернуть неверное состояние.</p>
+<div class="scroll"><table><thead><tr><th>Метод</th><th>Шаги / 72</th><th>Отмена / 12</th><th>Уточнить / 12</th><th>Отказать / 12</th><th>Целиком / 12</th></tr></thead><tbody id="conflictTable"></tbody></table></div>
+<p>Для «Уточнить» и «Отказать» учитывается только тип ответа. Для успеха шага и отмены должны совпасть и все пять полей.</p>
+<div class="row"><select id="scopeArm" aria-label="Контекст модели"></select><select id="scopeCase" aria-label="Пример отмены"></select></div>
+<article><small id="undoTitle"></small><p id="undoText"></p><strong id="undoResult"></strong><p id="undoDiff"></p><details><summary>История команд</summary><ol id="undoHistory"></ol></details></article></section>
 <section id="repairs" hidden><h2>Что исправляет программа</h2>
+<div class="scroll"><table><thead><tr><th>Проверка</th><th>Агент, 1 попытка</th><th>Агент, до 2</th><th>Диспетчер</th><th>Штатный ремонт</th></tr></thead><tbody id="newRepairs"></tbody></table></div>
+<p>В новом прогоне модель выбирает код операции по диагностике. На внесённых поломках все первые команды совпали с диспетчером. Ни один инструмент не мог восстановить весь лист. Сохранённая версия и повтор разрешённого изменения переплёта восстановили 24/24 листа.</p>
+<h3>Ранний опыт с номерами инструментов</h3>
 <p>12 ошибочных листов GPT. Программа выбирает локальную операцию по типу нарушения. В таблице ниже Qwen выбирает из тех же семи инструментов. У каждого варианта три вызова.</p>
 <select aria-label="Дефект" id="fault"></select>
 <article><small>Проверка чертежа</small><p id="issue"></p><strong id="action"></strong><p id="delta"></p></article>
 <section class="sheets" id="drawings"></section>
 <div class="scroll"><table><thead><tr><th>Отчёт модели</th><th>Последняя попытка</th><th>Есть решение</th></tr></thead><tbody id="repairtable"></tbody></table></div>
 <p>Набор инструментов составлен по этим же ошибкам. Валидатор может принять непропорционально большой сдвиг или очень узкую дверь.</p></section>
+<section id="control"><small>Контроль переноса · шаги 4 и 5</small>
+<h2>Что даёт коррекция окон</h2>
+<div class="row"><select id="series" aria-label="Серия домов"><option>431000</option><option>421000</option><option>411000</option><option value="val">Ручные дома · val</option></select>
+<select id="inputMode" aria-label="Входные данные"><option value="with_openings">С проёмами плана</option><option value="blind">Только вход</option></select></div>
+<p id="seriesNote"></p>
+<div class="scroll"><table><thead><tr><th>Метод</th><th>F1 при 0,5</th><th>F1 при 0,75</th><th>Чистые SVG</th><th>Разных раскладок</th></tr></thead><tbody id="comparison"></tbody></table></div>
+<article><small>Пары окон соседних этажей</small><h2 id="pairCount"></h2>
+<p>Этаж определён по высоте низа окна. Центры совпадают с допуском 5 см. Улучшение этих осей само по себе не гарантирует совпадения с проектом.</p></article>
+<p>Для GPT учтены все три попытки на дом, для правил одна. Разнообразие считаем среди чистых SVG по прямоугольникам окон с точностью до 1 мм. Различия отделки не входят в подсчёт.</p>
+<a href="control.json">Скачать счётчики</a></section>
 <footer><a href="second.md">Результаты ↓</a> · <a href="second.zip">Архив измерений ↓</a></footer></main>
 <script type="module">
 const $=id=>document.getElementById(id)
+function labelTable(body){
+ const headers=body.closest("table").tHead.rows[0].cells
+ for(const row of body.rows) for(const cell of row.cells) cell.dataset.label=headers[cell.cellIndex].textContent
+}
+for(const body of document.querySelectorAll("tbody")){
+ new MutationObserver(()=>labelTable(body)).observe(body,{childList:true})
+}
 const neon=new URLSearchParams(location.search).get("series")==="neon"
 if(neon){
  $("switch").href="night.html";$("switch").textContent="Исходные диалоги →";$("data").href="challenge.json"
  document.querySelector("h1").innerHTML="Контрольные<br>диалоги Neon"
- document.querySelector("#scope").textContent="Новые реплики независимого ревьюера на тех же 12 каркасах. Все методы выбраны до чтения текстов. В гибриде словарь вызывает языковую модель при неясной или недопустимой операции."
+ document.querySelector("#scope").textContent="Новые реплики независимого ревьюера на тех же 12 каркасах. Второй адаптер добавлен после первых измерений на этих текстах. В гибриде словарь вызывает языковую модель при неясной или недопустимой операции."
 }
 const {scenes,report}=await (await fetch(neon?"challenge.json":"night.json")).json()
-const names={plain:"Русские команды",bare:"Без состояния",greedy:"JSON · жадный",router:"Qwen · два этапа",one:"Qwen · один ответ",adapter:"Qwen · QLoRA",guided:"Qwen · с проверкой",critic:"Qwen · с критиком",retry:"Qwen · три попытки",rule:"Словарь",hybrid:"Словарь + Qwen"}
+const names={plain:"Русские команды",bare:"Без состояния",greedy:"JSON · жадный",router:"Qwen · два этапа",one:"Qwen · один ответ",adapter:"QLoRA · шаблоны",rich:"QLoRA · составные фразы",guided:"Qwen · с проверкой",critic:"Qwen · с критиком",retry:"Qwen · три попытки",rule:"Словарь",hybrid:"Словарь + Qwen"}
 const arms=Object.keys(names).filter(k=>report[k])
 scenes.forEach((s,i)=>$("home").add(new Option("Дом "+s.id.slice(3).toUpperCase(),i)))
 arms.forEach(k=>$("arm").add(new Option(names[k],k)))
@@ -81,6 +117,7 @@ function render(){
   hybrid:"Если правило просит уточнения или выдаёт недопустимую команду, используется ответ Qwen без истории.",
   one:"Один вызов Qwen с текущим и предыдущим состоянием. Ответ в JSON.",
   greedy:"Тот же запрос в JSON. На каждом шаге генерации выбран самый вероятный токен.",
+  rich:"Второй адаптер на 240 примерах с составными правками. Создан после первой проверки этих диалогов.",
   adapter:"Qwen с адаптером на 240 примерах. Один вызов на просьбу.",
   guided:"Две проверки исполнителем. Выполняется третье предложение.",
   critic:"После первого ответа модель даёт совет, затем заново формирует команду.",
@@ -97,7 +134,7 @@ function render(){
  $("trace").textContent=JSON.stringify({предложение:r.proposal,ответы:r.history,итог:r.state,цель:r.goal,ошибкиSVG:r.render.errors,проёмыСохранены:r.render.preserved},null,2)
  $("sheets").innerHTML=[[r.from,"До запроса"],[r.render,"Результат"],[r.reference,"Цель"]].map(([s,title])=>'<figure><figcaption>'+title+'<small>'+(s.errors.length?"Ошибка":"SVG")+'</small></figcaption>'+(s.key?'<a target="_blank" href="art/'+s.key+'.svg"><img alt="'+title+'" src="art/'+s.key+'.svg"></a>':"Проём отсутствует")+'</figure>').join("")
  wanted=r.render.key;frame.hidden=!wanted;display()
- $("results").innerHTML=arms.map(k=>{const s=report[k];return '<tr class="'+(k===arm?"current":"")+'"><td>'+names[k]+'</td><td>'+s.correct+'</td><td>'+s.dialogues+'</td><td>'+s.final+'</td><td>'+s.false_stop+'</td></tr>'}).join("")
+ $("results").innerHTML=arms.map(k=>{const s=report[k];return '<tr class="'+(k===arm?"current":"")+'"><td>'+names[k]+'</td><td>'+s.correct+'</td><td>'+s.dialogues+'</td><td>'+s.final+'</td><td>'+s.ask+'</td><td>'+s.refuse+'</td><td>'+s.false_stop+'</td></tr>'}).join("")
 }
 $("home").onchange=()=>{i=0;render()};$("arm").onchange=render;render()
 const repairs=await (await fetch("repair.json")).json()
@@ -136,5 +173,46 @@ function showPairs(){
 for(const k of ["pairedArm","pairedScene","pairedTurn"]) $(k).onchange=showPairs
 $("paired").hidden=false;showPairs()
 
-if(location.hash==="#paired") $("paired").scrollIntoView()
+const {report:conflict,rows:checks}=await (await fetch("scope.json")).json()
+const variants={bare:"Русские команды без состояния",plain:"Русские команды с состоянием",current:"QLoRA · текущее состояние",rich:"QLoRA · два состояния"}
+$("conflictTable").innerHTML=Object.entries(variants).map(([k,name])=>{
+ const r=conflict[k]
+ $("scopeArm").add(new Option(name,k))
+ return '<tr><td>'+name+'</td><td>'+r.exact+'</td><td>'+r.undo[1]+'</td><td>'+r.stops.ask[0]+'</td><td>'+r.stops.refuse[0]+'</td><td>'+r.perfect+'</td></tr>'
+}).join("")
+checks.rich.forEach((_,n)=>$("scopeCase").add(new Option("Диалог "+(n+1),n)))
+function showUndo(){
+ const turns=checks[$("scopeArm").value][+$("scopeCase").value]
+ const index=turns.findIndex(r=>r.op==="undo"), r=turns[index]
+ $("undoTitle").textContent="Шаг "+(index+1)+" из 6"
+ $("undoText").textContent=r.text
+ $("undoResult").className=r.exact?"ok":"bad"
+ $("undoResult").textContent=r.exact?"Нужная версия восстановлена":"Нужная версия не восстановлена"
+ $("undoDiff").textContent=Object.keys(fields).filter(k=>r.state[k]!==r.goal[k]).map(k=>fields[k]+" — "+(terms[r.state[k]]||r.state[k])+" (нужно "+(terms[r.goal[k]]||r.goal[k])+")").join(" · ")
+ $("undoHistory").replaceChildren(...turns.slice(0,index+1).map(t=>{
+  const li=document.createElement("li");li.textContent=t.text+" → "+JSON.stringify(t.proposal)+" · "+(label[t.status]||t.status);li.className=t.exact?"ok":"bad";return li
+ }))
+}
+$("scopeArm").value="rich";$("scopeCase").value="3"
+$("scopeCase").onchange=$("scopeArm").onchange=showUndo;showUndo()
+const recovery=await (await fetch("recovery.json")).json()
+$("newRepairs").innerHTML=["421000","Внесённые дефекты"].map((n,i)=>{
+ const items=recovery.filter(r=>i?r.merged:r.key.startsWith("r3-"))
+ return "<tr><td>"+n+"</td>"+[r=>r.first,r=>r.accepted,r=>r.program.ok,r=>r.stock.ok].map(test=>"<td>"+items.filter(test).length+" / "+items.length+"</td>").join("")+"</tr>"
+}).join("")
+const control=await (await fetch("control.json")).json()
+const titles={rule:"GenPlan",table:"GenPlan + высоты",base:"GPT",axes:"GPT + оси",hybrid:"GPT + оси + высоты"}
+function f1([hits,pred,ref]){
+ return (2*hits/(pred+ref)).toFixed(3).replace(".",",")
+}
+function showControl(){
+ const group=$("series").value,mode=$("inputMode").value
+ const {n,methods,counts}=control[group][mode]
+ $("seriesNote").textContent=n+" домов. "+(group==="val"?"В выборке только один двухэтажный дом.":"Синтетика одного генератора.")+(mode==="blind"?" Правило без проёмов не ставит окна.":"")
+ $("comparison").innerHTML=Object.entries(methods).map(([k,r])=>'<tr><td>'+titles[k]+'</td><td>'+f1(r.window)+'</td><td>'+f1(r.strict)+'</td><td>'+r.valid+' / '+r.total+'</td><td>'+r.unique+'</td></tr>').join("")
+ $("pairCount").textContent=counts.before.join(" / ")+" → "+counts.after.join(" / ")
+}
+$("series").onchange=$("inputMode").onchange=showControl
+showControl()
+if(["#paired","#control","#repairs","#conflicts"].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView()
 </script></html>

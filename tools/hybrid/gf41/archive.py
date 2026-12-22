@@ -6,6 +6,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path("outputs")
 SITE = ROOT/"site"
 FILES = [
+    "site/control.json", "site/night.html", "site/scope.json", "site/recovery.json",
+    "final431/design.json",
     "night/combo.json", "night/combo411.json", "night/combo-stats.json",
     "night/combo-axes.json", "night/combo-order.json",
     "night/recovery.json", "night/recovery-probe.json", "night/local-revert.json",
@@ -33,6 +35,7 @@ def build():
     paths.extend(sorted((ROOT/"repeat").glob("*.json")))
     paths.extend(sorted((ROOT/"paired/series").glob("*/*/*.json")))
     paths.extend(sorted((ROOT/"crossed/series").glob("*.json")))
+    paths.extend(sorted((ROOT/"check431").glob("*.json")))
     dest = SITE/"second.zip"
     with ZipFile(dest.with_suffix(".part"), "w", compression=ZIP_DEFLATED) as z:
         for uid in json.loads((ROOT/"night/manifest.json").read_text())["ids"]:

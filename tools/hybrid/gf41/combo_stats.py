@@ -40,7 +40,8 @@ def compare(rows, control):
 def main():
     data = json.loads(combo.OUT.read_text())
     output = {}
-    for group in ("421000", "val"):
+    data.extend(json.loads(combo.OUT.with_name("combo411.json").read_text()))
+    for group in ("421000", "val", "411000"):
         rows = [r for r in data if r["group"] == group]
         part = {}
         for mode in ("with_openings", "blind"):

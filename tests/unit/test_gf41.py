@@ -155,3 +155,15 @@ def test_combo_order_preserves_candidate_identity():
     row = {"arms": {"base": {"pick": 2}, "hybrid": {"pick": 0, "stats": [1, 2, 3]}}}
     assert choose(row, "base") == 3
     assert choose(row, "hybrid") == 1
+
+
+def test_gallery_control_counts_failed_trials():
+    from tools.hybrid.gf41.control_view import summary
+
+    clean = dict(window=[1, 2, 1], strict=[0, 2, 1], errors=[])
+    bad = dict(clean, errors=["overlap"])
+    row = dict(controls={"rule": clean},
+               arms={"base": dict(stats=[clean, clean, bad], diversity=[2, 1])})
+    assert summary([row], "base") == dict(window=[3, 6, 3], strict=[0, 6, 3],
+                                          total=3, valid=2, unique=1)
+    assert summary([row], "rule")["total"] == 1
