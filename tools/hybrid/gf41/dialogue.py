@@ -44,6 +44,9 @@ def generate(actor, questions, seed, system=SYSTEM, limit=96, sample=True):
 
 
 def batch_run(actor, questions, states, seed, arm):
+    if arm in ("greedy", "plain", "bare"):
+        from tools.hybrid.gf41.contrast import batch
+        return batch(actor, questions, states, seed, arm)
     if arm == "router":
         from tools.hybrid.gf41.router import batch
         return batch(actor, questions, states, seed)
