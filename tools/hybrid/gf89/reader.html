@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Почему не прошло окно · GF8.9</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 18px;max-width:1080px;background:#f6f5f0;color:#19363a;font:16px/1.48 system-ui,sans-serif}
+header,section{margin-bottom:20px} small,b{color:#08685e}h1{font-size:clamp(26px,4vw,40px);margin:4px 0;letter-spacing:-.04em}
+h2{font-size:20px;margin:0}p{margin:7px 0}select{font:inherit;padding:8px 10px;color:inherit;background:white;border:1px solid #bbbcb7;border-radius:6px;max-width:100%}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article,.results{padding:18px;background:white;border:1px solid #deded7;border-radius:10px}
+article select{font-weight:bold;width:100%}.score{font-weight:600;margin:12px 0}
+details{border-top:1px solid #deded7;padding:10px 0;font-size:14px}
+details details{margin-left:17px;border:none;padding:3px 0;color:#6b5951}summary{cursor:pointer}summary span{display:block;color:#9c4a24;margin-left:17px}
+summary .ok{color:#08685e}details p{background:#fcf4e9;padding:8px 12px;border-radius:4px;margin-left:14px}
+.results{overflow:auto}table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:6px;border-bottom:1px solid #deded7}td:first-child,th:first-child{text-align:left}
+tr:last-child td{background:#e2f5ee}footer{font-size:14px} @media(max-width:720px){.grid{grid-template-columns:1fr}body{padding:14px}article{padding:12px}}
+</style>
+<header><small>ИТМО　/　GF8.9　/　Исследовательская серия</small>
+<h1>Почему не прошла правка окна</h1>
+<p>Заказчик просит японский сад и больше света в гостиной. У каждого метода четыре попытки. Раскройте шаг, чтобы увидеть причину отказа. Измерения показаны для сравнения. Прежняя сеть и контроль без размеров их не получали.</p></header>
+<section>
+<div class="bar"><label>Дом <select id="house"></select></label><label>Прирост света <select id="target"><option value="5">5%</option><option value="10" selected>10%</option><option value="15">15%</option></select></label><span id="base"></span></div>
+<div class="grid"><article><select aria-label="Первый метод"></select><div></div></article><article><select aria-label="Второй метод"></select><div></div></article></div>
+</section>
+<section class="results">
+<div class="bar"><h2>Сравнение методов</h2><select id="group" aria-label="Выборка"><option value="all">Все 447 заданий</option><option value="original">Основные 216</option><option value="extra">Дополнительные 141</option><option value="reserve">Перенос на серию 491 · 90</option></select></div>
+<table><thead><tr><th>Метод</th><th>S</th><th>A</th><th>Полностью</th><th>Отказы</th><th>Повторы</th></tr></thead><tbody></tbody></table>
+</section>
+<footer><p>S отражает выполнение просьбы. Сад даёт 30 баллов, свет до 70. A показывает долю выполненных рекомендаций из 12 с учётом применимости. Повтором считаем отказ с тем же измеряемым нарушением на том же месте в пределах задания.</p>
+<p>¹ Дополнительная проверка после просмотра результатов. На каждый из 149 домов приходится три задания. Синтетика, без оценки изображений и строительной экспертизы.</p></footer>
+<script>
+const {names,tasks,scores}=/*DATA*/;
+const el=id=>document.getElementById(id);
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const articles=[...document.querySelectorAll('article')];
+for(const id of new Set(tasks.map(x=>x.house)))el('house').add(new Option(id,id));
+el('house').value='481-h12';
+function draw(){
+ const task=tasks.find(x=>x.house===el('house').value&&x.target===+el('target').value);
+ el('base').textContent='До правок '+task.base+' лк';
+ for(const panel of articles){
+  const [s,a,steps,base]=task.details[panel.querySelector('select').value];
+  panel.querySelector('div').innerHTML='<div class="score">S '+s+'　·　A '+a+(base?'　·　Остался исходник':'')+'</div>'+
+  steps.map(([label,status,notes,selected],i)=>'<details '+(!i&&notes.length?'open':'')+'><summary>'+ (i+1)+'. '+label+
+   '<span class="'+(status.includes('лк')?'ok':'')+'">'+esc(status)+(selected?'　✓ Выбран':'')+'</span></summary>'+
+   (notes.length?'<p>'+esc(notes[0])+'</p>'+(notes.length>1?'<details><summary>Остальные нарушения · '+(notes.length-1)+'</summary>'+notes.slice(1).map(n=>'<p>'+esc(n)+'</p>').join('')+'</details>':''):'<p>'+(status.includes('лк')?'Правка прошла проверку.':'Движок не уточнил размеры для этой причины.')+'</p>')+'</details>').join('');
+ }
+}
+for(const [i,panel] of articles.entries()){
+ const select=panel.querySelector('select');
+ for(const [k,name] of Object.entries(names))select.add(new Option(name,k));
+ select.value=i?'detail':'neural';
+ select.onchange=draw;
+}
+function table(){
+ document.querySelector('tbody').innerHTML=Object.entries(scores[el('group').value]).map(([k,arr])=>
+ '<tr><td>'+names[k]+'</td>'+arr.map(x=>'<td>'+x.toLocaleString('ru',{maximumFractionDigits:2})+'</td>').join('')+'</tr>').join('');
+}
+el('target').onchange=el('house').onchange=draw;
+el('group').onchange=table;
+draw();table();
+</script></html>

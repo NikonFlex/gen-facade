@@ -30,3 +30,10 @@ test('Window height, lintel and tolerance are measured separately',()=>{
  assert.equal(report(old,high,'Проём пересекает перекрытие или карниз')[0].shortCm,4);
  assert.equal(measure([win(1.02-1e-8,1)]).length,0);
 });
+import {describe,totals} from '../tools/hybrid/gf89/report.mjs';
+test('Reader shows actual bound and counts only achieved requests',()=>{
+ const line=describe({rule:'aspect',mode:'tall',wall:4,floor:1,openings:[1],actualCm:260,limitCm:236.3,shortCm:23.7});
+ for(const str of ['260','236,3','23,7'])assert.ok(line.includes(str));
+ const r={s:100,a:80,refused:2,repeats:1};
+ assert.deepEqual(totals([r,{...r,s:30}]),[65,80,1,4,2]);
+});
