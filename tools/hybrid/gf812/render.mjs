@@ -140,3 +140,4 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   console.log(item.id,data.samples.length);
  }
 }
+export {draw};
