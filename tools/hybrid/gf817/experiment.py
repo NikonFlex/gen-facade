@@ -7,8 +7,7 @@ import torch
 
 from tools.hybrid.gf88 import policy
 from tools.hybrid.gf815 import play, train
-from tools.hybrid.gf816 import experiment as previous
-from tools.hybrid.gf816 import feedback
+from tools.hybrid.gf816 import experiment, feedback
 
 ROOT = Path("outputs/gf817")
 FIRST = 2000
@@ -39,8 +38,8 @@ def simulate(models, doc):
     old = control(doc)
     prior, known = play.separate(old)
     scene, answers = play.separate(doc)
-    graph = previous.controller(models, train.EDGES, structure, scene[1])
-    plain = previous.controller(models, train.NONE, structure, scene[1])
+    graph = experiment.controller(models, train.EDGES, structure, scene[1])
+    plain = experiment.controller(models, train.NONE, structure, scene[1])
 
     def alternative(base, menu, target, history):
         return graph(base, switch(menu, history), target, history)
@@ -78,7 +77,7 @@ def compare(jobs, a, b):
 @torch.inference_mode()
 def main():
     torch.set_num_threads(1)
-    models = previous.load()
+    models = experiment.load()
     docs = []
     for i in range(1, 49):
         name = f"551-h{i:02}"
@@ -89,7 +88,7 @@ def main():
         docs.append(doc)
     train.unique(docs)
     jobs = [j for doc in docs for j in simulate(models, doc)]
-    stats = previous.summarize(jobs)
+    stats = experiment.summarize(jobs)
     for name, row in stats["stats"].items():
         row["row_picks"] = sum(j["methods"][name]["pick"] >= FIRST for j in jobs)
         del row["extra"]
@@ -104,8 +103,8 @@ def main():
             ("ceiling", "exhaustive"),
         )
     }
-    previous.write(ROOT / "jobs.json", jobs)
-    previous.write(ROOT / "results.json", stats)
+    experiment.write(ROOT / "jobs.json", jobs)
+    experiment.write(ROOT / "results.json", stats)
     for name, row in stats["stats"].items():
         print(name, row["full"], round(row["s"], 3), round(row["a"], 3), row["row_picks"])
 
