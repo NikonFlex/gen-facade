@@ -51,7 +51,7 @@ def beats_mode(house: dict, better: str, base: str) -> bool:
     return trial_rank(house, picks.get(better, 0)) > trial_rank(house, picks.get(base, 0))
 
 
-def pick_targets(houses: list[dict]) -> list[tuple[str, str]]:
+def pick_targets(houses: list[dict], has_turn: bool = False) -> list[tuple[str, str]]:
     by_id = {h["id"]: h for h in houses}
     targets: list[tuple[str, str]] = []
     seen: set[tuple[str, str]] = set()
@@ -61,12 +61,20 @@ def pick_targets(houses: list[dict]) -> list[tuple[str, str]]:
             seen.add((hid, mode))
             targets.append((hid, mode))
 
-    for better, base in (("vent", "rise"), ("rise", "prior"), ("tint", "vent")):
+    pairs = [("vent", "rise"), ("rise", "prior"), ("tint", "vent")]
+    if has_turn:
+        pairs.append(("turn", "tint"))
+    for better, base in pairs:
         win = next((h for h in houses if beats_mode(h, better, base)), None)
         if win:
             add(win["id"], better)
 
-    for hid, mode in (("481-h05", "tint"), ("471-h01", "vent"), ("471-h39", "rise")):
+    for hid, mode in (
+        ("481-h05", "tint"),
+        ("471-h01", "vent"),
+        ("471-h03", "vent"),
+        ("471-h39", "rise"),
+    ):
         add(hid, mode)
 
     return targets
@@ -86,6 +94,20 @@ def check_studio_href(href: str, expected_house: dict | None = None, mode: str |
             assert "gf84Vent" in inp, f"Missing input.gf84Vent for {expected_house['id']}/{mode}"
         if "input.gf84Tint" in fields:
             assert "gf84Tint" in inp, f"Missing input.gf84Tint for {expected_house['id']}/{mode}"
+        if "input.gf84Slope" in fields:
+            assert inp.get("gf84Slope") in {"rear", "left", "right"}, (
+                f"Invalid input.gf84Slope for {expected_house['id']}/{mode}: {inp.get('gf84Slope')}"
+            )
+
+
+def switch_hash(page, target_hash: str, timeout_ms: int = 90000):
+    page.evaluate("h => { location.hash = h; }", target_hash)
+    page.wait_for_function(
+        "h => document.getElementById('hashLink')?.textContent?.trim() === h",
+        arg=target_hash,
+        timeout=timeout_ms,
+    )
+    wait_viewports_ready(page, timeout_ms)
 
 
 def verify_gallery(site_dir: Path, eyes_dir: Path):
@@ -125,7 +147,9 @@ def verify_gallery(site_dir: Path, eyes_dir: Path):
             page.wait_for_selector("#houseList .house-item", timeout=90000)
             wait_viewports_ready(page, 90000)
 
-            assert page.locator("#methodBar .seg-btn").count() == 4
+            has_turn = bool((data.get("summary") or {}).get("turn"))
+            expected_methods = 5 if has_turn else 4
+            assert page.locator("#methodBar .seg-btn").count() == expected_methods
             assert page.locator("#trialsBody tr").count() >= 1
             assert not page.locator("#agentsPanel").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -142,15 +166,22 @@ def verify_gallery(site_dir: Path, eyes_dir: Path):
             assert active_before == active_after
 
             # Capture viewport-pair screenshots for winners and explicit targets
-            targets = pick_targets(houses)
+            targets = pick_targets(houses, has_turn=has_turn)
             for hid, mode in targets:
                 target_hash = f"#{hid}/{mode}"
-                page.evaluate(f"location.hash = '{target_hash}'")
-                wait_viewports_ready(page, 90000)
+                switch_hash(page, target_hash, 90000)
                 assert page.evaluate("location.hash") == target_hash
                 href = page.locator("#afterStudio").get_attribute("href")
                 check_studio_href(href, by_id[hid], mode)
                 page.locator(".viewport-pair").screenshot(path=str(eyes_dir / f"{hid}-{mode}.png"))
+                if hid == "471-h03" and mode == "vent":
+                    page.locator("#side-garden").click()
+                    wait_viewports_ready(page, 90000)
+                    page.locator(".viewport-pair").screenshot(
+                        path=str(eyes_dir / "471-h03-vent-garden.png")
+                    )
+                    page.locator("#side-street").click()
+                    wait_viewports_ready(page, 90000)
 
             # Click a trial row in history
             if page.locator("#trialsBody tr").count() >= 2:

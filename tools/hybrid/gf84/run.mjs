@@ -75,7 +75,7 @@ function inspect(ctx,p,phase,parent) {
  return raw;
 }
 
-function trial(ctx,p,phase,parent) {
+export function trial(ctx,p,phase,parent) {
  const original=ctx.original??ctx.project;
  const patch=computePatch(original,p);
  assert.deepEqual(applyPatch(original,patch),p);
