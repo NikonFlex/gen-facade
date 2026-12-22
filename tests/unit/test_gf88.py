@@ -39,3 +39,20 @@ def test_decision_is_made_before_revealing_the_result():
     assert list(available) == [1, 2, 3, 4, 5]
     with pytest.raises(ValueError):
         policy.play(base, available, 10, lambda *args: 1, engine)
+
+
+def test_neural_feedback_and_no_lookahead():
+    import torch
+
+    from tools.hybrid.gf88 import network
+
+    base = example()
+    x = {key: 1.0 for key in network.KEYS}
+    history = [(2, x, dict(ok=False, reason="свет"))]
+    a = network.features(base, x, 10, [])
+    b = network.features(base, x, 10, history)
+    assert a != b
+    assert a == network.features(base, {**x, "result": dict(lux=1e9)}, 10, [])
+    net = network.model(len(a))
+    assert net(torch.tensor([a, b], dtype=torch.float32)).shape == (2, 4)
+    assert all(map(torch.isfinite, net(torch.tensor([a], dtype=torch.float32))[0]))
