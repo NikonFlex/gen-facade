@@ -18,8 +18,10 @@ import {
   buildStudioHref,
   createInitialState,
   defaultCameraForJob,
+  formatBeltFact,
   formatHash,
   formatIssuesLabels,
+  formatOklab,
   parseHash,
   pickDefaultSelection,
   resolveTrialForView,
@@ -160,24 +162,10 @@ function renderJobCards(house) {
   }
 }
 
-function formatBeltFact(facts) {
-  if (!facts) return '—';
-  if (facts.hasBelt === false) return 'исходного пояса не было';
-  return facts.belt ? 'сохранён' : 'изменён';
-}
-
-function formatOklab(facts) {
-  if (!facts) return '—';
-  const raw = facts.contrast ?? facts.delta;
-  if (raw === null || raw === undefined || !Number.isFinite(Number(raw))) {
-    return 'без входной вставки';
-  }
-  return Number(raw).toFixed(3);
-}
-
 function renderScoreMetrics(container, trial, baseTrial) {
   const sSub = baseTrial ? fmtDelta(trial?.s, baseTrial.s) : 'исходник';
-  const aSub = baseTrial ? fmtDelta(trial?.a, baseTrial.a) : '6 правил';
+  const aDelta = baseTrial ? fmtDelta(trial?.a, baseTrial.a) : '';
+  const aSub = baseTrial ? (aDelta ? `${aDelta} п.п.` : '—') : '6 правил';
   const sig = trial?.signals;
   const facts = trial?.facts;
   const living = sig?.living ?? null;
@@ -187,9 +175,9 @@ function renderScoreMetrics(container, trial, baseTrial) {
   const belt = formatBeltFact(facts);
   container.innerHTML = `
     <div class="metric"><span>Исполнение просьбы (S)</span><strong>${fmtNum(trial?.s, 1)}</strong><small>${sSub || '—'}</small></div>
-    <div class="metric"><span>Диагностика (A)</span><strong>${fmtNum(trial?.a, 1)}%</strong><small>${aSub ? `${aSub} п.п.` : '—'}</small></div>
+    <div class="metric"><span>Диагностика (A)</span><strong>${fmtNum(trial?.a, 1)}%</strong><small>${aSub}</small></div>
     <div class="metric"><span>Гостиная, лк</span><strong>${fmtNum(living, 1)}</strong><small>крыша ${roof}</small></div>
-    <div class="metric"><span>Сад</span><strong>${garden}</strong><small>OKLab ${oklab} · пояс ${belt}</small></div>
+    <div class="metric"><span>Сад</span><strong>${garden}</strong><small>OKLab ${oklab} · ${belt}</small></div>
   `;
 }
 

@@ -13,8 +13,46 @@ export function createInitialState() {
   };
 }
 
+function isFullRoofAfterFailedDirect(house) {
+  const job = (house?.jobs || []).find((j) => j.id === 'roof');
+  if (!job) return { matched: false, ideal: false };
+  const direct = job.trials?.[1];
+  const custIdx = job.picks?.customer;
+  const cust = Number.isInteger(custIdx) ? job.trials?.[custIdx] : null;
+  const directFailed = Boolean(direct && (!direct.ok || Number(direct.s ?? 0) < 100 - 1e-6));
+  const custFull = Boolean(cust && cust.ok && Number(cust.s ?? 0) >= 100 - 1e-6);
+  if (!directFailed || !custFull) return { matched: false, ideal: false };
+  const ideal = Boolean(
+    cust.facts?.hasBelt && cust.facts?.belt && Number(cust.a ?? 0) >= 100 - 1e-6
+  );
+  return { matched: true, ideal };
+}
+
+export function formatOklab(facts) {
+  if (!facts) return '—';
+  const raw = facts.delta;
+  if (raw === null || raw === undefined || !Number.isFinite(Number(raw))) {
+    return 'без вставки';
+  }
+  return Number(raw).toFixed(3);
+}
+
+export function formatBeltFact(facts) {
+  if (!facts) return '—';
+  if (facts.hasBelt === false) return 'без исходного пояса';
+  return facts.belt ? 'пояс сохранён' : 'пояс изменён';
+}
+
 export function pickDefaultSelection(data) {
-  const first = data?.houses?.[0];
+  const houses = data?.houses || [];
+  let fallbackMatched = null;
+  for (const h of houses) {
+    const check = isFullRoofAfterFailedDirect(h);
+    if (check.ideal) return { houseId: h.id, jobId: 'roof', methodId: 'customer' };
+    if (check.matched && !fallbackMatched) fallbackMatched = h.id;
+  }
+  if (fallbackMatched) return { houseId: fallbackMatched, jobId: 'roof', methodId: 'customer' };
+  const first = houses[0];
   const job = first?.jobs?.[0];
   return {
     houseId: first?.id || null,

@@ -129,6 +129,26 @@ test('state handles #471-h01/roof/customer hash, garden camera defaults, issue l
   assert.equal(win.isRefusal, false);
   assert.equal(win.displayTrialIdx, 2);
   assert.ok(win.patch);
+
+  // OKLab MUST read facts.delta (NOT boolean facts.contrast!)
+  assert.equal(state.formatOklab({ contrast: true, delta: 0.2784 }), '0.278');
+  assert.equal(state.formatOklab({ contrast: true, delta: null }), 'без вставки');
+  assert.equal(state.formatOklab(null), '—');
+
+  // Natural belt labels
+  assert.equal(state.formatBeltFact({ hasBelt: false, belt: true }), 'без исходного пояса');
+  assert.equal(state.formatBeltFact({ hasBelt: true, belt: true }), 'пояс сохранён');
+  assert.equal(state.formatBeltFact({ hasBelt: true, belt: false }), 'пояс изменён');
+
+  // Default selection prefers full roof after failed direct with hasBelt && belt && A=100
+  const idealHouse = structuredClone(data.houses[0]);
+  idealHouse.id = '471-h09';
+  idealHouse.jobs[0].trials[2].a = 100;
+  idealHouse.jobs[0].trials[2].facts = { ...idealHouse.jobs[0].trials[2].facts, hasBelt: true, belt: true };
+  assert.deepEqual(
+    state.pickDefaultSelection({ ...data, houses: [data.houses[0], idealHouse] }),
+    { houseId: '471-h09', jobId: 'roof', methodId: 'customer' }
+  );
 });
 
 test('buildGallery copies UI, gf8 viewport/patch and studio without touching existing data.json', async () => {
