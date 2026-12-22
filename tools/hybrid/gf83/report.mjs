@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {catalog21} from '../fresh/synth/registry21.mjs';
 import {save} from '../gf82/run.mjs';
 import {best,methods,rank,read,root} from './run.mjs';
 
@@ -37,6 +38,47 @@ export function trajectory(trials,steps) {
  });
 }
 
+// Separate post-hoc replay. The decision to reserve the last slot sees only the prefix.
+export function reserve(h,steps,woodTrial) {
+ const prefix=steps.slice(0,3);
+ const winner=best(h.trials,[0,...prefix.map(s=>s.trial)]);
+ if (h.trials[winner].s>0 || prefix.some(step=>step.action===3)) return trajectory(h.trials,steps);
+ return trajectory(h.trials,[...prefix,{action:3,trial:woodTrial}]);
+}
+
+const details=new Map(catalog21.map(([id,,,label])=>[id,label]));
+export function describeEvidence({lost,note}) {
+ const reason=note.startsWith('Исключение для applied')
+  ? 'Замена фронтонных деталей предусмотрена только для перехода с двускатной крыши на вальмовую.'
+  : note;
+ if (!lost.length) return reason;
+ return reason+' Утрачены детали — '+lost.map(id=>details.get(id)??id).join(', ')+'.';
+}
+
+export function singleEntry(h,keepBelt) {
+ const finish=h.project.input.finish;
+ const label=keepBelt&&finish==='base'?'Вставка с сохранением пояса':
+  finish==='entry'?'Дерево как второе покрытие':'Привязка дерева ко входу';
+ return h.trials.findIndex(t=>t.label===label);
+}
+
+function diagnoseReserve(houses) {
+ const independent=[],replays={};
+ for (const h of houses) {
+  const trial=singleEntry(h,false);
+  const preserved=singleEntry(h,true);
+  assert.ok(trial>0&&preserved>0);
+  const t=h.trials[trial],p=h.trials[preserved];
+  independent.push({id:h.id,trial,s:t.s,a:t.a,belt:t.facts?.belt,
+   preserved:{trial:preserved,s:p.s,a:p.a,belt:p.facts?.belt}});
+  if (!h.agents) continue;
+  const tool=h.agents.rules.find(r=>r.action===3);
+  assert.equal(tool.trial,trial);
+  replays[h.id]=Object.fromEntries(['solo','team'].map(k=>[k,reserve(h,h.agents[k],trial)]));
+ }
+ return {independent,replays};
+}
+
 function ledger(houses) {
  const rows=[['house','trial','label','ok','S','A','oldReason','reason','exception','paths','missing','before','after','lost','fields','selected','hash','note']];
  for (const h of houses) h.trials.forEach((t,i)=>{
@@ -62,6 +104,7 @@ function main() {
   assert.equal(h.id,id);
   const old=previous.find(p=>p.id===id).jobs.find(j=>j.id==='roof');
   for (const t of h.trials) {
+   t.evidence.note=describeEvidence(t.evidence);
    if (t.reason!=='drain-uncovered') continue;
    const source=old.trials.find(o=>o.label===t.label&&o.reason===t.reason);
    const detail=source?.issues.find(issue=>issue.id===t.reason);
@@ -81,7 +124,7 @@ function main() {
  const summary=summarize(houses);
  const web=root+'/web';
  mkdirSync(web,{recursive:true});
- save(root+'/results.json',{summary,agents,timings,replayed:audit.reduce((s,r)=>s+r.replayed,0)});
+ save(root+'/results.json',{summary,agents,timings,postHoc:diagnoseReserve(houses),replayed:audit.reduce((s,r)=>s+r.replayed,0)});
  writeFileSync(web+'/trials.tsv',ledger(houses));
  save(web+'/data.json',{summary,houses});
  console.log(summary);
