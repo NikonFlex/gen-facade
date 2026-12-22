@@ -1,0 +1,202 @@
+[
+  {
+    "id": "j06",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "pick": 1,
+    "oldS": 100,
+    "s": 100,
+    "oldA": 63.63636363636363,
+    "a": 63.63636363636363,
+    "hash": "82d02da6d1d48971b13238aacc9cbb8ff8c15ccb5d53563d1b2b9cf14294db10"
+  },
+  {
+    "id": "j16",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "pick": 1,
+    "oldS": 100,
+    "s": 100,
+    "oldA": 80,
+    "a": 80,
+    "hash": "62a79676dd1a2775cc8627a3d798a0560c9c867536c342ce03f9b737846880ef"
+  },
+  {
+    "id": "j21",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "pick": 1,
+    "oldS": 100,
+    "s": 100,
+    "oldA": 77.77777777777777,
+    "a": 77.77777777777777,
+    "hash": "4f3ab1872a55becba0eb356a7df18f5b42d5a090e778368d936a281c6be0878b"
+  },
+  {
+    "id": "j23",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "pick": 1,
+    "oldS": 100,
+    "s": 100,
+    "oldA": 90,
+    "a": 90,
+    "hash": "58e6d84c5fdbc6c936b442dc055b8db0c9fa021d292d412b920da6f840186eca"
+  },
+  {
+    "id": "j90",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "pick": 1,
+    "oldS": 100,
+    "s": 100,
+    "oldA": 70,
+    "a": 70,
+    "hash": "bef6ec3d54dce3198a9183ddff2e043bafc9d8e0cfbd770d9cf0c541cd42ca10"
+  },
+  {
+    "id": "n04",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "pick": 1,
+    "oldS": 50,
+    "s": 100,
+    "oldA": 90.9090909090909,
+    "a": 80,
+    "hash": "67eb3c664f09a231ffa519eea85d4f7c481378e71a085b3f9ad15a1f710b022a"
+  },
+  {
+    "id": "n14",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        2,
+        8
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        7
+      ]
+    ],
+    "pick": 8,
+    "oldS": 100,
+    "s": 100,
+    "oldA": 90,
+    "a": 90,
+    "hash": "0eceebbe1e849779f807d7d44030d4387444251022fb98612247829202161874"
+  },
+  {
+    "id": "n25",
+    "blocked": false,
+    "firstVetoed": true,
+    "checked": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "pick": 1,
+    "oldS": 50,
+    "s": 100,
+    "oldA": 81.81818181818181,
+    "a": 70,
+    "hash": "3f0a53638cf1364352c79c806bdb4e5d5e479086e32f28f20b4fc622372a90f6"
+  }
+]

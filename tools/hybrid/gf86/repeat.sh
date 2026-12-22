@@ -16,6 +16,7 @@ python -u -m tools.hybrid.gf86.review
 node "$p/expand.mjs" h{01..30}
 node "$p/expand.mjs" h{01..30}
 node "$p/report.mjs"
+node "$p/locks.mjs"
 node "$p/repair.mjs"
 node "$p/repair.mjs"
 python -m tools.hybrid.gf86.critic --export

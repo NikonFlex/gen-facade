@@ -61,3 +61,23 @@ test('do not trade away a goal or create a warning when fixing colour',()=>{
  assert.ok(!improves(old,{...next,rules:[{pass:false},{pass:true}]}));
  assert.ok(!improves(old,{...next,ok:false}));
 });
+
+import {roofLock, reroute, ensureLocked} from '../tools/hybrid/gf86/locks.mjs';
+test('explicit roof lock precedes every attempt and is checked on the actual project',()=>{
+ for(const t of ['Не меняйте крышу','Кровля остаётся','Крышу не трогать','Оставьте кровлю как есть',
+  'Форму крыши не менять', 'Сохраните крышу','Крыша хороша','Кровля остаётся прежней']) {
+  assert.ok(roofLock(t),t);
+  assert.equal(reroute(t+' и перекрасьте дом в Falu Red'),null,t);
+  assert.equal(reroute(t+' и перекрасьте дом в Falu Red, у входа дерево'),1,t);
+ }
+ assert.equal(reroute('Не трогайте крышу. Добавьте света и японский сад.'),2);
+ assert.equal(reroute('Не трогайте крышу.'),null);
+ assert.equal(reroute('Не меняйте крышу. Хочу другую скатную кровлю и Falu Red.'),null);
+ assert.ok(!roofLock('Не меняйте цвет. Поменяйте форму крыши.'));
+ assert.ok(!roofLock('Смените крышу, оставьте цвет стен.'));
+ const input={roof:'shed',rise:1},project={input};
+ const t={ok:true,facts:{roofChanged:false},patch:{input:{set:{rise:1.6},del:[]}}};
+ assert.throws(()=>ensureLocked(project,t));
+ assert.throws(()=>ensureLocked(project,{...t,patch:{},facts:{roofChanged:true}}));
+ ensureLocked(project,{...t,patch:{}});
+});
