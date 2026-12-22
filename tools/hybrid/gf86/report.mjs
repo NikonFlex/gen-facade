@@ -130,7 +130,7 @@ function tables(houses,records) {
  const trials=['house\tgroup\tindex\tlabel\tstatus\tS\tA\thash'];
  const rows=['id\thouse\tgoal\tmethod\tgroup\tsteps\tchosen\tS\tA\tnewIssues\thash'];
  for(const h of Object.values(houses))h.groups.forEach((xs,g)=>xs.slice(1).forEach((x,i)=>{
-  trials.push([h.id,jobs[g],i+1,x.label,x.reason??'ok',x.s,x.a,x.hash].join('\t'));
+  trials.push([h.id,jobs[g],i+1,x.label,x.reason??'ok',x.s??'-',x.a??'-',x.hash??'-'].join('\t'));
  }));
  for(const r of records)for(const [m,x] of Object.entries(r.runs)) {
   const steps=x.steps.map(([g,i])=>jobs[g]+'/'+i).join(',');
