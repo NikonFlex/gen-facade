@@ -1,0 +1,99 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Граф окон · GF8.15</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f3;color:#193537;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1120px;padding:22px;margin:auto}header,.bar,nav,figcaption,.control{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{color:#19665b;letter-spacing:1.6px;font-size:12px;font-weight:750;border-top:4px solid;padding:12px 0}
+h1{font-size:clamp(28px,4vw,40px);margin:0;line-height:1.15;letter-spacing:-.03em}p{margin:8px 0 14px}h2{font-size:18px;margin:0 0 7px}small,footer{font-size:13px;color:#516a69}
+button,select{cursor:pointer;background:white;color:#1a4142;font:inherit;border:1px solid #bfceca;border-radius:8px;padding:8px 10px;min-width:0}button:hover,.on{background:#096457;color:white}nav,.bar{justify-content:flex-start;flex-wrap:wrap;gap:6px;margin:12px 0}
+nav button{font-size:14px}.bar select{font-weight:600;flex:1}.bar label{font-size:13px;font-weight:600}.stats{display:grid;grid-template-columns:repeat(4,1fr);background:#143f40;color:white;padding:13px;border-radius:11px;gap:8px;margin:10px 0}
+.stats div{padding:0 12px;border-left:1px solid #49706f}.stats b{font-size:23px;display:block;font-weight:620}.stats span{color:#c6e2d9;font-size:13px}.stats div:first-child{border:0}
+article,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+figure,section{margin:0;padding:14px 16px;border:1px solid #d6e0dd;background:white;border-radius:11px;min-width:0}figcaption{font-weight:650;margin-bottom:8px}
+figure img{display:block;width:100%;height:234px;object-fit:contain}
+.split,section.compare{margin-top:10px}ol{margin:0;padding:0;list-style:none}li{padding:6px 0;border-top:1px solid #dbe5e1;font-size:14px}li strong{color:#096457}li span{color:#924322}.control select{font-size:13px;padding:5px 8px}#map{display:block;width:100%;height:auto}#map text{font:12px system-ui;fill:#536d6f}#map circle{stroke:white;stroke-width:1.2}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;border-top:1px solid #dce5e1;padding:7px 4px}td:first-child,th:first-child{text-align:left}th{font-weight:550;color:#557273}.selected{background:#e2f2eb}tr button{border:0;background:transparent;padding:0;text-align:left}.note{font-size:14px;color:#425e60;margin:6px 0}footer{margin-top:12px}.accent{color:#a24512}
+@media(max-width:700px){main{padding:12px}header{font-size:10px;letter-spacing:1px}.stats{grid-template-columns:1fr 1fr}.stats div{padding:0;border:0}.stats b{font-size:20px}.bar select{flex:1 1 74%;width:70%}article,.split{grid-template-columns:minmax(0,1fr)}figure img{height:auto;max-height:230px}figure,section{padding:11px}nav button{font-size:12px;padding:7px}.control h2{font-size:16px}th,td{font-size:12px;padding:6px 2px}.calls{display:none}.control{gap:4px}.control select{max-width:52%}}
+</style>
+<main>
+<header><span>GF8.15 &nbsp; / &nbsp; ИТМО</span><span>48 ДОМОВ · 144 ПРОСЬБЫ</span></header>
+<h1>Какие окна изменить вместе?</h1>
+<p>Заказчик хочет японский сад и больше света в самой тёмной гостиной. На поиск решения есть четыре попытки.</p>
+<nav><button data-house="531-h40">Граф нашёл решение</button><button data-house="531-h13">Граф уступил</button><button data-house="531-h08">Ошибка зрения</button><button data-house="531-h31">Только сад</button></nav>
+<div class="bar"><label for="case">Просьба</label><select id="case"></select><label for="method">Метод</label><select id="method"></select></div>
+<div class="stats" id="stats"></div>
+<article><figure><figcaption>До <small id="before"></small></figcaption><img alt="Исходная стена" id="left"></figure><figure><figcaption id="caption"></figcaption><img alt="Стена после выбора" id="right"></figure></article>
+<div class="split">
+<section><div class="control"><h2>Окна всего дома</h2><select aria-label="Вид связи" id="edge"></select></div>
+<svg id="map" viewBox="0 0 500 144"></svg><div id="legend" class="note"></div><small id="probe"></small></section>
+<section><h2>Как выбирали вариант</h2><ol id="steps"></ol><div class="note" id="decision"></div></section>
+</div>
+<section class="compare"><h2>Сравнение на всех 144 просьбах</h2>
+<table><thead><tr><th>Метод</th><th>Полностью</th><th>S</th><th>A</th><th class="calls">Попытки</th><th>Отказы</th></tr></thead><tbody id="results"></tbody></table>
+<p class="note">S — выполнение просьбы. Сад даёт 30 баллов, достижение заданного прироста света — до 70. A — процент выполненных применимых архитектурных рекомендаций. Выбран вариант с наибольшим S, затем с наибольшим A и минимальной правкой.</p>
+<div id="ceiling"></div></section>
+<footer>Синтетические проекты. Правки окон других помещений разрешены. Движок проверяет дом целиком, на картинке показана одна стена. Визуальный критик оценивает только горизонтальные изменения при фиксированной высоте. Данные записаны при эксперименте, модели в браузере не запускаются.</footer>
+</main>
+<script>
+const {jobs,houses,report,probe}=/*DATA*/;
+const $=s=>document.querySelector(s),cs=$('#case'),ms=$('#method'),es=$('#edge');
+const names={graph:'Графовая сеть',no_edges:'Сеть без связей',staged:'Гибрид GF8.11',geometry:'Геометрия',mlp:'Прежняя MLP',visual:'Граф и зрение'};
+const labels={axis:'Общая вертикаль',neighbour:'Соседи в ряду',wall:'Общая стена',mirror:'Зеркальная пара',room:'Общая комната',size:'Типоразмер'};
+const f=x=>Number(x.toFixed(2)).toLocaleString('ru-RU');
+const reason=v=>v.replaceAll('outlets','меньше выпусков водостока').replaceAll('applied','потеря деталей').replaceAll('; ',', ');
+for(const [k,v] of Object.entries(names))ms.add(new Option(v,k));
+for(const [k,v] of Object.entries(labels))es.add(new Option(v,k));
+jobs.forEach((j,i)=>cs.add(new Option(j.id+' · свет +'+j.target+'%',i)));
+function graph(h,a,w){
+ const places=[...new Set(h.nodes.map(n=>n.wall))],width=500/places.length;
+ const xy=h.nodes.map(n=>[width*(places.indexOf(n.wall)+.13+.74*n.u/n.length),n.floor===1?98:39]);
+ const base=places.map((v,i)=>'<rect x="'+(width*i+1)+'" width="'+(width-2)+'" height="117" y="6" rx="6" fill="'+(w===v?'#c9e6d9':'#f1f5f4')+'"/><text text-anchor="middle" x="'+(i+.5)*width+'" y="139">'+(v+1)+'</text>').join('');
+ const links=h.edges[es.value].map(([i,j])=>'<line x1="'+xy[i][0]+'" x2="'+xy[j][0]+'" y1="'+xy[i][1]+'" y2="'+xy[j][1]+'" stroke="#547b86" stroke-width="1.5" opacity=".69"/>').join('');
+ const dots=xy.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5.6" fill="'+(a.affected.includes(i)?'#dc591e':'#116457')+'"><title>Стена '+(h.nodes[i].wall+1)+', этаж '+h.nodes[i].floor+', окно на оси '+f(h.nodes[i].u)+' м</title></circle>').join('');
+ $('#map').innerHTML=base+links+dots;
+ $('#legend').innerHTML='Внизу номера стен с окнами. Выделена стена на картинке. <b class="accent">Оранжевым отмечены изменённые окна ('+a.affected.length+' из '+xy.length+').</b> Связей этого вида на доме — '+h.edges[es.value].length+'.';
+ const p=probe[es.value];
+ $('#probe').textContent='Если убрать этот вид связей из графа, первое предложение сети изменится в '+p.jobs+' из '+(p.eligible*3)+' заданий, где такие связи есть.';
+}
+function describe(a){
+ if(!a.affected.length)return 'Только сад';
+ const d=a.affected.map(i=>a.deltas[i]);
+ const changes=['сдвиг','низ','верх','ширина'].flatMap((name,i)=>{
+  const values=[...new Set(d.map(x=>x[i]).filter(Boolean))];
+  return values.length?[name+' '+values.map(v=>(v>0?'+':'')+f(v)).join('/')+' см']:[];
+ });
+ return changes.join(', ')+' · окон '+d.length;
+}
+function show(){
+ const j=jobs[+cs.value],h=houses[j.id],r=j.methods[ms.value],a=h.actions[r.pick],pic=a.frame;
+ const gain=100*(a.lux/h.base.lux-1);
+ const stat=(l,v)=>'<div><span>'+l+'</span><b>'+v+'</b></div>';
+ $('#stats').innerHTML=stat('Свет в гостиной',(gain>0?'+':'')+f(gain)+'%')+stat('Японский сад',a.garden?'Да':'Нет')+stat('Просьба S',f(r.s))+stat('Архитектура A',f(r.a));
+ $('#before').textContent='Стена '+(pic.wall+1)+' · '+f(h.base.lux)+' лк';
+ $('#caption').innerHTML=(r.pick?'После':'Оставлен исходник')+'<small>Стена '+(pic.wall+1)+' · '+f(a.lux)+' лк</small>';
+ for(const k of ['left','right'])$('#'+k).src='data:image/png;base64,'+pic[k];
+ graph(h,a,pic.wall);
+ $('#steps').innerHTML=r.trace.map((t,i)=>{
+  const status=t.reason?'<span>'+(h.actions[t.code].details||reason(t.reason))+'</span>':t.code===r.pick?'<strong>Выбран</strong>':'Допущен';
+  return '<li>'+(i+1)+'. '+describe(h.actions[t.code])+' · '+status+'</li>';
+ }).join('');
+ const outside=a.outside.length?'Затронуто других комнат — '+a.outside.length+'.':'Окна других комнат сохранены.';
+ const seen=r.trace.reduce((n,t)=>n+(t.vision?.walls??0),0);
+ $('#decision').textContent=outside+(ms.value==='visual'?' Проверок стен по изображению — '+seen+'.':'');
+ $('#results').innerHTML=Object.entries(names).map(([m,name])=>{
+   const s=report.stats[m];
+   return '<tr class="'+(m===ms.value?'selected':'')+'"><td><button data-mode="'+m+'">'+name+'</button></td><td>'+s.full+'</td><td>'+f(s.s)+'</td><td>'+f(s.a)+'</td><td class="calls">'+s.calls+'</td><td>'+s.refused+'</td></tr>';
+ }).join('');
+ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ms.value=b.dataset.mode;show()});
+ document.querySelectorAll('[data-house]').forEach(b=>b.classList.toggle('on',b.dataset.house===j.id&&j.target===15));
+}
+function focusCase(id){
+ cs.value=jobs.findIndex(j=>j.id===id&&j.target===15);
+ ms.value=id==='531-h08'?'visual':id==='531-h31'?'staged':'graph';
+ es.value=id==='531-h40'?'axis':'size';
+ show();
+}
+$('#ceiling').textContent='При полном переборе меню удаётся выполнить '+report.stats.ceiling.full+' из '+report.n+' просьб. В этот расчёт входят все варианты сверх четырёх попыток.';
+document.querySelectorAll('[data-house]').forEach(b=>b.onclick=()=>focusCase(b.dataset.house));
+cs.onchange=ms.onchange=es.onchange=show;
+focusCase('531-h40');
+</script></html>

@@ -91,3 +91,52 @@ def test_training_query_cannot_see_own_reply():
     x2, y2 = train.contexts(row, 0)
     assert x == x2 and y != y2
     assert len(x) == 12 and len(x[0]) == 55
+
+
+def test_budget_seen_information_and_visual_veto():
+    from tools.hybrid.gf815 import play
+
+    base = dict(ok=True, lux=100, garden=False, a=80, flags=[True] * 12)
+    actions = [
+        dict(code=i, x=dict(shift=0, delta=i), outside=[], modes=["linked"]) for i in range(1, 7)
+    ]
+    answers = {i: dict(base, garden=True, lux=110) for i in range(1, 7)}
+
+    def choose(_base, menu, _target, history):
+        assert len(history) == 6 - len(menu)
+        assert all("result" not in x for x in menu.values())
+        return min(menu)
+
+    def veto(code):
+        return {"veto": code < 5, "walls": 1}
+
+    r = play.run((base, actions), 5, choose, answers)
+    assert r["pick"] == 1 and len(r["trace"]) == 1
+    r = play.run((base, actions), 5, choose, answers, vision=veto)
+    assert r["pick"] == 0 and len(r["trace"]) == 4
+    assert [s["code"] for s in r["trace"]] == [1, 2, 3, 4]
+    assert all(t["reason"] for t in r["trace"])
+    assert answers[1]["ok"]
+
+
+def test_paired_statistics_keep_all_goals_per_house():
+    from tools.hybrid.gf815 import play
+
+    interval = play.paired([10, 10, 10, -10, -10, -10])
+    assert interval["mean"] == 0
+    assert interval["low"] == -10 and interval["high"] == 10
+    with pytest.raises(ValueError):
+        play.paired([1, 2])
+
+
+def test_removing_one_relation_is_local_and_non_mutating():
+    from tools.hybrid.gf815 import probe
+
+    doc, _ = example()
+    doc["edges"]["mirror"] = [[0, 1]]
+    altered = probe.remove(doc, "mirror")
+    assert not altered["edges"]["mirror"]
+    assert doc["edges"]["mirror"] == [[0, 1]]
+    assert altered["edges"]["neighbour"] == doc["edges"]["neighbour"]
+    with pytest.raises(KeyError):
+        probe.remove(doc, "malformed")
