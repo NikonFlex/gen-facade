@@ -5,6 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path("outputs")
 SITE = ROOT/"site"
 FILES = [
+    "night/challenge-stats.json", "night/replay-stats.json", "site/challenge.json",
     "night/heights.json", "night/heights-ci.json", "night/damage.json",
     "night/manifest.json", "night/rows.json", "night/first-exam.json", "night/all-exam.json",
     "night/unseen-exam.json", "night/axes.json", "night/diversity.json", "night/delta.json",
@@ -16,7 +17,7 @@ FILES = [
 
 def build():
     paths = [ROOT/k for k in FILES]
-    for folder in ("dialogue", "contrast", "router"):
+    for folder in ("dialogue", "contrast", "router", "challenge"):
         paths.extend(sorted((ROOT/folder/"series").glob("*.json")))
     for arm in ("initial", "adapted"):
         paths.extend(sorted((ROOT/"night").glob(f"{arm}-*.json")))

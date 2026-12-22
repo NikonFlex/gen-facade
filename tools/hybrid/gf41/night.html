@@ -21,18 +21,18 @@ summary{cursor:pointer}.scroll{overflow:auto}table{width:100%;border-collapse:co
 tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
 @media(max-width:740px){.grid,.sheets{grid-template-columns:1fr;gap:12px}iframe{height:236px}nav button{padding:8px 13px}header{font-size:14px}section{margin:16px 0}.row{gap:8px}article{padding:14px}}
 </style>
-<header><strong>GenFacade &nbsp; / &nbsp; 4.0</strong><a href="/">← Первый цикл</a><a href="night.json">Данные JSON</a></header>
+<header><strong>GenFacade &nbsp; / &nbsp; 4.0</strong><a href="/">← Первый цикл</a><a id="switch" href="?series=neon">Диалоги Neon →</a><a id="data" href="night.json">Данные JSON</a></header>
 <main><section class="grid"><div><small>ИТМО &nbsp; / &nbsp; серия 411000</small><h1>Шесть правок<br>одного дома</h1>
-<p>Модель получает очередную просьбу и два состояния отделки. Ошибка может остаться на следующих шагах. Пройдите диалог по порядку или выберите спорный ответ.</p>
+<p>На каждом шаге проверяем просьбу и все предыдущие решения, которые остались в силе. Смените метод, чтобы сравнить ответы на одном шаге.</p>
 <div class="row"><select id="home" aria-label="Дом"></select><select id="arm" aria-label="Метод"></select></div></div>
 <div><iframe title="Текущий фасад" src="scene.html"></iframe><small id="caption">Результат шага · вращайте дом</small></div></section>
-<nav id="steps"></nav>
+<p id="method"></p><nav id="steps"></nav>
 <article><small id="label"></small><div id="text"></div><div id="verdict"></div><p id="state"></p></article>
 <section class="sheets" id="sheets"></section>
 <details><summary>Предложения модели и проверка состояния</summary><pre id="trace"></pre></details>
 <section><h2>Как часто сохраняется замысел</h2><div class="scroll"><table><thead><tr><th>Метод</th><th>Шаги / 72</th><th>Весь диалог / 12</th><th>Финал / 12</th><th>Ложные остановки</th></tr></thead><tbody id="results"></tbody></table></div>
 <p>Верный шаг требует совпадения всех пяти параметров и решения — выполнить, уточнить или отказать. Финал может совпасть даже после ошибки. Рыжая метка под номером означает расхождение на этом шаге.</p>
-<p>12 авторских диалогов на разных домах. Каталог ограничен отделкой и переплётами. Проёмы зафиксированы программно. Правила написаны при известных формулировках.</p></section>
+<p id="scope">12 авторских диалогов на разных домах. Каталог ограничен отделкой и переплётами. Проёмы зафиксированы программно. Правила написаны при известных формулировках.</p></section>
 <section id="repairs" hidden><h2>Что исправляет программа</h2>
 <p>12 ошибочных листов GPT. Программа выбирает локальную операцию по типу нарушения. В таблице ниже Qwen выбирает из тех же семи инструментов. У каждого варианта три вызова.</p>
 <select aria-label="Дефект" id="fault"></select>
@@ -43,8 +43,14 @@ tr.current{background:#d9ebe4}footer{margin:30px 0 60px}#state{font-size:14px}
 <footer><a href="second.md">Результаты ↓</a> · <a href="second.zip">Архив измерений ↓</a></footer></main>
 <script type="module">
 const $=id=>document.getElementById(id)
-const {scenes,report}=await (await fetch("night.json")).json()
-const names={plain:"Русские команды",bare:"Без состояния",greedy:"JSON · жадный",router:"Qwen · два этапа",one:"Qwen · один ответ",adapter:"Qwen · QLoRA",guided:"Qwen · с проверкой",critic:"Qwen · с критиком",retry:"Qwen · три попытки",rule:"Словарь"}
+const neon=new URLSearchParams(location.search).get("series")==="neon"
+if(neon){
+ $("switch").href="night.html";$("switch").textContent="Исходные диалоги →";$("data").href="challenge.json"
+ document.querySelector("h1").innerHTML="Контрольные<br>диалоги Neon"
+ document.querySelector("#scope").textContent="Новые реплики независимого ревьюера на тех же 12 каркасах. Все методы выбраны до чтения текстов. В гибриде словарь вызывает языковую модель при неясной или недопустимой операции."
+}
+const {scenes,report}=await (await fetch(neon?"challenge.json":"night.json")).json()
+const names={plain:"Русские команды",bare:"Без состояния",greedy:"JSON · жадный",router:"Qwen · два этапа",one:"Qwen · один ответ",adapter:"Qwen · QLoRA",guided:"Qwen · с проверкой",critic:"Qwen · с критиком",retry:"Qwen · три попытки",rule:"Словарь",hybrid:"Словарь + Qwen"}
 const arms=Object.keys(names).filter(k=>report[k])
 scenes.forEach((s,i)=>$("home").add(new Option("Дом "+s.id.slice(3).toUpperCase(),i)))
 arms.forEach(k=>$("arm").add(new Option(names[k],k)))
@@ -59,11 +65,25 @@ const fields={main:"фон",accent:"полоса",anchor:"место",margin:"о
 const terms={wood:"дерево",metal:"металл",brick:"кирпич",plaster:"штукатурка",entry:"вход",living:"гостиная",kitchen:"кухня",colonial:"сетка",none:"цельное стекло",casement:"вертикали"}
 function render(){
  const arm=$("arm").value, scene=scenes[+$("home").value], steps=scene.arms[arm], r=steps[i]
+ $("method").textContent=({
+  plain:"Модель видит просьбу и текущую отделку. Отвечает короткой командой по-русски.",
+  bare:"Модель видит только просьбу. Историю хранит исполнитель.",
+  router:"Сначала модель выбирает операцию. Для изменения отделки второй запрос уточняет поля.",
+  rule:"Правила выделяют команды по словам и выражениям.",
+  hybrid:"Если правило просит уточнения или выдаёт недопустимую команду, используется ответ Qwen без истории.",
+  one:"Один вызов Qwen с текущим и предыдущим состоянием. Ответ в JSON.",
+  greedy:"Тот же запрос в JSON. На каждом шаге генерации выбран самый вероятный токен.",
+  adapter:"Qwen с адаптером на 240 примерах. Один вызов на просьбу.",
+  guided:"Две проверки исполнителем. Выполняется третье предложение.",
+  critic:"После первого ответа модель даёт совет, затем заново формирует команду.",
+  retry:"Три независимых ответа на один запрос. Выполняется последний."
+ })[arm]
  $("steps").replaceChildren(...steps.map((t,j)=>{const b=document.createElement("button");b.className=(j===i?"active ":"")+(t.exact?"":"miss");b.textContent=j+1;b.onclick=()=>{i=j;render()};return b}))
  $("label").textContent="Запрос "+(i+1)+" из 6"
  $("text").textContent=r.text
  $("verdict").className=r.exact?"ok":"bad"
  $("verdict").textContent=(r.exact?"Совпало":"Расхождение")+" · ответ — "+(label[r.status]||r.status)+" · ожидалось — "+label[r.expected]
+ if(!r.exact && r.status===r.expected) $("verdict").textContent=r.local?"Осталась ошибка с прошлого шага":"Параметры расходятся с целью"
  const diff=Object.keys(fields).filter(k=>r.state[k]!==r.goal[k])
  $("state").textContent=(diff.length?diff:Object.keys(fields)).map(k=>fields[k]+" — "+(terms[r.state[k]]||r.state[k])+(diff.includes(k)?" (нужно "+(terms[r.goal[k]]||r.goal[k])+")":"")).join("  ·  ")
  $("trace").textContent=JSON.stringify({предложение:r.proposal,ответы:r.history,итог:r.state,цель:r.goal,ошибкиSVG:r.render.errors,проёмыСохранены:r.render.preserved},null,2)
