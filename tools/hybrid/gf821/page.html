@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Декор без конфликтов · GF8.21</title>
+<style>
+:root{
+ --paper:#f4f4ef; --ink:#142e38; --muted:#51656d; --line:#d3deda; --accent:#076957;
+ --mint:#e0f0e9; --red:#9f3c23; --sand:#fff0df; --pink:#fff1ed; --orange:#bc4c09;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1160px,97%);margin:auto;padding:20px 10px 40px}
+a{color:var(--accent);text-underline-offset:3px}
+header,.flex,figcaption,.metrics,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--line);padding-bottom:12px;color:var(--accent);font-size:14px}
+header strong{letter-spacing:.08em}
+h1,h2{font:normal clamp(31px,4vw,47px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:19px 0 8px}
+h2{font-size:28px}
+p{margin:9px 0 14px}
+.muted,label,footer,th,small{font-size:14px;color:var(--muted)}
+nav,.sheets{display:grid;gap:14px}
+nav{grid-template-columns:1.55fr 1fr 1fr}
+label{min-width:0}
+select,button{padding:9px 12px;border:1px solid #aebfb9;border-radius:7px;background:white;
+ color:var(--ink);font:500 15px system-ui;cursor:pointer}
+select{display:block;width:100%;margin-top:5px}
+button:hover,select:hover{border-color:var(--accent)}
+button:disabled,option:disabled{opacity:.55;cursor:default}
+a:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.toolbar{margin:14px 0 12px;flex-wrap:wrap}
+#stages{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#e6ebe7}
+#stages button{padding:7px 12px;background:none;border-color:transparent}
+#stages [aria-pressed=true]{background:var(--accent);color:white}
+#highlight{color:var(--orange);border-color:#d6a887}
+#highlight[aria-pressed=true]{background:var(--sand);border-color:var(--orange)}
+.sheets{grid-template-columns:repeat(2,minmax(0,1fr))}
+figure{margin:0;background:white;overflow:hidden;border:1px solid var(--line);border-radius:12px}
+figcaption{font-size:17px;font-weight:650;padding:9px 15px}
+figcaption small{font-weight:550;white-space:nowrap}
+#choice{border-color:var(--accent)}
+#choice figcaption{color:var(--accent);background:var(--mint)}
+img,canvas{display:block;width:100%;height:clamp(170px,22vw,260px);object-fit:contain}
+.metrics{border-top:1px solid var(--line);padding:10px 15px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.metrics b{font-size:18px;color:var(--ink);white-space:nowrap}
+.caption{padding:0 15px 11px;font-size:14px;overflow-wrap:anywhere}
+.reason:not(:empty){display:block;color:var(--red);margin-top:3px}
+table,.metrics,figcaption,#cases{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;text-align:right;background:white}
+th,td{font-size:15px;padding:7px 12px;border-bottom:1px solid var(--line)}
+thead th{font-size:14px;font-weight:500;background:#e9eeeb}
+th:first-child{text-align:left}
+tbody tr.active,tbody tr.active th{color:var(--accent);background:var(--mint)}
+tr.error, tr.error th{color:var(--red);background:var(--pink)}
+.weak{color:var(--orange);background:var(--sand);font-weight:600}
+section{margin-top:16px}
+#overview{border-top:1px solid var(--line)}
+footer{margin-top:18px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--accent)}
+@media(max-width:800px){
+ .sheets{grid-template-columns:1fr}
+ img,canvas{height:auto;max-height:300px}
+ nav{grid-template-columns:1fr 1fr;gap:9px}
+ label:first-child{grid-column:span 2}
+ main{max-width:640px;padding:14px 7px 32px}
+ .flex{display:block}
+ #stages{width:100%}
+ #stages button{flex:auto;font-size:14px;padding:7px}
+ select{font-size:15px;padding:9px 6px}
+ .toolbar{gap:8px}
+ .metrics{padding:9px 10px;gap:6px;font-size:13px}
+ .metrics b{font-size:16px}
+ th,td,thead th{padding:7px 5px;font-size:13px}
+ figcaption{font-size:16px}
+ header{font-size:12px}
+ table{table-layout:fixed}
+ th,td{overflow-wrap:anywhere}
+ #summary th:first-child{width:23%}
+ #windows th:first-child{width:14%}
+ #windows th:nth-child(4),#windows th:last-child{width:24%}
+}
+</style>
+</head>
+<body>
+<main>
+<header><strong>ИТМО　/　GF8.21</strong><a id="link">Ссылка на пример ↗</a></header>
+<h1>Декор без конфликтов</h1>
+<p>Оформляем окна стены входа, сохраняя прежние детали. Если обычному монтажу что-то мешает, проверяем другое крепление или размер створок.</p>
+<nav aria-label="Примеры">
+<label>Подборка<select id="filter"></select></label>
+<label>Дом<select id="house"></select></label>
+<label>Украшение<select id="job"></select></label>
+</nav>
+<div class="toolbar">
+<div role="group" id="stages" aria-label="Вариант для проверки справа"></div>
+<span id="cases" class="muted"></span>
+<button id="highlight" aria-pressed="false">Подсветить изменения</button>
+</div>
+<div class="sheets">
+<figure id="reference"></figure>
+<figure id="choice"></figure>
+</div>
+<template id="card">
+<figcaption><span></span><small></small></figcaption>
+<img alt="">
+<div class="metrics">
+ <span>Охват S　<b class="s"></b></span>
+ <span>Правила A　<b class="a"></b></span>
+ <span>Потеря света　<b class="loss"></b></span>
+</div>
+<div class="caption"><strong class="label"></strong><span class="reason"></span></div>
+</template>
+<p class="muted">S — доля оформленных окон. A — доля выполненных рекомендаций среди применимых из 12. Показана наибольшая расчётная потеря света в контрольной точке, предел эксперимента — 5%.</p>
+<section>
+<div class="flex"><h2>Что увидела сеть</h2><strong id="stageTitle"></strong></div>
+<p class="muted">Проверяем правый чертёж. Для каждого проёма сравниваем проект и прогноз свёрточной сети по фрагменту чертежа. Положение окна известно заранее.</p>
+<table id="windows" aria-label="Распознавание у каждого окна">
+<thead><tr><th>Проём</th><th>В проекте</th><th>Балл сети</th><th>Ответ сети</th><th>Заметность</th></tr></thead>
+<tbody></tbody>
+</table>
+<div id="delta" hidden>
+<h3>Что изменилось у окна</h3>
+<p class="muted">Вторая сеть видит разницу с исходным чертежом без подсказки о просьбе. Для контроля убираем добавку у одного окна и оставляем у соседних.</p>
+<p id="added"></p>
+<p id="absent"></p>
+</div>
+<details>
+<summary>Как читать подсветку и заметность</summary>
+<p>Оранжевый цвет на чертеже справа отмечает отличия от левого. В таблице красным отмечены ошибки распознавания. Балл сети относится к присутствию детали. Для разных деталей пороги решения могут различаться.</p>
+<p>Заметность проверяем отдельно. На копии чертежа временно убираем только эту деталь. Считаем пиксели с разницей от 8 уровней хотя бы в одном канале RGB. Изменение считаем слабым, если изменилось менее 40 пикселей или средняя разница среди них меньше 32 уровней при 40 пикселях на метр. Это диагностический порог.</p>
+</details>
+</section>
+<section id="overview">
+<div class="flex"><h2>Все задания</h2><span class="muted" id="sample"></span></div>
+<table id="summary" aria-label="Результаты монтажа и распознавания">
+<thead><tr><th>Вариант</th><th>Полностью</th><th>Средний S</th><th>Пропуски сети</th><th>Ложные находки</th><th>Слабо видно</th></tr></thead>
+<tbody></tbody>
+</table>
+<p class="muted" id="gain"></p>
+</section>
+<footer>Исследовательские эскизы синтетических домов. Сеть распознаёт детали на двумерных чертежах. Красоту фасада и пригодность к строительству не оценивали.</footer>
+</main>
+<script id="payload" type="application/json">/*PAYLOAD*/</script>
+<script>
+'use strict';
+const {data,titles,jobs,stats,initial,rows}=JSON.parse(document.getElementById('payload').textContent);
+const {cases,images}=data;
+const stages=Object.keys(titles);
+const get=id=>document.getElementById(id);
+const fmt=(x,n=1)=>x.toLocaleString('ru-RU',{maximumFractionDigits:n});
+const route=(c,m)=>'#'+encodeURIComponent(c.id)+'/'+c.job+'/'+m;
+const filters={all:'Все примеры',gain:'Доработка помогла',error:'Ошибки сети',weak:'Слабая заметность',refusal:'Отказы без улучшения'};
+const indices=cases.map((_,i)=>i);
+const matching=key=>indices.filter(i=>{
+ const match=rows[i][key];
+ return key==='all'||(Array.isArray(match)?match.length>0:match);
+});
+const current=()=>matching(get('filter').value);
+const houses=list=>new Set(list.map(i=>cases[i].id));
+const highlight=get('highlight');
+const left=get('reference').querySelector.bind(get('reference'));
+const right=get('choice').querySelector.bind(get('choice'));
+
+function showSheet(figure,c,k){
+ const v=c[k];
+ const img=figure.querySelector('img');
+ img.src='data:image/png;base64,'+images[v.image];
+ img.alt=[c.id,jobs[c.job],titles[k]].join(' · ');
+ figure.querySelector('figcaption span').textContent=titles[k];
+ figure.querySelector('small').textContent=v.windows.length?
+  v.windows.filter(w=>w.yes).length+' из '+v.windows.length+' окон':'Нет окон';
+ figure.querySelector('.label').textContent=v.label;
+ figure.querySelector('.reason').textContent=v.reason;
+ for(const metric of ['s','a','loss'])figure.querySelector('.'+metric).textContent=fmt(v[metric],2)+'%';
+}
+
+function rowOf(table,heading,values){
+ const row=table.tBodies[0].insertRow();
+ const th=document.createElement('th');
+ th.scope='row';
+ th.textContent=heading;
+ row.append(th);
+ for(const value of values)row.insertCell().textContent=value;
+ return row;
+}
+
+function predictions(v,m){
+ get('stageTitle').textContent=titles[m];
+ const deltas=Object.entries(data.deltas?.[v.image]??{});
+ get('delta').hidden=!deltas.length;
+ const items=deltas.map(([i,[label]])=>'№ '+(+i+1)+' — '+(jobs[label]??'Изменения нет'));
+ get('added').textContent=items.join(' · ');
+ const alarms=deltas.filter(([,pair])=>pair[1]!=='same');
+ get('absent').textContent=alarms.length?
+  'Ошибки при удалении. '+alarms.map(([i,pair])=>'№ '+(+i+1)+' — '+jobs[pair[1]]).join(' · '):
+  'При удалении детали сеть во всех случаях заметила её отсутствие.';
+ const table=get('windows');
+ table.tBodies[0].replaceChildren();
+ for(const w of v.windows){
+  const error=w.yes!==w.found;
+  const verdict=error?(w.yes?'Пропущено':'Ложная находка'):(w.found?'Найдено':'Нет');
+  const visibility=w.weak?'Слабая':w.yes?'Выше порога':'—';
+  const row=rowOf(table,'№ '+(w.opening+1),[w.yes?'Есть':'Нет',fmt(w.score,3),verdict,visibility]);
+  row.classList.toggle('error',error);
+  row.lastElementChild.classList.toggle('weak',w.weak);
+ }
+ if(!v.windows.length)rowOf(table,'Окон на стене нет',[]).firstChild.colSpan=5;
+}
+
+function unmask(){
+ right('canvas')?.remove();
+ right('img').hidden=false;
+ highlight.setAttribute('aria-pressed','false');
+ highlight.textContent=highlight.disabled?'Чертежи совпадают':'Подсветить изменения';
+}
+
+function difference(before,after){
+ const canvas=document.createElement('canvas');
+ canvas.setAttribute('aria-label','Отличия от левого чертежа отмечены оранжевым');
+ canvas.width=after.naturalWidth;
+ canvas.height=after.naturalHeight;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const pixels=img=>{
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0);
+  return ctx.getImageData(0,0,canvas.width,canvas.height);
+ };
+ const a=pixels(before).data,frame=pixels(after),b=frame.data;
+ let changed=0;
+ for(let i=0;i<b.length;i+=4){
+  const delta=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));
+  if(delta>=8){
+   b.set([255,104,19,255],i);
+   changed++;
+  }
+ }
+ ctx.putImageData(frame,0,0);
+ canvas.dataset.pixels=String(changed);
+ return canvas;
+}
+
+highlight.onclick=()=>{
+ if(right('canvas'))return unmask();
+ const a=left('img'),b=right('img');
+ if(!a.naturalWidth||!b.naturalWidth)return;
+ const canvas=difference(a,b);
+ b.hidden=true;
+ b.after(canvas);
+ highlight.setAttribute('aria-pressed','true');
+ highlight.textContent='Убрать подсветку';
+};
+
+function draw(i,m){
+ const c=cases[i];
+ const ref=m==='base'?'standard':m==='repair'&&c.repair.image!==c.standard.image?'standard':'base';
+ const list=current();
+ get('house').replaceChildren(...Array.from(houses(list),id=>new Option(id,id)));
+ get('house').value=c.id;
+ const options=list.map(j=>cases[j]).filter(x=>x.id===c.id);
+ get('job').replaceChildren(...options.map(x=>new Option(jobs[x.job],x.job)));
+ get('job').value=c.job;
+ get('link').href=route(c,m);
+ get('cases').textContent='Заданий в подборке · '+list.length;
+ for(const b of get('stages').children)b.setAttribute('aria-pressed',String(b.value===m));
+ showSheet(get('reference'),c,ref);
+ showSheet(get('choice'),c,m);
+ highlight.disabled=images[c[ref].image]===images[c[m].image];
+ unmask();
+ predictions(c[m],m);
+ for(const tr of get('summary').tBodies[0].rows)tr.classList.toggle('active',tr.dataset.stage===m);
+}
+
+function navigate(){
+ const path=location.hash;
+ const m=path.split('/')[2];
+ const i=Object.hasOwn(titles,m)?cases.findIndex(c=>route(c,m)===path):-1;
+ if(i<0){
+  get('filter').value='all';
+  draw(initial,'repair');
+  location.replace(route(cases[initial],'repair'));
+  return;
+ }
+ if(!current().includes(i))get('filter').value='all';
+ draw(i,m);
+}
+
+function select(stage){
+ const list=current();
+ const here=list.filter(i=>cases[i].id===get('house').value);
+ const i=here.find(i=>cases[i].job===get('job').value)??here[0]??list[0];
+ const matches=rows[i][get('filter').value];
+ const auto=Array.isArray(matches)?matches.at(-1):'repair';
+ const m=stage??auto;
+ const hash=route(cases[i],m);
+ if(location.hash===hash)draw(i,m);
+ else location.hash=hash;
+}
+
+function summary(){
+ const count=cases.length;
+ get('sample').textContent='Домов '+houses(indices).size+' · заданий '+count;
+ for(const [stage,t] of Object.entries(stats)){
+  const row=rowOf(get('summary'),titles[stage],[t.full,fmt(t.avg,2)+'%',t.missed,t.extra,t.weak]);
+  row.dataset.stage=stage;
+ }
+ get('gain').textContent='Охват окон вырос в '+matching('gain').length+' из '+count+
+  ' заданий после доработки. В каждой строке проверено окон с учётом повторных просьб — '+stats.base.total+
+  '. Результаты стадий могут совпадать, их нельзя складывать.';
+}
+
+function start(){
+ for(const figure of document.querySelectorAll('figure'))figure.append(get('card').content.cloneNode(true));
+ for(const [key,name] of Object.entries(filters)){
+  const n=matching(key).length;
+  const option=new Option(name+' · '+n,key);
+  option.disabled=!n;
+  get('filter').add(option);
+ }
+ for(const [key,name] of Object.entries(titles)){
+  const b=document.createElement('button');
+  b.value=key;
+  b.textContent=name;
+  b.onclick=()=>select(key);
+  get('stages').append(b);
+ }
+ get('filter').onchange=()=>select();
+ for(const id of ['house','job'])get(id).onchange=()=>{
+  const active=get('stages').querySelector('[aria-pressed=true]').value;
+  select(get('filter').value==='all'?active:undefined);
+ };
+ window.addEventListener('hashchange',navigate);
+ summary();
+ navigate();
+}
+start();
+</script>
+</body>
+</html>
