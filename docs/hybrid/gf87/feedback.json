@@ -1,0 +1,135 @@
+[
+  {
+    "house": "491-h11",
+    "option": 0,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h11",
+    "option": 1,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h11",
+    "option": 5,
+    "missing": true,
+    "alarm": false,
+    "allow": false,
+    "blockers": [
+      "Основное покрытие",
+      "Вставка и пояс"
+    ]
+  },
+  {
+    "house": "491-h13",
+    "option": 0,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h13",
+    "option": 1,
+    "missing": false,
+    "alarm": true,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h13",
+    "option": 5,
+    "missing": true,
+    "alarm": false,
+    "allow": false,
+    "blockers": [
+      "Основное покрытие",
+      "Вставка и пояс"
+    ]
+  },
+  {
+    "house": "491-h15",
+    "option": 0,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h15",
+    "option": 1,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h15",
+    "option": 5,
+    "missing": true,
+    "alarm": true,
+    "allow": false,
+    "blockers": [
+      "Основное покрытие",
+      "Вставка и пояс"
+    ]
+  },
+  {
+    "house": "491-h18",
+    "option": 0,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h18",
+    "option": 1,
+    "missing": false,
+    "alarm": true,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h18",
+    "option": 5,
+    "missing": true,
+    "alarm": true,
+    "allow": false,
+    "blockers": [
+      "Вставка и пояс"
+    ]
+  },
+  {
+    "house": "491-h28",
+    "option": 0,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h28",
+    "option": 1,
+    "missing": false,
+    "alarm": false,
+    "allow": false,
+    "blockers": []
+  },
+  {
+    "house": "491-h28",
+    "option": 5,
+    "missing": true,
+    "alarm": false,
+    "allow": false,
+    "blockers": [
+      "Вставка и пояс"
+    ]
+  }
+]
