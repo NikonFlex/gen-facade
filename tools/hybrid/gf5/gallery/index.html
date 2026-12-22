@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GF5 · Галерея сравнения фасадов</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <div class="eyebrow">GenFacade 3.7 · Пилот gf#782 · Свободные окна · K = 3</div>
+          <h1 id="galleryTitle">Загрузка галереи…</h1>
+        </div>
+        <div id="heroDelta" class="hero-delta"></div>
+      </div>
+
+      <details class="summary-details">
+        <summary>Сводка по методам, метрикам и формуле оценки</summary>
+        <p id="gallerySummary" class="summary-text"></p>
+        <p id="scoreExplain" class="score-explain"></p>
+        <div id="allHousesHeading" class="kpi-section-title"></div>
+        <div id="summaryKpis" class="kpi-grid"></div>
+        <div id="methodBoard" class="method-board"></div>
+      </details>
+    </header>
+
+    <section class="toolbar" aria-label="Управление просмотром">
+      <div class="tool-group">
+        <span class="tool-label">Цель</span>
+        <div id="goalBar" class="seg-group"></div>
+      </div>
+      <div class="tool-group">
+        <label class="tool-label" for="compareSelect">Сравнить с</label>
+        <select id="compareSelect"></select>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Ракурс</span>
+        <div class="seg-group">
+          <button type="button" id="side-street" class="seg-btn active">Улица</button>
+          <button type="button" id="side-garden" class="seg-btn">Сад</button>
+          <button type="button" id="resetCamera" class="seg-btn">Сброс</button>
+        </div>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Кадр</span>
+        <div class="seg-group">
+          <button type="button" id="frame-house" class="seg-btn active">Дом</button>
+          <button type="button" id="frame-plot" class="seg-btn">Участок</button>
+        </div>
+        <div class="seg-group zoom-group" aria-label="Синхронное увеличение">
+          <button type="button" id="zoomOut" class="seg-btn" title="Отдалить все сцены">−</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button type="button" id="zoomIn" class="seg-btn" title="Приблизить все сцены">+</button>
+        </div>
+      </div>
+      <div class="tool-group tool-right">
+        <button type="button" id="layoutToggle" class="ghost-btn">2 окна</button>
+        <div class="nav-arrows">
+          <button type="button" id="prevHouse" class="ghost-btn" title="Предыдущий дом">←</button>
+          <button type="button" id="nextHouse" class="ghost-btn" title="Следующий дом">→</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="errorBanner" class="error-banner" hidden></div>
+
+    <main class="workspace">
+      <aside class="rail">
+        <div class="rail-head">
+          <input id="searchInput" type="search" placeholder="Поиск: дом, стиль, крыша…">
+          <select id="sortSelect" aria-label="Сортировка домов">
+            <option value="order">Порядок выборки</option>
+            <option value="net_diff">Сначала победы сети</option>
+            <option value="prog_diff">Сначала победы программного</option>
+            <option value="net_score">Сначала максимум оценки</option>
+            <option value="refusals">Сначала больше отказов</option>
+          </select>
+        </div>
+        <div id="filterChips" class="chip-grid"></div>
+        <div id="houseCount" class="rail-count"></div>
+        <div id="houseList" class="house-list"></div>
+      </aside>
+
+      <section class="stage-col">
+        <div class="house-banner">
+          <div class="house-banner-copy">
+            <h2 id="activeHouseTitle">—</h2>
+            <p id="activeHouseMeta" class="house-meta"></p>
+          </div>
+          <div class="house-banner-actions">
+            <a id="houseHashLink" class="hash-link" href="#">#дом</a>
+            <button type="button" id="copyHouseLink" class="ghost-btn">Копировать ссылку</button>
+          </div>
+        </div>
+
+        <div id="viewportGrid" class="viewport-grid" data-layout="triple">
+          <article id="card-base" class="vp-card">
+            <header class="vp-head">
+              <h3 class="vp-title">Исходник</h3>
+              <span class="badge vp-badge"></span>
+            </header>
+            <div class="vp-action"></div>
+            <div class="vp-stage"></div>
+            <div class="vp-attempts" hidden></div>
+            <div class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a class="studio-btn vp-studio-link" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+
+          <article id="card-network" class="vp-card">
+            <header class="vp-head">
+              <h3 class="vp-title">Нейросеть</h3>
+              <span class="badge vp-badge"></span>
+            </header>
+            <div class="vp-action"></div>
+            <div class="vp-stage"></div>
+            <div class="vp-attempts"></div>
+            <div class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a class="studio-btn vp-studio-link" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+
+          <article id="card-compare" class="vp-card">
+            <header class="vp-head">
+              <h3 class="vp-title">Программный метод</h3>
+              <span class="badge vp-badge"></span>
+            </header>
+            <div class="vp-action"></div>
+            <div class="vp-stage"></div>
+            <div class="vp-attempts"></div>
+            <div class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a class="studio-btn vp-studio-link" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+        </div>
+
+        <section class="diff-box" aria-label="Точные различия окон">
+          <div class="diff-head">
+            <h3>Точные различия окон (гостиная и активный ракурс)</h3>
+            <div class="diff-legend">
+              <span class="leg-item"><i class="leg-swatch leg-base"></i>Исходник</span>
+              <span class="leg-item"><i class="leg-swatch leg-net"></i>Сеть</span>
+              <span class="leg-item"><i class="leg-swatch leg-prog"></i><span id="diffCompareLegend">Сравнение</span></span>
+            </div>
+          </div>
+          <div id="windowDiffGrid" class="diff-grid"></div>
+        </section>
+
+        <details class="trials-box">
+          <summary id="validSummary">Допустимые правки и выбор методов</summary>
+          <p id="inlineScoreNote" class="inline-note"></p>
+          <div class="table-wrap">
+            <table class="trials-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Изменение окон</th>
+                  <th>Свет гостиных</th>
+                  <th>Лучи к спальням</th>
+                  <th>Кем выбрана / проверена</th>
+                </tr>
+              </thead>
+              <tbody id="validBody"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <details class="trials-box refusals-box">
+          <summary id="refusalSummary">Отказы проверок по всем 19 правкам</summary>
+          <div class="table-wrap">
+            <table class="trials-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Изменение окон</th>
+                  <th>Причина отказа</th>
+                  <th>Попала в попытки (K=3)</th>
+                </tr>
+              </thead>
+              <tbody id="refusalBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

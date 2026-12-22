@@ -1,0 +1,21 @@
+[
+  {"id": 1, "living": 0, "standard": -10, "shift": 0},
+  {"id": 2, "living": 0, "standard": -20, "shift": 0},
+  {"id": 3, "living": 10, "standard": 0, "shift": 0},
+  {"id": 4, "living": 10, "standard": -10, "shift": 0},
+  {"id": 5, "living": 10, "standard": -20, "shift": 0},
+  {"id": 6, "living": 20, "standard": 0, "shift": 0},
+  {"id": 7, "living": 20, "standard": -10, "shift": 0},
+  {"id": 8, "living": 20, "standard": -20, "shift": 0},
+  {"id": 9, "living": 30, "standard": 0, "shift": 0},
+  {"id": 10, "living": 30, "standard": -10, "shift": 0},
+  {"id": 11, "living": 30, "standard": -20, "shift": 0},
+  {"id": 12, "living": 0, "standard": 0, "shift": -20},
+  {"id": 13, "living": 0, "standard": -10, "shift": -20},
+  {"id": 14, "living": 20, "standard": 0, "shift": -20},
+  {"id": 15, "living": 20, "standard": -10, "shift": -20},
+  {"id": 16, "living": 0, "standard": 0, "shift": 20},
+  {"id": 17, "living": 0, "standard": -10, "shift": 20},
+  {"id": 18, "living": 20, "standard": 0, "shift": 20},
+  {"id": 19, "living": 20, "standard": -10, "shift": 20}
+]
