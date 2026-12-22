@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GF8.5 · Проверка дома</title><link rel="stylesheet" href="styles.css">
+</head><body>
+<header><div class="wrap"><div class="brand">GF8.5　/　ЛАБОРАТОРИЯ ФАСАДОВ</div>
+<h1>Как агент меняет дом</h1>
+<p>30 синтетических домов · 90 просьб · 4 пробы на метод</p>
+<div id="summary"></div></div></header>
+<main class="wrap">
+<p class="hint">S — выполнение просьбы заказчика. A — доля пройденных архитектурных рекомендаций. Показаны средние по 90 заданиям и число полных исполнений.</p>
+<section class="bar"><select id="home" aria-label="Дом"></select><nav id="tasks"></nav>
+<button id="example">Пример с поясом ↗</button></section>
+<article><div id="kicker"></div><h2 id="request">Загрузка опыта…</h2><p id="outcome"></p></article>
+<section class="bar"><nav id="camera"><button id="street">Улица</button><button id="garden">Сад</button></nav>
+<label><input type="checkbox" id="plot"> Весь участок</label>
+<span class="hint">Потяните за фасад, чтобы повернуть оба дома</span></section>
+<div class="pair">
+<div class="card"><div class="cap">Исходник<a id="beforeLink" target="_blank" rel="noopener">Студия ↗</a></div>
+<div class="vp-stage" id="before"></div><div class="stats" id="old"></div></div>
+<div class="card"><div class="cap"><span id="label"></span><a id="afterLink" target="_blank" rel="noopener">Студия ↗</a></div>
+<div class="vp-stage" id="after"></div><div class="stats" id="current"></div></div>
+</div>
+<div class="columns">
+<section class="panel"><h3>Архитектурные рекомендации</h3><div id="diagnostics"></div></section>
+<div>
+<section class="panel"><h3>Сравнение шкал</h3>
+<p>Все варианты в правильной группе. Здесь исключены ошибки понимания текста и ограничение в четыре пробы.</p>
+<nav id="scales"></nav><p id="explain"></p></section>
+<section class="panel"><h3 id="historyTitle">История</h3><p id="vision"></p><div id="trail"></div></section>
+</div></div>
+<footer>Исследовательские варианты. Обязательные расчёты и архитектурное согласование до выдачи проекта не выполнены. Четыре роли используют одну Qwen3‑0.6B. Пятая роль сравнивает изображения с подписями через CLIP. Галерея показывает записанные решения.</footer>
+</main><script type="module" src="app.mjs"></script>
+</body></html>

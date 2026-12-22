@@ -25,3 +25,30 @@ def test_next_prompt_only_sees_returned_action():
     assert "нет выпуска" in q["prompt"] and "Эксперт" in q["prompt"]
     assert q["allowed"] == [1, 3, 4, 5, 6]
     assert "Дизайнер" in agents.follow(j, True, row, 2)["prompt"]
+
+
+def test_visual_margins_and_raster_depend_on_pixels():
+    from tools.hybrid.gf85 import vision
+
+    assert vision.margins([[1, 0, 0, 2, 1, 3], [3, 0, 4, 0, 2, 2]]) == [2, 1, -1]
+    with pytest.raises(ValueError):
+        vision.margins([[0, 2]])
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1">'
+        '<rect width="2" height="1" fill="red"/></svg>'
+    )
+    image = vision.render(svg)
+    assert image.size == (224, 224)
+    assert image.getpixel((112, 112))[:3] == (255, 0, 0)
+    assert image.getpixel((112, 4))[:3] == (255, 255, 255)
+
+
+def test_replay_catches_altered_prompts_and_scores():
+    from tools.hybrid.gf85.verify import verify_round
+
+    prompts = {"j": dict(prompt="test", allowed=[1, 2])}
+    row = dict(input=prompts["j"], tokens=10, logits=[0, 0, 1] + [0] * 7, pick=2)
+    assert verify_round(prompts, {"j": row}) == 1
+    for tamper in [dict(tokens=True), dict(pick=1), dict(logits=[1]), dict(input={})]:
+        with pytest.raises(ValueError):
+            verify_round(prompts, {"j": {**row, **tamper}})

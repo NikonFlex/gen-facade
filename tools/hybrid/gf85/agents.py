@@ -5,6 +5,7 @@ import math
 import os
 import random
 import sys
+from enum import Enum
 from pathlib import Path
 
 OUT = Path("outputs/gf85")
@@ -158,13 +159,22 @@ def routes():
 
 
 MENU = json.loads(Path(__file__).with_name("menu.json").read_text())
+
+
+class Finish(Enum):
+    BELT = "base"
+    ENTRY = "entry"
+    PLAIN = "plain"
+    WINGS = "wings"
+
+
 ROOFS = dict(flat="плоская", gable="двускатная", hip="вальмовая", shed="односкатная")
 
 
 def follow(job, team, project, family, previous=None, feedback=""):
     spec = project["input"]
     description = f"Крыша {ROOFS[spec['roof']]}."
-    if spec["finish"] == "base":
+    if spec["finish"] == Finish.BELT.value:
         description += " Сохранить пояс."
     options = dict(enumerate(MENU[family - 1], 1))
     history = f"Проба {options.pop(previous)}. {feedback}" if previous else ""
