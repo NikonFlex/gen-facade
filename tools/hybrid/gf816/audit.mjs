@@ -21,6 +21,12 @@ export function verify(row,target,mode,r){
  }
 }
 
+// JSON writes -0 cm as 0 cm. Preserve all non-zero displacements exactly.
+export function previewForAudit({project,x,...rest}){
+ assert(Number.isFinite(x.down));
+ return {...rest,x:{...x,down:x.down===0?0:x.down}};
+}
+
 export function audit(item,jobs){
  const doc=read(root+'test/'+item.id+'.json');
  const {options,base,check,actions}=build(item);
@@ -28,7 +34,7 @@ export function audit(item,jobs){
  assert.equal(doc.id,item.id);
  assert.deepEqual(doc.base,base);
  assert.equal(doc.oldCount,actions.length);
- assert.deepEqual(options.map(({project,...o})=>o),doc.actions.map(({result,...o})=>o));
+ assert.deepEqual(options.map(previewForAudit),doc.actions.map(({result,...o})=>o));
  assert.deepEqual(jobs.map(j=>j.target),[5,10,15]);
  const codes=new Set();
  for(const j of jobs){

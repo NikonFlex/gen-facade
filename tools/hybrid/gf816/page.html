@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GF8.16 · Свет и композиция</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#153237;background:#f0f3f1;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1090px,100%);margin:auto;padding:20px}header,.row,.fig,nav,.stats{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-top:5px solid #096757;padding-top:12px;letter-spacing:1.6px;color:#096757;font-size:12px;font-weight:700}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:18px 0 7px;letter-spacing:-1px}
+h2{font-size:18px;margin:0 0 8px}p{margin:6px 0;color:#46605f}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #bed3cd;border-radius:8px;cursor:pointer;padding:7px 10px;max-width:100%}
+button[aria-pressed=true],button:hover{background:#086756;color:white}
+nav{flex-wrap:wrap;justify-content:start;margin:15px 0 10px;gap:6px}nav button{font-size:13px;font-weight:600}
+.row label{display:flex;align-items:center;gap:8px;font-size:14px}select{font-weight:600}#method,#goal{min-width:0}
+.stats{background:#104b48;color:white;padding:13px 20px;margin-top:12px;border-radius:12px}
+.stats div{flex:1;padding-left:12px;border-left:1px solid #61827f}.stats span{font-size:12px;color:#c5e0dc}.stats b{font-size:22px;display:block}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+section,figure{padding:16px;background:#fff;border-radius:13px;border:1px solid #dfe7df;margin:10px 0 0}
+figure{padding:12px 15px 5px}img{width:100%;height:220px;object-fit:contain;display:block}.fig{font-weight:700}
+small,footer,summary{font-size:13px;color:#506960}#why{display:block;color:#9e4517;margin:4px 0}
+#wall{font-size:13px;padding:4px}#scope{margin-top:10px}#scope small{text-align:right}
+ol{margin:0;padding:0;list-style:none}li{padding:6px 0;border-top:1px solid #dfe8e3;font-size:14px}strong{color:#006859}
+li span{color:#944117}details{margin-top:10px}summary{cursor:pointer;font-weight:650}summary:hover{color:#086756}details ol{margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;border-top:1px solid #dfebe4;padding:6px 5px}th{color:#53716f}td:first-child, th:first-child{text-align:left}tr.active{background:#dcf4eb}
+td button{border:0;background:transparent;text-align:left;padding:2px 6px}.record{background:#fbf6ea}
+.record img{height:166px}.record .pair{margin-top:9px}footer{margin:15px 0}#note{font-size:13px;margin-top:8px}
+@media(max-width:740px){
+main{padding:11px}body{font-size:14px}header{font-size:10px;letter-spacing:.5px}
+.row{align-items:stretch;flex-direction:column;gap:6px}.row label{justify-content:space-between}.row select{flex:0 1 74%}
+.stats{display:grid;grid-template-columns:1fr 1fr;padding:12px}.stats b{font-size:18px}.stats div{padding:0;border:0}
+.pair{grid-template-columns:minmax(0,1fr);gap:0}section,figure{padding:10px}img{height:auto;max-height:210px}
+#scope{flex-direction:row;align-items:center}#scope label{flex-shrink:0}#wall{flex:auto}
+th,td{font-size:12px;padding:5px 2px}.hide{display:none}nav button{font-size:12px;padding:6px}td button{padding:1px}
+}
+</style>
+<main>
+<header><span>ИТМО · GF8.16</span><span>48 ДОМОВ · 144 ПРОСЬБЫ</span></header>
+<h1>Больше света с сохранением композиции</h1>
+<p>Заказчик хочет японский сад и больше света в самой тёмной гостиной. На поиск решения есть четыре попытки.</p>
+<nav></nav>
+<div class="row"><label>Просьба<select id="goal"></select></label><label>Метод<select id="method"></select></label></div>
+<div class="stats" id="stats"></div>
+<div class="row" id="scope"><label>Фасад<select id="wall"></select></label><small id="where"></small></div>
+<div class="pair">
+<figure><div class="fig">Исходник<small id="base"></small></div><img id="before" alt="Исходный фасад"></figure>
+<figure><div class="fig"><b id="out"></b><small id="measured"></small></div><img id="after" alt="Результат"></figure>
+</div>
+<div class="pair">
+<section><h2>Как выбирали окна</h2><ol id="steps"></ol><p id="move"></p></section>
+<section><h2>Что удалось выполнить</h2><p id="limits"></p><small id="why"></small><p id="eyes"></p></section>
+</div>
+<section><h2>Сравнение на новой серии</h2><table>
+<thead><tr><th>Метод</th><th>Полностью</th><th>S</th><th>A</th><th class="hide">Попытки</th><th class="hide">Отказы</th></tr></thead><tbody id="summary"></tbody></table>
+<p id="note">S — выполнение просьбы. Сад даёт 30 баллов, достижение заданного прироста света — до 70. A — процент выполненных применимых рекомендаций. Сначала выбираем лучший S, затем A, затем меньшую правку. Последние две строки показывают предел каталога без ограничения числа попыток.</p>
+<details id="extra"><summary></summary><ol></ol></details></section>
+<section><h2>Дополнительная проба · смена способа правки</h2>
+<p>Если две попытки подряд мешают одной и той же детали, сеть пробует другое измерение окна. Если такой правки нет, на последней попытке можно выбрать только сад. Правило появилось после разбора результатов.</p>
+<p id="feedback"></p><small id="aggregate"></small></section>
+<section class="record"><h2>Известный пример · 531-h29</h2><p id="retro"></p>
+<div class="pair"><div><b>До</b><img id="original" alt="Первоначальная стена 5"></div><div><b>После подъёма на 10 см</b><img id="lifted" alt="Стена 5 после подъёма окон"></div></div></section>
+<footer>Синтетические проекты. Выбор записан при эксперименте. Изменения окон других комнат разрешены. Модель зрения оценивает верх и низ окон по изображениям стен, решение о допуске принимает расчётный модуль. Инженерная пригодность и удовлетворённость людей не проверялись.</footer>
+</main>
+<script>
+const {retry,retryStats,jobs,report,houses,example}=/*DATA*/;
+const $=q=>document.querySelector(q),goal=$('#goal'),method=$('#method'),wall=$('#wall');
+const titles={graph:'Новая графовая сеть',no_edges:'Новая сеть без связей',frozen:'Прежняя сеть · расширенный набор',geometry:'Геометрия · расширенный набор',old:'Прежняя сеть · старые действия',old_geometry:'Геометрия · старые действия',exhaustive:'Перебор · старые действия',ceiling:'Перебор · расширенный набор'};
+const f=x=>Number(x.toFixed(2)).toLocaleString('ru-RU'),signed=x=>(x>0?'+':'')+f(x);
+const image=x=>'data:image/png;base64,'+x;
+const txt=(q,t)=>$(q).textContent=t;
+const methods=Object.entries(titles);
+for(const [id,title] of methods)method.add(new Option(title,id));
+jobs.forEach((j,i)=>goal.add(new Option(j.id+' · свет +'+j.target+'%',i)));
+function describe(a){
+ if(!a.changed.length)return 'Только сад';
+ const parts=['сдвиг','низ','верх','ширина'].flatMap((l,i)=>{
+  const changes=[...new Set(a.changed.map(r=>r[i]).filter(Boolean))];
+  return changes.length?[l+' '+changes.map(signed).join('/')+' см']:[];
+ });
+ return parts.join(', ')+' · окон '+a.changed.length;
+}
+function current(){
+ const j=jobs[+goal.value],h=houses[j.id],r=j.methods[method.value];
+ return {j,h,r,a:h.actions[r.pick]};
+}
+function renderWall(){
+ const {h,r,a}=current(),w=+wall.value,p=h.images.walls[w];
+ $('#before').src=image(p.left);
+ $('#after').src=image(h.images.shots[r.pick]?.[w]??p.left);
+ const tests=h.predictions.filter(v=>v.wall===w&&v.code===r.pick);
+ const misses=tests.filter(v=>v.prediction!==v.truth);
+ let note='Для этого варианта нет проверки по изображению.';
+ if(!a.changed.length)note='Окна на фасадах не менялись.';
+ if(tests.length)note='Модель зрения точно определила смещение верхних и нижних границ окон на этой стене в '+(tests.length-misses.length)+' из '+tests.length+' случаев.'+
+ (misses.length?' Максимальная ошибка — '+Math.max(...misses.map(t=>Math.abs(t.prediction-t.truth)))+' см.':'');
+ txt('#eyes',note);
+}
+function row(selector,label,body,bad){
+ const li=document.createElement('li'),end=document.createElement(bad?'span':'strong');
+ li.textContent=label+' · ';end.textContent=body;li.append(end);$(selector).append(li);
+}
+function show(){
+ const {j,h,r,a}=current(),all=j.methods.ceiling;
+ const alt=retry[+goal.value];
+ txt('#feedback','В этой просьбе у графовой сети S = '+f(j.methods.graph.s)+', со сменой способа S = '+f(alt.s)+'. '+(alt.pick?'Выбран вариант · '+describe(h.actions[alt.pick])+'.':'Сохранён исходный проект.'));
+ txt('#aggregate','На всех просьбах в дополнительной пробе S = '+f(retryStats.s)+', A = '+f(retryStats.a)+', полностью выполнено '+retryStats.full+' из 144.');
+ const lux=a.lux??h.base.lux,gain=100*(lux/h.base.lux-1);
+ const old=['old','old_geometry','exhaustive'].includes(method.value);
+ const options=Object.entries(h.actions).filter(([id])=>+id>0&&(!old||+id<1000)).slice(0,old?h.old:h.count);
+ $('#stats').innerHTML=[['Свет в гостиной',signed(gain)+'%'],['Японский сад',a.garden?'Да':'Нет'],['Просьба S',f(r.s)],['Архитектура A',f(r.a)]].map(([l,v])=>'<div><span>'+l+'</span><b>'+v+'</b></div>').join('');
+ txt('#base',f(h.base.lux)+' лк');txt('#measured',f(lux)+' лк');txt('#out',r.pick?'Выбранный вариант':'Оставлен исходник');
+ txt('#where','Изменено стен — '+a.walls.length+' · других комнат — '+a.outside.length);
+ wall.replaceChildren();
+ const walls=Object.keys(h.images.shots[r.pick]??{});
+ for(const w of walls.length?walls:[h.defaultWall])wall.add(new Option('Стена '+(+w+1),w));
+ renderWall();
+ $('#steps').replaceChildren();
+ (r.trace??[]).forEach(({code},i)=>{
+  const t=h.actions[code];
+  row('#steps',(i+1)+'. '+describe(t),t.reason||(r.pick===code?'Выбран':'Допущен'),!!t.reason);
+ });
+ if(!r.trace)row('#steps','Проверено вариантов — '+options.length,'Перебор',false);
+ txt('#move',r.pick?(r.pick>=1000?'Новая правка. ':'Прежнее действие. ')+describe(a)+'.':'Не нашлось допустимого улучшения за эти попытки.');
+ const gap=Math.max(0,h.base.lux*(1+j.target/100)-lux);
+ txt('#limits',r.s===100?'Выполнены оба пожелания.':(a.garden?'Японский сад есть. ':'Сад не изменён. ')+(gap>1e-6?'До цели по свету не хватает '+f(gap)+' лк.':'Цель по свету достигнута.'));
+ txt('#why','Максимум S при переборе всех вариантов — '+f(all.s)+'. '+(all.s<100?'Полного решения в этом наборе нет.':r.s<100?'В расширенном наборе есть полное решение.':''));
+ txt('#extra summary','Все варианты для этого метода и причины отказов ('+options.length+')');
+ $('#extra ol').replaceChildren();
+ for(const [id,x] of options)row('#extra ol',(+id>=1000?'Новая правка · ':'')+describe(x),x.reason||f(x.lux)+' лк',!!x.reason);
+ $('#summary').innerHTML=methods.map(([id,title])=>{
+  const v=report.stats[id];
+  return '<tr class="'+(id===method.value?'active':'')+'"><td><button data-method="'+id+'">'+title+'</button></td><td>'+v.full+'/144</td><td>'+f(v.s)+'</td><td>'+f(v.a)+'</td><td class="hide">'+(v.calls||'—')+'</td><td class="hide">'+(v.refused||'—')+'</td></tr>';
+ }).join('');
+ document.querySelectorAll('[data-method]').forEach(b=>b.onclick=()=>{method.value=b.dataset.method;show()});
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(goal.value===b.dataset.job&&method.value===b.dataset.mode)));
+}
+const demos=[
+ ['Теперь достижимо',m=>m.graph.s===100&&m.exhaustive.s<100,'graph'],
+ ['Новая правка',m=>m.graph.pick>=1000&&m.graph.s>m.old.s,'graph'],
+ ['Подоконник выше',(m,h)=>h.actions[m.graph.pick].changed.some(d=>d[1]>0),'graph'],
+ ['Прежний метод лучше',m=>m.graph.s<m.old.s,'graph'],
+ ['Смена способа', (m,h,j)=>retry[jobs.indexOf(j)].s>m.graph.s&&retry[jobs.indexOf(j)].s>30,'graph'],
+ ['Предел каталога',m=>m.ceiling.s<100,'ceiling'],
+
+];
+for(const [name,fn,mode] of demos){
+ const i=jobs.findIndex(j=>fn(j.methods,houses[j.id],j));
+ if(i<0)continue;
+ const b=document.createElement('button');b.textContent=name;b.dataset.job=i;b.dataset.mode=mode;
+ b.onclick=()=>{goal.value=i;method.value=mode;show()};$('nav').append(b);
+}
+txt('#retro','На прежней серии 531 подъём окон гостиных на 10 см без увеличения площади дал '+signed(example.gain)+'% света ('+f(example.lux)+' → '+f(example.after)+' лк). На стене 5 видна часть из '+example.count+' изменённых окон. На всей этой серии расширение каталога дало ещё '+example.recovered+' полных решений из 55 ранее недостижимых. Этот пример не входит в таблицу новой серии.');
+$('#original').src=image(example.left);$('#lifted').src=image(example.right);
+method.onchange=goal.onchange=show;wall.onchange=renderWall;
+$('nav button').click();
+</script></html>

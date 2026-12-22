@@ -96,3 +96,10 @@ test('the same inward displacement on both storeys respects both room boundaries
  assert.equal(translation([[.5,3],[.58,2.65]],[[.47,2],[.52,2.6]]),null);
  assert.equal(translation([[.5,3],[.58,2.7]],[[.77,3.01],[.73,2.76]]),-.1);
 });
+
+test('replay accounts for signed zero lost by JSON without accepting different edits',async()=>{
+ const {previewForAudit}=await import('../tools/hybrid/gf816/audit.mjs');
+ assert.deepEqual(previewForAudit({project:{},x:{down:-0,dw:5}}),{x:{down:0,dw:5}});
+ assert.equal(previewForAudit({x:{down:-5}}).x.down,-5);
+ assert.throws(()=>previewForAudit({x:{down:NaN}}));
+});

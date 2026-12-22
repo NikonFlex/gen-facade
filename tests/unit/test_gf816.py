@@ -107,3 +107,19 @@ def test_sight_measures_changed_boundaries_and_removes_duplicate_goals():
     assert report["moved"] == dict(n=1, exact=0, template=1, within5=1, mean_cm=5.0)
     with pytest.raises(ValueError):
         summary.visual(jobs, [a, a])
+
+
+def test_repeated_loss_changes_dimension_before_giving_up():
+    from tools.hybrid.gf816 import feedback
+
+    width = dict(dw=20, up=0, down=0)
+    garden = dict(dw=0, up=0, down=0)
+    height = dict(dw=0, up=5, down=0)
+    response = dict(ok=False, reason="декор", flags=[dict(id=41, wall=2, kind="lost")])
+    history = [(1, width, response), (2, dict(width, dw=10), response)]
+    menu = {3: width, 5: garden, 8: height}
+    assert list(feedback.retry(menu, history, False)) == [8]
+    assert feedback.retry(menu, history[:1], False) == menu
+    assert feedback.retry(menu, [history[0], (2, width, dict(response, flags=[]))], False) == menu
+    assert list(feedback.retry({3: width, 5: garden}, history + [history[0]], False)) == [5]
+    assert feedback.retry(menu, [history[0], (2, width, dict(ok=True))], False) == menu
