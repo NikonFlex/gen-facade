@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GF8.3 · Новая скатная крыша и дерево у входа</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">GenFacade 3.7 · Исследовательский контроль GF8.3</div>
+          <h1>Новая скатная крыша и дерево у входа</h1>
+          <p id="requestNote" class="task-line"></p>
+          <p id="researchNote" class="task-line task-muted"></p>
+        </div>
+        <div id="summaryPills" class="stat-pills"></div>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Управление методом и сценой">
+      <div class="tool-group">
+        <span class="tool-label">Метод</span>
+        <div id="methodBar" class="seg-group"></div>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Ракурс</span>
+        <div class="seg-group">
+          <button type="button" id="side-street" class="seg-btn active">Улица</button>
+          <button type="button" id="side-garden" class="seg-btn">Сад</button>
+          <button type="button" id="resetCamera" class="seg-btn">Сброс</button>
+        </div>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Кадр</span>
+        <div class="seg-group">
+          <button type="button" id="frame-house" class="seg-btn active">Дом</button>
+          <button type="button" id="frame-plot" class="seg-btn">Участок</button>
+        </div>
+        <div class="seg-group" aria-label="Синхронное увеличение">
+          <button type="button" id="zoomOut" class="seg-btn">−</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button type="button" id="zoomIn" class="seg-btn">+</button>
+        </div>
+      </div>
+      <div class="tool-group tool-right">
+        <a id="hashLink" class="hash-link" href="#">#дом/метод</a>
+      </div>
+    </section>
+
+    <div id="errorBanner" class="error-banner" hidden></div>
+
+    <main class="workspace">
+      <aside class="rail">
+        <input id="searchInput" type="search" placeholder="Поиск по дому (471 / 481)…">
+        <div id="filterChips" class="filter-chips" aria-label="Фильтр домов"></div>
+        <div class="rail-hint">Дома с агентами — фильтр «Агентная проба».</div>
+        <div id="houseCount" class="rail-count"></div>
+        <div id="houseList" class="house-list"></div>
+      </aside>
+
+      <section class="stage-col">
+        <div id="statusNotice" class="status-notice" hidden></div>
+
+        <div class="viewport-pair">
+          <article id="card-before" class="vp-card">
+            <header class="vp-head">
+              <h3>Исходник</h3>
+              <span class="badge badge-tie">База</span>
+            </header>
+            <div class="vp-stage"></div>
+            <div id="beforeMetrics" class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a id="beforeStudio" class="studio-btn" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+
+          <article id="card-after" class="vp-card">
+            <header class="vp-head">
+              <h3 id="afterTitle">Выбранный вариант</h3>
+              <span id="afterBadge" class="badge badge-tie">—</span>
+            </header>
+            <div class="vp-stage"></div>
+            <div id="afterMetrics" class="vp-metrics"></div>
+            <footer class="vp-foot">
+              <a id="afterStudio" class="studio-btn" href="#" target="_blank" rel="noopener">Открыть в Студии 3.7 ↗</a>
+            </footer>
+          </article>
+        </div>
+
+        <section id="agentsPanel" class="panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h3>Агентная проба</h3>
+              <p id="agentsNote" class="panel-sub"></p>
+            </div>
+            <div id="agentTabs" class="seg-group"></div>
+          </div>
+          <div id="agentSteps" class="agent-steps"></div>
+        </section>
+
+        <div class="details-grid">
+          <section class="panel">
+            <h3>Исключение и доказательства</h3>
+            <div id="exceptionBox" class="exception-box"></div>
+            <h3 class="sub-head">Проверки выбранного варианта</h3>
+            <div id="rulesBox" class="rules-box"></div>
+          </section>
+
+          <section class="panel">
+            <h3>Замечания и разбор отказов</h3>
+            <div id="issuesBox" class="issues-box"></div>
+            <p id="notCheckedNote" class="caveat-note"></p>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h3>История попыток (нажмите строку, чтобы посмотреть вариант на 3D-сцене)</h3>
+          <div class="table-wrap">
+            <table class="trials-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Попытка</th>
+                  <th>Статус</th>
+                  <th>Исключение</th>
+                  <th>S</th>
+                  <th>A</th>
+                  <th>Изменённые поля</th>
+                </tr>
+              </thead>
+              <tbody id="trialsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
