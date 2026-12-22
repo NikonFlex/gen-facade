@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Свет и ритм окон · GF8.17</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4ef;color:#193334;font:15px/1.48 system-ui,sans-serif}
+main{width:min(1100px,100%);margin:auto;padding:20px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-top:5px solid #006655;padding:13px 0;color:#006655;font-weight:700;font-size:12px;letter-spacing:1.6px}
+h1,h2,p{margin:0 0 8px}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.3px;line-height:1.2}
+h2{font-size:19px;letter-spacing:-.4px}small,.note{color:#536965;font-size:14px}
+section,details{background:white;border:1px solid #d5ded6;border-radius:12px;padding:17px;margin:12px 0}
+.grid,.stats,.picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{grid-template-columns:repeat(4,1fr);margin:18px 0}
+.stats div{border-top:2px solid #59867c;padding:8px 0;font-size:14px}
+b{font-variant-numeric:tabular-nums}.stats b{font-size:26px;display:block;color:#006655}
+.picker{grid-template-columns:1fr 1.4fr .7fr;margin-bottom:12px}
+label{font-size:13px;color:#536965;font-weight:600;min-width:0}
+select,button{font:inherit;background:white;color:#193334;border-radius:6px;border:1px solid #aebfb8;cursor:pointer}
+select{font-size:15px;padding:9px;width:100%;margin-top:4px}button{padding:7px 12px}
+button:hover,button[aria-pressed=true]{color:white;background:#096354;border-color:#096354}
+figure{margin:0;display:grid;grid-template-rows:auto 1fr;border:1px solid #e4e9e5;border-radius:8px;overflow:hidden}
+figcaption{padding:9px 12px;background:#eff3ef;font-weight:600;font-size:14px}figure+figure figcaption{background:#d9f0e9;color:#055944}
+img{width:100%;height:220px;object-fit:contain;align-self:center}
+#score{background:#114b47;color:white;padding:11px 14px;border-radius:7px;margin:12px 0}
+#edits{margin:10px 0 0}#limits{padding:10px 12px;background:#f7f1e5;color:#644b26;border-radius:6px}
+#steps,ul{padding-left:22px;margin:8px 0}li{margin:5px 0}summary{cursor:pointer;font-weight:700}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #e1e6e1;padding:7px 4px}th:first-child,td:first-child{text-align:left}
+tr.active{background:#e2f4ec}td button{font-size:14px;text-align:left;border:none;background:none}
+footer{padding-bottom:30px}
+@media(max-width:720px){main{padding:12px}.grid,.picker{grid-template-columns:100%}.stats{grid-template-columns:1fr 1fr}.stats b{font-size:23px}
+section,details{padding:11px}img{height:auto;max-height:200px}table,td button{font-size:12px}td button{padding:5px}header{font-size:10px}.note{font-size:13px}}
+</style></head>
+<body><main>
+<header><span>ИТМО　 /　 GF8.17</span><a id="other"></a></header>
+<h1>Больше света с сохранением ритма окон</h1>
+<p>Заказчик просит японский сад и больше света в самой тёмной гостиной. Сравниваем одну и ту же сеть до и после добавления совместных правок оконного ряда.</p>
+<p id="context" class="note"></p><div class="stats" id="stats"></div>
+<section>
+<div class="picker">
+<label>Дом и цель по свету<select id="goal"></select></label>
+<label>Способ выбора<select id="method"></select></label>
+<label>Стена<select id="wall"></select></label>
+</div>
+<div class="line" id="shortcuts"></div>
+<div class="line" id="score"></div>
+<div class="grid">
+<figure><figcaption id="old"></figcaption><img id="before" alt="Исходная стена"></figure>
+<figure><figcaption id="new"></figcaption><img id="after" alt="Выбранная стена после проверки"></figure>
+</div>
+<p id="edits"></p><p id="eyes" class="note"></p>
+</section>
+<section><h2>Как получен результат</h2><p id="limits"></p><ol id="steps"></ol>
+<p id="others" class="note"></p></section>
+<details id="extra"><summary>Все варианты и причины отказов</summary><ul id="trials"></ul></details>
+<section><h2 id="total"></h2><p class="note">Нажмите на метод, чтобы увидеть его выбор для текущего дома.</p>
+<table><thead><tr><th>Метод</th><th>Полностью</th><th>S</th><th>A</th></tr></thead><tbody id="summary"></tbody></table>
+<p id="axes" class="note" style="margin-top:10px"></p></section>
+<footer class="note">S даёт 30 баллов за сад и до 70 за прирост света. A показывает процент выполненных применимых рекомендаций. Во всех сравнениях действуют одинаковые обязательные проверки. На чертежах видны стены дома, сад оценивается отдельно. Дома синтетические. Оценки не заменяют архитектурную и инженерную экспертизу.</footer>
+</main>
+<script>
+const data=/*DATA*/;
+const {jobs,stats,houses}=data,$=id=>document.getElementById(id);
+const goal=$('goal'),method=$('method'),wall=$('wall');
+const titles={prior_graph:'Сеть · отсев · прежнее меню',extended_graph:'Сеть · отсев · новое меню',
+prior_geometry:'Правила · отсев · прежнее меню',extended_geometry:'Правила · отсев · новое меню',
+...(data.confirm?{prior_ceiling:'Перебор · прежнее меню',extended_ceiling:'Перебор · новое меню'}:{
+split:'Две прежние и две новые пробы',old:'Сеть · прежнее меню',graph:'Сеть · совместные правки доступны',old_retry:'Смена способа · прежнее меню',retry:'Смена способа · новое меню',switch:'Смена набора после двух отказов',no_edges:'Сеть без связей',geometry:'Геометрические правила',exhaustive:'Перебор · прежнее меню',ceiling:'Перебор · новое меню'})};
+const f=v=>Number(v.toFixed(2)).toLocaleString('ru-RU'),signed=v=>(v>0?'+':'')+f(v);
+function add(node,tag,text){const el=document.createElement(tag);el.textContent=text;node.append(el);return el}
+for(const [id,title] of Object.entries(titles)){
+ method.add(new Option(title,id));
+ const row=add($('summary'),'tr','');row.id='mode-'+id;
+ add(add(row,'td',''),'button',title).onclick=()=>{method.value=id;show()};
+ for(const v of ['full','s','a'])add(row,'td',f(stats[id][v]));
+}
+for(const [id,label] of [['prior_graph','Сеть · отсев · прежнее'],['extended_graph','Сеть · отсев · новое'],['extended_geometry','Правила · отсев · новое'],[data.confirm?'extended_ceiling':'ceiling','Перебор нового']]){
+ const el=add($('stats'),'div',label);add(el,'b',stats[id].full+' / '+jobs.length);
+}
+$('axes').textContent='Если исключить новые варианты со сдвигами осей, при переборе остаётся '+data.fixed+' полных выполнений из '+jobs.length+'. С ними доступно '+data.full+'.';
+jobs.forEach((j,i)=>goal.add(new Option(j.id+' · +'+j.target+'%',i)));
+function describe(changes){
+ return ['ось','низ','верх','ширина'].flatMap((name,i)=>{
+  const vals=[...new Set(changes.map(c=>c.delta[i]).filter(Boolean))];
+  return vals.length?[name+' '+vals.map(signed).join(' / ')+' см']:[];
+ }).join(', ');
+}
+function example(label,test){
+ const choices=jobs.flatMap((j,i)=>test(j.methods,j)?[i]:[]);
+ if(!choices.length)return;
+ let cursor=-1;
+ add($('shortcuts'),'button',label).onclick=()=>{
+  goal.value=choices[++cursor%choices.length];method.value='extended_graph';show();
+ };
+ return choices[0];
+}
+const first=example('Сдвиг ряда',({extended_graph:r},j)=>r.pick>=2000&&r.s===100&&houses[j.id].actions[r.pick].changes.some(c=>c.delta[0]&&(data.confirm?Math.abs(c.delta[0])>=20:c.delta[3])));
+const gain=example('Где помогло',m=>m.extended_graph.s===100&&m.prior_graph.s<100);
+example('Где стало хуже',m=>m.extended_graph.s<m.prior_graph.s);
+example('Можно улучшить A',m=>m.extended_graph.s===100&&m.extended_graph.a<(m.ceiling??m.extended_ceiling).a);
+example('Предел меню',m=>(m.ceiling??m.extended_ceiling).s<100);
+function current(){
+ const j=jobs[+goal.value],h=houses[j.id],r=j.methods[method.value];
+ return {j,h,r,a:h.actions[r.pick]};
+}
+function draw(){
+ const {h,r,a}=current(),w=+wall.value;
+ const left=h.frames.walls[w].left,right=h.frames.shots[r.pick]?.[w]??left;
+ $('before').src='data:image/png;base64,'+left;
+ $('after').src='data:image/png;base64,'+right;
+ const changes=a.changes.filter(c=>c.w===w);
+ const parts=(h.frames.parts[r.pick]??[]).filter(([i])=>i===w).length;
+ $('edits').textContent=changes.length?'Изменено окон на стене '+changes.length+' · '+describe(changes)+'. Групп привязанного декора с новой геометрией '+parts+'.':'Окна на этой стене сохранились.';
+ const rows=h.predictions.filter(t=>t.code===r.pick&&t.wall===w);
+ const accuracy=horizontal=>{
+  const list=rows.filter(t=>['left','right'].includes(t.field)===horizontal);
+  return list.filter(t=>t.prediction===t.truth).length+' из '+list.length;
+ };
+ $('eyes').textContent=rows.length?'Совпадение с чертежом по верхним и нижним границам (сеть) '+accuracy(false)+', по боковым (шаблон) '+accuracy(true)+'.':'';
+}
+function show(){
+ const {j,h,r,a}=current(),lim=h.limits.find(x=>x.target===j.target);
+ const oldOnly=/^(prior_|old|exhaustive)/.test(method.value);
+ const choices=[...new Set(a.changes.map(c=>c.w))];
+ const shifts=i=>a.changes.filter(c=>c.w===i&&c.delta[0]).length;
+ choices.sort((x,y)=>shifts(y)-shifts(x));
+ wall.replaceChildren();
+ for(const w of choices.length?choices:[h.wall])wall.add(new Option('Стена '+(w+1),w));
+ $('score').replaceChildren();
+ for(const text of ['S '+f(r.s)+' / 100','A '+f(r.a)+' / 100',a.garden?'Японский сад ✓':'Сад без изменения','Свет '+signed(100*(a.lux/h.base.lux-1))+'%'])add($('score'),'b',text);
+ $('old').textContent='До · '+f(h.base.lux)+' лк в гостиной';
+ $('new').textContent='После · '+f(a.lux)+' лк в гостиной';
+ $('limits').textContent=lim.best.s<100?'При переборе расширенного меню до цели не хватает '+f(lim.deficit)+' лк. Причины по каждому варианту приведены ниже.':
+ oldOnly&&lim.old.s<100?'В прежнем меню полного решения нет. В расширенном оно есть.':
+ r.s<100?'В меню есть полное решение. За четыре попытки метод его не нашёл.':'Оба пожелания выполнены. '+(lim.old.s<100?'В прежнем меню полного решения не было.':'В прежнем меню тоже было полное решение.');
+ const top=oldOnly?lim.old:lim.best;
+ if(r.s===top.s&&r.a<top.a)$('limits').textContent+=' При том же S перебор нашёл A '+f(top.a)+'.';
+ function line(id,code){
+  const dropped=method.value.includes('_')&&/^(extended|prior)_/.test(method.value)&&h.reasons[code];
+  const v=h.actions[code],name=v.changes.length?describe(v.changes):'Только сад';
+  add($(id),'li',(code>=2000?'Новый · ':'')+name+' — '+(dropped?'Отсев · '+dropped:v.reason||f(v.lux)+' лк')+(r.pick===+code?' ✓':''));
+ }
+ $('steps').replaceChildren();$('trials').replaceChildren();
+ if(r.trace)for(const step of r.trace)line('steps',step.code);
+ else add($('steps'),'li','Проверены все варианты соответствующего меню.');
+ $('others').textContent='По всему дому изменено окон '+a.changes.length+'. '+(a.outside.length?'Также затронуты комнаты '+a.outside.join(', ')+'.':'Окна других комнат сохранены.')+' Расчёт света относится ко всему проекту.';
+ for(const code of Object.keys(h.actions))if(+code&&!(+code>=2000&&/^(prior_|old|exhaustive)/.test(method.value)))line('trials',+code);
+ for(const id of Object.keys(titles))$('mode-'+id).classList.toggle('active',id===method.value);
+ draw();
+}
+goal.onchange=method.onchange=show;wall.onchange=draw;
+goal.value=first??gain??0;method.value='extended_graph';show();
+</script></body></html>
