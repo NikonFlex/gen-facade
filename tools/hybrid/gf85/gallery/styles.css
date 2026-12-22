@@ -39,3 +39,7 @@ a{color:var(--green);font-size:13px;text-decoration:none}
 footer{padding:18px 0 32px}
 @media(max-width:850px){#summary{grid-template-columns:repeat(2,minmax(0,1fr))}#summary button{font-size:12px;padding:8px}#summary strong{font-size:15px}.bar>:last-child{margin-left:0}.columns{display:block}}
 @media(max-width:620px){.pair{grid-template-columns:1fr}h2{font-size:17px}nav button{font-size:12px;padding:8px}.vp-stage{height:245px}article,.panel{padding:14px}header{padding:15px 0}}
+
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.strip img{width:100%;display:block;border:1px solid var(--line);border-radius:8px}
+.group-name{display:block;font-weight:650;margin:10px 0 4px}

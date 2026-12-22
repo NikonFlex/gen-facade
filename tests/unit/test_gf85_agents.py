@@ -52,3 +52,42 @@ def test_replay_catches_altered_prompts_and_scores():
     for tamper in [dict(tokens=True), dict(pick=1), dict(logits=[1]), dict(input={})]:
         with pytest.raises(ValueError):
             verify_round(prompts, {"j": {**row, **tamper}})
+
+
+def test_gallery_only_exports_views_actually_seen(tmp_path):
+    import hashlib
+
+    from tools.hybrid.gf85 import vision
+
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>'
+    key = hashlib.sha256(svg.encode()).hexdigest()
+    vision.export_views({key: svg}, [key], tmp_path)
+    assert (tmp_path / f"{key}.png").read_bytes().startswith(b"\x89PNG")
+    with pytest.raises(ValueError):
+        vision.export_views({key: svg + " "}, [key], tmp_path)
+
+
+def test_pack_validates_views(tmp_path):
+    import json
+    import zipfile
+
+    from tools.hybrid.gf85 import pack
+
+    for name in pack.FILES:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("test")
+    doc = dict(records=[dict(views=[[dict(key="../private")]])])
+    (tmp_path / "data.json").write_text(json.dumps(doc))
+    with pytest.raises(ValueError):
+        pack.build(tmp_path, tmp_path / "bad.zip")
+    key = "a" * 64
+    doc["records"][0]["views"] = [[dict(key=key)]]
+    (tmp_path / "data.json").write_text(json.dumps(doc))
+    (tmp_path / "views").mkdir()
+    (tmp_path / "views" / f"{key}.png").write_bytes(b"image")
+    pack.build(tmp_path, tmp_path / "ok.zip")
+    with zipfile.ZipFile(tmp_path / "ok.zip") as z:
+        assert f"site/views/{key}.png" in z.namelist()
+        assert "start.py" in z.namelist()
+        assert not any(name.endswith(".zip") for name in z.namelist())

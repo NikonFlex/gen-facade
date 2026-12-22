@@ -1,5 +1,6 @@
 """Image-only comparison of four facade elevations with three CLIP text pairs."""
 
+import hashlib
 import io
 import json
 import math
@@ -28,7 +29,7 @@ def margins(rows):
     return [sum(r[i] - r[i + 1] for r in rows) / len(rows) for i in [0, 2, 4]]
 
 
-def render(svg):
+def raster(svg):
     body = svg.replace(
         "<svg ", '<svg width="224" height="224" preserveAspectRatio="xMidYMid meet" ', 1
     )
@@ -38,16 +39,60 @@ def render(svg):
         capture_output=True,
         check=True,
     ).stdout
-    return Image.open(io.BytesIO(data)).convert("RGB")
+    return data
+
+
+def render(svg):
+    return Image.open(io.BytesIO(raster(svg))).convert("RGB")
+
+
+def export_views(images, keys, dest):
+    for key in set(keys):
+        if hashlib.sha256(images[key].encode()).hexdigest() != key:
+            raise ValueError("SVG hash mismatch")
+        (dest / f"{key}.png").write_bytes(raster(images[key]))
+
+
+def gallery():
+    site = OUT / "web"
+    dest = site / "views"
+    dest.mkdir(exist_ok=True)
+    data = json.loads((site / "data.json").read_text())
+    ids = [f"h{i:02}" for i in range(1, 31)]
+    for hid, source in zip(ids, source_views(*ids), strict=True):
+        measured = json.loads((OUT / "vision" / f"{hid}.json").read_text())
+        if set(source["images"]) != set(measured["images"]):
+            raise ValueError(hid)
+        keys = []
+        for rec in data["records"]:
+            if rec["house"] != hid:
+                continue
+            choice = rec["runs"]["visual"]
+            rows = data["houses"][hid]["groups"][choice["g"]]
+            rec["views"] = []
+            for idx in [0, choice["third"]]:
+                views = measured["projects"][rows[idx]["hash"]]["views"]
+                if views != source["projects"][rows[idx]["hash"]]:
+                    raise ValueError("View mismatch")
+                rec["views"].append(views)
+                keys.extend(v["key"] for v in views)
+        export_views(source["images"], keys, dest)
+    save(site / "data.json", data)
+
+
+def source_views(*ids):
+    node = shutil.which("node")
+    if not node or not all(re.fullmatch(r"h(0[1-9]|[12]\d|30)", i) for i in ids):
+        raise ValueError(ids)
+    cmd = [node, "tools/hybrid/gf85/views.mjs", *ids]
+    lines = subprocess.check_output(cmd).splitlines()  # noqa: S603 - fixed path, validated IDs
+    return map(json.loads, lines)
 
 
 def main(ids):
     import torch
     from transformers import CLIPModel, CLIPProcessor
 
-    node = shutil.which("node")
-    if not node:
-        raise FileNotFoundError("node")
     torch.set_num_threads(1)
     path = Path(os.environ["GF85_MEM"]) / "clip"
     model = CLIPModel.from_pretrained(path, local_files_only=True, weights_only=True).eval()
@@ -65,8 +110,7 @@ def main(ids):
                     break
                 time.sleep(3)
             dst = directory / f"{hid}.json"
-            command = [node, "tools/hybrid/gf85/views.mjs", hid]
-            doc = json.loads(subprocess.check_output(command))  # noqa: S603 - fixed script, validated house
+            doc = next(source_views(hid))
             keys = list(doc["images"])
             scores = {}
             for start in range(0, len(keys), 12):
@@ -83,4 +127,7 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    if sys.argv[1:] == ["--gallery"]:
+        gallery()
+    else:
+        main(sys.argv[1:])

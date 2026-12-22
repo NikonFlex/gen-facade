@@ -50,6 +50,16 @@ def main():
             ready("h11/color/visual")
             assert "CLIP" in page.locator("#vision").inner_text()
             assert page.locator("#trail .row").count() == 4
+            page.wait_for_function("""() => {
+                const imgs = [...document.querySelectorAll('#vision img')];
+                return imgs.length === 8 && imgs.every(img => img.naturalWidth === 224)
+            }""")
+            page.locator("#vision").screenshot(path=str(root / "clip.png"))
+            page.evaluate("location.hash='h01/roof/rules'")
+            ready("h01/roof/rules")
+            assert "undefined" not in page.locator("#label").inner_text()
+            page.evaluate("location.hash='h11/color/visual'")
+            ready("h11/color/visual")
             page.set_viewport_size({"width": 390, "height": 844})
             page.locator("#tasks button").nth(2).click()
             ready("h11/garden/visual")

@@ -85,13 +85,33 @@ function reportIssues(base,t,rows,rec,run) {
   $('vision').textContent='CLIP · изменение сходства по четырём фасадам '+run.delta.toFixed(4).replace('.',',')+
    '. '+(diff?'Последний инструмент изменился.':'Последний инструмент остался тем же.')+
    ' Сад и освещённость на изображениях не оцениваются.';
+  if(run.third===0)$('vision').append(el('strong',' До совета сохранялся исходник. Обе серии изображений одинаковы.'));
+  if(rec.views) {
+   for(const [i,views] of rec.views.entries()) {
+    $('vision').append(el('span',i?'Перед четвёртой пробой':'Исходные виды','group-name'));
+    const strip=el('span','','strip');
+    for(const v of views) {
+     const a=el('a','');
+     a.href='views/'+v.key+'.png';
+     a.target='_blank';
+     a.rel='noopener';
+     const img=el('img','');
+     img.src=a.href;
+     img.alt='Стена '+(v.wall+1);
+     a.append(img);
+     strip.append(a);
+    }
+    $('vision').append(strip);
+   }
+  }
  }
  const steps=run?run.steps:rows.map((_,i)=>i).slice(1);
  steps.forEach((i,k)=>{
   const tr=rows[i];
   const ok=tr.ok;
   const detail=ok?'A '+fmt(tr.a)+' · по 6 правилам '+fmt(tr.a6):
-    tr.issues.map(x=>x.label+'. '+x.why+' '+x.next).join(' ');
+    tr.issues.map(x=>x.label+'. '+x.why+' '+x.next).join(' ')+
+    ((tr.reason.match(/(?:свет|лучи) комнаты [0-9-]+/g)||[]).map(x=>' · '+x).join(''));
   item('trail',(k+1)+'. '+tr.label,ok?'S '+fmt(tr.s):'Отказ',detail,ok?'ok':'fail');
  });
  const issue=rec.scales.changed?'При том же выполнении просьбы новая шкала меняет выбор. ':'На этом доме обе шкалы выбрали один проект. ';
@@ -121,6 +141,10 @@ function show(reset) {
  $('outcome').textContent=extra+summary+'Лучший доступный S в исходной задаче — '+fmt(rec.ceiling)+'.';
  $('outcome').className=run&&!run.correct?'bad':'';
  $('label').textContent=index?t.label:'Оставлен исходник';
+ if(index&&g===0&&t.facts.roofChanged) {
+  const shape={gable:'Двускатная',shed:'Односкатная',hip:'Вальмовая'}[t.facts.roof];
+  $('label').textContent=shape+' · '+(t.patch.input.set.rise??home.project.input.rise)+' м'+(t.facts.wood?' · дерево у входа':'');
+ }
  const before=home.project,after=applyPatch(before,t.patch);
  const framing=$('plot').checked?'plot':'house';
  for(const [slot,p] of [['before',before],['after',after]]) {

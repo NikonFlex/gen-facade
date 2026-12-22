@@ -115,3 +115,12 @@ test('Дополнительное меню не заменяет прошлое
  assert.equal(upgrade(row(75,70),[row(70,100),{ok:false,s:100}]),0);
  assert.equal(upgrade(row(75,70),[row(80,60),row(80,90)]),2);
 });
+test('Нулевой сигнал отличает порядок попыток от вклада пикселей',async()=>{
+ const {ablated}=await import('../tools/hybrid/gf85/effects.mjs');
+ const menu=Array.from({length:7},(_,i)=>({ok:true,s:i*10,a:90,fields:1,hash:String(i)}));
+ const r={id:'j',house:'h',runs:{visual:{g:0,steps:[1,2,4,5],hash:'5',delta:1,third:4}}};
+ const out=ablated([r],{h:{groups:[menu]}});
+ assert.equal(out.lastChanged,1);
+ assert.deepEqual(out.differentProjects,['j']);
+ assert.equal(out.positive,1);
+});
