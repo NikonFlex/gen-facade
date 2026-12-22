@@ -43,3 +43,56 @@ test('fresh sample excludes repeated outlines before collecting labels',async()=
  assert.equal(new Set(list.map(d=>d.key)).size,list.length);
  assert(list.every(d=>d.id.startsWith('541-')));
 });
+
+test('deficit uses valid choices only and keeps both failed and partial alternatives',async()=>{
+ const {explain}=await import('../tools/hybrid/gf816/limits.mjs');
+ const row={base:{lux:200,garden:false,a:90},oldCount:2,
+  actions:[{code:5,result:{ok:true,lux:200,garden:true,a:90}},
+   {code:1,result:{ok:false,reason:'декор',flags:[{id:41,kind:'lost',wall:2}]}},
+   {code:1000,result:{ok:true,lux:220,garden:true,a:90}}]};
+ const d=explain(row,15);
+ assert.equal(d.old.pick,5);
+ assert.equal(d.best.pick,1000);
+ assert.equal(d.shortLux,10);
+ assert.equal(d.full,false);
+ assert.equal(explain(row,10).full,true);
+ assert.match(d.refused[0].reason,/Верхние перемычки/);
+ assert.throws(()=>explain({...row,actions:[{code:1,result:{ok:false}}]},10));
+});
+
+test('images use only changed walls and cover independently moving boundaries',async()=>{
+ const {changed,reconstruct}=await import('../tools/hybrid/gf816/frames.mjs');
+ const o={kind:'window',u:2,b:.3,t:2.5,width:1.6,panes:2};
+ const p={input:{fixed:[[o],[o]]},yard:{garden:'0'}};
+ const a={x:{coords:[[[2,.3,2.5,1.6]],[[2,.4,2.6,1.6]]]}};
+ const nodes=[{...o,wall:0,index:0},{...o,wall:1,index:0}];
+ assert.deepEqual(changed(nodes,a),[1]);
+ const q=reconstruct(p,a);
+ assert.equal(q.input.fixed[1][0].t,2.6);
+ assert.equal(q.input.fixed[1][0].b,.4);
+ assert.equal(q.input.fixed[1][0].panes,2);
+ assert.equal(p.input.fixed[1][0].b,.3);
+});
+
+test('audit checks menu boundary and refuses fabricated fallback scores',async()=>{
+ const {verify}=await import('../tools/hybrid/gf816/audit.mjs');
+ const base={lux:200,garden:false,a:90};
+ const result={ok:true,...base,garden:true};
+ const baseAction={code:5,x:{delta:0,shift:0},result};
+ const other={...baseAction,code:1000,result:{...result,lux:240}};
+ const row={actions:[baseAction,other],oldCount:1,base};
+ const old={pick:5,s:30,a:90,trace:[{code:5,reason:''}]};
+ const run={...old,s:100,pick:1000,trace:[{code:1000,reason:''}]};
+ verify(row,10,'old',old);
+ verify(row,10,'graph',run);
+ assert.throws(()=>verify(row,10,'old',run));
+ assert.throws(()=>verify(row,10,'graph',{...run,s:80}));
+ assert.throws(()=>verify(row,10,'graph',{...run,trace:[]}));
+});
+
+test('the same inward displacement on both storeys respects both room boundaries',async()=>{
+ const {translation}=await import('../tools/hybrid/gf816/corner.mjs');
+ assert.equal(translation([[.5,3],[.58,2.7]],[[.47,2],[.52,2.6]]),.1);
+ assert.equal(translation([[.5,3],[.58,2.65]],[[.47,2],[.52,2.6]]),null);
+ assert.equal(translation([[.5,3],[.58,2.7]],[[.77,3.01],[.73,2.76]]),-.1);
+});

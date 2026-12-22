@@ -77,3 +77,33 @@ def test_training_inputs_match_inference_and_ignore_current_answer():
     doc["actions"][1]["hint"] = [float("nan")] * 6
     with pytest.raises(ValueError):
         experiment.pack([doc])
+
+
+def test_sill_and_top_detection_uses_only_images_and_original_opening():
+    import numpy
+
+    from tools.hybrid.gf816 import sight
+
+    before = numpy.zeros((160, 160), dtype=numpy.float32)
+    before[40:128, 50:110] = 1
+    after = numpy.zeros_like(before)
+    after[36:116, 50:110] = 1
+    source = dict(b=0.3, t=2.5, u=1.5, width=1.5)
+    for field, shift in (("t", 10), ("b", 30)):
+        x = sight.strips(before, after, source, field)
+        assert numpy.isfinite(x).all()
+        assert sight.SHIFTS[x[:, 0].argmin()] == shift
+        assert numpy.array_equal(x, sight.strips(before, after, dict(source, answer=99), field))
+
+
+def test_sight_measures_changed_boundaries_and_removes_duplicate_goals():
+    from tools.hybrid.gf816 import summary
+
+    jobs = [dict(id="h", methods=dict(graph=dict(pick=3)))] * 3
+    a = dict(id="h", wall=0, index=0, field="t", code=3, truth=10, prediction=5, template=10)
+    b = dict(a, field="b", truth=0, prediction=0, template=0)
+    report = summary.visual(jobs, [a, b, dict(b, code=4)])
+    assert report["all"]["n"] == 2
+    assert report["moved"] == dict(n=1, exact=0, template=1, within5=1, mean_cm=5.0)
+    with pytest.raises(ValueError):
+        summary.visual(jobs, [a, a])
