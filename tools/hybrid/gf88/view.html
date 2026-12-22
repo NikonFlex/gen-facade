@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{max-width:1000px;margin:auto;padding:3vw 16px;font:16px/1.5 system-ui,sans-serif;color:#193537;background:#f1f3eb}
 header,section{background:white;border-radius:14px;padding:clamp(16px,3vw,32px);margin-bottom:16px}header{background:#113f3d;color:white}header p{color:#d5e8e4}small{font-weight:700;letter-spacing:1px}h1,h2{line-height:1.13;margin:.42em 0}h1{font-size:clamp(26px,4vw,40px)}p{margin:.65em 0;color:#415955}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{font-size:14px;text-align:right;padding:10px 6px;border-bottom:1px solid #e1e9e4}th:first-child,td:first-child{text-align:left}th{font-size:12px;color:#57706e}.hit{color:#08604c;background:#e3f3e9;font-weight:650}.bad{color:#984017;background:#fef5ed}select{font:inherit;border:1px solid #9eb4ad;border-radius:7px;padding:6px;color:#133a38;max-width:100%;background:white}
 .controls,.views{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.views figure{margin:0;flex:1;min-width:0;text-align:center;border:1px solid #dfe4dd;border-radius:9px;padding:8px}img{width:100%;display:block}b{color:#08614d}
-@media(max-width:600px){body{padding:9px;font-size:14px}td,th{font-size:11px;padding:7px 2px;overflow-wrap:anywhere}table{table-layout:fixed}td:first-child,th:first-child{width:32%}.views{display:block}.views figure{margin-top:8px}select{width:100%}}
+@media(max-width:600px){body{padding:9px;font-size:14px}td,th{font-size:11px;padding:7px 2px;overflow-wrap:anywhere}table{table-layout:fixed}td:first-child,th:first-child{width:26%}th{font-size:10px}.views{display:block}.views figure{margin-top:8px}select{width:100%}}
 </style>
 <header><small>ИТМО　/　GF8.8　/　72 ДОМА　/　216 ЗАДАНИЙ</small>
 <h1>Как агент выбирает правку окна</h1>
@@ -35,7 +35,7 @@ for (const [k,name] of Object.entries({switch:'Сеть со сменой так
  if(k==='switch')tr.className='hit';
  for(const x of [name,f(v[1].s),f(r.s),f(r.a),r.full,r.refusals])tr.insertCell().textContent=x;
 }
-const labels={0:'Исходник',1:'Шире на 30 см',2:'Шире на 20 см',3:'Шире на 10 см',4:'Подоконник ниже на 10 см',5:'Только сад',7:'Верх выше на 20 см',8:'Верх выше на 10 см',9:'Верх выше на 30 см',10:'Верх +20 см и ширина +10 см',11:'Верх и ширина +10 см',12:'Верх +10 см и выравнивание',13:'Верх +10 см и ритм',14:'Верх +20 см и ритм',15:'Верх +20 см и выравнивание'};
+const labels={0:'Исходник',1:'Шире на 30 см',2:'Шире на 20 см',3:'Шире на 10 см',4:'Подоконник ниже на 10 см',5:'Только сад',7:'Подъём на 20 см',8:'Подъём на 10 см',9:'Подъём на 30 см',10:'Верх +20 см и ширина +10 см',11:'Верх и ширина +10 см',12:'Верх +10 см и выравнивание',13:'Верх +10 см и ритм',14:'Верх +20 см и ритм',15:'Верх +20 см и выравнивание'};
 const reason=x=>x.replaceAll('applied','потеря деталей').replaceAll('outlets','меньше выпусков').replaceAll('checks','проверки проёмов').replaceAll('; ',', ');
 for(const [id,title] of Object.entries(names)){
  const row=results.methods[id],t=row[4],tr=$('matrix').insertRow();
