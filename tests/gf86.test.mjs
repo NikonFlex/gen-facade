@@ -51,3 +51,13 @@ test('report counts real losses separately even when total satisfaction improves
  assert.equal(compare(rows,'a','b').lostParts,1);
  assert.equal(summarize(rows,'b').correct,2);
 });
+
+import {improves} from '../tools/hybrid/gf86/repair.mjs';
+test('do not trade away a goal or create a warning when fixing colour',()=>{
+ const old={points:[50,50],a:70,rules:[{pass:true},{pass:false}]};
+ const next={...old,a:80,ok:true,facts:{belt:true}};
+ assert.ok(improves(old,next));
+ assert.ok(!improves(old,{...next,points:[50,0]}));
+ assert.ok(!improves(old,{...next,rules:[{pass:false},{pass:true}]}));
+ assert.ok(!improves(old,{...next,ok:false}));
+});
