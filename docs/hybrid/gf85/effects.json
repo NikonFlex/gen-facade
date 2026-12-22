@@ -1,0 +1,74 @@
+{
+  "blank": {
+    "lastChanged": 32,
+    "differentProjects": [],
+    "positive": 55,
+    "negative": 34,
+    "zero": 1
+  },
+  "changes": [
+    "j44"
+  ],
+  "rules": [
+    {
+      "label": "Отступы окон от углов",
+      "failed": 9,
+      "assessed": 30
+    },
+    {
+      "label": "Ширина простенков",
+      "failed": 1,
+      "assessed": 30
+    },
+    {
+      "label": "Пропорции окон",
+      "failed": 2,
+      "assessed": 30
+    },
+    {
+      "label": "Выпуски на нижних кромках",
+      "failed": 16,
+      "assessed": 30
+    },
+    {
+      "label": "Сохранение материала пояса",
+      "failed": 0,
+      "assessed": 30
+    },
+    {
+      "label": "Контраст у входа",
+      "failed": 1,
+      "assessed": 30
+    },
+    {
+      "label": "Ритм окон",
+      "failed": 23,
+      "assessed": 27
+    },
+    {
+      "label": "Высота верха окон",
+      "failed": 2,
+      "assessed": 30
+    },
+    {
+      "label": "Доля остекления",
+      "failed": 7,
+      "assessed": 30
+    },
+    {
+      "label": "Основное покрытие",
+      "failed": 3,
+      "assessed": 30
+    },
+    {
+      "label": "Силуэт кровли",
+      "failed": 0,
+      "assessed": 7
+    },
+    {
+      "label": "Вставка и пояс",
+      "failed": 0,
+      "assessed": 0
+    }
+  ]
+}
