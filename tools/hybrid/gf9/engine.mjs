@@ -70,7 +70,7 @@ function countChangedWindows(base, next) {
  return count;
 }
 
-function windowsMaterialized(fixed, h) {
+export function windowsMaterialized(fixed, h) {
  if (!Array.isArray(fixed) || fixed.length !== h.walls.length) return false;
  return fixed.every((reqWall, w) => {
   const reqWins = reqWall.filter(o => o.kind === 'window');
@@ -123,7 +123,7 @@ function beltPreserved(before, h, fixedChanged) {
  });
 }
 
-function qualityFor(before, h, signals, baseSignals, fixedChanged = false) {
+export function qualityFor(before, h, signals, baseSignals, fixedChanged = false) {
  const drain = inspectDrain(h, {outletsFn: outlets, roofAtFn: roofAt});
  const belt = beltPreserved(before, h, fixedChanged);
  const row = {
