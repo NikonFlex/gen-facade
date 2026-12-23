@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Студия 3.7 · gf#861 v0.2 · Граф дома и DSL</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="head">
+      <div class="head-left">
+        <div class="tag">Студия 3.7 · gf#861 v0.2 · GPT-6.3 Astra</div>
+        <h1>Один план, разные фасады</h1>
+      </div>
+      <div class="head-right">
+        <a id="v1-switch-link" class="btn btn-sm link v1-switch" href="../index.html">← v0.1</a>
+        <div class="kpis" id="kpi-strip">
+          <div class="kpi"><strong id="kpi-houses">—</strong><span>домов</span></div>
+          <div class="kpi kpi-ok"><strong id="kpi-portfolio">—</strong><span>портфелей ≥2</span></div>
+          <div class="kpi"><strong id="kpi-single">—</strong><span>один вариант</span></div>
+          <div class="kpi"><strong id="kpi-beats-rand">—</strong><span>агент &gt; B_rand</span></div>
+          <div class="kpi"><strong id="kpi-beats-once">—</strong><span>агент &gt; 1-shot</span></div>
+          <div class="kpi kpi-warn"><strong id="kpi-valid-only">—</strong><span>пустых при вал.</span></div>
+          <div class="kpi kpi-bad"><strong id="kpi-json-bad">—</strong><span>ошибок JSON</span></div>
+        </div>
+        <a class="btn btn-sm link" href="reference.html">Детали GF37</a>
+        <a id="download-zip" class="btn btn-primary btn-sm link" href="GF861.zip" download="GF861.zip">Скачать ZIP</a>
+      </div>
+    </header>
+
+    <section class="card controls-card" aria-label="Фильтры и переключатели">
+      <div class="top-row">
+        <div class="inline-ctrl">
+          <span class="field-label">Бриф</span>
+          <div id="brief-tabs" class="seg-group" role="group" aria-label="Выбор брифа"></div>
+        </div>
+        <div class="inline-ctrl" id="method-bar-wrap">
+          <span class="field-label">Метод</span>
+          <div id="method-tabs" class="seg-group" role="group" aria-label="Выбор метода"></div>
+        </div>
+        <div class="inline-ctrl">
+          <span class="field-label">Режим</span>
+          <div id="view-tabs" class="seg-group" role="group" aria-label="Режим просмотра">
+            <button type="button" class="seg-btn" data-view-mode="portfolio" aria-pressed="true">Портфель</button>
+            <button type="button" class="seg-btn" data-view-mode="rounds" aria-pressed="false">Ход 3+3+3</button>
+            <button type="button" class="seg-btn" data-view-mode="compare" aria-pressed="false">Сравнение</button>
+            <button type="button" class="seg-btn" data-view-mode="graph" aria-pressed="false">Граф дома</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="second-row">
+        <label class="field-inline">
+          <span>Фильтр</span>
+          <select id="filter-select">
+            <option value="all">Все дома</option>
+            <option value="agent_beats_random">Агент &gt; B_rand</option>
+            <option value="agent_beats_once">Агент &gt; 1 проход</option>
+            <option value="agent_beats_b0">Агент &gt; B0</option>
+            <option value="portfolio">Портфель (≥2, агент)</option>
+            <option value="single">Один вариант (агент)</option>
+            <option value="valid_only">Портфель пуст · есть валидные</option>
+            <option value="all_failed">Честные провалы (все отказали)</option>
+            <option value="has_json_error">С ошибками JSON</option>
+          </select>
+        </label>
+        <label class="field-inline">
+          <input id="search-input" type="search" placeholder="Поиск ID…" autocomplete="off" aria-label="Поиск по ID">
+        </label>
+        <label class="field-inline">
+          <span>Дом</span>
+          <select id="house-select"></select>
+        </label>
+        <div class="pager">
+          <button type="button" id="prev-house" class="btn btn-sm" aria-label="Предыдущий дом">←</button>
+          <span id="house-counter" class="counter">0 / 0</span>
+          <button type="button" id="next-house" class="btn btn-sm" aria-label="Следующий дом">→</button>
+        </div>
+      </div>
+
+      <div class="third-row">
+        <div class="wall-inline">
+          <span class="field-label">Фасад</span>
+          <div id="wall-tabs" class="wall-chips" role="group" aria-label="Выбор фасада"></div>
+        </div>
+        <div id="brief-description" class="brief-note"></div>
+      </div>
+    </section>
+
+    <div id="zero-portfolio-banner" class="notice notice-warn" hidden>
+      <div>
+        <strong>В прогоне нет собранных портфелей</strong>
+        <p>Ни одна задача агента не прошла все ворота допуска. Показаны честные валидные попытки и причины отказов без подмены.</p>
+      </div>
+    </div>
+
+    <div id="hash-warning-banner" class="notice notice-warn" hidden>
+      <strong id="hash-warning-text"></strong>
+    </div>
+
+    <div id="error-box" class="error-box" role="alert" hidden>
+      <span id="error-text"></span>
+      <button type="button" id="retry-btn" class="btn btn-sm">Повторить</button>
+    </div>
+
+    <main id="workspace" data-load-state="idle">
+      <section id="portfolio-view" class="card">
+        <div class="section-head">
+          <div class="stage-title-wrap">
+            <div class="badges" id="house-badges"></div>
+            <h2 id="house-heading">Загрузка данных…</h2>
+          </div>
+          <div id="subset-tabs" class="seg-group" role="group" aria-label="Срез попыток">
+            <button type="button" class="seg-btn" data-subset="portfolio" aria-pressed="true">Портфель <span class="tab-cnt" id="cnt-portfolio">0</span></button>
+            <button type="button" class="seg-btn" data-subset="front" aria-pressed="false">Парето <span class="tab-cnt" id="cnt-front">0</span></button>
+            <button type="button" class="seg-btn" data-subset="valid" aria-pressed="false">Все валидные <span class="tab-cnt" id="cnt-valid">0</span></button>
+            <button type="button" class="seg-btn" data-subset="all" aria-pressed="false"><span id="lbl-all-trials">Все попытки</span> <span class="tab-cnt" id="cnt-all">0</span></button>
+          </div>
+        </div>
+
+        <div id="tradeoff-strip" class="tradeoff-strip" hidden></div>
+
+        <div id="empty-portfolio-banner" class="notice notice-warn" hidden>
+          <div>
+            <strong id="empty-banner-title">Портфель пуст</strong>
+            <p id="empty-banner-text"></p>
+          </div>
+          <button type="button" id="show-valid-btn" class="btn btn-sm">Показать все валидные</button>
+        </div>
+
+        <div id="concepts-grid" class="concepts-grid"></div>
+      </section>
+
+      <section id="rounds-view" class="card" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Что изменилось после проверки</h2>
+            <p class="muted">Каждый раунд показывает полные слоты Teacher, включая невалидный JSON, отказы валидатора и красный/зелёный эффект патча.</p>
+          </div>
+          <div id="rounds-baseline-strip" class="delta-strip"></div>
+        </div>
+        <div id="rounds-summary-strip" class="round-summary-grid"></div>
+        <div id="rounds-container" class="rounds-container"></div>
+      </section>
+
+      <section id="compare-view" class="card" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Синхронное сравнение методов</h2>
+            <p class="muted">Сравните рекомендации и слоты Teacher с B_rand, 1-shot и B0. Кнопка 3D открывает локальную Студию 3.7.</p>
+          </div>
+          <div id="compare-delta-strip" class="delta-strip"></div>
+        </div>
+
+        <div class="compare-grid">
+          <article class="compare-col">
+            <div class="compare-col-head">
+              <label class="field">
+                <span>Слева (база A)</span>
+                <select id="compare-left-method"></select>
+              </label>
+              <label class="field">
+                <span>Попытка (слот)</span>
+                <select id="compare-left-slot"></select>
+              </label>
+            </div>
+            <div id="compare-left-meta" class="compare-meta"></div>
+            <div class="svg-frame">
+              <img id="compare-left-img" alt="Фасад слева" loading="lazy">
+              <div id="compare-left-empty" class="empty-svg" hidden></div>
+            </div>
+            <div class="compare-actions" id="compare-left-actions"></div>
+            <div class="compare-details" id="compare-left-details"></div>
+          </article>
+
+          <article class="compare-col">
+            <div class="compare-col-head">
+              <label class="field">
+                <span>Справа (вариант B)</span>
+                <select id="compare-right-method"></select>
+              </label>
+              <label class="field">
+                <span>Попытка (слот)</span>
+                <select id="compare-right-slot"></select>
+              </label>
+            </div>
+            <div id="compare-right-meta" class="compare-meta"></div>
+            <div class="svg-frame">
+              <img id="compare-right-img" alt="Фасад справа" loading="lazy">
+              <div id="compare-right-empty" class="empty-svg" hidden></div>
+            </div>
+            <div class="compare-actions" id="compare-right-actions"></div>
+            <div class="compare-details" id="compare-right-details"></div>
+          </article>
+        </div>
+
+        <div id="compare-program-diff" class="diff-box"></div>
+      </section>
+
+      <section id="graph-view" class="card" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Комнаты, наружные стены и исходные окна</h2>
+            <p class="muted">Комнаты, стены, окна, ориентации (улица/сад/бок), соседи, двери и базовая оценка.</p>
+          </div>
+          <div id="graph-meta-strip" class="delta-strip"></div>
+        </div>
+        <div id="graph-container"></div>
+      </section>
+
+      <section class="card context-card" aria-label="План участка и сводка методов">
+        <div class="context-grid">
+          <div class="plan-card">
+            <div class="subhead">
+              <strong>План участка и ориентация</strong>
+              <span id="plan-meta" class="muted"></span>
+            </div>
+            <div id="plan-stage" class="plan-stage"></div>
+            <div id="plan-wall-links" class="wall-chips" aria-label="Стены на плане"></div>
+          </div>
+
+          <div class="matrix-card">
+            <div class="subhead">
+              <strong>Сводка 4 методов по текущему брифу</strong>
+              <span id="house-sub" class="muted"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th>Метод</th>
+                    <th>Статус</th>
+                    <th>Валид.</th>
+                    <th>Портф.</th>
+                    <th>Патчи</th>
+                    <th>JSON≠</th>
+                    <th>Доля</th>
+                    <th>Свет</th>
+                    <th>Прив.</th>
+                    <th>Итог</th>
+                  </tr>
+                </thead>
+                <tbody id="matrix-body"></tbody>
+              </table>
+            </div>
+            <p class="muted table-note">Здесь сравниваются рекомендации на одном запросе. Сначала учитывается наличие допущенных проектов, затем доля выполненных условий и размер портфеля. Общий успех по паре запросов приведён в таблице эксперимента.</p>
+          </div>
+        </div>
+      </section>
+
+      <div id="loading-overlay" class="loading-box" hidden>Загружаем данные дома…</div>
+      <div id="empty-filter-box" class="empty-filter-box" hidden>
+        <strong>По выбранному фильтру дома не найдены.</strong>
+        <button type="button" id="reset-filter-btn" class="btn btn-sm">Сбросить фильтр</button>
+      </div>
+    </main>
+
+    <details class="card" id="estimates" hidden>
+      <summary>Итоги эксперимента и парные 95% интервалы</summary>
+      <p>Первые четыре столбца показывают значения методов. Последние три показывают разность агента с обратной связью и каждого контроля в процентных пунктах или попытках. Интервалы получены из 10 000 парных выборок домов.</p>
+      <div class="table-wrap">
+        <table class="mini-table">
+          <thead><tr><th>Метрика</th><th>B0</th><th>B_rand</th><th>1 проход</th><th>Агент</th><th>Δ B0</th><th>Δ B_rand</th><th>Δ 1 проход</th></tr></thead>
+          <tbody id="estimate-rows"></tbody>
+        </table>
+      </div>
+      <p>Портфель требует изменения и окон, и пластики. Для общего успеха нужна хотя бы одна пара брифов с переключением в заданную сторону и портфелем на каждом брифе пары. Первые восемь строк усреднены по четырём заданиям каждого дома. При отсутствии решения указана попытка 10.</p>
+    </details>
+    <footer class="foot muted">
+      <span>Локальная автономная витрина gf#861 v0.2 · Teacher · без внешних запросов · 3D через <code>studio/index.html#gf25=</code></span>
+      <span id="foot-stats"></span>
+    </footer>
+  </div>
+
+  <dialog id="svg-modal" class="svg-modal" aria-label="Увеличенный чертёж">
+    <div class="modal-head">
+      <strong id="modal-title">Чертёж</strong>
+      <button type="button" id="modal-close" class="btn btn-sm">Закрыть (Esc)</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-img" alt="Увеличенный чертёж">
+    </div>
+  </dialog>
+
+  <script src="gallery-index.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

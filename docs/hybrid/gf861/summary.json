@@ -1,0 +1,2170 @@
+{
+  "counts": {
+    "b0": {
+      "slots": 784,
+      "valid": 440,
+      "eligible": 36,
+      "calls": 1152,
+      "physicalCalls": 288,
+      "tasks": 96,
+      "pair": 0,
+      "triple": 0,
+      "full": 2,
+      "any": 8
+    },
+    "random": {
+      "slots": 864,
+      "valid": 528,
+      "eligible": 276,
+      "calls": 1428,
+      "physicalCalls": 357,
+      "tasks": 96,
+      "pair": 44,
+      "triple": 24,
+      "full": 22,
+      "any": 64
+    },
+    "once": {
+      "slots": 864,
+      "valid": 545,
+      "eligible": 273,
+      "calls": 1439,
+      "physicalCalls": 316,
+      "tasks": 96,
+      "pair": 44,
+      "triple": 20,
+      "full": 22,
+      "any": 61
+    },
+    "agent": {
+      "slots": 864,
+      "valid": 544,
+      "eligible": 276,
+      "calls": 1442,
+      "physicalCalls": 104,
+      "tasks": 96,
+      "pair": 43,
+      "triple": 22,
+      "full": 23,
+      "any": 60
+    }
+  },
+  "estimates": {
+    "b0": {
+      "valid": [
+        0.5503472222222222,
+        0.42476851851851843,
+        0.6712962962962963
+      ],
+      "brief": [
+        0.03298611111111111,
+        0.0,
+        0.08333333333333333
+      ],
+      "pair": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "triple": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "first": [
+        9.864583333333334,
+        9.635416666666666,
+        10.0
+      ],
+      "pareto": [
+        9.458333333333334,
+        8.541666666666666,
+        10.0
+      ],
+      "full": [
+        0.020833333333333332,
+        0.0,
+        0.052083333333333336
+      ],
+      "any": [
+        0.08333333333333333,
+        0.0,
+        0.20833333333333334
+      ],
+      "physical": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "style": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "jointLight": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "jointStyle": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "joint": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "both": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "random": {
+      "valid": [
+        0.611111111111111,
+        0.5185185185185185,
+        0.6990740740740741
+      ],
+      "brief": [
+        0.4461805555555555,
+        0.3055555555555556,
+        0.5868055555555555
+      ],
+      "pair": [
+        0.4583333333333333,
+        0.25,
+        0.6666666666666666
+      ],
+      "triple": [
+        0.25,
+        0.08333333333333333,
+        0.4166666666666667
+      ],
+      "first": [
+        8.46875,
+        7.645833333333333,
+        9.1875
+      ],
+      "pareto": [
+        5.447916666666667,
+        4.104166666666667,
+        6.84375
+      ],
+      "full": [
+        0.22916666666666666,
+        0.125,
+        0.34375
+      ],
+      "any": [
+        0.6666666666666666,
+        0.4583333333333333,
+        0.8333333333333334
+      ],
+      "physical": [
+        0.20833333333333334,
+        0.041666666666666664,
+        0.375
+      ],
+      "style": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "jointLight": [
+        0.20833333333333334,
+        0.041666666666666664,
+        0.375
+      ],
+      "jointStyle": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "joint": [
+        0.25,
+        0.08333333333333333,
+        0.4166666666666667
+      ],
+      "both": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "once": {
+      "valid": [
+        0.6307870370370371,
+        0.5567129629629629,
+        0.6979166666666666
+      ],
+      "brief": [
+        0.4322916666666666,
+        0.2881944444444444,
+        0.5729166666666666
+      ],
+      "pair": [
+        0.4583333333333333,
+        0.25,
+        0.6666666666666666
+      ],
+      "triple": [
+        0.20833333333333334,
+        0.08333333333333333,
+        0.34375
+      ],
+      "first": [
+        8.479166666666666,
+        7.708333333333333,
+        9.1875
+      ],
+      "pareto": [
+        5.322916666666667,
+        3.895572916666667,
+        6.833333333333333
+      ],
+      "full": [
+        0.22916666666666666,
+        0.125,
+        0.3333333333333333
+      ],
+      "any": [
+        0.6354166666666666,
+        0.4375,
+        0.8229166666666666
+      ],
+      "physical": [
+        0.125,
+        0.0,
+        0.25
+      ],
+      "style": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "jointLight": [
+        0.125,
+        0.0,
+        0.25
+      ],
+      "jointStyle": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "joint": [
+        0.16666666666666666,
+        0.041666666666666664,
+        0.3333333333333333
+      ],
+      "both": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agent": {
+      "valid": [
+        0.6296296296296297,
+        0.5520833333333334,
+        0.7025462962962963
+      ],
+      "brief": [
+        0.4322916666666666,
+        0.2864583333333333,
+        0.5746527777777778
+      ],
+      "pair": [
+        0.4479166666666667,
+        0.25,
+        0.6458333333333334
+      ],
+      "triple": [
+        0.22916666666666666,
+        0.08333333333333333,
+        0.3958333333333333
+      ],
+      "first": [
+        8.40625,
+        7.65625,
+        9.09375
+      ],
+      "pareto": [
+        5.395833333333333,
+        3.9895833333333335,
+        6.88567708333333
+      ],
+      "full": [
+        0.23958333333333334,
+        0.13541666666666666,
+        0.34375
+      ],
+      "any": [
+        0.625,
+        0.4166666666666667,
+        0.7916666666666666
+      ],
+      "physical": [
+        0.08333333333333333,
+        0.0,
+        0.20833333333333334
+      ],
+      "style": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "jointLight": [
+        0.08333333333333333,
+        0.0,
+        0.20833333333333334
+      ],
+      "jointStyle": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "joint": [
+        0.125,
+        0.0,
+        0.25
+      ],
+      "both": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agent-b0": {
+      "valid": [
+        0.07928240740740738,
+        -0.056712962962962986,
+        0.21469907407407407
+      ],
+      "brief": [
+        0.3993055555555555,
+        0.25347222222222215,
+        0.548611111111111
+      ],
+      "pair": [
+        0.4479166666666667,
+        0.25,
+        0.6458333333333334
+      ],
+      "triple": [
+        0.22916666666666666,
+        0.08333333333333333,
+        0.3958333333333333
+      ],
+      "first": [
+        -1.4583333333333333,
+        -2.25,
+        -0.7080729166666705
+      ],
+      "pareto": [
+        -4.0625,
+        -5.562760416666666,
+        -2.5416666666666665
+      ],
+      "full": [
+        0.21875,
+        0.11458333333333333,
+        0.3229166666666667
+      ],
+      "any": [
+        0.5416666666666666,
+        0.3333333333333333,
+        0.75
+      ],
+      "physical": [
+        0.08333333333333333,
+        0.0,
+        0.20833333333333334
+      ],
+      "style": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "jointLight": [
+        0.08333333333333333,
+        0.0,
+        0.20833333333333334
+      ],
+      "jointStyle": [
+        0.041666666666666664,
+        0.0,
+        0.125
+      ],
+      "joint": [
+        0.125,
+        0.0,
+        0.25
+      ],
+      "both": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agent-random": {
+      "valid": [
+        0.018518518518518514,
+        -0.047453703703703685,
+        0.08564814814814814
+      ],
+      "brief": [
+        -0.013888888888888893,
+        -0.06770833333333333,
+        0.02430555555555555
+      ],
+      "pair": [
+        -0.010416666666666666,
+        -0.125,
+        0.09375
+      ],
+      "triple": [
+        -0.020833333333333332,
+        -0.15625,
+        0.11458333333333333
+      ],
+      "first": [
+        -0.0625,
+        -0.5,
+        0.3645833333333333
+      ],
+      "pareto": [
+        -0.052083333333333336,
+        -0.6875,
+        0.7291666666666666
+      ],
+      "full": [
+        0.010416666666666666,
+        -0.041666666666666664,
+        0.0625
+      ],
+      "any": [
+        -0.041666666666666664,
+        -0.125,
+        0.0
+      ],
+      "physical": [
+        -0.125,
+        -0.25,
+        0.0
+      ],
+      "style": [
+        0.0,
+        -0.125,
+        0.125
+      ],
+      "jointLight": [
+        -0.125,
+        -0.25,
+        0.0
+      ],
+      "jointStyle": [
+        0.0,
+        -0.125,
+        0.125
+      ],
+      "joint": [
+        -0.125,
+        -0.2916666666666667,
+        0.041666666666666664
+      ],
+      "both": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agent-once": {
+      "valid": [
+        -0.001157407407407431,
+        -0.02430555555555558,
+        0.020833333333333304
+      ],
+      "brief": [
+        0.0,
+        -0.024305555555555556,
+        0.02604166666666666
+      ],
+      "pair": [
+        -0.010416666666666666,
+        -0.03125,
+        0.0
+      ],
+      "triple": [
+        0.020833333333333332,
+        -0.052083333333333336,
+        0.09375
+      ],
+      "first": [
+        -0.07291666666666667,
+        -0.28125,
+        0.11458333333333333
+      ],
+      "pareto": [
+        0.07291666666666667,
+        -0.07291666666666667,
+        0.23958333333333334
+      ],
+      "full": [
+        0.010416666666666666,
+        -0.041666666666666664,
+        0.0625
+      ],
+      "any": [
+        -0.010416666666666666,
+        -0.03125,
+        0.0
+      ],
+      "physical": [
+        -0.041666666666666664,
+        -0.125,
+        0.0
+      ],
+      "style": [
+        0.0,
+        -0.125,
+        0.125
+      ],
+      "jointLight": [
+        -0.041666666666666664,
+        -0.125,
+        0.0
+      ],
+      "jointStyle": [
+        0.0,
+        -0.125,
+        0.125
+      ],
+      "joint": [
+        -0.041666666666666664,
+        -0.16666666666666666,
+        0.08333333333333333
+      ],
+      "both": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "houses": {
+    "p01": {
+      "b0": {
+        "valid": 0.375,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.5555555555555556,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.5555555555555556,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.5555555555555556,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p02": {
+      "b0": {
+        "valid": 1.0,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.4444444444444444,
+        "brief": 0.5833333333333333,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 3.5,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.5277777777777778,
+        "brief": 0.7083333333333333,
+        "pair": 1.0,
+        "triple": 0.5,
+        "first": 9.25,
+        "pareto": 2.75,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.611111111111111,
+        "brief": 0.5833333333333333,
+        "pair": 1.0,
+        "triple": 0.75,
+        "first": 10.0,
+        "pareto": 2.75,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p03": {
+      "b0": {
+        "valid": 0.75,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.4444444444444444,
+        "brief": 0.7083333333333333,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 8.0,
+        "pareto": 2.0,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "once": {
+        "valid": 0.5555555555555556,
+        "brief": 0.7083333333333333,
+        "pair": 1.0,
+        "triple": 0.5,
+        "first": 8.0,
+        "pareto": 2.0,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.611111111111111,
+        "brief": 0.7083333333333333,
+        "pair": 1.0,
+        "triple": 0.75,
+        "first": 8.0,
+        "pareto": 2.0,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      }
+    },
+    "p04": {
+      "b0": {
+        "valid": 0.7777777777777778,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.6666666666666666,
+        "brief": 0.5,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 3.0,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "once": {
+        "valid": 0.4722222222222222,
+        "brief": 0.125,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 9.75,
+        "full": 0.0,
+        "any": 0.25,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.4444444444444444,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p05": {
+      "b0": {
+        "valid": 0.0,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.6666666666666666,
+        "brief": 0.3333333333333333,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 2.0,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.7222222222222222,
+        "brief": 0.25,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 2.75,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.5555555555555556,
+        "brief": 0.41666666666666663,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 8.75,
+        "pareto": 2.75,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p06": {
+      "b0": {
+        "valid": 0.4444444444444444,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 1.0,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 6.75,
+        "pareto": 6.75,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "once": {
+        "valid": 0.8055555555555556,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 0.5,
+        "first": 6.0,
+        "pareto": 2.75,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.8333333333333333,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 0.25,
+        "first": 6.0,
+        "pareto": 3.0,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p07": {
+      "b0": {
+        "valid": 0.4444444444444444,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.8888888888888888,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.7777777777777778,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.7222222222222222,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p08": {
+      "b0": {
+        "valid": 0.6666666666666666,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.1111111111111111,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.19444444444444442,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.19444444444444442,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p09": {
+      "b0": {
+        "valid": 0.375,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.6666666666666666,
+        "brief": 0.875,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 5.25,
+        "pareto": 2.0,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": false,
+        "style": true,
+        "jointLight": false,
+        "jointStyle": true,
+        "joint": true,
+        "both": false
+      },
+      "once": {
+        "valid": 0.6666666666666666,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 7.75,
+        "pareto": 2.0,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.6666666666666666,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 7.75,
+        "pareto": 2.0,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p10": {
+      "b0": {
+        "valid": 0.7777777777777778,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.7777777777777778,
+        "brief": 0.9166666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 4.5,
+        "pareto": 1.0,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.7222222222222222,
+        "brief": 0.9166666666666666,
+        "pair": 1.0,
+        "triple": 0.75,
+        "first": 3.75,
+        "pareto": 1.0,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.7777777777777778,
+        "brief": 0.9166666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 3.75,
+        "pareto": 1.0,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p11": {
+      "b0": {
+        "valid": 1.0,
+        "brief": 0.375,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 7.75,
+        "pareto": 1.0,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.7777777777777778,
+        "brief": 0.41666666666666663,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 8.75,
+        "pareto": 3.5,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.7777777777777778,
+        "brief": 0.3333333333333333,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 2.75,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.7777777777777778,
+        "brief": 0.3333333333333333,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 3.5,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p12": {
+      "b0": {
+        "valid": 0.75,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.8888888888888888,
+        "brief": 0.9166666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 4.25,
+        "pareto": 2.25,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "once": {
+        "valid": 0.5555555555555556,
+        "brief": 0.9166666666666666,
+        "pair": 1.0,
+        "triple": 0.25,
+        "first": 6.5,
+        "pareto": 3.75,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.611111111111111,
+        "brief": 0.9166666666666666,
+        "pair": 1.0,
+        "triple": 0.75,
+        "first": 6.5,
+        "pareto": 3.75,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      }
+    },
+    "p13": {
+      "b0": {
+        "valid": 1.0,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.4444444444444444,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.5277777777777778,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.4722222222222222,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p14": {
+      "b0": {
+        "valid": 0.0,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.3333333333333333,
+        "brief": 0.5833333333333334,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 9.5,
+        "pareto": 3.5,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.6111111111111112,
+        "brief": 0.7083333333333333,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 9.25,
+        "pareto": 3.25,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.6111111111111112,
+        "brief": 0.7083333333333333,
+        "pair": 0.75,
+        "triple": 0.0,
+        "first": 8.5,
+        "pareto": 3.25,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p15": {
+      "b0": {
+        "valid": 0.375,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.7777777777777778,
+        "brief": 0.9166666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 5.0,
+        "pareto": 4.25,
+        "full": 0.75,
+        "any": 1.0,
+        "physical": true,
+        "style": false,
+        "jointLight": true,
+        "jointStyle": false,
+        "joint": true,
+        "both": false
+      },
+      "once": {
+        "valid": 0.5555555555555556,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 6.0,
+        "pareto": 3.25,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.5,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 6.0,
+        "pareto": 3.5,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p16": {
+      "b0": {
+        "valid": 0.75,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.7777777777777778,
+        "brief": 0.6666666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 8.0,
+        "pareto": 2.75,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.7777777777777778,
+        "brief": 0.75,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 7.0,
+        "pareto": 2.75,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": true,
+        "jointLight": false,
+        "jointStyle": true,
+        "joint": true,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.861111111111111,
+        "brief": 0.6666666666666666,
+        "pair": 1.0,
+        "triple": 1.0,
+        "first": 8.0,
+        "pareto": 2.25,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p17": {
+      "b0": {
+        "valid": 0.375,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.5555555555555556,
+        "brief": 0.4583333333333333,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 2.75,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.7222222222222222,
+        "brief": 0.5416666666666666,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 8.0,
+        "pareto": 2.75,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.6944444444444444,
+        "brief": 0.5416666666666666,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 8.0,
+        "pareto": 2.75,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p18": {
+      "b0": {
+        "valid": 0.375,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.2222222222222222,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.16666666666666666,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.16666666666666666,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p19": {
+      "b0": {
+        "valid": 0.375,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.4444444444444444,
+        "brief": 0.5833333333333333,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 8.0,
+        "pareto": 3.5,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.8888888888888888,
+        "brief": 0.6666666666666666,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 6.0,
+        "pareto": 2.0,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.861111111111111,
+        "brief": 0.6666666666666666,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 6.0,
+        "pareto": 2.0,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p20": {
+      "b0": {
+        "valid": 0.0,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.3333333333333333,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.5555555555555556,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.5,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p21": {
+      "b0": {
+        "valid": 0.4444444444444444,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.5555555555555556,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.6944444444444444,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.6944444444444444,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p22": {
+      "b0": {
+        "valid": 0.7777777777777778,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.5555555555555556,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 7.25,
+        "pareto": 3.25,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.6666666666666667,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 6.0,
+        "pareto": 3.25,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.6111111111111112,
+        "brief": 0.7916666666666666,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 6.0,
+        "pareto": 2.5,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    },
+    "p23": {
+      "b0": {
+        "valid": 1.0,
+        "brief": 0.41666666666666663,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 9.0,
+        "pareto": 6.0,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.8888888888888888,
+        "brief": 0.6666666666666666,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 8.0,
+        "pareto": 4.75,
+        "full": 0.25,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.8055555555555556,
+        "brief": 0.5833333333333333,
+        "pair": 1.0,
+        "triple": 0.5,
+        "first": 10.0,
+        "pareto": 1.0,
+        "full": 0.0,
+        "any": 1.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.8888888888888888,
+        "brief": 0.75,
+        "pair": 1.0,
+        "triple": 0.0,
+        "first": 8.5,
+        "pareto": 2.5,
+        "full": 0.5,
+        "any": 1.0,
+        "physical": false,
+        "style": true,
+        "jointLight": false,
+        "jointStyle": true,
+        "joint": true,
+        "both": false
+      }
+    },
+    "p24": {
+      "b0": {
+        "valid": 0.375,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "random": {
+        "valid": 0.8888888888888888,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "once": {
+        "valid": 0.8333333333333333,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      },
+      "agent": {
+        "valid": 0.8888888888888888,
+        "brief": 0.0,
+        "pair": 0.0,
+        "triple": 0.0,
+        "first": 10.0,
+        "pareto": 10.0,
+        "full": 0.0,
+        "any": 0.0,
+        "physical": false,
+        "style": false,
+        "jointLight": false,
+        "jointStyle": false,
+        "joint": false,
+        "both": false
+      }
+    }
+  },
+  "sha256": {
+    "p01": "61a97eacbe5b5dc77b78a3f22fe89b2cfea9a14715b2c5cf4a461dfcbf54e2b1",
+    "p02": "ceba8a97e6e43a29656e3d8b465e2b9348ebd326bd1e3d16390228ec1dfb6918",
+    "p03": "4b26354bbcc5db7b7c9874c7a9912a057eb40a9f9709e78e7c174f1b521f31ce",
+    "p04": "aff2377c0fc3b68b37b1b2d0476492b71114b78d76883efb663c68059cb5c0d4",
+    "p05": "b15a29b7768896c9b7f6993f6e830853c7297ebb7d0dff15ebbd3f8c63d14d87",
+    "p06": "3100eb9e8af940efd0b9e0214cf2df620b816b80319154f9f35486432245f726",
+    "p07": "680600e061629cd5853d354cbb769f3e1e4e35149e7a09dc6a2d3b13058d277e",
+    "p08": "a55673da2ec0e3e0fee58d73e9e3ba3c386a72773ac1a137fb18feaf6e7a7056",
+    "p09": "8e1e95b651362a239e577c5f405e130e789f639a3c809062747af9a277495ba4",
+    "p10": "d49c1ea64fc484fb9d8474b896e8981580e4e8ade32c7b998dfe4a8408f84953",
+    "p11": "eb3b9960c9bdc174466634a7979d6d5fab47e5377f0bb1c0ddd2aac01336b7e0",
+    "p12": "37c54fb36e349fe754169d90d8f82da8080852d675ae30ad5c6eb00b2acc508e",
+    "p13": "98cafe8d8a00de0c03bac543b6ab9ee01cddf8506fa64126ec39b572813606ed",
+    "p14": "2c1561962549f9830d765b1c6553ec7813ecbda21ad8ef3b9d2cfaea8a13c799",
+    "p15": "a6e80b49b7beb923d0dfb2df99746454e4acf60a9055a8a4d038b1bf3df41528",
+    "p16": "5c8751828168c55dc09b756f5d5cffe906925c7424fdc2d2f18a5329b35ce67d",
+    "p17": "32d14618bbb07307e6ffa0cf672e492f48b39c6e7d0734c9b990768e7c780e49",
+    "p18": "c61c9cbc82a05f991f611ad2c093cdcd4f52a26c7b7607b401c4ec228eab3b17",
+    "p19": "8648967baa34932a85390f31b78077c9b34db209c7122fa2b8e8f5c7733e961f",
+    "p20": "05ecbf3ee1cc160152e119de48c1602d6b550737e564ecda51d3261c897ebc00",
+    "p21": "45ded867f87c19ae9cb9464f4fb53113acd7d8abfe16cc549cdd945c0ee545e0",
+    "p22": "d1faeb884bf7caccf91943888753f9b083aae7a7fb7d603007dd75d1b67e6730",
+    "p23": "30bc765a81e6f76aaaaa58079f417c60d033d211571b93d8b1d69a82cbda6ed0",
+    "p24": "230a53a35081635a9a32efb50956ada2e54bf0db8811f69fb3289772e72c3934"
+  }
+}
