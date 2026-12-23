@@ -2,6 +2,13 @@ import {root,panel,read,save,oldDoc,menu,enrich,prior,category} from './base.mjs
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 
+// Reporting can retain several constraints. The frozen policy uses one cause per attempt.
+export function causeGroups(causes){
+ if(!causes.length)return ['empty'];
+ return [...new Set(causes.flatMap(reason=>reason.split('; ')).map(reason=>
+  /Отступ от угла|Слишком узкий простенок/.test(reason)?'geometry':category(reason)))];
+}
+
 export function count(old,seq,next,order){
  const attempts={old:Math.min(2,seq.length),old4:seq.length};
  assert(seq.length<=4&&new Set(seq).size===seq.length);
@@ -38,8 +45,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   if(ok.length&&!old.rows.some(r=>r.ok))gains.push(id);
   if(ok.some(r=>!r.extra&&!r.shifts?.some(Boolean)&&!r.sills?.some(Boolean)))unassisted.push(id);
   if(row.noSolution){
-   const flags=new Set(row.causes.map(category));
-   if(!flags.size)flags.add('empty');
+   const flags=causeGroups(row.causes);
    for(const flag of flags)(causes[flag]??=[]).push(id);
    unresolved[id]={old:old.blocked,next:next.blocked,reasons:row.causes};
   }
