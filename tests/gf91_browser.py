@@ -339,6 +339,20 @@ def check_filters_and_views(page: Page, is_fixture: bool) -> None:
     page.locator("#lightbox-close").click()
     assert page.locator("#lightbox").is_hidden()
 
+    # Asymmetric consent (only right panel warns) must NOT shift drawings vertically on desktop
+    page.select_option("#filter-outcome", "both_full")
+    page.select_option("#method-left", "fixed")
+    page.select_option("#method-right", "net")
+    wait_pair_loaded(page)
+    assert page.locator("#job-id").inner_text().strip() == "731-h01/3"
+    assert page.locator("#consent-left").is_hidden()
+    assert page.locator("#consent-right").is_visible()
+    assert page.locator("#job-consent").is_visible()
+    lf = page.locator("#panel-left .drawing-frame").bounding_box()
+    rf = page.locator("#panel-right .drawing-frame").bounding_box()
+    assert lf is not None and rf is not None
+    assert abs(lf["y"] - rf["y"]) <= 1.0, (lf, rf)
+
     # Reset filter and verify variant selector (10 options)
     page.select_option("#filter-outcome", "all")
     wait_pair_loaded(page)
