@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GF11 · Две разные допустимые схемы окон</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="head">
+      <div class="head-left">
+        <span class="tag">ИТМО · GF11</span>
+        <h1>Выбор окон по плану</h1>
+        <p id="brief" class="muted">Загрузка условий…</p>
+      </div>
+      <div class="head-right">
+        <div class="kpis" aria-label="Сводка по домам">
+          <div class="kpi">Всего домов<strong id="kpi-total">0</strong></div>
+          <div class="kpi kpi-ok">Допустимая пара<strong id="kpi-pair">0</strong></div>
+          <div class="kpi kpi-warn">Один вариант<strong id="kpi-single">0</strong></div>
+          <div class="kpi kpi-bad">Ни одного<strong id="kpi-none">0</strong></div>
+        </div>
+        <a id="download-zip" class="btn btn-sm link zip-link" href="GF11.zip" download="GF11.zip">Скачать ZIP</a>
+      </div>
+    </header>
+
+    <div id="error-box" class="error-box" role="alert" hidden></div>
+
+    <section id="series-bar" class="card series-bar" aria-label="Выбор выборки домов">
+      <div id="series-switcher" class="seg" role="group" aria-label="Серия">
+        <button type="button" data-series="level" aria-pressed="false">Единый верх · GF11.1</button>
+        <button type="button" data-series="primary" aria-pressed="false">Исходный опыт · GF11</button>
+      </div>
+      <p id="series-note" class="series-note">
+        Две разные выборки без сравнения домов между сериями. В серии GF11.1 верх окон совмещён по этажу, в исходном опыте GF11 используются высоты шаблонов.
+      </p>
+    </section>
+
+    <section id="toolbar" class="card toolbar" aria-label="Фильтры и выбор дома">
+      <label class="field">
+        <span>Результат</span>
+        <select id="filter-kind"></select>
+      </label>
+      <label class="field">
+        <span>Набор</span>
+        <select id="filter-split"></select>
+      </label>
+      <label class="field">
+        <span>Дом</span>
+        <select id="house-select"></select>
+      </label>
+      <div class="pager">
+        <button id="btn-prev" type="button" class="btn">← Назад</button>
+        <span id="counter" class="counter">0 / 0</span>
+        <button id="btn-next" type="button" class="btn">Вперёд →</button>
+      </div>
+    </section>
+
+    <section id="empty-box" class="card empty-box" hidden>
+      <h2>Подходящих домов нет</h2>
+      <p class="muted">Измените фильтр результата или набора.</p>
+    </section>
+
+    <section id="house-box" class="card house-box" aria-live="polite">
+      <div class="house-bar">
+        <div class="house-info">
+          <div class="badges">
+            <span id="house-id" class="mono-id">—</span>
+            <span id="house-split" class="pill">—</span>
+            <span id="house-kind" class="pill">—</span>
+            <span id="house-counts" class="pill">—</span>
+          </div>
+          <p id="house-note" class="note-line"></p>
+        </div>
+        <div class="house-switches">
+          <div id="mode-switcher" class="seg" role="group" aria-label="Режим сравнения" hidden>
+            <button type="button" data-mode="pair" aria-pressed="true">Две схемы</button>
+            <button type="button" data-mode="before" aria-pressed="false">До и после</button>
+          </div>
+          <div id="view-switcher" class="seg" role="group" aria-label="Вид чертежа">
+            <button type="button" data-view="wall" aria-pressed="true">Стена</button>
+            <button type="button" data-view="sheet" aria-pressed="false">Лист целиком</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pair">
+        <article id="panel-left" class="panel">
+          <div class="panel-top">
+            <strong id="title-left">Вариант A</strong>
+            <div class="panel-btns">
+              <span id="status-left" class="pill">—</span>
+              <button id="zoom-left" type="button" class="btn btn-sm">Крупно</button>
+              <a id="open-left" class="btn btn-sm link" href="#" target="_blank" rel="noopener">SVG ↗</a>
+            </div>
+          </div>
+          <figure class="drawing-frame">
+            <img id="svg-left" alt="Левый вариант">
+            <div id="empty-left" class="frame-empty" hidden>Нет допустимой схемы</div>
+          </figure>
+          <div id="metrics-left" class="metrics"></div>
+          <div id="reason-left" class="reason-box" hidden></div>
+          <p id="action-left" class="action"></p>
+        </article>
+
+        <article id="panel-right" class="panel">
+          <div class="panel-top">
+            <strong id="title-right">Вариант B</strong>
+            <div class="panel-btns">
+              <span id="status-right" class="pill">—</span>
+              <button id="zoom-right" type="button" class="btn btn-sm">Крупно</button>
+              <a id="open-right" class="btn btn-sm link" href="#" target="_blank" rel="noopener">SVG ↗</a>
+            </div>
+          </div>
+          <figure class="drawing-frame">
+            <img id="svg-right" alt="Правый вариант">
+            <div id="empty-right" class="frame-empty" hidden>Нет допустимой схемы</div>
+          </figure>
+          <div id="metrics-right" class="metrics"></div>
+          <div id="reason-right" class="reason-box" hidden></div>
+          <p id="action-right" class="action"></p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="foot muted">
+      Свет указан минимальный в лк, отдельно для гостиной и для остальных комнат (кухни и спальни).
+      Лучи — максимум попадающих на спальню.
+      Выбор с компромиссом означает, что каждая схема на границе Парето выигрывает минимум 10 лк или 1 луч по одному из показателей (больше света или меньше лучей). Эта выборка входит в часть пар, поэтому значения не суммируются.
+    </footer>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+    <div id="lightbox-bg" class="lb-bg"></div>
+    <div class="lb-card">
+      <div class="lb-bar">
+        <span id="lightbox-caption">Чертёж</span>
+        <div class="panel-btns">
+          <a id="lightbox-open" class="btn btn-sm link" href="#" target="_blank" rel="noopener">Открыть отдельно ↗</a>
+          <button id="lightbox-close" type="button" class="btn btn-sm">Закрыть</button>
+        </div>
+      </div>
+      <div class="lb-stage"><img id="lightbox-img" alt="Увеличенный чертёж"></div>
+    </div>
+  </div>
+
+  <script src="gallery-data.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>
