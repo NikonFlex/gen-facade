@@ -99,6 +99,13 @@ select { padding: 5px 8px; width: 100%; }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .metric { background: var(--soft); border-radius: 5px; padding: 4px 7px; font-size: 11px; color: var(--muted); }
 .metric strong { display: block; font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dense-line {
+  background: var(--soft); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 9px; font-size: 12.5px; font-variant-numeric: tabular-nums;
+}
+.dense-line.dense-warn {
+  background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); font-weight: 600;
+}
 .reason-box {
   background: var(--bad-bg); color: var(--bad-ink); border: 1px solid var(--bad-line);
   border-radius: 6px; padding: 6px 9px; font-size: 12.5px; font-weight: 600;

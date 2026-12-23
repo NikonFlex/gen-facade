@@ -1,7 +1,9 @@
 """Show distinct pairs, and the closest measured failures on plans with no pair."""
 
+from enum import StrEnum
 from itertools import combinations
 
+from genfacade.schema import OpeningKind
 from tools.hybrid.gf11 import report
 
 BRIEF = (
@@ -16,6 +18,12 @@ ACTIONS = {
 }
 
 
+class Outcome(StrEnum):
+    PAIR = "pair"
+    SINGLE = "single"
+    NONE = "none"
+
+
 def rank(s):
     return (sum(report.criteria(s).values()), min(s.living / 150, s.other / 100),
             -s.rays, -s.index)
@@ -28,12 +36,12 @@ def pick(rows):
     ]
     if pairs:
         a, b = max(pairs, key=lambda p: (p[0].windows != p[1].windows, report.distance(*p)))
-        return a, b, "pair"
+        return a, b, Outcome.PAIR
     if not rows:
-        return None, None, "none"
+        return None, None, Outcome.NONE
     a = max(valid or rows, key=rank)
     others = [s for s in rows if s.index != a.index and report.different(s, a)]
-    return a, max(others, key=rank, default=None), "single" if valid else "none"
+    return a, max(others, key=rank, default=None), Outcome.SINGLE if valid else Outcome.NONE
 
 
 def explanation(q, s):
@@ -86,7 +94,8 @@ def changed_wall(before, after):
         for a, b in zip(row, next_row, strict=True):
             if a == b:
                 continue
-            if a["kind"] != "window" or dict(a, t=b["t"]) != b or b["t"] < a["t"] - report.EPS:
+            window = a["kind"] == OpeningKind.WINDOW.value
+            if not window or dict(a, t=b["t"]) != b or b["t"] < a["t"] - report.EPS:
                 raise ValueError("Unmatched window or door")
             if b["t"] > a["t"] + report.EPS:
                 changes.append((b["t"] - a["t"], wall))
@@ -126,6 +135,17 @@ def entry(doc, split):
     )
 
 
+def add_visibility(house, dense):
+    if dense["id"] != house["id"]:
+        raise ValueError("Wrong house")
+    cards = [house["left"], house["right"]]
+    if house["compare"]:
+        cards.append(house["compare"]["right"])
+    for displayed in cards:
+        if displayed:
+            displayed["denseRays"] = max(dense["rays"][str(displayed["index"])].values(), default=0)
+
+
 def main():
     data = report.read("results")
     houses = []
@@ -133,11 +153,15 @@ def main():
         for doc in report.load(split):
             row = entry(doc, split)
             expected = data[split]["ids"][row["id"]]["design"]
-            if expected["pair"] != (row["kind"] == "pair") or row["valid"] != expected["valid"]:
+            is_pair = row["kind"] is Outcome.PAIR
+            if expected["pair"] != is_pair or row["valid"] != expected["valid"]:
                 raise ValueError(row["id"])
+            if row["series"] == "level":
+                add_visibility(row, report.read("visibility/" + doc["id"]))
             houses.append(row)
     houses.sort(key=lambda r: (
-        not r["trade"], r["kind"] != "pair", r["kind"] == "none", not r["compare"], -r["valid"],
+        not r["trade"], r["kind"] is not Outcome.PAIR, r["kind"] is Outcome.NONE,
+        not r["compare"], -r["valid"],
     ))
     report.store("selected", dict(brief=BRIEF, houses=houses))
 

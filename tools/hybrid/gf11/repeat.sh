@@ -27,8 +27,17 @@ fi
 sha256sum --quiet -c "$out"/{frozen,level,measured}.sha256
 python3 -m tools.hybrid.gf11.report
 python3 -m tools.hybrid.gf11.diagnostic
+if [[ ! -f "$out/supplement.sha256" ]]; then
+  bash "$src/workers.sh" control test
+  bash "$src/workers.sh" visibility test
+  sha256sum "$src"/{visibility,control}.mjs "$out"/{control,visibility}/*.json >"$out/supplement.sha256.new"
+  mv "$out/supplement.sha256.new" "$out/supplement.sha256"
+fi
+sha256sum --quiet -c "$out/supplement.sha256"
+python3 -m tools.hybrid.gf11.comparison
+python3 -m tools.hybrid.gf11.visibility
 python3 -m tools.hybrid.gf11.select
 bash "$src/workers.sh" render test
 node "$src/render.mjs" finish
 python3 -m tools.hybrid.gf11.portable
-sha256sum --quiet -c "$out"/{frozen,level,measured}.sha256
+sha256sum --quiet -c "$out"/{frozen,level,measured,supplement}.sha256

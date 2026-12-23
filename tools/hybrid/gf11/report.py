@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy
 
+from genfacade.schema import OpeningKind
+
 ROOT = Path("outputs/gf11")
 SPLITS = ("main", "repeat", "level_main", "level_repeat")
 LIMITS = {"normal": (150, 100), "dim": (100, 75), "bright": (200, 150)}
@@ -48,7 +50,7 @@ def locations(doc, fixed):
     groups = defaultdict(list)
     for w, row in enumerate(fixed):
         for o in row:
-            if o["kind"] != "window":
+            if o["kind"] != OpeningKind.WINDOW.value:
                 continue
             u, half = o["u"], o["width"] / 2
             floor = 1 + math.floor(o["b"] / level)

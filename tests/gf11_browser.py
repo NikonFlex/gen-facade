@@ -46,8 +46,9 @@ def make_card(
     living: float,
     other: float,
     rays: int,
+    dense_rays: int | None = None,
 ) -> dict:
-    return {
+    card = {
         "ok": ok,
         "reason": reason,
         "action": action,
@@ -57,6 +58,9 @@ def make_card(
         "rays": rays,
         "views": dict(views),
     }
+    if dense_rays is not None:
+        card["denseRays"] = dense_rays
+    return card
 
 
 def write_fixture_site(target: Path, *, include_level: bool = True) -> None:
@@ -200,6 +204,7 @@ def write_fixture_site(target: Path, *, include_level: bool = True) -> None:
                 living=125.0,
                 other=100.2,
                 rays=2,
+                dense_rays=0,
             ),
             "right": make_card(
                 views_map["b"],
@@ -210,6 +215,7 @@ def write_fixture_site(target: Path, *, include_level: bool = True) -> None:
                 living=132.0,
                 other=105.0,
                 rays=2,
+                dense_rays=52,
             ),
         },
         {
@@ -330,10 +336,21 @@ def check_layout(page: Page, *, mobile: bool) -> None:
 
 def check_interactions(page: Page, *, has_level: bool) -> None:
     if has_level:
-        # House 811-l01 has compare & trade=True
+        # denseRays=0 is shown without warning; denseRays=52 shows threshold warning
+        assert page.locator("#dense-left").is_visible()
+        assert "0 из 201" in page.locator("#dense-left").inner_text()
+        assert "превышен порог видимости" not in page.locator("#dense-left").inner_text().lower()
+        assert page.locator("#dense-right").is_visible()
+        assert "52 из 201" in page.locator("#dense-right").inner_text()
+        assert "превышен порог видимости" in page.locator("#dense-right").inner_text().lower()
+        assert page.locator("#status-right").inner_text().strip() == "Допущено"
+
+        # House 811-l01 has compare & trade=True (compare cards have no denseRays -> hidden)
         assert page.locator("#mode-switcher").is_visible()
         page.locator("#mode-switcher button[data-mode='before']").click()
         wait_imgs_ready(page)
+        assert page.locator("#dense-left").is_hidden()
+        assert page.locator("#dense-right").is_hidden()
         assert page.locator("#title-left").inner_text().strip() == "До выравнивания"
         assert page.locator("#title-right").inner_text().strip() == "После выравнивания"
         assert "до и после выравнивания" in page.locator("#house-note").inner_text().lower()
@@ -363,11 +380,13 @@ def check_interactions(page: Page, *, has_level: bool) -> None:
         assert page.locator("#kpi-none").inner_text().strip() == "1"
         assert page.locator("#house-id").inner_text().strip() == "731-h01"
 
-    # Legend mentions Pareto compromise rule without colons
+    # Legend mentions Pareto compromise rule and 21 / 47 / 201 without colons
     legend_text = page.locator(".foot").inner_text()
     assert ":" not in legend_text
     assert "10 лк" in legend_text.lower()
     assert "1 луч" in legend_text.lower()
+    assert "21" in legend_text
+    assert "47 из 201" in legend_text
 
     # Synchronous wall -> sheet switch + zoom lightbox
     page.locator("#view-switcher button[data-view='sheet']").click()
@@ -379,6 +398,8 @@ def check_interactions(page: Page, *, has_level: bool) -> None:
     page.locator("#zoom-right").click()
     assert page.locator("#lightbox").is_visible()
     assert page.locator("#lightbox-img").get_attribute("src") == "houses/b-sheet.svg"
+    page.keyboard.press("ArrowRight")
+    assert page.locator("#house-id").inner_text().strip() == "731-h01"
     page.locator("#lightbox-close").click()
     assert page.locator("#lightbox").is_hidden()
 

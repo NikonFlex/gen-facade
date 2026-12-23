@@ -184,45 +184,10 @@
     };
   }
 
-  function renderCard(side, card, houseId, title) {
-    $(`title-${side}`).textContent = title;
-    const img = $(`svg-${side}`);
-    const empty = $(`empty-${side}`);
-    const openLink = $(`open-${side}`);
-    const zoomBtn = $(`zoom-${side}`);
-    const status = $(`status-${side}`);
+  function renderMetrics(side, card) {
     const metrics = $(`metrics-${side}`);
-    const reason = $(`reason-${side}`);
-    const action = $(`action-${side}`);
     metrics.replaceChildren();
-
-    if (!card) {
-      img.hidden = true;
-      img.removeAttribute('src');
-      empty.hidden = false;
-      zoomBtn.disabled = true;
-      openLink.href = '#';
-      openLink.classList.add('is-disabled');
-      status.className = 'pill pill-bad';
-      status.textContent = 'Нет схемы';
-      reason.hidden = true;
-      reason.textContent = '';
-      action.textContent = '';
-      return;
-    }
-
-    const url = (card.views && card.views[state.viewKey]) || card.views?.sheet || '';
-    img.hidden = false;
-    img.src = url;
-    img.alt = `${houseId} — ${title} — ${VIEW_LABEL[state.viewKey]}`;
-    empty.hidden = true;
-    zoomBtn.disabled = !url;
-    openLink.href = url || '#';
-    openLink.classList.toggle('is-disabled', !url);
-
-    status.className = card.ok ? 'pill pill-ok' : 'pill pill-bad';
-    status.textContent = card.ok ? 'Допущено' : 'Не допущено';
-
+    if (!card) return;
     for (const [label, val] of [
       ['Окна', String(card.windows)],
       ['Гостиная мин.', `${fmt(card.living)} лк`],
@@ -233,11 +198,44 @@
       cell.append(el('strong', val));
       metrics.append(cell);
     }
+  }
 
-    const showReason = !card.ok || Boolean(card.reason);
-    reason.hidden = !showReason;
-    reason.textContent = card.reason || (!card.ok ? 'Схема не прошла проверку допуска.' : '');
-    action.textContent = card.action || '';
+  function renderVisibility(side, count) {
+    const dense = $(`dense-${side}`);
+    const present = Number.isInteger(count);
+    const over = present && count > 47;
+    dense.hidden = !present;
+    dense.classList.toggle('dense-warn', over);
+    dense.textContent = present ? `Число точек с обзором спальни — ${count} из 201.` : '';
+    if (over) dense.textContent += ' При более частой проверке превышен порог видимости.';
+  }
+
+  function renderDrawing(side, card, houseId, title) {
+    const img = $(`svg-${side}`);
+    const url = card?.views?.[state.viewKey] || card?.views?.sheet;
+    img.hidden = !url;
+    if (url) img.src = url;
+    else img.removeAttribute('src');
+    img.alt = `${houseId} — ${title} — ${VIEW_LABEL[state.viewKey]}`;
+    $(`empty-${side}`).hidden = Boolean(url);
+    $(`zoom-${side}`).disabled = !url;
+    const link = $(`open-${side}`);
+    link.href = url || '#';
+    link.classList.toggle('is-disabled', !url);
+  }
+
+  function renderCard(side, card, houseId, title) {
+    $(`title-${side}`).textContent = title;
+    renderDrawing(side, card, houseId, title);
+    renderMetrics(side, card);
+    renderVisibility(side, card?.denseRays);
+    const status = $(`status-${side}`);
+    status.className = card?.ok ? 'pill pill-ok' : 'pill pill-bad';
+    status.textContent = !card ? 'Нет схемы' : card.ok ? 'Допущено' : 'Не допущено';
+    const reason = $(`reason-${side}`);
+    reason.textContent = card?.reason || (card && !card.ok ? 'Схема не прошла проверку допуска.' : '');
+    reason.hidden = !reason.textContent;
+    $(`action-${side}`).textContent = card?.action || '';
   }
 
   function renderCurrent() {
@@ -249,7 +247,10 @@
     $('house-box').hidden = total === 0;
     if (!total) return;
 
-    const house = state.filtered[state.cursor];
+    renderHouse(state.filtered[state.cursor]);
+  }
+
+  function renderHouse(house) {
     const hasCompare = Boolean(house.compare);
     $('mode-switcher').hidden = !hasCompare;
     if (!hasCompare && state.mode === 'before') state.mode = 'pair';
@@ -302,7 +303,7 @@
     renderCurrent();
   }
 
-  function bindEvents() {
+  function bindNavigation() {
     for (const btn of $('series-switcher').querySelectorAll('button[data-series]')) {
       btn.addEventListener('click', () => applySeries(btn.dataset.series));
     }
@@ -330,6 +331,15 @@
     });
     $('btn-prev').addEventListener('click', () => step(-1));
     $('btn-next').addEventListener('click', () => step(1));
+  }
+
+  function closeLightbox() {
+    state.lbSide = null;
+    $('lightbox').hidden = true;
+  }
+
+  function bindEvents() {
+    bindNavigation();
     for (const btn of $('view-switcher').querySelectorAll('button[data-view]')) {
       btn.addEventListener('click', () => {
         state.viewKey = btn.dataset.view;
@@ -340,22 +350,15 @@
     }
     $('zoom-left').addEventListener('click', () => openLightbox('left'));
     $('zoom-right').addEventListener('click', () => openLightbox('right'));
-    $('lightbox-close').addEventListener('click', () => {
-      state.lbSide = null;
-      $('lightbox').hidden = true;
-    });
-    $('lightbox-bg').addEventListener('click', () => {
-      state.lbSide = null;
-      $('lightbox').hidden = true;
-    });
+    $('lightbox-close').addEventListener('click', closeLightbox);
+    $('lightbox-bg').addEventListener('click', closeLightbox);
     window.addEventListener('hashchange', () => {
       const raw = window.location.hash.replace(/^#/, '');
       if (raw) navigateToId(decodeURIComponent(raw));
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('lightbox').hidden) {
-        state.lbSide = null;
-        $('lightbox').hidden = true;
+      if (!$('lightbox').hidden) {
+        if (e.key === 'Escape') closeLightbox();
         return;
       }
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
