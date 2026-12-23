@@ -87,3 +87,9 @@ test('prepare validates attempt length <= 2, null a on refusal, and 1-based wall
   zeroWall.cases[0].walls[0].wall = 0;
   assert.throws(() => prepare(zeroWall), /стен|wall/i);
 });
+
+test('explain limits and count extra windows on each proposal',()=>{
+ const html=build(makeData());
+ assert(html.includes('В этом наборе решения нет'));
+ assert(html.includes('окон вне гостиных')&&html.includes("'+t.extra"));
+});

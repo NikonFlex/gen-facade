@@ -44,6 +44,7 @@ sha256sum --quiet -c "$d"/{inputs,train,fit,order,test}.sha256
 shards audit audit
 test "$(cat "$d"/audit-*.log | grep -c '"ok":true')" = 48
 node "$p/report.mjs"
+node "$p/diagnose.mjs"
 node "$p/gallery.mjs"
 test -s "$d/index.html"
 /usr/bin/python3 tests/gf825_browser.py

@@ -115,7 +115,7 @@ header strong{letter-spacing:.08em}
 header span{flex:auto}
 .small,footer,label,th{color:var(--muted);font-size:13.5px}
 nav{margin:14px 0;align-items:flex-end;flex-wrap:wrap}
-label{flex:1;min-width:170px}
+label{flex:1;min-width:min(100%,260px)}
 select,button{font:500 14.5px system-ui;color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
 select{display:block;width:100%;margin-top:4px;background:white;border:1px solid #aebfb9}
 button{color:inherit;background:none;border:none}
@@ -164,7 +164,7 @@ footer{padding-top:12px;border-top:1px solid var(--rule)}
 <main>
 <header><strong>ИТМО / GF8.25</strong><span>Сеть MLP против правила · 1 и 2 попытки</span><a id="link">#дом/стена</a></header>
 <h1>Выбор первой попытки · сеть MLP и правило</h1>
-<p>Задача — расширить все окна гостиных на 10 см без потери света в контрольных точках и нарушений композиции при защите прежнего декора. Обученная сеть MLP выбирает вариант по признакам дома до проб, допустимость проверяет код.</p>
+<p>Задача — расширить все окна гостиных на 10 см с сохранением декора, света в контрольных точках и композиции. Обученная сеть MLP выбирает вариант по признакам дома до проб, допустимость проверяет код.</p>
 
 <nav aria-label="Выбор дома и стены">
 <label>Подборка<select id="filter"></select></label>
@@ -194,7 +194,7 @@ footer{padding-top:12px;border-top:1px solid var(--rule)}
 </figure>
 </div>
 
-<p class="small">На трёх чертежах показана выбранная стена исходного дома и результат каждого метода после первой попытки. При отказе на чертеже показан исходный дом.</p>
+<p class="small">На трёх чертежах показана выбранная стена исходного дома и результат каждого метода после первой попытки. При отказе сохраняется исходный дом. Число окон вне гостиных относится к предложенной правке. A показывает долю выполненных архитектурных рекомендаций.</p>
 
 <aside id="issues" hidden><strong>Ограничения дома</strong><ul></ul></aside>
 
@@ -211,7 +211,7 @@ footer{padding-top:12px;border-top:1px solid var(--rule)}
 <h2>Сводка по всем домам</h2>
 <p class="small" id="summaryNote"></p>
 <table id="summary" aria-label="Сводка по серии">
-<thead><tr><th>Метод</th><th>За 1 попытку</th><th>За 2 попытки</th><th>От достижимых</th></tr></thead>
+<thead><tr><th>Метод</th><th>За 1 попытку</th><th>За 2 попытки</th><th>Из решаемых за 2</th></tr></thead>
 <tbody></tbody>
 </table>
 </article>
@@ -230,7 +230,7 @@ const filterLabels={
  diff:'Расхождения сети и правила',
  net_win1:'Сеть прошла с 1-й, правило нет',
  rule_win1:'Правило прошло с 1-й, сеть нет',
- blocked:'Недостижимые',
+ blocked:'Без решения в наборе',
 };
 const pct=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
 const route=(id,wall)=>'#'+encodeURIComponent(id)+'/'+wall;
@@ -277,7 +277,7 @@ function populateHouses(){
 function renderSummary(){
  const p=summary.possible;
  get('summaryNote').textContent=
-  \`Всего \${summary.total} домов · достижимо \${p} · расхождений на 1-й попытке \${summary.diff1}.\`;
+  \`Всего \${summary.total} домов · решение в наборе есть для \${p} · расхождений на 1-й попытке \${summary.diff1}.\`;
  const share=n=>p>0?pct((100*n)/p):'—';
  const rows=[
   ['Правило',\`\${summary.rule1}/\${summary.total}\`,\`\${summary.rule2}/\${summary.total}\`,share(summary.rule2)],
@@ -306,7 +306,7 @@ function fillCard(cardId,badgeId,aId,extraId,noteId,attempt,imgB64,altText){
   badge.textContent='Нет пробы';
   get(aId).textContent='A —';
   get(extraId).textContent='';
-  get(noteId).textContent='Метод не предложил вариант.';
+  get(noteId).textContent='Геометрическая проверка исключила все варианты.';
   return;
  }
  if(attempt.ok){
@@ -314,14 +314,14 @@ function fillCard(cardId,badgeId,aId,extraId,noteId,attempt,imgB64,altText){
   badge.className='badge b-ok';
   badge.textContent='Допущено';
   get(aId).textContent='A '+pct(attempt.a);
-  get(extraId).textContent=\`доп. правок \${attempt.extra}\`;
+  get(extraId).textContent=\`окон вне гостиных \${attempt.extra}\`;
   get(noteId).textContent=attempt.label;
  }else{
   card.className='is-fail';
   badge.className='badge b-fail';
   badge.textContent='Отказ';
   get(aId).textContent='Исходный дом';
-  get(extraId).textContent=\`доп. правок \${attempt.extra}\`;
+  get(extraId).textContent=\`окон вне гостиных \${attempt.extra}\`;
   get(noteId).textContent=attempt.reason?\`\${attempt.label} — \${attempt.reason}\`:attempt.label;
  }
 }
@@ -352,7 +352,7 @@ function renderCase(){
  meta.replaceChildren();
  const b=document.createElement('span');
  b.className=c.possible?'badge b-ok':'badge b-fail';
- b.textContent=c.possible?'Достижимо':'Недостижимо';
+ b.textContent=c.possible?'Есть решение':'В этом наборе решения нет';
  const info=document.createElement('span');
  info.className='small';
  info.textContent=\`Дом \${c.id} · стена \${curWall} · попыток сети \${c.net.length}, правила \${c.rule.length}\`;
@@ -385,7 +385,7 @@ function renderCase(){
    const c1=document.createElement('td');
    c1.textContent=name;
    const c2=document.createElement('td');
-   c2.textContent=t.label;
+   c2.textContent=t.label+' · окон вне гостиных '+t.extra;
    const c3=document.createElement('td');
    c3.textContent=t.ok?'Допущено':(t.reason||'Отказ');
    const c4=document.createElement('td');

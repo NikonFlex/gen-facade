@@ -71,7 +71,7 @@ function explain(reason){
  return reason.split(/;\s*/).map(s=>ru[s]??s).join(', ');
 }
 function describe({repair:r,ok,extra,reason,a}){
- const label=r?[r.spacing&&'Шаг реек или торцов',r.boards&&'Число досок',r.fold&&'Складные ставни']
+ const label=r?[r.spacing&&'Шаг реек или торцов',r.boards&&'Сохранить число досок',r.fold&&'Складные ставни']
   .filter(Boolean).join(' и ')+' · стены '+r.walls.map(w=>w+1).join(', '):'Обычный монтаж';
  return {label,ok,extra,reason:explain(reason),a:ok?a:null};
 }
