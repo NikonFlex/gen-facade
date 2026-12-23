@@ -46,17 +46,19 @@ sha256sum "$d"/menu/*.json "$d"/{order,scores}.json > "$d/order.sha256"
 sha256sum --quiet -c "$d"/{inputs,fit,selection,order}.sha256
 python3 -m tools.hybrid.gf830.stress
 sha256sum docs/hybrid/gf830/stress.md "$d/alternate.json" > "$d/stress.sha256"
+sha256sum "$p"/{audit,report,stress,gallery,fold}.mjs "$p"/stress.py > "$d/analysis.sha256"
 shards run test
 test "$(cat "$d"/test-*.log | wc -l)" = 96
 sha256sum "$d"/test/*.json > "$d/test.sha256"
-sha256sum --quiet -c "$d"/{inputs,fit,selection,order,test,stress}.sha256
+sha256sum --quiet -c "$d"/{inputs,fit,selection,order,test,stress,analysis}.sha256
 shards audit audit
 test "$(grep -h '"ok":true' "$d"/audit-*.log | wc -l)" = 96
 node "$p/stress.mjs"
 node "$p/report.mjs" summary
+node "$p/fold.mjs"
 shards report frames
 node "$p/report.mjs" assemble
 node "$p/gallery.mjs"
 test -s "$d/index.html"
 /usr/bin/python3 tests/gf830_browser.py
-sha256sum --quiet -c "$d"/{inputs,fit,selection,order,test,stress}.sha256
+sha256sum --quiet -c "$d"/{inputs,fit,selection,order,test,stress,analysis}.sha256
