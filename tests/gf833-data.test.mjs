@@ -31,3 +31,11 @@ test('location ablation keeps the same width, strips labels and leaves the origi
  assert.equal(r.features.loc_a,1);
  assert.throws(()=>masked({...r,ok:true},'net'));
 });
+test('the replay loads the reserve only for duplicate contours',()=>{
+ let calls=0;
+ const reserve=()=>{calls++;return [{key:'b'}];};
+ assert.deepEqual(select([],[{key:'a'}],reserve),[{key:'a'}]);
+ assert.equal(calls,0);
+ assert.deepEqual(select(['a'],[{key:'a'}],reserve),[{key:'b'}]);
+ assert.equal(calls,1);
+});

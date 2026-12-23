@@ -21,6 +21,8 @@ export function select(previous,slots,reserve){
   keys.add(slot.key);
   return slot;
  });
+ if(!pick.includes(null))return pick;
+ if(typeof reserve==='function')reserve=reserve();
  return pick.map((slot,i)=>{
   if(slot)return slot;
   const free=reserve.filter(r=>!keys.has(r.key));
@@ -45,7 +47,7 @@ export function sample(){
  assert.equal(keys.length,527);
  assert.equal(new Set(keys).size,527);
  const slots=pool(root.slice(0,-1));
- return select(keys,slots,pool('outputs/gf832/681')).map((d,i)=>({
+ return select(keys,slots,()=>pool('outputs/gf832/681')).map((d,i)=>({
   ...d,id:'691-'+slots[i].source,reserve:d!==slots[i]
  }));
 }
