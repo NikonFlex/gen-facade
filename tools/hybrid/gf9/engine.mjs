@@ -190,7 +190,7 @@ export function setup(house) {
  return {ctx, before, base};
 }
 
-function checkCandidate(state, project, act) {
+export function checkCandidate(state, project, act) {
  const {ctx, before, base} = state;
  const fixedChanged = !same(project.input.fixed, ctx.project.input.fixed);
  if (fixedChanged) {

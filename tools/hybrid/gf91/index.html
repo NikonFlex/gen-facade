@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GF9.1 · Набор из 4 правок</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="head">
+      <div class="head-left">
+        <span class="tag">ИТМО · GF9.1</span>
+        <h1>Выбор группы окон и набора из 4 правок</h1>
+        <p id="dataset-meta" class="muted">Загрузка данных…</p>
+      </div>
+      <div class="head-right">
+        <div id="kpi-row" class="kpis" aria-label="Полные выполнения"></div>
+        <a id="download-zip" class="btn btn-sm link zip-link" href="GF91.zip" download="GF91.zip">Скачать ZIP</a>
+      </div>
+    </header>
+
+    <div id="error-box" class="error-box" role="alert" hidden></div>
+
+    <section id="toolbar" class="card toolbar" aria-label="Фильтры и выбор задания">
+      <label class="field">
+        <span>Фильтр</span>
+        <select id="filter-outcome"></select>
+      </label>
+      <label class="field">
+        <span>Дом</span>
+        <select id="house-select"></select>
+      </label>
+      <label class="field">
+        <span>Версия запроса</span>
+        <select id="variant-select"></select>
+      </label>
+      <div class="pager">
+        <button id="btn-prev" type="button" class="btn">← Назад</button>
+        <span id="job-counter" class="counter">0 / 0</span>
+        <button id="btn-next" type="button" class="btn">Вперёд →</button>
+      </div>
+      <div id="chips" class="chips" role="group" aria-label="Быстрые фильтры"></div>
+    </section>
+
+    <section id="empty-box" class="card empty-box" hidden>
+      <h2>Подходящих заданий нет</h2>
+      <p class="muted">Выберите другой фильтр выше.</p>
+    </section>
+
+    <section id="job-box" class="card job-box" aria-live="polite">
+      <div class="job-bar">
+        <div class="job-info">
+          <div class="badges">
+            <span id="job-id" class="mono-id">—</span>
+            <span id="job-variant" class="pill">—</span>
+            <span id="job-verdict" class="pill">—</span>
+            <span id="job-consent" class="pill pill-warn" hidden>Требуется согласие</span>
+            <span id="pair-diff" class="pill pill-dark">—</span>
+          </div>
+          <p id="job-request" class="request">—</p>
+        </div>
+        <div class="view-group">
+          <div id="view-switcher" class="seg" role="group" aria-label="Фрагмент чертежа">
+            <button type="button" data-view="entry" aria-pressed="true">Вход</button>
+            <button type="button" data-view="living" aria-pressed="false">Гостиная</button>
+            <button type="button" data-view="sheet" aria-pressed="false">Лист целиком</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pair">
+        <article id="panel-left" class="panel">
+          <div class="panel-top">
+            <select id="method-left" aria-label="Метод слева"></select>
+            <div class="panel-btns">
+              <button id="zoom-left" type="button" class="btn btn-sm">Крупно</button>
+              <a id="open-left" class="btn btn-sm link" href="#" target="_blank" rel="noopener">SVG ↗</a>
+            </div>
+          </div>
+          <div id="consent-left" class="warn-line" hidden></div>
+          <figure class="drawing-frame"><img id="svg-left" alt="Чертёж слева"></figure>
+          <div id="metrics-left" class="metrics"></div>
+          <p id="action-left" class="action"></p>
+          <details class="attempts">
+            <summary id="attempts-title-left">Попытки</summary>
+            <ol id="attempts-left"></ol>
+          </details>
+        </article>
+
+        <article id="panel-right" class="panel panel-hi">
+          <div class="panel-top">
+            <select id="method-right" aria-label="Метод справа"></select>
+            <div class="panel-btns">
+              <button id="zoom-right" type="button" class="btn btn-sm">Крупно</button>
+              <a id="open-right" class="btn btn-sm link" href="#" target="_blank" rel="noopener">SVG ↗</a>
+            </div>
+          </div>
+          <div id="consent-right" class="warn-line" hidden></div>
+          <figure class="drawing-frame"><img id="svg-right" alt="Чертёж справа"></figure>
+          <div id="metrics-right" class="metrics"></div>
+          <p id="action-right" class="action"></p>
+          <details class="attempts">
+            <summary id="attempts-title-right">Попытки</summary>
+            <ol id="attempts-right"></ol>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="summary-head">
+        <h2>Сводная таблица по методам</h2>
+        <span class="muted">Клик по строке открывает метод справа.</span>
+      </div>
+      <div class="table-wrap">
+        <table id="summary">
+          <thead>
+            <tr>
+              <th>Метод</th>
+              <th>Полностью (за 4)</th>
+              <th>Из них требуют согласия</th>
+              <th>С 1-й попытки</th>
+              <th>Средний S</th>
+              <th>Средний A</th>
+              <th>Пробы</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body"></tbody>
+        </table>
+      </div>
+      <div class="legend">
+        <div><strong>S — свет и отделка</strong><span>100% выполнения: свет и отделка одновременно за 4 пробы с досрочной остановкой.</span></div>
+        <div><strong>A — рекомендации</strong><span>Доля выполненных применимых архитектурных рекомендаций.</span></div>
+        <div><strong>Единый порядок</strong><span>Заново подобран по 96 учебным домам, применяется одинаково на всех домах.</span></div>
+        <div><strong>Методы сети</strong><span>«Набор» учитывает повторение успехов по учебным домам, топ-4 — по вероятности, без выбора стен — только все гостиные и связанные окна.</span></div>
+        <div><strong>Вид «Гостиная»</strong><span>Показывает стену с наибольшим остеклением гостиных, другие стены видны на листе.</span></div>
+      </div>
+    </section>
+
+    <footer class="foot muted">
+      Синтетическая выборка, оценка по расчётным критериям. Вердикт и бейдж согласия относятся к видимой паре чертежей.
+    </footer>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+    <div id="lightbox-bg" class="lb-bg"></div>
+    <div class="lb-card">
+      <div class="lb-bar">
+        <span id="lightbox-caption">Чертёж</span>
+        <div class="panel-btns">
+          <a id="lightbox-open" class="btn btn-sm link" href="#" target="_blank" rel="noopener">Открыть отдельно ↗</a>
+          <button id="lightbox-close" type="button" class="btn btn-sm">Закрыть</button>
+        </div>
+      </div>
+      <div class="lb-stage"><img id="lightbox-img" alt="Увеличенный чертёж"></div>
+    </div>
+  </div>
+
+  <script src="view.js"></script>
+</body>
+</html>
