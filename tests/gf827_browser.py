@@ -39,6 +39,7 @@ def verify(html_path: Path, shot_path: Path):
 
         assert page.locator("#house option").count() == 96, "Expected 96 houses in #house"
         assert page.locator("#walls button").count() >= 1
+        assert "окна гостиных" in page.locator("#wallNote").inner_text()
         assert page.locator("#summary tbody tr").count() == 2
         assert page.locator("#budgetsTable tbody tr").count() == 4
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

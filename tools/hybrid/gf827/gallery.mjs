@@ -185,7 +185,9 @@ export function galleryCase(item, doc, order, detailList, render, projectFor) {
   const cm = best ? best.row.cm : 0;
   const status = cm === 10 ? 'full' : cm === 5 ? 'partial' : 'blocked';
   const nextProject = best ? projectFor(project, best.row) : project;
-  const walls = render(id, project, nextProject).map(({ wall, old, best: img }) => ({
+  const walls = render(id, project, nextProject).map(({ wall, old, best: img, changes }) => ({
+    requested: changes.filter(x => x.living).length,
+    related: changes.filter(x => !x.living).length,
     wall,
     old,
     best: best ? img : old,
@@ -327,6 +329,7 @@ figcaption{background:#e8ede9;padding:9px 14px;font-weight:600}
 #bestCard.is-blocked{border-color:#d99a9d}
 #bestCard.is-blocked figcaption{color:#8e1e24;background:#f8e2e2}
 img{display:block;width:100%;height:clamp(190px,22vw,260px);object-fit:contain;background:white}
+figure:first-child .values{margin-bottom:28px}
 .values{border-top:1px solid var(--rule);padding:9px 14px;gap:10px;font-size:14px;flex-wrap:wrap;margin-top:auto}
 .note-line{padding:0 14px 10px;font-size:13px;color:var(--muted)}
 #issues{padding:9px 14px;background:var(--sand);color:var(--orange);border-left:3px solid;margin:12px 0;font-size:14px}
@@ -364,6 +367,7 @@ footer{padding-top:12px;border-top:1px solid var(--rule)}
 <div class="meta" id="caseMeta"></div>
 <div class="shift-note" id="shiftNote" hidden>У прибавки +5 см центр окна неизбежно смещён на 2,5 см вправо или влево из-за сетки краёв 5 см (одностороннее расширение). У +10 см ось окна не меняется.</div>
 
+<p id="wallNote"></p>
 <div class="pair">
 <figure id="oldCard">
  <figcaption><span>Исходный дом</span><span class="badge">База</span></figcaption>
@@ -417,7 +421,7 @@ let curIdx=initial;
 let curWall=null;
 
 function pickWall(c){
- const changed=c.walls.find(w=>w.best!==w.old);
+ const changed=c.walls.find(w=>w.requested>0)||c.walls.find(w=>w.best!==w.old);
  return changed?changed.wall:c.walls[0].wall;
 }
 
@@ -520,6 +524,9 @@ function renderCase(){
   wallsEl.append(btn);
  }
 
+ get('wallNote').textContent=wallObj.requested+wallObj.related===0
+  ? 'На этой стене ширина окон сохранена.'
+  : 'На этой стене расширены окна гостиных — '+wallObj.requested+', окна других комнат — '+wallObj.related+'.';
  const meta=get('caseMeta');
  meta.replaceChildren();
  const badge=document.createElement('span');
@@ -527,7 +534,7 @@ function renderCase(){
  badge.textContent=statusLabels[c.status];
  const info=document.createElement('span');
  info.className='small';
- info.textContent=\`Дом \${c.id} (серия \${c.series}) · стена \${curWall} · прибавка +\${c.cm} см · окон вне гостиных \${c.extra}\`;
+ info.textContent=\`Дом \${c.id} (серия \${c.series}) · стена \${curWall} · прибавка +\${c.cm} см · других окон во всём доме \${c.extra}\`;
  meta.append(badge,info);
 
  get('shiftNote').hidden=c.cm!==5;
@@ -548,7 +555,7 @@ function renderCase(){
  get('bestLabel').textContent=c.label;
 
  get('budgetLine').textContent=
-  \`Сначала пробуем +10 см, при отказе +5 см — Сеть MLP нашла +\${c.budgets.net1} см (1 проба на шаг) и +\${c.budgets.net2} см (2 пробы на шаг), Правило нашло +\${c.budgets.rule1} см (1 проба на шаг) и +\${c.budgets.rule2} см (2 пробы на шаг).\`;
+  \`Сначала пробуем +10 см, при отказе +5 см. Сеть MLP нашла +\${c.budgets.net1} см (1 проба на шаг) и +\${c.budgets.net2} см (2 пробы на шаг). Правило нашло +\${c.budgets.rule1} см (1 проба на шаг) и +\${c.budgets.rule2} см (2 пробы на шаг).\`;
 
  const issuesBox=get('issues');
  const ul=issuesBox.querySelector('ul');

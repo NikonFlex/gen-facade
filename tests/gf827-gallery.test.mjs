@@ -46,7 +46,7 @@ test('pickBestRow and runStageBudget follow cm desc, a desc, extra asc, and stag
 test('galleryCase and prepare order 631 before 621, pick first partial 631, explain reasons, and build HTML', () => {
   const fakeProjectFor = (proj, row) => ({ ...proj, chosen: row.hash });
   const fakeRender = (_id, _old, next) => [
-    { wall: 1, old: PNG_A, best: next.chosen ? PNG_B : PNG_A },
+    { wall: 1, old: PNG_A, best: next.chosen ? PNG_B : PNG_A, changes: next.chosen ? [{living: true}, {living: false}] : [] },
   ];
 
   const doc621 = {
@@ -112,6 +112,8 @@ test('galleryCase and prepare order 631 before 621, pick first partial 631, expl
     fakeRender,
     fakeProjectFor
   );
+  assert.equal(c631P.walls[0].requested, 1);
+  assert.equal(c631P.walls[0].related, 1);
   const c631B = galleryCase(
     { id: '631-h02', project: {} },
     doc631Blocked,
