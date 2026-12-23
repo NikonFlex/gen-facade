@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сравнение методов · GF9</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <span class="brand">ИТМО · GF9</span>
+      <span id="dataset-badge" class="topbar-meta">Загрузка данных…</span>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Сравнение методов правки фасадов</h1>
+        <p class="subtitle">
+          Сравнение на синтетике: 100 домов и 1000 запросов. Исходный дом, правило, нейросеть и гибрид бок о бок.
+        </p>
+      </div>
+      <div id="kpi-strip" class="kpi-strip" aria-label="Сводные показатели"></div>
+    </section>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+    <section id="controls-card" class="card controls-card" aria-label="Выбор задания и фильтры">
+      <div class="controls-grid">
+        <label class="field">
+          <span>Фильтр результата сети (по S)</span>
+          <select id="filter-outcome">
+            <option value="all">Все задания</option>
+            <option value="win">Победы сети</option>
+            <option value="loss">Поражения сети</option>
+            <option value="draw">Ничьи сети</option>
+            <option value="hybrid_win">Победы гибрида над сетью</option>
+            <option value="consent">Требуется согласие</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Дом</span>
+          <select id="house-select"></select>
+        </label>
+
+        <label class="field">
+          <span>Версия запроса</span>
+          <select id="variant-select"></select>
+        </label>
+
+        <div class="nav-group" role="group" aria-label="Переключение заданий">
+          <button id="btn-prev" type="button" class="btn">← Назад</button>
+          <span id="job-counter" class="counter" aria-live="polite">0 / 0</span>
+          <button id="btn-next" type="button" class="btn">Вперёд →</button>
+        </div>
+      </div>
+
+      <div id="filter-chips" class="filter-chips" role="group" aria-label="Быстрые фильтры"></div>
+    </section>
+
+    <section id="empty-state" class="card empty-state" hidden>
+      <h2>Подходящих заданий нет</h2>
+      <p class="note">Попробуйте выбрать другой фильтр результата.</p>
+    </section>
+
+    <section id="job-card" class="card job-card" aria-live="polite">
+      <div class="job-header">
+        <div class="job-title-block">
+          <div class="job-meta-row">
+            <span id="job-id" class="job-id">—</span>
+            <span id="job-goal-badge" class="badge badge-neutral">Цель —</span>
+            <span id="job-verdict" class="badge badge-neutral">—</span>
+            <span id="job-consent-badge" class="badge badge-warn" hidden>Требуется согласие</span>
+          </div>
+          <p id="job-request" class="job-request">—</p>
+        </div>
+        <div id="pair-diff" class="pair-diff"></div>
+      </div>
+
+      <div class="view-bar">
+        <span class="view-label">Фрагмент чертежа (обе стороны)</span>
+        <div id="view-switcher" class="segmented" role="group" aria-label="Вид чертежа">
+          <button type="button" data-view="entry" aria-pressed="true">Вход</button>
+          <button type="button" data-view="living" aria-pressed="false">Гостиная</button>
+          <button type="button" data-view="sheet" aria-pressed="false">Лист целиком</button>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <article id="panel-left" class="panel" aria-label="Левый чертёж">
+          <div class="panel-head">
+            <label class="field field-compact">
+              <span>Слева</span>
+              <select id="method-left"></select>
+            </label>
+            <div class="panel-actions">
+              <button id="zoom-left" type="button" class="btn btn-subtle">Крупный вид</button>
+              <a id="open-left" class="btn btn-subtle btn-link" href="#" target="_blank" rel="noopener">Открыть SVG ↗</a>
+            </div>
+          </div>
+
+          <div id="consent-left" class="consent-warning" hidden></div>
+
+          <figure class="drawing-frame">
+            <img id="svg-left" alt="Чертёж слева" loading="eager">
+          </figure>
+
+          <div id="metrics-left" class="metrics-grid"></div>
+          <p id="action-left" class="action-text"></p>
+
+          <details id="attempts-wrap-left" class="attempts-box">
+            <summary id="attempts-title-left">Попытки и причины отказа</summary>
+            <ol id="attempts-left" class="attempts-list"></ol>
+          </details>
+        </article>
+
+        <article id="panel-right" class="panel panel-accent" aria-label="Правый чертёж">
+          <div class="panel-head">
+            <label class="field field-compact">
+              <span>Справа</span>
+              <select id="method-right"></select>
+            </label>
+            <div class="panel-actions">
+              <button id="zoom-right" type="button" class="btn btn-subtle">Крупный вид</button>
+              <a id="open-right" class="btn btn-subtle btn-link" href="#" target="_blank" rel="noopener">Открыть SVG ↗</a>
+            </div>
+          </div>
+
+          <div id="consent-right" class="consent-warning" hidden></div>
+
+          <figure class="drawing-frame">
+            <img id="svg-right" alt="Чертёж справа" loading="eager">
+          </figure>
+
+          <div id="metrics-right" class="metrics-grid"></div>
+          <p id="action-right" class="action-text"></p>
+
+          <details id="attempts-wrap-right" class="attempts-box">
+            <summary id="attempts-title-right">Попытки и причины отказа</summary>
+            <ol id="attempts-right" class="attempts-list"></ol>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <section class="card summary-card" aria-labelledby="summary-title">
+      <div class="summary-head">
+        <div>
+          <h2 id="summary-title">Сводная таблица по методам</h2>
+          <p class="note">Нажмите на строку, чтобы открыть этот метод справа для текущего задания.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="summary">
+          <thead>
+            <tr>
+              <th>Метод</th>
+              <th>Полностью (за 4)</th>
+              <th>С 1-й попытки</th>
+              <th>Средний S</th>
+              <th>Средний A</th>
+              <th>Пробы</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body"></tbody>
+        </table>
+      </div>
+      <div class="metrics-legend" aria-label="Как читать показатели">
+        <div>
+          <strong>S — цель (свет и отделка)</strong>
+          <span>Отражает выполнение требуемого прироста освещённости и выбранного материала отделки.</span>
+        </div>
+        <div>
+          <strong>A — рекомендации</strong>
+          <span>Доля соблюдённых применимых архитектурных рекомендаций (пропорции, ритм, привязка к сетке).</span>
+        </div>
+        <div>
+          <strong>Полное выполнение</strong>
+          <span>Засчитывается, когда одновременно выполнены свет и отделка. Сравнение на синтетике: 100 домов и 1000 запросов.</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer note">
+      Победа и поражение нейросети определяются по показателю S относительно правила.
+      Если метод затронул соседние комнаты (<code>outside &gt; 0</code>), требуется согласие заказчика.
+      Оценка проводится по расчётным критериям на синтетической выборке (100 домов, 1000 запросов)
+      и не заменяет архитектурную и инженерную экспертизу.
+    </footer>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-content">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption" class="lightbox-caption">Чертёж</span>
+        <div class="lightbox-actions">
+          <a id="lightbox-open" class="btn btn-subtle btn-link" href="#" target="_blank" rel="noopener">Открыть отдельно ↗</a>
+          <button id="lightbox-close" type="button" class="btn">Закрыть</button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightbox-img" alt="Увеличенный чертёж">
+      </div>
+    </div>
+  </div>
+
+  <script src="view.js"></script>
+</body>
+</html>
