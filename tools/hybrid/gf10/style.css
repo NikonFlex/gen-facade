@@ -137,6 +137,10 @@ tbody tr.active { background: var(--tint); font-weight: 600; }
   .pager { grid-column: 1 / -1; justify-content: space-between; }
 }
 @media (max-width: 720px) {
+  #summary { font-size: 12px; table-layout: fixed; }
+  #summary th, #summary td { white-space: normal; padding: 6px 3px; overflow-wrap: anywhere; }
+  #summary th:first-child { width: 37%; }
+  .row-button { text-align: left; }
   .shell { padding: 8px 10px 20px; }
   .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; }
   .kpi { min-width: 0; }

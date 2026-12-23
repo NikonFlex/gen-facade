@@ -206,10 +206,10 @@
     const badge = $('job-verdict');
     if (rightM.full && !leftM.full) {
       badge.className = 'pill pill-win';
-      badge.textContent = `Выполнил только ${METHOD_LABEL[state.rightKey]}`;
+      badge.textContent = `Выполнено только справа`;
     } else if (leftM.full && !rightM.full) {
       badge.className = 'pill pill-loss';
-      badge.textContent = `Выполнил только ${METHOD_LABEL[state.leftKey]}`;
+      badge.textContent = `Выполнено только слева`;
     } else if (leftM.full && rightM.full) {
       badge.className = 'pill pill-win';
       badge.textContent = 'Обе стороны выполнили';
@@ -321,7 +321,7 @@
       }
       state.jobs = data.jobs;
       const houseCount = new Set(state.jobs.map(houseOf)).size;
-      $('dataset-meta').textContent = `Синтетическая выборка, ${houseCount} домов и ${state.jobs.length} запросов · предел каталога, не рейтинг сетей`;
+      $('dataset-meta').textContent = `Синтетическая выборка, ${houseCount} домов и ${state.jobs.length} запросов · сравнение трёх наборов вариантов`;
       renderSummary(data.summary);
       renderFilters();
       const rawHash = window.location.hash.replace(/^#/, '');

@@ -239,7 +239,7 @@ def check_summary_and_defaults(page: Page, is_fixture: bool) -> None:
     body = page.locator("body").inner_text().lower()
     assert "предел" in body
     assert "верхняя граница" in body
-    assert "не рейтинг" in body
+    assert "все допустимые варианты" in body
     assert "без переноса осей" in body
     assert "только gf10 справился" not in body
     assert "только gf9.1 справился" not in body
@@ -259,6 +259,7 @@ def check_layout(page: Page, mobile: bool) -> None:
     right_box = page.locator("#panel-right").bounding_box()
     assert left_box is not None and right_box is not None
     if mobile:
+        assert page.locator(".table-wrap").evaluate("el => el.scrollWidth <= el.clientWidth")
         assert right_box["y"] >= left_box["y"] + left_box["height"] - 4, (left_box, right_box)
     else:
         assert right_box["x"] > left_box["x"] + left_box["width"] * 0.5, (left_box, right_box)
@@ -281,6 +282,9 @@ def check_filters_views_alignment(page: Page, is_fixture: bool) -> None:
         page.select_option("#filter-outcome", key)
         wait_pair_loaded(page)
         assert page.locator("#job-id").inner_text().strip() == job_id, key
+        if key in ("design_only", "edit_only"):
+            side = "справа" if key == "design_only" else "слева"
+            assert page.locator("#job-verdict").inner_text() == f"Выполнено только {side}"
         if key in ("design_only", "edit_only", "both_full", "both_fail"):
             assert page.locator("#method-left").input_value() == "edit"
             assert page.locator("#method-right").input_value() == "design"

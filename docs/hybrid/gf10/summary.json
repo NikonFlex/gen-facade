@@ -1,0 +1,1417 @@
+{
+  "source": "71e6b052",
+  "results": {
+    "train": {
+      "houses": 48,
+      "jobs": 432,
+      "full": {
+        "edit": 280,
+        "axes": 242,
+        "design": 213,
+        "edit_strict": 219,
+        "axes_strict": 194,
+        "design_strict": 166,
+        "archive": 219,
+        "edit_alone": 191,
+        "axes_alone": 180,
+        "design_alone": 141,
+        "new_axis": 9
+      },
+      "pairs": {
+        "design-edit": {
+          "pp": -15.50925925925926,
+          "ci": [
+            -24.537037037037035,
+            -7.638888888888888
+          ],
+          "wins": 0,
+          "losses": 67,
+          "up": 0,
+          "down": 13
+        },
+        "design-axes": {
+          "pp": -6.712962962962962,
+          "ci": [
+            -11.574074074074074,
+            -2.5462962962962967
+          ],
+          "wins": 0,
+          "losses": 29,
+          "up": 0,
+          "down": 8
+        },
+        "axes-edit": {
+          "pp": -8.796296296296296,
+          "ci": [
+            -17.129629629629626,
+            -1.851851851851852
+          ],
+          "wins": 6,
+          "losses": 44,
+          "up": 2,
+          "down": 8
+        },
+        "design_strict-edit_strict": {
+          "pp": -12.268518518518519,
+          "ci": [
+            -20.37037037037037,
+            -5.555555555555555
+          ],
+          "wins": 0,
+          "losses": 53,
+          "up": 0,
+          "down": 11
+        },
+        "design-archive": {
+          "pp": -1.388888888888889,
+          "ci": [
+            -10.648148148148149,
+            7.638888888888889
+          ],
+          "wins": 32,
+          "losses": 38,
+          "up": 7,
+          "down": 8
+        }
+      },
+      "diverse": 28,
+      "multiple_axes": 2,
+      "useful": 27,
+      "locked": {
+        "edit": 24,
+        "axes": 22,
+        "design": 18
+      },
+      "sizes": {
+        "edit": 785,
+        "axes": 501,
+        "design": 572
+      },
+      "per_request": {
+        "edit": [
+          38,
+          38,
+          29,
+          35,
+          35,
+          26,
+          29,
+          29,
+          21
+        ],
+        "axes": [
+          35,
+          35,
+          27,
+          30,
+          30,
+          22,
+          23,
+          23,
+          17
+        ],
+        "design": [
+          33,
+          33,
+          25,
+          27,
+          27,
+          19,
+          18,
+          18,
+          13
+        ]
+      },
+      "rejected": {
+        "edit": {
+          "total": 1923,
+          "reasons": [
+            [
+              "Неверное число типоразмеров",
+              1122
+            ],
+            [
+              "выравнивание",
+              165
+            ],
+            [
+              "Отступ от угла",
+              141
+            ],
+            [
+              "геометрия",
+              117
+            ],
+            [
+              "симметрия входа",
+              87
+            ],
+            [
+              "Проём пересекает перекрытие или карниз",
+              66
+            ],
+            [
+              "обзор",
+              51
+            ],
+            [
+              "Слишком узкий простенок",
+              48
+            ]
+          ]
+        },
+        "axes": {
+          "total": 774,
+          "reasons": [
+            [
+              "симметрия входа",
+              369
+            ],
+            [
+              "геометрия",
+              123
+            ],
+            [
+              "выравнивание",
+              90
+            ],
+            [
+              "Отступ от угла",
+              66
+            ],
+            [
+              "Обрамление пересекает навес",
+              30
+            ],
+            [
+              "applied",
+              27
+            ],
+            [
+              "детали профиля",
+              27
+            ],
+            [
+              "ставни",
+              18
+            ]
+          ]
+        },
+        "design": {
+          "total": 1350,
+          "reasons": [
+            [
+              "симметрия входа",
+              378
+            ],
+            [
+              "геометрия",
+              321
+            ],
+            [
+              "выравнивание",
+              228
+            ],
+            [
+              "обзор",
+              78
+            ],
+            [
+              "Отступ от угла",
+              78
+            ],
+            [
+              "свет",
+              66
+            ],
+            [
+              "Обрамление пересекает навес",
+              60
+            ],
+            [
+              "Новое замечание по рекомендации 7",
+              36
+            ]
+          ]
+        }
+      }
+    },
+    "main": {
+      "houses": 48,
+      "jobs": 432,
+      "full": {
+        "edit": 304,
+        "axes": 270,
+        "design": 230,
+        "new_axis": 27,
+        "edit_strict": 240,
+        "edit_alone": 228,
+        "axes_strict": 217,
+        "axes_alone": 232,
+        "design_strict": 197,
+        "design_alone": 192,
+        "archive": 246
+      },
+      "pairs": {
+        "design-edit": {
+          "pp": -17.129629629629626,
+          "ci": [
+            -26.851851851851855,
+            -8.796296296296296
+          ],
+          "wins": 0,
+          "losses": 74,
+          "up": 0,
+          "down": 14
+        },
+        "design-axes": {
+          "pp": -9.25925925925926,
+          "ci": [
+            -14.814814814814813,
+            -4.398148148148148
+          ],
+          "wins": 0,
+          "losses": 40,
+          "up": 0,
+          "down": 11
+        },
+        "axes-edit": {
+          "pp": -7.87037037037037,
+          "ci": [
+            -16.666666666666664,
+            -0.2314814814814816
+          ],
+          "wins": 14,
+          "losses": 48,
+          "up": 5,
+          "down": 10
+        },
+        "design_strict-edit_strict": {
+          "pp": -9.953703703703702,
+          "ci": [
+            -17.361111111111114,
+            -3.935185185185185
+          ],
+          "wins": 0,
+          "losses": 43,
+          "up": 0,
+          "down": 10
+        },
+        "design-archive": {
+          "pp": -3.703703703703703,
+          "ci": [
+            -12.731481481481483,
+            4.861111111111111
+          ],
+          "wins": 25,
+          "losses": 41,
+          "up": 5,
+          "down": 9
+        }
+      },
+      "diverse": 28,
+      "multiple_axes": 4,
+      "useful": 25,
+      "locked": {
+        "edit": 26,
+        "axes": 30,
+        "design": 24
+      },
+      "sizes": {
+        "edit": 740,
+        "axes": 492,
+        "design": 558
+      },
+      "per_request": {
+        "edit": [
+          40,
+          40,
+          35,
+          37,
+          37,
+          32,
+          29,
+          29,
+          25
+        ],
+        "axes": [
+          36,
+          36,
+          31,
+          35,
+          35,
+          30,
+          24,
+          24,
+          19
+        ],
+        "design": [
+          34,
+          34,
+          29,
+          29,
+          29,
+          24,
+          18,
+          18,
+          15
+        ]
+      },
+      "rejected": {
+        "edit": {
+          "total": 1749,
+          "reasons": [
+            [
+              "Неверное число типоразмеров",
+              1041
+            ],
+            [
+              "Отступ от угла",
+              126
+            ],
+            [
+              "выравнивание",
+              123
+            ],
+            [
+              "геометрия",
+              99
+            ],
+            [
+              "симметрия входа",
+              81
+            ],
+            [
+              "Проём пересекает перекрытие или карниз",
+              75
+            ],
+            [
+              "Слишком узкий простенок",
+              63
+            ],
+            [
+              "обзор",
+              51
+            ]
+          ]
+        },
+        "axes": {
+          "total": 780,
+          "reasons": [
+            [
+              "симметрия входа",
+              411
+            ],
+            [
+              "геометрия",
+              111
+            ],
+            [
+              "Отступ от угла",
+              81
+            ],
+            [
+              "выравнивание",
+              72
+            ],
+            [
+              "детали профиля",
+              36
+            ],
+            [
+              "обзор",
+              21
+            ],
+            [
+              "Обрамление пересекает навес",
+              21
+            ],
+            [
+              "applied",
+              9
+            ]
+          ]
+        },
+        "design": {
+          "total": 1341,
+          "reasons": [
+            [
+              "симметрия входа",
+              426
+            ],
+            [
+              "геометрия",
+              312
+            ],
+            [
+              "выравнивание",
+              162
+            ],
+            [
+              "обзор",
+              156
+            ],
+            [
+              "Отступ от угла",
+              99
+            ],
+            [
+              "свет",
+              60
+            ],
+            [
+              "Обрамление пересекает навес",
+              42
+            ],
+            [
+              "свет комнаты 1-6",
+              21
+            ]
+          ]
+        }
+      }
+    },
+    "repeat": {
+      "houses": 48,
+      "jobs": 432,
+      "full": {
+        "edit": 324,
+        "axes": 293,
+        "design": 269,
+        "edit_strict": 267,
+        "edit_alone": 255,
+        "axes_strict": 231,
+        "axes_alone": 229,
+        "design_strict": 204,
+        "design_alone": 205,
+        "archive": 267
+      },
+      "pairs": {
+        "design-edit": {
+          "pp": -12.73148148148148,
+          "ci": [
+            -21.527777777777775,
+            -5.3240740740740735
+          ],
+          "wins": 0,
+          "losses": 55,
+          "up": 0,
+          "down": 9
+        },
+        "design-axes": {
+          "pp": -5.555555555555555,
+          "ci": [
+            -11.11111111111111,
+            -1.3888888888888888
+          ],
+          "wins": 0,
+          "losses": 24,
+          "up": 0,
+          "down": 5
+        },
+        "axes-edit": {
+          "pp": -7.175925925925925,
+          "ci": [
+            -12.499999999999998,
+            -2.7777777777777777
+          ],
+          "wins": 0,
+          "losses": 31,
+          "up": 0,
+          "down": 8
+        },
+        "design_strict-edit_strict": {
+          "pp": -14.583333333333334,
+          "ci": [
+            -23.611111111111107,
+            -6.25
+          ],
+          "wins": 0,
+          "losses": 63,
+          "up": 0,
+          "down": 10
+        },
+        "design-archive": {
+          "pp": 0.4629629629629632,
+          "ci": [
+            -10.879629629629628,
+            11.805555555555554
+          ],
+          "wins": 45,
+          "losses": 43,
+          "up": 8,
+          "down": 7
+        }
+      },
+      "diverse": 35,
+      "multiple_axes": 0,
+      "useful": 32,
+      "locked": {
+        "edit": 29,
+        "axes": 28,
+        "design": 24
+      },
+      "sizes": {
+        "edit": 720,
+        "axes": 525,
+        "design": 570
+      },
+      "per_request": {
+        "edit": [
+          40,
+          40,
+          32,
+          39,
+          39,
+          31,
+          37,
+          37,
+          29
+        ],
+        "axes": [
+          40,
+          40,
+          32,
+          36,
+          36,
+          29,
+          29,
+          29,
+          22
+        ],
+        "design": [
+          37,
+          37,
+          29,
+          32,
+          32,
+          25,
+          28,
+          28,
+          21
+        ]
+      },
+      "rejected": {
+        "edit": {
+          "total": 1647,
+          "reasons": [
+            [
+              "Неверное число типоразмеров",
+              1011
+            ],
+            [
+              "выравнивание",
+              144
+            ],
+            [
+              "симметрия входа",
+              111
+            ],
+            [
+              "Отступ от угла",
+              108
+            ],
+            [
+              "геометрия",
+              81
+            ],
+            [
+              "обзор",
+              57
+            ],
+            [
+              "Проём пересекает перекрытие или карниз",
+              48
+            ],
+            [
+              "Несовместимые оси окна",
+              18
+            ]
+          ]
+        },
+        "axes": {
+          "total": 741,
+          "reasons": [
+            [
+              "симметрия входа",
+              399
+            ],
+            [
+              "Отступ от угла",
+              102
+            ],
+            [
+              "выравнивание",
+              78
+            ],
+            [
+              "геометрия",
+              75
+            ],
+            [
+              "applied",
+              18
+            ],
+            [
+              "ритм",
+              18
+            ],
+            [
+              "детали профиля",
+              18
+            ],
+            [
+              "outlets",
+              12
+            ]
+          ]
+        },
+        "design": {
+          "total": 1167,
+          "reasons": [
+            [
+              "симметрия входа",
+              444
+            ],
+            [
+              "геометрия",
+              192
+            ],
+            [
+              "выравнивание",
+              177
+            ],
+            [
+              "Отступ от угла",
+              105
+            ],
+            [
+              "обзор",
+              84
+            ],
+            [
+              "свет",
+              66
+            ],
+            [
+              "ритм",
+              21
+            ],
+            [
+              "Новое замечание по рекомендации 7",
+              21
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "causes": {
+    "train": {
+      "reasons": {
+        "edit": {
+          "full": 280,
+          "refused": 54,
+          "light": 62,
+          "finish": 35,
+          "both": 1
+        },
+        "axes": {
+          "full": 242,
+          "light": 151,
+          "finish": 31,
+          "both": 8
+        },
+        "design": {
+          "full": 213,
+          "refused": 90,
+          "light": 93,
+          "finish": 30,
+          "both": 6
+        }
+      },
+      "jobs": {
+        "combined": 286,
+        "stationary": 286,
+        "only_sizes": 6,
+        "design_loss": 67
+      },
+      "houses": {
+        "combined": 38,
+        "stationary": 38,
+        "only_sizes": 2,
+        "design_loss": 13
+      },
+      "movement": {
+        "moved_options": 292,
+        "accepted_options": 4,
+        "proposed_houses": 38,
+        "admitted_houses": 2,
+        "extra_options": 0
+      },
+      "losses": {
+        "light": 40,
+        "refused": 27
+      }
+    },
+    "main": {
+      "reasons": {
+        "edit": {
+          "full": 304,
+          "light": 50,
+          "finish": 50,
+          "refused": 27,
+          "both": 1
+        },
+        "axes": {
+          "full": 270,
+          "light": 108,
+          "finish": 45,
+          "both": 9
+        },
+        "design": {
+          "full": 230,
+          "light": 112,
+          "finish": 37,
+          "refused": 36,
+          "both": 17
+        }
+      },
+      "jobs": {
+        "combined": 318,
+        "stationary": 318,
+        "only_sizes": 14,
+        "design_loss": 74,
+        "design_requires_move": 4
+      },
+      "houses": {
+        "combined": 40,
+        "stationary": 40,
+        "only_sizes": 5,
+        "design_loss": 14,
+        "design_requires_move": 1
+      },
+      "movement": {
+        "moved_options": 276,
+        "accepted_options": 5,
+        "proposed_houses": 36,
+        "admitted_houses": 4,
+        "extra_options": 0
+      },
+      "losses": {
+        "light": 53,
+        "refused": 21
+      }
+    },
+    "repeat": {
+      "reasons": {
+        "edit": {
+          "full": 324,
+          "finish": 33,
+          "light": 48,
+          "refused": 18,
+          "both": 9
+        },
+        "axes": {
+          "full": 293,
+          "finish": 31,
+          "light": 97,
+          "both": 11
+        },
+        "design": {
+          "full": 269,
+          "finish": 31,
+          "light": 64,
+          "refused": 63,
+          "both": 5
+        }
+      },
+      "jobs": {
+        "combined": 324,
+        "stationary": 324,
+        "design_loss": 55
+      },
+      "houses": {
+        "combined": 40,
+        "stationary": 40,
+        "design_loss": 9
+      },
+      "movement": {
+        "moved_options": 223,
+        "accepted_options": 0,
+        "proposed_houses": 29,
+        "admitted_houses": 0,
+        "extra_options": 0
+      },
+      "losses": {
+        "refused": 27,
+        "light": 28
+      }
+    }
+  },
+  "selected": [
+    {
+      "key": "edit",
+      "label": "Правки GF9.1",
+      "full": 628,
+      "total": 864,
+      "consent": 145
+    },
+    {
+      "key": "design",
+      "label": "Раскладки GF10",
+      "full": 499,
+      "total": 864,
+      "consent": 102
+    },
+    {
+      "key": "axes",
+      "label": "Размеры на прежних осях",
+      "full": 563,
+      "total": 864,
+      "consent": 102
+    }
+  ],
+  "extra": {
+    "train": {
+      "ids": [
+        "gf825-h39",
+        "gf825-h30",
+        "gf825-h47",
+        "gf825-h23",
+        "gf826-h03",
+        "gf825-h14",
+        "gf825-h42",
+        "gf825-h22",
+        "gf826-h22",
+        "gf826-h09",
+        "gf825-h34",
+        "gf825-h33",
+        "gf826-h33",
+        "gf825-h15",
+        "gf825-h11",
+        "gf825-h41",
+        "gf826-h35",
+        "gf825-h31",
+        "gf826-h16",
+        "gf825-h29",
+        "gf826-h12",
+        "gf826-h31",
+        "gf826-h32",
+        "gf826-h06",
+        "gf825-h17",
+        "gf825-h04",
+        "gf826-h46",
+        "gf826-h27",
+        "gf826-h36",
+        "gf825-h46",
+        "gf826-h42",
+        "gf825-h40",
+        "gf826-h40",
+        "gf825-h38",
+        "gf826-h30",
+        "gf826-h18",
+        "gf826-h37",
+        "gf826-h43",
+        "gf826-h04",
+        "gf826-h02",
+        "gf825-h09",
+        "gf826-h08",
+        "gf826-h07",
+        "gf826-h13",
+        "gf825-h10",
+        "gf826-h34",
+        "gf825-h07",
+        "gf826-h24"
+      ],
+      "added": [
+        {
+          "job": "gf826-h03/7",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 4
+        },
+        {
+          "job": "gf826-h03/8",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 4
+        },
+        {
+          "job": "gf826-h03/9",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 4
+        },
+        {
+          "job": "gf826-h16/7",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        },
+        {
+          "job": "gf826-h16/8",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        },
+        {
+          "job": "gf826-h16/9",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        }
+      ],
+      "archive": {
+        "common_1_archive_1": 219,
+        "common_0_archive_0": 152,
+        "common_1_archive_0": 61
+      },
+      "shutters": {
+        "checked": 879,
+        "denied": 24
+      },
+      "moved_rejected": {
+        "геометрия": 78,
+        "выравнивание": 68,
+        "обзор": 23,
+        "симметрия входа": 41,
+        "Новое замечание по рекомендации 7": 12,
+        "свет": 20,
+        "ставни": 2,
+        "свет комнаты 1-6": 6,
+        "Навес пересекает проём": 2,
+        "Обрамление пересекает навес": 13,
+        "ритм": 8,
+        "Отступ от угла": 13,
+        "Новое замечание по рекомендации 4": 2
+      },
+      "moved": {
+        "count": 173,
+        "axes": 119
+      },
+      "common_inputs": 261,
+      "houses_with_common_inputs": 47
+    },
+    "main": {
+      "ids": [
+        "751-h17",
+        "731-h28",
+        "731-h27",
+        "741-h21",
+        "751-h06",
+        "751-h02",
+        "741-h22",
+        "731-h32",
+        "741-h09",
+        "731-h02",
+        "731-h19",
+        "741-h03",
+        "741-h31",
+        "731-h10",
+        "731-h42",
+        "741-h46",
+        "731-h45",
+        "741-h15",
+        "731-h39",
+        "741-h14",
+        "731-h24",
+        "731-h11",
+        "731-h21",
+        "741-h38",
+        "751-h22",
+        "731-h05",
+        "741-h48",
+        "731-h09",
+        "741-h43",
+        "731-h35",
+        "751-h14",
+        "731-h41",
+        "741-h02",
+        "741-h45",
+        "731-h17",
+        "731-h03",
+        "741-h13",
+        "751-h10",
+        "751-h05",
+        "741-h37",
+        "731-h12",
+        "741-h18",
+        "741-h16",
+        "731-h20",
+        "731-h29",
+        "751-h21",
+        "741-h04",
+        "751-h03"
+      ],
+      "added": [
+        {
+          "job": "731-h27/7",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 6
+        },
+        {
+          "job": "731-h27/8",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 6
+        },
+        {
+          "job": "731-h27/9",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 6
+        },
+        {
+          "job": "731-h03/7",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        },
+        {
+          "job": "731-h03/8",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        },
+        {
+          "job": "731-h03/9",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        },
+        {
+          "job": "741-h37/7",
+          "profiles": [
+            [
+              0,
+              15,
+              1
+            ]
+          ],
+          "alone": false,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 4
+        },
+        {
+          "job": "741-h37/8",
+          "profiles": [
+            [
+              0,
+              15,
+              1
+            ]
+          ],
+          "alone": false,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 4
+        },
+        {
+          "job": "741-h37/9",
+          "profiles": [
+            [
+              0,
+              15,
+              1
+            ]
+          ],
+          "alone": false,
+          "strict": true,
+          "design": false,
+          "common_profile_count": 4
+        },
+        {
+          "job": "731-h12/7",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 6
+        },
+        {
+          "job": "731-h12/8",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 6
+        },
+        {
+          "job": "751-h21/4",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        },
+        {
+          "job": "751-h21/5",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        },
+        {
+          "job": "751-h21/6",
+          "profiles": [
+            [
+              40,
+              0,
+              0
+            ]
+          ],
+          "alone": true,
+          "strict": false,
+          "design": false,
+          "common_profile_count": 3
+        }
+      ],
+      "archive": {
+        "common_1_archive_0": 64,
+        "common_0_archive_0": 122,
+        "common_1_archive_1": 240,
+        "common_0_archive_1": 6
+      },
+      "shutters": {
+        "checked": 858,
+        "denied": 6
+      },
+      "moved_rejected": {
+        "геометрия": 76,
+        "симметрия входа": 50,
+        "выравнивание": 45,
+        "свет": 18,
+        "Новое замечание по рекомендации 7": 5,
+        "обзор": 49,
+        "Отступ от угла": 6,
+        "свет комнаты 1-1": 2,
+        "Обрамление пересекает навес": 8,
+        "decor:shutter:47@w2o1": 1,
+        "свет комнаты 1-6": 5,
+        "Навес пересекает проём": 2,
+        "ритм": 4
+      },
+      "moved": {
+        "count": 158,
+        "axes": 118
+      },
+      "common_inputs": 266,
+      "houses_with_common_inputs": 48
+    },
+    "repeat": {
+      "ids": [
+        "771-h22",
+        "781-h27",
+        "761-h38",
+        "771-h44",
+        "771-h18",
+        "781-h14",
+        "771-h30",
+        "761-h25",
+        "761-h37",
+        "771-h12",
+        "761-h18",
+        "761-h14",
+        "771-h32",
+        "761-h01",
+        "781-h20",
+        "781-h25",
+        "771-h02",
+        "771-h34",
+        "761-h19",
+        "771-h47",
+        "781-h16",
+        "771-h14",
+        "781-h03",
+        "771-h09",
+        "781-h06",
+        "771-h21",
+        "761-h32",
+        "761-h47",
+        "761-h24",
+        "761-h28",
+        "781-h19",
+        "781-h08",
+        "761-h48",
+        "771-h26",
+        "781-h24",
+        "771-h16",
+        "771-h20",
+        "761-h34",
+        "781-h26",
+        "761-h44",
+        "771-h31",
+        "771-h38",
+        "771-h19",
+        "781-h17",
+        "761-h27",
+        "781-h02",
+        "781-h09",
+        "761-h20"
+      ],
+      "added": [],
+      "archive": {
+        "common_1_archive_1": 267,
+        "common_0_archive_0": 108,
+        "common_1_archive_0": 57
+      },
+      "shutters": {
+        "checked": 984,
+        "denied": 0
+      },
+      "moved_rejected": {
+        "геометрия": 48,
+        "свет": 20,
+        "обзор": 28,
+        "выравнивание": 47,
+        "симметрия входа": 57,
+        "ритм": 4,
+        "Новое замечание по рекомендации 7": 7,
+        "Отступ от угла": 6,
+        "Обрамление пересекает навес": 1,
+        "Новое замечание по рекомендации 4": 1,
+        "свет комнаты 1-6": 1,
+        "свет комнаты 1-9": 3
+      },
+      "moved": {
+        "count": 139,
+        "axes": 84
+      },
+      "common_inputs": 337,
+      "houses_with_common_inputs": 48
+    }
+  },
+  "hashes": {
+    "generation.sha256": "95fba6677d35dc3f5eb92285dd25f8b857da122e49e3e057d51a1e46c1257b19",
+    "frozen.sha256": "4171479d37330399cfe88ca474968847470a26a78aeb3e006963ec0aa6d51f35",
+    "measured.sha256": "a0bcd6fdf09357dbcb83be774116be21b8241dd2ce5a4661af28884d0b67105f",
+    "selected.json": "a4b531ca8b4e42662c0beb962050f4173dd740eced1d9cb5bc4f309edad8f9d0",
+    "results.json": "ac38068087ccca4234e4c92f568565953303836ecbebf505e8a273d5818bb303",
+    "causes.json": "3700b09a5223c14cbee2df6641f67145f152f0582b38513449299aeca75bb852",
+    "panel.json": "c1663850d7ab102b7535b2ca5fd0b4e8e103cd7b75ccc02b75df6d38c2f86ee7"
+  }
+}
