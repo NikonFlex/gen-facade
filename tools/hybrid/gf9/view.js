@@ -6,6 +6,7 @@
     { key: 'rule', label: 'Правило' },
     { key: 'net', label: 'Нейросеть' },
     { key: 'hybrid', label: 'Гибрид' },
+    { key: 'fixed', label: 'Единый порядок' },
   ];
 
   const VIEWS = [
@@ -26,11 +27,21 @@
 
   const FILTERS = [
     { key: 'all', label: 'Все задания', match: () => true },
-    { key: 'win', label: 'Победы сети', match: (j) => j.methods.net.s > j.methods.rule.s },
-    { key: 'loss', label: 'Поражения сети', match: (j) => j.methods.net.s < j.methods.rule.s },
-    { key: 'draw', label: 'Ничьи сети', match: (j) => j.methods.net.s === j.methods.rule.s },
+    { key: 'win', label: 'Победы сети над правилом', match: (j) => j.methods.net.s > j.methods.rule.s },
+    { key: 'loss', label: 'Поражения сети правилу', match: (j) => j.methods.net.s < j.methods.rule.s },
+    { key: 'draw', label: 'Ничьи сети с правилом', match: (j) => j.methods.net.s === j.methods.rule.s },
     { key: 'hybrid_win', label: 'Победы гибрида над сетью', match: (j) => j.methods.hybrid.s > j.methods.net.s },
-    { key: 'consent', label: 'Требуется согласие', match: needsConsent },
+    {
+      key: 'net_full_over_fixed',
+      label: 'Полные победы сети над единым порядком',
+      match: (j) => j.methods.net.s === 100 && j.methods.fixed.s < 100,
+    },
+    {
+      key: 'fixed_full_over_net',
+      label: 'Полные победы единого порядка над сетью',
+      match: (j) => j.methods.fixed.s === 100 && j.methods.net.s < 100,
+    },
+    { key: 'consent', label: 'Требуется согласие (любой метод)', match: needsConsent },
   ];
 
   const FILTER_MAP = Object.fromEntries(FILTERS.map((f) => [f.key, f]));
@@ -125,14 +136,17 @@
 
       const tr = makeEl('tr');
       tr.dataset.key = row.key;
+      if (row.key === 'fixed') tr.className = 'row-control';
       const nameTd = makeEl('td');
       const btn = makeEl('button', row.label, 'row-button');
       btn.type = 'button';
       nameTd.append(btn);
+      if (row.key === 'fixed') nameTd.append(makeEl('span', 'доп. проверка', 'row-tag'));
       tr.append(nameTd);
 
       const cells = [
         `${row.full} / ${row.total}`,
+        String(row.consent),
         String(row.first),
         `${fmt(row.s)}%`,
         `${fmt(row.a)}%`,
@@ -190,6 +204,16 @@
     state.filterKey = FILTER_MAP[filterKey] ? filterKey : 'all';
     state.filtered = state.jobs.filter(FILTER_MAP[state.filterKey].match);
 
+    if (
+      state.filterKey === 'net_full_over_fixed' ||
+      state.filterKey === 'fixed_full_over_net'
+    ) {
+      state.leftKey = 'fixed';
+      state.rightKey = 'net';
+      byId('method-left').value = state.leftKey;
+      byId('method-right').value = state.rightKey;
+    }
+
     byId('filter-outcome').value = state.filterKey;
     for (const chip of byId('filter-chips').querySelectorAll('.chip')) {
       chip.setAttribute('aria-pressed', String(chip.dataset.filter === state.filterKey));
@@ -212,31 +236,45 @@
     renderCurrent();
   }
 
+  function syncViewButtons() {
+    for (const btn of byId('view-switcher').querySelectorAll('button[data-view]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.view === state.viewKey));
+    }
+  }
+
+  function applyQueryParams() {
+    const params = new URLSearchParams(window.location.search);
+    const left = params.get('left');
+    const right = params.get('right');
+    const view = params.get('view');
+    if (left && METHOD_LABEL[left]) state.leftKey = left;
+    if (right && METHOD_LABEL[right]) state.rightKey = right;
+    if (view && VIEW_LABEL[view]) state.viewKey = view;
+  }
+
   function setView(viewKey) {
     if (!VIEW_LABEL[viewKey]) return;
     state.viewKey = viewKey;
-    for (const btn of byId('view-switcher').querySelectorAll('button[data-view]')) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.view === viewKey));
-    }
+    syncViewButtons();
     renderCurrent();
     if (!byId('lightbox').hidden && state.lightboxSide) {
       openLightbox(state.lightboxSide);
     }
   }
 
-  function setVerdictBadge(job) {
+  function setVerdictBadge(leftKey, rightKey, job) {
     const badge = byId('job-verdict');
-    const netS = job.methods.net.s;
-    const ruleS = job.methods.rule.s;
-    if (netS > ruleS) {
+    const leftS = job.methods[leftKey].s;
+    const rightS = job.methods[rightKey].s;
+    if (rightS > leftS) {
       badge.className = 'badge badge-win';
-      badge.textContent = `Победа сети (+${fmt(netS - ruleS)} п.п. S)`;
-    } else if (netS < ruleS) {
+      badge.textContent = `Лидер по S — ${METHOD_LABEL[rightKey]}`;
+    } else if (leftS > rightS) {
       badge.className = 'badge badge-loss';
-      badge.textContent = `Поражение сети (${fmt(netS - ruleS)} п.п. S)`;
+      badge.textContent = `Лидер по S — ${METHOD_LABEL[leftKey]}`;
     } else {
       badge.className = 'badge badge-draw';
-      badge.textContent = 'Ничья сети с правилом';
+      badge.textContent = 'Ничья по S';
     }
   }
 
@@ -281,7 +319,7 @@
 
     const consent = byId(`consent-${side}`);
     if (method.outside > 0) {
-      consent.textContent = `Требуется согласие: затронуты другие комнаты (${method.outside}).`;
+      consent.textContent = `Требуется согласие, затронуты другие комнаты (${method.outside}).`;
       consent.hidden = false;
     } else {
       consent.textContent = '';
@@ -299,9 +337,14 @@
     }
   }
 
-  function updateHash(jobId) {
-    const target = `#${encodeURIComponent(jobId)}`;
-    if (window.location.hash !== target) {
+  function updateUrl(jobId) {
+    const params = new URLSearchParams(window.location.search);
+    params.set('left', state.leftKey);
+    params.set('right', state.rightKey);
+    params.set('view', state.viewKey);
+    const target = `${window.location.pathname}?${params.toString()}#${encodeURIComponent(jobId)}`;
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (current !== target) {
       history.replaceState(null, '', target);
     }
   }
@@ -325,21 +368,21 @@
     byId('job-id').textContent = job.id;
     byId('job-goal-badge').textContent = variantLabel(job);
     byId('job-request').textContent = job.request;
-    byId('job-consent-badge').hidden = !needsConsent(job);
+    const leftM = job.methods[state.leftKey];
+    const rightM = job.methods[state.rightKey];
+    byId('job-consent-badge').hidden = !(leftM.outside > 0 || rightM.outside > 0);
     byId('house-select').value = houseOf(job);
     rebuildVariantOptions(job);
 
-    setVerdictBadge(job);
+    setVerdictBadge(state.leftKey, state.rightKey, job);
 
-    const leftM = job.methods[state.leftKey];
-    const rightM = job.methods[state.rightKey];
     byId('pair-diff').textContent =
       `Δ S ${signed(rightM.s - leftM.s)} п.п. · Δ A ${signed(rightM.a - leftM.a)} п.п.`;
 
     renderPanel('left', state.leftKey, job);
     renderPanel('right', state.rightKey, job);
     highlightSummaryRows();
-    updateHash(job.id);
+    updateUrl(job.id);
   }
 
   function stepCursor(delta) {
@@ -431,8 +474,10 @@
   }
 
   async function init() {
+    applyQueryParams();
     bindEvents();
     populateMethodSelects();
+    syncViewButtons();
     try {
       const response = await fetch('gallery.json');
       if (!response.ok) {

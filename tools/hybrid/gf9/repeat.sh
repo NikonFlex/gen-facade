@@ -47,6 +47,22 @@ sha256sum --quiet -c "$d/frozen.sha256"
 sha256sum "$d"/trials/*.json >"$d/trials.sha256"
 python3 -m tools.hybrid.gf9.results
 date -u
+python3 -m tools.hybrid.gf9.fixed plan
+sha256sum "$d/fixed-order.json" "$p"/fixed.{py,mjs} docs/hybrid/gf9/control.md >"$d/fixed.sha256"
+workers fixed "$p/fixed.mjs"
+sha256sum --quiet -c "$d/fixed.sha256"
+python3 -m tools.hybrid.gf9.fixed report
 workers render "$p/render.mjs"
 node "$p/render.mjs" finish
 date -u
+node "$p/panel.mjs" reserve
+workers describe-reserve "$p/data.mjs" reserve
+python3 -m tools.hybrid.gf9.reserve plan
+sha256sum "$d"/{reserve-order.json,decoder.pt,fixed-order.json} "$p"/{play.mjs,learn.py,reserve.py,policy.py,results.py} docs/hybrid/gf9/confirmation.md >"$d/reserve.sha256"
+for i in 0 1 2; do
+  node "$p/play.mjs" "$i" 3 reserve >"$d/reserve-$i.log" 2>&1 &
+  ids[$i]=$!
+done
+for pid in "${ids[@]}"; do wait "$pid"; done
+sha256sum --quiet -c "$d/reserve.sha256"
+python3 -m tools.hybrid.gf9.reserve report

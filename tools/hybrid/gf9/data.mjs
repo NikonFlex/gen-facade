@@ -89,7 +89,7 @@ function study(state){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const [split,part='0',total='1',limit='100']=process.argv.slice(2);
- assert(['train','test'].includes(split));
+ assert(['train','test','reserve'].includes(split));
  mkdirSync(root+split,{recursive:true});
  for(const [i,item] of read(split+'.json').slice(0,+limit).entries()){
   const file=split+'/'+item.id+'.json';

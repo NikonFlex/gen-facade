@@ -1,0 +1,1012 @@
+{
+  "fit": {
+    "loss": 0.41037559509277344,
+    "parameters": 6129,
+    "examples": 960,
+    "positive": 674,
+    "paint": 960,
+    "seed": 782,
+    "epochs": 100,
+    "seconds": 10.158842418983113,
+    "houses": 96,
+    "sha256": "5961e8ec8f0369e31b533eadaf90184b5a77cb6972a65f341cd72b5e992e3f65"
+  },
+  "main": {
+    "summary": [
+      {
+        "key": "rule",
+        "label": "Правило",
+        "full": 432,
+        "total": 1000,
+        "first": 272,
+        "calls": 3020,
+        "consent": 118,
+        "unchanged": 485,
+        "light": 487,
+        "finish": 464,
+        "joint": 432,
+        "s": 54.5464457666273,
+        "a": 79.93737373737373,
+        "rejected": 2401,
+        "reasons": [
+          [
+            "симметрия; симметрия; верх; симметрия; верх",
+            254
+          ],
+          [
+            "симметрия; симметрия; верх",
+            201
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия",
+            181
+          ],
+          [
+            "остекление",
+            126
+          ],
+          [
+            "верх; верх",
+            103
+          ]
+        ]
+      },
+      {
+        "key": "net",
+        "label": "Нейросеть",
+        "full": 493,
+        "total": 1000,
+        "first": 263,
+        "calls": 2912,
+        "consent": 162,
+        "unchanged": 74,
+        "light": 547,
+        "finish": 836,
+        "joint": 493,
+        "s": 75.68092441516262,
+        "a": 79.75555555555556,
+        "rejected": 1452,
+        "reasons": [
+          [
+            "симметрия; симметрия; верх; симметрия; верх",
+            150
+          ],
+          [
+            "остекление",
+            121
+          ],
+          [
+            "Проём пересекает перекрытие или карниз",
+            96
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия; верх; верх",
+            84
+          ],
+          [
+            "симметрия; симметрия; верх",
+            83
+          ]
+        ]
+      },
+      {
+        "key": "hybrid",
+        "label": "Гибрид",
+        "full": 493,
+        "total": 1000,
+        "first": 263,
+        "calls": 2880,
+        "consent": 168,
+        "unchanged": 154,
+        "light": 551,
+        "finish": 759,
+        "joint": 493,
+        "s": 72.02958617174046,
+        "a": 80.00191919191919,
+        "rejected": 1643,
+        "reasons": [
+          [
+            "симметрия; симметрия; верх; симметрия; верх",
+            204
+          ],
+          [
+            "остекление",
+            102
+          ],
+          [
+            "симметрия; симметрия; верх",
+            87
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия; верх; симметрия; симметрия; верх",
+            83
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия",
+            81
+          ]
+        ]
+      }
+    ],
+    "pairs": {
+      "net_rule": {
+        "wins": 114,
+        "losses": 53,
+        "ties": 833,
+        "houses_up": 24,
+        "houses_down": 11,
+        "pp": 6.1,
+        "ci": [
+          0.9,
+          11.2
+        ]
+      },
+      "hybrid_rule": {
+        "wins": 86,
+        "losses": 25,
+        "ties": 889,
+        "houses_up": 18,
+        "houses_down": 7,
+        "pp": 6.1,
+        "ci": [
+          2.2,
+          10.0
+        ]
+      },
+      "hybrid_net": {
+        "wins": 39,
+        "losses": 39,
+        "ties": 922,
+        "houses_up": 10,
+        "houses_down": 11,
+        "pp": 0.0,
+        "ci": [
+          -3.8,
+          3.8
+        ]
+      },
+      "net_shuffled": {
+        "wins": 197,
+        "losses": 37,
+        "ties": 766,
+        "houses_up": 36,
+        "houses_down": 9,
+        "pp": 16.0,
+        "ci": [
+          9.0,
+          23.4
+        ]
+      }
+    },
+    "baseline_a": 79.39191919191919,
+    "requests": [
+      {
+        "rule": 47,
+        "net": 64,
+        "hybrid": 64
+      },
+      {
+        "rule": 47,
+        "net": 64,
+        "hybrid": 64
+      },
+      {
+        "rule": 38,
+        "net": 52,
+        "hybrid": 50
+      },
+      {
+        "rule": 46,
+        "net": 54,
+        "hybrid": 56
+      },
+      {
+        "rule": 46,
+        "net": 54,
+        "hybrid": 56
+      },
+      {
+        "rule": 37,
+        "net": 46,
+        "hybrid": 46
+      },
+      {
+        "rule": 47,
+        "net": 43,
+        "hybrid": 43
+      },
+      {
+        "rule": 47,
+        "net": 43,
+        "hybrid": 43
+      },
+      {
+        "rule": 38,
+        "net": 37,
+        "hybrid": 35
+      },
+      {
+        "rule": 39,
+        "net": 36,
+        "hybrid": 36
+      }
+    ],
+    "unique": 3018,
+    "control": {
+      "key": "shuffled",
+      "label": "Чужой дом",
+      "full": 333,
+      "total": 1000,
+      "first": 121,
+      "calls": 3362,
+      "consent": 98,
+      "unchanged": 139,
+      "light": 373,
+      "finish": 784,
+      "joint": 333,
+      "s": 64.22040762207547,
+      "a": 79.66373737373738,
+      "rejected": 1972,
+      "reasons": [
+        [
+          "симметрия; симметрия; верх",
+          146
+        ],
+        [
+          "остекление",
+          146
+        ],
+        [
+          "симметрия; симметрия; верх; симметрия; верх",
+          146
+        ],
+        [
+          "Проём пересекает перекрытие или карниз",
+          132
+        ],
+        [
+          "симметрия; симметрия; симметрия; симметрия; симметрия; симметрия",
+          118
+        ]
+      ]
+    }
+  },
+  "fixed": {
+    "method": "fixed",
+    "summary": {
+      "key": "fixed",
+      "label": "Единый порядок",
+      "full": 575,
+      "total": 1000,
+      "first": 403,
+      "calls": 2550,
+      "consent": 259,
+      "unchanged": 285,
+      "light": 646,
+      "finish": 637,
+      "joint": 575,
+      "s": 71.46574411666477,
+      "a": 79.6810101010101,
+      "rejected": 1662,
+      "reasons": [
+        [
+          "остекление",
+          254
+        ],
+        [
+          "симметрия; симметрия; симметрия; симметрия; симметрия; симметрия",
+          160
+        ],
+        [
+          "симметрия; симметрия; симметрия; симметрия",
+          125
+        ],
+        [
+          "Проём пересекает перекрытие или карниз",
+          110
+        ],
+        [
+          "симметрия; симметрия",
+          101
+        ]
+      ]
+    },
+    "net": {
+      "key": "net",
+      "label": "Нейросеть",
+      "full": 493,
+      "total": 1000,
+      "first": 263,
+      "calls": 2912,
+      "consent": 162,
+      "unchanged": 74,
+      "light": 547,
+      "finish": 836,
+      "joint": 493,
+      "s": 75.68092441516262,
+      "a": 79.75555555555556,
+      "rejected": 1452,
+      "reasons": [
+        [
+          "симметрия; симметрия; верх; симметрия; верх",
+          150
+        ],
+        [
+          "остекление",
+          121
+        ],
+        [
+          "Проём пересекает перекрытие или карниз",
+          96
+        ],
+        [
+          "симметрия; симметрия; симметрия; симметрия; верх; верх",
+          84
+        ],
+        [
+          "симметрия; симметрия; верх",
+          83
+        ]
+      ]
+    },
+    "pair": {
+      "wins": 18,
+      "losses": 100,
+      "ties": 882,
+      "houses_up": 7,
+      "houses_down": 23,
+      "pp": -8.200000000000001,
+      "ci": [
+        -13.002499999999998,
+        -3.8
+      ]
+    },
+    "baseline_a": 79.39191919191919,
+    "requests": [
+      {
+        "fixed": 71,
+        "net": 64
+      },
+      {
+        "fixed": 71,
+        "net": 64
+      },
+      {
+        "fixed": 58,
+        "net": 52
+      },
+      {
+        "fixed": 67,
+        "net": 54
+      },
+      {
+        "fixed": 67,
+        "net": 54
+      },
+      {
+        "fixed": 54,
+        "net": 46
+      },
+      {
+        "fixed": 52,
+        "net": 43
+      },
+      {
+        "fixed": 52,
+        "net": 43
+      },
+      {
+        "fixed": 44,
+        "net": 37
+      },
+      {
+        "fixed": 39,
+        "net": 36
+      }
+    ],
+    "unique": 595,
+    "reused": 1570
+  },
+  "orders": [
+    {
+      "job": {
+        "goal": 5,
+        "material": "plaster",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 10,
+          "up": 0,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 10,
+          "up": 0,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 5,
+        "material": "brick",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 10,
+          "up": 0,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 10,
+          "up": 0,
+          "scope": 0,
+          "material": "brick",
+          "theme": 7
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 5,
+        "material": "wood",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 10,
+          "up": 0,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 10,
+          "up": 0,
+          "scope": 0,
+          "material": "wood",
+          "theme": 17
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 10,
+        "material": "plaster",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 30,
+          "up": 0,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 0,
+          "up": 20,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 10,
+        "material": "brick",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 30,
+          "up": 0,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 0,
+          "up": 20,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 10,
+        "material": "wood",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 30,
+          "up": 0,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 0,
+          "up": 20,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 15,
+        "material": "plaster",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 20,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 30,
+          "up": 0,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 15,
+        "material": "brick",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 20,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 30,
+          "up": 0,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "brick",
+          "theme": 7
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "brick",
+          "theme": 7
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 15,
+        "material": "wood",
+        "locked": false
+      },
+      "order": [
+        {
+          "dw": 0,
+          "up": 20,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 30,
+          "up": 0,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 1,
+          "material": "wood",
+          "theme": 17
+        },
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "wood",
+          "theme": 17
+        }
+      ]
+    },
+    {
+      "job": {
+        "goal": 10,
+        "material": "plaster",
+        "locked": true
+      },
+      "order": [
+        {
+          "dw": 20,
+          "up": 0,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 0,
+          "up": 10,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 30,
+          "up": 0,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        },
+        {
+          "dw": 10,
+          "up": 0,
+          "scope": 0,
+          "material": "plaster",
+          "theme": 3
+        }
+      ]
+    }
+  ],
+  "reserve": {
+    "summary": [
+      {
+        "key": "net",
+        "label": "Сеть",
+        "full": 157,
+        "total": 360,
+        "first": 79,
+        "calls": 1092,
+        "consent": 63,
+        "unchanged": 9,
+        "light": 176,
+        "finish": 325,
+        "joint": 157,
+        "s": 75.81020139347223,
+        "a": 80.53872053872054,
+        "rejected": 549,
+        "reasons": [
+          [
+            "симметрия; симметрия; симметрия; симметрия; симметрия; симметрия",
+            63
+          ],
+          [
+            "симметрия; симметрия; верх",
+            54
+          ],
+          [
+            "остекление",
+            38
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия",
+            35
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия; верх; верх",
+            32
+          ]
+        ]
+      },
+      {
+        "key": "required",
+        "label": "Сеть с обязательной правкой",
+        "full": 178,
+        "total": 360,
+        "first": 123,
+        "calls": 1029,
+        "consent": 66,
+        "unchanged": 118,
+        "light": 197,
+        "finish": 220,
+        "joint": 178,
+        "s": 65.41779301231945,
+        "a": 80.53872053872054,
+        "rejected": 726,
+        "reasons": [
+          [
+            "симметрия; симметрия; верх",
+            74
+          ],
+          [
+            "остекление",
+            66
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия; симметрия; симметрия",
+            66
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия; верх; верх",
+            42
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия",
+            41
+          ]
+        ]
+      },
+      {
+        "key": "fixed",
+        "label": "Единый порядок",
+        "full": 169,
+        "total": 360,
+        "first": 121,
+        "calls": 997,
+        "consent": 57,
+        "unchanged": 117,
+        "light": 188,
+        "finish": 223,
+        "joint": 169,
+        "s": 66.08736988055556,
+        "a": 80.53872053872054,
+        "rejected": 720,
+        "reasons": [
+          [
+            "симметрия; симметрия; симметрия; симметрия",
+            88
+          ],
+          [
+            "остекление",
+            74
+          ],
+          [
+            "симметрия; симметрия; симметрия; симметрия; симметрия; симметрия",
+            72
+          ],
+          [
+            "симметрия; симметрия",
+            60
+          ],
+          [
+            "Проём пересекает перекрытие или карниз",
+            34
+          ]
+        ]
+      }
+    ],
+    "pairs": {
+      "required_fixed": {
+        "wins": 21,
+        "losses": 12,
+        "ties": 327,
+        "houses_up": 4,
+        "houses_down": 3,
+        "pp": 2.5,
+        "ci": [
+          -3.3333333333333335,
+          8.333333333333334
+        ]
+      },
+      "required_net": {
+        "wins": 21,
+        "losses": 0,
+        "ties": 339,
+        "houses_up": 3,
+        "houses_down": 0,
+        "pp": 5.833333333333333,
+        "ci": [
+          0.0,
+          13.333333333333334
+        ]
+      },
+      "net_fixed": {
+        "wins": 18,
+        "losses": 30,
+        "ties": 312,
+        "houses_up": 3,
+        "houses_down": 6,
+        "pp": -3.3333333333333335,
+        "ci": [
+          -11.666666666666666,
+          5.0
+        ]
+      }
+    }
+  },
+  "main_diagnostics": {
+    "rule": {
+      "new_full_by_trial": [
+        272,
+        82,
+        0,
+        78
+      ],
+      "top_rejection_tags": {
+        "симметрия": 1470,
+        "верх": 1103,
+        "остекление": 337,
+        "простенки": 181,
+        "обзор": 153
+      }
+    },
+    "net": {
+      "new_full_by_trial": [
+        263,
+        118,
+        63,
+        49
+      ],
+      "top_rejection_tags": {
+        "симметрия": 757,
+        "верх": 540,
+        "остекление": 236,
+        "простенки": 98,
+        "Проём пересекает перекрытие или карниз": 96
+      }
+    },
+    "hybrid": {
+      "new_full_by_trial": [
+        263,
+        133,
+        65,
+        32
+      ],
+      "top_rejection_tags": {
+        "симметрия": 935,
+        "верх": 685,
+        "остекление": 235,
+        "простенки": 110,
+        "обзор": 87
+      }
+    },
+    "fixed": {
+      "new_full_by_trial": [
+        403,
+        101,
+        39,
+        32
+      ],
+      "top_rejection_tags": {
+        "симметрия": 713,
+        "остекление": 372,
+        "Проём пересекает перекрытие или карниз": 110,
+        "простенки": 95,
+        "обзор": 86
+      }
+    }
+  },
+  "main_net_minus_fixed_full_no_other_rooms": {
+    "wins": 47,
+    "losses": 32,
+    "ties": 921,
+    "houses_up": 12,
+    "houses_down": 8,
+    "pp": 1.5,
+    "ci": [
+      -2.2,
+      5.2
+    ]
+  }
+}

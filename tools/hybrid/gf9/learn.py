@@ -107,11 +107,13 @@ def fit(docs):
     )
 
 
-def decode(logits, job):
+def decode(logits, job, require_windows=False):
     w, u, s, m, t = logits
     # Decoding combines only output probabilities. No candidate geometry is evaluated here.
     size = w[:, None, None] + u[:, :, None] + s
     size[0, 0, 1] = -torch.inf
+    if require_windows:
+        size[0, 0, 0] = -torch.inf
     if job["locked"]:
         size[:, :, 1] = -torch.inf
     surface = m.repeat_interleave(2) + t
@@ -129,10 +131,10 @@ def decode(logits, job):
 
 
 @torch.inference_mode()
-def infer(model, stats, docs):
+def infer(model, stats, docs, require_windows=False):
     probs = [x.log_softmax(-1) for x in model(*inputs(docs, stats))]
     return [
-        decode([x[i] for x in probs], j)
+        decode([x[i] for x in probs], j, require_windows)
         for i, j in enumerate(policy.requests() * len(docs))
     ]
 
@@ -149,17 +151,22 @@ def train():
     print(meta)
 
 
+def restore():
+    if policy.read("fit.json")["sha256"] != hashlib.sha256(WEIGHT.read_bytes()).hexdigest():
+        raise ValueError("Unexpected weights")
+    weights, stats = torch.load(WEIGHT, weights_only=True, map_location="cpu")
+    model = Decoder(len(stats[0][0]), len(stats[1][0]))
+    model.load_state_dict(weights)
+    return model.eval(), stats
+
+
 def plans():
     train_docs = policy.panel("train")
     docs = policy.panel("test")
     for get in (lambda d: d["key"], lambda d: d["base"]["hash"]):
         if len(set(map(get, train_docs + docs))) != len(train_docs + docs):
             raise ValueError("Duplicate house")
-    if policy.read("fit.json")["sha256"] != hashlib.sha256(WEIGHT.read_bytes()).hexdigest():
-        raise ValueError("Unexpected weights")
-    weights, stats = torch.load(WEIGHT, weights_only=True, map_location="cpu")
-    model = Decoder(len(stats[0][0]), len(stats[1][0]))
-    model.load_state_dict(weights)
+    model, stats = restore()
     net = infer(model.eval(), stats, docs)
     jobs = {}
     for (d, j), order in zip(product(docs, policy.requests()), net, strict=True):

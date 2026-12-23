@@ -17,7 +17,8 @@
       <div>
         <h1 id="page-title">Сравнение методов правки фасадов</h1>
         <p class="subtitle">
-          Сравнение на синтетике: 100 домов и 1000 запросов. Исходный дом, правило, нейросеть и гибрид бок о бок.
+          На 100 синтетических домах проверили 1000 запросов. Счётчики показывают, сколько из них
+          полностью выполнили за четыре попытки с помощью правила, нейросети, гибрида и единого порядка.
         </p>
       </div>
       <div id="kpi-strip" class="kpi-strip" aria-label="Сводные показатели"></div>
@@ -28,14 +29,16 @@
     <section id="controls-card" class="card controls-card" aria-label="Выбор задания и фильтры">
       <div class="controls-grid">
         <label class="field">
-          <span>Фильтр результата сети (по S)</span>
+          <span>Фильтр заданий</span>
           <select id="filter-outcome">
             <option value="all">Все задания</option>
-            <option value="win">Победы сети</option>
-            <option value="loss">Поражения сети</option>
-            <option value="draw">Ничьи сети</option>
+            <option value="win">Победы сети над правилом</option>
+            <option value="loss">Поражения сети правилу</option>
+            <option value="draw">Ничьи сети с правилом</option>
             <option value="hybrid_win">Победы гибрида над сетью</option>
-            <option value="consent">Требуется согласие</option>
+            <option value="net_full_over_fixed">Полные победы сети над единым порядком</option>
+            <option value="fixed_full_over_net">Полные победы единого порядка над сетью</option>
+            <option value="consent">Требуется согласие (любой метод)</option>
           </select>
         </label>
 
@@ -100,14 +103,13 @@
             </div>
           </div>
 
-          <div id="consent-left" class="consent-warning" hidden></div>
-
           <figure class="drawing-frame">
             <img id="svg-left" alt="Чертёж слева" loading="eager">
           </figure>
 
           <div id="metrics-left" class="metrics-grid"></div>
           <p id="action-left" class="action-text"></p>
+          <div id="consent-left" class="consent-warning" hidden></div>
 
           <details id="attempts-wrap-left" class="attempts-box">
             <summary id="attempts-title-left">Попытки и причины отказа</summary>
@@ -127,14 +129,13 @@
             </div>
           </div>
 
-          <div id="consent-right" class="consent-warning" hidden></div>
-
           <figure class="drawing-frame">
             <img id="svg-right" alt="Чертёж справа" loading="eager">
           </figure>
 
           <div id="metrics-right" class="metrics-grid"></div>
           <p id="action-right" class="action-text"></p>
+          <div id="consent-right" class="consent-warning" hidden></div>
 
           <details id="attempts-wrap-right" class="attempts-box">
             <summary id="attempts-title-right">Попытки и причины отказа</summary>
@@ -157,6 +158,7 @@
             <tr>
               <th>Метод</th>
               <th>Полностью (за 4)</th>
+              <th>Из них требуют согласия</th>
               <th>С 1-й попытки</th>
               <th>Средний S</th>
               <th>Средний A</th>
@@ -166,10 +168,15 @@
           <tbody id="summary-body"></tbody>
         </table>
       </div>
+
+      <p class="control-note">
+        Для метода <strong>«Единый порядок»</strong> по 96 учебным домам подобрали четыре правки для каждого
+        типа просьбы. На новых домах их пробуют в одном и том же порядке до первого полного решения.
+      </p>
       <div class="metrics-legend" aria-label="Как читать показатели">
         <div>
           <strong>S — цель (свет и отделка)</strong>
-          <span>Отражает выполнение требуемого прироста освещённости и выбранного материала отделки.</span>
+          <span>Среднее двух оценок в процентах. Одна учитывает прирост света, другая — материал, тон, покрытие и контраст рам.</span>
         </div>
         <div>
           <strong>A — рекомендации</strong>
@@ -177,14 +184,14 @@
         </div>
         <div>
           <strong>Полное выполнение</strong>
-          <span>Засчитывается, когда одновременно выполнены свет и отделка. Сравнение на синтетике: 100 домов и 1000 запросов.</span>
+          <span>Засчитывается, когда достигнуты обе цели. Отказ расходует попытку. Если улучшений нет, остаётся исходный дом.</span>
         </div>
       </div>
     </section>
 
     <footer class="footer note">
-      Победа и поражение нейросети определяются по показателю S относительно правила.
-      Если метод затронул соседние комнаты (<code>outside &gt; 0</code>), требуется согласие заказчика.
+      Лидер по S определяется для двух выбранных вариантов. Разности показывают, на сколько пунктов
+      оценка справа выше или ниже оценки слева. Для изменения окон вне гостиных требуется согласие заказчика.
       Оценка проводится по расчётным критериям на синтетической выборке (100 домов, 1000 запросов)
       и не заменяет архитектурную и инженерную экспертизу.
     </footer>

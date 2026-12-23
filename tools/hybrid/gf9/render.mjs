@@ -8,7 +8,7 @@ import {findRoom} from '../gf5/geometry.mjs';
 import {read,save,openHouse,row,root} from './data.mjs';
 import {trial,projectFor} from './engine.mjs';
 
-const web=root+'web/';
+const web=root+'gallery/';
 function rebuild(state,pick){
  const {ctx}=state,card=ctx.house.card;
  const project=pick.raw===null?ctx.project:projectFor(state,pick.raw);
@@ -68,8 +68,16 @@ function renderHouse(item,jobs,replay){
  return {id:item.id,count:cache.size,replay,jobs:output};
 }
 
+export function includeFixed(jobs,fixed){
+ assert.equal(Object.keys(fixed).length,jobs.length);
+ return jobs.map(job=>{
+  assert(Object.hasOwn(fixed,job.id));
+  return {...job,methods:{...job.methods,fixed:fixed[job.id]}};
+ });
+}
+
 function finish(){
- const docs=read('test.json').map(({id})=>read('drawn/'+id+'.json'));
+ const docs=read('test.json').map(({id})=>read('panels/'+id+'.json'));
  const jobs=docs.flatMap(d=>d.jobs);
  assert.equal(new Set(jobs.map(j=>j.id)).size,1000);
  for(const j of jobs)for(const p of Object.values(j.methods)){
@@ -79,6 +87,7 @@ function finish(){
   copyFileSync(new URL(name,import.meta.url),web+name);
  }
  const {summary}=read('results.json');
+ summary.push(read('fixed-results.json').summary);
  writeFileSync(web+'gallery.json',JSON.stringify({summary,jobs}));
  const total=docs=>docs.reduce((s,d)=>s+d.count,0);
  console.log({houses:docs.length,jobs:jobs.length,drawn:total(docs),replayed:total(docs.filter(d=>d.replay))});
@@ -89,10 +98,11 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  if(part==='finish')finish();
  else{
   mkdirSync(web+'houses',{recursive:true});
-  mkdirSync(root+'drawn',{recursive:true});
-  const groups=Object.groupBy(read('selected.json'),j=>j.id.split('/')[0]);
+  mkdirSync(root+'panels',{recursive:true});
+  const jobs=includeFixed(read('selected.json'),read('fixed-selected.json'));
+  const groups=Object.groupBy(jobs,j=>j.id.split('/')[0]);
   for(const [i,item] of read('test.json').entries()){
-   const file='drawn/'+item.id+'.json';
+   const file='panels/'+item.id+'.json';
    if(i%+total!==+part||existsSync(root+file))continue;
    const d=renderHouse(item,groups[item.id],i%10===0);
    save(file,d);

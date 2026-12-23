@@ -560,6 +560,32 @@ tbody tr.active {
   font-weight: 600;
 }
 
+tbody tr.row-control td {
+  border-top: 2px dashed var(--border-strong);
+}
+
+.row-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4f446b;
+  background: #efebf7;
+  vertical-align: middle;
+}
+
+.control-note {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-left: 3px solid #726299;
+  background: #f4f2f8;
+  color: #3a344c;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 13.5px;
+}
+
 .row-button {
   font: inherit;
   border: none;
@@ -733,13 +759,18 @@ tbody tr.active {
   }
 
   .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     gap: 10px;
   }
 
+  .filter-chips {
+    display: none;
+  }
+
   .kpi-item {
     min-width: 0;
-    flex: 1 1 0;
   }
 
   .kpi-item strong {

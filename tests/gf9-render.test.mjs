@@ -13,3 +13,12 @@ test('render rejects a stale successful drawing',()=>{
  assert.match(sheetFor(state,selected),/<svg/);
  assert.throws(()=>sheetFor(state,{...selected,hash:'wrong'}));
 });
+
+test('additional comparison requires one fixed selection for each request',async()=>{
+ const {includeFixed}=await import('../tools/hybrid/gf9/render.mjs');
+ const jobs=[{id:'house/1',methods:{net:{s:100}}}];
+ const expanded=includeFixed(jobs,{'house/1':{s:0}});
+ assert.equal(expanded[0].methods.fixed.s,0);
+ assert.equal(expanded[0].methods.net.s,100);
+ assert.throws(()=>includeFixed(jobs,{}));
+});

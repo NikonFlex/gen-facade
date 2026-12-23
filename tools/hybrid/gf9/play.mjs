@@ -21,9 +21,9 @@ export function play(base,job,order,run){
  return trace;
 }
 
-export function simulate(item,plans){
+export function simulate(item,plans,split='test'){
  const state=openHouse(item);
- const doc=read('test/'+item.id+'.json');
+ const doc=read(split+'/'+item.id+'.json');
  assert.deepEqual(row(state.base),doc.base);
  const cache=new Map();
  function measure(action){
@@ -38,13 +38,15 @@ export function simulate(item,plans){
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
- const [part='0',total='1']=process.argv.slice(2);
- const order=read('order.json');
- mkdirSync(root+'trials',{recursive:true});
- for(const [i,item] of read('test.json').entries()){
-  const file='trials/'+item.id+'.json';
+ const [part='0',total='1',split='test']=process.argv.slice(2);
+ assert(['test','reserve'].includes(split));
+ const dir=split==='test'?'trials':'reserve-trials';
+ const order=read(split==='test'?'order.json':'reserve-order.json');
+ mkdirSync(root+dir,{recursive:true});
+ for(const [i,item] of read(split+'.json').entries()){
+  const file=dir+'/'+item.id+'.json';
   if(i%+total!==+part||existsSync(root+file))continue;
-  const start=Date.now(),data=simulate(item,order[item.id]);
+  const start=Date.now(),data=simulate(item,order[item.id],split);
   save(file,data);
   console.log(item.id,Date.now()-start,data.unique);
  }

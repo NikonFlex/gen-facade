@@ -18,12 +18,13 @@ from pathlib import Path
 from playwright.sync_api import Page, sync_playwright
 
 GF9_DIR = Path("tools/hybrid/gf9")
-METHOD_KEYS = ("base", "rule", "net", "hybrid")
+METHOD_KEYS = ("base", "rule", "net", "hybrid", "fixed")
 METHOD_LABELS = {
     "base": "Исходный дом",
     "rule": "Правило",
     "net": "Нейросеть",
     "hybrid": "Гибрид",
+    "fixed": "Единый порядок",
 }
 VIEW_KEYS = ("entry", "living", "sheet")
 VIEW_LABELS = {
@@ -105,21 +106,23 @@ def build_fixture_jobs(svgs: dict[str, dict[str, str]], house_count: int = 100) 
         for var_idx, (goal, material, locked) in enumerate(HOUSE_VARIANTS, start=1):
             job_id = f"{house_id}/{var_idx}"
             if house_idx == 1 and var_idx == 1:
-                rule_s, net_s, hybrid_s = 62.5, 100.0, 100.0
-                rule_out, hybrid_out = 0, 0
+                rule_s, net_s, hybrid_s, fixed_s = 62.5, 100.0, 100.0, 82.0
+                rule_out, hybrid_out, fixed_out = 0, 0, 0
             elif house_idx == 1 and var_idx == 7:
-                rule_s, net_s, hybrid_s = 88.0, 54.0, 92.0
-                rule_out, hybrid_out = 2, 1
+                rule_s, net_s, hybrid_s, fixed_s = 88.0, 54.0, 92.0, 100.0
+                rule_out, hybrid_out, fixed_out = 2, 1, 1
             elif house_idx == 2 and var_idx == 1:
-                rule_s, net_s, hybrid_s = 100.0, 100.0, 100.0
-                rule_out, hybrid_out = 0, 0
+                rule_s, net_s, hybrid_s, fixed_s = 100.0, 100.0, 100.0, 100.0
+                rule_out, hybrid_out, fixed_out = 0, 0, 0
             else:
                 mod = (house_idx + var_idx) % 3
                 rule_s = 70.0 if mod == 0 else (90.0 if mod == 1 else 100.0)
                 net_s = 100.0 if mod == 0 else (60.0 if mod == 1 else 100.0)
                 hybrid_s = max(rule_s, net_s)
+                fixed_s = 100.0 if mod != 0 else 85.0
                 rule_out = 1 if (house_idx + var_idx) % 19 == 0 else 0
                 hybrid_out = 1 if (house_idx + var_idx) % 23 == 0 else 0
+                fixed_out = 1 if (house_idx + var_idx) % 11 == 0 else 0
 
             jobs.append(
                 {
@@ -157,6 +160,14 @@ def build_fixture_jobs(svgs: dict[str, dict[str, str]], house_count: int = 100) 
                             hybrid_out,
                             ["Попытка 1: гибридная доводка."],
                         ),
+                        "fixed": build_method(
+                            svgs["fixed"],
+                            "Четыре одинаковые правки в порядке, подобранном по 96 учебным домам.",
+                            (fixed_s, 84.0, 100.0),
+                            (320 + goal * 3.2, goal * 1.05),
+                            fixed_out,
+                            ["Попытка 1: фиксированный порядок правок."],
+                        ),
                     },
                 }
             )
@@ -177,6 +188,7 @@ def write_fixture_site(target: Path, house_count: int = 100) -> None:
         "rule": ("Правило", "#8b5e34"),
         "net": ("Нейросеть", "#006655"),
         "hybrid": ("Гибрид", "#1d5b79"),
+        "fixed": ("Единый порядок", "#5f4b8b"),
     }
     sizes = {
         "entry": (760, 420),
@@ -200,6 +212,7 @@ def write_fixture_site(target: Path, house_count: int = 100) -> None:
                 "key": "rule",
                 "label": "Правило",
                 "full": 334,
+                "consent": 28,
                 "total": total_jobs,
                 "first": 210,
                 "s": 86.7,
@@ -210,6 +223,7 @@ def write_fixture_site(target: Path, house_count: int = 100) -> None:
                 "key": "net",
                 "label": "Нейросеть",
                 "full": 667,
+                "consent": 0,
                 "total": total_jobs,
                 "first": 512,
                 "s": 86.7,
@@ -220,11 +234,23 @@ def write_fixture_site(target: Path, house_count: int = 100) -> None:
                 "key": "hybrid",
                 "label": "Гибрид",
                 "full": 740,
+                "consent": 31,
                 "total": total_jobs,
                 "first": 580,
                 "s": 94.2,
                 "a": 93.2,
                 "calls": 1950,
+            },
+            {
+                "key": "fixed",
+                "label": "Единый порядок",
+                "full": 790,
+                "consent": 62,
+                "total": total_jobs,
+                "first": 430,
+                "s": 95.1,
+                "a": 84.0,
+                "calls": 2610,
             },
         ],
         "jobs": jobs,
@@ -263,12 +289,21 @@ def wait_pair_loaded(page: Page, timeout_ms: int = 15000) -> None:
 
 
 def check_summary_and_copy(page: Page, is_fixture: bool) -> None:
-    assert page.locator("#summary tbody tr").count() == 3
+    assert page.locator("#summary tbody tr").count() == 4
     labels = [
-        page.locator("#summary tbody tr").nth(i).locator("td").first.inner_text().strip()
-        for i in range(3)
+        page.locator("#summary tbody tr").nth(i).locator("td .row-button").inner_text().strip()
+        for i in range(4)
     ]
-    assert labels == ["Правило", "Нейросеть", "Гибрид"], labels
+    assert labels == ["Правило", "Нейросеть", "Гибрид", "Единый порядок"], labels
+    assert "доп. проверка" in (
+        page.locator("#summary tbody tr[data-key='fixed']").inner_text().lower()
+    )
+
+    headers = [
+        page.locator("#summary thead th").nth(i).inner_text().strip()
+        for i in range(page.locator("#summary thead th").count())
+    ]
+    assert any("соглас" in h.lower() for h in headers), headers
 
     for sel in ("#method-left", "#method-right"):
         opts = [
@@ -278,13 +313,20 @@ def check_summary_and_copy(page: Page, is_fixture: bool) -> None:
         assert opts == [METHOD_LABELS[k] for k in METHOD_KEYS], opts
 
     body_text = page.locator("body").inner_text().lower()
-    assert "синтетик" in body_text
+    assert "синтетич" in body_text
     assert "100 домов" in body_text
     assert "1000 запросов" in body_text
     assert "свет и отделк" in body_text
+    assert "96 учебн" in body_text
+    assert "четыре правки" in body_text
+    subtitle_text = page.locator(".subtitle").inner_text()
+    assert ":" not in subtitle_text
+    assert "единого порядка" in subtitle_text.lower()
 
     if is_fixture:
         assert "1000" in page.locator("#job-counter").inner_text()
+        fixed_row = page.locator("#summary tbody tr[data-key='fixed']")
+        assert "62" in fixed_row.inner_text()
 
 
 def check_view_switcher(page: Page, is_fixture: bool) -> None:
@@ -335,6 +377,11 @@ def check_layout(page: Page, mobile: bool) -> None:
         assert right_box["y"] >= left_box["y"] + left_box["height"] - 4, (left_box, right_box)
     else:
         assert right_box["x"] > left_box["x"] + left_box["width"] * 0.5, (left_box, right_box)
+        # A consent warning on just one side should not displace the drawing.
+        tops = page.locator(".drawing-frame").evaluate_all(
+            "(frames) => frames.map(f => f.getBoundingClientRect().top)"
+        )
+        assert len(tops) == 2 and abs(tops[0] - tops[1]) <= 1, tops
 
 
 def check_interactions(page: Page, is_fixture: bool) -> None:
@@ -380,23 +427,58 @@ def check_interactions(page: Page, is_fixture: bool) -> None:
     wait_pair_loaded(page)
     consent_text = page.locator("#panel-right .consent-warning").inner_text()
     assert "согласи" in consent_text.lower()
+    assert ":" not in consent_text
     assert "2" in consent_text
+    assert page.locator("#job-consent-badge").is_visible()
 
-    # Filter by loss / draw / win
+    # Hidden method with outside > 0 must NOT trigger #job-consent-badge
+    page.select_option("#method-left", "base")
+    page.select_option("#method-right", "net")
+    wait_pair_loaded(page)
+    assert page.locator("#job-consent-badge").is_hidden()
+
+    # Filter labels explicitly state comparison scope
+    filter_texts = [
+        page.locator("#filter-outcome option").nth(i).inner_text()
+        for i in range(page.locator("#filter-outcome option").count())
+    ]
+    assert any("победы сети над правилом" in t.lower() for t in filter_texts)
+    assert any("поражения сети правилу" in t.lower() for t in filter_texts)
+    assert any("ничьи сети с правилом" in t.lower() for t in filter_texts)
+    assert any("любой метод" in t.lower() for t in filter_texts)
+
+    # Filter by loss / draw / win (network vs rule)
+    page.select_option("#method-left", "rule")
+    page.select_option("#method-right", "net")
     page.select_option("#filter-outcome", "loss")
     wait_pair_loaded(page)
     assert page.locator("#job-id").inner_text().strip() == "701-h001/3"
-    assert "поражение сети" in page.locator("#job-verdict").inner_text().lower()
+    assert "лидер по s — правило" in page.locator("#job-verdict").inner_text().lower()
 
     page.select_option("#filter-outcome", "draw")
     wait_pair_loaded(page)
     assert page.locator("#job-id").inner_text().strip() == "701-h001/4"
-    assert "ничья" in page.locator("#job-verdict").inner_text().lower()
+    assert "ничья по s" in page.locator("#job-verdict").inner_text().lower()
 
     page.select_option("#filter-outcome", "win")
     wait_pair_loaded(page)
     assert page.locator("#job-id").inner_text().strip() == "701-h001/1"
     assert page.locator("#panel-right .consent-warning").is_hidden()
+
+    # Full wins between network and fixed control auto-select fixed (left) vs net (right)
+    page.select_option("#filter-outcome", "net_full_over_fixed")
+    wait_pair_loaded(page)
+    assert page.locator("#job-id").inner_text().strip() == "701-h001/1"
+    assert page.locator("#method-left").input_value() == "fixed"
+    assert page.locator("#method-right").input_value() == "net"
+    assert "лидер по s — нейросеть" in page.locator("#job-verdict").inner_text().lower()
+
+    page.select_option("#filter-outcome", "fixed_full_over_net")
+    wait_pair_loaded(page)
+    assert page.locator("#job-id").inner_text().strip() == "701-h001/3"
+    assert page.locator("#method-left").input_value() == "fixed"
+    assert page.locator("#method-right").input_value() == "net"
+    assert "лидер по s — единый порядок" in page.locator("#job-verdict").inner_text().lower()
 
     # Reset filter and switch house + method
     page.select_option("#filter-outcome", "all")
@@ -405,10 +487,53 @@ def check_interactions(page: Page, is_fixture: bool) -> None:
     wait_pair_loaded(page)
     assert page.locator("#job-id").inner_text().strip().startswith("702-h002/")
 
-    page.select_option("#method-left", "rule")
+    page.select_option("#method-left", "fixed")
     page.select_option("#method-right", "hybrid")
     wait_pair_loaded(page)
+    assert page.locator("#open-left").get_attribute("href") == "svgs/fixed-entry.svg"
     assert page.locator("#open-right").get_attribute("href") == "svgs/hybrid-entry.svg"
+
+
+def check_deep_links(page: Page, base_url: str) -> None:
+    target = f"{base_url}?bb_keep=1&left=fixed&right=net&view=living#701-h001%2F7"
+    page.goto(target, wait_until="domcontentloaded", timeout=30000)
+    wait_pair_loaded(page)
+
+    assert page.locator("#job-id").inner_text().strip() == "701-h001/7"
+    assert page.locator("#method-left").input_value() == "fixed"
+    assert page.locator("#method-right").input_value() == "net"
+    assert (
+        page.locator("#view-switcher button[data-view='living']").get_attribute("aria-pressed")
+        == "true"
+    )
+    assert page.locator("#svg-left").get_attribute("src") == "svgs/fixed-living.svg"
+    assert page.locator("#svg-right").get_attribute("src") == "svgs/net-living.svg"
+    assert "bb_keep=1" in page.url
+
+    # Changing view, methods, and job updates query + hash while keeping unknown params
+    page.locator("#view-switcher button[data-view='sheet']").click()
+    page.select_option("#method-left", "rule")
+    page.select_option("#method-right", "hybrid")
+    page.locator("#btn-next").click()
+    wait_pair_loaded(page)
+    updated_url = page.url
+    assert "bb_keep=1" in updated_url
+    assert "left=rule" in updated_url
+    assert "right=hybrid" in updated_url
+    assert "view=sheet" in updated_url
+    assert updated_url.endswith("#701-h001%2F8")
+
+    # Invalid values fall back to defaults and keep unknown params
+    invalid = f"{base_url}?keep=ok&left=bad&right=nope&view=wrong"
+    page.goto(invalid, wait_until="domcontentloaded", timeout=30000)
+    wait_pair_loaded(page)
+    assert page.locator("#method-left").input_value() == "base"
+    assert page.locator("#method-right").input_value() == "net"
+    assert (
+        page.locator("#view-switcher button[data-view='entry']").get_attribute("aria-pressed")
+        == "true"
+    )
+    assert "keep=ok" in page.url
 
 
 def verify_url(url: str, *, is_fixture: bool, shot_dir: Path | None = None) -> None:
@@ -434,6 +559,8 @@ def verify_url(url: str, *, is_fixture: bool, shot_dir: Path | None = None) -> N
             page.screenshot(path=str(shot_dir / "desktop.png"), full_page=True)
 
         check_interactions(page, is_fixture=is_fixture)
+        if is_fixture:
+            check_deep_links(page, url)
 
         mobile = browser.new_page(viewport={"width": 390, "height": 844})
         mobile.on("pageerror", lambda exc: errors.append(f"mobile pageerror: {exc}"))

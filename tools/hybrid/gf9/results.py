@@ -117,12 +117,12 @@ def collect(doc, plans, records):
     return out
 
 
-def summarize(jobs, name):
+def summarize(jobs, name, label=None):
     rows = [j["methods"][name] for j in jobs]
     success = [r for r in rows if r["s"] == 100]
     refused = Counter(e for r in rows for e in r["refusals"])
     return dict(
-        key=name, label="Чужой дом" if name == CONTROL else METHODS[name],
+        key=name, label=label if label is not None else METHODS[name],
         full=len(success), total=len(rows),
         first=sum(r["first"] for r in rows), calls=sum(len(r["attempts"]) for r in rows),
         consent=sum(r["outside"] > 0 for r in success),
@@ -164,7 +164,7 @@ def record():
         pairs={a + "_" + b: paired(jobs, a, b) for a, b in pairs},
         baseline_a=mean(j["methods"]["base"]["a"] for j in jobs),
         requests=[{k: summarize(jobs[i::n], k)["full"] for k in METHODS} for i in range(n)],
-        unique=unique, control=summarize(jobs, CONTROL),
+        unique=unique, control=summarize(jobs, CONTROL, "Чужой дом"),
     )
     policy.save("results.json", report)
     controls = {j["id"]: j["methods"].pop(CONTROL) for j in jobs}

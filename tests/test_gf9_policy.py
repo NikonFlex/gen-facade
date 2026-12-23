@@ -94,3 +94,17 @@ def test_reports_do_not_count_a_partial_outcome_as_success():
     ]
     assert results.paired(jobs, "net", "rule")["losses"] == 10
     assert results.paired(jobs, "net", "rule")["ci"] == [-100, -100]
+
+
+def test_forbid_zero_only_removes_unchanged_windows():
+    import torch
+
+    from tools.hybrid.gf9 import learn
+
+    logits = [torch.zeros(s) for s in [(4,), (4, 4), (4, 4, 2), (3,), (6,)]]
+    logits[1][0, 0] = 20
+    job = policy.requests()[0]
+    assert all(not a["up"] and not a["dw"] for a in learn.decode(logits, job))
+    next_four = learn.decode(logits, job, require_windows=True)
+    policy.validate(next_four, job)
+    assert all(a["up"] or a["dw"] for a in next_four)
