@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Окна одного дома · GF8.23</title>
+<style>
+:root{
+ --paper:#f6f5f0; --ink:#142e36; --muted:#485e64; --rule:#ced9d6;
+ --green:#096855; --mint:#e1f1ea; --orange:#944717; --sand:#fff1df;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,96%);margin:auto;padding:16px 0 32px}
+h1,h2{font:normal clamp(26px,3.8vw,42px)/1.12 Georgia,serif;letter-spacing:-.02em;margin:14px 0 6px}
+h2{font-size:23px;margin-top:8px}
+p{margin:6px 0 11px}
+a{color:inherit;text-underline-offset:3px}
+header,figcaption,.values,nav,#walls,.pair,section{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--rule);padding:0 0 10px;font-size:14px;color:var(--green)}
+header strong{letter-spacing:.08em}
+header span{flex:auto}
+.small,footer,label,th{color:var(--muted);font-size:13.5px}
+nav{margin:14px 0;align-items:flex-end;flex-wrap:wrap}
+label{flex:1;min-width:170px}
+select,button{font:500 14.5px system-ui;color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+select{display:block;width:100%;margin-top:4px;background:white;border:1px solid #aebfb9}
+button{color:inherit;background:none;border:none}
+select:hover,button:hover{box-shadow:inset 0 0 0 1px var(--green)}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+#walls{border-radius:10px;padding:3px;gap:3px;background:#e4eae6;flex-wrap:wrap}
+#walls [aria-pressed=true]{background:var(--green);color:white}
+#walls .changed::after{content:' •';color:var(--orange)}
+#walls [aria-pressed=true].changed::after{color:#ffd8a8}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px;font-size:14px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
+.b-gain{background:var(--mint);color:var(--green)}
+.b-prior{background:#e6ecea;color:var(--ink)}
+.b-blocked{background:var(--sand);color:var(--orange)}
+.pair,section{align-items:stretch}
+figure,article{flex:1;min-width:0;margin:0}
+figure{background:white;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+figcaption{background:#e8ede9;padding:9px 14px;font-weight:600}
+#bestCard{border-color:var(--green)}
+#bestCard figcaption{color:var(--green);background:var(--mint)}
+img{display:block;width:100%;height:clamp(190px,22vw,260px);object-fit:contain;background:white}
+.values{border-top:1px solid var(--rule);padding:9px 14px;gap:10px;font-size:14px;flex-wrap:wrap}
+.values b{white-space:nowrap}
+#issues{padding:9px 14px;background:var(--sand);color:var(--orange);border-left:3px solid;margin:12px 0;font-size:14px}
+ul{margin:4px 0;padding-left:20px}
+section{margin:14px 0 18px;border-top:1px solid var(--rule);padding-top:10px;gap:20px}
+table{width:100%;background:white;border-collapse:collapse;font-size:13.5px}
+td,th{padding:7px 9px;border-bottom:1px solid var(--rule);text-align:right}
+th{text-align:left;font-weight:500}
+thead th{background:#e9ede9;text-align:right}
+thead th:first-child,tbody td:first-child{text-align:left}
+#changes td:last-child,#changes th:last-child{white-space:nowrap}
+#changes tbody tr.wall-row{cursor:pointer}
+#changes tbody tr.wall-row:hover{background:#f0f5f2}
+#changes tbody tr.is-active{background:var(--mint);box-shadow:inset 3px 0 0 var(--green)}
+.tag-req{color:var(--green);font-weight:600}
+.tag-coord{color:var(--orange);font-weight:600}
+footer{padding-top:12px;border-top:1px solid var(--rule)}
+@media(max-width:860px){
+ .pair,section{flex-direction:column}
+ main{max-width:620px}
+ header span{display:none}
+ img{height:auto;max-height:260px}
+ th,td{padding:6px 5px;overflow-wrap:anywhere}
+ #changes td:last-child{white-space:normal}
+ table{table-layout:fixed}
+}
+</style>
+</head>
+<body>
+<main>
+<header><strong>ИТМО / GF8.23</strong><span>Согласованное расширение окон (+10 см во всех гостиных)</span><a id="link">#дом/стена</a></header>
+<h1>Окна одного дома</h1>
+<p>Сравниваем прежнее решение GF8.22 и расширение всех окон гостиных на 10 см с допустимым согласованием окон на других стенах. Ставни и отделка исходного варианта защищены. Сохраняется лимит трёх размеров окон на весь дом.</p>
+
+<nav aria-label="Выбор дома и стены">
+<label>Подборка<select id="filter"></select></label>
+<label>Дом<select id="house"></select></label>
+<div id="walls" role="group" aria-label="Стена фасада"></div>
+</nav>
+
+<div class="meta" id="caseMeta"></div>
+
+<div class="pair">
+<figure id="oldCard">
+ <figcaption><span>Прежний вариант (GF8.22)</span><b class="s"></b></figcaption>
+ <img alt="">
+ <div class="values"><span>Правила A <b class="a"></b></span><span class="small">Исходный расчёт</span></div>
+</figure>
+<figure id="bestCard">
+ <figcaption><span>Новый вариант (GF8.23)</span><b class="s"></b></figcaption>
+ <img alt="">
+ <div class="values"><span>Правила A <b class="a"></b></span><span>Макс. потеря света <b class="loss"></b></span></div>
+</figure>
+</div>
+
+<p class="small">S — среднее трёх пожеланий GF8.22 (окна, ставни, штукатурка). A — доля выполненных рекомендаций в процентах. Потеря света — максимальное снижение освещённости от исходного дома в процентах. Номера стен и окон начинаются с 1.</p>
+
+<aside id="issues" hidden><strong>Причины отказа</strong><ul></ul></aside>
+
+<section>
+<article>
+<h2>Изменённые окна дома</h2>
+<p class="small" id="wallsSummary"></p>
+<table id="changes" aria-label="Изменения окон">
+<thead><tr><th>Стена и окно</th><th>Основание</th><th>Было → стало</th></tr></thead>
+<tbody></tbody>
+</table>
+</article>
+
+<article>
+<h2>Сводка по всем домам</h2>
+<p class="small" id="statusCounts"></p>
+<table id="summary" aria-label="Сводка по серии">
+<thead><tr><th>Этап</th><th>S = 100%</th><th>Средний S</th><th>Средний A</th></tr></thead>
+<tbody></tbody>
+</table>
+</article>
+</section>
+
+<footer>Синтетические дома. Исследовательские варианты. Ставни и отделка прежнего решения защищены. Инженерная пригодность, конструкции и строительные нормы не проверялись.</footer>
+</main>
+<script id="payload" type="application/json">/*PAYLOAD*/</script>
+<script>
+'use strict';
+const {cases,initial,summary,statuses,filters}=JSON.parse(document.getElementById('payload').textContent);
+const get=id=>document.getElementById(id);
+const filterEl=get('filter'),houseEl=get('house'),wallsEl=get('walls'),linkEl=get('link');
+const filterLabels={
+ all:'Все дома',
+ gain:'Добавлено в GF8.23',
+ extra:'С доп. правкой для согласования',
+ prior:'Уже было в GF8.22',
+ blocked:'Осталось невыполненным',
+};
+const pct=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+const num2=x=>x.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const route=(id,wall)=>'#'+encodeURIComponent(id)+'/'+wall;
+
+let curIdx=initial;
+let curWall=null;
+
+function pickWall(c){
+ const both=c.walls.find(w=>w.changes.some(ch=>ch.living)&&w.changes.some(ch=>!ch.living));
+ if(both)return both.wall;
+ const living=c.walls.find(w=>w.changes.some(ch=>ch.living));
+ if(living)return living.wall;
+ const any=c.walls.find(w=>w.changes.length>0);
+ return any?any.wall:c.walls[0].wall;
+}
+
+function populateFilters(){
+ filterEl.replaceChildren();
+ for(const [key,label] of Object.entries(filterLabels)){
+  const opt=document.createElement('option');
+  opt.value=key;
+  opt.textContent=`${label} (${filters[key].length})`;
+  filterEl.append(opt);
+ }
+}
+
+function populateHouses(){
+ const list=filters[filterEl.value]||filters.all;
+ houseEl.replaceChildren();
+ for(const i of list){
+  const c=cases[i];
+  const opt=document.createElement('option');
+  opt.value=c.id;
+  opt.textContent=`${c.id} · S ${pct(c.best.s)}`;
+  houseEl.append(opt);
+ }
+ if(!list.includes(curIdx)&&list.length>0){
+  curIdx=list[0];
+  curWall=pickWall(cases[curIdx]);
+ }
+ houseEl.value=cases[curIdx].id;
+}
+
+function renderSummary(){
+ get('statusCounts').textContent=
+  `Всего ${summary.total} домов — расширение уже было у ${summary.prior}, добавлено ${summary.gain}, отказ у ${summary.blocked}. Макс. потеря света ${pct(summary.maxLoss)}.`;
+ const rows=[
+  ['Прежний (GF8.22)',`${summary.oldFull}/${summary.total}`,pct(summary.oldS),pct(summary.oldA)],
+  ['Новый (GF8.23)',`${summary.bestFull}/${summary.total}`,pct(summary.bestS),pct(summary.bestA)],
+ ];
+ const body=get('summary').querySelector('tbody');
+ body.replaceChildren();
+ for(const r of rows){
+  const tr=document.createElement('tr');
+  r.forEach((cell,idx)=>{
+   const el=document.createElement(idx===0?'th':'td');
+   el.textContent=cell;
+   tr.append(el);
+  });
+  body.append(tr);
+ }
+}
+
+function renderCase(){
+ const c=cases[curIdx];
+ const wallObj=c.walls.find(w=>w.wall===curWall)||c.walls[0];
+ curWall=wallObj.wall;
+
+ const h=route(c.id,curWall);
+ if(location.hash!==h)history.replaceState(null,'',h);
+ linkEl.href=h;
+ linkEl.textContent=h;
+
+ wallsEl.replaceChildren();
+ for(const w of c.walls){
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.value=String(w.wall);
+  btn.setAttribute('aria-pressed',String(w.wall===curWall));
+  if(w.changes.length>0)btn.className='changed';
+  btn.textContent=`Стена ${w.wall}`;
+  btn.onclick=()=>{curWall=w.wall;renderCase();};
+  wallsEl.append(btn);
+ }
+
+ const meta=get('caseMeta');
+ meta.replaceChildren();
+ const badge=document.createElement('span');
+ badge.className=`badge b-${c.status}`;
+ badge.textContent=statuses[c.status];
+ const info=document.createElement('span');
+ info.className='small';
+ const livingChanged=c.walls.reduce((n,w)=>n+w.changes.filter(ch=>ch.living).length,0);
+ const extraChanged=c.walls.reduce((n,w)=>n+w.changes.filter(ch=>!ch.living).length,0);
+ info.textContent=`Дом ${c.id} · стена ${curWall} · в гостиных расширено ${livingChanged}, вне гостиных ${extraChanged} · проверок движком ${c.attempts}`;
+ meta.append(badge,info);
+
+ const oldCard=get('oldCard');
+ oldCard.querySelector('.s').textContent='S '+pct(c.old.s);
+ oldCard.querySelector('.a').textContent=pct(c.old.a);
+ const oldImg=oldCard.querySelector('img');
+ oldImg.src='data:image/png;base64,'+wallObj.old;
+ oldImg.alt=`Прежний чертёж · ${c.id} · стена ${curWall}`;
+
+ const bestCard=get('bestCard');
+ bestCard.querySelector('.s').textContent='S '+pct(c.best.s);
+ bestCard.querySelector('.a').textContent=pct(c.best.a);
+ bestCard.querySelector('.loss').textContent=pct(c.loss);
+ const bestImg=bestCard.querySelector('img');
+ bestImg.src='data:image/png;base64,'+wallObj.best;
+ bestImg.alt=`Новый чертёж · ${c.id} · стена ${curWall}`;
+
+ const issuesBox=get('issues');
+ const ul=issuesBox.querySelector('ul');
+ ul.replaceChildren();
+ if(c.issues.length>0){
+  issuesBox.hidden=false;
+  for(const text of c.issues){
+   const li=document.createElement('li');
+   li.textContent=text;
+   ul.append(li);
+  }
+ }else{
+  issuesBox.hidden=true;
+ }
+
+ const changedWalls=c.walls.filter(w=>w.changes.length>0).map(w=>w.wall);
+ get('wallsSummary').textContent=changedWalls.length>0
+  ?`Окна изменены на стенах ${changedWalls.join(', ')}. Нажмите строку, чтобы перейти на стену.`
+  :'Изменений ширины окон в итоговом решении нет.';
+
+ const tbody=get('changes').querySelector('tbody');
+ tbody.replaceChildren();
+ let anyRow=false;
+ for(const w of c.walls){
+  for(const ch of w.changes){
+   anyRow=true;
+   const tr=document.createElement('tr');
+   tr.className=w.wall===curWall?'wall-row is-active':'wall-row';
+   tr.onclick=()=>{curWall=w.wall;renderCase();};
+   const td1=document.createElement('td');
+   td1.textContent=`Стена ${w.wall}, окно ${ch.opening}`;
+   const td2=document.createElement('td');
+   td2.className=ch.living?'tag-req':'tag-coord';
+   td2.textContent=ch.living?'Гостиная (+10 см)':'Согласование';
+   const td3=document.createElement('td');
+   const deltaCm=Math.round((ch.to-ch.from)*100);
+   td3.textContent=`${num2(ch.from)} → ${num2(ch.to)} м (${deltaCm>=0?'+':''}${deltaCm} см)`;
+   tr.append(td1,td2,td3);
+   tbody.append(tr);
+  }
+ }
+ if(!anyRow){
+  const tr=document.createElement('tr');
+  const td=document.createElement('td');
+  td.colSpan=3;
+  td.className='small';
+  td.textContent='Без изменений окон.';
+  tr.append(td);
+  tbody.append(tr);
+ }
+}
+
+function applyHash(){
+ const raw=location.hash.replace(/^#/,'').trim();
+ if(!raw)return false;
+ const [rawId,rawWall]=raw.split('/');
+ const id=decodeURIComponent(rawId||'');
+ const idx=cases.findIndex(c=>c.id===id);
+ if(idx<0)return false;
+ curIdx=idx;
+ const wNum=Number(rawWall);
+ curWall=cases[idx].walls.some(w=>w.wall===wNum)?wNum:pickWall(cases[idx]);
+ filterEl.value='all';
+ populateHouses();
+ renderCase();
+ return true;
+}
+
+populateFilters();
+renderSummary();
+if(!applyHash()){
+ curWall=pickWall(cases[curIdx]);
+ populateHouses();
+ renderCase();
+}
+
+filterEl.onchange=()=>{populateHouses();renderCase();};
+houseEl.onchange=()=>{
+ const idx=cases.findIndex(c=>c.id===houseEl.value);
+ if(idx>=0){curIdx=idx;curWall=pickWall(cases[curIdx]);renderCase();}
+};
+window.addEventListener('hashchange',applyHash);
+</script>
+</body>
+</html>
