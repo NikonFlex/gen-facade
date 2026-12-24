@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Карта архитектуры ВКР · Метод, Генератор, Датасет, Бенчмарк</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --dot: #cbd5e1;
+    --panel: rgba(255, 255, 255, 0.92);
+    --card: #ffffff;
+    --fg: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --zone-method: rgba(16, 185, 129, 0.05);
+    --zone-data: rgba(124, 58, 237, 0.05);
+    --zone-bench: rgba(217, 119, 6, 0.05);
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  html.dark {
+    --bg: #090d16;
+    --dot: #1e293b;
+    --panel: rgba(17, 24, 39, 0.92);
+    --card: #111827;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.13);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.13);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.13);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --zone-method: rgba(16, 185, 129, 0.06);
+    --zone-data: rgba(167, 139, 250, 0.06);
+    --zone-bench: rgba(245, 158, 11, 0.06);
+    --shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--sans);
+    color: var(--fg);
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1.25px, transparent 1.25px);
+    background-size: 24px 24px;
+  }
+
+  /* When rendered inside BB inline-vis iframe (non-fullscreen), ensure fixed comfortable height */
+  body.in-iframe {
+    height: 760px;
+  }
+
+  /* Floating Top HUD */
+  .hud {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .hud-group {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 8px;
+    box-shadow: var(--shadow);
+  }
+  .hud-title {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+  .hud-btn {
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .hud-btn:hover {
+    color: var(--fg);
+    background: rgba(148, 163, 184, 0.14);
+  }
+  .hud-btn.active {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  /* Legend bottom-right */
+  .legend {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    box-shadow: var(--shadow);
+  }
+  .leg-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* Inspector Drawer bottom-left (on click) */
+  .inspector {
+    position: fixed;
+    bottom: 14px;
+    left: 14px;
+    z-index: 60;
+    width: min(460px, calc(100vw - 28px));
+    background: var(--card);
+    border: 2px solid var(--blue);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    user-select: text;
+  }
+  .inspector.open { display: flex; }
+  .insp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .insp-title { font-size: 15px; font-weight: 800; }
+  .insp-close {
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .insp-row { font-size: 12.5px; line-height: 1.45; color: var(--fg); }
+  .insp-lbl {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-right: 6px;
+  }
+
+  /* Viewport & World Canvas */
+  #viewport {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    position: relative;
+    overflow: hidden;
+  }
+  #viewport.dragging { cursor: grabbing; }
+
+  #world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2520px;
+    height: 1440px;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  /* Territories (Zones) */
+  .zone {
+    position: absolute;
+    border-radius: 24px;
+    border: 2px dashed var(--border);
+    pointer-events: none;
+  }
+  .zone-label {
+    position: absolute;
+    top: 16px;
+    left: 22px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+
+  /* Graph Nodes */
+  .gnode {
+    position: absolute;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 13px 15px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  }
+  .gnode:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16);
+  }
+  .gnode.selected {
+    outline: 4px solid rgba(37, 99, 235, 0.35);
+  }
+
+  .gnode-nn { border-color: var(--green); }
+  .gnode-code { border-color: var(--blue); }
+  .gnode-data { border-color: var(--purple); }
+  .gnode-bench { border-color: var(--amber); }
+  .gnode-io { border-style: dashed; border-color: var(--muted); }
+
+  .n-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .n-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2.5px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .tag-nn { background: var(--green-soft); color: var(--green); }
+  .tag-code { background: var(--blue-soft); color: var(--blue); }
+  .tag-data { background: var(--purple-soft); color: var(--purple); }
+  .tag-bench { background: var(--amber-soft); color: var(--amber); }
+  .tag-io { background: rgba(148,163,184,0.16); color: var(--muted); }
+
+  .n-title {
+    font-size: 16.5px;
+    font-weight: 850;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .n-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .n-ports {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .port-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.13);
+    color: var(--fg);
+  }
+
+  /* Chip Clusters inside Benchmark & StudioCore */
+  .chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .chk {
+    font-size: 12px;
+    font-weight: 650;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--amber-soft);
+    color: var(--fg);
+    border: 1px solid rgba(217, 119, 6, 0.3);
+  }
+  .chk-ok {
+    background: var(--green-soft);
+    border-color: rgba(5, 150, 105, 0.35);
+    color: var(--green);
+    font-weight: 750;
+  }
+  .chk-warn {
+    background: var(--amber-soft);
+    border-color: rgba(217, 119, 6, 0.4);
+    color: var(--amber);
+    font-weight: 750;
+  }
+  .chk-drop {
+    background: var(--red-soft);
+    border-color: rgba(220, 38, 38, 0.35);
+    color: var(--red);
+    text-decoration: line-through;
+    font-weight: 750;
+  }
+  .chk-blue {
+    background: var(--blue-soft);
+    border-color: rgba(37, 99, 235, 0.3);
+  }
+  .chk-purple {
+    background: var(--purple-soft);
+    border-color: rgba(124, 58, 237, 0.3);
+  }
+
+  /* Repair loop halo box */
+  .loop-halo {
+    position: absolute;
+    border: 2.5px dashed var(--amber);
+    border-radius: 20px;
+    background: rgba(245, 158, 11, 0.04);
+    pointer-events: none;
+  }
+  .loop-badge {
+    position: absolute;
+    top: -13px;
+    left: 20px;
+    background: var(--card);
+    border: 1.5px solid var(--amber);
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+
+  /* SVG Edges Layer */
+  svg.edges {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2520px;
+    height: 1440px;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .edge-lbl-bg {
+    fill: var(--card);
+    stroke: var(--border);
+    stroke-width: 1.2;
+    rx: 6;
+  }
+  .edge-lbl-txt {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 750;
+    fill: var(--fg);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -28; }
+  }
+  .flow-anim {
+    stroke-dasharray: 8 6;
+    animation: dashFlow 1.2s linear infinite;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP FLOATING CAMERA BAR -->
+<div class="hud">
+  <div class="hud-group">
+    <span class="hud-title">ВКР Итерация 2 · Карта системы</span>
+    <button class="hud-btn active" id="btn-all" onclick="focusCam('all')">0 · Вся карта</button>
+    <button class="hud-btn" id="btn-method" onclick="focusCam('method')">1 · Граф Метода (CPU)</button>
+    <button class="hud-btn" id="btn-data" onclick="focusCam('data')">2 · Генератор и Датасет</button>
+    <button class="hud-btn" id="btn-bench" onclick="focusCam('bench')">3 · Карта Бенчмарка</button>
+  </div>
+  <div class="hud-group">
+    <a class="hud-btn" href="https://nikusya-vps--8861.getbb.app/v3/?house=q04&brief=classic&view=ablation" target="_blank">Ablation v0.3 (CPU 8 МБ) ↗</a>
+    <a class="hud-btn" href="https://nikusya-vps--8861.getbb.app/v2/" target="_blank">Учитель v0.2 ↗</a>
+    <button class="hud-btn" onclick="zoomBy(1.2)" title="Приблизить">+</button>
+    <button class="hud-btn" onclick="zoomBy(0.83)" title="Отдалить">−</button>
+    <button class="hud-btn" onclick="toggleTheme()">Тема ◐</button>
+    <button class="hud-btn" onclick="toggleFS()">Экран ⛶</button>
+  </div>
+</div>
+
+<!-- BOTTOM-RIGHT LEGEND -->
+<div class="legend">
+  <span><i class="leg-dot" style="background:var(--green)"></i>Нейросеть (CPU)</span>
+  <span><i class="leg-dot" style="background:var(--blue)"></i>Код / Физика</span>
+  <span><i class="leg-dot" style="background:var(--purple)"></i>Датасет</span>
+  <span><i class="leg-dot" style="background:var(--amber)"></i>Проверка Бенчмарка</span>
+  <span>· Клик по блоку = детали · Колесо/мышь = зум и сдвиг</span>
+</div>
+
+<!-- CLICK INSPECTOR POPOVER -->
+<div class="inspector" id="inspector">
+  <div class="insp-head">
+    <span class="insp-title" id="insp-title">Узел</span>
+    <button class="insp-close" onclick="closeInsp()">✕</button>
+  </div>
+  <div class="insp-row"><span class="insp-lbl">На вход:</span><span id="insp-in"></span></div>
+  <div class="insp-row"><span class="insp-lbl">На выход:</span><span id="insp-out"></span></div>
+  <div class="insp-row"><span class="insp-lbl">Суть:</span><span id="insp-desc"></span></div>
+</div>
+
+<!-- INFINITE GRAPH CANVAS -->
+<div id="viewport">
+  <div id="world">
+
+    <!-- ===================== TERRITORY BACKGROUNDS ===================== -->
+    <div class="zone" style="left:28px; top:28px; width:1505px; height:700px; background:var(--zone-method); border-color:rgba(16,185,129,0.35);">
+      <span class="zone-label" style="background:var(--green-soft); color:var(--green);">
+        ТЕРРИТОРИЯ 1 · МЕТОД («МИКРО-БЮРО НА CPU»: 4 СЕТИ · ПРОТОТИП V0.3 УЖЕ ОБУЧЕН = 2.02M ПАРАМЕТРОВ · 8.14 МБ)
+      </span>
+    </div>
+
+    <div class="zone" style="left:28px; top:756px; width:1505px; height:652px; background:var(--zone-data); border-color:rgba(124,58,237,0.35);">
+      <span class="zone-label" style="background:var(--purple-soft); color:var(--purple);">
+        ТЕРРИТОРИЯ 2 · ГЕНЕРАТОР STUDIOCORE 4.0 И ФАБРИКА ДАТАСЕТА ARCHSTUDIO 4.0
+      </span>
+    </div>
+
+    <div class="zone" style="left:1562px; top:28px; width:930px; height:1380px; background:var(--zone-bench); border-color:rgba(217,119,6,0.4);">
+      <span class="zone-label" style="background:var(--amber-soft); color:var(--amber);">
+        ТЕРРИТОРИЯ 3 · БЕНЧМАРК FACADEBENCH 4.0 (REFERENCE-FREE + 5 ГРУПП ТЗ)
+      </span>
+    </div>
+
+    <!-- Repair Loop Halo -->
+    <div class="loop-halo" style="left:642px; top:456px; width:624px; height:244px;">
+      <span class="loop-badge">↻ ЦИКЛ ТОЧНОЙ ФИЗИКИ И ХИРУРГИЧЕСКОГО РЕМОНТА (1–2 РАУНДА)</span>
+    </div>
+
+    <!-- ===================== SVG GRAPH EDGES ===================== -->
+    <svg class="edges" viewBox="0 0 2520 1440">
+      <defs>
+        <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+        </marker>
+        <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+        </marker>
+        <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+        </marker>
+      </defs>
+
+      <!-- ZONE 1 EDGES: METHOD GRAPH -->
+      <!-- RU Text -> M1 -->
+      <path d="M 270 185 L 338 185" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#arr-green)"/>
+      <!-- SVG Plan -> GraphExtractor -->
+      <path d="M 270 375 L 338 375" stroke="#2563eb" stroke-width="2.8" fill="none" marker-end="url(#arr-blue)"/>
+
+      <!-- M1 -> M2 -->
+      <path d="M 590 185 C 635 185, 630 245, 668 245" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#arr-green)"/>
+      <rect class="edge-lbl-bg" x="588" y="198" width="84" height="22"/>
+      <text class="edge-lbl-txt" x="630" y="209">IntentSpec</text>
+
+      <!-- GraphExtractor -> M2 -->
+      <path d="M 590 375 C 635 375, 630 310, 668 310" stroke="#2563eb" stroke-width="2.8" fill="none" marker-end="url(#arr-blue)"/>
+      <rect class="edge-lbl-bg" x="588" y="336" width="86" height="22"/>
+      <text class="edge-lbl-txt" x="631" y="347">HouseGraph</text>
+
+      <!-- M2 -> M3 -->
+      <path d="M 935 278 L 1008 278" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#arr-green)"/>
+      <rect class="edge-lbl-bg" x="940" y="246" width="64" height="22"/>
+      <text class="edge-lbl-txt" x="972" y="257">36 DSL</text>
+
+      <!-- M3 -> StudioCore (Runtime) -->
+      <path d="M 1125 348 L 1125 483" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#arr-green)"/>
+      <rect class="edge-lbl-bg" x="1078" y="396" width="94" height="22"/>
+      <text class="edge-lbl-txt" x="1125" y="407">Топ-6 ниш</text>
+
+      <!-- GraphExtractor -> M4 (context) -->
+      <path d="M 465 442 C 465 575, 560 575, 660 575" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 5" fill="none" marker-end="url(#arr-blue)"/>
+
+      <!-- Repair Loop: StudioCore -> M4 (Failure Passport) -->
+      <path class="flow-anim" d="M 1000 618 C 962 652, 952 652, 917 618" stroke="#d97706" stroke-width="2.8" fill="none" marker-end="url(#arr-amber)"/>
+      <rect class="edge-lbl-bg" x="903" y="646" width="114" height="22"/>
+      <text class="edge-lbl-txt" x="960" y="657">Паспорт ошибки</text>
+
+      <!-- Repair Loop: M4 -> StudioCore (Patch) -->
+      <path class="flow-anim" d="M 915 535 C 952 500, 962 500, 998 535" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#arr-green)"/>
+      <rect class="edge-lbl-bg" x="923" y="488" width="70" height="22"/>
+      <text class="edge-lbl-txt" x="958" y="499">Patch</text>
+
+      <!-- StudioCore -> Output 3 Houses -->
+      <path d="M 1245 575 L 1313 575" stroke="#059669" stroke-width="3.2" fill="none" marker-end="url(#arr-green)"/>
+      <rect class="edge-lbl-bg" x="1252" y="542" width="56" height="22"/>
+      <text class="edge-lbl-txt" x="1280" y="553">ОК ✔</text>
+
+      <!-- Output 3 Houses -> FacadeBench 4.0 Hub -->
+      <path d="M 1505 575 C 1555 575, 1550 675, 1592 675" stroke="#d97706" stroke-width="3" fill="none" marker-end="url(#arr-amber)"/>
+
+      <!-- ===================== ZONE 2 EDGES: GENERATOR & DATASET ===================== -->
+      <!-- StudioCore Engine -> Offline Factory -->
+      <path d="M 430 965 L 488 965" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#arr-blue)"/>
+
+      <!-- Offline Factory -> D1, D2, D3 -->
+      <path d="M 780 935 C 818 935, 815 895, 852 895" stroke="#7c3aed" stroke-width="2.4" fill="none" marker-end="url(#arr-purple)"/>
+      <path d="M 780 965 C 818 965, 815 1035, 852 1035" stroke="#7c3aed" stroke-width="2.4" fill="none" marker-end="url(#arr-purple)"/>
+      <path d="M 780 995 C 822 995, 812 1175, 852 1175" stroke="#7c3aed" stroke-width="2.4" fill="none" marker-end="url(#arr-purple)"/>
+
+      <!-- Training bridge from Zone 2 up to Zone 1 -->
+      <path d="M 1007 756 L 1007 728" stroke="#7c3aed" stroke-width="3" stroke-dasharray="6 4" fill="none" marker-end="url(#arr-purple)"/>
+      <rect class="edge-lbl-bg" x="887" y="731" width="240" height="22"/>
+      <text class="edge-lbl-txt" x="1007" y="742">Офлайн-обучение Моделей №1–№4</text>
+
+      <!-- Split.TEST -> FacadeBench 4.0 Hub -->
+      <path d="M 1505 1020 C 1555 1020, 1545 730, 1592 730" stroke="#7c3aed" stroke-width="2.8" stroke-dasharray="7 5" fill="none" marker-end="url(#arr-purple)"/>
+      <rect class="edge-lbl-bg" x="1496" y="866" width="92" height="22"/>
+      <text class="edge-lbl-txt" x="1542" y="877">Split.TEST</text>
+
+      <!-- ===================== ZONE 3 EDGES: BENCHMARK MIND-MAP TREE ===================== -->
+      <path d="M 1815 670 C 1868 670, 1850 142, 1900 142" stroke="#d97706" stroke-width="2.4" fill="none" marker-end="url(#arr-amber)"/>
+      <path d="M 1815 682 C 1865 682, 1852 308, 1900 308" stroke="#d97706" stroke-width="2.4" fill="none" marker-end="url(#arr-amber)"/>
+      <path d="M 1815 694 C 1860 694, 1855 488, 1900 488" stroke="#d97706" stroke-width="2.4" fill="none" marker-end="url(#arr-amber)"/>
+      <path d="M 1815 704 L 1900 662" stroke="#d97706" stroke-width="2.4" fill="none" marker-end="url(#arr-amber)"/>
+      <path d="M 1815 714 C 1860 714, 1855 838, 1900 838" stroke="#d97706" stroke-width="2.4" fill="none" marker-end="url(#arr-amber)"/>
+      <path d="M 1815 726 C 1865 726, 1855 1002, 1900 1002" stroke="#d97706" stroke-width="2.4" fill="none" marker-end="url(#arr-amber)"/>
+      <path d="M 1815 738 C 1872 738, 1850 1235, 1900 1235" stroke="#d97706" stroke-width="2.4" fill="none" marker-end="url(#arr-amber)"/>
+    </svg>
+
+    <!-- ======================================================================= -->
+    <!-- ТЕРРИТОРИЯ 1: УЗЛЫ ГРАФА МЕТОДА                                         -->
+    <!-- ======================================================================= -->
+
+    <!-- Вход 1: RU Текст -->
+    <div class="gnode gnode-io" style="left:58px; top:128px; width:212px; height:114px;"
+         data-title="Вход 1 · Текстовый запрос"
+         data-in="Пожелание пользователя на русском языке"
+         data-out="Строка текста (со стилем или без стиля)"
+         data-desc="Пример: «Сканди или минимализм, светлая гостиная, закрой спальню от соседа справа, без рустов».">
+      <div class="n-top"><span class="n-tag tag-io">ВХОД ЮЗЕРА</span></div>
+      <div class="n-title">RU Текст брифа</div>
+      <div class="n-sub">Стиль / свет / приватность / запреты</div>
+    </div>
+
+    <!-- Вход 2: SVG План -->
+    <div class="gnode gnode-io" style="left:58px; top:318px; width:212px; height:114px;"
+         data-title="Вход 2 · SVG-план и участок"
+         data-in="Выход GenPlan + посадка на участок"
+         data-out="Векторный контур комнат, стен, дверей и соседей"
+         data-desc="Содержит площади комнат, перегородки 1-го этажа, ориентацию по солнцу и окна соседних домов.">
+      <div class="n-top"><span class="n-tag tag-io">ВХОД GENPLAN</span></div>
+      <div class="n-title">SVG-план + Участок</div>
+      <div class="n-sub">Комнаты, солнце, окна соседей</div>
+    </div>
+
+    <!-- Модель №1: IntentEncoder -->
+    <div class="gnode gnode-nn" style="left:340px; top:115px; width:250px; height:140px;"
+         data-title="Модель №1 · IntentEncoder (326k параметров · 1.31 МБ)"
+         data-in="Русская строка пользователя (0 доступа к brief.id)"
+         data-out="IntentSpec: 7 флагов стилей, материалов, банов, света и приватности"
+         data-desc="В пилоте v0.3: 326 616 параметров (1.31 МБ), вывод ~30 мс на CPU. На 48 задачах экзамена 100% (48/48) совпал с Oracle; на 40 новых русских запросах дал 36/40 точного совпадения всех 7 флагов (macro-F1 = 0.969).">
+      <div class="n-top">
+        <span class="n-tag tag-nn">🧠 МОДЕЛЬ №1 · 0.33M</span>
+        <span class="n-tag tag-io">1.3 МБ · 30 мс</span>
+      </div>
+      <div class="n-title">IntentEncoder</div>
+      <div class="n-sub">Текст → 7 флагов цели (36/40 на новых RU)</div>
+      <div class="n-ports"><span class="port-chip">48/48 = Oracle</span></div>
+    </div>
+
+    <!-- Код: Парсер графа -->
+    <div class="gnode gnode-code" style="left:340px; top:305px; width:250px; height:136px;"
+         data-title="HouseGraphExtractor (Код)"
+         data-in="SVG-план дома и участка"
+         data-out="Граф: узлы = комнаты, рёбра = стены + азимут + дистанция до соседей"
+         data-desc="Детерминированный геометрический парсер: переводит чертёж плана в графовые тензоры для нейросетей.">
+      <div class="n-top">
+        <span class="n-tag tag-code">⚙️ КОД</span>
+        <span class="n-tag tag-io">2 мс CPU</span>
+      </div>
+      <div class="n-title">Парсер графа плана</div>
+      <div class="n-sub">Комнаты, длины стен, лучи к соседям</div>
+      <div class="n-ports"><span class="port-chip">узлы + рёбра</span></div>
+    </div>
+
+    <!-- Модель №2: Graph2DSL -->
+    <div class="gnode gnode-nn" style="left:670px; top:198px; width:265px; height:162px;"
+         data-title="Модель №2 · Graph2DSL Architect (1.02M параметров · 4.14 МБ)"
+         data-in="HouseGraph + IntentSpec + токен целевой ниши"
+         data-out="Батч из 36 компактных DSL-программ (0 синтаксических отказов из 2 160 заявок!)"
+         data-desc="В пилоте v0.3: 1 024 648 параметров (4.14 МБ), обучена за 244 с на CPU. С грамматическими масками даёт 92.6%–97.7% успешных сборок против 50.9% у B_rand и 0% синтаксических ошибок.">
+      <div class="n-top">
+        <span class="n-tag tag-nn">🧠 МОДЕЛЬ №2 · 1.02M</span>
+        <span class="n-tag tag-io">4.1 МБ CPU</span>
+      </div>
+      <div class="n-title">Graph2DSL Architect</div>
+      <div class="n-sub">Веер концептов по нишам (0% битого DSL)</div>
+      <div class="n-ports">
+        <span class="port-chip">12 полей DSL</span>
+        <span class="port-chip">батч 36 шт.</span>
+      </div>
+    </div>
+
+    <!-- Модель №3: SurrogateRanker -->
+    <div class="gnode gnode-nn" style="left:1004px; top:210px; width:256px; height:142px;"
+         data-title="Модель №3 · SurrogateRanker (139k параметров · 0.56 МБ)"
+         data-in="Признаки графа + 36 черновых DSL-программ"
+         data-out="Ранжированный отбор лучших ниш до запуска движка (0.53 мс на программу)"
+         data-desc="В пилоте v0.3: 139 269 параметров (0.56 МБ), обучена за 11 с на CPU, весь батч из 36 программ оценивает за 19 мс! В режиме B (36→9) поднимает валидность с 92.6% до 97.7% и успех на доме с 5/12 до 6/12 (уровень однопроходного облачного Учителя).">
+      <div class="n-top">
+        <span class="n-tag tag-nn">🧠 МОДЕЛЬ №3 · 0.14M</span>
+        <span class="n-tag tag-io">19 мс / 36 шт.</span>
+      </div>
+      <div class="n-title">SurrogateRanker</div>
+      <div class="n-sub">Отсев брака (36→9 даёт 6/12 домов!)</div>
+      <div class="n-ports"><span class="port-chip">97.7% сборок</span></div>
+    </div>
+
+    <!-- Модель №4: PatchPolicy GNN -->
+    <div class="gnode gnode-nn" style="left:662px; top:495px; width:252px; height:164px;"
+         data-title="Модель №4 · PatchPolicy (529k параметров · 2.12 МБ)"
+         data-in="HouseGraph + родительский DSL + паспорт провала комнат от движка"
+         data-out="Точечный оператор ремонта (вызывать избирательно только для упавших ниш!)"
+         data-desc="В пилоте v0.3: 528 581 параметр (2.12 МБ), обучена за 12 с на CPU. Доводит долю валидных сборок до 99.8% (431/432!) и решённых брифов до 21/48, но если чинить все слоты подряд — сужает разнообразие окон (пары 26→17). Правило метода: включать ремонт только для упавших ниш!">
+      <div class="n-top">
+        <span class="n-tag tag-nn">🧠 МОДЕЛЬ №4 · 0.53M</span>
+        <span class="n-tag tag-io">2.1 МБ CPU</span>
+      </div>
+      <div class="n-title">PatchPolicy (Ремонт)</div>
+      <div class="n-sub">Чинит упавшие ниши → 99.8% валидных сборок</div>
+      <div class="n-ports"><span class="port-chip">только на FAIL нишах</span></div>
+    </div>
+
+    <!-- Код в цикле: StudioCore Runtime -->
+    <div class="gnode gnode-code" style="left:1000px; top:485px; width:245px; height:174px;"
+         data-title="Движок StudioCore 4.0 (в контуре ремонта)"
+         data-in="Топ-6 DSL-программ (и патчи от PatchPolicy)"
+         data-out="Векторные фасады + точный паспорт света (лк) и приватности (201 луч)"
+         data-desc="Строит чертежи всех стен и крыши по миллиметрам, проверяет геометрию и считает физику комнат. Если есть дефект — отдаёт паспорт комнаты в PatchPolicy.">
+      <div class="n-top">
+        <span class="n-tag tag-code">⚙️ КОД + ФИЗИКА</span>
+        <span class="n-tag tag-io">~40 мс CPU</span>
+      </div>
+      <div class="n-title">StudioCore 4.0</div>
+      <div class="n-sub">Сборка чертежа, расчёт люксов и 201 луча</div>
+      <div class="n-ports">
+        <span class="port-chip">люксы</span>
+        <span class="port-chip">201 луч</span>
+      </div>
+    </div>
+
+    <!-- Выход: 3 разных дома -->
+    <div class="gnode gnode-nn" style="left:1315px; top:490px; width:192px; height:164px; background:var(--green-soft);"
+         data-title="Выход модуля · K = 3 разных дома"
+         data-in="Прошедшие физику варианты из разных ниш"
+         data-out="3 комплекта: SVG + АР PDF + JSON + 3D / IFC / DXF"
+         data-desc="Если стиль в запросе не задан — 3 разных стиля/крыши. Если задан («сканди») — 3 разных сканди-решения (разные крыши, отделка и пластика окон).">
+      <div class="n-top"><span class="n-tag tag-nn">✅ ВЫХОД</span></div>
+      <div class="n-title">3 разных дома</div>
+      <div class="n-sub">100% прошли физику и бриф</div>
+      <div class="n-ports"><span class="port-chip">SVG · PDF · IFC</span></div>
+    </div>
+
+
+    <!-- ======================================================================= -->
+    <!-- ТЕРРИТОРИЯ 2: ГЕНЕРАТОР И ДАТАСЕТ                                       -->
+    <!-- ======================================================================= -->
+
+    <!-- Устройство Генератора StudioCore 4.0 -->
+    <div class="gnode gnode-code" style="left:58px; top:825px; width:372px; height:320px;"
+         data-title="Устройство Генератора · StudioCore 4.0"
+         data-in="Компактная программа DSL (12 параметров дома + режимы окон комнат) + SVG-план"
+         data-out="Все фасады дома в цвете (SVG, АР PDF, IFC, DXF) + физический паспорт комнат"
+         data-desc="Детерминированный компилятор архитектуры: нейросеть не рисует кривые линии, код гарантирует схождение всех углов, отступы по нормам и честный расчёт света и приватности.">
+      <div class="n-top">
+        <span class="n-tag tag-code">⚙️ УСТРОЙСТВО ГЕНЕРАТОРА</span>
+        <span class="n-tag tag-io">100% КОД</span>
+      </div>
+      <div class="n-title">Что внутри StudioCore 4.0</div>
+      <div class="n-sub">Компилирует 25 токенов DSL в точный чертёж и считает физику:</div>
+      <div class="chip-wrap">
+        <span class="chk chk-blue">📐 Развёртка стен и схождение углов</span>
+        <span class="chk chk-blue">🏠 Крыши: двускат, вальма, плоская, Г/Т/П</span>
+        <span class="chk chk-blue">🪟 Каталог проёмов и сетка осей</span>
+        <span class="chk chk-blue">🏛 Карниз, цоколь, пояса, ставни, русты</span>
+        <span class="chk chk-blue">🎨 Гармония палитры OKLCH ≥ 0.60</span>
+        <span class="chk chk-blue">☀️ Инсоляция комнат в люксах</span>
+        <span class="chk chk-blue">🛡 Приватность: 201 луч к соседям</span>
+        <span class="chk chk-blue">📦 Экспорт SVG · АР PDF · 3D / IFC / DXF</span>
+      </div>
+    </div>
+
+    <!-- Пилот gf#861 v0.2 + v0.3 Факт -->
+    <div class="gnode gnode-nn" style="left:58px; top:1164px; width:722px; height:222px;"
+         data-title="Экспериментальный задел · Пилоты gf#861 v0.2 и v0.3 (3 852 проверенных слота)"
+         data-in="12 конфликтных домов × 4 брифа = 48 задач, равный бюджет K = 9; обучение v0.3 на 48 изолированных домах (0 утечек)"
+         data-out="B0: 0/12 (1/48 брифов) · B_rand: 4/12 (6/48) · Микро-бюро B (CPU 8.14 МБ): 6/12 домов и 20/48 брифов (97.7% сборок) · Full ремонт: 21/48 брифов (99.8% сборок), но сужает пары (26→17) · Учитель: 6/12 (1-проход) и 9/12 (ремонт)"
+         data-desc="1) Микро-бюро (2.02M параметров, 8.14 МБ, 7 мин обучения на CPU) в режиме B догнало однопроходного облачного Учителя (6/12 домов, 20/48 против 22/48 брифов) и в ~400× быстрее Qwen-4B на CPU. 2) Ablation вскрыл научный эффект: жадный ремонт всех слотов доводит сборку до 99.8% (431/432), но схлопывает альтернативные окна — поэтому ремонт должен включаться избирательно только для упавших ниш!">
+      <div class="n-top">
+        <span class="n-tag tag-nn">📊 ПРОВЕРЕНО НА ДЕЛЕ (GF#861 V0.2 + V0.3 · 4 СЕТИ = 2.02M · 8.14 МБ НА CPU)</span>
+        <span class="n-tag tag-code">БЮДЖЕТ K = 9</span>
+      </div>
+      <div class="n-title">Живые замеры и Ablation (обучено всего на 48 изолированных домах за 7 мин CPU)</div>
+      <div class="chip-wrap">
+        <span class="chk">B0: <b>0/12</b> (1/48 брифов)</span>
+        <span class="chk chk-drop" style="text-decoration:none;">Qwen-4B CPU: 0/3 (59 мин/запрос)</span>
+        <span class="chk">B_rand: <b>4/12</b> (6/48 брифов)</span>
+        <span class="chk chk-ok">Микро-бюро B (36→9 CPU): 6/12 домов · 20/48 брифов · 97.7% сборок!</span>
+        <span class="chk chk-warn">Full ремонт: 21/48 брифов (99.8% сборок), но сужает пары (26→17) → чинить только упавшие ниши</span>
+        <span class="chk chk-blue">Облачный Учитель: 6/12 (1-проход, 22/48) · 9/12 (с ремонтом, 30/48)</span>
+      </div>
+    </div>
+
+    <!-- Офлайн-фабрика: MAP-Elites + Teacher -->
+    <div class="gnode gnode-data" style="left:490px; top:855px; width:290px; height:225px;"
+         data-title="Офлайн-фабрика данных (MAP-Elites + Учитель)"
+         data-in="Сцены планов + поиск по нишам + большой LLM-Учитель"
+         data-out="Отфильтрованные физикой StudioCore мульти-концепты и патчи"
+         data-desc="Тяжёлая LLM и эволюционный поиск работают только офлайн при генерации датасета. В корпус попадают только те дома и патчи, которые реально прошли физику StudioCore.">
+      <div class="n-top"><span class="n-tag tag-data">🏭 ОФЛАЙН-ФАБРИКА (QD-ReST)</span></div>
+      <div class="n-title">Поиск MAP-Elites + LLM-Учитель</div>
+      <div class="n-sub">Нарезает веер концептов и ремонтов; строгий фильтр физики отсекает 100% галлюцинаций</div>
+      <div class="n-ports"><span class="port-chip">0 брака в Train</span></div>
+    </div>
+
+    <!-- Датасет блок 1: Брифы -->
+    <div class="gnode gnode-data" style="left:854px; top:825px; width:306px; height:128px;"
+         data-title="Датасет Train ① · Корпус текстовых брифов"
+         data-in="~15 000 русских пользовательских запросов"
+         data-out="Размеченные структуры IntentSpec (стили, баны, веса)"
+         data-desc="Содержит запросы с жёстким стилем, со свободным стилем, с отрицаниями («без ставень») и конфликтами света и приватности. Обучает Модель №1 (IntentEncoder).">
+      <div class="n-top">
+        <span class="n-tag tag-data">📦 TRAIN · ЧАСТЬ 1</span>
+        <span class="n-tag tag-nn">→ учит №1</span>
+      </div>
+      <div class="n-title">~15 000 пар «Текст → Флаги»</div>
+      <div class="n-sub">Со стилем, без стиля, запреты и конфликты</div>
+    </div>
+
+    <!-- Датасет блок 2: Мульти-концепты -->
+    <div class="gnode gnode-data" style="left:854px; top:972px; width:306px; height:136px;"
+         data-title="Датасет Train ② · Веер мульти-концептов"
+         data-in="3 000–5 000 сцен (планы GenPlan + ориентации + соседи)"
+         data-out="По 4..9 разных валидных DSL-программ в разных нишах на каждый план"
+         data-desc="Главное отличие от Итерации 1: на один план даётся не одна картинка, а веер разных ниш, поэтому Модель №2 (Graph2DSL) учится разнообразию без схлопывания.">
+      <div class="n-top">
+        <span class="n-tag tag-data">📦 TRAIN · ЧАСТЬ 2</span>
+        <span class="n-tag tag-nn">→ учит №2</span>
+      </div>
+      <div class="n-title">Мульти-концепты (4–9 на план)</div>
+      <div class="n-sub">3–5k сцен × разные валидные ниши DSL</div>
+    </div>
+
+    <!-- Датасет блок 3: Траектории ремонта -->
+    <div class="gnode gnode-data" style="left:854px; top:1126px; width:306px; height:136px;"
+         data-title="Датасет Train ③ · Траектории ремонта"
+         data-in="Дом с дефектом + физический паспорт провала комнаты"
+         data-out="Проверенный точечный Patch → зелёный дом (и метки брака)"
+         data-desc="Десятки тысяч примеров хирургической починки света, приватности и нарушений брифа. Обучает Модель №4 (PatchPolicy) и Модель №3 (SurrogateRanker).">
+      <div class="n-top">
+        <span class="n-tag tag-data">📦 TRAIN · ЧАСТЬ 3</span>
+        <span class="n-tag tag-nn">→ учит №3, №4</span>
+      </div>
+      <div class="n-title">Корпус ремонта «Ошибка → Patch»</div>
+      <div class="n-sub">Паспорта провалов и успешные починки</div>
+    </div>
+
+    <!-- Датасет блок 4: Независимый TEST -->
+    <div class="gnode gnode-data" style="left:1195px; top:865px; width:310px; height:315px;"
+         data-title="Независимый тестовый набор (Split.TEST · 0 утечек)"
+         data-in="Реальные планы домов + участки с соседями + брифы"
+         data-out="Честный экзамен в FacadeBench 4.0 без подгонки порогов"
+         data-desc="Тестовые планы оцениваются без «правильной картинки фасада из интернета»! Размеченные реальные фасады (CMP/коттеджи Test) используются отдельно только для проверки распределений FID/KID.">
+      <div class="n-top">
+        <span class="n-tag tag-bench">🧪 SPLIT.TEST · 0 УТЕЧЕК</span>
+      </div>
+      <div class="n-title">Тестовый стенд (экзамен)</div>
+      <div class="n-sub">Ни один план и порог не пересекается с Train:</div>
+      <div class="chip-wrap">
+        <span class="chk chk-purple">Отложенные планы GenPlan</span>
+        <span class="chk chk-purple">Планы реальных коттеджей</span>
+        <span class="chk chk-purple">Контуры BuildingNet</span>
+        <span class="chk chk-purple">Конфликтные участки с соседями</span>
+        <span class="chk chk-ok">Без «одной эталонной картинки»!</span>
+        <span class="chk chk-purple">Маски CMP/Test → только для FID/KID</span>
+      </div>
+    </div>
+
+
+    <!-- ======================================================================= -->
+    <!-- ТЕРРИТОРИЯ 3: ДЕРЕВО-КАРТА БЕНЧМАРКА FACADEBENCH 4.0                    -->
+    <!-- ======================================================================= -->
+
+    <!-- Центральный узел Бенчмарка -->
+    <div class="gnode gnode-bench" style="left:1594px; top:618px; width:222px; height:174px;"
+         data-title="Ядро оценки · FacadeBench 4.0"
+         data-in="3 сгенерированных варианта дома на каждый тестовый план и бриф"
+         data-out="Вердикт по 6 инженерно-физическим контурам + таблица 5 групп ТЗ"
+         data-desc="Reference-Free оценка: не штрафует модель за то, что она нарисовала другой красивый фасад вместо случайной картинки из сети, а проверяет физику, геометрию, бриф и разнообразие.">
+      <div class="n-top"><span class="n-tag tag-bench">🎯 ЯДРО ЭКЗАМЕНА</span></div>
+      <div class="n-title">FacadeBench 4.0</div>
+      <div class="n-sub">Reference-Free оценка + все 5 групп ТЗ Валерии</div>
+      <div class="n-ports"><span class="port-chip">7 веток проверок ▶</span></div>
+    </div>
+
+    <!-- Ветка 1: Вектор и CAD -->
+    <div class="gnode gnode-bench" style="left:1902px; top:78px; width:562px; height:128px;"
+         data-title="Ветка ① · Векторная и CAD-валидность (Группа 5 ТЗ)"
+         data-in="Выходные файлы SVG, JSON, DXF, IFC"
+         data-out="Доля технически корректных векторных документов"
+         data-desc="Проверяет, что каждый сгенерированный лист без ошибок открывается парсером и САПР, все контуры замкнуты и не содержат битых координат.">
+      <div class="n-top">
+        <span class="n-title" style="font-size:15px;">① Вектор и CAD-документ</span>
+        <span class="n-tag tag-bench">Группа 5 ТЗ</span>
+      </div>
+      <div class="chip-wrap">
+        <span class="chk">100% парсинг SVG и JSON</span>
+        <span class="chk">Открытие DXF / IFC / АР PDF</span>
+        <span class="chk">Замкнутые полигоны</span>
+        <span class="chk">0 самопересечений и NaN</span>
+      </div>
+    </div>
+
+    <!-- Ветка 2: Геометрия и План -->
+    <div class="gnode gnode-bench" style="left:1902px; top:222px; width:562px; height:172px;"
+         data-title="Ветка ② · Строгая геометрия и План (Группа 2 ТЗ)"
+         data-in="Векторный лист всех фасадов + исходный SVG-план этажа"
+         data-out="0 ошибок геометрии и 100% согласованность с планом"
+         data-desc="Проверяет отсутствие любых пересечений элементов, соблюдение границ стен и скатов крыши, высоту дверей по СП, запретные зоны перегородок и схождение углов.">
+      <div class="n-top">
+        <span class="n-title" style="font-size:15px;">② Строгая геометрия и связь с планом</span>
+        <span class="n-tag tag-bench">Группа 2 ТЗ</span>
+      </div>
+      <div class="chip-wrap">
+        <span class="chk">0 коллизий окон, ставен, наличников</span>
+        <span class="chk">Карниз не режет проёмы</span>
+        <span class="chk">Отступ окон от ската фронтона</span>
+        <span class="chk">Дверь ≥ 1.80 м (СП 1.13130)</span>
+        <span class="chk">Ячейка стекла ≥ 20×30 см</span>
+        <span class="chk">0 окон во внутренних перегородках</span>
+        <span class="chk">Двери плана на месте</span>
+        <span class="chk">100% схождение высот на углах</span>
+      </div>
+    </div>
+
+    <!-- Ветка 3: Физика участка -->
+    <div class="gnode gnode-bench" style="left:1902px; top:410px; width:562px; height:148px;"
+         data-title="Ветка ③ · Физика среды: Свет и Приватность"
+         data-in="Геометрия окон комнат + ориентация по солнцу + окна соседей"
+         data-out="Прохождение порогов люксов и лучей приватности по всем комнатам"
+         data-desc="Ключевая инженерная проверка Итерации 2: в каждой жилой комнате достаточно естественного света, и ни одна спальня/санузел не простреливается прямыми лучами из окон соседа.">
+      <div class="n-top">
+        <span class="n-title" style="font-size:15px;">③ Физика среды и комфорт комнат</span>
+        <span class="n-tag tag-nn">Ядро 4.0</span>
+      </div>
+      <div class="chip-wrap">
+        <span class="chk">Естественный свет комнат (люксы ≥ нормы)</span>
+        <span class="chk">Учёт площади пола и азимута солнца</span>
+        <span class="chk">Приватность: трассировка 201 луча</span>
+        <span class="chk">0 прямых прострелов «окно-в-окно» в спальни</span>
+      </div>
+    </div>
+
+    <!-- Ветка 4: Архитектурный строй и Цвет -->
+    <div class="gnode gnode-bench" style="left:1902px; top:574px; width:562px; height:172px;"
+         data-title="Ветка ④ · Архитектурный строй, Стиль и Цвет (Группа 3 ТЗ)"
+         data-in="Координаты осей проёмов, зоны отделки, стилевой пакет и OKLCH-палитра"
+         data-out="Метрики регулярности структуры и цветовой гармонии"
+         data-desc="Допуски выравнивания откалиброваны на реальных фасадах CMP (train/val без утечки test). Палитра проверяется в пространстве OKLCH по шаблонам гармонии Cohen-Or и контрасту светлоты ΔL.">
+      <div class="n-top">
+        <span class="n-title" style="font-size:15px;">④ Архитектурный строй, стиль и колористика</span>
+        <span class="n-tag tag-bench">Группа 3 ТЗ</span>
+      </div>
+      <div class="chip-wrap">
+        <span class="chk">Горизонт верха окон этажа</span>
+        <span class="chk">Вертикальные оси (допуски по CMP)</span>
+        <span class="chk">100% покрытие стены отделкой</span>
+        <span class="chk">Акцентные зоны на опорах</span>
+        <span class="chk">Целостность стиля (крыша ↔ декор)</span>
+        <span class="chk">Цветовая гармония OKLCH ≥ 0.60 (ΔL)</span>
+      </div>
+    </div>
+
+    <!-- Ветка 5: Текстовый бриф -->
+    <div class="gnode gnode-bench" style="left:1902px; top:762px; width:562px; height:144px;"
+         data-title="Ветка ⑤ · Выполнение текстового брифа (Prompt Compliance)"
+         data-in="Структура сгенерированного чертежа + условия текстового брифа"
+         data-out="Доля точно выполненных позитивных требований и жёстких запретов"
+         data-desc="Проверяется детерминированным парсером векторного чертежа (а не нейросетью по пикселям): стиль, этажность, крыша, панорамное остекление и 0 запрещённых элементов.">
+      <div class="n-top">
+        <span class="n-title" style="font-size:15px;">⑤ Точное выполнение текстового брифа</span>
+        <span class="n-tag tag-code">Парсер чертежа</span>
+      </div>
+      <div class="chip-wrap">
+        <span class="chk">Точный парсер чертежа (не растр!)</span>
+        <span class="chk">Заказанный стиль, этажность, крыша</span>
+        <span class="chk">Панорамы и материалы по запросу</span>
+        <span class="chk">Hard Bans: 0 запрещённых деталей</span>
+      </div>
+    </div>
+
+    <!-- Ветка 6: Разнообразие -->
+    <div class="gnode gnode-bench" style="left:1902px; top:922px; width:562px; height:148px;"
+         data-title="Ветка ⑥ · Осмысленное разнообразие на один план (Группа 4 ТЗ)"
+         data-in="Веер из K ≥ 3 домов, выданных методом на один и тот же вход"
+         data-out="Valid Diversity@K, покрытие архитектурных ниш, попарная дистанция"
+         data-desc="Засчитывается только РАЗНОЕ И ОДНОВРЕМЕННО ВАЛИДНОЕ: сколько разных клеток (крыша × материал × ритм окон) метод закрыл без нарушения физики и промпта.">
+      <div class="n-top">
+        <span class="n-title" style="font-size:15px;">⑥ Разнообразие на один план (K ≥ 3)</span>
+        <span class="n-tag tag-bench">Группа 4 ТЗ</span>
+      </div>
+      <div class="chip-wrap">
+        <span class="chk">Valid Diversity@3 (разные + годные)</span>
+        <span class="chk">Покрытие ниш (крыша × облицовка × ритм)</span>
+        <span class="chk">Попарная дистанция программ и окон</span>
+      </div>
+    </div>
+
+    <!-- Ветка 7: Статистика ТЗ, Люди и Отброшенное -->
+    <div class="gnode gnode-bench" style="left:1902px; top:1086px; width:562px; height:228px;"
+         data-title="Ветка ⑦ · Статистический аудит ТЗ, Люди и Отброшенные метрики"
+         data-in="Выборка масок классов стен метода против реальных масок CMP/коттеджей Test"
+         data-out="FID/KID (Группа 1 ТЗ), рейтинг людей 2AFC; отказ от CLIPScore и micro-F1"
+         data-desc="FID и KID считаются между распределениями семантических масок (не требуют эталона на входной план!). SVD даётся только справочно (доказано её вырождение на пустой стене). CLIPScore исключён.">
+      <div class="n-top">
+        <span class="n-title" style="font-size:15px;">⑦ Статистика ТЗ (FID/KID), Люди и что отброшено</span>
+        <span class="n-tag tag-bench">Группа 1 ТЗ + 2AFC</span>
+      </div>
+      <div class="chip-wrap">
+        <span class="chk chk-ok">✔ FID масок классов стен (Гр. 1 ТЗ)</span>
+        <span class="chk chk-ok">✔ KID масок (против реальных CMP/Test)</span>
+        <span class="chk chk-ok">✔ Слепой тест людей 2AFC (Bradley–Terry)</span>
+        <span class="chk chk-warn">⚠ SVD Beyond Segm. (только справочно!)</span>
+        <span class="chk chk-warn">⚠ C2ST / Coverage (только аудит)</span>
+        <span class="chk chk-drop">✖ CLIPScore (слеп к чертежам и банам)</span>
+        <span class="chk chk-drop">✖ Поокночный micro-F1 к 1 картинке</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  if (window.top !== window.self) {
+    document.body.classList.add('in-iframe');
+  }
+
+  const vp = document.getElementById('viewport');
+  const world = document.getElementById('world');
+
+  // Camera state
+  let scale = 0.55;
+  let tx = 0;
+  let ty = 0;
+  let animFrame = null;
+
+  const BOXES = {
+    all:    { x: 15,   y: 15,  w: 2490, h: 1410 },
+    method: { x: 18,   y: 18,  w: 1525, h: 720  },
+    data:   { x: 18,   y: 745, w: 1525, h: 675  },
+    bench:  { x: 1550, y: 18,  w: 955,  h: 1402 }
+  };
+
+  function applyTransform() {
+    world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  }
+
+  function animateTo(targetScale, targetX, targetY) {
+    if (animFrame) cancelAnimationFrame(animFrame);
+    const s0 = scale, x0 = tx, y0 = ty;
+    const t0 = performance.now();
+    const dur = 260;
+    function step(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      scale = s0 + (targetScale - s0) * e;
+      tx = x0 + (targetX - x0) * e;
+      ty = y0 + (targetY - y0) * e;
+      applyTransform();
+      if (p < 1) animFrame = requestAnimationFrame(step);
+    }
+    animFrame = requestAnimationFrame(step);
+  }
+
+  function focusCam(key, instant = false) {
+    document.querySelectorAll('.hud-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('btn-' + key);
+    if (btn) btn.classList.add('active');
+
+    const box = BOXES[key] || BOXES.all;
+    const vw = vp.clientWidth;
+    const vh = vp.clientHeight;
+    const topPad = 56;
+    const botPad = 42;
+    const sidePad = 18;
+    const availW = Math.max(200, vw - sidePad * 2);
+    const availH = Math.max(200, vh - topPad - botPad);
+
+    const s = Math.min(availW / box.w, availH / box.h);
+    const nx = sidePad + (availW - box.w * s) / 2 - box.x * s;
+    const ny = topPad + (availH - box.h * s) / 2 - box.y * s;
+
+    if (instant) {
+      scale = s; tx = nx; ty = ny;
+      applyTransform();
+    } else {
+      animateTo(s, nx, ny);
+    }
+  }
+
+  function zoomBy(factor) {
+    const cx = vp.clientWidth / 2;
+    const cy = vp.clientHeight / 2;
+    const ns = Math.min(2.2, Math.max(0.25, scale * factor));
+    const ratio = ns / scale;
+    animateTo(ns, cx - (cx - tx) * ratio, cy - (cy - ty) * ratio);
+  }
+
+  // Drag to pan
+  let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0, moved = false;
+  vp.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    dragging = true; moved = false;
+    sx = e.clientX; sy = e.clientY;
+    stx = tx; sty = ty;
+    vp.classList.add('dragging');
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+    tx = stx + dx;
+    ty = sty + dy;
+    applyTransform();
+  });
+  window.addEventListener('pointerup', () => {
+    dragging = false;
+    vp.classList.remove('dragging');
+  });
+
+  // Wheel zoom around cursor
+  vp.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.91;
+    const ns = Math.min(2.4, Math.max(0.25, scale * factor));
+    const rect = vp.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const ratio = ns / scale;
+    tx = mx - (mx - tx) * ratio;
+    ty = my - (my - ty) * ratio;
+    scale = ns;
+    applyTransform();
+  }, { passive: false });
+
+  // Node click inspector
+  const insp = document.getElementById('inspector');
+  document.querySelectorAll('.gnode').forEach(node => {
+    node.addEventListener('click', (e) => {
+      if (moved) return;
+      e.stopPropagation();
+      document.querySelectorAll('.gnode').forEach(n => n.classList.remove('selected'));
+      node.classList.add('selected');
+      document.getElementById('insp-title').textContent = node.dataset.title || '';
+      document.getElementById('insp-in').textContent = node.dataset.in || '';
+      document.getElementById('insp-out').textContent = node.dataset.out || '';
+      document.getElementById('insp-desc').textContent = node.dataset.desc || '';
+      insp.classList.add('open');
+    });
+  });
+
+  vp.addEventListener('click', () => {
+    if (!moved) closeInsp();
+  });
+
+  function closeInsp() {
+    insp.classList.remove('open');
+    document.querySelectorAll('.gnode').forEach(n => n.classList.remove('selected'));
+  }
+
+  function toggleTheme() {
+    document.documentElement.classList.toggle('dark');
+  }
+
+  function toggleFS() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  window.addEventListener('resize', () => focusCam('all', true));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '0') focusCam('all');
+    if (e.key === '1') focusCam('method');
+    if (e.key === '2') focusCam('data');
+    if (e.key === '3') focusCam('bench');
+    if (e.key === 'f' || e.key === 'F') toggleFS();
+    if (e.key === 't' || e.key === 'T') toggleTheme();
+    if (e.key === 'Escape') closeInsp();
+  });
+
+  // Initial fit
+  requestAnimationFrame(() => focusCam('all', true));
+</script>
+</body>
+</html>

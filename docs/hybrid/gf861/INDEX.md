@@ -4,7 +4,18 @@
 
 ## 1. С чего начинать чтение (главные документы)
 
-1. **Постановка и полный журнал обоих этапов:** [docs/tasks/gf-0861.md](../../tasks/gf-0861.md)
+00. **Целевая архитектура диплома после ревью с научруком (`Grid-MaskGIT` над Архитектурной Решёткой + Гибридный Верификатор + `Diversity-GRPO`):**
+   - Полное текстовое описание: [grid-maskgit-proposal.md](grid-maskgit-proposal.md)
+   - Интерактивная карта всего диплома (4 зоны): [diploma-map.html](diploma-map.html) (`https://nikusya-vps--8861.getbb.app/diploma-map/`)
+   - Граф агентского рантайма крупным планом: [method-graph.html](method-graph.html) (`https://nikusya-vps--8861.getbb.app/method-graph/`)
+0. **Сводка трёх экспериментальных серий (`v0.1 → v0.2 → v0.3`):**
+   - Мастер-сводка пилотов: [iteration2-plan.md](iteration2-plan.md)
+   - Интерактивная граф-карта пилота микро-бюро: [pitch-map.html](pitch-map.html) (`https://nikusya-vps--8861.getbb.app/pitch/`)
+1. **Постановка и полный журнал всех трёх этапов:** [docs/tasks/gf-0861.md](../../tasks/gf-0861.md)
+1а. **Этап 3 (`v0.3` — «Микро-бюро на CPU»: 4 обученные PyTorch-сети `2,02M` параметров / `8,14 МБ` + Ablation):**
+   - **Главный отчёт и таблица Ablation (`B = 6/12` домов и `20/48` брифов при `97,7%` сборок на CPU; эффект сужения портфеля в `Full` при `99,8%` сборок):** [v3/results.md](v3/results.md)
+   - **Архитектура 4 сетей, протокол, поправка бюджета, интервалы и 40 новых RU-запросов (`36/40`):** [v3/architecture.md](v3/architecture.md) · [v3/protocol.md](v3/protocol.md) · [v3/compute.md](v3/compute.md) · [v3/intervals.md](v3/intervals.md) · [v3/ru40.txt](v3/ru40.txt) · [v3/README.md](v3/README.md)
+   - **Замороженные сводки и аудит `v0.3`:** [v3/frozen/summary.json](v3/frozen/summary.json) · [v3/frozen/audit.json](v3/frozen/audit.json) · [v3/frozen/effects.json](v3/frozen/effects.json) · [v3/frozen/gap.json](v3/frozen/gap.json) · [v3/frozen/intent-final.json](v3/frozen/intent-final.json)
 2. **Этап 2 (`v0.2` — прорыв: Открытый JSON-DSL + Граф комнат + Точечный Patch в рефлексии):**
    - **Главный отчёт и таблицы результатов (`9/12` vs `4/12` у `B_rand`, `+41.7 п.п. [+16.7 … +66.7]`):** [v2/results.md](v2/results.md)
    - **Все 14 метрик и парные 95% ДИ (bootstrap `10 000`, `seed=861`):** [v2/intervals.md](v2/intervals.md) и [v2/summary.json](v2/summary.json)

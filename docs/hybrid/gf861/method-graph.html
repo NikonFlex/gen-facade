@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Граф метода · Генератор векторных боксов + Гибридный Верификатор</title>
+<style>
+  :root {
+    --bg: #f4f7fc;
+    --dot: #cbd5e1;
+    --panel: rgba(255, 255, 255, 0.94);
+    --card: #ffffff;
+    --fg: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --shadow: 0 6px 22px rgba(15, 23, 42, 0.08);
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  html.dark {
+    --bg: #090d16;
+    --dot: #1e293b;
+    --panel: rgba(17, 24, 39, 0.93);
+    --card: #111827;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.14);
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    font-family: var(--sans);
+    color: var(--fg);
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1.3px, transparent 1.3px);
+    background-size: 24px 24px;
+  }
+  body.in-iframe { height: 640px; border-radius: 14px; }
+
+  .hud {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .hud-group {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    background: var(--panel); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 5px 8px; box-shadow: var(--shadow);
+  }
+  .hud-title { font-size: 13px; font-weight: 850; padding: 0 6px; }
+  .hud-btn {
+    cursor: pointer; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-family: var(--sans); font-size: 12px; font-weight: 700;
+    padding: 5px 10px; border-radius: 8px; transition: all 0.15s ease;
+  }
+  .hud-btn:hover { color: var(--fg); background: rgba(148,163,184,0.15); }
+  .hud-btn.active { background: var(--blue); color: #fff; }
+
+  .legend {
+    position: fixed; bottom: 10px; right: 10px; z-index: 50;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--panel); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 12px; font-size: 11.5px; font-weight: 650; color: var(--muted);
+    box-shadow: var(--shadow);
+  }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+
+  .inspector {
+    position: fixed; bottom: 12px; left: 12px; z-index: 60;
+    width: min(460px, calc(100vw - 24px));
+    background: var(--card); border: 2px solid var(--blue); border-radius: 14px;
+    padding: 13px 15px; box-shadow: 0 16px 38px rgba(15,23,42,0.24);
+    display: none; flex-direction: column; gap: 6px; user-select: text;
+  }
+  .inspector.open { display: flex; }
+  .insp-head { display: flex; justify-content: space-between; align-items: center; }
+  .insp-title { font-size: 14.5px; font-weight: 850; }
+  .insp-close { cursor: pointer; border: none; background: transparent; color: var(--muted); font-size: 16px; font-weight: 800; }
+  .insp-row { font-size: 12.5px; line-height: 1.45; }
+  .insp-lbl { font-family: var(--mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--blue); margin-right: 6px; }
+
+  #viewport { width: 100%; height: 100%; cursor: grab; position: relative; overflow: hidden; }
+  #viewport.dragging { cursor: grabbing; }
+  #world { position: absolute; top: 0; left: 0; width: 2160px; height: 1240px; transform-origin: 0 0; will-change: transform; }
+
+  .zone {
+    position: absolute; border-radius: 24px; border: 2px dashed var(--border); pointer-events: none;
+  }
+  .zone-lbl {
+    position: absolute; top: 14px; left: 20px;
+    font-size: 12.5px; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase;
+    padding: 5px 12px; border-radius: 999px;
+  }
+
+  .halo {
+    position: absolute; border: 2.5px dashed var(--amber); border-radius: 20px;
+    background: rgba(245, 158, 11, 0.05); pointer-events: none;
+  }
+  .halo-lbl {
+    position: absolute; top: -13px; left: 16px;
+    background: var(--card); border: 1.5px solid var(--amber); color: var(--amber);
+    font-family: var(--mono); font-size: 10.5px; font-weight: 850;
+    padding: 2px 10px; border-radius: 999px; white-space: nowrap;
+  }
+
+  .gnode {
+    position: absolute; background: var(--card); border: 2.2px solid var(--border);
+    border-radius: 16px; padding: 13px 15px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 7px; cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .gnode:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(37,99,235,0.18); }
+  .gnode.selected { outline: 4px solid rgba(37,99,235,0.35); }
+  .g-nn { border-color: var(--green); }
+  .g-code { border-color: var(--blue); }
+  .g-data { border-color: var(--purple); }
+  .g-io { border-style: dashed; border-color: var(--muted); }
+
+  .ntop { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ntag { font-family: var(--mono); font-size: 10.5px; font-weight: 850; padding: 2.5px 8px; border-radius: 999px; }
+  .t-nn { background: var(--green-soft); color: var(--green); }
+  .t-code { background: var(--blue-soft); color: var(--blue); }
+  .t-warn { background: var(--amber-soft); color: var(--amber); }
+  .t-data { background: var(--purple-soft); color: var(--purple); }
+  .t-io { background: rgba(148,163,184,0.16); color: var(--muted); }
+
+  .ntitle { font-size: 16px; font-weight: 850; line-height: 1.2; }
+  .nsub { font-size: 12.5px; color: var(--muted); line-height: 1.38; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 3px 7px; border-radius: 6px;
+    background: rgba(148,163,184,0.14); color: var(--fg);
+  }
+  .chip-g { background: var(--green-soft); color: var(--green); }
+  .chip-b { background: var(--blue-soft); color: var(--blue); }
+  .chip-p { background: var(--purple-soft); color: var(--purple); }
+
+  .mini-vis {
+    background: rgba(148,163,184,0.1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  svg.edges {
+    position: absolute; top: 0; left: 0; width: 2160px; height: 1240px;
+    pointer-events: none; overflow: visible;
+  }
+  .elbl-bg { fill: var(--card); stroke: var(--border); stroke-width: 1.3; rx: 6; }
+  .elbl-txt { font-family: var(--mono); font-size: 11.5px; font-weight: 800; fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+  @keyframes flow { to { stroke-dashoffset: -28; } }
+  .anim { stroke-dasharray: 8 6; animation: flow 1.1s linear infinite; }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <div class="hud-group">
+    <span class="hud-title">Граф нового метода (4 нейро-агента + Гибридный Верификатор)</span>
+    <button class="hud-btn active" id="btn-all" onclick="focusCam('all')">0 · Весь граф</button>
+    <button class="hud-btn" id="btn-run" onclick="focusCam('run')">1 · Как работает в рантайме</button>
+    <button class="hud-btn" id="btn-train" onclick="focusCam('train')">2 · Обучение и Реальные дома</button>
+  </div>
+  <div class="hud-group">
+    <button class="hud-btn" onclick="zoomBy(1.2)">+</button>
+    <button class="hud-btn" onclick="zoomBy(0.83)">−</button>
+    <button class="hud-btn" onclick="toggleTheme()">Тема ◐</button>
+    <button class="hud-btn" onclick="toggleFS()">Экран ⛶</button>
+  </div>
+</div>
+
+<div class="legend">
+  <span><i class="dot" style="background:var(--green)"></i>Нейросеть (4 агента)</span>
+  <span><i class="dot" style="background:var(--blue)"></i>Точный код (физика / плоттер)</span>
+  <span><i class="dot" style="background:var(--purple)"></i>Обучение и Реальные дома</span>
+  <span>· Кликни любой блок = подробный пример</span>
+</div>
+
+<div class="inspector" id="inspector">
+  <div class="insp-head">
+    <span class="insp-title" id="insp-title">Узел</span>
+    <button class="insp-close" onclick="closeInsp()">✕</button>
+  </div>
+  <div class="insp-row"><span class="insp-lbl">На вход:</span><span id="insp-in"></span></div>
+  <div class="insp-row"><span class="insp-lbl">На выход:</span><span id="insp-out"></span></div>
+  <div class="insp-row"><span class="insp-lbl">Как работает:</span><span id="insp-desc"></span></div>
+</div>
+
+<div id="viewport">
+  <div id="world">
+
+    <!-- ZONES -->
+    <div class="zone" style="left:26px; top:26px; width:2108px; height:825px; background:rgba(16,185,129,0.04); border-color:rgba(16,185,129,0.38);">
+      <span class="zone-lbl" style="background:var(--green-soft); color:var(--green);">
+        КОНТУР 1 · РАНТАЙМ: НИКАКОГО ПРОЦЕДУРНОГО РАСКЛАДЧИКА СТЕН — ВСЕ БОКСЫ ОКОН И ФАКТУР РОЖАЕТ ГЕНЕРАТИВНАЯ НЕЙРОСЕТЬ
+      </span>
+    </div>
+
+    <div class="zone" style="left:26px; top:878px; width:2108px; height:334px; background:rgba(124,58,237,0.045); border-color:rgba(124,58,237,0.38);">
+      <span class="zone-lbl" style="background:var(--purple-soft); color:var(--purple);">
+        КОНТУР 2 · ОТКУДА БЕРУТСЯ ЗНАНИЯ НЕЙРОСЕТЕЙ И ЗАЧЕМ НУЖНЫ РЕАЛЬНЫЕ ДОМА (СТРОИМ.ДОМ.РФ · BUILDINGNET · CMP)
+      </span>
+    </div>
+
+    <!-- HYBRID VERIFIER HALO -->
+    <div class="halo" style="left:1132px; top:102px; width:394px; height:446px;">
+      <span class="halo-lbl">⚖️ АГЕНТ №3 · ГИБРИДНЫЙ ВЕРИФИКАТОР (КОД + НЕЙРОСЕТЬ)</span>
+    </div>
+
+    <!-- ===================== SVG ARROWS ===================== -->
+    <svg class="edges" viewBox="0 0 2160 1240">
+      <defs>
+        <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+        </marker>
+        <marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+        </marker>
+        <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+        </marker>
+      </defs>
+
+      <!-- Text -> Agent 1 -->
+      <path d="M 290 170 L 356 195" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#ag)"/>
+      <!-- Plan -> Agent 1 -->
+      <path d="M 290 330 C 325 330, 322 270, 356 270" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#ab)"/>
+
+      <!-- Agent 1 -> Agent 2 (SceneSpec) -->
+      <path d="M 640 232 L 716 248" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#ag)"/>
+      <rect class="elbl-bg" x="636" y="196" width="84" height="22"/>
+      <text class="elbl-txt" x="678" y="207">SceneSpec</text>
+
+      <!-- Plan -> Agent 2 (Empty walls + room graph) -->
+      <path d="M 290 368 C 460 395, 560 395, 716 368" stroke="#2563eb" stroke-width="2.8" fill="none" marker-end="url(#ab)"/>
+      <rect class="elbl-bg" x="430" y="378" width="160" height="22"/>
+      <text class="elbl-txt" x="510" y="389">Пустые стены + комнаты</text>
+
+      <!-- Noise -> Agent 2 -->
+      <path d="M 290 520 C 480 520, 570 470, 716 462" stroke="#059669" stroke-width="2.8" stroke-dasharray="7 5" fill="none" marker-end="url(#ag)"/>
+      <rect class="elbl-bg" x="452" y="492" width="118" height="22"/>
+      <text class="elbl-txt" x="511" y="503">8 шумов z₁…z₈</text>
+
+      <!-- Agent 2 -> Hybrid Verifier (3A & 3B) -->
+      <path d="M 1038 335 C 1105 335, 1105 232, 1148 232" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#ag)"/>
+      <path d="M 1038 355 C 1105 355, 1105 435, 1148 435" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#ag)"/>
+      <rect class="elbl-bg" x="1044" y="333" width="84" height="24"/>
+      <text class="elbl-txt" x="1086" y="345">8×30 рамок</text>
+
+      <!-- Loop Down: Verifier -> Agent 4 (Inpainter) -->
+      <path class="anim" d="M 1410 548 C 1410 660, 1385 715, 1338 715" stroke="#d97706" stroke-width="3" fill="none" marker-end="url(#aa)"/>
+      <rect class="elbl-bg" x="1338" y="586" width="154" height="23"/>
+      <text class="elbl-txt" x="1415" y="597">Брак на стене Восток!</text>
+
+      <!-- Loop Up: Agent 4 -> Verifier -->
+      <path class="anim" d="M 1115 622 L 1225 552" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#ag)"/>
+      <rect class="elbl-bg" x="1062" y="574" width="158" height="23"/>
+      <text class="elbl-txt" x="1141" y="585">Перерисованная стена</text>
+
+      <!-- Green Pass: Verifier -> Plotter -->
+      <path d="M 1526 330 L 1610 330" stroke="#059669" stroke-width="3.4" fill="none" marker-end="url(#ag)"/>
+      <rect class="elbl-bg" x="1530" y="294" width="78" height="23"/>
+      <text class="elbl-txt" x="1569" y="305">Топ-3 ОК</text>
+
+      <!-- Plotter -> Final Output -->
+      <path d="M 1852 330 L 1902 330" stroke="#2563eb" stroke-width="3.2" fill="none" marker-end="url(#ab)"/>
+
+      <!-- Clean Training bridge from Zone 2 up to Zone 1 -->
+      <path d="M 1080 878 L 1080 851" stroke="#7c3aed" stroke-width="3" stroke-dasharray="6 4" fill="none" marker-end="url(#ap)"/>
+      <rect class="elbl-bg" x="875" y="853" width="410" height="22"/>
+      <text class="elbl-txt" x="1080" y="864">Офлайн-обучение Агентов №2, №3Б и №4 (Претрейн + Реальные дома + RL)</text>
+    </svg>
+
+    <!-- ===================== RUNTIME NODES ===================== -->
+
+    <!-- Вход 1: Текст -->
+    <div class="gnode g-io" style="left:56px; top:108px; width:234px; height:128px;"
+         data-title="Вход 1 · Свободный запрос человека"
+         data-in="Любой текст на русском языке"
+         data-out="Передаётся в LLM-Планировщик (Агент №1)"
+         data-desc="Человек может просить нестандартные вещи: «окно во всю стену в гостиной», «на козырьке и террасе доски почаще», «спальню закрой от соседа».">
+      <div class="ntop"><span class="ntag t-io">💬 ВХОД 1</span></div>
+      <div class="ntitle">Текст пользователя</div>
+      <div class="nsub">«В гостиной окно во всю стену, на козырьке доски почаще…»</div>
+    </div>
+
+    <!-- Вход 2: План -->
+    <div class="gnode g-io" style="left:56px; top:274px; width:234px; height:142px;"
+         data-title="Вход 2 · SVG-план дома и участок"
+         data-in="План от GenPlan (или реальный план строим.дом.рф без окон)"
+         data-out="Пустые прямоугольники стен + граф комнат + солнце + соседи"
+         data-desc="Стены абсолютно пустые (без окон). Известно, какая комната стоит за каким куском стены, где перегородки и где в 4 метрах окна соседа.">
+      <div class="ntop"><span class="ntag t-io">📄 ВХОД 2</span></div>
+      <div class="ntitle">План дома + Участок</div>
+      <div class="nsub">Пустые стены без окон, комнаты за ними, солнце и окна соседа</div>
+    </div>
+
+    <!-- Вход 3: Шум -->
+    <div class="gnode g-io" style="left:56px; top:456px; width:234px; height:124px;"
+         data-title="Вход 3 · Случайный шум z₁…z₈"
+         data-in="8 разных случайных гауссовских векторов N(0, I)"
+         data-out="Даёт 8 совершенно разных вариантов дизайна на один план"
+         data-desc="Точно как в Stable Diffusion: разный стартовый шум заставляет Генератор №2 рожать разные архитектурные композиции фасадов.">
+      <div class="ntop"><span class="ntag t-nn">🎲 СТОХАСТИКА</span></div>
+      <div class="ntitle">8 векторов шума z₁…z₈</div>
+      <div class="nsub">Источник настоящей генеративности и разных вариантов</div>
+    </div>
+
+    <!-- АГЕНТ 1: LLM ПЛАНИРОВЩИК -->
+    <div class="gnode g-nn" style="left:358px; top:130px; width:282px; height:210px;"
+         data-title="Нейро-агент №1 · LLM-Планировщик (Semantic Planner)"
+         data-in="Русский текст запроса + список комнат и стен плана"
+         data-out="SceneSpec — детальное ТЗ по каждой комнате, окнам и параметрам фактур"
+         data-desc="Понимает любые человеческие нюансы и переводит их в непрерывные параметры для генератора: например, «доски почаще» → slat_spacing = 6 см (вместо 18 см), «окно во всю стену» → glazing_ratio = 0.92.">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 НЕЙРО-АГЕНТ №1</span>
+        <span class="ntag t-io">LLM</span>
+      </div>
+      <div class="ntitle">1. Планировщик ТЗ</div>
+      <div class="nsub">Переводит хотелки человека на язык комнат и параметров фактур:</div>
+      <div class="chips">
+        <span class="chip chip-g">гостиная.Юг: витраж 90%</span>
+        <span class="chip chip-g">козырёк: доски шаг 6 см</span>
+        <span class="chip chip-g">спальня.В: скрыть от соседа</span>
+      </div>
+    </div>
+
+    <!-- АГЕНТ 2: FLOW ГЕНЕРАТОР БОКСОВ -->
+    <div class="gnode g-nn" style="left:708px; top:168px; width:330px; height:360px;"
+         data-title="Нейро-агент №2 · Генератор фасадов (Multi-Wall Layout Flow)"
+         data-in="Пустые стены + граф комнат + SceneSpec от Агента №1 + 8 шумов z₁…z₈"
+         data-out="8 готовых раскладок по ~30 боксов: [стена, тип, x, y, w, h, секции, шаг_досок]"
+         data-desc="САМ РАССТАВЛЯЕТ ВСЕ ОКНА И ОТДЕЛКУ! Никакого каталога из 3 окон и никакого алгоритма раскладки: сеть за ~15 шагов Flow Matching двигает прямоугольники из шума в ровные окна (вплоть до витража во всю стену!), двери, козырьки и зоны досок сразу на всех 4–6 стенах.">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 НЕЙРО-АГЕНТ №2 · ЯДРО</span>
+        <span class="ntag t-warn">100% ГЕНЕРАТИВНО</span>
+      </div>
+      <div class="ntitle">2. Генератор боксов (Layout Flow)</div>
+      <div class="nsub"><b>Сам расставляет окна и зоны из шума</b> на всех стенах сразу (свободные <code>x, y, w, h</code> — хоть окно во всю стену!):</div>
+
+      <!-- Наглядная SVG-иллюстрация: шум -> ровный фасад с витражом и досками -->
+      <div class="mini-vis">
+        <svg width="304" height="106" viewBox="0 0 304 106">
+          <!-- Левая стена: хаос/шум -->
+          <rect x="4" y="14" width="112" height="76" rx="4" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="60" y="10" font-size="9.5" fill="#64748b" text-anchor="middle" font-weight="700">Старт: шум z</text>
+          <rect x="16" y="24" width="34" height="40" fill="rgba(239,68,68,0.22)" stroke="#ef4444" transform="rotate(-12 33 44)"/>
+          <rect x="52" y="38" width="46" height="26" fill="rgba(59,130,246,0.22)" stroke="#3b82f6" transform="rotate(9 75 51)"/>
+          <rect x="34" y="54" width="28" height="28" fill="rgba(16,185,129,0.22)" stroke="#10b981" transform="rotate(15 48 68)"/>
+
+          <!-- Стрелка 15 шагов -->
+          <text x="150" y="45" font-size="9.5" fill="#059669" text-anchor="middle" font-weight="800">15 шагов</text>
+          <path d="M 124 53 L 174 53" stroke="#059669" stroke-width="2.2" marker-end="url(#ag)"/>
+          <text x="150" y="67" font-size="8.5" fill="#64748b" text-anchor="middle">Flow-сеть</text>
+
+          <!-- Правая стена: готовые боксы (витраж во всю гостиную + козырёк с частыми досками + фрамуга) -->
+          <text x="242" y="10" font-size="9.5" fill="#059669" text-anchor="middle" font-weight="800">Выход сети: боксы</text>
+          <rect x="184" y="14" width="116" height="76" rx="3" fill="rgba(16,185,129,0.07)" stroke="#059669" stroke-width="1.8"/>
+          <!-- Огромное окно во всю гостиную -->
+          <rect x="190" y="22" width="54" height="58" fill="rgba(59,130,246,0.28)" stroke="#2563eb" stroke-width="1.6"/>
+          <line x1="208" y1="22" x2="208" y2="80" stroke="#2563eb" stroke-width="1"/>
+          <line x1="226" y1="22" x2="226" y2="80" stroke="#2563eb" stroke-width="1"/>
+          <!-- Козырёк с частыми досками + дверь -->
+          <rect x="249" y="34" width="22" height="8" fill="rgba(217,119,6,0.3)" stroke="#d97706" stroke-width="1.3"/>
+          <line x1="253" y1="34" x2="253" y2="42" stroke="#d97706" stroke-width="1"/>
+          <line x1="257" y1="34" x2="257" y2="42" stroke="#d97706" stroke-width="1"/>
+          <line x1="261" y1="34" x2="261" y2="42" stroke="#d97706" stroke-width="1"/>
+          <line x1="265" y1="34" x2="265" y2="42" stroke="#d97706" stroke-width="1"/>
+          <rect x="252" y="44" width="16" height="36" fill="rgba(217,119,6,0.18)" stroke="#d97706" stroke-width="1.3"/>
+          <!-- Высокая фрамуга спальни -->
+          <rect x="275" y="24" width="20" height="12" fill="rgba(59,130,246,0.28)" stroke="#2563eb" stroke-width="1.4"/>
+          <!-- Цоколь -->
+          <rect x="184" y="82" width="116" height="8" fill="rgba(100,116,139,0.35)"/>
+          <text x="242" y="102" font-size="8.5" fill="#475569" text-anchor="middle">витраж 5.8м + доски 6см + фрамуга</text>
+        </svg>
+      </div>
+
+      <div class="chips">
+        <span class="chip">x, y, w, h</span>
+        <span class="chip">cols, rows</span>
+        <span class="chip">slat_spacing</span>
+      </div>
+    </div>
+
+    <!-- АГЕНТ 3А: ДЕТЕРМИНИРОВАННЫЙ ФИЗИК -->
+    <div class="gnode g-code" style="left:1150px; top:142px; width:358px; height:180px;"
+         data-title="Половина 3А · Детерминированный Физик и Геометр (Код)"
+         data-in="Координаты всех сгенерированных боксов на стенах + план участка"
+         data-out="Точный паспорт физики и геометрии (0 галлюцинаций)"
+         data-desc="Проверяет то, что обязано считаться строгими формулами: не пересекаются ли окна, остались ли опоры по 15–20 см под крышу, не попало ли окно в перегородку, хватает ли люксов света в каждой комнате и не бьёт ли 201 луч от соседа в спальню.">
+      <div class="ntop">
+        <span class="ntag t-code">⚙️ ПОЛОВИНА 3А · КОД</span>
+        <span class="ntag t-io">100% ТОЧНО</span>
+      </div>
+      <div class="ntitle">Детерминированный Физик</div>
+      <div class="nsub">Формулами считает геометрию и физику участка:</div>
+      <div class="chips">
+        <span class="chip chip-b">0 коллизий и опор крыши</span>
+        <span class="chip chip-b">☀️ Люксы в комнатах</span>
+        <span class="chip chip-b">🛡 201 луч к соседу</span>
+      </div>
+    </div>
+
+    <!-- АГЕНТ 3Б: НЕЙРОСЕТЕВОЙ КРИТИК -->
+    <div class="gnode g-nn" style="left:1150px; top:342px; width:358px; height:186px;"
+         data-title="Половина 3Б · Нейросетевой Эстетический Критик (Neural Verifier)"
+         data-in="Раскладка боксов всех фасадов + задание пользователя"
+         data-out="Оценка архитектурной гармонии, реализма и стиля + градиент правки"
+         data-desc="Обучен на настоящих чертежах живых архитекторов (строим.дом.рф, CMP, BuildingNet). Проверяет то, что нельзя записать правилами if/else: красоту пропорций, визуальный баланс стекла и стены, реалистичность облика.">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 ПОЛОВИНА 3Б · НЕЙРОСЕТЬ</span>
+        <span class="ntag t-warn">ВКУС АРХИТЕКТОРА</span>
+      </div>
+      <div class="ntitle">Нейро-Критик гармонии и реализма</div>
+      <div class="nsub">Обучен на <b>реальных домах</b>: оценивает красоту композиции, баланс пропорций и попадание в стиль:</div>
+      <div class="chips">
+        <span class="chip chip-g">Реализм пропорций</span>
+        <span class="chip chip-g">Стиль и гармония</span>
+        <span class="chip chip-g">Градиент Guidance</span>
+      </div>
+    </div>
+
+    <!-- АГЕНТ 4: MASKED FLOW INPAINTER -->
+    <div class="gnode g-nn" style="left:940px; top:624px; width:396px; height:200px;"
+         data-title="Нейро-агент №4 · Редактор проблемных стен (Masked Flow Inpainter)"
+         data-in="Дом с замечанием от Гибридного Верификатора (например, провал на стене Восток)"
+         data-out="Новый вариант только для проблемной стены при замороженных остальных стенах"
+         data-desc="Замораживает уже удачные фасады (🔒) и генеративно из шума перерисовывает (🎨) только ту стену или зону, где Физик нашёл нехватку света/приватности или Нейро-Критик нашёл кривую пропорцию.">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 НЕЙРО-АГЕНТ №4 · РЕДАКТОР</span>
+        <span class="ntag t-warn">MASKED INPAINTING</span>
+      </div>
+      <div class="ntitle">4. Генеративный ремонт одной стены</div>
+      <div class="nsub">Хорошие стены на замке — из шума перерисовывается только проблемная:</div>
+      <div class="mini-vis" style="padding:6px;">
+        <svg width="350" height="40" viewBox="0 0 350 40">
+          <rect x="4" y="5" width="76" height="30" rx="5" fill="rgba(16,185,129,0.14)" stroke="#059669"/>
+          <text x="42" y="24" font-size="11" font-weight="700" fill="#059669" text-anchor="middle">Юг: ОК 🔒</text>
+          <rect x="88" y="5" width="76" height="30" rx="5" fill="rgba(16,185,129,0.14)" stroke="#059669"/>
+          <text x="126" y="24" font-size="11" font-weight="700" fill="#059669" text-anchor="middle">Запад: ОК 🔒</text>
+          <rect x="172" y="5" width="76" height="30" rx="5" fill="rgba(16,185,129,0.14)" stroke="#059669"/>
+          <text x="210" y="24" font-size="11" font-weight="700" fill="#059669" text-anchor="middle">Север: ОК 🔒</text>
+          <rect x="256" y="5" width="90" height="30" rx="5" fill="rgba(245,158,11,0.22)" stroke="#d97706" stroke-width="2"/>
+          <text x="301" y="24" font-size="11" font-weight="800" fill="#d97706" text-anchor="middle">Восток 🎨</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- ПЛОТТЕР -->
+    <div class="gnode g-code" style="left:1612px; top:220px; width:238px; height:220px;"
+         data-title="Чертёжный плоттер (Векторный рендерер АР)"
+         data-in="Топ-3 готовых списка координат боксов от нейросетей"
+         data-out="Чистые векторные чертежи всех фасадов, крыши и 3D-модель"
+         data-desc="Ничего сам НЕ раскладывает и окна НЕ двигает! Работает как принтер: берёт готовые (x, y, w, h) и slat_spacing = 6 см от нейросети, чертит рамы, доски с шагом 6 см, скаты крыши и отметки высот.">
+      <div class="ntop"><span class="ntag t-code">🖨️ КОД-ПЛОТТЕР</span></div>
+      <div class="ntitle">Чертёжный рендерер</div>
+      <div class="nsub"><b>Окна НЕ расставляет!</b> Просто обводит координаты нейросети в чистый чертёж, чертит крышу и доски с нужным шагом.</div>
+      <div class="chips"><span class="chip chip-b">просто линейка</span></div>
+    </div>
+
+    <!-- ВЫХОД -->
+    <div class="gnode g-nn" style="left:1904px; top:220px; width:204px; height:220px; background:var(--green-soft);"
+         data-title="Итоговый выход · 3 разных проверенных дома"
+         data-in="Отрисованные векторные комплекты"
+         data-out="3 разных варианта фасадов дома: SVG + АР PDF + JSON + 3D / IFC / DXF"
+         data-desc="Все 3 варианта сгенерированы нейросетью из разного шума, прошли и точную физику (свет + 201 луч), и Нейро-Критик красоты.">
+      <div class="ntop"><span class="ntag t-nn">✅ ФИНАЛ</span></div>
+      <div class="ntitle">3 разных дома</div>
+      <div class="nsub">Честная генерация + 100% прошли Физика и Нейро-Критика</div>
+      <div class="chips"><span class="chip chip-g">SVG · PDF · 3D IFC</span></div>
+    </div>
+
+    <!-- ===================== ZONE 2: TRAINING & REAL HOUSES ===================== -->
+
+    <div class="gnode g-data" style="left:56px; top:942px; width:472px; height:242px;"
+         data-title="Шаг обучения 1 · Базовый претрейн на боксах (Синтетика + Реальные train)"
+         data-in="50 000 домов Студии 3.7 (выгруженных как голые боксы x,y,w,h) + train реальных домов"
+         data-out="Базовые веса Генератора №2 и Редактора №4 (~1 час на видеокарте)"
+         data-desc="Студия 3.7 больше не работает в рантайме — она работает офлайн-фабрикой: нарезает 50k примеров боксов, чтобы Flow-сеть быстро научилась базовой грамоте чертежа, а потом дообучается на реальных домах.">
+      <div class="ntop"><span class="ntag t-data">1 · ПРЕТРЕЙН ГЕНЕРАТОРА</span></div>
+      <div class="ntitle">Офлайн-фабрика боксов + Реальный train</div>
+      <div class="nsub">Студия 3.7 нарезает 50 000 домов в виде чистых рамок <code>(x, y, w, h, шаг)</code> + добавляем <code>train</code>-часть реальных домов → учит <b>Агентов №2 и №4</b> базово рисовать стены.</div>
+      <div class="chips"><span class="chip chip-p">~1 час на твоей GPU</span></div>
+    </div>
+
+    <div class="gnode g-data" style="left:556px; top:942px; width:476px; height:242px;"
+         data-title="Шаг обучения 2 · Обучение Нейро-Критика на реальных фасадах"
+         data-in="Реальные чертежи живых архитекторов (строим.дом.рф, CMP, BuildingNet train) vs кривые раскладки"
+         data-out="Обученный Нейро-Критик №3Б"
+         data-desc="Именно здесь реальные фасады передают системе человеческий вкус: Нейро-Критик учится отличать пропорции живого архитектора от уродливой или неестественной раскладки.">
+      <div class="ntop"><span class="ntag t-data">2 · ОБУЧЕНИЕ НЕЙРО-КРИТИКА</span></div>
+      <div class="ntitle">Реальные фасады живых архитекторов</div>
+      <div class="nsub">Настоящие проекты <code>строим.дом.рф</code>, <code>CMP</code> и <code>BuildingNet (train)</code> против испорченных фасадов → учат <b>Нейро-Критик №3Б</b> чувствовать живые пропорции и красоту.</div>
+      <div class="chips"><span class="chip chip-p">вкус живого человека</span></div>
+    </div>
+
+    <div class="gnode g-data" style="left:1060px; top:942px; width:492px; height:242px;"
+         data-title="Шаг обучения 3 · RL-дообучение Diversity-GRPO (главная научная новизна)"
+         data-in="Пустые планы домов → Генератор рожает 8 вариантов → Гибридный Верификатор ставит баллы"
+         data-out="Генератор №2 выходит за рамки Студии и не схлопывает разнообразие"
+         data-desc="Генератор получает награду одновременно от Физика (свет + 201 луч), от Нейро-Критика (красота) и бонус за непохожесть всех 8 вариантов друг на друга. Никакой «единственной правильной картинки» не нужно!">
+      <div class="ntop"><span class="ntag t-data">3 · RL ДООБУЧЕНИЕ (НОВИЗНА!)</span></div>
+      <div class="ntitle">RL от Верификатора (Diversity-GRPO)</div>
+      <div class="nsub">Генератор №2 тренируется на пустых планах получать максимум баллов сразу от <b>Физика + Нейро-Критика + за непохожесть 8 вариантов</b>. Учится придумывать решения круче Студии!</div>
+      <div class="chips"><span class="chip chip-p">0 схлопывания мод</span></div>
+    </div>
+
+    <div class="gnode g-data" style="left:1580px; top:942px; width:528px; height:242px;"
+         data-title="Что такое Реальные Тестовые Дома (Split.TEST) и как на них проверяем"
+         data-in="Отложенные реальные коттеджи строим.дом.рф, Solar Decathlon, BuildingNet (test)"
+         data-out="Честная таблица ВКР без штрафа за «другой красивый вариант»"
+         data-desc="Берём реальный план живого дома, стираем окна и подаём на вход. А настоящие фасады архитектора от этих домов используем в 3 честных ролях: 1) строка «Живой архитектор» в бенчмарке, 2) эталон распределения FID/KID, 3) слепое сравнение глазами людей 2AFC.">
+      <div class="ntop"><span class="ntag t-warn">🧪 ЧТО ДЕЛАЕМ С ТЕСТОВЫМИ ДОМАМИ</span></div>
+      <div class="ntitle">Реальные тестовые дома (строим.дом.рф / Test)</div>
+      <div class="nsub">1) Стираем окна с реального плана → сеть рожает 3 своих дома.<br>2) Настоящие фасады архитектора идут как планка <b>«Живой архитектор»</b> в бенчмарке, эталон <b>FID/KID</b> и пары для людей <b>2AFC</b>!</div>
+      <div class="chips"><span class="chip chip-g">честный экзамен на реальных домах</span></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  if (window.top !== window.self) document.body.classList.add('in-iframe');
+  const vp = document.getElementById('viewport');
+  const world = document.getElementById('world');
+  let scale = 0.6, tx = 0, ty = 0, anim = null;
+
+  const BOXES = {
+    all:   { x: 14, y: 14,  w: 2132, h: 1212 },
+    run:   { x: 18, y: 18,  w: 2124, h: 842  },
+    train: { x: 18, y: 865, w: 2124, h: 358  }
+  };
+
+  function apply() { world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; }
+
+  function animateTo(ts, nx, ny) {
+    if (anim) cancelAnimationFrame(anim);
+    const s0 = scale, x0 = tx, y0 = ty, t0 = performance.now();
+    function step(now) {
+      const p = Math.min(1, (now - t0) / 250);
+      const e = 1 - Math.pow(1 - p, 3);
+      scale = s0 + (ts - s0) * e;
+      tx = x0 + (nx - x0) * e;
+      ty = y0 + (ny - y0) * e;
+      apply();
+      if (p < 1) anim = requestAnimationFrame(step);
+    }
+    anim = requestAnimationFrame(step);
+  }
+
+  function focusCam(key, instant = false) {
+    document.querySelectorAll('.hud-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('btn-' + key);
+    if (btn) btn.classList.add('active');
+    const b = BOXES[key] || BOXES.all;
+    const vw = vp.clientWidth, vh = vp.clientHeight;
+    const topP = 52, botP = 38, sideP = 14;
+    const aw = Math.max(200, vw - sideP * 2), ah = Math.max(200, vh - topP - botP);
+    const s = Math.min(aw / b.w, ah / b.h);
+    const nx = sideP + (aw - b.w * s) / 2 - b.x * s;
+    const ny = topP + (ah - b.h * s) / 2 - b.y * s;
+    if (instant) { scale = s; tx = nx; ty = ny; apply(); }
+    else animateTo(s, nx, ny);
+  }
+
+  function zoomBy(f) {
+    const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+    const ns = Math.min(2.2, Math.max(0.25, scale * f));
+    const r = ns / scale;
+    animateTo(ns, cx - (cx - tx) * r, cy - (cy - ty) * r);
+  }
+
+  let drag = false, sx = 0, sy = 0, stx = 0, sty = 0, moved = false;
+  vp.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    drag = true; moved = false; sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+    vp.classList.add('dragging');
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+    tx = stx + dx; ty = sty + dy; apply();
+  });
+  window.addEventListener('pointerup', () => { drag = false; vp.classList.remove('dragging'); });
+
+  vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    const f = e.deltaY < 0 ? 1.1 : 0.91;
+    const ns = Math.min(2.4, Math.max(0.25, scale * f));
+    const rect = vp.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top, r = ns / scale;
+    tx = mx - (mx - tx) * r; ty = my - (my - ty) * r; scale = ns; apply();
+  }, { passive: false });
+
+  const insp = document.getElementById('inspector');
+  document.querySelectorAll('.gnode').forEach(n => {
+    n.addEventListener('click', e => {
+      if (moved) return;
+      e.stopPropagation();
+      document.querySelectorAll('.gnode').forEach(x => x.classList.remove('selected'));
+      n.classList.add('selected');
+      document.getElementById('insp-title').textContent = n.dataset.title || '';
+      document.getElementById('insp-in').textContent = n.dataset.in || '';
+      document.getElementById('insp-out').textContent = n.dataset.out || '';
+      document.getElementById('insp-desc').textContent = n.dataset.desc || '';
+      insp.classList.add('open');
+    });
+  });
+  vp.addEventListener('click', () => { if (!moved) closeInsp(); });
+  function closeInsp() {
+    insp.classList.remove('open');
+    document.querySelectorAll('.gnode').forEach(x => x.classList.remove('selected'));
+  }
+  function toggleTheme() { document.documentElement.classList.toggle('dark'); }
+  function toggleFS() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+  window.addEventListener('resize', () => focusCam('all', true));
+  requestAnimationFrame(() => focusCam('all', true));
+</script>
+</body>
+</html>

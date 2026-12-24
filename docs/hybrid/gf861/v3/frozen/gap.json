@@ -1,0 +1,95 @@
+{
+  "counts": {
+    "a": {
+      "empty": 16,
+      "pair": 25,
+      "windows": 6,
+      "separate": 1
+    },
+    "b": {
+      "empty": 16,
+      "pair": 26,
+      "windows": 6
+    },
+    "c": {
+      "only": 1,
+      "empty": 15,
+      "windows": 7,
+      "pair": 20,
+      "separate": 2,
+      "plastic": 2,
+      "both": 1
+    },
+    "full": {
+      "both": 3,
+      "windows": 13,
+      "empty": 13,
+      "pair": 17,
+      "separate": 2
+    },
+    "oracle": {
+      "both": 3,
+      "windows": 13,
+      "empty": 13,
+      "pair": 17,
+      "separate": 2
+    }
+  },
+  "losses": [
+    [
+      "q02",
+      "light",
+      "windows"
+    ],
+    [
+      "q02",
+      "modern",
+      "separate"
+    ],
+    [
+      "q03",
+      "light",
+      "windows"
+    ],
+    [
+      "q03",
+      "private",
+      "windows"
+    ],
+    [
+      "q04",
+      "private",
+      "separate"
+    ],
+    [
+      "q04",
+      "classic",
+      "windows"
+    ],
+    [
+      "q06",
+      "light",
+      "both"
+    ],
+    [
+      "q06",
+      "private",
+      "windows"
+    ],
+    [
+      "q06",
+      "modern",
+      "windows"
+    ],
+    [
+      "q11",
+      "modern",
+      "windows"
+    ],
+    [
+      "q12",
+      "classic",
+      "windows"
+    ]
+  ]
+}

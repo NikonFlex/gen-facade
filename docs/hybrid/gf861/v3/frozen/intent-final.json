@@ -1,0 +1,257 @@
+{
+  "train_count": 1296,
+  "val_count": 360,
+  "epochs": 12,
+  "train_seconds": 167.109,
+  "param_count": 326616,
+  "checkpoint_bytes": 1314968,
+  "val_best": {
+    "exact_match": 0.8222,
+    "macro_f1": 0.9511,
+    "per_head": {
+      "light": {
+        "acc": 0.9611,
+        "f1": 0.9457
+      },
+      "private": {
+        "acc": 0.9972,
+        "f1": 0.9961
+      },
+      "modern": {
+        "acc": 0.9333,
+        "f1": 0.8879
+      },
+      "classic": {
+        "acc": 0.9722,
+        "f1": 0.9405
+      },
+      "banColumns": {
+        "acc": 0.975,
+        "f1": 0.9639
+      },
+      "modernMaterials": {
+        "acc": 0.9917,
+        "f1": 0.9871
+      },
+      "classicMaterials": {
+        "acc": 0.9667,
+        "f1": 0.9362
+      }
+    }
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.76934,
+      "val_loss": 0.3871,
+      "val_exact": 0.275,
+      "val_macro_f1": 0.7936
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.3717,
+      "val_loss": 0.23404,
+      "val_exact": 0.6306,
+      "val_macro_f1": 0.8963
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.22461,
+      "val_loss": 0.17411,
+      "val_exact": 0.7111,
+      "val_macro_f1": 0.9177
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.1477,
+      "val_loss": 0.15831,
+      "val_exact": 0.6806,
+      "val_macro_f1": 0.9115
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.09959,
+      "val_loss": 0.13118,
+      "val_exact": 0.7639,
+      "val_macro_f1": 0.9352
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.0732,
+      "val_loss": 0.14686,
+      "val_exact": 0.7333,
+      "val_macro_f1": 0.9232
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.05538,
+      "val_loss": 0.11444,
+      "val_exact": 0.7889,
+      "val_macro_f1": 0.9448
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.04548,
+      "val_loss": 0.09281,
+      "val_exact": 0.8083,
+      "val_macro_f1": 0.9456
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.03777,
+      "val_loss": 0.08877,
+      "val_exact": 0.8028,
+      "val_macro_f1": 0.9446
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.03559,
+      "val_loss": 0.09261,
+      "val_exact": 0.8083,
+      "val_macro_f1": 0.9483
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.03196,
+      "val_loss": 0.0894,
+      "val_exact": 0.8222,
+      "val_macro_f1": 0.9511
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.03238,
+      "val_loss": 0.08836,
+      "val_exact": 0.8222,
+      "val_macro_f1": 0.9499
+    }
+  ],
+  "eval": {
+    "eval_path": "outputs/gf861-v3/intent/blind.json",
+    "eval_sha256": "ce924c4e46c3e0161d959182d1d1265f9d76d89de139e7c1c8dac3fc5f37b73a",
+    "count": 40,
+    "latency_ms_per_text": 29.974,
+    "exact_match": 0.9,
+    "macro_f1": 0.9691,
+    "per_head": {
+      "light": {
+        "acc": 1.0,
+        "f1": 1.0
+      },
+      "private": {
+        "acc": 0.975,
+        "f1": 0.9474
+      },
+      "modern": {
+        "acc": 1.0,
+        "f1": 1.0
+      },
+      "classic": {
+        "acc": 1.0,
+        "f1": 1.0
+      },
+      "banColumns": {
+        "acc": 1.0,
+        "f1": 1.0
+      },
+      "modernMaterials": {
+        "acc": 0.975,
+        "f1": 0.9474
+      },
+      "classicMaterials": {
+        "acc": 0.95,
+        "f1": 0.8889
+      }
+    },
+    "errors": [
+      {
+        "id": "blind11",
+        "group": "private",
+        "pred": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "blind22",
+        "group": "modern",
+        "pred": [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "blind31",
+        "group": "classic",
+        "pred": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "blind32",
+        "group": "classic",
+        "pred": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "eval_sha256": "ce924c4e46c3e0161d959182d1d1265f9d76d89de139e7c1c8dac3fc5f37b73a"
+}

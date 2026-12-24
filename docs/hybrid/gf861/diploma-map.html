@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Полная карта ВКР · Studio 3.7, Датасет, Агентский Метод (Grid-MaskGIT) и Бенчмарк</title>
+<style>
+  :root {
+    --bg: #f4f7fc;
+    --dot: #cbd5e1;
+    --panel: rgba(255, 255, 255, 0.94);
+    --card: #ffffff;
+    --fg: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  html.dark {
+    --bg: #090d16;
+    --dot: #1e293b;
+    --panel: rgba(17, 24, 39, 0.93);
+    --card: #111827;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.14);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.15);
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--sans); color: var(--fg);
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1.3px, transparent 1.3px);
+    background-size: 24px 24px;
+  }
+  body.in-iframe { height: 660px; border-radius: 14px; }
+
+  .hud {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .hud-group {
+    pointer-events: auto; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    background: var(--panel); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 5px 7px; box-shadow: var(--shadow);
+  }
+  .hud-title { font-size: 12.5px; font-weight: 850; padding: 0 6px; }
+  .hud-btn {
+    cursor: pointer; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-family: var(--sans); font-size: 11.5px; font-weight: 700;
+    padding: 5px 9px; border-radius: 8px; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .hud-btn:hover { color: var(--fg); background: rgba(148,163,184,0.15); }
+  .hud-btn.active { background: var(--blue); color: #fff; }
+
+  .legend {
+    position: fixed; bottom: 10px; right: 10px; z-index: 50;
+    display: flex; align-items: center; gap: 11px; flex-wrap: wrap;
+    background: var(--panel); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 11px; font-size: 11px; font-weight: 650; color: var(--muted); box-shadow: var(--shadow);
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+  .inspector {
+    position: fixed; bottom: 12px; left: 12px; z-index: 60;
+    width: min(470px, calc(100vw - 24px));
+    background: var(--card); border: 2px solid var(--blue); border-radius: 14px;
+    padding: 13px 15px; box-shadow: 0 16px 38px rgba(15,23,42,0.24);
+    display: none; flex-direction: column; gap: 6px; user-select: text;
+  }
+  .inspector.open { display: flex; }
+  .insp-head { display: flex; justify-content: space-between; align-items: center; }
+  .insp-title { font-size: 14.5px; font-weight: 850; }
+  .insp-close { cursor: pointer; border: none; background: transparent; color: var(--muted); font-size: 16px; font-weight: 800; }
+  .insp-row { font-size: 12px; line-height: 1.45; }
+  .insp-lbl { font-family: var(--mono); font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--blue); margin-right: 6px; }
+
+  #viewport { width: 100%; height: 100%; cursor: grab; position: relative; overflow: hidden; }
+  #viewport.dragging { cursor: grabbing; }
+  #world { position: absolute; top: 0; left: 0; width: 2560px; height: 1460px; transform-origin: 0 0; will-change: transform; }
+
+  .zone { position: absolute; border-radius: 24px; border: 2px dashed var(--border); pointer-events: none; }
+  .zone-lbl {
+    position: absolute; top: 14px; left: 20px;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 4px 11px; border-radius: 999px;
+  }
+
+  .halo {
+    position: absolute; border: 2.5px dashed var(--amber); border-radius: 18px;
+    background: rgba(245, 158, 11, 0.05); pointer-events: none;
+  }
+  .halo-lbl {
+    position: absolute; top: -12px; left: 14px;
+    background: var(--card); border: 1.5px solid var(--amber); color: var(--amber);
+    font-family: var(--mono); font-size: 10px; font-weight: 850;
+    padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  }
+
+  .gnode {
+    position: absolute; background: var(--card); border: 2.2px solid var(--border);
+    border-radius: 15px; padding: 12px 14px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .gnode:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(37,99,235,0.17); }
+  .gnode.selected { outline: 4px solid rgba(37,99,235,0.35); }
+  .g-nn { border-color: var(--green); }
+  .g-code { border-color: var(--blue); }
+  .g-data { border-color: var(--purple); }
+  .g-bench { border-color: var(--amber); }
+  .g-io { border-style: dashed; border-color: var(--muted); }
+
+  .ntop { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ntag { font-family: var(--mono); font-size: 10px; font-weight: 850; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .t-nn { background: var(--green-soft); color: var(--green); }
+  .t-code { background: var(--blue-soft); color: var(--blue); }
+  .t-warn { background: var(--amber-soft); color: var(--amber); }
+  .t-data { background: var(--purple-soft); color: var(--purple); }
+  .t-red { background: var(--red-soft); color: var(--red); }
+  .t-io { background: rgba(148,163,184,0.16); color: var(--muted); }
+
+  .ntitle { font-size: 15px; font-weight: 850; line-height: 1.2; }
+  .nsub { font-size: 12px; color: var(--muted); line-height: 1.36; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+    background: rgba(148,163,184,0.14); color: var(--fg);
+  }
+  .chip-g { background: var(--green-soft); color: var(--green); }
+  .chip-b { background: var(--blue-soft); color: var(--blue); }
+  .chip-p { background: var(--purple-soft); color: var(--purple); }
+  .chip-a { background: var(--amber-soft); color: var(--amber); }
+  .chip-r { background: var(--red-soft); color: var(--red); }
+
+  svg.edges {
+    position: absolute; top: 0; left: 0; width: 2560px; height: 1460px;
+    pointer-events: none; overflow: visible;
+  }
+  .elbl-bg { fill: var(--card); stroke: var(--border); stroke-width: 1.3; rx: 6; }
+  .elbl-txt { font-family: var(--mono); font-size: 11px; font-weight: 800; fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+  @keyframes flow { to { stroke-dashoffset: -28; } }
+  .anim { stroke-dasharray: 8 6; animation: flow 1.1s linear infinite; }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <div class="hud-group">
+    <span class="hud-title">Итоговая архитектура всего диплома</span>
+    <button class="hud-btn active" id="btn-all" onclick="focusCam('all')">0 · Весь диплом</button>
+    <button class="hud-btn" id="btn-data" onclick="focusCam('data')">1 · Studio 3.7 и Датасет</button>
+    <button class="hud-btn" id="btn-run" onclick="focusCam('run')">2 · Агентский Метод (Рантайм)</button>
+    <button class="hud-btn" id="btn-train" onclick="focusCam('train')">3 · Обучение и Новизна</button>
+    <button class="hud-btn" id="btn-bench" onclick="focusCam('bench')">4 · Бенчмарк (0 утечек)</button>
+  </div>
+  <div class="hud-group">
+    <button class="hud-btn" onclick="zoomBy(1.2)">+</button>
+    <button class="hud-btn" onclick="zoomBy(0.83)">−</button>
+    <button class="hud-btn" onclick="toggleTheme()">Тема ◐</button>
+    <button class="hud-btn" onclick="toggleFS()">Экран ⛶</button>
+  </div>
+</div>
+
+<div class="legend">
+  <span><i class="dot" style="background:var(--green)"></i>4 лёгкие нейросети (~57M суммарно, 0 LoRA)</span>
+  <span><i class="dot" style="background:var(--blue)"></i>Studio 3.7 / Физика / Отрисовка</span>
+  <span><i class="dot" style="background:var(--purple)"></i>Датасет и Обучение (1 GPU)</span>
+  <span><i class="dot" style="background:var(--amber)"></i>Независимый Бенчмарк</span>
+</div>
+
+<div class="inspector" id="inspector">
+  <div class="insp-head">
+    <span class="insp-title" id="insp-title">Узел</span>
+    <button class="insp-close" onclick="closeInsp()">✕</button>
+  </div>
+  <div class="insp-row"><span class="insp-lbl">Вход:</span><span id="insp-in"></span></div>
+  <div class="insp-row"><span class="insp-lbl">Выход:</span><span id="insp-out"></span></div>
+  <div class="insp-row"><span class="insp-lbl">Детали:</span><span id="insp-desc"></span></div>
+</div>
+
+<div id="viewport">
+  <div id="world">
+
+    <!-- ===================== 4 ZONES ===================== -->
+    <div class="zone" style="left:26px; top:26px; width:822px; height:670px; background:rgba(37,99,235,0.04); border-color:rgba(37,99,235,0.38);">
+      <span class="zone-lbl" style="background:var(--blue-soft); color:var(--blue);">
+        1 · ЗАЧЕМ НУЖЕН ГЕНЕРАТОР STUDIO 3.7 (4 РОЛИ) И СОСТАВ ДАТАСЕТА
+      </span>
+    </div>
+
+    <div class="zone" style="left:872px; top:26px; width:1662px; height:670px; background:rgba(16,185,129,0.04); border-color:rgba(16,185,129,0.38);">
+      <span class="zone-lbl" style="background:var(--green-soft); color:var(--green);">
+        2 · АГЕНТСКИЙ ПАЙПЛАЙН В РАНТАЙМЕ (~57M ПАРАМЕТРОВ БЕЗ LLM/LORA · ~0.06 С GPU / ~0.4 С CPU)
+      </span>
+    </div>
+
+    <div class="zone" style="left:26px; top:742px; width:1150px; height:690px; background:rgba(124,58,237,0.045); border-color:rgba(124,58,237,0.38);">
+      <span class="zone-lbl" style="background:var(--purple-soft); color:var(--purple);">
+        3 · КАК УЧИМ НА ОДНОЙ ВИДЕОКАРТЕ (~2 ЧАСА СУММАРНО) И В ЧЁМ НАУЧНАЯ НОВИЗНА
+      </span>
+    </div>
+
+    <div class="zone" style="left:1202px; top:742px; width:1332px; height:690px; background:rgba(217,119,6,0.045); border-color:rgba(217,119,6,0.42);">
+      <span class="zone-lbl" style="background:var(--amber-soft); color:var(--amber);">
+        4 · НЕЗАВИСИМЫЙ БЕНЧМАРК FACADEBENCH (БЕЗ ВЕСОВ НЕЙРО-КРИТИКА → НОЛЬ НАТАСКИВАНИЯ НА СУДЬЮ)
+      </span>
+    </div>
+
+    <!-- HYBRID VERIFIER HALO -->
+    <div class="halo" style="left:1874px; top:82px; width:342px; height:422px;">
+      <span class="halo-lbl">⚖️ АГЕНТ №3 · ГИБРИДНЫЙ ВЕРИФИКАТОР</span>
+    </div>
+
+    <!-- ===================== SVG EDGES ===================== -->
+    <svg class="edges" viewBox="0 0 2560 1460">
+      <defs>
+        <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+        </marker>
+        <marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+        </marker>
+        <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+        </marker>
+      </defs>
+
+      <!-- ZONE 1 INTERNAL: Studio + Real -> Corpus -->
+      <path d="M 234 364 L 234 390" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#ab)"/>
+      <path d="M 632 364 L 632 390" stroke="#7c3aed" stroke-width="2.6" fill="none" marker-end="url(#ap)"/>
+
+      <!-- ZONE 1 -> ZONE 3 (Corpus feeds Training steps) -->
+      <path d="M 380 668 L 380 790" stroke="#7c3aed" stroke-width="3" fill="none" marker-end="url(#ap)"/>
+      <rect class="elbl-bg" x="280" y="708" width="200" height="22"/>
+      <text class="elbl-txt" x="380" y="719">Пул А + Пул Б (ResPlan)</text>
+
+      <!-- ZONE 3 -> ZONE 2 (Trained weights bridge in open boulevard) -->
+      <path d="M 1020 742 L 1020 698" stroke="#7c3aed" stroke-width="3" stroke-dasharray="6 4" fill="none" marker-end="url(#ap)"/>
+      <rect class="elbl-bg" x="886" y="708" width="268" height="22"/>
+      <text class="elbl-txt" x="1020" y="719">Обученные веса Агентов №2, №3Б, №4</text>
+
+      <!-- ZONE 1 Split.TEST & Studio Baseline -> ZONE 4 Benchmark (along open boulevard) -->
+      <path d="M 720 668 C 720 719, 1410 719, 1410 806" stroke="#d97706" stroke-width="2.8" stroke-dasharray="7 5" fill="none" marker-end="url(#aa)"/>
+      <rect class="elbl-bg" x="1302" y="708" width="216" height="22"/>
+      <text class="elbl-txt" x="1410" y="719">Split.TEST + Studio Baseline</text>
+
+      <!-- ZONE 2 RUNTIME ARROWS -->
+      <!-- In1 Text -> Ag1 -->
+      <path d="M 1114 152 L 1162 172" stroke="#059669" stroke-width="2.6" fill="none" marker-end="url(#ag)"/>
+      <!-- In2 Plan -> Ag1 -->
+      <path d="M 1114 282 L 1162 242" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#ab)"/>
+      <!-- Ag1 -> Ag2 -->
+      <path d="M 1420 202 L 1480 220" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#ag)"/>
+      <!-- In2 Plan -> Ag2 -->
+      <path d="M 1114 322 C 1270 355, 1345 355, 1480 322" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#ab)"/>
+      <!-- In3 Masks -> Ag2 -->
+      <path d="M 1114 442 C 1275 442, 1360 422, 1480 415" stroke="#059669" stroke-width="2.6" stroke-dasharray="6 4" fill="none" marker-end="url(#ag)"/>
+
+      <!-- Ag2 -> Verifier 3A & 3B -->
+      <path d="M 1806 305 C 1848 305, 1845 218, 1886 218" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#ag)"/>
+      <path d="M 1806 322 C 1848 322, 1845 415, 1886 415" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#ag)"/>
+      <rect class="elbl-bg" x="1808" y="302" width="76" height="22"/>
+      <text class="elbl-txt" x="1846" y="313">8 сеток</text>
+
+      <!-- Loop Verifier -> Ag4 Inpainter -->
+      <path class="anim" d="M 2110 504 C 2110 595, 2070 612, 2034 612" stroke="#d97706" stroke-width="2.8" fill="none" marker-end="url(#aa)"/>
+      <rect class="elbl-bg" x="2042" y="544" width="138" height="22"/>
+      <text class="elbl-txt" x="2111" y="555">Дефект 1 стены</text>
+
+      <!-- Loop Ag4 -> Verifier -->
+      <path class="anim" d="M 1810 542 L 1935 506" stroke="#059669" stroke-width="2.8" fill="none" marker-end="url(#ag)"/>
+      <rect class="elbl-bg" x="1712" y="508" width="144" height="22"/>
+      <text class="elbl-txt" x="1784" y="519">Починенная стена</text>
+
+      <!-- Verifier -> Studio Renderer -->
+      <path d="M 2216 210 L 2270 210" stroke="#059669" stroke-width="3.2" fill="none" marker-end="url(#ag)"/>
+      <!-- Studio Renderer -> Final 3 Houses -->
+      <path d="M 2392 315 L 2392 352" stroke="#2563eb" stroke-width="3" fill="none" marker-end="url(#ab)"/>
+
+      <!-- Final 3 Houses -> Zone 4 Benchmark -->
+      <path d="M 2392 528 L 2392 806" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#aa)"/>
+      <rect class="elbl-bg" x="2308" y="708" width="168" height="22"/>
+      <text class="elbl-txt" x="2392" y="719">На слепой экзамен ▼</text>
+    </svg>
+
+    <!-- =================================================================== -->
+    <!-- ZONE 1: STUDIO 3.7 (4 ROLES) & REAL DATA                            -->
+    <!-- =================================================================== -->
+
+    <div class="gnode g-code" style="left:52px; top:90px; width:368px; height:272px;"
+         data-title="Наш генератор Studio 3.7 — зачем он нужен (4 ключевые роли!)"
+         data-in="24 стилевых профиля, 93 архитектурные детали, крыши, симулятор света и 201 луча"
+         data-out="1) 50k домов претрейна · 2) Пары для Нейро-Критика · 3) 2D/3D Отрисовщик · 4) SOTA Бейзлайн"
+         data-desc="Ни одна строчка Studio 3.7 не пропадает! На 766 реальных домах генеративная сеть с нуля не выучится. Studio 3.7 даёт 50k идеальных решёток для претрейна, генерирует испорченные пары для обучения Нейро-Критика, рендерит SVG/3D с 93 деталями и выступает главным процедурным бейзлайном в дипломе!">
+      <div class="ntop">
+        <span class="ntag t-code">⚙️ НАШ ГЕНЕРАТОР STUDIO 3.7</span>
+        <span class="ntag t-warn">4 РОЛИ В ДИПЛОМЕ</span>
+      </div>
+      <div class="ntitle">Куда идёт Studio 3.7 (работает на 100%)</div>
+      <div class="chips">
+        <span class="chip chip-b">① Фабрика 50 000 домов для претрейна сети</span>
+        <span class="chip chip-g">② В Нейро-Критик: генератор пар «Эталон vs Брак»</span>
+        <span class="chip chip-b">③ 2D/3D Отрисовщик 93 деталей, крыш и досок</span>
+        <span class="chip chip-a">④ Сильный процедурный бейзлайн в таблице ВКР</span>
+      </div>
+    </div>
+
+    <div class="gnode g-data" style="left:444px; top:90px; width:376px; height:272px;"
+         data-title="Реальные данные (уже лежат у нас в /data/!)"
+         data-in="Проверено по репозиторию: manual (147), buildingnet (619), resplan (856), CMP"
+         data-out="Честный Sim-to-Real перенос и настоящий экзамен без самостроя"
+         data-desc="У нас уже собраны профессиональные чертежи АР (строим.дом.рф, Solar Decathlon — 147 домов), 619 реальных 3D-домов BuildingNet и 856 жилых планов ResPlan с графами комнат.">
+      <div class="ntop">
+        <span class="ntag t-data">🏠 РЕАЛЬНЫЕ ДАННЫЕ В РЕПО</span>
+        <span class="ntag t-io">УЖЕ НА ДИСКЕ</span>
+      </div>
+      <div class="ntitle">Реальные проекты (без уличного колхоза)</div>
+      <div class="chips">
+        <span class="chip chip-p">147 коттеджей строим.дом.рф / Solar Decathlon</span>
+        <span class="chip chip-p">619 реальных 3D-домов BuildingNet</span>
+        <span class="chip chip-p">856 реальных планов комнат ResPlan</span>
+        <span class="chip chip-p">Фасады CMP (для калибровки допусков осей)</span>
+      </div>
+    </div>
+
+    <div class="gnode g-data" style="left:52px; top:392px; width:768px; height:274px;"
+         data-title="Устройство Датасета — три строго разделённых пула"
+         data-in="Синтетика Studio 3.7 + реальные дома (строго разбитые по домам на train / val / test)"
+         data-out="Пул А (претрейн + критик), Пул Б (RL на планах без фасадов), Пул В (слепой тест)"
+         data-desc="Решает проблему малого числа реальных пар: 50k синтетики дают базу, 550 реальных train-домов дают живой стиль, 856 планов ResPlan дают реальные планировки для RL, а ~217 отложенных реальных домов идут только на финальный экзамен.">
+      <div class="ntop">
+        <span class="ntag t-data">📦 СТРУКТУРА ДАТАСЕТА ДИПЛОМА</span>
+        <span class="ntag t-red">СТРОГО 0 ПЕРЕСЕЧЕНИЙ TRAIN И TEST</span>
+      </div>
+      <div class="ntitle">Три пула данных (всё в едином формате Архитектурной Решётки: Горизонты + Оси + Примитивы)</div>
+      <div class="chips">
+        <span class="chip chip-p"><b>Пул А (Train):</b> 50k домов Studio 3.7 + ~100 строим.дом.рф + ~450 BuildingNet + контрастные пары поломок для Критика</span>
+        <span class="chip chip-g"><b>Пул Б (RL-планы):</b> 856 реальных жилых планов ResPlan (фасады им не нужны — награду ставит Верификатор!)</span>
+        <span class="chip chip-a"><b>Пул В (Split.TEST):</b> ~47 реальных коттеджей строим.дом.рф/SD + ~170 BuildingNet test (неприкосновенный экзамен)</span>
+      </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- ZONE 2: AGENTIC RUNTIME PIPELINE (~57M TOTAL, NO LLM/LORA)          -->
+    <!-- =================================================================== -->
+
+    <div class="gnode g-io" style="left:898px; top:94px; width:215px; height:118px;"
+         data-title="Вход 1 · Текст пользователя"
+         data-in="Русский текст с любыми уточнениями"
+         data-out="Идёт в Агента №1"
+         data-desc="Пример: «Хочу витраж во всю гостиную, во фронтоне круглое окно, на козырьке доски почаще (6 см), спальню скрой от соседа».">
+      <div class="ntop"><span class="ntag t-io">💬 ВХОД 1</span></div>
+      <div class="ntitle">Текст + Хотелки</div>
+      <div class="nsub">Витраж, круглое окно, доски почаще…</div>
+    </div>
+
+    <div class="gnode g-io" style="left:898px; top:232px; width:215px; height:128px;"
+         data-title="Вход 2 · План дома и участок"
+         data-in="SVG-план (GenPlan или реальный без окон)"
+         data-out="Пустые стены, комнаты, солнце, сосед"
+         data-desc="Кодом за 2 мс строится граф комнат, длины пустых стен, перегородки 1-го этажа и лучи до окон соседей.">
+      <div class="ntop"><span class="ntag t-io">📄 ВХОД 2</span></div>
+      <div class="ntitle">План + Участок</div>
+      <div class="nsub">Пустые стены, комнаты, солнце, сосед</div>
+    </div>
+
+    <div class="gnode g-io" style="left:898px; top:382px; width:215px; height:118px;"
+         data-title="Вход 3 · Маски [MASK] + стохастика"
+         data-in="8 пустых замаскированных решёток с разным seed/температурой"
+         data-out="Обеспечивает веер из 8 разных фасадов"
+         data-desc="В масочной диффузии разный шум при демаскировании рожает 8 концептуально разных композиций осей и окон.">
+      <div class="ntop"><span class="ntag t-nn">🎲 СТОХАСТИКА</span></div>
+      <div class="ntitle">8 масок [MASK] + шум</div>
+      <div class="nsub">Рожает веер разных композиций</div>
+    </div>
+
+    <!-- AGENT 1 -->
+    <div class="gnode g-nn" style="left:1164px; top:94px; width:255px; height:214px;"
+         data-title="Агент №1 · Text-to-Room Mapper (~29M, БЕЗ тяжёлой LLM и БЕЗ LoRA!)"
+         data-in="Текст запроса + узлы комнат плана"
+         data-out="Покомнатный тензор целей + флаги User Override"
+         data-desc="Лёгкий энкодер (класс rubert-tiny2 + Cross-Attention к комнатам, 10 мс на CPU). Никаких 4B LLM и LoRA! Вешает требования прямо на комнаты и ставит жёсткий флаг User Override на прямые приказы («круглое окно», «доски 6 см»).">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 АГЕНТ №1 · ~29M</span>
+        <span class="ntag t-io">10 мс CPU · 0 LoRA</span>
+      </div>
+      <div class="ntitle">Text-to-Room Mapper</div>
+      <div class="nsub">Связывает слова текста с комнатами и помечает прямые приказы:</div>
+      <div class="chips">
+        <span class="chip chip-g">гостиная → витраж</span>
+        <span class="chip chip-a">Override: круглое окно!</span>
+        <span class="chip chip-g">доски: шаг 6 см</span>
+      </div>
+    </div>
+
+    <!-- AGENT 2 -->
+    <div class="gnode g-nn" style="left:1482px; top:128px; width:322px; height:368px;"
+         data-title="Агент №2 · Grid-MaskGIT Generator (~12M · Главная генеративная сеть)"
+         data-in="Пустые стены + граф комнат + SceneSpec + 8 замаскированных решёток [MASK]"
+         data-out="8 полных Архитектурных Решёток всех стен дома (0.00 мм ошибки выравнивания!)"
+         data-desc="Дискретная масочная диффузия (как MaskGIT/BLT, учится простым Cross-Entropy без капризов непрерывных SDE!). За 10 шагов параллельно проявляет на всех стенах: 1) общие горизонты верха/низа окон, 2) вертикальные оси (симметрия/ритм), 3) проёмы любых форм (круглое, витраж от оси 1 до k) и шаг фактур.">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 АГЕНТ №2 · ~12M</span>
+        <span class="ntag t-warn">30 мс CPU / 3 мс GPU</span>
+      </div>
+      <div class="ntitle">Grid-MaskGIT Генератор</div>
+      <div class="nsub"><b>Масочная диффузия по Архитектурной Решётке всех стен сразу</b> (за 10 шагов из <code>[MASK]</code>):</div>
+      <div class="chips">
+        <span class="chip chip-g">① Горизонты верха/низа (0 мм перекоса)</span>
+        <span class="chip chip-g">② Оси симметрии, ритма и сквозных этажей</span>
+        <span class="chip chip-g">③ Витражи во всю стену (от оси 1 до k)</span>
+        <span class="chip chip-g">④ Формы: прямоуг · КРУГ · арка · скат</span>
+        <span class="chip chip-g">⑤ Параметры фактур: шаг досок 4..30 см</span>
+      </div>
+    </div>
+
+    <!-- AGENT 3A -->
+    <div class="gnode g-code" style="left:1890px; top:116px; width:310px; height:176px;"
+         data-title="Половина 3А · Детерминированный Физик и Геометр"
+         data-in="8 сгенерированных решёток фасадов + план участка с соседями"
+         data-out="Точные физические метрики и проверка User Override"
+         data-desc="100% точный код: проверяет несущие простенки у углов, перегородки 1-го этажа, отступы от скатов крыши, считает люксы в каждой комнате, 201 луч к окнам соседа и наличие заказанного круглого окна/витража.">
+      <div class="ntop">
+        <span class="ntag t-code">⚙️ 3А · КОД-ФИЗИК</span>
+        <span class="ntag t-io">15 мс</span>
+      </div>
+      <div class="ntitle">Точная Физика и ТЗ</div>
+      <div class="chips">
+        <span class="chip chip-b">0 коллизий и опор крыши</span>
+        <span class="chip chip-b">☀️ Люксы света комнат</span>
+        <span class="chip chip-b">🛡 201 луч к соседу</span>
+        <span class="chip chip-a">Проверка User Override</span>
+      </div>
+    </div>
+
+    <!-- AGENT 3B -->
+    <div class="gnode g-nn" style="left:1890px; top:308px; width:310px; height:180px;"
+         data-title="Половина 3Б · Нейро-Критик композиции (~4M)"
+         data-in="Решётка всех фасадов + флаги User Override"
+         data-out="Балл архитектурной гармонии (в паре с Физиком даёт общий ранг)"
+         data-desc="Лёгкий графовый трансформер (~4M, 5 мс CPU), обученный на контрастных парах Studio 3.7 + реальных проектах строим.дом.рф/BuildingNet. Оценивает баланс масс и стиль, но НЕ штрафует элементы с флагом User Override («хочу круглое окно»)!">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 3Б · НЕЙРО-КРИТИК · ~4M</span>
+        <span class="ntag t-io">5 мс</span>
+      </div>
+      <div class="ntitle">Нейро-Критик гармонии</div>
+      <div class="nsub">Обучен на <b>Studio-парах + реальных домах</b>. Даёт общий балл с Физиком, уважая <code>User Override</code>!</div>
+      <div class="chips"><span class="chip chip-g">Композиция + Стиль</span></div>
+    </div>
+
+    <!-- AGENT 4 -->
+    <div class="gnode g-nn" style="left:1560px; top:540px; width:472px; height:140px;"
+         data-title="Агент №4 · Генеративный Редактор стен (Wall Mask-Inpainter · ~12M)"
+         data-in="Кандидат, у которого Верификатор нашёл дефект на конкретной стене/комнате"
+         data-out="Перерисованная проблемная стена при сохранённых остальных фасадах"
+         data-desc="Учитывает урок нашего пилота v0.3: не трогает уже валидные варианты портфеля! Включается только для упавшей ниши, замораживает хорошие стены (🔒), кладёт [MASK] только на проблемную стену и за 6 шагов диффузии перерисовывает её под диагноз Верификатора.">
+      <div class="ntop">
+        <span class="ntag t-nn">🧠 АГЕНТ №4 · MASK-INPAINTER (~12M)</span>
+        <span class="ntag t-warn">ТОЛЬКО НА УПАВШЕЙ СТЕНЕ</span>
+      </div>
+      <div class="ntitle">Генеративный ремонт одной стены</div>
+      <div class="nsub">Замораживает удачные стены (🔒), кладёт <code>[MASK]</code> только на забракованную и перерисовывает за 6 шагов.</div>
+      <div class="chips">
+        <span class="chip chip-g">Юг 🔒 · Запад 🔒 · Север 🔒</span>
+        <span class="chip chip-a">Восток → [MASK] → новая 🎨</span>
+      </div>
+    </div>
+
+    <!-- STUDIO RENDERER & OUTPUT -->
+    <div class="gnode g-code" style="left:2272px; top:124px; width:238px; height:190px;"
+         data-title="Векторный 2D/3D Отрисовщик (на базе геометрии Studio 3.7)"
+         data-in="Топ-3 проверенные Архитектурные Решётки"
+         data-out="Готовые чертежи и 3D-модель"
+         data-desc="Никакой самодеятельности: рендерит ровно сгенерированные нейросетью оси, круглые/панорамные окна, 93 детали и доски с шагом spacing в SVG, АР PDF и интерактивный 3D.">
+      <div class="ntop"><span class="ntag t-code">🖨️ ОТРИСОВЩИК STUDIO</span></div>
+      <div class="ntitle">2D / 3D Рендерер</div>
+      <div class="nsub">Чертит по решётке сети: SVG, крыши, 93 детали, доски с нужным шагом и 3D.</div>
+    </div>
+
+    <div class="gnode g-nn" style="left:2272px; top:354px; width:238px; height:174px; background:var(--green-soft);"
+         data-title="Выход системы · 3 разных дома"
+         data-in="Отрисованные комплекты"
+         data-out="SVG + АР PDF + JSON + 3D / IFC / DXF"
+         data-desc="Весь пайплайн весит ~220 МБ (против 5+ ГБ у Qwen-4B) и отрабатывает за ~0.06 с на GPU или ~0.4 с на обычном CPU.">
+      <div class="ntop"><span class="ntag t-nn">✅ ВЫХОД · K = 3</span></div>
+      <div class="ntitle">3 разных дома</div>
+      <div class="nsub">SVG · АР PDF · 3D / IFC<br><b>~0.4 с CPU / ~0.06 с GPU</b></div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- ZONE 3: TRAINING ON 1 GPU & SCIENTIFIC NOVELTY                      -->
+    <!-- =================================================================== -->
+
+    <div class="gnode g-data" style="left:52px; top:794px; width:348px; height:276px;"
+         data-title="Этап обучения 1 · Масочный претрейн (~40 мин на 1 GPU)"
+         data-in="50k решёток Studio 3.7 + ~550 реальных домов (train)"
+         data-out="Базовые веса Grid-MaskGIT и Inpainter"
+         data-desc="Почему это надёжно при наших ресурсах: дискретная масочная диффузия учится обычным Cross-Entropy (как BERT/MaskGIT) — никаких взрывающихся градиентов непрерывных диффузий!">
+      <div class="ntop"><span class="ntag t-data">ШАГ 1 · ~40 МИН НА ТВОЕЙ GPU</span></div>
+      <div class="ntitle">Претрейн Grid-MaskGIT</div>
+      <div class="nsub">Случайно маскируем от 15% до 100% осей и окон на 50k домах Studio + реальном <code>train</code> и учим сеть проявлять их обратно. Учится с первого запуска обычным Cross-Entropy!</div>
+      <div class="chips"><span class="chip chip-p">Sim-to-Real адаптация</span></div>
+    </div>
+
+    <div class="gnode g-data" style="left:424px; top:794px; width:350px; height:276px;"
+         data-title="Этап обучения 2 · Контрастное обучение Нейро-Критика (~15 мин на 1 GPU)"
+         data-in="Реальные дома train + эталоны Studio 3.7 vs автоматически испорченные двойники"
+         data-out="Веса Нейро-Критика №3Б (~4M)"
+         data-desc="Studio 3.7 специально создаёт сломанные версии домов (сбитый ритм, мешанина стилей, плохие пропорции). Критик учится ранжировать Эталон > Поломка с учётом флага User Override.">
+      <div class="ntop"><span class="ntag t-data">ШАГ 2 · ~15 МИН НА ТВОЕЙ GPU</span></div>
+      <div class="ntitle">Обучение Нейро-Критика</div>
+      <div class="nsub">Studio 3.7 генерирует тысячи пар <b>«Чистая архитектура ≻ Испорченная композиция»</b> + пары из реальных домов. Критик впитывает все правила стилей и живых пропорций.</div>
+      <div class="chips"><span class="chip chip-g">Studio 3.7 внутри Критика!</span></div>
+    </div>
+
+    <div class="gnode g-data" style="left:798px; top:794px; width:354px; height:276px;"
+         data-title="Этап обучения 3 · RL-дообучение Diversity-GRPO (~1 час на 1 GPU)"
+         data-in="856 реальных жилых планов ResPlan (без эталонных фасадов!)"
+         data-out="Генератор выходит за шаблоны Studio 3.7 и выдаёт веер разных домов"
+         data-desc="На каждом реальном плане Генератор рожает группу G=8 домов. Награда = Физика (свет+лучи) + Нейро-Критик + Бонус за попарное отличие осей в группе. Модель учится находить новые красивые решения сама!">
+      <div class="ntop"><span class="ntag t-data">ШАГ 3 · ~1 ЧАС НА ТВОЕЙ GPU</span></div>
+      <div class="ntitle">RL дообучение (Diversity-GRPO)</div>
+      <div class="nsub">На 856 реальных планах <code>ResPlan</code> сеть рожает по 8 домов и получает награду от Гибридного Верификатора <b>+ бонус за непохожесть вариантов</b>. Превосходит шаблоны Studio!</div>
+      <div class="chips"><span class="chip chip-p">0 эталонов · 0 mode collapse</span></div>
+    </div>
+
+    <div class="gnode g-nn" style="left:52px; top:1098px; width:1100px; height:308px;"
+         data-title="Научная новизна для защиты перед Валерией и честный расчёт ресурсов"
+         data-in="Сравнение со всеми существующими работами (CMP, LayoutDM, HouseDiffusion, Beyond Segm. 2026)"
+         data-out="3 защищаемых положения ВКР, полностью подъёмных на 1 видеокарте"
+         data-desc="Все 4 сети маленькие (~29M + 12M + 4M + 12M = ~57M параметров, ~220 МБ на диске, без единой миллиардной LLM/LoRA), работают на дискретной решётке 5 см.">
+      <div class="ntop">
+        <span class="ntag t-nn">🔬 ТРИ ЗАЩИЩАЕМЫХ ПУНКТА НАУЧНОЙ НОВИЗНЫ (ДЛЯ ВАЛЕРИИ И КОМИССИИ ИТМО)</span>
+        <span class="ntag t-code">РЕАЛЬНО НА 1 GPU ЗА 2–3 НЕДЕЛИ</span>
+      </div>
+      <div class="ntitle">Почему тут и много генеративности, и сильная наука, и мы точно не умрём при реализации</div>
+      <div class="chips">
+        <span class="chip chip-g"><b>Новизна 1 (Генератор):</b> Многостенная масочная диффузия над Архитектурной Решёткой (Горизонты + Оси симметрии/ритма + Формы), а не над сырыми разваливающимися боксами</span>
+        <span class="chip chip-g"><b>Новизна 2 (Верификатор и RL):</b> Гибридный нейро-физический критик с механизмом <code>User Override</code> и групповое RL-обучение <code>Diversity-GRPO</code> на реальных планах без эталонов</span>
+        <span class="chip chip-a"><b>Новизна 3 (Оценка):</b> Доказательство вырождения SVD-метрики Eurographics 2026 и нециркулярный бенчмарк на реальных домах ИЖС</span>
+        <span class="chip chip-b"><b>Реалистичность:</b> Суммарно ~57M параметров (~220 МБ, 0 LoRA), дискретный Cross-Entropy без капризов непрерывных диффузий, данные уже в <code>/data/</code>!</span>
+      </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- ZONE 4: NON-CIRCULAR BENCHMARK FACADEBENCH                          -->
+    <!-- =================================================================== -->
+
+    <div class="gnode g-bench" style="left:1228px; top:808px; width:364px; height:596px;"
+         data-title="Как устроен Бенчмарк без самообмана (0 утечки Нейро-Критика!)"
+         data-in="Отложенные реальные дома Split.TEST (47 строим.дом.рф/SD + 170 BuildingNet)"
+         data-out="Объективная таблица ВКР по всем 5 группам ТЗ Валерии"
+         data-desc="ГЛАВНЫЙ ПРИНЦИП ЧЕСТНОСТИ: веса внутреннего Нейро-Критика №3Б НЕ используются как судья в Бенчмарке (иначе мы бы оценивали себя тем же критиком, под который учились!). Судят только объективная физика/геометрия, распределение реальных домов теста и живые люди 2AFC!">
+      <div class="ntop"><span class="ntag t-red">🛡 ЗАЩИТА ОТ САМООБМАНА</span></div>
+      <div class="ntitle">FacadeBench (Независимый судья)</div>
+      <div class="nsub"><b>Веса Нейро-Критика №3Б в Бенчмарк НЕ входят!</b><br>На вход подаются реальные планы <code>Split.TEST</code> со стёртыми окнами + брифы.</div>
+      <div class="chips">
+        <span class="chip chip-r">0 утечки весов Критика в оценку!</span>
+        <span class="chip chip-a">47 реальных домов строим.дом.рф / SD</span>
+        <span class="chip chip-a">170 реальных домов BuildingNet test</span>
+        <span class="chip chip-b">Контроль 1: Чистый Studio 3.7 (процедурный)</span>
+        <span class="chip chip-g">Контроль 2: Живой архитектор (оригиналы чертежей)</span>
+      </div>
+    </div>
+
+    <div class="gnode g-bench" style="left:1618px; top:808px; width:430px; height:286px;"
+         data-title="Контур проверки ① · Объективная Геометрия, CAD и Физика участка"
+         data-in="3 сгенерированных листа фасадов на каждый тестовый дом"
+         data-out="Группы 2 и 5 ТЗ + физическая проходимость"
+         data-desc="Формулы, с которыми невозможно спорить: валидность SVG/IFC, 0 пересечений, опоры крыши, двери ≥ 1.8м, схождение углов, люксы света и 201 луч приватности.">
+      <div class="ntop">
+        <span class="ntitle" style="font-size:14px;">① Объективная геометрия, CAD и Физика</span>
+        <span class="ntag t-warn">Гр. 2 и 5 ТЗ</span>
+      </div>
+      <div class="chips">
+        <span class="chip">100% парсинг SVG / PDF / IFC</span>
+        <span class="chip">0 коллизий и окон в перегородках</span>
+        <span class="chip">Двери ≥ 1.8м · Опоры крыши · Углы 100%</span>
+        <span class="chip">☀️ Люксы комнат · 🛡 201 луч приватности</span>
+        <span class="chip">Цветовая гармония OKLCH ≥ 0.60</span>
+      </div>
+    </div>
+
+    <div class="gnode g-bench" style="left:2072px; top:808px; width:436px; height:286px;"
+         data-title="Контур проверки ② · Точный парсер текста и Разнообразие"
+         data-in="Векторный чертёж + условия брифа + тройка вариантов дома"
+         data-out="Prompt Compliance + Группа 4 ТЗ (Разнообразие)"
+         data-desc="Детерминированный парсер чертежа проверяет, реально ли нарисовано круглое окно, витраж, доски с шагом 6 см и соблюдены ли баны. Плюс метрика разнообразия сеток осей.">
+      <div class="ntop">
+        <span class="ntitle" style="font-size:14px;">② Выполнение текста и Разнообразие (K=3)</span>
+        <span class="ntag t-warn">Гр. 4 ТЗ</span>
+      </div>
+      <div class="chips">
+        <span class="chip">Парсер чертежа (не CLIPScore!)</span>
+        <span class="chip">Проверка круглого окна / витража / шага досок</span>
+        <span class="chip">0 нарушений Hard Bans</span>
+        <span class="chip">Valid Diversity@3: 3 разные сетки осей и форм</span>
+      </div>
+    </div>
+
+    <div class="gnode g-bench" style="left:1618px; top:1118px; width:430px; height:286px;"
+         data-title="Контур проверки ③ · Реальное распределение и Слепой тест людей"
+         data-in="Вся выборка фасадов метода против настоящих фасадов архитекторов Split.TEST"
+         data-out="Группы 1 и 3 ТЗ (FID, KID, Structure) + рейтинг людей 2AFC"
+         data-desc="Вот здесь работают настоящие фасады от тестовых домов строим.дом.рф и BuildingNet: без штрафа за конкретное окно они проверяют реализм всей выборки (FID/KID/квантили осей) и участвуют в слепом парном выборе людей 2AFC.">
+      <div class="ntop">
+        <span class="ntitle" style="font-size:14px;">③ Сравнение с реальными фасадами и 2AFC</span>
+        <span class="ntag t-warn">Гр. 1 и 3 ТЗ</span>
+      </div>
+      <div class="chips">
+        <span class="chip chip-g">FID и KID масок против реального Split.TEST</span>
+        <span class="chip chip-g">Распределение осей и пропорций против реальных</span>
+        <span class="chip chip-g">Слепой опыт людей 2AFC (Bradley–Terry)</span>
+        <span class="chip chip-a">SVD Beyond Segm. — только справочно!</span>
+      </div>
+    </div>
+
+    <div class="gnode g-bench" style="left:2072px; top:1118px; width:436px; height:286px;"
+         data-title="Контур ④ · Главная таблица сравнения и Ablation в дипломе"
+         data-in="Все бейзлайны и варианты отключения наших модулей на одном Split.TEST"
+         data-out="Финальная защитная таблица ВКР"
+         data-desc="Доказывает вклад каждой детали: превосходство над правилами GenPlan и чистым Studio 3.7, вклад Архитектурной Решётки против сырых боксов, вклад Гибридного Верификатора, Inpainter и RL Diversity-GRPO.">
+      <div class="ntop">
+        <span class="ntitle" style="font-size:14px;">④ Строки главной таблицы и Ablation ВКР</span>
+        <span class="ntag t-code">ЗАЩИТА ИТМО</span>
+      </div>
+      <div class="chips">
+        <span class="chip">1. Правила GenPlan · 2. Растр + векторизатор</span>
+        <span class="chip chip-b">3. Чистый Studio 3.7 (наш процедурный SOTA)</span>
+        <span class="chip">4. Ablation: Сырые боксы без Решётки (кривой забор)</span>
+        <span class="chip">5. Ablation: Без RL GRPO / Без Inpainter</span>
+        <span class="chip chip-g">6. Наш полный метод · 7. Живой архитектор</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  if (window.top !== window.self) document.body.classList.add('in-iframe');
+  const vp = document.getElementById('viewport');
+  const world = document.getElementById('world');
+  let scale = 0.52, tx = 0, ty = 0, anim = null;
+
+  const BOXES = {
+    all:   { x: 14,   y: 14,  w: 2532, h: 1432 },
+    data:  { x: 16,   y: 16,  w: 845,  h: 695  },
+    run:   { x: 860,  y: 16,  w: 1685, h: 695  },
+    train: { x: 16,   y: 730, w: 1172, h: 712  },
+    bench: { x: 1190, y: 730, w: 1354, h: 712  }
+  };
+
+  function apply() { world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; }
+
+  function animateTo(ts, nx, ny) {
+    if (anim) cancelAnimationFrame(anim);
+    const s0 = scale, x0 = tx, y0 = ty, t0 = performance.now();
+    function step(now) {
+      const p = Math.min(1, (now - t0) / 250);
+      const e = 1 - Math.pow(1 - p, 3);
+      scale = s0 + (ts - s0) * e;
+      tx = x0 + (nx - x0) * e;
+      ty = y0 + (ny - y0) * e;
+      apply();
+      if (p < 1) anim = requestAnimationFrame(step);
+    }
+    anim = requestAnimationFrame(step);
+  }
+
+  function focusCam(key, instant = false) {
+    document.querySelectorAll('.hud-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('btn-' + key);
+    if (btn) btn.classList.add('active');
+    const b = BOXES[key] || BOXES.all;
+    const vw = vp.clientWidth, vh = vp.clientHeight;
+    const topP = 52, botP = 38, sideP = 14;
+    const aw = Math.max(200, vw - sideP * 2), ah = Math.max(200, vh - topP - botP);
+    const s = Math.min(aw / b.w, ah / b.h);
+    const nx = sideP + (aw - b.w * s) / 2 - b.x * s;
+    const ny = topP + (ah - b.h * s) / 2 - b.y * s;
+    if (instant) { scale = s; tx = nx; ty = ny; apply(); }
+    else animateTo(s, nx, ny);
+  }
+
+  function zoomBy(f) {
+    const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+    const ns = Math.min(2.3, Math.max(0.22, scale * f));
+    const r = ns / scale;
+    animateTo(ns, cx - (cx - tx) * r, cy - (cy - ty) * r);
+  }
+
+  let drag = false, sx = 0, sy = 0, stx = 0, sty = 0, moved = false;
+  vp.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    drag = true; moved = false; sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+    vp.classList.add('dragging');
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+    tx = stx + dx; ty = sty + dy; apply();
+  });
+  window.addEventListener('pointerup', () => { drag = false; vp.classList.remove('dragging'); });
+
+  vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    const f = e.deltaY < 0 ? 1.1 : 0.91;
+    const ns = Math.min(2.4, Math.max(0.22, scale * f));
+    const rect = vp.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top, r = ns / scale;
+    tx = mx - (mx - tx) * r; ty = my - (my - ty) * r; scale = ns; apply();
+  }, { passive: false });
+
+  const insp = document.getElementById('inspector');
+  document.querySelectorAll('.gnode').forEach(n => {
+    n.addEventListener('click', e => {
+      if (moved) return;
+      e.stopPropagation();
+      document.querySelectorAll('.gnode').forEach(x => x.classList.remove('selected'));
+      n.classList.add('selected');
+      document.getElementById('insp-title').textContent = n.dataset.title || '';
+      document.getElementById('insp-in').textContent = n.dataset.in || '';
+      document.getElementById('insp-out').textContent = n.dataset.out || '';
+      document.getElementById('insp-desc').textContent = n.dataset.desc || '';
+      insp.classList.add('open');
+    });
+  });
+  vp.addEventListener('click', () => { if (!moved) closeInsp(); });
+  function closeInsp() {
+    insp.classList.remove('open');
+    document.querySelectorAll('.gnode').forEach(x => x.classList.remove('selected'));
+  }
+  function toggleTheme() { document.documentElement.classList.toggle('dark'); }
+  function toggleFS() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+  window.addEventListener('resize', () => focusCam('all', true));
+  document.addEventListener('keydown', e => {
+    if (e.key === '0') focusCam('all');
+    if (e.key === '1') focusCam('data');
+    if (e.key === '2') focusCam('run');
+    if (e.key === '3') focusCam('train');
+    if (e.key === '4') focusCam('bench');
+    if (e.key === 'f' || e.key === 'F') toggleFS();
+    if (e.key === 't' || e.key === 'T') toggleTheme();
+    if (e.key === 'Escape') closeInsp();
+  });
+  requestAnimationFrame(() => focusCam('all', true));
+</script>
+</body>
+</html>

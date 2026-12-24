@@ -1,0 +1,124 @@
+{
+  "candidates": 3456,
+  "matched": 48,
+  "training": {
+    "rows": 1152,
+    "pairs": 768
+  },
+  "a": {
+    "failures": {
+      "Изменение ширины окна более 50 см": 32
+    },
+    "byBrief": {
+      "light": 3,
+      "private": 1,
+      "modern": 8,
+      "classic": 8
+    },
+    "gain": 0,
+    "loss": 0,
+    "ops": {
+      "shift": 0,
+      "split": 0,
+      "remove": 0
+    },
+    "growth": {
+      "3": 18,
+      "6": 19,
+      "9": 20
+    }
+  },
+  "b": {
+    "failures": {
+      "Изменение ширины окна более 50 см": 7,
+      "Не найдено окно (1-9, этаж 1, стена 2, ordinal=1)": 3
+    },
+    "byBrief": {
+      "light": 3,
+      "private": 2,
+      "modern": 8,
+      "classic": 7
+    },
+    "gain": 0,
+    "loss": 0,
+    "ops": {
+      "shift": 18,
+      "split": 0,
+      "remove": 21
+    },
+    "growth": {
+      "3": 19,
+      "6": 19,
+      "9": 20
+    }
+  },
+  "c": {
+    "failures": {
+      "Изменение ширины окна более 50 см": 8
+    },
+    "byBrief": {
+      "light": 3,
+      "private": 3,
+      "modern": 8,
+      "classic": 6
+    },
+    "gain": 3,
+    "loss": 21,
+    "ops": {
+      "shift": 16,
+      "split": 0,
+      "remove": 38
+    },
+    "growth": {
+      "3": 18,
+      "6": 20,
+      "9": 20
+    }
+  },
+  "full": {
+    "failures": {
+      "Не найдено окно (1-9, этаж 1, стена 2, ordinal=1)": 1
+    },
+    "byBrief": {
+      "light": 3,
+      "private": 1,
+      "modern": 9,
+      "classic": 8
+    },
+    "gain": 7,
+    "loss": 17,
+    "ops": {
+      "shift": 20,
+      "split": 0,
+      "remove": 39
+    },
+    "growth": {
+      "3": 19,
+      "6": 19,
+      "9": 21
+    }
+  },
+  "oracle": {
+    "failures": {
+      "Не найдено окно (1-9, этаж 1, стена 2, ordinal=1)": 1
+    },
+    "byBrief": {
+      "light": 3,
+      "private": 1,
+      "modern": 9,
+      "classic": 8
+    },
+    "gain": 7,
+    "loss": 17,
+    "ops": {
+      "shift": 20,
+      "split": 0,
+      "remove": 39
+    },
+    "growth": {
+      "3": 19,
+      "6": 19,
+      "9": 21
+    }
+  }
+}

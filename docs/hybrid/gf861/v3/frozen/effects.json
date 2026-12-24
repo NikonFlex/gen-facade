@@ -1,0 +1,71 @@
+{
+  "versus": {
+    "b-a": {
+      "gainFull": 1,
+      "lostFull": 1,
+      "gainPair": 3,
+      "lostPair": 2
+    },
+    "c-a": {
+      "gainFull": 2,
+      "lostFull": 2,
+      "gainPair": 1,
+      "lostPair": 6
+    },
+    "full-b": {
+      "gainFull": 2,
+      "lostFull": 1,
+      "gainPair": 2,
+      "lostPair": 11
+    },
+    "full-c": {
+      "gainFull": 3,
+      "lostFull": 2,
+      "gainPair": 3,
+      "lostPair": 6
+    },
+    "oracle-full": {
+      "gainFull": 0,
+      "lostFull": 0,
+      "gainPair": 0,
+      "lostPair": 0
+    }
+  },
+  "calibration": {
+    "build": {
+      "count": 432,
+      "mae": 0.08273979879406936,
+      "mse": 0.047907423620046755,
+      "observed": 0.9259259259259259,
+      "predicted": 0.9390887138196612
+    },
+    "eligible": {
+      "count": 432,
+      "mae": 0.3423742441960433,
+      "mse": 0.20853101507464442,
+      "observed": 0.4699074074074074,
+      "predicted": 0.6253278782263324
+    },
+    "light": {
+      "count": 400,
+      "mae": 119.3478629089001,
+      "mse": 24823.89188637852,
+      "observed": 343.1872680246228,
+      "predicted": 248.70528398513795
+    },
+    "privacy": {
+      "count": 400,
+      "mae": 11.968990672528744,
+      "mse": 248.3429882138392,
+      "observed": 30.2525,
+      "predicted": 29.671483947336675
+    },
+    "score": {
+      "count": 432,
+      "mae": 0.24651533913879295,
+      "mse": 0.09513596340918243,
+      "observed": 0.6176697530864198,
+      "predicted": 0.5179958409694168
+    }
+  }
+}
