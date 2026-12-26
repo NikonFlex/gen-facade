@@ -1,0 +1,63 @@
+{
+  "artifacts_sha256": {
+    "protocol.md": "d12e134c1fa21561c7a52a5364612c1699fcbd099cfd225550c59024b17ae2eb",
+    "protocol.toml": "0a5ee7c73176b8a1fa82683c2eb764c0fb598c12919c2676d4ebad84dea311a1",
+    "results.tsv": "f35e30cb32c83fab09e08b527821091f77be71a5421f2d9b3f54e07887c1fe4f"
+  },
+  "as_of_utc": "2026-12-26T16:12:35Z",
+  "cities": [
+    {
+      "city": "delft",
+      "hosts_complete": 35,
+      "pair_total": 5378,
+      "pair_with_height": 5225,
+      "positions_complete_40m": 59,
+      "positions_total": 111,
+      "positions_with_dtm3": 57,
+      "tile_count": 3,
+      "tiles_with_complete_hosts": 1,
+      "unique_neighbors_total": 317,
+      "unique_neighbors_with_height": 303
+    },
+    {
+      "city": "amsterdam",
+      "hosts_complete": 5,
+      "pair_total": 1965,
+      "pair_with_height": 1900,
+      "positions_complete_40m": 6,
+      "positions_total": 77,
+      "positions_with_dtm3": 6,
+      "tile_count": 3,
+      "tiles_with_complete_hosts": 1,
+      "unique_neighbors_total": 120,
+      "unique_neighbors_with_height": 118
+    },
+    {
+      "city": "rotterdam",
+      "hosts_complete": 26,
+      "pair_total": 1446,
+      "pair_with_height": 1413,
+      "positions_complete_40m": 65,
+      "positions_total": 96,
+      "positions_with_dtm3": 62,
+      "tile_count": 3,
+      "tiles_with_complete_hosts": 3,
+      "unique_neighbors_total": 108,
+      "unique_neighbors_with_height": 105
+    }
+  ],
+  "cutoff_utc": "2027-01-01T00:00:00Z",
+  "false_invalid_total": 0,
+  "false_valid_total": 0,
+  "kind": "EXPLORATORY_ONLY",
+  "schema": 1,
+  "snapshot_name": "probe-866-20261226.zip",
+  "snapshot_sha256": "f853c384a764c858a373aca3a46ba2f5a360461ac4d5eaaf617184a075ada5ac",
+  "sources": {
+    "3DBAG": "3DBAG by 3D geoinformation research group and 3DGI, https://3dbag.nl, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ , original response bodies, subset selection and derived counts",
+    "AHN": "Rijkswaterstaat, PDOK AHN WCS, CC0 1.0 per AccessConstraints",
+    "BAG": "Kadaster, PDOK, Public Domain Mark 1.0 per API info.license"
+  },
+  "trials_count": 168,
+  "undecided_final_total": 0
+}
