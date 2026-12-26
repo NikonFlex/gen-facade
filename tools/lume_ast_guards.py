@@ -70,17 +70,22 @@ def _expr_path(node: ast.AST) -> str | None:
 
 LOCAL = "<local>"
 TRACKED_PREFIXES = frozenset({RNG_MODULE, "numpy", "os", "time", "datetime"})
+Scope = tuple[bool, dict[str, str]]
 
 
-def _lookup(name: str, scopes: list[dict[str, str]]) -> tuple[bool, str | None]:
-    for scope in reversed(scopes):
-        if name in scope:
-            val = scope[name]
+def _lookup(name: str, scopes: list[Scope]) -> tuple[bool, str | None]:
+    allow_top_class = bool(scopes and scopes[-1][0])
+    for idx in range(len(scopes) - 1, -1, -1):
+        is_class, table = scopes[idx]
+        if is_class and not (allow_top_class and idx == len(scopes) - 1):
+            continue
+        if name in table:
+            val = table[name]
             return True, None if val == LOCAL else val
     return False, None
 
 
-def _resolve_expr(node: ast.AST, scopes: list[dict[str, str]]) -> str | None:
+def _resolve_expr(node: ast.AST, scopes: list[Scope]) -> str | None:
     raw = _expr_path(node)
     if not raw:
         return None
@@ -93,15 +98,29 @@ def _resolve_expr(node: ast.AST, scopes: list[dict[str, str]]) -> str | None:
     return ".".join([resolved, *rest])
 
 
-def _param_names(args: ast.arguments) -> list[str]:
+def _all_args(args: ast.arguments) -> list[ast.arg]:
     items = [*args.posonlyargs, *args.args, *args.kwonlyargs]
     items.extend(extra for extra in (args.vararg, args.kwarg) if extra is not None)
-    return [arg.arg for arg in items]
+    return items
+
+
+def _param_names(args: ast.arguments) -> list[str]:
+    return [arg.arg for arg in _all_args(args)]
+
+
+def _arg_annotations(args: ast.arguments) -> list[ast.expr]:
+    return [arg.annotation for arg in _all_args(args) if arg.annotation is not None]
+
+
+def _arg_defaults(args: ast.arguments) -> list[ast.expr]:
+    return [*args.defaults, *(item for item in args.kw_defaults if item is not None)]
 
 
 def _target_names(target: ast.AST) -> list[str]:
     if isinstance(target, ast.Name):
         return [target.id]
+    if isinstance(target, ast.Starred):
+        return _target_names(target.value)
     if isinstance(target, ast.Tuple | ast.List):
         return [name for elt in target.elts for name in _target_names(elt)]
     return []
@@ -127,24 +146,24 @@ def _is_raw_get(node: ast.AST, rel: str, top: str) -> bool:
     )
 
 
-def _hits_targets(node: ast.AST, scopes: list[dict[str, str]], targets: frozenset[str]) -> bool:
+def _hits_targets(node: ast.AST, scopes: list[Scope], targets: frozenset[str]) -> bool:
     if any(_matches_target(name, targets) for name in _imported_targets(node)):
         return True
     return isinstance(node, ast.Attribute) and _matches_target(_resolve_expr(node, scopes), targets)
 
 
-def _is_global_random(node: ast.AST, rel: str, scopes: list[dict[str, str]]) -> bool:
+def _is_global_random(node: ast.AST, rel: str, scopes: list[Scope]) -> bool:
     return rel not in RNG_ALLOWED_FILES and _hits_targets(node, scopes, RNG_TARGETS)
 
 
-def _is_wall_clock(node: ast.AST, rel: str, scopes: list[dict[str, str]]) -> bool:
+def _is_wall_clock(node: ast.AST, rel: str, scopes: list[Scope]) -> bool:
     top = rel.split("/", 1)[0]
     if rel in CLOCK_ALLOWED_FILES or top in CLOCK_ALLOWED_DIRS:
         return False
     return isinstance(node, ast.Call) and _resolve_expr(node.func, scopes) in WALL_CLOCK_CALLS
 
 
-def _is_raw_env(node: ast.AST, rel: str, scopes: list[dict[str, str]]) -> bool:
+def _is_raw_env(node: ast.AST, rel: str, scopes: list[Scope]) -> bool:
     return rel not in ENV_ALLOWED_FILES and _hits_targets(node, scopes, ENV_TARGETS)
 
 
@@ -159,7 +178,7 @@ class _ScopeGuard(ast.NodeVisitor):
         self.path = path
         self.rel = rel
         self.top = rel.split("/", 1)[0]
-        self.scopes: list[dict[str, str]] = [{}]
+        self.scopes: list[Scope] = [(False, {})]
         self.found: list[GuardViolation] = []
         self.checks: tuple[tuple[str, Callable[[ast.AST], bool], str], ...] = (
             ("LUME_RAW_GET", lambda n: _is_raw_get(n, rel, self.top), "вызов .get() вне декодера"),
@@ -179,18 +198,45 @@ class _ScopeGuard(ast.NodeVisitor):
                 self.found.append(GuardViolation(code, self.path, line, msg))
 
     def _bind_local(self, target: ast.AST, value: str = LOCAL) -> None:
+        table = self.scopes[-1][1]
         for name in _target_names(target):
-            self.scopes[-1][name] = value
+            table[name] = value
+
+    def _visit_target_exprs(self, target: ast.AST) -> None:
+        if isinstance(target, ast.Subscript):
+            self.visit(target.value)
+            self.visit(target.slice)
+        elif isinstance(target, ast.Attribute):
+            self.visit(target.value)
+        elif isinstance(target, ast.Starred):
+            self._visit_target_exprs(target.value)
+        elif isinstance(target, ast.Tuple | ast.List):
+            for elt in target.elts:
+                self._visit_target_exprs(elt)
 
     def _visit_func(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
-        for item in (*node.decorator_list, *node.args.defaults):
+        outer = (*node.decorator_list, *_arg_annotations(node.args), *_arg_defaults(node.args))
+        for item in outer:
             self.visit(item)
-        for default in node.args.kw_defaults:
-            if default is not None:
-                self.visit(default)
-        self.scopes.append({name: LOCAL for name in _param_names(node.args)})
+        if node.returns is not None:
+            self.visit(node.returns)
+        self.scopes.append((False, {name: LOCAL for name in _param_names(node.args)}))
         for stmt in node.body:
             self.visit(stmt)
+        self.scopes.pop()
+
+    def _visit_comp(self, generators: list[ast.comprehension], exprs: list[ast.expr]) -> None:
+        self.visit(generators[0].iter)
+        self.scopes.append((False, {}))
+        for idx, gen in enumerate(generators):
+            if idx > 0:
+                self.visit(gen.iter)
+            self._visit_target_exprs(gen.target)
+            self._bind_local(gen.target)
+            for guard in gen.ifs:
+                self.visit(guard)
+        for expr in exprs:
+            self.visit(expr)
         self.scopes.pop()
 
     def generic_visit(self, node: ast.AST) -> None:
@@ -199,31 +245,37 @@ class _ScopeGuard(ast.NodeVisitor):
 
     def visit_Import(self, node: ast.Import) -> None:
         self._check(node)
+        table = self.scopes[-1][1]
         for alias in node.names:
             local = alias.asname or alias.name.split(".", 1)[0]
-            self.scopes[-1][local] = alias.name if alias.asname else local
+            table[local] = alias.name if alias.asname else local
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         self._check(node)
         if node.module:
+            table = self.scopes[-1][1]
             for alias in node.names:
-                self.scopes[-1][alias.asname or alias.name] = f"{node.module}.{alias.name}"
+                table[alias.asname or alias.name] = f"{node.module}.{alias.name}"
 
     def visit_Assign(self, node: ast.Assign) -> None:
         self.visit(node.value)
         val = _binding_value(_resolve_expr(node.value, self.scopes))
         for tgt in node.targets:
+            self._visit_target_exprs(tgt)
             self._bind_local(tgt, val)
 
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        self.visit(node.annotation)
         val = LOCAL
         if node.value is not None:
             self.visit(node.value)
             val = _binding_value(_resolve_expr(node.value, self.scopes))
+        self._visit_target_exprs(node.target)
         self._bind_local(node.target, val)
 
     def visit_For(self, node: ast.For | ast.AsyncFor) -> None:
         self.visit(node.iter)
+        self._visit_target_exprs(node.target)
         self._bind_local(node.target)
         for stmt in (*node.body, *node.orelse):
             self.visit(stmt)
@@ -234,6 +286,7 @@ class _ScopeGuard(ast.NodeVisitor):
         for item in node.items:
             self.visit(item.context_expr)
             if item.optional_vars is not None:
+                self._visit_target_exprs(item.optional_vars)
                 self._bind_local(item.optional_vars)
         for stmt in node.body:
             self.visit(stmt)
@@ -251,9 +304,9 @@ class _ScopeGuard(ast.NodeVisitor):
         self._visit_func(node)
 
     def visit_Lambda(self, node: ast.Lambda) -> None:
-        for item in node.args.defaults:
+        for item in _arg_defaults(node.args):
             self.visit(item)
-        self.scopes.append({name: LOCAL for name in _param_names(node.args)})
+        self.scopes.append((False, {name: LOCAL for name in _param_names(node.args)}))
         self.visit(node.body)
         self.scopes.pop()
 
@@ -262,10 +315,19 @@ class _ScopeGuard(ast.NodeVisitor):
             self.visit(item)
         for kw in node.keywords:
             self.visit(kw.value)
-        self.scopes.append({})
+        self.scopes.append((True, {}))
         for stmt in node.body:
             self.visit(stmt)
         self.scopes.pop()
+
+    def visit_ListComp(self, node: ast.ListComp | ast.SetComp | ast.GeneratorExp) -> None:
+        self._visit_comp(node.generators, [node.elt])
+
+    def visit_DictComp(self, node: ast.DictComp) -> None:
+        self._visit_comp(node.generators, [node.key, node.value])
+
+    visit_SetComp = visit_ListComp
+    visit_GeneratorExp = visit_ListComp
 
 
 def _scan_ast(path: Path, rel: str, source: str) -> list[GuardViolation]:
@@ -320,14 +382,16 @@ SCOPE_SELFTEST_SOURCE = (
     "import time\n"
     "async def a(x=1, *args, k=2, **kw):\n"
     "    y: int = 1\n"
-    "    (u, v) = (1, 2)\n"
+    "    (u, *rest) = (1, 2, 3)\n"
     "    x.attr = 1\n"
     "    for i in [1]:\n        pass\n"
     "    with ctx() as c:\n        pass\n"
     "    if (w := 1):\n        pass\n"
     "    fn = lambda z=1: z\n"
+    "    lc = [n for n in [1] for m in [n] if m]\n"
+    "    dc = {k2: k2 for k2 in [1]}\n"
     "    class C(object, x=1):\n        pass\n"
-    "    return time.time(), (x, args, k, kw, y, u, v, i, c, w, fn, C)\n"
+    "    return time.time(), (x, args, k, kw, y, u, rest, i, c, w, fn, lc, dc, C)\n"
 )
 
 
