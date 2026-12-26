@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import io
 
+import numpy
 import pytest
 from PIL import Image
 
@@ -31,9 +32,7 @@ def _poly(sh, outer, holes=()):
 REAL_CROSSINGS = [
     pytest.param(
         "delft/B",
-        (169206711, 895417098),
-        1883,
-        (3420, 9397, 1000),
+        ((169206711, 895417098), 1883, (3420, 9397, 1000)),
         (
             "0503100000004783",
             -51,
@@ -81,9 +80,7 @@ REAL_CROSSINGS = [
     ),
     pytest.param(
         "amsterdam/A",
-        (243036748, 973942589),
-        2589,
-        (2588, 9659, 1000),
+        ((243036748, 973942589), 2589, (2588, 9659, 1000)),
         (
             "0363100012179855",
             611,
@@ -323,9 +320,7 @@ REAL_CROSSINGS = [
     ),
     pytest.param(
         "rotterdam/A",
-        (185012256, 874006778),
-        1699,
-        (-7660, -6428, 1000),
+        ((185012256, 874006778), 1699, (-7660, -6428, 1000)),
         (
             "0599100000641217",
             -846,
@@ -383,11 +378,10 @@ REAL_CROSSINGS = [
 ]
 
 
-@pytest.mark.parametrize("city_tag,origin_half,origin_z,vec,n1_spec,n2_spec", REAL_CROSSINGS)
-def test_real_crossings_and_all_policies(
-    city_tag, origin_half, origin_z, vec, n1_spec, n2_spec
-) -> None:
+@pytest.mark.parametrize("city_tag,ray_spec,n1_spec,n2_spec", REAL_CROSSINGS)
+def test_real_crossings_and_all_policies(city_tag, ray_spec, n1_spec, n2_spec) -> None:
     sh, ge, _, rn = _urgent_mods()
+    origin_half, origin_z, vec = ray_spec
     id1, g1, h1, k1, out1, holes1 = n1_spec
     id2, g2, h2, k2, out2, holes2 = n2_spec
     n1 = sh.NeighborInterval(id1, (_poly(sh, out1, holes1),), g1, 0, 300_000)
@@ -397,24 +391,23 @@ def test_real_crossings_and_all_policies(
     r_sky = sh.RaySpec(
         "sky", "C1", "R1", origin_half, origin_z, (-vec[0], -vec[1], 1000), weight_ulx=5
     )
-    c1 = sh.FacadeCandidate("C1", (("R1", 4),))
-    scn = sh.UrgentScene(city_tag, site, (n1, n2), (c1,), (r_hit, r_sky))
+    scn = sh.UrgentScene(
+        city_tag, site, (n1, n2), (sh.FacadeCandidate("C1", (("R1", 4),)),), (r_hit, r_sky)
+    )
     assert ge.ray_neighbor_threshold_mm(r_hit, n1, site) == k1
     assert ge.ray_neighbor_threshold_mm(r_hit, n2, site) == k2
     truth = sh.TruthTable(city_tag, ((id1, h1), (id2, h2)))
     for mode in (sh.EvalMode.CERTIFY_CANDIDATES, sh.EvalMode.FEASIBILITY_POOL):
         for pol in sh.PolicyKind:
-            spec = sh.TrialSpec(mode, pol, budget=2, seed=0)
-            res = rn.run_trial(scn, truth, spec)
-            assert res.false_valid_total == 0
-            assert res.false_invalid_total == 0
-            assert res.undecided_final == 0
+            res = rn.run_trial(scn, truth, sh.TrialSpec(mode, pol, budget=2, seed=0))
+            assert (res.false_valid_total, res.false_invalid_total, res.undecided_final) == (
+                0,
+                0,
+                0,
+            )
 
 
-def test_dtm_mask_north_up_and_missing_tags() -> None:
-    sh, _, sn, _ = _urgent_mods()
-    import numpy
-
+def _sample_dtm_image():
     nodata = float(numpy.float32(3.4028234663852886e38))
     arr = numpy.array(
         [
@@ -425,43 +418,34 @@ def test_dtm_mask_north_up_and_missing_tags() -> None:
         ],
         dtype=numpy.float32,
     )
-    img = Image.fromarray(arr, mode="F")
+    return Image.fromarray(arr, mode="F"), nodata
+
+
+def test_dtm_mask_north_up_and_missing_tags() -> None:
+    sh, _, sn, _ = _urgent_mods()
+    img, nodata = _sample_dtm_image()
     base_tags = {33550: (0.5, 0.5, 0.0), 33922: (0.0, 0.0, 0.0, 84490.0, 447810.0, 0.0)}
     buf = io.BytesIO()
     img.save(buf, format="TIFF", tiffinfo={**base_tags, 42113: nodata})
     raster = sn.decode_dtm_tiff(buf.getvalue())
-    assert raster.width == 4 and raster.height == 4
-    assert -1250 in raster.values_mm
-    assert raster.values_mm.count(None) == 7
+    assert (raster.width, raster.height) == (4, 4)
+    assert -1250 in raster.values_mm and raster.values_mm.count(None) == 7
     assert sn.dtm_valid_in_disk(raster, 84_491_000, 447_809_000, 5000) == 9
-    # Потеряна геопривязка -> строгий отказ
-    bad_buf = io.BytesIO()
-    img.save(bad_buf, format="TIFF")
-    with pytest.raises(sh.UrgentRefusal) as err:
-        sn.decode_dtm_tiff(bad_buf.getvalue())
-    assert err.value.code is sh.RefusalCode.SCHEMA_INVALID
-    # Отсутствует тег 42113 NoData -> строгий отказ
-    no_nd = io.BytesIO()
-    img.save(no_nd, format="TIFF", tiffinfo=base_tags)
-    with pytest.raises(sh.UrgentRefusal) as err_nd:
-        sn.decode_dtm_tiff(no_nd.getvalue())
-    assert err_nd.value.code is sh.RefusalCode.SCHEMA_INVALID
+    for tags in (None, base_tags):
+        bad_buf = io.BytesIO()
+        img.save(bad_buf, format="TIFF", **({"tiffinfo": tags} if tags else {}))
+        with pytest.raises(sh.UrgentRefusal) as err:
+            sn.decode_dtm_tiff(bad_buf.getvalue())
+        assert err.value.code is sh.RefusalCode.SCHEMA_INVALID
 
 
-def test_host_self_shadowing_reentry_detected() -> None:
+def test_host_self_shadowing_and_beyond_disk() -> None:
     sh, _, sn, _ = _urgent_mods()
-    # C-образный хозяин: луч из (0, 0) по +X повторно входит в правое крыло (4000..6000)
-    c_outer = (
-        (0, -4000),
-        (6000, -4000),
-        (6000, 4000),
-        (4000, 4000),
-        (4000, -2000),
-        (0, -2000),
-        (0, -4000),
-    )
-    host_poly = _poly(sh, c_outer)
+    # C-образный хозяин с крылом на x=4000..6000
+    pts = [(0, -4000), (6000, -4000), (6000, 4000), (4000, 4000)]
+    host_poly = _poly(sh, [*pts, (4000, -2000), (0, -2000), (0, -4000)])
     ray = sh.RaySpec("r_self", "C1", "R1", (0, 0), 2000, (1000, 0, 250), weight_ulx=10)
-    disk = sh.DiskSpec((0, 0), 40_000)
-    assert sn.ray_hits_host(ray, (host_poly,), 0, 10_000, disk)
-    assert not sn.ray_hits_host(ray, (host_poly,), 0, 1000, disk)
+    assert sn.ray_hits_host(ray, (host_poly,), 0, 10_000, sh.DiskSpec((0, 0), 40_000))
+    assert not sn.ray_hits_host(ray, (host_poly,), 0, 1000, sh.DiskSpec((0, 0), 40_000))
+    # Попадание за пределами радиуса диска -> False
+    assert not sn.ray_hits_host(ray, (host_poly,), 0, 10_000, sh.DiskSpec((0, 0), 3000))

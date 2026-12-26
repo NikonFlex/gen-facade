@@ -3,27 +3,19 @@
 Контракт пакета ``tools/urgent0/`` (7 модулей + ``protocol.toml``):
 - ``tools/urgent0/__init__.py`` — пустой пакет без побочных эффектов.
 - ``tools/urgent0/protocol.toml`` — единые пороги, радиусы, лимиты, prior, даты.
-- ``tools/urgent0/schema.py`` — безопасные ``StrEnum`` (``RunPhase``, ``EvalMode``,
-  ``CertStatus``, ``CertScope``, ``PolicyKind``, ``AuditVerdict``, ``CityId``,
-  ``RefusalCode`` с префиксом ``urgent0_``), ``UrgentRefusal``, ``INT64_MAX``,
-  frozen dataclass ``PointMM``, ``PolygonMM``, ``NeighborInterval``, ``RaySpec``,
-  ``FacadeCandidate``, ``SiteMeta``, ``UrgentScene``, ``PublicView``,
-  ``TruthTable``, ``QueryState``, ``Certificate``, функции ``compute_state_digest``,
-  ``validate_truth``, ``public_view``.
+- ``tools/urgent0/schema.py`` — безопасные ``StrEnum``, ``UrgentRefusal``, ``INT64_MAX``,
+  frozen dataclass сцены, ``segments_intersect``, ``load_protocol``, ``validate_truth``.
 - ``tools/urgent0/geometry.py`` — точная рациональная 2D-геометрия (``Fraction``/``int``)
-  с закрытием ловушек A/B/C: ``point_in_polygon_exact``, ``ray_polygon_threshold_mm``,
-  ``ray_neighbor_threshold_mm``, ``quadrature_weight_ulx``, ``RayIndex``, ``IndexState``,
-  ``build_index``, ``init_state``, ``update_neighbor_bound``, ``full_scan_state``,
-  ``direct_light_ulx``, ``direct_feasible``.
-- ``tools/urgent0/query.py`` — оракул ``classify``, бесмутационный скоринг
-  ``score_neighbor_exact``, ``choose_next``, ``random_permutation_ids``.
+  с закрытием ловушек A/B/C, ``RayIndex``, ``IndexState``, ``build_index``,
+  ``update_neighbor_bound``, ``full_scan_state``, ``direct_light_ulx``, ``direct_feasible``.
+- ``tools/urgent0/query.py`` — ``classify``, ``score_neighbor_exact``, ``choose_next``,
+  ``random_permutation_ids``.
 - ``tools/urgent0/snapshot.py`` — ``read_snapshot``, ``decode_bag``,
-  ``decode_3dbag_pages``, ``decode_dtm_tiff``, ``dtm_valid_in_disk``, ``audit_city``,
-  ``RunRecord``, ``advance``, ``FetchRequest``, ``FetchResponse``, ``fetch_url``.
-- ``tools/urgent0/runner.py`` — ``run_trial``, ``AuditGateInput``, ``AuditDecision``,
-  ``decide_audit``, ``format_results_tsv``, ``verify_report_integrity``.
-- ``tools/urgent0/__main__.py`` — CLI ``main(argv)`` (``audit``, ``run``, ``report``,
-  ``validate``, ``fetch --online``).
+  ``decode_3dbag_pages``, ``decode_dtm_tiff``, ``audit_city_from_snapshot``,
+  ``RunRecord``, ``advance``, ``fetch_url``.
+- ``tools/urgent0/runner.py`` — ``run_trial``, ``AuditGateInput``, ``decide_audit``,
+  ``format_results_tsv``, ``verify_report_integrity``, ``write_atomic_text``.
+- ``tools/urgent0/__main__.py`` — CLI ``main(argv)``.
 """
 
 from __future__ import annotations
@@ -44,7 +36,9 @@ def _load_geom_pair():
     return schema, geometry
 
 
-def _rect(s, x0: int, y0: int, x1: int, y1: int):
+def _rect(s, xs: tuple[int, int], ys: tuple[int, int]):
+    x0, x1 = xs
+    y0, y1 = ys
     pts = (
         s.PointMM(x0, y0),
         s.PointMM(x1, y0),
@@ -78,6 +72,35 @@ def _simple_scene(s, neighbors, candidates=None, rays=None, **site_kw):
     )
 
 
+def _invalid_case_map(s):
+    box = (_rect(s, (1000, 2000), (-500, 500)),)
+    n1 = lambda: s.NeighborInterval("n1", box, 0, 0, 5000)  # noqa: E731
+    n2 = lambda: s.NeighborInterval("n1", (_rect(s, (3000, 4000), (-500, 500)),), 0, 0, 5000)  # noqa: E731
+    bad_r = lambda: s.RaySpec("r", "c1", "ghost", (0, 0), 0, (1000, 0, 1000), weight_ulx=5)  # noqa: E731
+    far = lambda: s.RaySpec("r", "c1", "r1", (200_000, 0), 0, (1000, 0, 1000), weight_ulx=5)  # noqa: E731
+    rc = s.RefusalCode
+    return {
+        "duplicate_neighbor_id": (lambda: _simple_scene(s, (n1(), n2())), rc.ID_CONFLICT),
+        "empty_pool": (lambda: s.UrgentScene("scn", _site(s), (), (), ()), rc.SCHEMA_INVALID),
+        "lo_gt_hi": (lambda: s.NeighborInterval("n1", box, 0, 5000, 4000), rc.SCHEMA_INVALID),
+        "negative_weight": (
+            lambda: s.RaySpec("r", "c1", "r1", (0, 0), 0, (1000, 0, 1000), weight_ulx=-1),
+            rc.SCHEMA_INVALID,
+        ),
+        "missing_room": (lambda: _simple_scene(s, (), rays=(bad_r(),)), rc.SCHEMA_INVALID),
+        "float_coord": (lambda: s.PointMM(1.5, 0), rc.SCHEMA_INVALID),
+        "bool_height": (lambda: s.NeighborInterval("n1", box, 0, False, True), rc.SCHEMA_INVALID),
+        "origin_outside_disk": (
+            lambda: _simple_scene(s, (), rays=(far(),), radius_mm=40_000),
+            rc.GEOMETRY_INVALID,
+        ),
+        "negative_vz": (
+            lambda: s.RaySpec("r", "c1", "r1", (0, 0), 0, (1000, 0, -1), weight_ulx=5),
+            rc.GEOMETRY_INVALID,
+        ),
+    }
+
+
 @pytest.mark.parametrize(
     "case_id",
     [
@@ -94,51 +117,15 @@ def _simple_scene(s, neighbors, candidates=None, rays=None, **site_kw):
 )
 def test_reject_invalid_scene(case_id: str) -> None:
     s, g = _load_geom_pair()
-    if case_id == "duplicate_neighbor_id":
-        n1 = s.NeighborInterval("n1", (_rect(s, 1000, -500, 2000, 500),), 0, 0, 5000)
-        n2 = s.NeighborInterval("n1", (_rect(s, 3000, -500, 4000, 500),), 0, 0, 5000)
-        with pytest.raises(s.UrgentRefusal) as err:
-            _simple_scene(s, (n1, n2))
-        assert err.value.code is s.RefusalCode.ID_CONFLICT
-    elif case_id == "empty_pool":
-        with pytest.raises(s.UrgentRefusal) as err:
-            s.UrgentScene("scn", _site(s), (), (), ())
-        assert err.value.code is s.RefusalCode.SCHEMA_INVALID
-    elif case_id == "lo_gt_hi":
-        with pytest.raises(s.UrgentRefusal) as err:
-            s.NeighborInterval("n1", (_rect(s, 1000, -500, 2000, 500),), 0, 5000, 4000)
-        assert err.value.code is s.RefusalCode.SCHEMA_INVALID
-    elif case_id == "negative_weight":
-        with pytest.raises(s.UrgentRefusal) as err:
-            s.RaySpec("r", "c1", "r1", (0, 0), 0, (1000, 0, 1000), weight_ulx=-1)
-        assert err.value.code is s.RefusalCode.SCHEMA_INVALID
-    elif case_id == "missing_room":
-        bad_ray = s.RaySpec("r", "c1", "ghost_room", (0, 0), 0, (1000, 0, 1000), weight_ulx=5)
-        with pytest.raises(s.UrgentRefusal) as err:
-            _simple_scene(s, (), rays=(bad_ray,))
-        assert err.value.code is s.RefusalCode.SCHEMA_INVALID
-    elif case_id == "float_coord":
-        with pytest.raises(s.UrgentRefusal) as err:
-            s.PointMM(1.5, 0)  # type: ignore[arg-type]
-        assert err.value.code is s.RefusalCode.SCHEMA_INVALID
-    elif case_id == "bool_height":
-        with pytest.raises(s.UrgentRefusal) as err:
-            s.NeighborInterval("n1", (_rect(s, 1000, -500, 2000, 500),), 0, False, True)
-        assert err.value.code is s.RefusalCode.SCHEMA_INVALID
-    elif case_id == "origin_outside_disk":
-        far_ray = s.RaySpec("r", "c1", "r1", (200_000, 0), 0, (1000, 0, 1000), weight_ulx=5)
-        with pytest.raises(s.UrgentRefusal) as err:
-            _simple_scene(s, (), rays=(far_ray,), radius_mm=40_000)
-        assert err.value.code is s.RefusalCode.GEOMETRY_INVALID
-    else:
-        with pytest.raises(s.UrgentRefusal) as err:
-            s.RaySpec("r", "c1", "r1", (0, 0), 0, (1000, 0, -1), weight_ulx=5)
-        assert err.value.code is s.RefusalCode.GEOMETRY_INVALID
+    action, expected_code = _invalid_case_map(s)[case_id]
+    with pytest.raises(s.UrgentRefusal) as err:
+        action()
+    assert err.value.code is expected_code
     assert g is not None
 
 
 def _single_nbr_scene(s):
-    nbr = s.NeighborInterval("n1", (_rect(s, 2000, -500, 3000, 500),), 0, 0, 10_000)
+    nbr = s.NeighborInterval("n1", (_rect(s, (2000, 3000), (-500, 500)),), 0, 0, 10_000)
     return nbr, _simple_scene(s, (nbr,))
 
 
@@ -150,14 +137,11 @@ def test_truth_is_separate_and_prior_miss_not_repaired() -> None:
     view = s.public_view(scn, st)
     forbidden = {"heights_mm", "truth_hash", "h_true", "b3_h_dak_70p"}
     assert forbidden.isdisjoint(view.__dataclass_fields__)
-    truth_ok_1 = s.TruthTable("scn1", (("n1", 1000),))
-    truth_ok_2 = s.TruthTable("scn1", (("n1", 9000),))
-    s.validate_truth(scn, truth_ok_1)
-    s.validate_truth(scn, truth_ok_2)
+    s.validate_truth(scn, s.TruthTable("scn1", (("n1", 1000),)))
+    s.validate_truth(scn, s.TruthTable("scn1", (("n1", 9000),)))
     assert view.neighbors[0].hi_mm == 10_000
-    bad_truth = s.TruthTable("scn1", (("n1", 10_001),))
     with pytest.raises(s.UrgentRefusal) as err:
-        s.validate_truth(scn, bad_truth)
+        s.validate_truth(scn, s.TruthTable("scn1", (("n1", 10_001),)))
     assert err.value.code is s.RefusalCode.PRIOR_MISS
     assert scn.neighbors[0].hi_mm == 10_000
 
@@ -187,42 +171,29 @@ def test_geometry_invalidates_index(field_name: str, new_val) -> None:
 def test_threshold_boundary_and_special_geometry() -> None:
     s, g = _load_geom_pair()
     disk = s.DiskSpec((0, 0), 40_000)
-    # дробный вход: x=1001..2000, o=(0,0,100), v=(3,0,2)
-    # t=1001/3, z=100+2002/3=767.333... -> ceil=768
     ray_frac = s.RaySpec("rf", "c1", "r1", (0, 0), 100, (3, 0, 2), weight_ulx=10)
-    poly_frac = _rect(s, 1001, -500, 2000, 500)
+    poly_frac = _rect(s, (1001, 2000), (-500, 500))
     assert g.ray_polygon_threshold_mm(ray_frac, poly_frac, 0, disk) == 768
-    # отрицательный NAP: base=-500, z(a)=100 -> k=600
     assert g.ray_polygon_threshold_mm(ray_frac, poly_frac, -500, disk) == 1268
-    # касание по грани y=0
-    poly_touch = _rect(s, 2000, 0, 3000, 1000)
+    poly_touch = _rect(s, (2000, 3000), (0, 1000))
     ray_x = s.RaySpec("rx", "c1", "r1", (0, 0), 500, (1000, 0, 1000), weight_ulx=10)
     assert g.ray_polygon_threshold_mm(ray_x, poly_touch, 0, disk) == 2500
-    # дырка: луч стартует внутри отверстия и пересекает дальнюю стенку
-    outer = (
-        s.PointMM(-5000, -5000),
-        s.PointMM(5000, -5000),
-        s.PointMM(5000, 5000),
-        s.PointMM(-5000, 5000),
-        s.PointMM(-5000, -5000),
+    assert (
+        g.ray_polygon_threshold_mm(ray_x, _rect(s, (1000, 2000), (-500, 500)), 3000, disk) is None
     )
-    hole = (
-        s.PointMM(-2000, -2000),
-        s.PointMM(2000, -2000),
-        s.PointMM(2000, 2000),
-        s.PointMM(-2000, 2000),
-        s.PointMM(-2000, -2000),
-    )
+
+
+def test_hole_and_multipolygon_min_threshold() -> None:
+    s, g = _load_geom_pair()
+    disk = s.DiskSpec((0, 0), 40_000)
+    ray_x = s.RaySpec("rx", "c1", "r1", (0, 0), 500, (1000, 0, 1000), weight_ulx=10)
+    outer = _rect(s, (-5000, 5000), (-5000, 5000)).outer
+    hole = _rect(s, (-2000, 2000), (-2000, 2000)).outer
     poly_hole = s.PolygonMM(outer=outer, holes=(hole,))
     assert g.ray_polygon_threshold_mm(ray_x, poly_hole, 0, disk) == 2500
-    # коллинеарное ребро по y=0
-    assert g.ray_polygon_threshold_mm(ray_x, poly_touch, 0, disk) == 2500
-    # выход ниже основания -> None
-    assert g.ray_polygon_threshold_mm(ray_x, _rect(s, 1000, -500, 2000, 500), 3000, disk) is None
-    # два фрагмента одного ID -> минимальный k
     multi = s.NeighborInterval(
         "m1",
-        (_rect(s, 5000, -500, 6000, 500), _rect(s, 2000, -500, 3000, 500)),
+        (_rect(s, (5000, 6000), (-500, 500)), _rect(s, (2000, 3000), (-500, 500))),
         0,
         0,
         10_000,
@@ -233,51 +204,43 @@ def test_threshold_boundary_and_special_geometry() -> None:
 def test_disk_boundary_and_zero_vz_traps() -> None:
     s, g = _load_geom_pair()
     disk = s.DiskSpec((0, 0), 40_000)
-    # Ловушка A: вход внутри диска (x=38000), выход за диском (x=50000), mid=44000 > R=40000
     ray_h = s.RaySpec("rh", "c1", "r1", (0, 0), 1000, (1000, 0, 100), weight_ulx=10)
-    crossing = _rect(s, 38_000, -1000, 50_000, 1000)
+    crossing = _rect(s, (38_000, 50_000), (-1000, 1000))
     assert g.ray_polygon_threshold_mm(ray_h, crossing, 0, disk) == 4800
-    # Ловушка A2: вход ниже основания (z(38)=4800 < base=4900), base при x=39000 <= R
+    # Вход ниже основания: z(38)=4800 < 4900, пересекает base при x=39000 <= R
     assert g.ray_polygon_threshold_mm(ray_h, crossing, 4900, disk) == 0
-    # Ловушка A3: достигает base только при x=41000 > R -> None
     assert g.ray_polygon_threshold_mm(ray_h, crossing, 5100, disk) is None
-    # Ловушка C: vz == 0 без деления на ноль
     ray_flat = s.RaySpec("rf", "c1", "r1", (0, 0), 1500, (1000, 0, 0), weight_ulx=10)
-    assert g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 1000, disk) == 500
-    assert g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 2000, disk) is None
-    # Вертикальный луч (0, 0, 1000)
+    box = _rect(s, (2000, 3000), (-500, 500))
+    assert g.ray_polygon_threshold_mm(ray_flat, box, 1000, disk) == 500
+    assert g.ray_polygon_threshold_mm(ray_flat, box, 2000, disk) is None
     ray_vert = s.RaySpec("rv", "c1", "r1", (5000, 0), 1000, (0, 0, 1000), weight_ulx=10)
-    assert g.ray_polygon_threshold_mm(ray_vert, _rect(s, 2000, -500, 3000, 500), 500, disk) == 500
-    assert g.ray_polygon_threshold_mm(ray_vert, _rect(s, 1000, -500, 2000, 500), 500, disk) is None
-    # Проверка point_in_polygon_exact на границе и точка вне диска
-    assert g.point_in_polygon_exact(Fraction(2000), Fraction(0), _rect(s, 2000, -500, 3000, 500))
+    assert g.ray_polygon_threshold_mm(ray_vert, box, 500, disk) == 500
+    assert (
+        g.ray_polygon_threshold_mm(ray_vert, _rect(s, (1000, 2000), (-500, 500)), 500, disk) is None
+    )
+    assert g.point_in_polygon_exact(Fraction(2000), Fraction(0), box)
     far = s.RaySpec("far", "c1", "r1", (90_000, 0), 0, (1000, 0, 1000), weight_ulx=1)
     with pytest.raises(s.UrgentRefusal) as err:
-        g.ray_polygon_threshold_mm(far, _rect(s, 1000, -500, 2000, 500), 0, disk)
+        g.ray_polygon_threshold_mm(far, _rect(s, (1000, 2000), (-500, 500)), 0, disk)
     assert err.value.code is s.RefusalCode.GEOMETRY_INVALID
 
 
 def test_blocker_transitions_and_grouped_events_match_full_scan() -> None:
     s, g = _load_geom_pair()
-    n1 = s.NeighborInterval("n1", (_rect(s, 2000, -500, 3000, 500),), 0, 0, 10_000)  # k=2500
-    n2 = s.NeighborInterval("n2", (_rect(s, 4000, -500, 5000, 500),), 0, 0, 10_000)  # k=4500
+    n1 = s.NeighborInterval("n1", (_rect(s, (2000, 3000), (-500, 500)),), 0, 0, 10_000)
+    n2 = s.NeighborInterval("n2", (_rect(s, (4000, 5000), (-500, 500)),), 0, 0, 10_000)
     ray_hit = s.RaySpec("r1", "c1", "r1", (0, 0), 500, (1000, 0, 1000), weight_ulx=17)
     ray_free = s.RaySpec("r2", "c1", "r1", (0, 0), 500, (-1000, 0, 1000), weight_ulx=3)
     scn = _simple_scene(s, (n1, n2), rays=(ray_hit, ray_free))
     idx = g.build_index(scn)
     st = g.init_state(idx, {"n1": (0, 0), "n2": (0, 0)})
     lights = [st.room_light_lo[0][2]]
-    st = g.update_neighbor_bound(idx, st, "n1", (2500, 2500))  # 0 -> 1
-    lights.append(st.room_light_lo[0][2])
-    st = g.update_neighbor_bound(idx, st, "n2", (4500, 4500))  # 1 -> 2
-    lights.append(st.room_light_lo[0][2])
-    st = g.update_neighbor_bound(idx, st, "n1", (2499, 2499))  # 2 -> 1
-    lights.append(st.room_light_lo[0][2])
-    st = g.update_neighbor_bound(idx, st, "n2", (4499, 4499))  # 1 -> 0
-    lights.append(st.room_light_lo[0][2])
+    for nid, val in (("n1", 2500), ("n2", 4500), ("n1", 2499), ("n2", 4499)):
+        st = g.update_neighbor_bound(idx, st, nid, (val, val))
+        lights.append(st.room_light_lo[0][2])
     assert lights == [20, 3, 3, 3, 20]
-    scanned = g.full_scan_state(idx, {"n1": (2499, 2499), "n2": (4499, 4499)})
-    assert st == scanned
+    assert st == g.full_scan_state(idx, {"n1": (2499, 2499), "n2": (4499, 4499)})
 
 
 def test_invalid_bounds_ring_and_site_validation() -> None:
@@ -300,8 +263,7 @@ def test_invalid_bounds_ring_and_site_validation() -> None:
     with pytest.raises(s.UrgentRefusal) as err_init:
         g.full_scan_state(idx, {nbr.neighbor_id: (5000, 4000)})
     assert err_init.value.code is s.RefusalCode.SCHEMA_INVALID
-    # Покрытие веток _on_segment / _ring_relation / quadrature<=0
-    assert not g.point_in_polygon_exact(Fraction(10_000), Fraction(0), _rect(s, 0, 0, 100, 100))
+    assert not g.point_in_polygon_exact(Fraction(10_000), Fraction(0), _rect(s, (0, 100), (0, 100)))
     assert g.quadrature_weight_ulx(0, 1000, 1000, 2000) == 0
 
 
@@ -322,9 +284,34 @@ def test_self_intersecting_ring_and_typed_protocol() -> None:
     assert proto.cutoff_utc == "2027-01-01T00:00:00Z"
 
 
+def test_segments_intersect_t_junction_and_unclosed_ring() -> None:
+    s, _ = _load_geom_pair()
+    assert s.segments_intersect(((0, 0), (2, 0)), ((1, 0), (1, -1))) is True
+    assert s.segments_intersect(((0, 0), (2, 0)), ((1, 0), (1, 1))) is True
+    t_touch = (
+        s.PointMM(0, 0),
+        s.PointMM(4, 0),
+        s.PointMM(4, 4),
+        s.PointMM(2, 0),
+        s.PointMM(0, 4),
+        s.PointMM(0, 0),
+    )
+    with pytest.raises(s.UrgentRefusal) as err_t:
+        s.PolygonMM(t_touch)
+    assert err_t.value.code is s.RefusalCode.GEOMETRY_INVALID
+    unclosed = (s.PointMM(0, 0), s.PointMM(1, 0), s.PointMM(1, 1), s.PointMM(0, 1))
+    with pytest.raises(s.UrgentRefusal) as err_u:
+        s.PolygonMM(unclosed)
+    assert err_u.value.code is s.RefusalCode.GEOMETRY_INVALID
+
+
 def test_schema_edge_refusals_and_typed_disk() -> None:
     s, g = _load_geom_pair()
-    for bad in (
+    c1 = s.FacadeCandidate("c1", (("r1", 1),))
+    ray = s.RaySpec("r1", "c1", "r1", (0, 0), 0, (1, 0, 1), 1)
+    nbr, scn = _single_nbr_scene(s)
+    idx = g.build_index(scn)
+    bad_calls = (
         lambda: s.DiskSpec((0, 0), 0),
         lambda: s.TrialSpec(s.EvalMode.CERTIFY_CANDIDATES, s.PolicyKind.RANDOM, -1),
         lambda: s.SiteMeta("EPSG:28992", (0, 0), (1, 0), 0, 0),
@@ -333,24 +320,15 @@ def test_schema_edge_refusals_and_typed_disk() -> None:
         lambda: s.FacadeCandidate("c", ()),
         lambda: s.FacadeCandidate("c", (("r", 1), ("r", 2))),
         lambda: s.TruthTable("s", (("n", 1), ("n", 2))),
-    ):
+        lambda: s.UrgentScene("s", _site(s), (), (c1, c1), ()),
+        lambda: s.UrgentScene("s", _site(s), (), (c1,), (ray, ray)),
+        lambda: s.validate_truth(scn, s.TruthTable("other", ((nbr.neighbor_id, 0),))),
+        lambda: s.validate_truth(scn, s.TruthTable("scn1", ())),
+        lambda: g.full_scan_state(idx, {nbr.neighbor_id: (1, 0)}),
+    )
+    for bad in bad_calls:
         with pytest.raises(s.UrgentRefusal):
             bad()
-    c1 = s.FacadeCandidate("c1", (("r1", 1),))
-    with pytest.raises(s.UrgentRefusal):
-        s.UrgentScene("s", _site(s), (), (c1, c1), ())
-    ray = s.RaySpec("r1", "c1", "r1", (0, 0), 0, (1, 0, 1), 1)
-    with pytest.raises(s.UrgentRefusal):
-        s.UrgentScene("s", _site(s), (), (c1,), (ray, ray))
-    nbr, scn = _single_nbr_scene(s)
-    with pytest.raises(s.UrgentRefusal):
-        s.validate_truth(scn, s.TruthTable("other", ((nbr.neighbor_id, 0),)))
-    with pytest.raises(s.UrgentRefusal):
-        s.validate_truth(scn, s.TruthTable("scn1", ()))
-    with pytest.raises(s.UrgentRefusal):
-        g.build_index(scn) and s.PointMM(0, 0) and g.full_scan_state(
-            g.build_index(scn), {nbr.neighbor_id: (1, 0)}
-        )
 
 
 def test_int64_exact_and_overflow_and_quadrature() -> None:
@@ -361,7 +339,6 @@ def test_int64_exact_and_overflow_and_quadrature() -> None:
     scn = _simple_scene(s, (), candidates=(c_big,), rays=(r_big,))
     assert g.direct_light_ulx(scn, {}, "c1", "r1") == big_w
     assert g.direct_feasible(scn, {}, s.EvalMode.CERTIFY_CANDIDATES)
-    # exact INT64_MAX passes, INT64_MAX + 1 fails
     c_max = s.FacadeCandidate("c1", (("r1", s.INT64_MAX),))
     r_a = s.RaySpec("ra", "c1", "r1", (0, 0), 0, (1000, 0, 1000), weight_ulx=s.INT64_MAX)
     r_b = s.RaySpec("rb", "c1", "r1", (0, 0), 0, (-1000, 0, 1000), weight_ulx=1)
@@ -369,24 +346,17 @@ def test_int64_exact_and_overflow_and_quadrature() -> None:
     with pytest.raises(s.UrgentRefusal) as err:
         _simple_scene(s, (), candidates=(c_max,), rays=(r_a, r_b))
     assert err.value.code is s.RefusalCode.INT64_OVERFLOW
-    # Ручной пример квадратуры: A=10000 мм², d=1000, dz=1000, r=2000
     pi = Decimal("3.14159265358979323846264338327950288419716939937510")
-    exp = int(
-        (
-            Decimal(10**6)
-            * (Decimal(10_000) / pi)
-            * Decimal("0.7")
-            * Decimal(10_000 * 1000 * 1000)
-            / Decimal(2000**4)
-        ).to_integral_value()
+    raw = Decimal(10**6) * (Decimal(10_000) / pi) * Decimal("0.7") * Decimal(10**10)
+    assert g.quadrature_weight_ulx(10_000, 1000, 1000, 2000) == int(
+        (raw / Decimal(2000**4)).to_integral_value()
     )
-    assert g.quadrature_weight_ulx(10_000, 1000, 1000, 2000) == exp
 
 
 def test_componentwise_monotonicity() -> None:
     s, g = _load_geom_pair()
-    n1 = s.NeighborInterval("n1", (_rect(s, 1000, -500, 2000, 500),), 0, 0, 4000)
-    n2 = s.NeighborInterval("n2", (_rect(s, 2000, -500, 3000, 500),), 0, 0, 4000)
+    n1 = s.NeighborInterval("n1", (_rect(s, (1000, 2000), (-500, 500)),), 0, 0, 4000)
+    n2 = s.NeighborInterval("n2", (_rect(s, (2000, 3000), (-500, 500)),), 0, 0, 4000)
     r1 = s.RaySpec("r1", "c1", "r1", (0, 0), 0, (1000, 0, 1000), weight_ulx=10)
     r2 = s.RaySpec("r2", "c1", "r1", (0, 0), 0, (1000, 0, 500), weight_ulx=7)
     scn = _simple_scene(s, (n1, n2), rays=(r1, r2))
