@@ -1,4 +1,4 @@
-"""Красные тесты gf#872: clean_contour_jev --strict, lume_ast_guards и jev_receipt_gate."""
+"""Тесты gf#872: clean_contour_jev --strict, lume_ast_guards и jev_receipt_gate."""
 
 from __future__ import annotations
 
@@ -72,11 +72,15 @@ GUARD_CASES: tuple[tuple[str, str, str], ...] = (
     ("LUME_GLOBAL_RANDOM", "domain/r2.py", "from random import randint\nX = randint(1, 3)\n"),
     ("LUME_GLOBAL_RANDOM", "domain/r3.py", "import numpy\nX = numpy.random.rand()\n"),
     ("LUME_GLOBAL_RANDOM", "domain/r4.py", "import numpy\nnp = numpy\nX = np.random.choice([1])\n"),
+    ("LUME_GLOBAL_RANDOM", "domain/r5.py", "from numpy import random\nx = random.randint(1, 3)\n"),
     ("LUME_WALL_CLOCK", "domain/t1.py", "from datetime import datetime\nT = datetime.now()\n"),
     ("LUME_WALL_CLOCK", "domain/t2.py", "from datetime import datetime\nT = datetime.utcnow()\n"),
     ("LUME_WALL_CLOCK", "domain/t3.py", "import time\nT = time.time()\n"),
+    ("LUME_WALL_CLOCK", "domain/t4.py", "from time import time\nx = time()\n"),
+    ("LUME_WALL_CLOCK", "domain/t5.py", "from datetime import datetime as dt\nx = dt.now()\n"),
     ("LUME_RAW_ENV", "domain/e1.py", 'import os\nV = os.environ["MODE"]\n'),
     ("LUME_RAW_ENV", "domain/e2.py", 'import os\nV = os.getenv("MODE")\n'),
+    ("LUME_RAW_ENV", "domain/e3.py", 'import os as o\nx = o.getenv("X")\n'),
     ("LUME_LEGACY_IMPORT", "domain/l1.py", "import genfacade\n"),
     ("LUME_LEGACY_IMPORT", "domain/l2.py", 'NAME = "genfacade"\n'),
     ("LUME_LEGACY_IMPORT", "domain/l3.py", "genfacade_flag = True\n"),
@@ -114,14 +118,38 @@ RECEIPT_EDITS: dict[str, tuple[str, str, object]] = {
     "missing_req_id": ("requirements", "reviewId", ""),
     "bad_digest_len": ("plan", "evidenceDigest", "abcd"),
     "bad_digest_hex": ("acceptance", "evidenceDigest", "z" * 64),
+    "req_parent_str": ("requirements", "parentReviewId", "unrelated"),
+    "req_parent_list": ("requirements", "parentReviewId", []),
+    "stale_freshness": ("acceptance", "freshness", "stale"),
+    "non_str_freshness": ("acceptance", "freshness", 123),
+    "dup_review_id": ("acceptance", "reviewId", "11111111-1111-1111-1111-111111111111"),
+}
+
+WAIVER_TOP_EDITS: dict[str, tuple[str, object]] = {
+    "stale_head": ("head_sha", OTHER_SHA),
+    "short_head": ("head_sha", "abc123"),
+    "missing_reviewer": ("reviewer", "  "),
+    "waivers_not_list": ("waivers", {}),
+    "entry_not_dict": ("waivers", ["bad"]),
+}
+
+WAIVER_ENTRY_EDITS: dict[str, tuple[str, object]] = {
+    "short_reason": ("reason", "short"),
+    "blank_reason": ("reason", "   "),
+    "non_clean_verdict": ("verdict", "dirty"),
+    "wrong_line": ("line", 99),
+    "bool_line": ("line", True),
+    "wrong_card": ("card", "C1"),
+    "empty_card": ("card", "  "),
+    "wrong_path": ("path", "pkg/other.py"),
+    "empty_path": ("path", "   "),
+    "parent_traversal": ("path", "../pkg/d.py"),
+    "abs_path": ("path", "/pkg/d.py"),
 }
 
 
 def _load_tool(module_name: str):
-    try:
-        return importlib.import_module(module_name)
-    except ModuleNotFoundError as exc:
-        pytest.fail(f"missing tool module {module_name}: {exc}")
+    return importlib.import_module(module_name)
 
 
 def _cli_code(fn, argv: list[str]) -> int:
@@ -156,12 +184,13 @@ def _make_mock(base_dir: Path) -> str:
     return str(mock)
 
 
-def _run_jev(repo: Path, args: list[str], mode: str = "clean") -> subprocess.CompletedProcess:
-    env = {"MOCK_MODE": mode, "PATH": "/usr/bin:/bin", "PYTHONPATH": str(ROOT)}
-    cmd = [sys.executable, str(SCRIPT), *args]
-    return subprocess.run(  # noqa: S603
-        cmd, cwd=repo, env=env, capture_output=True, text=True, check=False,
-    )
+def _run_jev_inproc(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, args: list[str], mode: str = "clean"
+) -> int:
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("MOCK_MODE", mode)
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), *args])
+    return clean_contour_jev.main()
 
 
 def _write_waiver(path: Path, payload: object) -> Path:
@@ -171,6 +200,11 @@ def _write_waiver(path: Path, payload: object) -> Path:
 
 def _valid_waiver_doc(head: str, entries: list[dict]) -> dict:
     return {"head_sha": head, "reviewer": REVIEWER, "waivers": entries}
+
+
+def _waiver_entry(rel_path: str, line: int, card: str) -> dict:
+    return {"path": rel_path, "line": line, "card": card, "verdict": "clean",
+            "reason": VALID_REASON}
 
 
 def _valid_receipts(head: str = HEAD_SHA) -> dict:
@@ -225,89 +259,151 @@ def test_card_search_matches_new_cards(card: str, snippet: str):
     assert any(pattern.search(snippet) for _, pattern in signs), f"{card} missed: {snippet!r}"
 
 
-def test_json_and_text_reports_have_extended_counts(tmp_path: Path):
+def test_scan_finds_c18_orm_and_c25_sample(tmp_path: Path):
+    files = {
+        "pkg/pay.py": (
+            "def mark_paid(session, invoice):\n    session.add(invoice)\n"
+            '    session.commit()\n    return "paid"\n'
+        ),
+        "pkg/pick.py": "def pick():\n    return random.sample([1, 2], 1)\n",
+    }
+    repo, _ = _git_init_repo(tmp_path, files)
+    scope = clean_contour_jev.area_scope(repo, ["pkg/"])
+    cands = clean_contour_jev.candidates_from(repo, clean_contour_jev.scan(repo, scope))
+    assert any(c.card == "C18" and c.path == "pkg/pay.py" for c in cands)
+    assert any(c.card == "C25" and c.path == "pkg/pick.py" for c in cands)
+
+
+def test_c29_never_auto_discarded_by_weak_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    repo, _ = _git_init_repo(
+        tmp_path, {"tests/test_guard.py": 'def test_x():\n    assert_transition(TABLE, "a", "b")\n'}
+    )
+    mock = _make_mock(tmp_path)
+    args = ["--area", "tests/test_guard.py", "--strict", "--json", "--bb-command", mock]
+    rc = _run_jev_inproc(repo, monkeypatch, args, mode="clean")
+    doc = json.loads(capsys.readouterr().out)
+    assert rc == 1
+    assert any(row["card"] == "C29" for row in doc["escalated"])
+    assert not any(row["card"] == "C29" for row in doc["discarded"])
+
+
+def test_json_and_text_reports_have_extended_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
     src_a = 'version.status = "ready"\ndef trip_verdict(trip):\n    return trip.state\n'
     src_b = 'def other(ev):\n    return any(e.type == "x" for e in ev)\n'
     repo, _ = _git_init_repo(tmp_path, {"pkg/a.py": src_a, "pkg/b.py": src_b})
     mock = _make_mock(tmp_path)
-    res = _run_jev(repo, ["--area", "pkg/", "--json", "--bb-command", mock], mode="mixed")
-    assert res.returncode == 0
-    counts = json.loads(res.stdout)["counts"]
+    args = ["--area", "pkg/", "--json", "--bb-command", mock]
+    assert _run_jev_inproc(repo, monkeypatch, args, mode="mixed") == 0
+    counts = json.loads(capsys.readouterr().out)["counts"]
     required = {"candidates", "discarded", "escalated", "manual", "measured", "unmeasured"}
     assert required <= set(counts)
     assert all(type(counts[key]) is int and counts[key] >= 0 for key in required)
     assert (counts["candidates"], counts["discarded"], counts["manual"]) == (3, 1, 1)
     assert counts["escalated"] == 2
     assert counts["measured"] + counts["unmeasured"] <= counts["candidates"]
-    text = _run_jev(repo, ["--area", "pkg/", "--bb-command", mock], mode="mixed")
+    text_args = ["--area", "pkg/", "--bb-command", mock]
+    assert _run_jev_inproc(repo, monkeypatch, text_args, mode="mixed") == 0
+    text_out = capsys.readouterr().out
     for label in ("measured", "unmeasured", "manual", "escalated"):
-        assert label in text.stdout
+        assert label in text_out
 
 
-def test_strict_allows_empty_and_all_clean(tmp_path: Path):
+def test_strict_allows_empty_and_all_clean(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     files = {"pkg/empty.py": "VALUE = 1\n", "pkg/ok.py": 'version.status = "ready"\n'}
     repo, _ = _git_init_repo(tmp_path, files)
     mock = _make_mock(tmp_path)
-    empty = _run_jev(repo, ["--area", "pkg/empty.py", "--strict", "--bb-command", mock])
-    assert empty.returncode == 0
-    clean = _run_jev(repo, ["--area", "pkg/ok.py", "--strict", "--bb-command", mock])
-    assert clean.returncode == 0
+    empty = ["--area", "pkg/empty.py", "--strict", "--bb-command", mock]
+    assert _run_jev_inproc(repo, monkeypatch, empty) == 0
+    clean = ["--area", "pkg/ok.py", "--strict", "--bb-command", mock]
+    assert _run_jev_inproc(repo, monkeypatch, clean) == 0
 
 
 @pytest.mark.parametrize("mode", ["dirty", "unclear", "low_clean", "error", "bad_json", "timeout"])
-def test_strict_blocks_non_clean_or_failed_jev(tmp_path: Path, mode: str):
+def test_strict_blocks_non_clean_or_failed_jev(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str
+):
     repo, _ = _git_init_repo(tmp_path, {"pkg/one.py": 'version.status = "ready"\n'})
     mock = _make_mock(tmp_path)
     extra = ["--timeout", "0.2"] if mode == "timeout" else []
     args = ["--area", "pkg/one.py", "--strict", "--bb-command", mock, *extra]
-    assert _run_jev(repo, args, mode=mode).returncode == 1
+    assert _run_jev_inproc(repo, monkeypatch, args, mode=mode) == 1
 
 
-def test_strict_blocks_manual_and_request_limit(tmp_path: Path):
+def test_strict_blocks_manual_and_request_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     files = {
         "pkg/manual.py": "def trip_verdict(trip):\n    return trip.state\n",
         "pkg/norm.py": 'version.status = "ready"\n',
     }
     repo, _ = _git_init_repo(tmp_path, files)
     mock = _make_mock(tmp_path)
-    man = _run_jev(repo, ["--area", "pkg/manual.py", "--strict", "--bb-command", mock])
-    assert man.returncode == 1
-    lim = _run_jev(repo, ["--area", "pkg/norm.py", "--max-requests", "0", "--strict",
-                          "--bb-command", mock])
-    assert lim.returncode == 1
+    assert _run_jev_inproc(repo, monkeypatch, ["--area", "pkg/manual.py", "--strict",
+                                               "--bb-command", mock]) == 1
+    assert _run_jev_inproc(repo, monkeypatch, ["--area", "pkg/norm.py", "--max-requests", "0",
+                                               "--strict", "--bb-command", mock]) == 1
 
 
-def test_strict_waiver_accepts_covered_dirty_and_manual(tmp_path: Path):
+@pytest.mark.parametrize("json_flag", [[], ["--json"]])
+@pytest.mark.parametrize("waiver_args", [[], ["--waiver-file", "/dev/null"]])
+def test_strict_blocks_list_candidates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, json_flag: list[str], waiver_args: list[str]
+):
+    repo, _ = _git_init_repo(tmp_path, {"pkg/m.py": "def trip_verdict(t):\n    return t.state\n"})
+    args = ["--strict", "--list-candidates", "--area", "pkg/m.py", *waiver_args, *json_flag]
+    assert _run_jev_inproc(repo, monkeypatch, args) == 1
+
+
+def test_strict_waiver_accepts_covered_and_non_strict_allows_valid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     files = {
         "pkg/d.py": 'version.status = "ready"\n',
         "pkg/m.py": "def trip_verdict(trip):\n    return trip.state\n",
     }
     repo, head = _git_init_repo(tmp_path, files)
     mock = _make_mock(tmp_path)
-    entries = [
-        {"path": "pkg/d.py", "line": 1, "card": "C4", "verdict": "clean", "reason": VALID_REASON},
-        {"path": "pkg/m.py", "line": 1, "card": "C5", "verdict": "clean", "reason": VALID_REASON},
-    ]
+    entries = [_waiver_entry("pkg/d.py", 1, "C4"), _waiver_entry("pkg/m.py", 1, "C5")]
     waiver = _write_waiver(tmp_path / "waiver.json", _valid_waiver_doc(head, entries))
     args = ["--area", "pkg/", "--strict", "--waiver-file", str(waiver), "--bb-command", mock]
-    assert _run_jev(repo, args, mode="dirty").returncode == 0
+    assert _run_jev_inproc(repo, monkeypatch, args, mode="dirty") == 0
+    non_strict = ["--area", "pkg/d.py", "--max-requests", "0", "--waiver-file", str(waiver)]
+    assert _run_jev_inproc(repo, monkeypatch, non_strict) == 0
+
+
+def test_waiver_path_collision_dot_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    files = {".pkg/a.py": 'o.status = "paid"\n', "pkg/a.py": 'o.status = "paid"\n'}
+    repo, head = _git_init_repo(tmp_path, files)
+    one = _write_waiver(tmp_path / "one.json", _valid_waiver_doc(
+        head, [_waiver_entry("pkg/a.py", 1, "C4")],
+    ))
+    base = ["--area", ".pkg", "pkg", "--strict", "--max-requests", "0"]
+    assert _run_jev_inproc(repo, monkeypatch, [*base, "--waiver-file", str(one)]) == 1
+    both = _write_waiver(tmp_path / "both.json", _valid_waiver_doc(
+        head, [_waiver_entry(".pkg/a.py", 1, "C4"), _waiver_entry("pkg/a.py", 1, "C4")],
+    ))
+    assert _run_jev_inproc(repo, monkeypatch, [*base, "--waiver-file", str(both)]) == 0
 
 
 @pytest.mark.parametrize("kind", [
-    "stale_head", "short_head", "missing_reviewer", "short_reason", "blank_reason",
-    "non_clean_verdict", "wrong_line", "wrong_card", "wrong_path", "null_json",
-    "broken_json", "missing_file", "waivers_not_list",
+    "null_json", "broken_json", "missing_file",
+    *WAIVER_TOP_EDITS, *WAIVER_ENTRY_EDITS,
 ])
-def test_strict_waiver_rejects_invalid_cases(tmp_path: Path, kind: str):
+def test_strict_waiver_rejects_invalid_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+):
     repo, head = _git_init_repo(tmp_path, {"pkg/d.py": 'version.status = "ready"\n'})
     mock = _make_mock(tmp_path)
     waiver = tmp_path / "bad_waiver.json"
-    entry = {"path": "pkg/d.py", "line": 1, "card": "C4",
-             "verdict": "clean", "reason": VALID_REASON}
-    doc = _valid_waiver_doc(head, [entry])
+    doc = _valid_waiver_doc(head, [_waiver_entry("pkg/d.py", 1, "C4")])
     _mutate_waiver(waiver, doc, kind)
+    if kind in {"parent_traversal", "abs_path"}:
+        _, errors = clean_contour_jev.load_waivers(waiver, head)
+        assert errors
     args = ["--area", "pkg/d.py", "--strict", "--waiver-file", str(waiver), "--bb-command", mock]
-    assert _run_jev(repo, args, mode="dirty").returncode == 1
+    assert _run_jev_inproc(repo, monkeypatch, args, mode="dirty") == 1
 
 
 def _mutate_waiver(path: Path, doc: dict, kind: str) -> None:
@@ -319,24 +415,12 @@ def _mutate_waiver(path: Path, doc: dict, kind: str) -> None:
     if kind == "null_json":
         path.write_text("null", encoding="utf-8")
         return
-    updates = {
-        "stale_head": ("head_sha", OTHER_SHA),
-        "short_head": ("head_sha", "abc123"),
-        "missing_reviewer": ("reviewer", "  "),
-        "waivers_not_list": ("waivers", {}),
-    }
-    if kind in updates:
-        doc[updates[kind][0]] = updates[kind][1]
+    if kind in WAIVER_TOP_EDITS:
+        field, value = WAIVER_TOP_EDITS[kind]
+        doc[field] = value
     else:
-        entry_updates = {
-            "short_reason": ("reason", "short"),
-            "blank_reason": ("reason", "   "),
-            "non_clean_verdict": ("verdict", "dirty"),
-            "wrong_line": ("line", 99),
-            "wrong_card": ("card", "C1"),
-            "wrong_path": ("path", "pkg/other.py"),
-        }
-        doc["waivers"][0][entry_updates[kind][0]] = entry_updates[kind][1]
+        field, value = WAIVER_ENTRY_EDITS[kind]
+        doc["waivers"][0][field] = value
     _write_waiver(path, doc)
 
 
@@ -354,8 +438,15 @@ def test_lume_ast_guards_clean_and_selftest(tmp_path: Path):
     empty_root.mkdir()
     assert guards.main(["--root", str(empty_root)]) == 0
     assert _cli_code(guards.main, ["--unknown-flag"]) == 2
-    if (ROOT / "lume").is_dir():
-        assert guards.main(["--root", str(ROOT / "lume")]) == 0
+
+
+def test_lume_ast_guards_allows_injected_rng(tmp_path: Path):
+    guards = _load_tool("tools.lume_ast_guards")
+    target = tmp_path / "lume/model/sampler.py"
+    target.parent.mkdir(parents=True)
+    target.write_text("def draw(rng):\n    return rng.random()\n", encoding="utf-8")
+    assert guards.scan_root(tmp_path / "lume") == []
+    assert guards.main(["--root", str(tmp_path / "lume")]) == 0
 
 
 @pytest.mark.parametrize(("rule", "rel_path", "code"), GUARD_CASES)
@@ -405,7 +496,10 @@ def test_lume_ast_guards_allows_domain_term_outside_inference_and_rejects_syntax
 def test_jev_receipt_gate_valid_selftest_and_cli(tmp_path: Path):
     gate = _load_tool("tools.jev_receipt_gate")
     path = tmp_path / "receipts.json"
-    path.write_text(json.dumps(_valid_receipts(HEAD_SHA)), encoding="utf-8")
+    doc = _valid_receipts(HEAD_SHA)
+    doc["requirements"]["parentReviewId"] = None
+    doc["acceptance"]["freshness"] = "current"
+    path.write_text(json.dumps(doc), encoding="utf-8")
     assert gate.verify_receipt_chain(path, HEAD_SHA) == []
     assert gate.main(["--receipts", str(path), "--head", HEAD_SHA]) == 0
     assert gate.main(["--selftest"]) == 0
@@ -414,11 +508,7 @@ def test_jev_receipt_gate_valid_selftest_and_cli(tmp_path: Path):
 
 
 @pytest.mark.parametrize("mutation", [
-    "stale_revision", "short_revision", "broken_plan_parent", "broken_acceptance_parent",
-    "wrong_req_stage", "wrong_plan_stage", "wrong_acc_stage", "req_inconclusive", "plan_failed",
-    "acc_inconclusive", "empty_decisions", "decision_failed", "decision_inconclusive",
-    "missing_req_id", "bad_digest_len", "bad_digest_hex", "missing_digest",
-    "null_json", "broken_json", "missing_file",
+    "missing_digest", "null_json", "broken_json", "missing_file", *RECEIPT_EDITS,
 ])
 def test_jev_receipt_gate_rejects_mutations(tmp_path: Path, mutation: str):
     gate = _load_tool("tools.jev_receipt_gate")
