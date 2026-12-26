@@ -1539,7 +1539,7 @@
         },
         {
           "anchor": "#src-ограничения-применимости",
-          "evidence_class": "proven_fact",
+          "evidence_class": "engineering_decision",
           "heading": "Ограничения применимости",
           "level": 2,
           "sha256": "c41b6b58e3d2a939d7191cd438238c8288536a4b147cda03065fd0ed390ee4c1"
@@ -2063,14 +2063,14 @@
         },
         {
           "anchor": "#src-контрольные-результаты",
-          "evidence_class": "engineering_decision",
+          "evidence_class": "proven_fact",
           "heading": "Контрольные результаты",
           "level": 2,
           "sha256": "93aae7165d28f4114b727356de0ff56fa9931484105e96c27e489e63886639a1"
         },
         {
           "anchor": "#src-границы-и-историческая-справка",
-          "evidence_class": "engineering_decision",
+          "evidence_class": "hypothesis",
           "heading": "Границы и историческая справка",
           "level": 2,
           "sha256": "2999f61438c770c829ce545a4855d781ee4e3bf7b71cd8105a8233860c70433b"
@@ -2836,14 +2836,14 @@
         },
         {
           "anchor": "#src-ключевые-проверенные-числа",
-          "evidence_class": "engineering_decision",
+          "evidence_class": "proven_fact",
           "heading": "Ключевые проверенные числа",
           "level": 2,
           "sha256": "563b0c731471167db6b3155e8cba45fa91f03a0b3f4edfbf07101c66efd8088d"
         },
         {
           "anchor": "#src-границы-доказательства-и-ограничения",
-          "evidence_class": "engineering_decision",
+          "evidence_class": "hypothesis",
           "heading": "Границы доказательства и ограничения",
           "level": 2,
           "sha256": "221a1415792b6a3261cfa26142e961a0f9b56f699c1a88257faf58dbd69c84ff"
@@ -3143,7 +3143,7 @@
         },
         {
           "anchor": "#src-как-читать-таблицу",
-          "evidence_class": "proven_fact",
+          "evidence_class": "hypothesis",
           "heading": "Как читать таблицу",
           "level": 2,
           "sha256": "e6d97b772af0488fde806af13eed0500f0b0e7d5c825cdfaafba900bf4e41eec"
@@ -3164,7 +3164,7 @@
         },
         {
           "anchor": "#src-проверка-и-воспроизводимость",
-          "evidence_class": "proven_fact",
+          "evidence_class": "hypothesis",
           "heading": "Проверка и воспроизводимость",
           "level": 2,
           "sha256": "aea91ec892fa7997bb14a91e0635ece86dcdb062620b5a485a4030e9952c7eba"
@@ -3397,7 +3397,7 @@
         },
         {
           "anchor": "#src-как-читать-свидетельства",
-          "evidence_class": "proven_fact",
+          "evidence_class": "hypothesis",
           "heading": "Как читать свидетельства",
           "level": 2,
           "sha256": "56521842be78c5dd342aa5f334840bbeb4a7871b2864a0751346033b72e86931"
@@ -3418,7 +3418,7 @@
         },
         {
           "anchor": "#src-2-хай-тек",
-          "evidence_class": "proven_fact",
+          "evidence_class": "hypothesis",
           "heading": "2. Хай-тек",
           "level": 3,
           "sha256": "09d65094cf977656170fa2828f1142092a25268ab849f729bd6abc0bf8b913ce"
@@ -3579,7 +3579,7 @@
         },
         {
           "anchor": "#src-совместимость-и-сравнение",
-          "evidence_class": "proven_fact",
+          "evidence_class": "hypothesis",
           "heading": "Совместимость и сравнение",
           "level": 2,
           "sha256": "0ae40c0da934427e41d49cd7459c9e9358bcb9e4b09ea7ee1dcaa9fe6e953207"

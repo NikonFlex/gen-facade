@@ -40,10 +40,84 @@ ARCHIVE_SHA = "017035208482ac937755172219b8610e345d2a58"
 SCENARIO_INDEX_NAME = "lume-v2-scenario-index.json"
 SCENARIO_INDEX_SHA = "762962d6c3eb4a78863194bdf196d7045669ed84792535df3ffd96e001338f94"
 MODE2_TSV_NAME = "mode2-openings.tsv"
+MODE2_ORIGIN_SHA = "9d3a1ec40663b53ad2d3f65fffdd02589caf33b2cfcd884cb747e603beeb835f"
 STYLES_TSV_NAME = "styles-24x183.tsv"
 EXPECTED_DOC_COUNT = 52
 EXPECTED_IMPORTED_HEADINGS = 114
 AUTHOR_NAMES = frozenset({"README.md", "mode2-method.md"})
+
+ARCHIVE_MD_PINNED: dict[str, tuple[str, str, str]] = {
+    "gf862-grid.md": (
+        "docs/hybrid/gf862/grid.md",
+        "31d715199bb54c77cde8a8969b453fd8d7d6bf2274c83ba84f2632805c6ed87d",
+        "9c85ae012cda9c85b36abfb8cb32fd48ebb016c4ca450752e747dff4f999037f",
+    ),
+    "gf862-protocol.md": (
+        "docs/hybrid/gf862/protocol.md",
+        "a2d2969dcf619fd100c039c24264dd106c1c1704bd3c7c45aad6e04ad5a2a448",
+        "77858bc6a81b7afd93a939772dcfa34d90a481235e0ab2ddd091a7e554d14dc6",
+    ),
+    "gf862-results.md": (
+        "docs/hybrid/gf862/results.md",
+        "61c762ca22137e278921d8c5419bef3ceaee6661ec08a141c9d8b72bc567a4bf",
+        "77f8d98d62121f7795fb5db87b7f879f7732700adcf0bf0fe7c407334a7faf26",
+    ),
+    "gf863-metric-corrected-protocol.md": (
+        "docs/hybrid/gf863/metric-corrected-protocol.md",
+        "2ac185f96f18bd1d7611e8ecfeb1afc7e7f02d98ced796a763ddfd57fcd466fa",
+        "d5a3f2389b77fd7ea063063ef1e812cdf06fd860fa83713f75a9c18a8fb4acc9",
+    ),
+    "gf863-protocol.md": (
+        "docs/hybrid/gf863/protocol.md",
+        "02ee0c8ff0181b76c6cd16f4bda1823d736266cbb2485dd3721617c78f234bd8",
+        "a5257a3839ef6b0a75e54b58734523825b41abe119a9fa518bcc488b497c97df",
+    ),
+    "gf863-results.md": (
+        "docs/hybrid/gf863/results.md",
+        "2eab752c7e176f6baffea0011a99afcdbb887b398a5bec10e65d1bfe0d02eabd",
+        "a156c7168f61abc2e897918104a8a147671cd6d7199b51244252612c9eedf76a",
+    ),
+    "physics.md": (
+        "docs/hybrid/gf862/physics.md",
+        "cec5cdf5e396fde53f4a8c176cac98a0d794f1a8a84b16dd758bd44bea85a454",
+        "6aeff18858e872068b480fb2f0bd78481fab79d6256d29d82cc104c6721b8ed2",
+    ),
+    "studio-37-final.md": (
+        "docs/hybrid/gf37/final.md",
+        "b01adf43ce6bd462794718c3b996ee06473b1b6611dbca3b688bffbda8050a18",
+        "f690e8705d6d05cfbc76c1d67eb0edde3807fe98d6a8455739f9f174a06b4a64",
+    ),
+    "studio-37-protocol.md": (
+        "docs/hybrid/gf37/final-protocol.md",
+        "98f0a31146f3174e90543ee6b33240718fcb3bbc154dbb73ee3aa9fcc43236f7",
+        "2a6b2798bc88bf4cf5db02ab9814633702daaa174542b80a1b5ee8b8b68c2232",
+    ),
+    "style-literature.md": (
+        "docs/hybrid/gf21/style-literature.md",
+        "218eaab3221e0725a608a8f9b62d73e5d1d39b3b7ea096c78cde7c0bc18d3cc6",
+        "0a8094f03561517894c62feabc61ca2de18f762b8973ee330c855e7035cc34be",
+    ),
+    "style-wave.md": (
+        "docs/hybrid/gf32/style-wave.md",
+        "03605bf42f83715b59b81cd833b737601a88e866c4a6adb4dad1e8e859440817",
+        "ad27287f175aafae970ab8bcd65ca1fbffaa54f445942685ef1ec1e616d10d60",
+    ),
+    "styles.md": (
+        "docs/hybrid/gf21/styles.md",
+        "1795252956bc8a88573b6f007efbcad3d5e60600c7d4427013e9e26e5ee7ca8c",
+        "1554706be8e58e9e5b8c06bc1448cf404995cd8d4f4fe17c43db03b926254310",
+    ),
+}
+EXTERNAL_PINNED: dict[str, tuple[str, str]] = {
+    "3dbag.md": ("external_paper", "PERS-88-3-2022"),
+    "buildingnet.md": ("external_paper", "arXiv:2110.04955v1"),
+    "gost-21-501-2018.md": ("external_norm", "2019-06-01 (приказ №1121-ст)"),
+    "gost-r-21-101-2026.md": ("external_norm", "2026-04-01 (приказ №129-ст, поправка ИУС 11-2026)"),
+    "layoutdm.md": ("external_paper", "arXiv:2303.08137v1"),
+    "resplan.md": ("external_paper", "arXiv:2508.14006v2"),
+    "sp-7-13130-2013.md": ("external_norm", "ред. 2025-07-01 (приказ МЧС №251)"),
+    "twister.md": ("external_paper", "arXiv:2609.35609v1"),
+}
 
 RE_PATTERNS: dict[str, re.Pattern[str]] = {
     "anchor": re.compile(r'^<a id="(src-[a-zа-яё0-9]+(?:-[a-zа-яё0-9]+)*)"></a>$'),
@@ -285,6 +359,9 @@ def parse_markdown_spans(path: Path) -> list[SectionSpan]:
             fence = _flip_fence(fence, fm.group(1))
         elif fence is None:
             _collect_md_line(text, idx, start, state)
+    orphans = state.seen - {h[0] for h in state.headers}
+    if orphans:
+        raise ValueError(f"{path.name}: якоря без заголовков {sorted(orphans)}")
     return _build_spans(raw, state.headers)
 
 
@@ -455,21 +532,45 @@ def _check_styles_matrix(name: str, header: list[str], rows: list[list[str]]) ->
 
 def _check_origin_rules(doc: DocumentRecord) -> None:
     name = Path(doc.path).name
+    is_index = name == SCENARIO_INDEX_NAME
+    if is_index != (doc.doc_type is DocType.MIGRATION_INDEX):
+        raise ValueError(f"{doc.path}: неверный doc_type для роли migration_index")
+    if name in EXTERNAL_PINNED:
+        exp_type, exp_ver = EXTERNAL_PINNED[name]
+        if doc.doc_type.value != exp_type or doc.version != exp_ver:
+            raise ValueError(f"{doc.path}: реквизиты external не совпали с эталоном")
     if doc.external is not None:
-        if any(not RE_PATTERNS["url"].match(u) for u in doc.external.urls):
-            raise ValueError(f"{doc.path}: некорректный URL в external")
-        if doc.origin_commit is not None or doc.origin_sha256 is not None:
-            raise ValueError(f"{doc.path}: внешний источник не должен иметь origin_commit/sha")
-        return
-    if name in AUTHOR_NAMES:
-        return
-    if doc.origin_sha256 is None:
-        raise ValueError(f"{doc.path}: требуется origin_sha256")
-    is_byte_copy = name == SCENARIO_INDEX_NAME or (
-        not name.endswith(".md") and name != MODE2_TSV_NAME
-    )
-    if is_byte_copy and doc.sha256 != doc.origin_sha256:
+        _check_external_origin(doc)
+    elif name in ARCHIVE_MD_PINNED:
+        exp_src, exp_orig, _ = ARCHIVE_MD_PINNED[name]
+        if (doc.source_path, doc.origin_sha256) != (exp_src, exp_orig):
+            raise ValueError(f"{doc.path}: нарушена фиксация архивного Markdown")
+    elif name == MODE2_TSV_NAME:
+        if doc.origin_sha256 != MODE2_ORIGIN_SHA or doc.origin_commit != BASELINE_SHA:
+            raise ValueError(f"{doc.path}: неверное происхождение таблицы Режима 2")
+    elif name not in AUTHOR_NAMES:
+        _check_byte_import_origin(doc)
+
+
+def _check_external_origin(doc: DocumentRecord) -> None:
+    if doc.external is None or any(not RE_PATTERNS["url"].match(u) for u in doc.external.urls):
+        raise ValueError(f"{doc.path}: некорректный URL в external")
+    if doc.origin_commit is not None or doc.origin_sha256 is not None:
+        raise ValueError(f"{doc.path}: внешний источник не должен иметь origin_commit/sha")
+
+
+def _check_byte_import_origin(doc: DocumentRecord) -> None:
+    if doc.origin_sha256 is None or doc.sha256 != doc.origin_sha256:
         raise ValueError(f"{doc.path}: sha256 != origin_sha256 для побайтного импорта")
+
+
+def _check_research_dir_safe(root: Path) -> Path:
+    docs_dir = root / "docs"
+    research_dir = root / RESEARCH_REL
+    manifest_path = research_dir / MANIFEST_NAME
+    if docs_dir.is_symlink() or research_dir.is_symlink() or manifest_path.is_symlink():
+        raise ValueError("запрещён симлинк на docs/, docs/research/ или manifest.json")
+    return manifest_path
 
 
 def _safe_doc_path(root: Path, rel: str) -> Path:
@@ -484,10 +585,10 @@ def _check_disk_inventory(root: Path, records: list[DocumentRecord]) -> None:
     research_dir = root / RESEARCH_REL
     disk_rels: set[str] = set()
     for item in research_dir.rglob("*"):
-        if item.is_symlink():
-            raise ValueError(f"запрещён симлинк внутри docs/research: {item.name}")
+        rel = item.relative_to(root).as_posix()
+        _safe_doc_path(root, rel)
         if item.is_file():
-            disk_rels.add(item.relative_to(root).as_posix())
+            disk_rels.add(rel)
     listed = {doc.path for doc in records}
     expected = listed | {MANIFEST_REL}
     if disk_rels != expected or len(records) != EXPECTED_DOC_COUNT:
@@ -496,11 +597,9 @@ def _check_disk_inventory(root: Path, records: list[DocumentRecord]) -> None:
 
 def _check_ids_and_refs(records: list[DocumentRecord]) -> dict[str, DocumentRecord]:
     ids = [doc.id for doc in records]
-    if ids != sorted(ids) or len(ids) != len(set(ids)):
-        raise ValueError("идентификаторы документов не отсортированы или содержат дубли")
-    paths = [doc.path for doc in records]
-    if len(paths) != len({p.lower() for p in paths}):
-        raise ValueError("дубликат пути документа в manifest.json")
+    paths = [doc.path.lower() for doc in records]
+    if ids != sorted(ids) or len(ids) != len(set(ids)) or len(paths) != len(set(paths)):
+        raise ValueError("идентификаторы не отсортированы или содержат дубль id/пути")
     known = set(ids)
     for doc in records:
         if doc.id in doc.related_ids or any(rid not in known for rid in doc.related_ids):
@@ -517,39 +616,40 @@ def _check_one_doc(
     raw = path.read_bytes()
     if len(raw) != doc.size_bytes or _sha256(raw) != doc.sha256:
         raise ValueError(f"{doc.path}: размер или SHA-256 не совпал")
+    counts = (0, 0, 0)
     if path.suffix == ".md" and isinstance(doc.sections, list):
-        counts = _check_md_doc(root, path, doc, by_rel)
+        counts = _check_md_doc(root, doc, doc.sections, by_rel)
     elif path.suffix == ".tsv" and isinstance(doc.sections, TableSections):
+        tsv_rows = _check_tsv_semantics(path)
         if doc.sections.model_dump() != scan_tsv(path, TSV_KEYS.get(path.name, "id")):
             raise ValueError(f"{doc.path}: структура TSV не совпала")
-        counts = (0, _check_tsv_semantics(path), 0)
-    else:
-        counts = (0, 0, _check_json_doc(path, doc))
+        counts = (0, tsv_rows, 0)
+    elif isinstance(doc.sections, JsonSections):
+        counts = (0, 0, _check_json_doc(path, doc, doc.sections))
     _check_origin_rules(doc)
     return counts
 
 
 def _check_md_doc(
     root: Path,
-    path: Path,
     doc: DocumentRecord,
+    sections: list[HeadingSection],
     by_rel: dict[str, DocumentRecord],
 ) -> tuple[int, int, int]:
-    assert isinstance(doc.sections, list)  # noqa: S101 — сужение типа после _check_extension_shape
-    classes = {sec.anchor: sec.evidence_class for sec in doc.sections}
+    path = root / doc.path
+    classes = {sec.anchor: sec.evidence_class for sec in sections}
     rebuilt = scan_markdown(path, classes=classes, default_class=doc.evidence_class)
-    if [s.model_dump(mode="json") for s in doc.sections] != rebuilt:
+    if [s.model_dump(mode="json") for s in sections] != rebuilt:
         raise ValueError(f"{doc.path}: секции или якоря не совпали")
     _check_links(root, path, by_rel)
-    return len(doc.sections), 0, 0
+    return len(sections), 0, 0
 
 
-def _check_json_doc(path: Path, doc: DocumentRecord) -> int:
-    assert isinstance(doc.sections, JsonSections)  # noqa: S101 — сужение типа после валидатора
+def _check_json_doc(path: Path, doc: DocumentRecord, sections: JsonSections) -> int:
     if path.name == SCENARIO_INDEX_NAME and doc.sha256 != SCENARIO_INDEX_SHA:
         raise ValueError(f"{doc.path}: SHA-256 индекса сценариев не совпал")
     expected, scenarios = scan_json_pointers(path)
-    if doc.sections.pointers != expected["pointers"]:
+    if sections.pointers != expected["pointers"]:
         raise ValueError(f"{doc.path}: список JSON Pointer не совпал с пересчётом")
     return scenarios
 
@@ -580,7 +680,12 @@ def _serialize(manifest: ResearchManifest) -> bytes:
 def _rebuild_doc(root: Path, doc: DocumentRecord) -> DocumentRecord:
     path = _safe_doc_path(root, doc.path)
     data = path.read_bytes()
-    updates: dict[str, Any] = {"size_bytes": len(data), "sha256": _sha256(data)}
+    digest = _sha256(data)
+    if path.name in ARCHIVE_MD_PINNED and doc.version == ARCHIVE_SHA[:8]:
+        exp_src, exp_orig, exp_sha = ARCHIVE_MD_PINNED[path.name]
+        if (doc.source_path, doc.origin_sha256, digest) != (exp_src, exp_orig, exp_sha):
+            raise ValueError(f"{doc.path}: архивный Markdown изменён без смены версии")
+    updates: dict[str, Any] = {"size_bytes": len(data), "sha256": digest}
     if path.suffix == ".md" and isinstance(doc.sections, list):
         old_classes = {s.anchor: s.evidence_class for s in doc.sections}
         rebuilt_md = scan_markdown(path, classes=old_classes, default_class=doc.evidence_class)
@@ -600,7 +705,7 @@ def _rebuild_doc(root: Path, doc: DocumentRecord) -> DocumentRecord:
 
 def build_manifest(root: Path) -> ResearchManifest:
     """Пересчитывает size_bytes, sha256 и sections из типизированных деклараций."""
-    manifest_path = root / RESEARCH_REL / MANIFEST_NAME
+    manifest_path = _check_research_dir_safe(root)
     declared = ResearchManifest.model_validate(load_json_strict(manifest_path))
     docs = [_rebuild_doc(root, doc) for doc in declared.documents]
     return declared.model_copy(update={"documents": sorted(docs, key=lambda d: d.id)})
@@ -628,8 +733,8 @@ def main(argv: list[str] | None = None) -> int:
     args, code = parse_cli(_build_parser(), argv)
     if args is None:
         return code
-    manifest_path = args.root / RESEARCH_REL / MANIFEST_NAME
     try:
+        manifest_path = _check_research_dir_safe(args.root)
         if args.build:
             built = build_manifest(args.root)
             summary = validate_manifest(args.root, built)
