@@ -947,25 +947,151 @@ def test_pack_checks_git_errors_and_timeouts(
     _expect_reason(mod, expected, lambda: mod.pack(paths))
 
 
+def _dead_pid() -> int:
+    proc = subprocess.Popen([sys.executable, "-c", "pass"])
+    proc.wait(timeout=10)
+    assert proc.pid > 0
+    return proc.pid
+
+
+def _full_protocol(owner: object, state: str = "running", **extra: object) -> dict[str, object]:
+    data: dict[str, object] = {
+        "schema_version": 1,
+        "archive": ARCHIVE_NAME,
+        "state": state,
+        "owner_pid": owner,
+        "passed_count": 1,
+        "expected_count": 2,
+        "cases": [{"id": "rect-000040", "reason": None}],
+        "detail": "",
+    }
+    data.update(extra)
+    return data
+
+
+def _write_atomic(path: Path, payload: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(payload)
+    os.replace(tmp, path)
+
+
 def test_verify_recover_interrupted(tmp_path: Path) -> None:
     mod = _load_module()
+    dead = _dead_pid()
     stale_dir = tmp_path / "stale"
-    _write_json(stale_dir / "protocol.json", {"state": "installing", "owner_pid": 999999})
+    _write_json(stale_dir / "protocol.json", _full_protocol(dead, "installing"))
     assert mod.main(["--recover-interrupted", "--out", str(stale_dir)]) == 0
     stale = json.loads((stale_dir / "protocol.json").read_text("utf-8"))
-    assert (stale["state"], stale["reason"], stale["detail"]) == (
+    assert (stale["state"], stale["reason"], stale["detail"], stale["passed_count"]) == (
         "failed",
         "archive_io_error",
         "interrupted_owner_dead",
+        1,
     )
-    live_dir = tmp_path / "live"
-    _write_json(live_dir / "protocol.json", {"state": "running", "owner_pid": os.getpid()})
-    assert mod.main(["--recover-interrupted", "--out", str(live_dir)]) == 1
-    assert json.loads((live_dir / "protocol.json").read_text("utf-8"))["state"] == "running"
-    done_dir = tmp_path / "done"
-    _write_json(done_dir / "protocol.json", {"state": "verified", "owner_pid": 999999})
-    assert mod.main(["--recover-interrupted", "--out", str(done_dir)]) == 1
-    assert json.loads((done_dir / "protocol.json").read_text("utf-8"))["state"] == "verified"
+    for label, payload in (
+        ("live", _full_protocol(os.getpid(), "running")),
+        ("done", _full_protocol(dead, "verified")),
+    ):
+        folder = tmp_path / label
+        _write_json(folder / "protocol.json", payload)
+        before = (folder / "protocol.json").read_bytes()
+        assert mod.main(["--recover-interrupted", "--out", str(folder)]) == 1
+        assert (folder / "protocol.json").read_bytes() == before
+
+
+def test_recover_rejects_toctou_race_to_verified(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mod = _load_module()
+    dead = _dead_pid()
+    out_dir = tmp_path / "race"
+    proto = out_dir / "protocol.json"
+    _write_json(proto, _full_protocol(dead, "running", passed_count=1))
+    done_raw = json.dumps(
+        _full_protocol(dead, "verified", passed_count=2), ensure_ascii=False
+    ).encode("utf-8")
+
+    def race_alive(pid: int) -> bool:
+        _write_atomic(proto, done_raw)
+        return False
+
+    monkeypatch.setattr(mod, "_pid_alive", race_alive)
+    assert mod.recover_interrupted(out_dir) == 1
+    assert proto.read_bytes() == done_raw
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "missing_pid",
+        "str_live_pid",
+        "bool_pid",
+        "zero_pid",
+        "neg_pid",
+        "other_archive",
+        "init_state",
+    ],
+)
+def test_recover_rejects_invalid_owner_archive_and_state(tmp_path: Path, case: str) -> None:
+    mod = _load_module()
+    dead = _dead_pid()
+    overrides = {
+        "missing_pid": _full_protocol(dead, "running"),
+        "str_live_pid": _full_protocol(str(os.getpid()), "running"),
+        "bool_pid": _full_protocol(True, "running"),
+        "zero_pid": _full_protocol(0, "running"),
+        "neg_pid": _full_protocol(-5, "running"),
+        "other_archive": _full_protocol(dead, "running", archive="other"),
+        "init_state": _full_protocol(dead, "init"),
+    }
+    payload = overrides[case]
+    if case == "missing_pid":
+        del payload["owner_pid"]
+    out_dir = tmp_path / case
+    proto = out_dir / "protocol.json"
+    _write_json(proto, payload)
+    before = proto.read_bytes()
+    assert mod.recover_interrupted(out_dir) == 1
+    assert proto.read_bytes() == before
+
+
+def test_recover_rejects_missing_and_corrupt_json(tmp_path: Path) -> None:
+    mod = _load_module()
+    assert mod.recover_interrupted(tmp_path / "absent") == 1
+    corrupt_dir = tmp_path / "corrupt"
+    corrupt_dir.mkdir()
+    proto = corrupt_dir / "protocol.json"
+    proto.write_bytes(b"{")
+    assert mod.recover_interrupted(corrupt_dir) == 1
+    assert proto.read_bytes() == b"{"
+
+
+def _ok_case_result(mod: ModuleType, case: object, manifest: object) -> object:
+    return mod.CaseResult(case.id, ["g"], 0, 0.1, "stub", manifest.step4, [], {}, None)
+
+
+def test_verify_copy_case_oserror_transitions_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mod, bundle, _, m_sha = _stub_verify(monkeypatch, tmp_path)
+    copies: list[str] = []
+
+    def fail_second_copy(work: Path, out_dir: Path, case_id: str) -> None:
+        copies.append(case_id)
+        if len(copies) == 2:
+            raise OSError("disk full")
+
+    monkeypatch.setattr(mod, "_copy_case_run", fail_second_copy)
+    monkeypatch.setattr(mod, "run_case", lambda v, w, c, m: _ok_case_result(mod, c, m))
+    out = tmp_path / "copy_fail"
+    assert mod.verify_clean_venv(mod.VerifyPaths(bundle, out, m_sha)) == 1
+    proto = json.loads((out / "protocol.json").read_text("utf-8"))
+    assert (proto["state"], proto["reason"], proto["passed_count"]) == (
+        "failed",
+        "archive_io_error",
+        1,
+    )
 
 
 def test_cli_pack_error_no_traceback(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
