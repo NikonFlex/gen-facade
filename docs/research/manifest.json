@@ -31,18 +31,21 @@
       "sections": [
         {
           "anchor": "#src-3dbag",
+          "evidence_class": "proven_fact",
           "heading": "Automated 3D Reconstruction of LoD2 and LoD1 Models for All 10 Million Buildings of the Netherlands",
           "level": 1,
           "sha256": "822a02aea566ddd80156b87dff3af3a556764ecb0095f19cb28d48d14c87eed8"
         },
         {
           "anchor": "#src-библиография-и-идентификаторы",
+          "evidence_class": "proven_fact",
           "heading": "Библиография и идентификаторы",
           "level": 2,
           "sha256": "96946502d8d997734bfa3c067f596a65533c75609c3bf9ee2710521f8dc96dea"
         },
         {
           "anchor": "#src-статус-проверки-и-применимость",
+          "evidence_class": "proven_fact",
           "heading": "Статус проверки и применимость",
           "level": 2,
           "sha256": "16b2903d38858ab7ecf441ca379ed237142cad18714c074c026e91b0ac14514f"
@@ -77,18 +80,21 @@
       "sections": [
         {
           "anchor": "#src-buildingnet",
+          "evidence_class": "proven_fact",
           "heading": "BuildingNet: Learning to Label 3D Buildings",
           "level": 1,
           "sha256": "bceaca1480b77ce9d0b035902e53e1f977d9d72479dc68ec477bc8dc0cf1ee9c"
         },
         {
           "anchor": "#src-библиография-и-идентификаторы",
+          "evidence_class": "proven_fact",
           "heading": "Библиография и идентификаторы",
           "level": 2,
           "sha256": "0f264ec2d5eddca84df56f6c7ef420339b0c1bc607f56ee0d7b1bff5c755316f"
         },
         {
           "anchor": "#src-статус-проверки-и-применимость",
+          "evidence_class": "proven_fact",
           "heading": "Статус проверки и применимость",
           "level": 2,
           "sha256": "ae3a1645f59ac60083b897ab1547fd002893e86653e886aac9a034215dd5dec4"
@@ -461,36 +467,42 @@
       "sections": [
         {
           "anchor": "#src-gf-862-блок-1-гибкая-архитектурная-решётка-round-trip-режим-2-e2e-и-svg",
+          "evidence_class": "proven_fact",
           "heading": "gf#862 · Блок 1: Гибкая Архитектурная Решётка, `round-trip`, Режим 2 E2E и SVG",
           "level": 1,
           "sha256": "7dd13679df208bf2ee746aecec83991f60b1827fbbd39abfed4911597a38907b"
         },
         {
           "anchor": "#src-1-модель-представления-снимок-tools-hybrid-gf862-grid",
+          "evidence_class": "proven_fact",
           "heading": "1. Модель представления (`снимок: tools/hybrid/gf862/grid/`)",
           "level": 2,
           "sha256": "ae3c95e79fad7f334aebefecc0655622a57e4bf251e86c7b230bbae6b4fb7f7a"
         },
         {
           "anchor": "#src-2-безопасность-сплитов-и-заморозка-sha-256",
+          "evidence_class": "proven_fact",
           "heading": "2. Безопасность сплитов и заморозка (SHA-256)",
           "level": 2,
           "sha256": "c9c6874185684e8dbffd15ca18c844123174813b96a91fd80ba8d232b603b894"
         },
         {
           "anchor": "#src-3-результаты-режима-1-round-trip-основной-расчёт-все-проёмы",
+          "evidence_class": "proven_fact",
           "heading": "3. Результаты Режима 1 (`round-trip`, основной расчёт — ВСЕ проёмы)",
           "level": 2,
           "sha256": "141d5fd91d9c39f86cf925b9fa5a31792c285f7628f76372317fdcd788d11ecf"
         },
         {
           "anchor": "#src-4-сквозная-проверка-режима-2-plan-primitive-decode-house-svg-допуск-1e-8-м",
+          "evidence_class": "proven_fact",
           "heading": "4. Сквозная проверка Режима 2 (`plan → primitive → decode_house → SVG`, допуск `1e-8 м`)",
           "level": 2,
           "sha256": "0cdf49d8c9929f311b62f5c55c9b086c55f60bf56a7138cc0f0170fd58736195"
         },
         {
           "anchor": "#src-5-проверки",
+          "evidence_class": "proven_fact",
           "heading": "5. Проверки",
           "level": 2,
           "sha256": "b2e5e443ad8b6035004843bda3c10672ad8e82b713fd53c4bedf612dfcf107c6"
@@ -759,54 +771,63 @@
       "sections": [
         {
           "anchor": "#src-gf-862-протокол-до-прогона-24-12-2026-utc",
+          "evidence_class": "proven_fact",
           "heading": "gf#862 · Протокол до прогона, 24.12.2026 UTC",
           "level": 1,
           "sha256": "ecdeda345cef6e99224806b4c2e60bb465cb85d9b008dd287a728b1483fd0013"
         },
         {
           "anchor": "#src-1-представимость",
+          "evidence_class": "proven_fact",
           "heading": "1. Представимость",
           "level": 2,
           "sha256": "a46d8e6f5944339bb6673ca857b88a1f1b5d0eae6529584c8af344a9dc0332a2"
         },
         {
           "anchor": "#src-2-генерация-до-ремонта",
+          "evidence_class": "proven_fact",
           "heading": "2. Генерация до ремонта",
           "level": 2,
           "sha256": "3a26e22d8ff95ebda1fe989b07dccf867ff8a3af029ff9ae5cfd2baa7dcb802d"
         },
         {
           "anchor": "#src-3-локальность",
+          "evidence_class": "proven_fact",
           "heading": "3. Локальность",
           "level": 2,
           "sha256": "08e6de5f113b2d042aead65cfbbea2513f43f56a3afc0900572be564095bb59a"
         },
         {
           "anchor": "#src-4-русский-запрос-и-приоритеты",
+          "evidence_class": "proven_fact",
           "heading": "4. Русский запрос и приоритеты",
           "level": 2,
           "sha256": "f2a593565a433bb8445a1bd5a3861bac34e404d958e51d77d42f8b1b4d87b29d"
         },
         {
           "anchor": "#src-5-критик",
+          "evidence_class": "proven_fact",
           "heading": "5. Критик",
           "level": 2,
           "sha256": "b6339228e6ee11f94d36d5ee7cebd826f9dc8767083d80abb8167662038d8068"
         },
         {
           "anchor": "#src-6-rest-em",
+          "evidence_class": "proven_fact",
           "heading": "6. ReST-EM",
           "level": 2,
           "sha256": "015a09158787045b2608d163ec844757182722e88491109712812de0efb6c8bb"
         },
         {
           "anchor": "#src-7-пространственная-проверка",
+          "evidence_class": "proven_fact",
           "heading": "7. Пространственная проверка",
           "level": 2,
           "sha256": "cc3ccb3011c6633d5cdae4f69c48ddaca3994aa8aee45fe335b6511dceefc995"
         },
         {
           "anchor": "#src-сверка",
+          "evidence_class": "proven_fact",
           "heading": "Сверка",
           "level": 2,
           "sha256": "1e700ae7c220b80f7d5e27d4281e4ee21f1e4d7b6423e51a41d4626aa54877f9"
@@ -835,60 +856,70 @@
       "sections": [
         {
           "anchor": "#src-gf862-что-даёт-генерация-фасадов-по-решётке",
+          "evidence_class": "proven_fact",
           "heading": "GF862 · Что даёт генерация фасадов по решётке",
           "level": 1,
           "sha256": "cce0027a0ae70c2136a861384b9d909ba1972ce7ad5d3dfe795acbc6dd22e804"
         },
         {
           "anchor": "#src-как-читать-результаты",
+          "evidence_class": "proven_fact",
           "heading": "Как читать результаты",
           "level": 2,
           "sha256": "a14d85f77fa2f8da46f4ba98faa49889425a22093060bcc5d2ed038f4c4ab35a"
         },
         {
           "anchor": "#src-1-сколько-информации-теряет-решётка",
+          "evidence_class": "proven_fact",
           "heading": "1. Сколько информации теряет решётка",
           "level": 2,
           "sha256": "b9176c82265e318c944aafd73504f756be18e7a908bfbe84d3b36382ba903474"
         },
         {
           "anchor": "#src-2-генерация-до-первой-правки",
+          "evidence_class": "proven_fact",
           "heading": "2. Генерация до первой правки",
           "level": 2,
           "sha256": "1b3300669b0dad6094d490c1609104af0984516c7ae30f90c27e2c16bcf73103"
         },
         {
           "anchor": "#src-3-те-же-веса-для-локального-ремонта",
+          "evidence_class": "proven_fact",
           "heading": "3. Те же веса для локального ремонта",
           "level": 2,
           "sha256": "e7a776b3ec903ecca85aec4ccb9786fefa86cbc1ec3eeeb9da8b1985c46c7c03"
         },
         {
           "anchor": "#src-4-русский-запрос-и-адресная-отмена-штрафа",
+          "evidence_class": "proven_fact",
           "heading": "4. Русский запрос и адресная отмена штрафа",
           "level": 2,
           "sha256": "32066965f4a25a87040171849ac66032f733bdc73984a8e308dc00bb9832b8a1"
         },
         {
           "anchor": "#src-5-как-критик-выбирает-плохой-проект",
+          "evidence_class": "proven_fact",
           "heading": "5. Как критик выбирает плохой проект",
           "level": 2,
           "sha256": "ec78e703bd2dc5d54f4c843a3d60858094a963fbd45eeee4f7ac8d2d022a97b5"
         },
         {
           "anchor": "#src-6-портфельное-дообучение-на-resplan",
+          "evidence_class": "proven_fact",
           "heading": "6. Портфельное дообучение на ResPlan",
           "level": 2,
           "sha256": "4cd389aa255d7d21638b09c6d500d7f38afbd52ca2f607e91b5c05bc859f747a"
         },
         {
           "anchor": "#src-7-что-считать-физическим-решением",
+          "evidence_class": "proven_fact",
           "heading": "7. Что считать физическим решением",
           "level": 2,
           "sha256": "344cd609aed2515681336d07787a0935e55e5cad54991d788ada84b1e96711d3"
         },
         {
           "anchor": "#src-что-воспроизводится-и-что-остаётся-проверить",
+          "evidence_class": "proven_fact",
           "heading": "Что воспроизводится и что остаётся проверить",
           "level": 2,
           "sha256": "0522c1053fb4db3cba04cc127335d859a959ce1edc2ff9dcb756682c420a19ff"
@@ -1064,36 +1095,42 @@
       "sections": [
         {
           "anchor": "#src-gf-863-блок-1-дополнительный-исправленный-срез-без-clip",
+          "evidence_class": "proven_fact",
           "heading": "gf#863 · Блок 1 (дополнительный исправленный срез без `clip`)",
           "level": 1,
           "sha256": "3540af43a1e7fccedfff4b1ae29f53adeada072b6a631b2f95ee3f11f72aac39"
         },
         {
           "anchor": "#src-причина-дополнительного-прогона",
+          "evidence_class": "proven_fact",
           "heading": "Причина дополнительного прогона",
           "level": 2,
           "sha256": "0a2e6072076eb4012f169d8e44b8f0b9b3b1ffe6b99a84be39199630baac9a81"
         },
         {
           "anchor": "#src-неизменные-условия",
+          "evidence_class": "proven_fact",
           "heading": "Неизменные условия",
           "level": 2,
           "sha256": "923ce281aea49e5600c42b44b6913c633b2ae1238da638480c826fef2ef67ef2"
         },
         {
           "anchor": "#src-исправленные-возмущения-деформации-без-clip",
+          "evidence_class": "proven_fact",
           "heading": "Исправленные возмущения (деформации, без `clip`)",
           "level": 2,
           "sha256": "bf32005cf78b4ec8b447e207bf13933fb146dbba3be0fb01d18d1f55c38c420c"
         },
         {
           "anchor": "#src-воспроизведение-дельт-исходного-прогона-для-neon",
+          "evidence_class": "proven_fact",
           "heading": "Воспроизведение дельт исходного прогона для Neon",
           "level": 2,
           "sha256": "aa1adba3df0dd214958ce32346b340af94be9af66cba415a27194c26ea4c7d0c"
         },
         {
           "anchor": "#src-выходные-артефакты",
+          "evidence_class": "proven_fact",
           "heading": "Выходные артефакты",
           "level": 2,
           "sha256": "33c4baa23c3b795b7a94760205837c4fd71339f11ab202651cc3eb58169b11c0"
@@ -1145,42 +1182,49 @@
       "sections": [
         {
           "anchor": "#src-gf863-протокол-фальсификации-до-прогонов",
+          "evidence_class": "proven_fact",
           "heading": "GF863 · Протокол фальсификации до прогонов",
           "level": 1,
           "sha256": "b92709d76be6e24099168e53bcf240072185de2e70a36245e72dc6361e9fd78a"
         },
         {
           "anchor": "#src-общие-условия",
+          "evidence_class": "proven_fact",
           "heading": "Общие условия",
           "level": 2,
           "sha256": "4544acd770a4acb8a124064602e5d6b7a43fb00cec97c75ddd7ebac1ab47dd0e"
         },
         {
           "anchor": "#src-1-сходство",
+          "evidence_class": "proven_fact",
           "heading": "1. Сходство",
           "level": 2,
           "sha256": "efcd6e3eb62aae415bca83aaaf0aae42e28bfc71f4b69a438499e47e0a97a9ce"
         },
         {
           "anchor": "#src-2-почерк-и-утечка-плана",
+          "evidence_class": "proven_fact",
           "heading": "2. Почерк и утечка плана",
           "level": 2,
           "sha256": "2ec9c5b461f7f6932f46e3a3ec58a12d05b731c73eeef087d5bee89c960d1417"
         },
         {
           "anchor": "#src-3-отталкивание-ансамбля",
+          "evidence_class": "proven_fact",
           "heading": "3. Отталкивание ансамбля",
           "level": 2,
           "sha256": "437fb1d895697db7d4763ecc64b2b24893edd912aba9492c72aa37e48570c62b"
         },
         {
           "anchor": "#src-4-контрпример",
+          "evidence_class": "proven_fact",
           "heading": "4. Контрпример",
           "level": 2,
           "sha256": "afb7f077ba6cb11c2fb4149aebf033b1520be520b05b34446e682a47c99d8d3f"
         },
         {
           "anchor": "#src-источники-и-независимость",
+          "evidence_class": "proven_fact",
           "heading": "Источники и независимость",
           "level": 2,
           "sha256": "5020a4d7886c3512add01042aae97b3b4476e625740ae681153f68b3c5f6d234"
@@ -1209,66 +1253,77 @@
       "sections": [
         {
           "anchor": "#src-gf863-что-выдержало-проверку",
+          "evidence_class": "proven_fact",
           "heading": "GF863 · Что выдержало проверку",
           "level": 1,
           "sha256": "d45e218d3b11a793f1772f2fc93661cc08332c80985fb362337c373b3a69c6b2"
         },
         {
           "anchor": "#src-условия-проверки",
+          "evidence_class": "proven_fact",
           "heading": "Условия проверки",
           "level": 2,
           "sha256": "c3b879a11c78886f39d6361d0b0f3cc8139efe7f80cd099cf601ed5b3436a5a7"
         },
         {
           "anchor": "#src-1-как-fgw-реагирует-на-поломки",
+          "evidence_class": "proven_fact",
           "heading": "1. Как FGW реагирует на поломки",
           "level": 2,
           "sha256": "a23d7f0a3bebb3589296c2a3f60fe53b678192b6b27196339cce2bbb75d4405c"
         },
         {
           "anchor": "#src-2-что-кодирует-фасад",
+          "evidence_class": "proven_fact",
           "heading": "2. Что кодирует фасад",
           "level": 2,
           "sha256": "12d27dc0d233c10058986d9e2b2546e56e3d78783f2a6e695e45fb90b0049866"
         },
         {
           "anchor": "#src-предсказуемость-плана-из-16-координат",
+          "evidence_class": "proven_fact",
           "heading": "Предсказуемость плана из 16 координат",
           "level": 3,
           "sha256": "01fdb8f50f6745a59e080eea8d00969b0eabbd0808cbe01d1c34252ea1191fcb"
         },
         {
           "anchor": "#src-поиск-фасада-по-плану",
+          "evidence_class": "proven_fact",
           "heading": "Поиск фасада по плану",
           "level": 3,
           "sha256": "e8db53bfd9195e7b4b7d2b66de3c63b0261438fa5c6def1b9d4374d923e7308a"
         },
         {
           "anchor": "#src-перенос-с-реального-дома-другой-формы",
+          "evidence_class": "proven_fact",
           "heading": "Перенос с реального дома другой формы",
           "level": 3,
           "sha256": "cfd6df0bc3531bea6811fad0e86f2d2ed8aa608367fdaa8aefcbddc68b3f2ae9"
         },
         {
           "anchor": "#src-3-может-ли-отталкивание-дать-больше-троек",
+          "evidence_class": "proven_fact",
           "heading": "3. Может ли отталкивание дать больше троек",
           "level": 2,
           "sha256": "6580e34d4f4d1e0dc4537d645b09845a2f1c9226a9e9d9701caa977d33edae8f"
         },
         {
           "anchor": "#src-4-что-даёт-знание-причины-отказа",
+          "evidence_class": "proven_fact",
           "heading": "4. Что даёт знание причины отказа",
           "level": 2,
           "sha256": "5467d24e73ef86d230dab7b8d65d3b516797deef9bbda1785f52976803ee1246"
         },
         {
           "anchor": "#src-сверка-отклонения-и-воспроизведение",
+          "evidence_class": "proven_fact",
           "heading": "Сверка, отклонения и воспроизведение",
           "level": 2,
           "sha256": "9a8ca3623381b2e02b7605eecab3fa1f7b4e2ae466e4dfc32318269922a73f3c"
         },
         {
           "anchor": "#src-локальный-повтор",
+          "evidence_class": "proven_fact",
           "heading": "Локальный повтор",
           "level": 3,
           "sha256": "e59bdada4e84486b5200e56d03aa163ad8eba58a0f33f0a8d9b0b5666db9a42a"
@@ -1404,24 +1459,28 @@
       "sections": [
         {
           "anchor": "#src-гост-21-501-2018",
+          "evidence_class": "proven_fact",
           "heading": "ГОСТ 21.501-2018 (СПДС)",
           "level": 1,
           "sha256": "94ca0e5656e62b3d51af44ea511a922962e37fed78869160dc23005ae83ec6ff"
         },
         {
           "anchor": "#src-реквизиты-и-версия",
+          "evidence_class": "proven_fact",
           "heading": "Реквизиты и версия",
           "level": 2,
           "sha256": "29cf7bf4268e801a3fb5f268aaa17d127cd22ba7cfb8fc1ae06634a036fd23ee"
         },
         {
           "anchor": "#src-проверенные-положения-п-5-4-2",
+          "evidence_class": "proven_fact",
           "heading": "Проверенные положения п. 5.4.2",
           "level": 2,
           "sha256": "bd9f47acea0f0e56d2f173c3039e01a288d8bd3cd419ba92397e55a349a3b0a1"
         },
         {
           "anchor": "#src-ограничения-применимости",
+          "evidence_class": "proven_fact",
           "heading": "Ограничения применимости",
           "level": 2,
           "sha256": "40de52fc688a8bee6ee0f82d7a0eaac4f5e53f30e3eecb715dfa715e71dfe118"
@@ -1459,24 +1518,28 @@
       "sections": [
         {
           "anchor": "#src-гост-р-21-101-2026",
+          "evidence_class": "proven_fact",
           "heading": "ГОСТ Р 21.101-2026 (СПДС)",
           "level": 1,
           "sha256": "da80fd7b8021fa7ce050665a06166d04461ac01df7c821980d04eace814cf2de"
         },
         {
           "anchor": "#src-реквизиты-и-версия",
+          "evidence_class": "proven_fact",
           "heading": "Реквизиты и версия",
           "level": 2,
           "sha256": "51c4ede9eba41e3c6bacdd74cf786b42f5047997ced37dfedbd693f969ae9231"
         },
         {
           "anchor": "#src-проверенные-положения-п-5-4-3",
+          "evidence_class": "proven_fact",
           "heading": "Проверенные положения п. 5.4.3",
           "level": 2,
           "sha256": "e10e5ef53b795dc7d542afa5538fe40047b1d349b5f5db0202d93b9f16947621"
         },
         {
           "anchor": "#src-ограничения-применимости",
+          "evidence_class": "proven_fact",
           "heading": "Ограничения применимости",
           "level": 2,
           "sha256": "c41b6b58e3d2a939d7191cd438238c8288536a4b147cda03065fd0ed390ee4c1"
@@ -1511,18 +1574,21 @@
       "sections": [
         {
           "anchor": "#src-layoutdm",
+          "evidence_class": "proven_fact",
           "heading": "LayoutDM: Discrete Diffusion Model for Controllable Layout Generation",
           "level": 1,
           "sha256": "580b12d0db89d406259457e6bb77ac26a978a22b7fb97389ba7855e94575b25c"
         },
         {
           "anchor": "#src-библиография-и-идентификаторы",
+          "evidence_class": "proven_fact",
           "heading": "Библиография и идентификаторы",
           "level": 2,
           "sha256": "443ce0fc5f61135dde85ee7ffec4dce48668b7f422c6cd8fbeb943f933b94bb3"
         },
         {
           "anchor": "#src-статус-проверки-и-применимость",
+          "evidence_class": "proven_fact",
           "heading": "Статус проверки и применимость",
           "level": 2,
           "sha256": "d9afd33f39dc6aac20addb4492446b945c6b28ad0f1421b8b0f3374f15050b8b"
@@ -1976,43 +2042,49 @@
       "sections": [
         {
           "anchor": "#src-методика-расчёта-режима-2",
+          "evidence_class": "engineering_decision",
           "heading": "Методика расчёта проёмов Режима 2",
           "level": 1,
-          "sha256": "fbd865e6780a2566f0a2c7e27f69ac67da3a6a1f1b9fd4570e71c85b7fbe48e8"
+          "sha256": "e196a0f1c8d7c9fd5f471642e2a0fc3f7d2ffa8c2a5cdec6c7f74deed4ce0349"
         },
         {
           "anchor": "#src-источник-данных-и-происхождение",
+          "evidence_class": "engineering_decision",
           "heading": "Источник данных и происхождение",
           "level": 2,
-          "sha256": "ffe74d0745b783931df24887dcb6442e9f69db56cacee017eed424c332b81a85"
+          "sha256": "4cb9785c7cc9657b9c08ab52254eeb226be7610183fad02be269738d36943ae7"
         },
         {
           "anchor": "#src-определение-отклонения-от-сетки",
+          "evidence_class": "engineering_decision",
           "heading": "Определение отклонения от сетки",
           "level": 2,
-          "sha256": "a0619a3b84bc0b971b21ce7c1af32eabc6f916537741c3eb83e9ff4165306378"
+          "sha256": "bcaaa9c29cceb499eb3c421773da8362bc81966c01bdac11199c05e14fb371e3"
         },
         {
           "anchor": "#src-контрольные-результаты",
+          "evidence_class": "engineering_decision",
           "heading": "Контрольные результаты",
           "level": 2,
-          "sha256": "f5a60dc68b0621b2b84560c8f8c3477864772bcc69816cc430e62d78fa460960"
+          "sha256": "93aae7165d28f4114b727356de0ff56fa9931484105e96c27e489e63886639a1"
         },
         {
           "anchor": "#src-границы-и-историческая-справка",
+          "evidence_class": "engineering_decision",
           "heading": "Границы и историческая справка",
           "level": 2,
-          "sha256": "ed7dd307d2f101c78e5c5731b93ba347ab2c1e1ffc156c0706210dc74f49d791"
+          "sha256": "2999f61438c770c829ce545a4855d781ee4e3bf7b71cd8105a8233860c70433b"
         },
         {
           "anchor": "#src-воспроизведение",
+          "evidence_class": "engineering_decision",
           "heading": "Воспроизведение",
           "level": 2,
           "sha256": "fee19a243904719d9f5949be90e24c641e5c0e762126fb1e0f27dc33d908fe98"
         }
       ],
-      "sha256": "ed77734567dc9688e5f9259e831e20c07be3e48d196a364789873827e3c11eaa",
-      "size_bytes": 5270,
+      "sha256": "0b2fbdd702c7e1c641a0d28b711e3a563fc3b66b3ff7f37332e893f2da484a95",
+      "size_bytes": 6177,
       "source_path": null,
       "version": "1.0"
     },
@@ -2642,72 +2714,84 @@
       "sections": [
         {
           "anchor": "#src-gf-862-блок-7-исправленный-физический-судья-и-интервальный-индекс-высот",
+          "evidence_class": "proven_fact",
           "heading": "gf#862 · Блок 7: исправленный физический судья и интервальный индекс высот",
           "level": 1,
           "sha256": "356d301f2e81939c538ea6e99171e6eb43cea8e13ab3e3d85f2a27fbbf39e138"
         },
         {
           "anchor": "#src-модули-снимок-tools-hybrid-gf862-physics",
+          "evidence_class": "proven_fact",
           "heading": "Модули (`снимок: tools/hybrid/gf862/physics/`)",
           "level": 2,
           "sha256": "227eeb7b7ffad6f5bba1e83e60b4270ad984c1208a0df37372d022a3d26da6d9"
         },
         {
           "anchor": "#src-замороженные-входы-и-выходы",
+          "evidence_class": "proven_fact",
           "heading": "Замороженные входы и выходы",
           "level": 2,
           "sha256": "de3ac17ddb0f2dd0560383666696b6a7e35f06bba225bd37fad3adfcfec8fb6b"
         },
         {
           "anchor": "#src-итоги-прогона-12-домов-q01-q12-213-eligible-слотов-teacher-agent",
+          "evidence_class": "proven_fact",
           "heading": "Итоги прогона (12 домов `q01..q12`, 213 `eligible`-слотов `Teacher agent`)",
           "level": 2,
           "sha256": "30b5faafba1d7ebaa7ada128460718482e9e7a2cca7be14e2162f88da7035c1a"
         },
         {
           "anchor": "#src-1-исправленный-физический-судья-против-старых-метрик",
+          "evidence_class": "proven_fact",
           "heading": "1. Исправленный физический судья против старых метрик",
           "level": 3,
           "sha256": "6b93f535a9c2f0093bfef2266203f0b73d8ff870780a5ffd002cfff540b628e3"
         },
         {
           "anchor": "#src-2-точность-света-монотонность-и-контроль-шага",
+          "evidence_class": "proven_fact",
           "heading": "2. Точность света, монотонность и контроль шага",
           "level": 3,
           "sha256": "60e81e1d519705c148ce0c058c19a5033cb795105330ecd9a70043802d12c59f"
         },
         {
           "anchor": "#src-3-интервалы-h-h-3-м-и-q04",
+          "evidence_class": "proven_fact",
           "heading": "3. Интервалы `[h, h + 3 м]` и `q04`",
           "level": 3,
           "sha256": "e706d5c63c1c1b76bb0fdd4f31e5b1750ca3d778d700baf778571c4f99d78eac"
         },
         {
           "anchor": "#src-4-плотность-уличных-лучей-201-против-801-нормировка-к-201",
+          "evidence_class": "proven_fact",
           "heading": "4. Плотность уличных лучей (`201` против `801`, нормировка к `201`)",
           "level": 3,
           "sha256": "6240a3255c29c76f9390d75d824e1a009e5f6b8b1294495ad61101e1c907e37c"
         },
         {
           "anchor": "#src-5-перекрытия-и-бенчмарк-индекса-честные-ограничения",
+          "evidence_class": "proven_fact",
           "heading": "5. Перекрытия и бенчмарк индекса (честные ограничения)",
           "level": 3,
           "sha256": "0023897643ae20e36b1f4621729ad7bbc32f8ad40cb6af2d61a8b29144d8fdc4"
         },
         {
           "anchor": "#src-6-независимая-проверка-точности-и-окупаемости-против-studio-с-нуля-compare-json",
+          "evidence_class": "proven_fact",
           "heading": "6. Независимая проверка точности и окупаемости против Studio с нуля (`compare.json`)",
           "level": 3,
           "sha256": "ddbffa0a77df04822368e998192e28f810a49c1cf9fdaa0e9d809f9a7d55f573"
         },
         {
           "anchor": "#src-границы-доказательства",
+          "evidence_class": "proven_fact",
           "heading": "Границы доказательства",
           "level": 2,
           "sha256": "69ff8d1690b3cd45658b3845ce7acad144e715734bb03173c9856240352351a5"
         },
         {
           "anchor": "#src-воспроизведение",
+          "evidence_class": "proven_fact",
           "heading": "Воспроизведение",
           "level": 2,
           "sha256": "408621f3e906a4d4c3c2efe303b8c3b0373bf8519bb72d5283c50fce2a33fd81"
@@ -2731,43 +2815,49 @@
       "sections": [
         {
           "anchor": "#src-первоисточники-lume-2",
+          "evidence_class": "engineering_decision",
           "heading": "Первоисточники LUME-2",
           "level": 1,
-          "sha256": "e7000887e171adc405834be89ed299a62919c6888406e9bab4899edab2cb711c"
+          "sha256": "03ff43f9f00641ad76b0cb0db86f40a94ee2c5ba7b81091830862c21027f51d9"
         },
         {
           "anchor": "#src-состав-каталога",
+          "evidence_class": "engineering_decision",
           "heading": "Состав каталога",
           "level": 2,
-          "sha256": "5ef1b8bdfb22713c963e5f2ea9d3bcc006f68d3a34e07efffeb943008e8aca06"
+          "sha256": "f6ff4724abb1cf5a6828df5e8432960d4746536434bf79c80399bc2ae48541ce"
         },
         {
           "anchor": "#src-нормализация-архивных-markdown",
+          "evidence_class": "engineering_decision",
           "heading": "Нормализация архивных Markdown",
           "level": 2,
-          "sha256": "832c1a2bf66a2a1b4e8451451e677b7ba110ad13ca8fc3e24aa5222ed653d314"
+          "sha256": "b9922495bdfe2bb3eb7e6fb2ce2beeb88823b930c232f680c284bf01492e8a61"
         },
         {
           "anchor": "#src-ключевые-проверенные-числа",
+          "evidence_class": "engineering_decision",
           "heading": "Ключевые проверенные числа",
           "level": 2,
-          "sha256": "5e45c87c195f4105318c588aa7cf153913ed162af0e57e4eae1683062363746d"
+          "sha256": "563b0c731471167db6b3155e8cba45fa91f03a0b3f4edfbf07101c66efd8088d"
         },
         {
           "anchor": "#src-границы-доказательства-и-ограничения",
+          "evidence_class": "engineering_decision",
           "heading": "Границы доказательства и ограничения",
           "level": 2,
-          "sha256": "9da58c4fb8243d3203cf194f7012dff56ef8f0a18b2730d2af64b17df7c81d4e"
+          "sha256": "221a1415792b6a3261cfa26142e961a0f9b56f699c1a88257faf58dbd69c84ff"
         },
         {
           "anchor": "#src-команды-воспроизведения",
+          "evidence_class": "engineering_decision",
           "heading": "Команды воспроизведения",
           "level": 2,
-          "sha256": "f0af957e303ed7ab58a3aa5d8eaff8798166963799bc80abb2e52d52df8304c9"
+          "sha256": "6833a69c9818a095468b6491f7c1e5816632d35465d47a682dc45a2a9e799cfb"
         }
       ],
-      "sha256": "f2f3508964c81746d0bed0e43d719134491807e131ba92cbb097cefe56ba609e",
-      "size_bytes": 10190,
+      "sha256": "107d8540907b0ceb499cce8e3c6a6388059d71ffee015ae49054cf7dc96fa2d9",
+      "size_bytes": 12257,
       "source_path": null,
       "version": "1.0"
     },
@@ -2796,18 +2886,21 @@
       "sections": [
         {
           "anchor": "#src-resplan",
+          "evidence_class": "proven_fact",
           "heading": "ResPlan: A Large-Scale Vector-Graph Dataset of 17,000 Residential Floor Plans",
           "level": 1,
           "sha256": "3ecc4ae13d1e9315f10ad2cdac5362ddf8bfaa74f6d2d48fdb15b2b6ea8305b7"
         },
         {
           "anchor": "#src-библиография-и-идентификаторы",
+          "evidence_class": "proven_fact",
           "heading": "Библиография и идентификаторы",
           "level": 2,
           "sha256": "7b1d384f8ded865eccf293262087a95bc55e8ee77caea63fc09a9acb1d76884b"
         },
         {
           "anchor": "#src-статус-проверки-и-применимость",
+          "evidence_class": "proven_fact",
           "heading": "Статус проверки и применимость",
           "level": 2,
           "sha256": "55efbc5b7611a06fd92bf26ca5ff5cba66bbdd276a6d294d0e6eaf6ae92797d8"
@@ -2844,31 +2937,35 @@
       "sections": [
         {
           "anchor": "#src-сп-7-13130-2013",
+          "evidence_class": "proven_fact",
           "heading": "СП 7.13130.2013 (в ред. Изменения №3, приказ МЧС №251)",
           "level": 1,
           "sha256": "14dfb0bbe86045cc691457ef21d048ed8cffdeb95429e66652452e71c38e3b1c"
         },
         {
           "anchor": "#src-реквизиты-и-версия",
+          "evidence_class": "proven_fact",
           "heading": "Реквизиты и версия",
           "level": 2,
           "sha256": "d533c2570f0bd57fc0bebb51ba4ae2e02b5f812a290a69933be205ad326f6b89"
         },
         {
           "anchor": "#src-проверенные-положения-п-5-10",
+          "evidence_class": "proven_fact",
           "heading": "Проверенные положения п. 5.10",
           "level": 2,
-          "sha256": "4a57abe5685b8ea3785c255f0d7f5df386724c67a2954ca37e7f4cee1aa88331"
+          "sha256": "096506250dce9e2cae0dc91a31fe70db64945d7a76b54011e4238592de01323d"
         },
         {
           "anchor": "#src-ограничения-применимости",
+          "evidence_class": "proven_fact",
           "heading": "Ограничения применимости",
           "level": 2,
           "sha256": "0134aee2cffc0e30bf268a7475791ce626dd45e846aa8e12e244d621cfa035e9"
         }
       ],
-      "sha256": "310e5ea60680f20b6e1d4f3ebb11728f1f840e4564cb418e6f881ab943009819",
-      "size_bytes": 3307,
+      "sha256": "99f14d21799675b1899fba6a2346b35555c26354f8c1426d76c94f4b64fcb36a",
+      "size_bytes": 3485,
       "source_path": null,
       "version": "ред. 2025-07-01 (приказ МЧС №251)"
     },
@@ -2889,30 +2986,35 @@
       "sections": [
         {
           "anchor": "#src-genfacade-3-7-итоговая-серия",
+          "evidence_class": "proven_fact",
           "heading": "GenFacade 3.7 · Итоговая серия",
           "level": 1,
           "sha256": "12c8a965a05a423147dec6023296660a41e446eefb54b695da5d51764a8ce2ca"
         },
         {
           "anchor": "#src-состав-и-отказы",
+          "evidence_class": "proven_fact",
           "heading": "Состав и отказы",
           "level": 2,
           "sha256": "11a50800b2f1b84587ffa9476f7a2f479a2a42c77b57623fe324d20a45a3f3af"
         },
         {
           "anchor": "#src-что-влияет-на-фасад",
+          "evidence_class": "proven_fact",
           "heading": "Что влияет на фасад",
           "level": 2,
           "sha256": "e123e285a8b9c4daea346a8afba2d01bd03b40eef2e1da91766bb4cf0fa95e16"
         },
         {
           "anchor": "#src-повтор",
+          "evidence_class": "proven_fact",
           "heading": "Повтор",
           "level": 2,
           "sha256": "7fb5ceef8e7e31a4edc6aaf7d815c9ac4ff0f25524963592df09c84afeb74179"
         },
         {
           "anchor": "#src-состав-для-исследований",
+          "evidence_class": "proven_fact",
           "heading": "Состав для исследований",
           "level": 2,
           "sha256": "0ac032d6b3bf6cd8778104cc9a99964b3457a339535832816a09be41fe5cfbb1"
@@ -2936,18 +3038,21 @@
       "sections": [
         {
           "anchor": "#src-завершающая-серия-3-7-gf-859",
+          "evidence_class": "proven_fact",
           "heading": "Завершающая серия 3.7 · gf#859",
           "level": 1,
           "sha256": "55f85a9e4077f8a057557411c68aa652f7512ff09152b3ebd92093c37c052225"
         },
         {
           "anchor": "#src-поправка-после-первого-прогона",
+          "evidence_class": "proven_fact",
           "heading": "Поправка после первого прогона",
           "level": 2,
           "sha256": "0442b4572182791fce864decff82348f6a6e10e009f29e883cbc0d53275b7d15"
         },
         {
           "anchor": "#src-разрешение-ничьей-при-разбиении-итоговой-серии",
+          "evidence_class": "proven_fact",
           "heading": "Разрешение ничьей при разбиении итоговой серии",
           "level": 2,
           "sha256": "51292fde6573652609304ea080db4bc143eaef2eaa69d2302180b649d13c5f8d"
@@ -3031,30 +3136,35 @@
       "sections": [
         {
           "anchor": "#src-что-подтверждает-литература-для-24-профилей-gf-837",
+          "evidence_class": "proven_fact",
           "heading": "Что подтверждает литература для 24 профилей · gf#837",
           "level": 1,
           "sha256": "7b5c188454a62a007bcb1706f75ebd3a0cfbe3e917b832f53f6603280db5206b"
         },
         {
           "anchor": "#src-как-читать-таблицу",
+          "evidence_class": "proven_fact",
           "heading": "Как читать таблицу",
           "level": 2,
           "sha256": "e6d97b772af0488fde806af13eed0500f0b0e7d5c825cdfaafba900bf4e41eec"
         },
         {
           "anchor": "#src-что-можно-перенести-и-где-остановиться",
+          "evidence_class": "proven_fact",
           "heading": "Что можно перенести и где остановиться",
           "level": 2,
           "sha256": "c6ccb5778e5788d4f7dd8ad478269cea1ac4a0b74f0ac04ca7eb4f2a7196999e"
         },
         {
           "anchor": "#src-проверенные-публикации",
+          "evidence_class": "proven_fact",
           "heading": "Проверенные публикации",
           "level": 2,
           "sha256": "d9bac0f17404c5093b8378821a0ec0d6afa90ea28a15f90e89cbd73c87cef80d"
         },
         {
           "anchor": "#src-проверка-и-воспроизводимость",
+          "evidence_class": "proven_fact",
           "heading": "Проверка и воспроизводимость",
           "level": 2,
           "sha256": "aea91ec892fa7997bb14a91e0635ece86dcdb062620b5a485a4030e9952c7eba"
@@ -3142,42 +3252,49 @@
       "sections": [
         {
           "anchor": "#src-что-на-самом-деле-определяет-профиль-фасада-gf-854",
+          "evidence_class": "hypothesis",
           "heading": "Что на самом деле определяет профиль фасада · gf#854",
           "level": 1,
           "sha256": "82894ec5c448c05840636c2d8126d5ce532ae4d247a234512aa052be5c2f812f"
         },
         {
           "anchor": "#src-условия-до-расчётов-21-12-2026",
+          "evidence_class": "hypothesis",
           "heading": "Условия до расчётов 21.12.2026",
           "level": 2,
           "sha256": "7d7c4bb419d117237d804fd4776c84ddecfb0a5df2d415df15d2dbf946e85c58"
         },
         {
           "anchor": "#src-вывод-для-синтетики",
+          "evidence_class": "hypothesis",
           "heading": "Вывод для синтетики",
           "level": 2,
           "sha256": "2b97616c8dc9d237ab23bbc7ce9116460f44a10a009b4af05cdc56099aced755"
         },
         {
           "anchor": "#src-сверка-24-профилей",
+          "evidence_class": "hypothesis",
           "heading": "Сверка 24 профилей",
           "level": 2,
           "sha256": "cfe66e58958d5bb82d1eb31f04d690ae3e0ffaa61a3ed50eb6719a04c66c8e32"
         },
         {
           "anchor": "#src-сверка-смысла-признаков-с-первоисточниками",
+          "evidence_class": "hypothesis",
           "heading": "Сверка смысла признаков с первоисточниками",
           "level": 2,
           "sha256": "0f9d6c188e8703c9fcd09470de1efdd360165ae4abd8d111c5f5b7af707efec0"
         },
         {
           "anchor": "#src-что-проверять-при-повторной-оценке",
+          "evidence_class": "hypothesis",
           "heading": "Что проверять при повторной оценке",
           "level": 2,
           "sha256": "25bb02079968f649d85b4d975b187b7a7c97708473693e6e76af5a15b1e49591"
         },
         {
           "anchor": "#src-повтор-из-корня-дерева",
+          "evidence_class": "hypothesis",
           "heading": "Повтор из корня дерева",
           "level": 2,
           "sha256": "77861285fe69a5a71e88381e6d7933a5bb2be00a770fee095f2153291453d8e4"
@@ -3266,198 +3383,231 @@
       "sections": [
         {
           "anchor": "#src-gf-837-какие-детали-подтверждены-на-доме",
+          "evidence_class": "proven_fact",
           "heading": "gf#837 · Какие детали подтверждены на доме",
           "level": 1,
           "sha256": "4fcc1daea4293e0d13c342c519f8dd05b390ee4d5f5bc1136b312a16edb9a97c"
         },
         {
           "anchor": "#src-контракт-исследования-2-1-от-21-12-2026",
+          "evidence_class": "proven_fact",
           "heading": "Контракт исследования 2.1 от 21.12.2026",
           "level": 2,
           "sha256": "024ad3fdd31e1a2dfc70d8153ea30498932c8f8886ed8ff58c97a5ef5ddd8235"
         },
         {
           "anchor": "#src-как-читать-свидетельства",
+          "evidence_class": "proven_fact",
           "heading": "Как читать свидетельства",
           "level": 2,
           "sha256": "56521842be78c5dd342aa5f334840bbeb4a7871b2864a0751346033b72e86931"
         },
         {
           "anchor": "#src-карточки",
+          "evidence_class": "proven_fact",
           "heading": "Карточки",
           "level": 2,
           "sha256": "12dc2d79cf6535092b52844a8400351fbcaa53faad904a8f831003e5574993d9"
         },
         {
           "anchor": "#src-1-современный-минимализм",
+          "evidence_class": "proven_fact",
           "heading": "1. Современный минимализм",
           "level": 3,
           "sha256": "f9fe44ee5ec79fbc15e5c5b398b658717190cdc42cdcda2f2a6f90295a94a39e"
         },
         {
           "anchor": "#src-2-хай-тек",
+          "evidence_class": "proven_fact",
           "heading": "2. Хай-тек",
           "level": 3,
           "sha256": "09d65094cf977656170fa2828f1142092a25268ab849f729bd6abc0bf8b913ce"
         },
         {
           "anchor": "#src-3-современная-архитектура",
+          "evidence_class": "proven_fact",
           "heading": "3. Современная архитектура",
           "level": 3,
           "sha256": "6f9708bcdd415c3ccab439fe74b9f2e3f6a5bed68a7f9cb98b420bdcd416e3e6"
         },
         {
           "anchor": "#src-4-барнхаус",
+          "evidence_class": "proven_fact",
           "heading": "4. Барнхаус",
           "level": 3,
           "sha256": "afcd7ae48b527437ef6214df27ec86a3a935231b423b938f346c46d4380824a8"
         },
         {
           "anchor": "#src-5-скандинавский",
+          "evidence_class": "proven_fact",
           "heading": "5. Скандинавский",
           "level": 3,
           "sha256": "373cff71170f9af385de204207c4e30833d74e740726f53812f91f04dde11f04"
         },
         {
           "anchor": "#src-6-шведская-дача",
+          "evidence_class": "proven_fact",
           "heading": "6. Шведская дача",
           "level": 3,
           "sha256": "bc335e173833edbc40e57dfa911317f764b19c1e51c4d7ac4acda1e36065d20e"
         },
         {
           "anchor": "#src-7-финский-деревянный-дом",
+          "evidence_class": "proven_fact",
           "heading": "7. Финский деревянный дом",
           "level": 3,
           "sha256": "2e3fb076d31b86f674d17da8c2d2b18a5d8a54dac1c57a1042f3c8a242fb630d"
         },
         {
           "anchor": "#src-8-альпийское-шале",
+          "evidence_class": "proven_fact",
           "heading": "8. Альпийское шале",
           "level": 3,
           "sha256": "22646364be78fc0ad3bee6a534575c5d1843f9f47ad5afe0b8ec63e22979ff26"
         },
         {
           "anchor": "#src-9-фахверк",
+          "evidence_class": "proven_fact",
           "heading": "9. Фахверк",
           "level": 3,
           "sha256": "75a1be72eddce463ccdcb0a0e6516b07cce3b0d43cc255487750409c09484927"
         },
         {
           "anchor": "#src-10-русский-деревянный-дом",
+          "evidence_class": "proven_fact",
           "heading": "10. Русский деревянный дом",
           "level": 3,
           "sha256": "7d20d92a2f604f95449a59a2fe620c5c23b299056766407ca334acd064e6b2b9"
         },
         {
           "anchor": "#src-11-русская-усадьба",
+          "evidence_class": "proven_fact",
           "heading": "11. Русская усадьба",
           "level": 3,
           "sha256": "5b1cd6e1c3b0e22e03fd424981203f8423e37e38ca8d2b471e78431331bd500e"
         },
         {
           "anchor": "#src-12-современный-российский-коттедж",
+          "evidence_class": "proven_fact",
           "heading": "12. Современный российский коттедж",
           "level": 3,
           "sha256": "991ac2c1831397829ee4c4110680e790caf00fac2aa5367baf05ca4fee22e899"
         },
         {
           "anchor": "#src-13-классика",
+          "evidence_class": "proven_fact",
           "heading": "13. Классика",
           "level": 3,
           "sha256": "616f8a5a6990223b2e10427182ee4bb5f1512b02511a8eedaa8cf0da941e6436"
         },
         {
           "anchor": "#src-14-неоклассика",
+          "evidence_class": "proven_fact",
           "heading": "14. Неоклассика",
           "level": 3,
           "sha256": "250c087086611339ee31c367ecda24d8bb29af6e4ccff56400b7c39f90b4a099"
         },
         {
           "anchor": "#src-15-английский-кирпичный-дом",
+          "evidence_class": "proven_fact",
           "heading": "15. Английский кирпичный дом",
           "level": 3,
           "sha256": "ed506acf8702fc71d824d1c0047499dc898ad78f1a65a819113afdafa5e8dfaf"
         },
         {
           "anchor": "#src-16-георгианский",
+          "evidence_class": "proven_fact",
           "heading": "16. Георгианский",
           "level": 3,
           "sha256": "541a1f955f57cec0a457a29ad2c7587ecc48f453d3cfb22d661dd377de73b480"
         },
         {
           "anchor": "#src-17-американский-колониальный",
+          "evidence_class": "proven_fact",
           "heading": "17. Американский колониальный",
           "level": 3,
           "sha256": "7239050408711de724a7a8d897440a308344d5e011d6dda16b51b9ca169d9ed9"
         },
         {
           "anchor": "#src-18-американский-farmhouse",
+          "evidence_class": "proven_fact",
           "heading": "18. Американский Farmhouse",
           "level": 3,
           "sha256": "42cca6cd47c374e7c8e06922ebafbfed07bdb2684029134b7850ff0d092bc922"
         },
         {
           "anchor": "#src-19-craftsman",
+          "evidence_class": "proven_fact",
           "heading": "19. Craftsman",
           "level": 3,
           "sha256": "e4bbdc58057d217dc3104bae99b87fdfe737519b2a79f2900f54399f0af31437"
         },
         {
           "anchor": "#src-20-prairie",
+          "evidence_class": "proven_fact",
           "heading": "20. Prairie",
           "level": 3,
           "sha256": "77028819ed7891844dc9a91fdbc2ee98e3959bb98de2ad64c8b91a6a0820eaec"
         },
         {
           "anchor": "#src-21-средиземноморский",
+          "evidence_class": "proven_fact",
           "heading": "21. Средиземноморский",
           "level": 3,
           "sha256": "16254bdd07225ef7489fb85bdbaf2c4642c26431a7a23251dbdb352dbee0b26a"
         },
         {
           "anchor": "#src-22-прованс",
+          "evidence_class": "proven_fact",
           "heading": "22. Прованс",
           "level": 3,
           "sha256": "0ca4733412a4a53a4cfabfc869395db9b3dbb28ae1a26b7c8e837a228b77ff0d"
         },
         {
           "anchor": "#src-23-итальянская-вилла",
+          "evidence_class": "proven_fact",
           "heading": "23. Итальянская вилла",
           "level": 3,
           "sha256": "8a5ef0e858dd53abe462367513a616610d00ec4c0f187ca53662931619c170f9"
         },
         {
           "anchor": "#src-24-испанская-вилла",
+          "evidence_class": "proven_fact",
           "heading": "24. Испанская вилла",
           "level": 3,
           "sha256": "aa37282c1650014f5cb1c7d8f4a0de5b4bf41737d6403519983503579768ba30"
         },
         {
           "anchor": "#src-совместимость-и-сравнение",
+          "evidence_class": "proven_fact",
           "heading": "Совместимость и сравнение",
           "level": 2,
           "sha256": "0ae40c0da934427e41d49cd7459c9e9358bcb9e4b09ea7ee1dcaa9fe6e953207"
         },
         {
           "anchor": "#src-семь-гипотез-для-одного-и-того-же-дома",
+          "evidence_class": "hypothesis",
           "heading": "Семь гипотез для одного и того же дома",
           "level": 2,
           "sha256": "37fc130bd6abf5223525a8133c2ea5629f17bb5cfd448a5c4abc6ab0584ca4e8"
         },
         {
           "anchor": "#src-охват-на-21-12-2026",
+          "evidence_class": "proven_fact",
           "heading": "Охват на 21.12.2026",
           "level": 2,
           "sha256": "3e120357ed6f040ec825e71733ff242aabbae90efdbbee274cf3fd4d535c677f"
         },
         {
           "anchor": "#src-контрольная-пара-после-уточнения-4",
+          "evidence_class": "proven_fact",
           "heading": "Контрольная пара после уточнения №4",
           "level": 2,
           "sha256": "f4ce34febb217f3a0ed0438d63b5bb6001daee55dff14152c0f99968c034ffd5"
         },
         {
           "anchor": "#src-проверка-передачи",
+          "evidence_class": "proven_fact",
           "heading": "Проверка передачи",
           "level": 2,
           "sha256": "d08aada9ab1a8c3525a71d452f80e33ac47a69b9d66261a7da3b68daccb11aba"
@@ -3724,18 +3874,21 @@
       "sections": [
         {
           "anchor": "#src-twister",
+          "evidence_class": "proven_fact",
           "heading": "Twist, Don't Tilt: Trajectory-Exact Constrained Decoding for Masked Diffusion Models",
           "level": 1,
           "sha256": "0a3280ce3a01339e60502918f3c387da15fda352fe6ee21e2576412c56614f50"
         },
         {
           "anchor": "#src-библиография-и-идентификаторы",
+          "evidence_class": "proven_fact",
           "heading": "Библиография и идентификаторы",
           "level": 2,
           "sha256": "a013bedcd006021f4c3cb2e148632d577b8bf5b3fa734d34a46593200b7e7f74"
         },
         {
           "anchor": "#src-статус-проверки-и-применимость",
+          "evidence_class": "proven_fact",
           "heading": "Статус проверки и применимость",
           "level": 2,
           "sha256": "2a09ac641d6cec8c74483fc86037f260310bff1453608bcbab09c7a8b17618fa"

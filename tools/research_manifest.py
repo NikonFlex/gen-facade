@@ -7,52 +7,67 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import json
-import os
 import re
 import sys
-import tempfile
 from collections import Counter
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:  # pragma: no cover
-    sys.path.insert(0, str(ROOT))
+_REPO = Path(__file__).resolve().parents[1]
+if __package__ is None:  # pragma: no cover
+    sys.path.insert(0, str(_REPO))
+
+from tools.research_mode2 import (  # noqa: E402
+    parse_cli,
+    read_tsv_rows,
+    verify_tsv_file,
+    write_bytes_atomic,
+)
 
 RESEARCH_REL = Path("docs/research")
 MANIFEST_NAME = "manifest.json"
+MANIFEST_REL = (RESEARCH_REL / MANIFEST_NAME).as_posix()
 BASELINE_SHA = "4c930ba636c64595d09418e3643daa7db1e3c654"
 ARCHIVE_SHA = "017035208482ac937755172219b8610e345d2a58"
 SCENARIO_INDEX_NAME = "lume-v2-scenario-index.json"
 SCENARIO_INDEX_SHA = "762962d6c3eb4a78863194bdf196d7045669ed84792535df3ffd96e001338f94"
+MODE2_TSV_NAME = "mode2-openings.tsv"
+STYLES_TSV_NAME = "styles-24x183.tsv"
+EXPECTED_DOC_COUNT = 52
+EXPECTED_IMPORTED_HEADINGS = 114
+AUTHOR_NAMES = frozenset({"README.md", "mode2-method.md"})
 
-ANCHOR_RE = re.compile(r'^<a id="(src-[a-zа-яё0-9]+(?:-[a-zа-яё0-9]+)*)"></a>$')
-HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
-FENCE_RE = re.compile(r"^(`{3,}|~{3,})")
-LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+RE_PATTERNS: dict[str, re.Pattern[str]] = {
+    "anchor": re.compile(r'^<a id="(src-[a-zа-яё0-9]+(?:-[a-zа-яё0-9]+)*)"></a>$'),
+    "atx": re.compile(r"^(#{1,6}) (.+)$"),
+    "fence": re.compile(r"^(`{3,}|~{3,})"),
+    "link": re.compile(r"\[[^\]]*\]\(([^)\s]+)\)"),
+    "code": re.compile(r"`[^`\n]*`"),
+    "url": re.compile(r"^https://\S+$"),
+    "pointer": re.compile(r"^(?:/(?:[^~/]|~[01])*)*$"),
+}
 DOC_PATH_RE = r"^docs/research/[A-Za-z0-9][A-Za-z0-9._-]*\.(md|tsv|json)$"
 SHA_RE = r"^[a-f0-9]{64}$"
 ID_RE = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
-POINTER_RE = r"^(?:/(?:[^~/]|~[01])*)*$"
-URL_RE = re.compile(r"^https://\S+$")
 
-TSV_KEYS = {"styles-24x183.tsv": "item", "style-wave.tsv": "profile"}
+TSV_KEYS = {STYLES_TSV_NAME: "item", "style-wave.tsv": "profile"}
 TSV_SHAPES = {
-    "styles-24x183.tsv": (27, 183),
+    STYLES_TSV_NAME: (27, 183),
     "style-literature.tsv": (14, 24),
     "style-wave.tsv": (14, 24),
     "evidence-sources.tsv": (5, 239),
-    "mode2-openings.tsv": (7, 577),
+    MODE2_TSV_NAME: (7, 577),
 }
-STYLES_COUNTS = {"E": 99, "V": 11, "H": 57, "?": 4225}
-STYLES_HEADER = ["item", "label", "G", *(str(i) for i in range(1, 25))]
+STYLES_CELL_COUNTS = {"E": 99, "V": 11, "H": 57, "?": 4225}
+STYLES_COLS = ["item", "label", "G", *(str(i) for i in range(1, 25))]
 
 
 class DocType(StrEnum):
@@ -66,11 +81,33 @@ class DocType(StrEnum):
 
 
 class EvidenceClass(StrEnum):
-    """Класс доказательности документа."""
+    """Класс доказательности документа или секции Markdown."""
 
     PROVEN_FACT = "proven_fact"
     ENGINEERING_DECISION = "engineering_decision"
     HYPOTHESIS = "hypothesis"
+
+
+@dataclass(frozen=True)
+class SectionSpan:
+    """Проверенный диапазон тела секции Markdown (для шага 0.2)."""
+
+    anchor: str
+    level: int
+    heading: str
+    body_start: int
+    body_end: int
+    sha256: str
+
+
+@dataclass(frozen=True)
+class CheckSummary:
+    """Счётчики успешной сверки реестра."""
+
+    docs: int
+    anchors: int
+    tsv_rows: int
+    scenarios: int
 
 
 class _Strict(BaseModel):
@@ -82,6 +119,7 @@ class HeadingSection(_Strict):
     level: int = Field(ge=1, le=6)
     anchor: str = Field(pattern=r"^#src-[a-zа-яё0-9]+(?:-[a-zа-яё0-9]+)*$")
     sha256: str = Field(pattern=SHA_RE)
+    evidence_class: EvidenceClass
 
 
 class TableSections(_Strict):
@@ -102,6 +140,12 @@ class NormExternal(_Strict):
     amendments: list[str]
     locator: str = Field(min_length=1)
     urls: list[str] = Field(min_length=1)
+
+    @field_validator("effective")
+    @classmethod
+    def _check_calendar_date(cls, value: str) -> str:
+        date.fromisoformat(value)
+        return value
 
 
 class PaperExternal(_Strict):
@@ -129,6 +173,40 @@ class DocumentRecord(_Strict):
     related_ids: list[str]
     external: NormExternal | PaperExternal | None = None
 
+    @model_validator(mode="after")
+    def _check_shape(self) -> DocumentRecord:
+        suffix = Path(self.path).suffix
+        _check_extension_shape(self, suffix)
+        _check_external_shape(self)
+        return self
+
+
+def _check_extension_shape(doc: DocumentRecord, suffix: str) -> None:
+    if suffix == ".md":
+        ok_type = doc.doc_type in {
+            DocType.EMPIRICAL_STUDY, DocType.EXTERNAL_NORM, DocType.EXTERNAL_PAPER,
+        }
+        if not ok_type or not isinstance(doc.sections, list):
+            raise ValueError(f"{doc.path}: несовместимые doc_type/sections для .md")
+    elif suffix == ".tsv":
+        if doc.doc_type is not DocType.CATALOG_TSV or not isinstance(doc.sections, TableSections):
+            raise ValueError(f"{doc.path}: несовместимые doc_type/sections для .tsv")
+    else:
+        ok_type = doc.doc_type in {DocType.EMPIRICAL_STUDY, DocType.MIGRATION_INDEX}
+        if not ok_type or not isinstance(doc.sections, JsonSections):
+            raise ValueError(f"{doc.path}: несовместимые doc_type/sections для .json")
+
+
+def _check_external_shape(doc: DocumentRecord) -> None:
+    if doc.doc_type is DocType.EXTERNAL_NORM:
+        if not isinstance(doc.external, NormExternal):
+            raise ValueError(f"{doc.path}: требуется блок external (norm)")
+    elif doc.doc_type is DocType.EXTERNAL_PAPER:
+        if not isinstance(doc.external, PaperExternal):
+            raise ValueError(f"{doc.path}: требуется блок external (paper)")
+    elif doc.external is not None:
+        raise ValueError(f"{doc.path}: лишний блок external")
+
 
 class ResearchManifest(_Strict):
     schema_version: int
@@ -137,15 +215,23 @@ class ResearchManifest(_Strict):
     documents: list[DocumentRecord] = Field(min_length=1)
 
 
+class ScenarioIndexPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    revision: str
+    scope: Any
+    scenarios: list[dict[str, Any]]
+
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _toggle_fence(current: str | None, char: str) -> str | None:
-    return char if current is None else (None if current == char else current)
+def _flip_fence(state: str | None, marker: str) -> str | None:
+    ch = marker[0]
+    return ch if state is None else (None if state == ch else state)
 
 
-def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+def _no_dup_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, value in pairs:
         if key in out:
@@ -154,82 +240,99 @@ def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def _reject_constant(token: str) -> Any:
+def _no_const(token: str) -> Any:
     raise ValueError(f"недопустимая константа JSON: {token}")
 
 
-def _load_json_strict(path: Path) -> Any:
-    raw = path.read_text(encoding="utf-8")
-    return json.loads(raw, object_pairs_hook=_reject_dup_keys, parse_constant=_reject_constant)
+def load_json_strict(path: Path) -> Any:
+    """Читает JSON без дубликатов ключей и без NaN/Infinity."""
+    return json.loads(
+        path.read_text(encoding="utf-8"),
+        object_pairs_hook=_no_dup_pairs,
+        parse_constant=_no_const,
+    )
 
 
-def _extract_anchor(lines: list[str], heading_idx: int, name: str) -> str:
-    if heading_idx < 2 or lines[heading_idx - 1].rstrip("\r\n") != "":
-        raise ValueError(f"{name}:{heading_idx + 1}: заголовок без <a id='src-...'>")
-    match = ANCHOR_RE.match(lines[heading_idx - 2].rstrip("\r\n"))
-    if match is None:
-        raise ValueError(f"{name}:{heading_idx - 1}: некорректный якорь")
-    return f"#{match.group(1)}"
+def _require_anchor(lines: list[bytes], idx: int, name: str) -> tuple[str, int]:
+    if idx < 2 or lines[idx - 1].rstrip(b"\r\n"):
+        raise ValueError(f"{name}:{idx + 1}: заголовок без <a id='src-...'>")
+    raw_anchor = lines[idx - 2].rstrip(b"\r\n").decode("utf-8")
+    hit = RE_PATTERNS["anchor"].match(raw_anchor)
+    if hit is None:
+        raise ValueError(f"{name}:{idx - 1}: некорректный якорь")
+    return f"#{hit.group(1)}", len(lines[idx - 1]) + len(lines[idx - 2])
 
 
-def _scan_md_headers(lines: list[str], offsets: list[int], name: str) -> list[dict[str, Any]]:
-    fence: str | None = None
-    found: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for idx, raw_line in enumerate(lines):
-        line = raw_line.rstrip("\r\n")
-        if match := FENCE_RE.match(line):
-            fence = _toggle_fence(fence, match.group(1)[0])
-            continue
-        if fence is not None:
-            continue
-        if anchor_only := ANCHOR_RE.match(line):
-            anchor = f"#{anchor_only.group(1)}"
-            if anchor in seen:
-                raise ValueError(f"{name}:{idx + 1}: дубликат якоря {anchor}")
-            seen.add(anchor)
-        if heading := HEADING_RE.match(line):
-            anchor = _extract_anchor(lines, idx, name)
-            found.append({
-                "anchor": anchor, "anchor_offset": offsets[idx - 2],
-                "heading_offset": offsets[idx], "level": len(heading.group(1)),
-                "heading": heading.group(2),
-            })
-    return found
+@dataclass
+class _MdScan:
+    name: str
+    lines: list[bytes]
+    seen: set[str]
+    headers: list[tuple[str, int, str, int, int]]
 
 
-def scan_markdown(path: Path) -> list[dict[str, Any]]:
-    """Разбирает явные якоря <a id='src-...'></a> и ATX-заголовки вне fenced code."""
+def parse_markdown_spans(path: Path) -> list[SectionSpan]:
+    """Разбирает Markdown в байтах и возвращает проверенные диапазоны секций."""
     raw = path.read_bytes()
-    lines = raw.decode("utf-8").splitlines(keepends=True)
-    offsets: list[int] = []
+    state = _MdScan(path.name, raw.splitlines(keepends=True), set(), [])
+    fence: str | None = None
     pos = 0
-    for line in lines:
-        offsets.append(pos)
-        pos += len(line.encode("utf-8"))
-    headers = _scan_md_headers(lines, offsets, path.name)
-    out: list[dict[str, Any]] = []
-    for idx, item in enumerate(headers):
-        end = headers[idx + 1]["anchor_offset"] if idx + 1 < len(headers) else len(raw)
-        out.append({
-            "anchor": item["anchor"], "level": item["level"],
-            "heading": item["heading"], "sha256": _sha256(raw[item["heading_offset"]:end]),
-        })
-    return out
+    for idx, line in enumerate(state.lines):
+        start = pos
+        pos += len(line)
+        text = line.rstrip(b"\r\n").decode("utf-8")
+        if fm := RE_PATTERNS["fence"].match(text):
+            fence = _flip_fence(fence, fm.group(1))
+        elif fence is None:
+            _collect_md_line(text, idx, start, state)
+    return _build_spans(raw, state.headers)
 
 
-def _read_tsv(path: Path) -> tuple[list[str], list[list[str]]]:
-    with path.open(encoding="utf-8", newline="") as handle:
-        reader = csv.reader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
-        header = next(reader, None)
-        if not header:
-            raise ValueError(f"{path.name}: пустая шапка TSV")
-        return header, list(reader)
+def _collect_md_line(text: str, idx: int, start: int, state: _MdScan) -> None:
+    if am := RE_PATTERNS["anchor"].match(text):
+        aid = f"#{am.group(1)}"
+        if aid in state.seen:
+            raise ValueError(f"{state.name}:{idx + 1}: дубликат якоря {aid}")
+        state.seen.add(aid)
+    if hm := RE_PATTERNS["atx"].match(text):
+        aid, pre_len = _require_anchor(state.lines, idx, state.name)
+        state.headers.append((aid, len(hm.group(1)), hm.group(2), start - pre_len, start))
+
+
+def _build_spans(raw: bytes, headers: list[tuple[str, int, str, int, int]]) -> list[SectionSpan]:
+    spans: list[SectionSpan] = []
+    for idx, (anchor, level, heading, _anc_off, body_start) in enumerate(headers):
+        body_end = headers[idx + 1][3] if idx + 1 < len(headers) else len(raw)
+        spans.append(SectionSpan(
+            anchor=anchor, level=level, heading=heading,
+            body_start=body_start, body_end=body_end,
+            sha256=_sha256(raw[body_start:body_end]),
+        ))
+    return spans
+
+
+def scan_markdown(
+    path: Path,
+    classes: Mapping[str, EvidenceClass] | None = None,
+    default_class: EvidenceClass = EvidenceClass.PROVEN_FACT,
+) -> list[dict[str, Any]]:
+    """Собирает записи HeadingSection с сохранением evidence_class по якорю."""
+    mapping = classes or {}
+    return [
+        {
+            "anchor": span.anchor,
+            "level": span.level,
+            "heading": span.heading,
+            "sha256": span.sha256,
+            "evidence_class": mapping.get(span.anchor, default_class).value,
+        }
+        for span in parse_markdown_spans(path)
+    ]
 
 
 def scan_tsv(path: Path, key_col: str) -> dict[str, Any]:
     """Разбирает TSV и проверяет ширину строк и уникальность ключей."""
-    header, rows = _read_tsv(path)
+    header, rows = read_tsv_rows(path)
     key_idx = header.index(key_col)
     if any(len(row) != len(header) for row in rows):
         raise ValueError(f"{path.name}: разная ширина строк TSV")
@@ -244,105 +347,151 @@ def _escape_ptr(segment: str) -> str:
 
 
 def resolve_pointer(doc: Any, pointer: str) -> Any:
-    """Разрешает JSON Pointer (RFC 6901) внутри объекта."""
-    if not re.match(POINTER_RE, pointer):
+    """Разрешает JSON Pointer (RFC 6901), включая строгие индексы массива."""
+    if not pointer or not RE_PATTERNS["pointer"].match(pointer):
         raise ValueError(f"некорректный JSON Pointer: {pointer!r}")
     node = doc
     for raw_part in pointer.split("/")[1:]:
         part = raw_part.replace("~1", "/").replace("~0", "~")
         if isinstance(node, dict) and part in node:
             node = node[part]
-        elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+        elif isinstance(node, list) and _is_valid_index(part, len(node)):
             node = node[int(part)]
         else:
             raise ValueError(f"JSON Pointer не найден: {pointer}")
     return node
 
 
-def scan_json_pointers(path: Path) -> dict[str, Any]:
-    """Собирает разрешённые JSON Pointer первого уровня (и сценарии для индекса)."""
-    data = _load_json_strict(path)
+def _is_valid_index(part: str, size: int) -> bool:
+    if part == "0":
+        return size > 0
+    return part.isdigit() and not part.startswith("0") and int(part) < size
+
+
+def scan_json_pointers(path: Path) -> tuple[dict[str, Any], int]:
+    """Собирает канонический список указателей и число сценариев (для индекса)."""
+    data = load_json_strict(path)
     pointers = [f"/{_escape_ptr(k)}" for k in sorted(data)]
+    scenario_count = 0
     if path.name == SCENARIO_INDEX_NAME:
-        pointers.extend(f"/scenarios/{idx}" for idx in range(len(data["scenarios"])))
-    return {"pointers": pointers}
+        index_obj = ScenarioIndexPayload.model_validate(data)
+        scenario_count = len(index_obj.scenarios)
+        pointers.extend(f"/scenarios/{idx}" for idx in range(scenario_count))
+    return {"pointers": pointers}, scenario_count
 
 
-def _strip_code_lines(path: Path) -> list[str]:
+def _plain_md_lines(path: Path) -> list[str]:
     fence: str | None = None
-    out: list[str] = []
+    lines: list[str] = []
     for line in path.read_text(encoding="utf-8").splitlines():
-        if match := FENCE_RE.match(line):
-            fence = _toggle_fence(fence, match.group(1)[0])
-            continue
-        if fence is None:
-            out.append(INLINE_CODE_RE.sub("", line))
-    return out
+        if fm := RE_PATTERNS["fence"].match(line):
+            fence = _flip_fence(fence, fm.group(1))
+        elif fence is None:
+            lines.append(RE_PATTERNS["code"].sub("", line))
+    return lines
 
 
-def _check_links(path: Path, docs_by_name: dict[str, DocumentRecord]) -> None:
-    for line in _strip_code_lines(path):
-        for target in LINK_RE.findall(line):
+def _check_links(root: Path, path: Path, by_rel: dict[str, DocumentRecord]) -> None:
+    research_root = (root / RESEARCH_REL).resolve()
+    root_resolved = root.resolve()
+    for line in _plain_md_lines(path):
+        for target in RE_PATTERNS["link"].findall(line):
             if target.startswith(("https://", "http://")):
                 continue
-            name, _, frag = target.partition("#")
-            dest = path if not name else path.parent / name
-            if not dest.is_file() or dest.name not in docs_by_name:
-                raise ValueError(f"{path.name}: битая локальная ссылка {target}")
-            if frag:
-                _check_fragment(dest, frag, docs_by_name[dest.name], path.name)
+            _verify_one_link(target, path, (root_resolved, research_root), by_rel)
+
+
+def _verify_one_link(
+    target: str,
+    source: Path,
+    roots: tuple[Path, Path],
+    by_rel: dict[str, DocumentRecord],
+) -> None:
+    root_resolved, research_root = roots
+    name, _, frag = target.partition("#")
+    dest = (source if not name else source.parent / name).resolve()
+    if dest.parent != research_root or not dest.is_file():
+        raise ValueError(f"{source.name}: битая или выходящая ссылка {target}")
+    rel = dest.relative_to(root_resolved).as_posix()
+    if rel not in by_rel:
+        raise ValueError(f"{source.name}: цель ссылки не в реестре: {target}")
+    if frag:
+        _check_fragment(dest, frag, by_rel[rel], source.name)
 
 
 def _check_fragment(dest: Path, frag: str, record: DocumentRecord, src: str) -> None:
     if isinstance(record.sections, list):
-        anchors = {sec.anchor for sec in record.sections}
-        if f"#{frag}" not in anchors:
+        if f"#{frag}" not in {sec.anchor for sec in record.sections}:
             raise ValueError(f"{src}: нет якоря #{frag} в {dest.name}")
     elif isinstance(record.sections, TableSections):
         if frag not in record.sections.row_ids:
             raise ValueError(f"{src}: нет строки #{frag} в {dest.name}")
+    else:
+        resolve_pointer(load_json_strict(dest), frag)
 
 
-def _check_tsv_semantics(path: Path) -> None:
-    header, rows = _read_tsv(path)
+def _check_tsv_semantics(path: Path) -> int:
+    header, rows = read_tsv_rows(path)
     exp_cols, exp_rows = TSV_SHAPES[path.name]
     if len(header) != exp_cols or len(rows) != exp_rows:
         raise ValueError(f"{path.name}: форма {len(rows)}x{len(header)} != {exp_rows}x{exp_cols}")
-    if path.name != "styles-24x183.tsv":
-        return
-    if header != STYLES_HEADER or [r[0] for r in rows] != [str(i) for i in range(1, 184)]:
-        raise ValueError(f"{path.name}: нарушена шапка или порядок item")
+    if path.name == MODE2_TSV_NAME:
+        return verify_tsv_file(path)
+    if path.name == STYLES_TSV_NAME:
+        _check_styles_matrix(path.name, header, rows)
+    return len(rows)
+
+
+def _check_styles_matrix(name: str, header: list[str], rows: list[list[str]]) -> None:
+    if header != STYLES_COLS or [r[0] for r in rows] != [str(i) for i in range(1, 184)]:
+        raise ValueError(f"{name}: нарушена шапка или порядок item")
     counts = Counter(cell for row in rows for cell in row[3:])
-    if dict(counts) != STYLES_COUNTS:
-        raise ValueError(f"{path.name}: счётчики ячеек {dict(counts)} != {STYLES_COUNTS}")
+    if dict(counts) != STYLES_CELL_COUNTS:
+        raise ValueError(f"{name}: счётчики ячеек {dict(counts)} != {STYLES_CELL_COUNTS}")
     without_ev = sum(1 for row in rows if not {"E", "V"}.intersection(row[3:]))
     if without_ev != 120:
-        raise ValueError(f"{path.name}: строк без E/V {without_ev} != 120")
+        raise ValueError(f"{name}: строк без E/V {without_ev} != 120")
 
 
-def _check_external(doc: DocumentRecord) -> None:
-    is_norm = doc.doc_type is DocType.EXTERNAL_NORM
-    is_paper = doc.doc_type is DocType.EXTERNAL_PAPER
-    if is_norm or is_paper:
-        if doc.external is None:
-            raise ValueError(f"{doc.path}: нет блока external")
-        if any(not URL_RE.match(url) for url in doc.external.urls):
+def _check_origin_rules(doc: DocumentRecord) -> None:
+    name = Path(doc.path).name
+    if doc.external is not None:
+        if any(not RE_PATTERNS["url"].match(u) for u in doc.external.urls):
             raise ValueError(f"{doc.path}: некорректный URL в external")
-    elif doc.external is not None:
-        raise ValueError(f"{doc.path}: лишний блок external")
+        if doc.origin_commit is not None or doc.origin_sha256 is not None:
+            raise ValueError(f"{doc.path}: внешний источник не должен иметь origin_commit/sha")
+        return
+    if name in AUTHOR_NAMES:
+        return
+    if doc.origin_sha256 is None:
+        raise ValueError(f"{doc.path}: требуется origin_sha256")
+    is_byte_copy = name == SCENARIO_INDEX_NAME or (
+        not name.endswith(".md") and name != MODE2_TSV_NAME
+    )
+    if is_byte_copy and doc.sha256 != doc.origin_sha256:
+        raise ValueError(f"{doc.path}: sha256 != origin_sha256 для побайтного импорта")
 
 
-def _check_disk_inventory(research_dir: Path, records: list[DocumentRecord]) -> None:
-    disk_names: set[str] = set()
+def _safe_doc_path(root: Path, rel: str) -> Path:
+    research_root = (root / RESEARCH_REL).resolve()
+    candidate = root / rel
+    if candidate.is_symlink() or candidate.resolve().parent != research_root:
+        raise ValueError(f"небезопасный путь документа: {rel}")
+    return candidate
+
+
+def _check_disk_inventory(root: Path, records: list[DocumentRecord]) -> None:
+    research_dir = root / RESEARCH_REL
+    disk_rels: set[str] = set()
     for item in research_dir.rglob("*"):
         if item.is_symlink():
             raise ValueError(f"запрещён симлинк внутри docs/research: {item.name}")
         if item.is_file():
-            disk_names.add(item.name)
-    listed = {Path(doc.path).name for doc in records}
-    expected = listed | {MANIFEST_NAME}
-    if disk_names != expected:
-        raise ValueError(f"расхождение состава docs/research: {disk_names ^ expected}")
+            disk_rels.add(item.relative_to(root).as_posix())
+    listed = {doc.path for doc in records}
+    expected = listed | {MANIFEST_REL}
+    if disk_rels != expected or len(records) != EXPECTED_DOC_COUNT:
+        raise ValueError(f"расхождение состава docs/research: {sorted(disk_rels ^ expected)}")
 
 
 def _check_ids_and_refs(records: list[DocumentRecord]) -> dict[str, DocumentRecord]:
@@ -350,53 +499,76 @@ def _check_ids_and_refs(records: list[DocumentRecord]) -> dict[str, DocumentReco
     if ids != sorted(ids) or len(ids) != len(set(ids)):
         raise ValueError("идентификаторы документов не отсортированы или содержат дубли")
     paths = [doc.path for doc in records]
-    if len(paths) != len(set(p.lower() for p in paths)):
+    if len(paths) != len({p.lower() for p in paths}):
         raise ValueError("дубликат пути документа в manifest.json")
     known = set(ids)
     for doc in records:
         if doc.id in doc.related_ids or any(rid not in known for rid in doc.related_ids):
             raise ValueError(f"{doc.id}: некорректный related_ids")
-    return {Path(doc.path).name: doc for doc in records}
+    return {doc.path: doc for doc in records}
 
 
-def _check_one_doc(root: Path, doc: DocumentRecord, by_name: dict[str, DocumentRecord]) -> None:
-    path = root / doc.path
+def _check_one_doc(
+    root: Path,
+    doc: DocumentRecord,
+    by_rel: dict[str, DocumentRecord],
+) -> tuple[int, int, int]:
+    path = _safe_doc_path(root, doc.path)
     raw = path.read_bytes()
     if len(raw) != doc.size_bytes or _sha256(raw) != doc.sha256:
         raise ValueError(f"{doc.path}: размер или SHA-256 не совпал")
-    _check_external(doc)
-    if path.suffix == ".md":
-        if [s.model_dump() for s in doc.sections] != scan_markdown(path):
-            raise ValueError(f"{doc.path}: секции или якоря не совпали")
-        _check_links(path, by_name)
-    elif path.suffix == ".tsv":
-        key = TSV_KEYS.get(path.name, "id")
-        if doc.sections.model_dump() != scan_tsv(path, key):
+    if path.suffix == ".md" and isinstance(doc.sections, list):
+        counts = _check_md_doc(root, path, doc, by_rel)
+    elif path.suffix == ".tsv" and isinstance(doc.sections, TableSections):
+        if doc.sections.model_dump() != scan_tsv(path, TSV_KEYS.get(path.name, "id")):
             raise ValueError(f"{doc.path}: структура TSV не совпала")
-        _check_tsv_semantics(path)
+        counts = (0, _check_tsv_semantics(path), 0)
     else:
-        _check_json_doc(path, doc)
+        counts = (0, 0, _check_json_doc(path, doc))
+    _check_origin_rules(doc)
+    return counts
 
 
-def _check_json_doc(path: Path, doc: DocumentRecord) -> None:
-    data = _load_json_strict(path)
+def _check_md_doc(
+    root: Path,
+    path: Path,
+    doc: DocumentRecord,
+    by_rel: dict[str, DocumentRecord],
+) -> tuple[int, int, int]:
+    assert isinstance(doc.sections, list)  # noqa: S101 — сужение типа после _check_extension_shape
+    classes = {sec.anchor: sec.evidence_class for sec in doc.sections}
+    rebuilt = scan_markdown(path, classes=classes, default_class=doc.evidence_class)
+    if [s.model_dump(mode="json") for s in doc.sections] != rebuilt:
+        raise ValueError(f"{doc.path}: секции или якоря не совпали")
+    _check_links(root, path, by_rel)
+    return len(doc.sections), 0, 0
+
+
+def _check_json_doc(path: Path, doc: DocumentRecord) -> int:
+    assert isinstance(doc.sections, JsonSections)  # noqa: S101 — сужение типа после валидатора
     if path.name == SCENARIO_INDEX_NAME and doc.sha256 != SCENARIO_INDEX_SHA:
         raise ValueError(f"{doc.path}: SHA-256 индекса сценариев не совпал")
-    for pointer in doc.sections.pointers:
-        resolve_pointer(data, pointer)
+    expected, scenarios = scan_json_pointers(path)
+    if doc.sections.pointers != expected["pointers"]:
+        raise ValueError(f"{doc.path}: список JSON Pointer не совпал с пересчётом")
+    return scenarios
 
 
-def validate_manifest(root: Path, manifest: ResearchManifest) -> int:
-    """Проверяет весь реестр и возвращает число сверенных документов."""
+def validate_manifest(root: Path, manifest: ResearchManifest) -> CheckSummary:
+    """Проверяет весь реестр и возвращает сводку счётчиков."""
     if manifest.schema_version != 1 or manifest.baseline != BASELINE_SHA:
         raise ValueError("неверные schema_version или baseline")
     if manifest.archive != ARCHIVE_SHA:
         raise ValueError("неверный archive")
-    _check_disk_inventory(root / RESEARCH_REL, manifest.documents)
-    by_name = _check_ids_and_refs(manifest.documents)
+    by_rel = _check_ids_and_refs(manifest.documents)
+    _check_disk_inventory(root, manifest.documents)
+    anchors = tsv_rows = scenarios = 0
     for doc in manifest.documents:
-        _check_one_doc(root, doc, by_name)
-    return len(manifest.documents)
+        a_cnt, t_cnt, s_cnt = _check_one_doc(root, doc, by_rel)
+        anchors += a_cnt
+        tsv_rows += t_cnt
+        scenarios += s_cnt
+    return CheckSummary(len(manifest.documents), anchors, tsv_rows, scenarios)
 
 
 def _serialize(manifest: ResearchManifest) -> bytes:
@@ -405,68 +577,73 @@ def _serialize(manifest: ResearchManifest) -> bytes:
     return (text + "\n").encode("utf-8")
 
 
-def _atomic_write(path: Path, data: bytes) -> None:
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".manifest-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-        os.replace(tmp_name, path)
-    except OSError:  # pragma: no cover
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-        raise
+def _rebuild_doc(root: Path, doc: DocumentRecord) -> DocumentRecord:
+    path = _safe_doc_path(root, doc.path)
+    data = path.read_bytes()
+    updates: dict[str, Any] = {"size_bytes": len(data), "sha256": _sha256(data)}
+    if path.suffix == ".md" and isinstance(doc.sections, list):
+        old_classes = {s.anchor: s.evidence_class for s in doc.sections}
+        rebuilt_md = scan_markdown(path, classes=old_classes, default_class=doc.evidence_class)
+        dropped = set(old_classes) - {sec["anchor"] for sec in rebuilt_md}
+        if dropped:
+            raise ValueError(f"{doc.path}: пропали объявленные якоря {sorted(dropped)}")
+        updates["sections"] = [HeadingSection.model_validate(sec) for sec in rebuilt_md]
+    elif path.suffix == ".tsv":
+        updates["sections"] = TableSections.model_validate(
+            scan_tsv(path, TSV_KEYS.get(path.name, "id"))
+        )
+    else:
+        ptrs, _ = scan_json_pointers(path)
+        updates["sections"] = JsonSections.model_validate(ptrs)
+    return doc.model_copy(update=updates)
 
 
 def build_manifest(root: Path) -> ResearchManifest:
-    """Пересчитывает size_bytes, sha256 и sections из файлов и возвращает модель."""
+    """Пересчитывает size_bytes, sha256 и sections из типизированных деклараций."""
     manifest_path = root / RESEARCH_REL / MANIFEST_NAME
-    raw = _load_json_strict(manifest_path)
-    docs: list[dict[str, Any]] = []
-    for item in raw["documents"]:
-        path = root / item["path"]
-        data = path.read_bytes()
-        entry = dict(item)
-        entry["size_bytes"] = len(data)
-        entry["sha256"] = _sha256(data)
-        if path.suffix == ".md":
-            entry["sections"] = scan_markdown(path)
-        elif path.suffix == ".tsv":
-            entry["sections"] = scan_tsv(path, TSV_KEYS.get(path.name, "id"))
-        else:
-            entry["sections"] = scan_json_pointers(path)
-        docs.append(entry)
-    raw["documents"] = sorted(docs, key=lambda d: d["id"])
-    return ResearchManifest.model_validate(raw)
+    declared = ResearchManifest.model_validate(load_json_strict(manifest_path))
+    docs = [_rebuild_doc(root, doc) for doc in declared.documents]
+    return declared.model_copy(update={"documents": sorted(docs, key=lambda d: d.id)})
 
 
-def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Манифест первоисточников LUME-2 (gf#865)")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--build", action="store_true")
-    parser.add_argument("--root", type=Path, default=ROOT)
-    return parser.parse_args(argv)
+    parser.add_argument("--root", type=Path, default=_REPO)
+    return parser
+
+
+def _format_summary(summary: CheckSummary) -> str:
+    return (
+        f"sha256 {summary.docs}/{summary.docs} (100%) | "
+        f"missing=0 extra=0 bad_anchors=0 | "
+        f"anchors={summary.anchors} tsv_rows={summary.tsv_rows} scenarios={summary.scenarios}"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
     """Точка входа CLI: 0 — успех, 1 — ошибка данных, 2 — неверные аргументы."""
-    try:
-        args = _parse_args(argv)
-    except SystemExit as exc:
-        return int(exc.code) if isinstance(exc.code, int) else 2
+    args, code = parse_cli(_build_parser(), argv)
+    if args is None:
+        return code
     manifest_path = args.root / RESEARCH_REL / MANIFEST_NAME
     try:
         if args.build:
             built = build_manifest(args.root)
-            count = validate_manifest(args.root, built)
-            _atomic_write(manifest_path, _serialize(built))
+            summary = validate_manifest(args.root, built)
+            write_bytes_atomic(manifest_path, _serialize(built))
         else:
-            loaded = ResearchManifest.model_validate(_load_json_strict(manifest_path))
-            count = validate_manifest(args.root, loaded)
+            raw_bytes = manifest_path.read_bytes()
+            loaded = ResearchManifest.model_validate(load_json_strict(manifest_path))
+            if raw_bytes != _serialize(loaded):
+                raise ValueError("manifest.json не в канонической сериализации")
+            summary = validate_manifest(args.root, loaded)
     except (OSError, ValueError, KeyError, TypeError, ValidationError) as exc:
         print(f"gf865 manifest: {exc}", file=sys.stderr)
         return 1
-    print(f"sha256 {count}/{count} (100%)")
+    print(_format_summary(summary))
     return 0
 
 
