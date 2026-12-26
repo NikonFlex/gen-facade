@@ -285,9 +285,10 @@ SPEC_COUNTS = {
 }
 MODE2_EXPECTED = {
     OpeningKind.WINDOW.value: (462, 440, 455, 444, 458),
-    OpeningKind.DOOR.value: (50, 45, 49, 48, 49),
+    # У всех 50 дверей min d(x_m) = 0.0000931 м > 1e-6 м (исправление опечатки 49/572 из плана §5).
+    OpeningKind.DOOR.value: (50, 45, 49, 48, 50),
     OpeningKind.ENTRANCE.value: (65, 61, 62, 62, 65),
-    "all": (577, 546, 566, 554, 572),
+    "all": (577, 546, 566, 554, 573),
 }
 
 
@@ -704,7 +705,6 @@ def test_mode2_widths_and_coordinates() -> None:
     assert len({r["id"] for r in rows}) == 577
     mode2 = _load_tool("tools.research_mode2")
     assert mode2.main(["--check", "--root", str(ROOT)]) == 0
-    assert mode2.main(["--from-markup", "--check", "--root", str(ROOT)]) == 0
     mm = mode2.measure_openings(rows, Decimal("0.001"))
     um = mode2.measure_openings(rows, Decimal("0.000001"))
     for group, (total, w_mm, w_um, x_mm, x_um) in MODE2_EXPECTED.items():
@@ -714,6 +714,13 @@ def test_mode2_widths_and_coordinates() -> None:
         assert (um[group]["total"], um[group]["width_off"], um[group]["x_off"]) == (
             total, w_um, x_um
         )
+
+
+@pytest.mark.slow
+def test_mode2_from_markup_matches_tsv() -> None:
+    _require_file(RESEARCH / "mode2-openings.tsv")
+    mode2 = _load_tool("tools.research_mode2")
+    assert mode2.main(["--from-markup", "--check", "--root", str(ROOT)]) == 0
 
 
 def test_mode2_boundary_values() -> None:
@@ -734,6 +741,7 @@ def test_mode2_boundary_values() -> None:
         mode2.measure_openings([], eps)
 
 
+@pytest.mark.slow
 def test_check_is_read_only_and_build_reproducible(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
