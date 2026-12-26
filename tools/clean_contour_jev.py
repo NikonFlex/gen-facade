@@ -830,10 +830,18 @@ def build_counts(
     }
 
 
-def _norm_path(path: str) -> str | None:
-    posix = LEADING_DOT_SLASH.sub("", path.replace("\\", "/"))
+def _candidate_key_path(path: str) -> str:
+    return LEADING_DOT_SLASH.sub("", path)
+
+
+def _norm_waiver_path(path: str) -> str | None:
+    if "\\" in path:
+        return None
+    posix = LEADING_DOT_SLASH.sub("", path)
+    has_drive = len(posix) >= 2 and posix[1] == ":"
     parts = posix.split("/")
-    if not posix or posix.startswith("/") or any(part in {"", ".", ".."} for part in parts):
+    invalid = not posix or posix.startswith("/") or has_drive
+    if invalid or any(part in {"", ".", ".."} for part in parts):
         return None
     return posix
 
@@ -845,7 +853,7 @@ def _waiver_entry_key(entry: object) -> tuple[tuple[str, int, str] | None, str |
     line = entry.get("line")
     card = entry.get("card")
     reason = entry.get("reason")
-    norm = _norm_path(path) if isinstance(path, str) else None
+    norm = _norm_waiver_path(path) if isinstance(path, str) else None
     if not isinstance(path, str) or not path.strip() or norm is None:
         return None, "waiver: невалидное поле path"
     if type(line) is not int or line < 1:
@@ -902,7 +910,8 @@ def _strict_exit(root: Path, escalated: list[Row], args: argparse.Namespace) -> 
     uncovered = [
         row
         for row in escalated
-        if (_norm_path(row.candidate.path), row.candidate.line, row.candidate.card) not in covered
+        if (_candidate_key_path(row.candidate.path), row.candidate.line, row.candidate.card)
+        not in covered
     ]
     return 1 if uncovered else 0
 

@@ -68,36 +68,47 @@ def _expr_path(node: ast.AST) -> str | None:
     return None
 
 
-def _resolve_expr(node: ast.AST, binds: dict[str, str]) -> str | None:
+LOCAL = "<local>"
+TRACKED_PREFIXES = frozenset({RNG_MODULE, "numpy", "os", "time", "datetime"})
+
+
+def _lookup(name: str, scopes: list[dict[str, str]]) -> tuple[bool, str | None]:
+    for scope in reversed(scopes):
+        if name in scope:
+            val = scope[name]
+            return True, None if val == LOCAL else val
+    return False, None
+
+
+def _resolve_expr(node: ast.AST, scopes: list[dict[str, str]]) -> str | None:
     raw = _expr_path(node)
     if not raw:
         return None
     head, *rest = raw.split(".")
-    return ".".join([binds[head], *rest]) if head in binds else raw
+    found, resolved = _lookup(head, scopes)
+    if not found:
+        return raw
+    if resolved is None:
+        return None
+    return ".".join([resolved, *rest])
+
+
+def _param_names(args: ast.arguments) -> list[str]:
+    items = [*args.posonlyargs, *args.args, *args.kwonlyargs]
+    items.extend(extra for extra in (args.vararg, args.kwarg) if extra is not None)
+    return [arg.arg for arg in items]
+
+
+def _target_names(target: ast.AST) -> list[str]:
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, ast.Tuple | ast.List):
+        return [name for elt in target.elts for name in _target_names(elt)]
+    return []
 
 
 def _matches_target(target: str | None, prefixes: frozenset[str]) -> bool:
     return target is not None and any(target == p or target.startswith(p + ".") for p in prefixes)
-
-
-def _collect_bindings(tree: ast.AST) -> dict[str, str]:
-    binds: dict[str, str] = {}
-    nodes = list(ast.walk(tree))
-    for node in nodes:
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                local = alias.asname or alias.name.split(".", 1)[0]
-                binds[local] = alias.name if alias.asname else local
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            for alias in node.names:
-                binds[alias.asname or alias.name] = f"{node.module}.{alias.name}"
-    for node in nodes:
-        if isinstance(node, ast.Assign):
-            rhs = _resolve_expr(node.value, binds)
-            for tgt in node.targets:
-                if rhs and isinstance(tgt, ast.Name):
-                    binds[tgt.id] = rhs
-    return binds
 
 
 def _imported_targets(node: ast.AST) -> list[str]:
@@ -116,44 +127,151 @@ def _is_raw_get(node: ast.AST, rel: str, top: str) -> bool:
     )
 
 
-def _hits_targets(node: ast.AST, binds: dict[str, str], targets: frozenset[str]) -> bool:
+def _hits_targets(node: ast.AST, scopes: list[dict[str, str]], targets: frozenset[str]) -> bool:
     if any(_matches_target(name, targets) for name in _imported_targets(node)):
         return True
-    return isinstance(node, ast.Attribute) and _matches_target(_resolve_expr(node, binds), targets)
+    return isinstance(node, ast.Attribute) and _matches_target(_resolve_expr(node, scopes), targets)
 
 
-def _is_global_random(node: ast.AST, rel: str, binds: dict[str, str]) -> bool:
-    return rel not in RNG_ALLOWED_FILES and _hits_targets(node, binds, RNG_TARGETS)
+def _is_global_random(node: ast.AST, rel: str, scopes: list[dict[str, str]]) -> bool:
+    return rel not in RNG_ALLOWED_FILES and _hits_targets(node, scopes, RNG_TARGETS)
 
 
-def _is_wall_clock(node: ast.AST, rel: str, binds: dict[str, str]) -> bool:
+def _is_wall_clock(node: ast.AST, rel: str, scopes: list[dict[str, str]]) -> bool:
     top = rel.split("/", 1)[0]
     if rel in CLOCK_ALLOWED_FILES or top in CLOCK_ALLOWED_DIRS:
         return False
-    return isinstance(node, ast.Call) and _resolve_expr(node.func, binds) in WALL_CLOCK_CALLS
+    return isinstance(node, ast.Call) and _resolve_expr(node.func, scopes) in WALL_CLOCK_CALLS
 
 
-def _is_raw_env(node: ast.AST, rel: str, binds: dict[str, str]) -> bool:
-    return rel not in ENV_ALLOWED_FILES and _hits_targets(node, binds, ENV_TARGETS)
+def _is_raw_env(node: ast.AST, rel: str, scopes: list[dict[str, str]]) -> bool:
+    return rel not in ENV_ALLOWED_FILES and _hits_targets(node, scopes, ENV_TARGETS)
+
+
+def _binding_value(rhs: str | None) -> str:
+    return rhs if _matches_target(rhs, TRACKED_PREFIXES) and rhs is not None else LOCAL
+
+
+class _ScopeGuard(ast.NodeVisitor):
+    """Последовательный AST-обход со стеком лексических областей видимости."""
+
+    def __init__(self, path: Path, rel: str) -> None:
+        self.path = path
+        self.rel = rel
+        self.top = rel.split("/", 1)[0]
+        self.scopes: list[dict[str, str]] = [{}]
+        self.found: list[GuardViolation] = []
+        self.checks: tuple[tuple[str, Callable[[ast.AST], bool], str], ...] = (
+            ("LUME_RAW_GET", lambda n: _is_raw_get(n, rel, self.top), "вызов .get() вне декодера"),
+            (
+                "LUME_GLOBAL_RANDOM",
+                lambda n: _is_global_random(n, rel, self.scopes),
+                "глобальный random",
+            ),
+            ("LUME_WALL_CLOCK", lambda n: _is_wall_clock(n, rel, self.scopes), "системные часы"),
+            ("LUME_RAW_ENV", lambda n: _is_raw_env(n, rel, self.scopes), "os.environ/os.getenv"),
+        )
+
+    def _check(self, node: ast.AST) -> None:
+        line = int(getattr(node, "lineno", 1))
+        for code, predicate, msg in self.checks:
+            if predicate(node):
+                self.found.append(GuardViolation(code, self.path, line, msg))
+
+    def _bind_local(self, target: ast.AST, value: str = LOCAL) -> None:
+        for name in _target_names(target):
+            self.scopes[-1][name] = value
+
+    def _visit_func(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        for item in (*node.decorator_list, *node.args.defaults):
+            self.visit(item)
+        for default in node.args.kw_defaults:
+            if default is not None:
+                self.visit(default)
+        self.scopes.append({name: LOCAL for name in _param_names(node.args)})
+        for stmt in node.body:
+            self.visit(stmt)
+        self.scopes.pop()
+
+    def generic_visit(self, node: ast.AST) -> None:
+        self._check(node)
+        super().generic_visit(node)
+
+    def visit_Import(self, node: ast.Import) -> None:
+        self._check(node)
+        for alias in node.names:
+            local = alias.asname or alias.name.split(".", 1)[0]
+            self.scopes[-1][local] = alias.name if alias.asname else local
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        self._check(node)
+        if node.module:
+            for alias in node.names:
+                self.scopes[-1][alias.asname or alias.name] = f"{node.module}.{alias.name}"
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        self.visit(node.value)
+        val = _binding_value(_resolve_expr(node.value, self.scopes))
+        for tgt in node.targets:
+            self._bind_local(tgt, val)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        val = LOCAL
+        if node.value is not None:
+            self.visit(node.value)
+            val = _binding_value(_resolve_expr(node.value, self.scopes))
+        self._bind_local(node.target, val)
+
+    def visit_For(self, node: ast.For | ast.AsyncFor) -> None:
+        self.visit(node.iter)
+        self._bind_local(node.target)
+        for stmt in (*node.body, *node.orelse):
+            self.visit(stmt)
+
+    visit_AsyncFor = visit_For
+
+    def visit_With(self, node: ast.With | ast.AsyncWith) -> None:
+        for item in node.items:
+            self.visit(item.context_expr)
+            if item.optional_vars is not None:
+                self._bind_local(item.optional_vars)
+        for stmt in node.body:
+            self.visit(stmt)
+
+    visit_AsyncWith = visit_With
+
+    def visit_NamedExpr(self, node: ast.NamedExpr) -> None:
+        self.visit(node.value)
+        self._bind_local(node.target, _binding_value(_resolve_expr(node.value, self.scopes)))
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._visit_func(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._visit_func(node)
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        for item in node.args.defaults:
+            self.visit(item)
+        self.scopes.append({name: LOCAL for name in _param_names(node.args)})
+        self.visit(node.body)
+        self.scopes.pop()
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        for item in (*node.decorator_list, *node.bases):
+            self.visit(item)
+        for kw in node.keywords:
+            self.visit(kw.value)
+        self.scopes.append({})
+        for stmt in node.body:
+            self.visit(stmt)
+        self.scopes.pop()
 
 
 def _scan_ast(path: Path, rel: str, source: str) -> list[GuardViolation]:
-    tree = ast.parse(source, filename=str(path))
-    top = rel.split("/", 1)[0]
-    binds = _collect_bindings(tree)
-    found: list[GuardViolation] = []
-    checks: tuple[tuple[str, Callable[[ast.AST], bool], str], ...] = (
-        ("LUME_RAW_GET", lambda n: _is_raw_get(n, rel, top), "запрещён вызов .get() вне декодера"),
-        ("LUME_GLOBAL_RANDOM", lambda n: _is_global_random(n, rel, binds), "глобальный random"),
-        ("LUME_WALL_CLOCK", lambda n: _is_wall_clock(n, rel, binds), "запрещены системные часы"),
-        ("LUME_RAW_ENV", lambda n: _is_raw_env(n, rel, binds), "запрещён os.environ/os.getenv"),
-    )
-    for node in ast.walk(tree):
-        line = int(getattr(node, "lineno", 1))
-        for code, predicate, msg in checks:
-            if predicate(node):
-                found.append(GuardViolation(code, path, line, msg))
-    return found
+    guard = _ScopeGuard(path, rel)
+    guard.visit(ast.parse(source, filename=str(path)))
+    return guard.found
 
 
 def _scan_tokens(path: Path, rel: str, source: str) -> list[GuardViolation]:
@@ -198,6 +316,21 @@ def _write(base: Path, rel: str, text: str) -> None:
     target.write_text(text, encoding="utf-8")
 
 
+SCOPE_SELFTEST_SOURCE = (
+    "import time\n"
+    "async def a(x=1, *args, k=2, **kw):\n"
+    "    y: int = 1\n"
+    "    (u, v) = (1, 2)\n"
+    "    x.attr = 1\n"
+    "    for i in [1]:\n        pass\n"
+    "    with ctx() as c:\n        pass\n"
+    "    if (w := 1):\n        pass\n"
+    "    fn = lambda z=1: z\n"
+    "    class C(object, x=1):\n        pass\n"
+    "    return time.time(), (x, args, k, kw, y, u, v, i, c, w, fn, C)\n"
+)
+
+
 def selftest() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "lume"
@@ -211,6 +344,7 @@ def selftest() -> int:
         _write(root, "domain/clk.py", "import time\nT = time.time()\n")
         _write(root, "domain/old.py", "import genfacade\n")
         _write(root, "inference/leak.py", "def count_window():\n    return 0\n")
+        _write(root, "domain/scopes.py", SCOPE_SELFTEST_SOURCE)
         codes = {item.code for item in scan_root(root)}
         expected = {
             "LUME_RAW_GET",
