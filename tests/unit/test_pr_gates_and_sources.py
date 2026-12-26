@@ -190,6 +190,42 @@ def _setup_genfacade_red_green(root: Path) -> dict[str, Any]:
     return {"base": base, "red": red, "head": head, "manifest": manifest}
 
 
+def _setup_two_target_repo(
+    root: Path, body: str, extra_base: dict[str, str] | None = None
+) -> dict[str, Any]:
+    _init_git(root)
+    files = {
+        "pyproject.toml": '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n',
+        "genfacade/__init__.py": "",
+        "genfacade/calc.py": "def value():\n    return 1\n",
+        **(extra_base or {}),
+    }
+    for rel, text in files.items():
+        _write(root, rel, text)
+    base = _commit(root, "base")
+    test_rel = "tests/unit/test_two.py"
+    _write(root, test_rel, body)
+    red = _commit(root, "test: red two targets")
+    nodeids = [f"{test_rel}::test_target", f"{test_rel}::test_other"]
+    manifest = _build_manifest_dict(root, base, red, nodeids[0])
+    manifest["nodeids"] = nodeids
+    manifest["expected_failure_markers"] = {nid: "AssertionError" for nid in nodeids}
+    if (root / "conftest.py").is_file():
+        manifest["conftest_hashes"] = {"conftest.py": _sha256_file(root / "conftest.py")}
+    return {"base": base, "red": red, "test_rel": test_rel, "manifest": manifest}
+
+
+def _finish_calc_green(
+    root: Path, info: dict[str, Any], extra_head: dict[str, str] | None = None
+) -> tuple[int, str]:
+    _write(root, "genfacade/calc.py", "def value():\n    return 2\n")
+    for rel, text in (extra_head or {}).items():
+        _write(root, rel, text)
+    head = _commit(root, "feat: calc green")
+    manifest_path = _write_manifest(root, info["manifest"])
+    return _capture_gate(root, (info["base"], head), "feat: two targets", manifest_path)
+
+
 # --------------------------------------------------------------------------- pr_red_gate.py
 
 
@@ -249,10 +285,12 @@ def test_red_gate_rejects_real_import_error_on_base(tmp_path: Path) -> None:
 
 def test_red_gate_rejects_module_import_error_with_manifest(tmp_path: Path) -> None:
     root = tmp_path / "mod_import_manifest"
-    body = "from lume.foo import nope\n\n\ndef test_double():\n    assert nope\n"
+    body = "from lume.foo import double\n\n\ndef test_double():\n    assert double(3) == 6\n"
     info = _setup_lume_red_repo(root, test_body=body)
-    code, _output = _run_lume_gate(root, info, "feat(lume): exit 2 forbidden")
+    code, output = _run_lume_gate(root, info, "feat(lume): exit 2 forbidden")
     assert code == 1
+    assert "pytest на базе завершился с кодом" in output
+    assert "ожидался код 1" in output
 
 
 @pytest.mark.parametrize("fake_rc", [2, 3, 4])
@@ -460,6 +498,75 @@ def test_red_gate_rejects_invalid_manifest_fields(
     assert code == 1
 
 
+TWO_OK_BODY = (
+    "from genfacade.calc import value\n\n\n"
+    "def test_target():\n    assert value() == 2\n\n\n"
+    "def test_other():\n    assert value() == 2\n"
+)
+
+
+def test_red_gate_rejects_toml_comment_header_edit(tmp_path: Path) -> None:
+    root = tmp_path / "toml_comment"
+    ini_base = '[tool.pytest.ini_options] # tests\ntestpaths = ["tests"]\n'
+    info = _setup_two_target_repo(root, TWO_OK_BODY, {"pyproject.toml": ini_base})
+    ini_head = ini_base + 'addopts = "-k other"\n'
+    code, _output = _finish_calc_green(root, info, {"pyproject.toml": ini_head})
+    assert code == 1
+
+
+@pytest.mark.parametrize("call_expr", ['pytest.skip("off")', 'pytest.xfail("off")'])
+def test_red_gate_rejects_runtime_skip_and_xfail(tmp_path: Path, call_expr: str) -> None:
+    body = (
+        "import pytest\nfrom genfacade.calc import value\n\n\n"
+        f"def test_target():\n    {call_expr}\n\n\n"
+        "def test_other():\n    assert value() == 2\n"
+    )
+    root = tmp_path / "runtime_skip"
+    info = _setup_two_target_repo(root, body)
+    code, _output = _finish_calc_green(root, info)
+    assert code == 1
+
+
+def test_red_gate_rejects_trylast_conftest_skip(tmp_path: Path) -> None:
+    hook = (
+        "import pytest\n\n\n"
+        "@pytest.hookimpl(trylast=True)\n"
+        "def pytest_collection_modifyitems(items):\n"
+        '    items[0].add_marker(pytest.mark.skip(reason="late"))\n'
+    )
+    root = tmp_path / "trylast_hook"
+    info = _setup_two_target_repo(root, TWO_OK_BODY, {"conftest.py": hook})
+    code, _output = _finish_calc_green(root, info)
+    assert code == 1
+
+
+def test_red_gate_rejects_added_pytest_ini_deselect(tmp_path: Path) -> None:
+    root = tmp_path / "added_pytest_ini"
+    info = _setup_two_target_repo(root, TWO_OK_BODY)
+    code, _output = _finish_calc_green(root, info, {"pytest.ini": "[pytest]\naddopts = -k other\n"})
+    assert code == 1
+
+
+def test_red_gate_rejects_conflicting_hash_categories(tmp_path: Path) -> None:
+    root = tmp_path / "hash_conflict"
+    info = _setup_two_target_repo(root, TWO_OK_BODY)
+    rel = info["test_rel"]
+    real_sha = info["manifest"]["test_sha256"][rel]
+    info["manifest"]["test_sha256"][rel] = "0" * 64
+    info["manifest"]["fixture_hashes"] = {rel: real_sha}
+    code, _output = _finish_calc_green(root, info)
+    assert code == 1
+
+
+@pytest.mark.parametrize("bad_digest", ["", "not-a-sha"])
+def test_red_gate_rejects_invalid_missing_fixture_hash(tmp_path: Path, bad_digest: str) -> None:
+    root = tmp_path / "empty_fixture_hash"
+    info = _setup_two_target_repo(root, TWO_OK_BODY)
+    info["manifest"]["fixture_hashes"] = {"tests/never.json": bad_digest}
+    code, _output = _finish_calc_green(root, info)
+    assert code == 1
+
+
 # --------------------------------------------------------------------------- pr_spec_gate.py
 
 
@@ -632,6 +739,43 @@ def test_source_check_distinct_error_messages_c27(tmp_path: Path) -> None:
     stale_msg = " ".join(_assert_research_problem(stale_sha))
     assert "отсутствует или изменён" not in no_anchor_msg
     assert "отсутствует или изменён" not in stale_msg
+
+
+def test_source_check_handles_partial_manifest_corruption(tmp_path: Path) -> None:
+    root = _setup_research_project(tmp_path / "partial_corrupt", extra_source=PHYSICS_ANCHOR)
+    data = json.loads((root / MANIFEST_REL).read_text(encoding="utf-8"))
+    target = next(item for item in data["documents"] if Path(item["path"]).name == "physics.md")
+    target["doc_type"] = research_manifest.DocType.EXTERNAL_PAPER.value
+    _save_research_manifest(root, data)
+    _assert_research_problem(root, "частичная порча manifest.json должна давать диагностику")
+
+
+def test_source_check_distinct_anchor_messages_c27(tmp_path: Path) -> None:
+    missing_ref = "docs/research/physics.md#src-no-such-anchor"
+    r_manifest = _setup_research_project(tmp_path / "c27_manifest", extra_source=missing_ref)
+    disk_ref = "docs/research/physics.md#src-absent"
+    r_disk = _setup_research_project(tmp_path / "c27_disk", extra_source=disk_ref)
+    data = json.loads((r_disk / MANIFEST_REL).read_text(encoding="utf-8"))
+    doc = next(item for item in data["documents"] if Path(item["path"]).name == "physics.md")
+    doc["sections"].append({
+        "anchor": "#src-absent",
+        "evidence_class": research_manifest.EvidenceClass.PROVEN_FACT.value,
+        "heading": "Absent",
+        "level": 2,
+        "sha256": "0" * 64,
+    })
+    _save_research_manifest(r_disk, data)
+    r_stale = _setup_research_project(tmp_path / "c27_stale", extra_source=PHYSICS_ANCHOR)
+    phys = r_stale / RESEARCH_REL / "physics.md"
+    edited = phys.read_text(encoding="utf-8").replace("Без прямого солнца", "С прямым солнцем", 1)
+    _rehash_doc(r_stale, "physics.md", edited.encode("utf-8"), rescan_sections=False)
+    anchors = ("#src-no-such-anchor", "#src-absent", "#src-границы-доказательства")
+    reasons = [
+        next(p for p in _assert_research_problem(proj) if anchor in p)
+        .split(" — ", 1)[-1].replace(anchor, "<A>")
+        for proj, anchor in zip((r_manifest, r_disk, r_stale), anchors, strict=True)
+    ]
+    assert len(set(reasons)) == 3, f"три причины должны различаться: {reasons}"
 
 
 def test_source_check_accepts_research_ref_in_entity_table(tmp_path: Path) -> None:
