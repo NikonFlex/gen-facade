@@ -45,6 +45,15 @@ STYLES_TSV_NAME = "styles-24x183.tsv"
 EXPECTED_DOC_COUNT = 52
 EXPECTED_IMPORTED_HEADINGS = 114
 AUTHOR_NAMES = frozenset({"README.md", "mode2-method.md"})
+ARCHIVE_BYTE_IMPORTS = frozenset({
+    "evidence-sources.tsv",
+    "studio-37-results.json",
+    "studio-37-strict.json",
+    "style-literature.tsv",
+    "style-wave.tsv",
+    STYLES_TSV_NAME,
+})
+PILOT_VERSIONS = {"gf862": "gf862-2026-12-24", "gf863": "gf863-2026-12-24"}
 
 ARCHIVE_MD_PINNED: dict[str, tuple[str, str, str]] = {
     "gf862-grid.md": (
@@ -542,11 +551,14 @@ def _check_origin_rules(doc: DocumentRecord) -> None:
     if doc.external is not None:
         _check_external_origin(doc)
     elif name in ARCHIVE_MD_PINNED:
-        exp_src, exp_orig, _ = ARCHIVE_MD_PINNED[name]
-        if (doc.source_path, doc.origin_sha256) != (exp_src, exp_orig):
+        exp = (*ARCHIVE_MD_PINNED[name], ARCHIVE_SHA, ARCHIVE_SHA[:8])
+        got = (doc.source_path, doc.origin_sha256, doc.sha256, doc.origin_commit, doc.version)
+        if got != exp:
             raise ValueError(f"{doc.path}: нарушена фиксация архивного Markdown")
     elif name == MODE2_TSV_NAME:
-        if doc.origin_sha256 != MODE2_ORIGIN_SHA or doc.origin_commit != BASELINE_SHA:
+        if (doc.origin_sha256, doc.origin_commit, doc.version) != (
+            MODE2_ORIGIN_SHA, BASELINE_SHA, "1.0"
+        ):
             raise ValueError(f"{doc.path}: неверное происхождение таблицы Режима 2")
     elif name not in AUTHOR_NAMES:
         _check_byte_import_origin(doc)
@@ -562,6 +574,15 @@ def _check_external_origin(doc: DocumentRecord) -> None:
 def _check_byte_import_origin(doc: DocumentRecord) -> None:
     if doc.origin_sha256 is None or doc.sha256 != doc.origin_sha256:
         raise ValueError(f"{doc.path}: sha256 != origin_sha256 для побайтного импорта")
+    name = Path(doc.path).name
+    if name == SCENARIO_INDEX_NAME:
+        exp_commit, exp_ver = BASELINE_SHA, BASELINE_SHA
+    elif name in ARCHIVE_BYTE_IMPORTS:
+        exp_commit, exp_ver = ARCHIVE_SHA, ARCHIVE_SHA[:8]
+    else:
+        exp_commit, exp_ver = None, PILOT_VERSIONS.get(name.split("-", 1)[0])
+    if (doc.origin_commit, doc.version) != (exp_commit, exp_ver):
+        raise ValueError(f"{doc.path}: неверные origin_commit/version для импорта")
 
 
 def _check_research_dir_safe(root: Path) -> Path:
@@ -680,12 +701,7 @@ def _serialize(manifest: ResearchManifest) -> bytes:
 def _rebuild_doc(root: Path, doc: DocumentRecord) -> DocumentRecord:
     path = _safe_doc_path(root, doc.path)
     data = path.read_bytes()
-    digest = _sha256(data)
-    if path.name in ARCHIVE_MD_PINNED and doc.version == ARCHIVE_SHA[:8]:
-        exp_src, exp_orig, exp_sha = ARCHIVE_MD_PINNED[path.name]
-        if (doc.source_path, doc.origin_sha256, digest) != (exp_src, exp_orig, exp_sha):
-            raise ValueError(f"{doc.path}: архивный Markdown изменён без смены версии")
-    updates: dict[str, Any] = {"size_bytes": len(data), "sha256": digest}
+    updates: dict[str, Any] = {"size_bytes": len(data), "sha256": _sha256(data)}
     if path.suffix == ".md" and isinstance(doc.sections, list):
         old_classes = {s.anchor: s.evidence_class for s in doc.sections}
         rebuilt_md = scan_markdown(path, classes=old_classes, default_class=doc.evidence_class)
