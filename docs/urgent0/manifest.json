@@ -5,7 +5,7 @@
     "protocol.toml": "0a5ee7c73176b8a1fa82683c2eb764c0fb598c12919c2676d4ebad84dea311a1",
     "results.tsv": "46a39bee9169060afc45953373c8a49b7e424720a53e8ef51b7244622c6a35eb"
   },
-  "as_of_utc": "2026-12-26T17:12:32Z",
+  "as_of_utc": "2026-12-26T18:28:52Z",
   "cities": [
     {
       "city": "delft",
@@ -74,6 +74,7 @@
   "is_exploratory": true,
   "is_reproducible": true,
   "kind": "EXPLORATORY_ONLY",
+  "physics_version": "probe-3ray-synthetic",
   "run_phase": "succeeded",
   "schema": 1,
   "snapshot_name": "probe-866-20261226.zip",

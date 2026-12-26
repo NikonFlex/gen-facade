@@ -333,6 +333,7 @@ class AuditGateInput:
     trials_count: int | None = None
     run_phase: RunPhase = RunPhase.SUCCEEDED
     failed_cities: tuple[str, ...] = ()
+    physics_version: str = "lume2-ray-v1"
 
 
 @dataclass(frozen=True)
@@ -351,6 +352,7 @@ def _parse_utc(raw: str) -> datetime:
 def _validate_city_invariants(item: CityAuditMetrics) -> None:
     checks = (
         item.unique_neighbors_with_height <= item.unique_neighbors_total,
+        item.unique_neighbors_with_height <= item.pair_with_height,
         item.pair_with_height <= item.pair_total,
         item.unique_neighbors_total <= item.pair_total,
         item.positions_complete_40m <= item.positions_total,
@@ -410,6 +412,16 @@ def _data_gate_reasons(gate: AuditGateInput) -> list[str]:
     return reasons
 
 
+def _trial_count_reasons(gate: AuditGateInput) -> list[str]:
+    if gate.trials_count is None or require_int(gate.trials_count, "trials_count") <= 0:
+        return ["zero_trials"]
+    unit = 2 * len(PolicyKind)
+    min_trials = unit * sum(c.undecided_hosts for c in gate.cities)
+    if gate.trials_count < min_trials or gate.trials_count % unit != 0:
+        return ["insufficient_trials_for_undecided_hosts"]
+    return []
+
+
 def _experiment_gate_reasons(gate: AuditGateInput) -> list[str]:
     min_undec = load_protocol().gates.min_undecided_hosts_per_city
     flags = (
@@ -418,8 +430,9 @@ def _experiment_gate_reasons(gate: AuditGateInput) -> list[str]:
         (gate.is_reproducible, "not_reproducible"),
     )
     reasons = [label for flag, label in flags if not flag]
-    if gate.trials_count is not None and gate.trials_count <= 0:
-        reasons.append("zero_trials")
+    if not gate.physics_version or gate.physics_version == "probe-3ray-synthetic":
+        reasons.append("synthetic_physics_profile")
+    reasons.extend(_trial_count_reasons(gate))
     for val, label in (
         (require_int(gate.false_valid_total, "false_valid_total"), "false_valid_nonzero"),
         (require_int(gate.false_invalid_total, "false_invalid_total"), "false_invalid_nonzero"),

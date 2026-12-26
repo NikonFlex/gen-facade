@@ -230,6 +230,12 @@ def _orient_xy(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> in
     return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
 
+def _on_seg(p: tuple[int, int], q: tuple[int, int], r: tuple[int, int]) -> bool:
+    return min(p[0], r[0]) <= q[0] <= max(p[0], r[0]) and (
+        min(p[1], r[1]) <= q[1] <= max(p[1], r[1])
+    )
+
+
 def segments_intersect(
     s1: tuple[tuple[int, int], tuple[int, int]],
     s2: tuple[tuple[int, int], tuple[int, int]],
@@ -239,11 +245,11 @@ def segments_intersect(
     c, d = s2
     o1, o2 = _orient_xy(a, b, c), _orient_xy(a, b, d)
     o3, o4 = _orient_xy(c, d, a), _orient_xy(c, d, b)
-    if (o1 > 0) != (o2 > 0) and (o3 > 0) != (o4 > 0):
+    if (o1 * o2 < 0) and (o3 * o4 < 0):
         return True
-    return o1 == o2 == o3 == o4 == 0 and (
-        max(min(a[0], b[0]), min(c[0], d[0])) <= min(max(a[0], b[0]), max(c[0], d[0]))
-        and max(min(a[1], b[1]), min(c[1], d[1])) <= min(max(a[1], b[1]), max(c[1], d[1]))
+    return any(
+        o == 0 and _on_seg(p, q, r)
+        for o, p, q, r in ((o1, a, c, b), (o2, a, d, b), (o3, c, a, d), (o4, c, b, d))
     )
 
 

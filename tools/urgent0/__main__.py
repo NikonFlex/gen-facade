@@ -85,6 +85,60 @@ def _parse_bool_flag(data: dict[str, Any], name: str) -> bool:
     return require_bool(data.get(name, False), name)
 
 
+def _require_ok(ok: bool, detail: str) -> None:
+    if not ok:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, detail)
+
+
+def _parse_sources(data: dict[str, Any]) -> None:
+    if "sources" not in data:
+        return
+    src = data["sources"]
+    valid = (
+        isinstance(src, dict)
+        and bool(src)
+        and all(
+            isinstance(k, str) and bool(k.strip()) and isinstance(v, str) and bool(v.strip())
+            for k, v in src.items()
+        )
+    )
+    _require_ok(valid, "sources must be non-empty string map")
+
+
+def _parse_physics_version(data: dict[str, Any]) -> str:
+    pv = data.get("physics_version")
+    _require_ok(isinstance(pv, str) and bool(pv.strip()), "missing physics_version")
+    return str(pv).strip()
+
+
+def _parse_non_exp_gate(
+    data: dict[str, Any], cities: tuple[CityAuditMetrics, ...], kind: AuditVerdict | None
+) -> AuditGateInput:
+    _parse_sources(data)
+    return AuditGateInput(
+        cities=cities,
+        as_of_utc=str(data["as_of_utc"]),
+        has_attribution=_parse_bool_flag(data, "has_attribution"),
+        has_digests=_parse_bool_flag(data, "has_digests"),
+        has_pagination_check=_parse_bool_flag(data, "has_pagination_check"),
+        has_geo_check=_parse_bool_flag(data, "has_geo_check"),
+        has_all_truth_complete=_parse_bool_flag(data, "has_all_truth_complete"),
+        all_six_policies_run=_parse_bool_flag(data, "all_six_policies_run"),
+        has_both_signs=_parse_bool_flag(data, "has_both_signs"),
+        is_reproducible=_parse_bool_flag(data, "is_reproducible"),
+        false_valid_total=require_int(data["false_valid_total"], "false_valid_total"),
+        false_invalid_total=require_int(data["false_invalid_total"], "false_invalid_total"),
+        unresolved_at_full_budget=require_int(
+            data["unresolved_at_full_budget"], "unresolved_at_full_budget"
+        ),
+        trials_count=require_int(data["trials_count"], "trials_count"),
+        run_phase=RunPhase(data["run_phase"]),
+        failed_cities=_parse_failed_cities(data["failed_cities"]),
+        kind=kind,
+        physics_version=_parse_physics_version(data),
+    )
+
+
 def _parse_gate_input(data: dict[str, Any]) -> AuditGateInput:
     try:
         cities = tuple(_parse_city_metrics(item) for item in data["cities"])
@@ -95,27 +149,7 @@ def _parse_gate_input(data: dict[str, Any]) -> AuditGateInput:
             return AuditGateInput(
                 cities=cities, as_of_utc=str(data["as_of_utc"]), is_exploratory=is_exp, kind=kind
             )
-        return AuditGateInput(
-            cities=cities,
-            as_of_utc=str(data["as_of_utc"]),
-            has_attribution=_parse_bool_flag(data, "has_attribution"),
-            has_digests=_parse_bool_flag(data, "has_digests"),
-            has_pagination_check=_parse_bool_flag(data, "has_pagination_check"),
-            has_geo_check=_parse_bool_flag(data, "has_geo_check"),
-            has_all_truth_complete=_parse_bool_flag(data, "has_all_truth_complete"),
-            all_six_policies_run=_parse_bool_flag(data, "all_six_policies_run"),
-            has_both_signs=_parse_bool_flag(data, "has_both_signs"),
-            is_reproducible=_parse_bool_flag(data, "is_reproducible"),
-            false_valid_total=require_int(data["false_valid_total"], "false_valid_total"),
-            false_invalid_total=require_int(data["false_invalid_total"], "false_invalid_total"),
-            unresolved_at_full_budget=require_int(
-                data["unresolved_at_full_budget"], "unresolved_at_full_budget"
-            ),
-            trials_count=require_int(data["trials_count"], "trials_count"),
-            run_phase=RunPhase(data["run_phase"]),
-            failed_cities=_parse_failed_cities(data["failed_cities"]),
-            kind=kind,
-        )
+        return _parse_non_exp_gate(data, cities, kind)
     except (KeyError, TypeError, ValueError) as exc:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, str(exc)) from exc
 
@@ -165,67 +199,76 @@ def _run_scene_trials(scene: UrgentScene, truth: TruthTable) -> tuple[list, bool
     return rows, has_d0
 
 
-def _run_city_audit(city: CityId, payload: dict[str, bytes]) -> tuple[CityAuditMetrics, list]:
+def _resolve_physics_version(versions: set[str]) -> str:
+    return next(iter(versions)) if len(versions) == 1 else "probe-3ray-synthetic"
+
+
+def _run_city_audit(
+    city: CityId, payload: dict[str, bytes]
+) -> tuple[CityAuditMetrics, list, set[str]]:
     radius_mm = load_protocol().geometry.radius_mm
     base_metrics, scenes = audit_city_from_snapshot(city, payload, radius_mm)
     rows: list = []
     undec_hosts: set[str] = set()
+    versions: set[str] = set()
     overlaps = 0
     for scene, truth in scenes:
+        versions.add(scene.site.physics_version)
         overlaps += int(_scene_has_overlap(scene, truth))
         scene_rows, has_d0 = _run_scene_trials(scene, truth)
         rows.extend(scene_rows)
         if has_d0:
             undec_hosts.add(scene.scene_id.split("_", 1)[1])
     updated = replace(base_metrics, overlap_scenes=overlaps, undecided_hosts=len(undec_hosts))
-    return updated, rows
+    return updated, rows, versions
+
+
+def _gate_input(meta: tuple[Any, str, str, str], data: tuple[list, list, dict]) -> AuditGateInput:
+    manifest, _, run_phase, physics_version = meta
+    cities, trial_rows, failed = data
+    fv, fi, un = verify_report_integrity(trial_rows)
+    statuses = {row.final_status.value for row in trial_rows}
+    both = {CertStatus.CERTIFIED_VALID.value, CertStatus.CERTIFIED_INVALID.value}.issubset(statuses)
+    all_pol = len({row.policy for row in trial_rows}) == len(PolicyKind)
+    return AuditGateInput(
+        cities=tuple(cities),
+        as_of_utc=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        has_attribution=bool(manifest.sources),
+        has_digests=True,
+        has_pagination_check=True,
+        has_geo_check=True,
+        has_all_truth_complete=not failed,
+        all_six_policies_run=all_pol,
+        has_both_signs=both,
+        false_valid_total=fv,
+        false_invalid_total=fi,
+        unresolved_at_full_budget=un,
+        is_reproducible=True,
+        is_exploratory=manifest.kind is AuditVerdict.EXPLORATORY_ONLY,
+        kind=manifest.kind,
+        trials_count=len(trial_rows),
+        run_phase=RunPhase(run_phase),
+        failed_cities=tuple(sorted(failed)),
+        physics_version=physics_version,
+    )
 
 
 def _audit_summary(
-    meta: tuple[Any, str, str],
+    meta: tuple[Any, str, str, str],
     cities: list[CityAuditMetrics],
     trial_rows: list,
     failed: dict[str, str],
 ) -> dict[str, Any]:
-    manifest, sha, run_phase = meta
-    fv, fi, un = verify_report_integrity(trial_rows)
-    statuses = {row.final_status.value for row in trial_rows}
-    both_signs = {CertStatus.CERTIFIED_VALID.value, CertStatus.CERTIFIED_INVALID.value}.issubset(
-        statuses
-    )
-    all_policies = len({row.policy for row in trial_rows}) == len(PolicyKind)
-    is_exp = manifest.kind is AuditVerdict.EXPLORATORY_ONLY
-    as_of = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    gate = AuditGateInput(
-        tuple(cities),
-        as_of,
-        bool(manifest.sources),
-        True,
-        True,
-        True,
-        not failed,
-        all_policies,
-        both_signs,
-        fv,
-        fi,
-        un,
-        True,
-        is_exp,
-        manifest.kind,
-        len(trial_rows),
-        RunPhase(run_phase),
-        tuple(sorted(failed)),
-    )
-    decision = decide_audit(gate)
-    return _summary_dict((manifest, sha, run_phase), (cities, failed, trial_rows), (gate, decision))
+    gate = _gate_input(meta, (cities, trial_rows, failed))
+    return _summary_dict(meta, (cities, failed, trial_rows), (gate, decide_audit(gate)))
 
 
 def _summary_dict(
-    meta: tuple[Any, str, str],
+    meta: tuple[Any, str, str, str],
     data: tuple[list[CityAuditMetrics], dict[str, str], list],
     verdict_pair: tuple[AuditGateInput, Any],
 ) -> dict[str, Any]:
-    manifest, sha, run_phase = meta
+    manifest, sha, run_phase, physics_version = meta
     cities, failed, trial_rows = data
     gate, decision = verdict_pair
     return {
@@ -235,6 +278,7 @@ def _summary_dict(
         "as_of_utc": gate.as_of_utc,
         "cutoff_utc": load_protocol().cutoff_utc,
         "snapshot_sha256": sha,
+        "physics_version": physics_version,
         "sources": manifest.sources,
         "cities": [{**asdict(c), "city": c.city.value} for c in cities],
         "failed_cities": failed,
@@ -266,20 +310,21 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     manifest, payload = read_snapshot(Path(args.snapshot), str(args.sha256))
     cities: list[CityAuditMetrics] = []
     trial_rows: list = []
+    versions: set[str] = set()
     failed: dict[str, str] = {}
     for city in CITY_ORDER:
         try:
-            metrics, rows = _run_city_audit(city, payload)
+            metrics, rows, city_pv = _run_city_audit(city, payload)
             cities.append(metrics)
             trial_rows.extend(rows)
+            versions.update(city_pv)
         except UrgentRefusal as exc:
             failed[city.value] = exc.code.value
     final_run = advance(run, RunPhase.FAILED if failed else RunPhase.SUCCEEDED)
     out_dir = Path(args.out)
     write_atomic_text(out_dir / "results.tsv", format_results_tsv(trial_rows))
-    summary = _audit_summary(
-        (manifest, str(args.sha256), final_run.phase.value), cities, trial_rows, failed
-    )
+    meta = (manifest, str(args.sha256), final_run.phase.value, _resolve_physics_version(versions))
+    summary = _audit_summary(meta, cities, trial_rows, failed)
     write_atomic_text(out_dir / "audit.json", json.dumps(summary, indent=2, sort_keys=True) + "\n")
     print(json.dumps(summary, sort_keys=True))
     return 1 if failed else 0

@@ -7,6 +7,7 @@ import http.client
 import io
 import json
 import math
+import re
 import zipfile
 from collections import Counter
 from dataclasses import dataclass
@@ -46,7 +47,7 @@ _BAG_PREFIX = "NL.IMBAG.Pand."
 _REFUSED_STATUS = {401, 403, 406}
 _MAX_ZIP_BYTES = 256 * 1024 * 1024
 _MAX_RESP_BYTES = load_protocol().network.max_response_bytes
-_VALID_CRS = ("7415", "28992")
+_CRS_RE = re.compile(r"(?:^|[:/])(7415|28992)$")
 _TRANSITIONS: dict[RunPhase, frozenset[RunPhase]] = {
     RunPhase.INIT: frozenset({RunPhase.RUNNING}),
     RunPhase.RUNNING: frozenset({RunPhase.SUCCEEDED, RunPhase.FAILED, RunPhase.TIMED_OUT}),
@@ -283,14 +284,26 @@ def _has_next_link(links: list[dict[str, Any]]) -> bool:
     return any(str(link.get("rel", "")) == "next" for link in links)
 
 
+def _require_dict(val: Any, name: str) -> dict[str, Any]:
+    if not isinstance(val, dict):
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"{name} must be object")
+    return val
+
+
+def _require_dict_list(val: Any, name: str) -> list[dict[str, Any]]:
+    if not isinstance(val, list) or not all(isinstance(x, dict) for x in val):
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"{name} must be list of objects")
+    return val
+
+
 def decode_bag(raw: bytes) -> BagDataset:
     """Декодирует BAG GeoJSON с сохранением ведущих нулей идентификаторов."""
-    data = json.loads(raw.decode("utf-8"))
+    data = _require_dict(json.loads(raw.decode("utf-8")), "BAG payload")
     if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid BAG FeatureCollection")
-    if _has_next_link(data.get("links", [])):
+    if _has_next_link(_require_dict_list(data.get("links", []), "BAG links")):
         raise UrgentRefusal(RefusalCode.PAGINATION_INCOMPLETE, "unexhausted BAG pagination")
-    feats = data["features"]
+    feats = _require_dict_list(data["features"], "BAG features")
     if "numberReturned" in data and require_int(data["numberReturned"], "numberReturned") != len(
         feats
     ):
@@ -299,7 +312,7 @@ def decode_bag(raw: bytes) -> BagDataset:
     inactive: Counter[str] = Counter()
     seen: set[str] = set()
     for feat in feats:
-        props = feat.get("properties", {})
+        props = _require_dict(feat.get("properties"), "BAG properties")
         bag_id, status = str(props.get("identificatie", "")), str(props.get("status", ""))
         if not bag_id or bag_id in seen:
             code = RefusalCode.ID_CONFLICT if bag_id else RefusalCode.SCHEMA_INVALID
@@ -308,7 +321,8 @@ def decode_bag(raw: bytes) -> BagDataset:
         if status not in _ACTIVE_STATUS_MAP:
             inactive[status] += 1
             continue
-        active.append(BagBuilding(bag_id, status, _parse_geometry(feat.get("geometry", {}))))
+        geom = _require_dict(feat.get("geometry"), "BAG geometry")
+        active.append(BagBuilding(bag_id, status, _parse_geometry(geom)))
     return BagDataset(tuple(active), tuple(sorted(inactive.items())))
 
 
@@ -332,7 +346,9 @@ def _extract_3dbag_record(feat: dict[str, Any]) -> Bag3DRecord | None:
     if not fid.startswith(_BAG_PREFIX):
         return None
     bag_id = fid.removeprefix(_BAG_PREFIX)
-    attrs = feat.get("CityObjects", {}).get(fid, {}).get("attributes", {})
+    city_objs = _require_dict(feat.get("CityObjects"), "CityObjects")
+    obj = _require_dict(city_objs.get(fid), f"CityObjects[{fid}]")
+    attrs = _require_dict(obj.get("attributes"), f"attributes[{fid}]")
     attr_id = attrs.get("identificatie")
     if attr_id is not None and str(attr_id) != fid:
         raise UrgentRefusal(RefusalCode.ID_CONFLICT, f"3DBAG id mismatch {fid}")
@@ -355,39 +371,48 @@ def _extract_3dbag_record(feat: dict[str, Any]) -> Bag3DRecord | None:
 
 
 def _check_3dbag_crs(doc: dict[str, Any]) -> None:
-    meta = doc.get("metadata", {})
-    nested = meta.get("metadata", {}) if isinstance(meta, dict) else {}
-    crs = nested.get("referenceSystem") if isinstance(nested, dict) else None
-    if crs is not None and not any(code in str(crs) for code in _VALID_CRS):
+    meta = _require_dict(doc.get("metadata"), "3DBAG metadata")
+    nested = _require_dict(meta.get("metadata"), "3DBAG nested metadata")
+    crs = nested.get("referenceSystem")
+    if not isinstance(crs, str) or not crs.strip() or _CRS_RE.search(crs.strip()) is None:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"unexpected 3DBAG CRS {crs}")
 
 
 def _check_3dbag_geom(feat: dict[str, Any]) -> None:
-    city_objs = feat.get("CityObjects", {})
-    if not isinstance(city_objs, dict):
-        return
-    if any("geometry" in obj for obj in city_objs.values() if isinstance(obj, dict)):
-        has_lod12 = any(
-            str(g.get("lod", "")) == "1.2"
-            for obj in city_objs.values()
-            if isinstance(obj, dict)
-            for g in obj.get("geometry", [])
+    fid = str(feat.get("id", ""))
+    city_objs = _require_dict(feat.get("CityObjects"), "CityObjects")
+    has_lod12 = False
+    matched = ((k, v) for k, v in city_objs.items() if k == fid or k.startswith(f"{fid}-"))
+    for key, raw_obj in matched:
+        obj = _require_dict(raw_obj, f"CityObjects[{key}]")
+        if "geometry" not in obj:
+            continue
+        geom = obj.get("geometry")
+        if not isinstance(geom, list):
+            raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"invalid geometry list for {key}")
+        has_lod12 = has_lod12 or any(
+            isinstance(g, dict) and str(g.get("lod", "")) == "1.2" for g in geom
         )
-        if not has_lod12:
-            raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "missing LoD1.2 geometry")
+    if not has_lod12:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "missing LoD1.2 geometry")
 
 
 def _decode_3dbag_page(raw: bytes) -> tuple[list[dict[str, Any]], int, int, bool]:
-    doc = json.loads(raw.decode("utf-8"))
+    doc = _require_dict(json.loads(raw.decode("utf-8")), "3DBAG page")
     if not isinstance(doc.get("features"), list) or "numberMatched" not in doc:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid 3DBAG page")
+    if "numberReturned" not in doc:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "missing 3DBAG numberReturned")
     _check_3dbag_crs(doc)
     matched = require_int(doc["numberMatched"], "numberMatched")
-    feats = doc["features"]
+    feats = _require_dict_list(doc["features"], "3DBAG features")
     for feat in feats:
         _check_3dbag_geom(feat)
-    returned = require_int(doc.get("numberReturned", len(feats)), "numberReturned")
-    return feats, matched, returned, _has_next_link(doc.get("links", []))
+    returned = require_int(doc["numberReturned"], "numberReturned")
+    if returned != len(feats):
+        raise UrgentRefusal(RefusalCode.PAGINATION_INCOMPLETE, "3DBAG numberReturned mismatch")
+    links = _require_dict_list(doc.get("links", []), "3DBAG links")
+    return feats, matched, returned, _has_next_link(links)
 
 
 def decode_3dbag_pages(pages: list[bytes]) -> Bag3DDataset:
