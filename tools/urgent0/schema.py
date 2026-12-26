@@ -92,9 +92,72 @@ class UrgentRefusal(Exception):
         self.detail = detail
 
 
-def load_protocol(path: Path = PROTOCOL_PATH) -> dict[str, Any]:
-    """Читает параметры протокола из TOML."""
-    return tomllib.loads(path.read_text(encoding="utf-8"))
+@dataclass(frozen=True)
+class GeometryConfig:
+    radius_mm: int
+
+
+@dataclass(frozen=True)
+class LightConfig:
+    threshold_ulx: int
+
+
+@dataclass(frozen=True)
+class GateConfig:
+    min_unique_coverage_num: int
+    min_unique_coverage_den: int
+    min_dtm_coverage_num: int
+    min_dtm_coverage_den: int
+    min_complete_hosts_per_city: int
+    min_complete_tiles_per_city: int
+    min_overlap_scenes_per_city: int
+    min_undecided_hosts_per_city: int
+
+
+@dataclass(frozen=True)
+class NetworkConfig:
+    page_deadline_s: float
+    max_response_bytes: int
+    allowed_hosts: tuple[str, ...]
+    bag3d_url: str
+
+
+@dataclass(frozen=True)
+class ProtocolConfig:
+    protocol_version: str
+    cutoff_utc: str
+    geometry: GeometryConfig
+    light: LightConfig
+    gates: GateConfig
+    network: NetworkConfig
+
+
+def load_protocol(path: Path = PROTOCOL_PATH) -> ProtocolConfig:
+    """Читает параметры протокола из TOML в типизированную структуру."""
+    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    g, net = raw["gates"], raw["network"]
+    return ProtocolConfig(
+        protocol_version=str(raw["protocol_version"]),
+        cutoff_utc=str(raw["cutoff_utc"]),
+        geometry=GeometryConfig(int(raw["geometry"]["radius_mm"])),
+        light=LightConfig(int(raw["light"]["threshold_ulx"])),
+        gates=GateConfig(
+            int(g["min_unique_coverage_num"]),
+            int(g["min_unique_coverage_den"]),
+            int(g["min_dtm_coverage_num"]),
+            int(g["min_dtm_coverage_den"]),
+            int(g["min_complete_hosts_per_city"]),
+            int(g["min_complete_tiles_per_city"]),
+            int(g["min_overlap_scenes_per_city"]),
+            int(g["min_undecided_hosts_per_city"]),
+        ),
+        network=NetworkConfig(
+            float(net["page_deadline_s"]),
+            int(net["max_response_bytes"]),
+            tuple(str(h) for h in net["allowed_hosts"]),
+            str(net["bag3d_url"]),
+        ),
+    )
 
 
 def require_int(value: Any, name: str) -> int:
@@ -163,12 +226,41 @@ class PointMM:
         require_int(self.y_mm, "y_mm")
 
 
+def _orient_xy(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> int:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def segments_intersect(
+    s1: tuple[tuple[int, int], tuple[int, int]],
+    s2: tuple[tuple[int, int], tuple[int, int]],
+) -> bool:
+    """Точная проверка пересечения двух замкнутых целочисленных отрезков."""
+    a, b = s1
+    c, d = s2
+    o1, o2 = _orient_xy(a, b, c), _orient_xy(a, b, d)
+    o3, o4 = _orient_xy(c, d, a), _orient_xy(c, d, b)
+    if (o1 > 0) != (o2 > 0) and (o3 > 0) != (o4 > 0):
+        return True
+    return o1 == o2 == o3 == o4 == 0 and (
+        max(min(a[0], b[0]), min(c[0], d[0])) <= min(max(a[0], b[0]), max(c[0], d[0]))
+        and max(min(a[1], b[1]), min(c[1], d[1])) <= min(max(a[1], b[1]), max(c[1], d[1]))
+    )
+
+
 def _validate_ring(ring: tuple[PointMM, ...], name: str) -> None:
     if len(ring) < 4 or ring[0] != ring[-1]:
         raise UrgentRefusal(RefusalCode.GEOMETRY_INVALID, f"{name} must be closed ring")
     area2 = sum(a.x_mm * b.y_mm - b.x_mm * a.y_mm for a, b in pairwise(ring))
     if area2 == 0:
         raise UrgentRefusal(RefusalCode.GEOMETRY_INVALID, f"{name} has zero area")
+    edges = [((a.x_mm, a.y_mm), (b.x_mm, b.y_mm)) for a, b in pairwise(ring)]
+    count = len(edges)
+    for i in range(count):
+        for j in range(i + 2, count):
+            if i == 0 and j == count - 1:
+                continue
+            if segments_intersect(edges[i], edges[j]):
+                raise UrgentRefusal(RefusalCode.GEOMETRY_INVALID, f"{name} self-intersects")
 
 
 @dataclass(frozen=True)

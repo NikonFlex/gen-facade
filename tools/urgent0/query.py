@@ -21,6 +21,7 @@ from tools.urgent0.schema import (
     RefusalCode,
     UrgentRefusal,
     compute_state_digest,
+    segments_intersect,
 )
 
 
@@ -227,26 +228,6 @@ def score_neighbor_exact(
     return base_d * mass - (sum_d + tail * cur_d), base_w * mass - (sum_w + tail * cur_w), mass
 
 
-def _orient(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> int:
-    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-
-
-def _segments_intersect(
-    s1: tuple[tuple[int, int], tuple[int, int]],
-    s2: tuple[tuple[int, int], tuple[int, int]],
-) -> bool:
-    a, b = s1
-    c, d = s2
-    o1, o2 = _orient(a, b, c), _orient(a, b, d)
-    o3, o4 = _orient(c, d, a), _orient(c, d, b)
-    if (o1 > 0) != (o2 > 0) and (o3 > 0) != (o4 > 0):
-        return True
-    return o1 == o2 == o3 == o4 == 0 and (
-        max(min(a[0], b[0]), min(c[0], d[0])) <= min(max(a[0], b[0]), max(c[0], d[0]))
-        and max(min(a[1], b[1]), min(c[1], d[1])) <= min(max(a[1], b[1]), max(c[1], d[1]))
-    )
-
-
 def _dist_sq_point_segment(
     pt: tuple[int, int],
     seg_a: tuple[int, int],
@@ -271,7 +252,7 @@ def _poly_dist_sq(poly: PolygonMM, seg_a: tuple[int, int], seg_b: tuple[int, int
     for ring in (poly.outer, *poly.holes):
         pts = [(p.x_mm * 2, p.y_mm * 2) for p in ring]
         for a, b in pairwise(pts):
-            if _segments_intersect((a, b), (seg_a, seg_b)):
+            if segments_intersect((a, b), (seg_a, seg_b)):
                 return 0.0
             best = min(
                 best,
@@ -342,7 +323,7 @@ def choose_next(
     bounds = {nid: (lo, hi) for nid, lo, hi in state.bounds}
     if policy is PolicyKind.ACTIVE_HEIGHT_QUERY:
         return _pick_active(index, state, unknown, mode)
-    if policy in (PolicyKind.FULL_ORACLE_QUERY, PolicyKind.RANDOM):
+    if policy is PolicyKind.FULL_ORACLE_QUERY or policy is PolicyKind.RANDOM:
         return unknown[0]
     if policy is PolicyKind.NEAREST_NEIGHBOR:
         return min(unknown, key=lambda nid: (_neighbor_dist_sq(index, nid), nid))

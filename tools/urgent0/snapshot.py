@@ -45,7 +45,8 @@ from tools.urgent0.schema import (
 _BAG_PREFIX = "NL.IMBAG.Pand."
 _REFUSED_STATUS = {401, 403, 406}
 _MAX_ZIP_BYTES = 256 * 1024 * 1024
-_MAX_RESP_BYTES = int(load_protocol()["network"]["max_response_bytes"])
+_MAX_RESP_BYTES = load_protocol().network.max_response_bytes
+_VALID_CRS = ("7415", "28992")
 _TRANSITIONS: dict[RunPhase, frozenset[RunPhase]] = {
     RunPhase.INIT: frozenset({RunPhase.RUNNING}),
     RunPhase.RUNNING: frozenset({RunPhase.SUCCEEDED, RunPhase.FAILED, RunPhase.TIMED_OUT}),
@@ -123,18 +124,7 @@ def _extract_host(url: str) -> str:
     return url.removeprefix("https://").split("/", 1)[0].split(":", 1)[0].lower()
 
 
-def fetch_url(request: FetchRequest, transport: Any, clock: Any) -> FetchResponse:
-    """Выполняет один ограниченный по времени, размеру, типу и allowlist запрос."""
-    allowed = {host.lower() for host in request.allowed_hosts}
-    if _extract_host(request.url) not in allowed:
-        raise UrgentRefusal(RefusalCode.ACCESS_DENIED, "host not allowed")
-    t_start = float(clock())
-    try:
-        resp: FetchResponse = transport(request.url, request.deadline_s)
-    except TimeoutError as exc:
-        raise UrgentRefusal(RefusalCode.TIMEOUT, str(exc)) from exc
-    if float(clock()) - t_start > request.deadline_s:
-        raise UrgentRefusal(RefusalCode.TIMEOUT, "deadline exceeded")
+def _check_fetch_response(resp: FetchResponse, allowed: set[str]) -> FetchResponse:
     if resp.status in _REFUSED_STATUS:
         raise UrgentRefusal(RefusalCode.ACCESS_DENIED, f"http {resp.status}")
     if resp.status == 429:
@@ -148,6 +138,23 @@ def fetch_url(request: FetchRequest, transport: Any, clock: Any) -> FetchRespons
     if len(resp.body) > _MAX_RESP_BYTES:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "response exceeds byte limit")
     return resp
+
+
+def fetch_url(request: FetchRequest, transport: Any, clock: Any) -> FetchResponse:
+    """Выполняет один ограниченный по времени, размеру, типу и allowlist запрос."""
+    allowed = {host.lower() for host in request.allowed_hosts}
+    if _extract_host(request.url) not in allowed:
+        raise UrgentRefusal(RefusalCode.ACCESS_DENIED, "host not allowed")
+    t_start = float(clock())
+    if request.deadline_s <= 0:
+        raise UrgentRefusal(RefusalCode.TIMEOUT, "deadline exhausted")
+    try:
+        resp: FetchResponse = transport(request.url, request.deadline_s)
+    except TimeoutError as exc:
+        raise UrgentRefusal(RefusalCode.TIMEOUT, str(exc)) from exc
+    if float(clock()) - t_start > request.deadline_s:
+        raise UrgentRefusal(RefusalCode.TIMEOUT, "deadline exceeded")
+    return _check_fetch_response(resp, allowed)
 
 
 def https_transport(url: str, timeout_s: float) -> FetchResponse:
@@ -283,10 +290,15 @@ def decode_bag(raw: bytes) -> BagDataset:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid BAG FeatureCollection")
     if _has_next_link(data.get("links", [])):
         raise UrgentRefusal(RefusalCode.PAGINATION_INCOMPLETE, "unexhausted BAG pagination")
+    feats = data["features"]
+    if "numberReturned" in data and require_int(data["numberReturned"], "numberReturned") != len(
+        feats
+    ):
+        raise UrgentRefusal(RefusalCode.PAGINATION_INCOMPLETE, "BAG numberReturned mismatch")
     active: list[BagBuilding] = []
     inactive: Counter[str] = Counter()
     seen: set[str] = set()
-    for feat in data["features"]:
+    for feat in feats:
         props = feat.get("properties", {})
         bag_id, status = str(props.get("identificatie", "")), str(props.get("status", ""))
         if not bag_id or bag_id in seen:
@@ -342,12 +354,38 @@ def _extract_3dbag_record(feat: dict[str, Any]) -> Bag3DRecord | None:
     )
 
 
+def _check_3dbag_crs(doc: dict[str, Any]) -> None:
+    meta = doc.get("metadata", {})
+    nested = meta.get("metadata", {}) if isinstance(meta, dict) else {}
+    crs = nested.get("referenceSystem") if isinstance(nested, dict) else None
+    if crs is not None and not any(code in str(crs) for code in _VALID_CRS):
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"unexpected 3DBAG CRS {crs}")
+
+
+def _check_3dbag_geom(feat: dict[str, Any]) -> None:
+    city_objs = feat.get("CityObjects", {})
+    if not isinstance(city_objs, dict):
+        return
+    if any("geometry" in obj for obj in city_objs.values() if isinstance(obj, dict)):
+        has_lod12 = any(
+            str(g.get("lod", "")) == "1.2"
+            for obj in city_objs.values()
+            if isinstance(obj, dict)
+            for g in obj.get("geometry", [])
+        )
+        if not has_lod12:
+            raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "missing LoD1.2 geometry")
+
+
 def _decode_3dbag_page(raw: bytes) -> tuple[list[dict[str, Any]], int, int, bool]:
     doc = json.loads(raw.decode("utf-8"))
     if not isinstance(doc.get("features"), list) or "numberMatched" not in doc:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid 3DBAG page")
+    _check_3dbag_crs(doc)
     matched = require_int(doc["numberMatched"], "numberMatched")
     feats = doc["features"]
+    for feat in feats:
+        _check_3dbag_geom(feat)
     returned = require_int(doc.get("numberReturned", len(feats)), "numberReturned")
     return feats, matched, returned, _has_next_link(doc.get("links", []))
 
@@ -598,17 +636,20 @@ def _make_site(pos: _TilePos, host_g: int, radius_mm: int) -> tuple[SiteMeta, tu
         (nx, ny),
         host_g + 300,
         radius_mm,
+        physics_version="probe-3ray-synthetic",
         facade_segment_half_mm=seg,
     )
     return site, (nx, ny)
 
 
 def _build_scene_from_pos(
+    city: CityId,
     pos: _TilePos,
     bmap: dict[str, BagBuilding],
     b3_map: dict[str, Bag3DRecord],
-    radius_mm: int,
 ) -> tuple[UrgentScene, TruthTable] | None:
+    proto = load_protocol()
+    radius_mm = proto.geometry.radius_mm
     host_rec = b3_map[pos.host_id]
     site, normal = _make_site(pos, host_rec.ground_mm, radius_mm)
     rays = _make_rays(pos.mx_half, pos.my_half, host_rec.ground_mm, normal)
@@ -622,24 +663,31 @@ def _build_scene_from_pos(
         NeighborInterval(nid, bmap[nid].polygons, b3_map[nid].ground_mm, 0, 300_000)
         for nid in pos.nbr_ids
     )
-    thr_ulx = int(load_protocol()["light"]["threshold_ulx"])
+    thr_ulx = proto.light.threshold_ulx
     cands = (
         FacadeCandidate("C1", (("R1", thr_ulx),)),
         FacadeCandidate("C2", (("R1", thr_ulx * 2),)),
     )
-    scene_id = f"{pos.tile_id}_{pos.host_id}"
+    scene_id = f"{city.value}_{pos.tile_id}_{pos.host_id}"
     truth = TruthTable(scene_id, tuple((n, b3_map[n].height_mm) for n in pos.nbr_ids))
     return UrgentScene(scene_id, site, nbrs, cands, rays), truth
 
 
 def _decode_tile(city: CityId, tname: str, payload: dict[str, bytes]) -> _DecodedTile:
     tdir = f"{city.value}/{tname}/"
-    bag = decode_bag(payload[f"{tdir}bag.geojson"])
-    pages = [
-        payload[p] for p in sorted(payload) if p.startswith(f"{tdir}3dbag-") and p.endswith(".json")
-    ]
-    b3_map = {rec.bag_id: rec for rec in decode_3dbag_pages(pages).records}
-    dtm = decode_dtm_tiff(payload[f"{tdir}dtm.tif"])
+    try:
+        bag = decode_bag(payload[f"{tdir}bag.geojson"])
+        pages = [
+            payload[p]
+            for p in sorted(payload)
+            if p.startswith(f"{tdir}3dbag-") and p.endswith(".json")
+        ]
+        b3_map = {rec.bag_id: rec for rec in decode_3dbag_pages(pages).records}
+        dtm = decode_dtm_tiff(payload[f"{tdir}dtm.tif"])
+    except KeyError as exc:
+        raise UrgentRefusal(RefusalCode.MISSING_FILE, f"missing tile file {exc}") from exc
+    except (json.JSONDecodeError, ValueError, OSError) as exc:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"corrupt tile {tdir}: {exc}") from exc
     center = (
         dtm.origin_x_mm + (dtm.width * dtm.scale_x_mm) // 2,
         dtm.origin_y_mm - (dtm.height * dtm.scale_y_mm) // 2,
@@ -648,8 +696,7 @@ def _decode_tile(city: CityId, tname: str, payload: dict[str, bytes]) -> _Decode
 
 
 def _rank_key(pos: _TilePos) -> str:
-    ver = str(load_protocol()["protocol_version"])
-    return hashlib.sha256(f"{ver}:{pos.host_id}".encode()).hexdigest()
+    return hashlib.sha256(f"{load_protocol().protocol_version}:{pos.host_id}".encode()).hexdigest()
 
 
 def _accumulate_tile(
@@ -705,6 +752,8 @@ def audit_city_from_snapshot(
     """Выполняет статический аудит одного города из проверенного снимка."""
     prefix = f"{city.value}/"
     tile_names = sorted({p.split("/")[1] for p in payload if p.startswith(prefix)})
+    if not tile_names:
+        raise UrgentRefusal(RefusalCode.MISSING_FILE, f"no tiles for {city.value}")
     hosts_ok: dict[str, tuple[_TilePos, dict[str, BagBuilding], dict[str, Bag3DRecord]]] = {}
     acc: dict[str, Any] = {
         "uniq_all": set(),
@@ -722,6 +771,6 @@ def audit_city_from_snapshot(
     scenes = [
         built
         for pos, bmap, b3_map in selected
-        if (built := _build_scene_from_pos(pos, bmap, b3_map, radius_mm)) is not None
+        if (built := _build_scene_from_pos(city, pos, bmap, b3_map)) is not None
     ]
     return _metrics_from_acc(city, len(tile_names), len(hosts_ok), acc), scenes

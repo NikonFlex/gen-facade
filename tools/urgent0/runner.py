@@ -38,6 +38,7 @@ from tools.urgent0.schema import (
     PolygonMM,
     RaySpec,
     RefusalCode,
+    RunPhase,
     TrialSpec,
     TruthTable,
     UrgentRefusal,
@@ -60,8 +61,7 @@ _STOP_ON_DECIDED: dict[PolicyKind, bool] = {
 
 
 def _cutoff_utc() -> datetime:
-    raw = str(load_protocol()["cutoff_utc"])
-    return _parse_utc(raw)
+    return _parse_utc(load_protocol().cutoff_utc)
 
 
 def _in_disk(
@@ -180,17 +180,17 @@ def _judge_certificate(
     cert: Certificate,
     direct_map: dict[str, bool],
     mode: EvalMode,
-) -> tuple[bool, bool]:
-    fv = fi = False
+) -> tuple[int, int]:
+    if mode is EvalMode.FEASIBILITY_POOL:
+        overall_ok = any(direct_map.values())
+        fv = 1 if (cert.status is CertStatus.CERTIFIED_VALID and not overall_ok) else 0
+        fi = 1 if (cert.status is CertStatus.CERTIFIED_INVALID and overall_ok) else 0
+        return fv, fi
+    fv = fi = 0
     for cid, status in cert.candidate_statuses:
         truth_ok = direct_map[cid]
-        fv = fv or (status is CertStatus.CERTIFIED_VALID and not truth_ok)
-        fi = fi or (status is CertStatus.CERTIFIED_INVALID and truth_ok)
-    overall_ok = (
-        any(direct_map.values()) if mode is EvalMode.FEASIBILITY_POOL else all(direct_map.values())
-    )
-    fv = fv or (cert.status is CertStatus.CERTIFIED_VALID and not overall_ok)
-    fi = fi or (cert.status is CertStatus.CERTIFIED_INVALID and overall_ok)
+        fv += int(status is CertStatus.CERTIFIED_VALID and not truth_ok)
+        fi += int(status is CertStatus.CERTIFIED_INVALID and truth_ok)
     return fv, fi
 
 
@@ -250,10 +250,10 @@ def _run_step(
     cert = classify(index, next_state, spec.mode)
     q_used = loop.queries_used + 1
     fv, fi = _judge_certificate(cert, direct_map, spec.mode)
-    fv_tot, fi_tot = loop.fv_total + int(fv), loop.fi_total + int(fi)
+    fv_tot, fi_tot = loop.fv_total + fv, loop.fi_total + fi
     done = cert_undecided_count(cert) == 0 and fv_tot == 0 and fi_tot == 0
     q_ok = q_used if (loop.q_correct is None and done) else loop.q_correct
-    step = TrialStep(q_used, nid, revealed, cert.status, fv, fi)
+    step = TrialStep(q_used, nid, revealed, cert.status, fv > 0, fi > 0)
     return _TrialLoopState(cert, q_used, q_ok, fv_tot, fi_tot, (*loop.steps, step)), next_state
 
 
@@ -293,7 +293,12 @@ def run_trial(scene: UrgentScene, truth: TruthTable, spec: TrialSpec) -> TrialRe
     fv0, fi0 = _judge_certificate(cert, direct_map, spec.mode)
     d0 = cert_undecided_count(cert)
     loop = _TrialLoopState(
-        cert, 0, 0 if (d0 == 0 and not fv0 and not fi0) else None, int(fv0), int(fi0), ()
+        cert,
+        0,
+        0 if (d0 == 0 and fv0 == 0 and fi0 == 0) else None,
+        fv0,
+        fi0,
+        (),
     )
     order = (
         random_permutation_ids(tuple(n.neighbor_id for n in scene.neighbors), spec.seed or 0)
@@ -325,6 +330,9 @@ class AuditGateInput:
     is_reproducible: bool = False
     is_exploratory: bool = False
     kind: AuditVerdict | None = None
+    trials_count: int | None = None
+    run_phase: RunPhase = RunPhase.SUCCEEDED
+    failed_cities: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -344,6 +352,7 @@ def _validate_city_invariants(item: CityAuditMetrics) -> None:
     checks = (
         item.unique_neighbors_with_height <= item.unique_neighbors_total,
         item.pair_with_height <= item.pair_total,
+        item.unique_neighbors_total <= item.pair_total,
         item.positions_complete_40m <= item.positions_total,
         item.positions_with_dtm3 <= item.positions_total,
         item.hosts_complete <= item.positions_complete_40m,
@@ -358,9 +367,9 @@ def _validate_city_invariants(item: CityAuditMetrics) -> None:
 
 def _city_data_reasons(item: CityAuditMetrics) -> list[str]:
     _validate_city_invariants(item)
-    gates = load_protocol()["gates"]
-    cov_n, cov_d = int(gates["min_unique_coverage_num"]), int(gates["min_unique_coverage_den"])
-    dtm_n, dtm_d = int(gates["min_dtm_coverage_num"]), int(gates["min_dtm_coverage_den"])
+    gates = load_protocol().gates
+    cov_n, cov_d = gates.min_unique_coverage_num, gates.min_unique_coverage_den
+    dtm_n, dtm_d = gates.min_dtm_coverage_num, gates.min_dtm_coverage_den
     tag, reasons = item.city.value, []
     if item.unique_neighbors_total <= 0:
         reasons.append(f"{tag}_zero_unique_neighbors")
@@ -368,11 +377,11 @@ def _city_data_reasons(item: CityAuditMetrics) -> list[str]:
         reasons.append(f"{tag}_unique_coverage_below_95pct")
     if item.positions_total <= 0 or dtm_d * item.positions_with_dtm3 < dtm_n * item.positions_total:
         reasons.append(f"{tag}_dtm_coverage_below_95pct")
-    if item.hosts_complete < int(gates["min_complete_hosts_per_city"]):
+    if item.hosts_complete < gates.min_complete_hosts_per_city:
         reasons.append(f"{tag}_insufficient_hosts")
-    if item.tiles_with_complete_hosts < int(gates["min_complete_tiles_per_city"]):
+    if item.tiles_with_complete_hosts < gates.min_complete_tiles_per_city:
         reasons.append(f"{tag}_insufficient_tiles")
-    if item.overlap_scenes < int(gates["min_overlap_scenes_per_city"]):
+    if item.overlap_scenes < gates.min_overlap_scenes_per_city:
         reasons.append(f"{tag}_no_overlap_scene")
     return reasons
 
@@ -381,6 +390,10 @@ def _data_gate_reasons(gate: AuditGateInput) -> list[str]:
     reasons: list[str] = []
     if _parse_utc(gate.as_of_utc) >= _cutoff_utc():
         reasons.append("past_cutoff_2027_01_01")
+    if gate.run_phase is not RunPhase.SUCCEEDED:
+        reasons.append("run_phase_not_succeeded")
+    if gate.failed_cities:
+        reasons.append("failed_cities_present")
     city_ids = [item.city for item in gate.cities]
     if len(city_ids) != len(CITY_ORDER) or set(city_ids) != _EXPECTED_CITIES:
         reasons.append("expected_three_distinct_cities")
@@ -398,13 +411,15 @@ def _data_gate_reasons(gate: AuditGateInput) -> list[str]:
 
 
 def _experiment_gate_reasons(gate: AuditGateInput) -> list[str]:
-    min_undec = int(load_protocol()["gates"]["min_undecided_hosts_per_city"])
+    min_undec = load_protocol().gates.min_undecided_hosts_per_city
     flags = (
         (gate.all_six_policies_run, "missing_policies"),
         (gate.has_both_signs, "missing_both_decision_signs"),
         (gate.is_reproducible, "not_reproducible"),
     )
     reasons = [label for flag, label in flags if not flag]
+    if gate.trials_count is not None and gate.trials_count <= 0:
+        reasons.append("zero_trials")
     for val, label in (
         (require_int(gate.false_valid_total, "false_valid_total"), "false_valid_nonzero"),
         (require_int(gate.false_invalid_total, "false_invalid_total"), "false_invalid_nonzero"),

@@ -1,11 +1,11 @@
 {
   "all_six_policies_run": true,
   "artifacts_sha256": {
-    "protocol.md": "d12e134c1fa21561c7a52a5364612c1699fcbd099cfd225550c59024b17ae2eb",
+    "protocol.md": "712561ed939c19222adad7297a72370d6729c3f3d229e4d7ea357cdbdb57b656",
     "protocol.toml": "0a5ee7c73176b8a1fa82683c2eb764c0fb598c12919c2676d4ebad84dea311a1",
-    "results.tsv": "697d2acf207991327e1a1849f90ff1763dfb30e49638cfc6bdeaa1ca74995bfc"
+    "results.tsv": "46a39bee9169060afc45953373c8a49b7e424720a53e8ef51b7244622c6a35eb"
   },
-  "as_of_utc": "2026-12-26T16:49:17Z",
+  "as_of_utc": "2026-12-26T17:12:32Z",
   "cities": [
     {
       "city": "delft",

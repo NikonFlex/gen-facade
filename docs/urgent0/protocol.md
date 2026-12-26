@@ -22,7 +22,7 @@
 ## Источники, лицензии и атрибуция
 
 - **BAG Kadaster / PDOK (`EPSG:28992`):** контуры зданий и статусы (`Pand in gebruik`, `Pand in gebruik (niet ingemeten)`, `Verbouwing pand`); идентификатор хранится строкой с ведущими нулями. Лицензия: `Public Domain Mark 1.0` (OpenAPI `info.license`) / `CC0` (карточка PDOK).
-- **3DBAG (`v20250903`, `EPSG:7415`):** `© 3DBAG by 3D geoinformation research group and 3DGI`, `https://3dbag.nl`, `CC BY 4.0`. Эталон высоты: `g_j = round_mm(b3_h_maaiveld)`, `top_j = round_mm(b3_h_dak_70p)`, `h_true_j = top_j - g_j` (округление `Decimal`, `ROUND_HALF_EVEN`), фильтр `b3_extrusie = standard`, `b3_pw_onvoldoende = false`, `b3_val3dity_lod12 = "[]"`. Строгая страта `b3_kwaliteitsindicator = true` учитывается отдельно.
+- **3DBAG (`v20250903`, `EPSG:7415`):** `© 3DBAG by 3D geoinformation research group and 3DGI`, `https://3dbag.nl`, `CC BY 4.0`. Эталон высоты: `g_j = round_mm(b3_h_maaiveld)`, `top_j = round_mm(b3_h_dak_70p)`, `h_true_j = top_j - g_j` (округление `Decimal`, `ROUND_HALF_EVEN`), фильтр `b3_extrusie = standard`, `b3_pw_onvoldoende = false`, `b3_val3dity_lod12 = "[]"`. Строгая страта `b3_kwaliteitsindicator = true` отложена на шаг 2 (подтверждающая панель).
 - **AHN WCS (`dtm_05m`):** `Rijkswaterstaat, PDOK AHN WCS`, `CC0 1.0`. GeoTIFF `Float32`, шаг `0.5 м`, теги `33550`, `33922`, `42113` (NoData `3.4028234663852886e+38`), диапазон `[-8, 322] м NAP`.
 
 ## Математический контракт `tools/urgent0/`
@@ -38,6 +38,6 @@
 
 ## Критерии `Go/No-Go` на `31.12.2026`
 
-- **data_gate:** 3 разных города (`delft`, `amsterdam`, `rotterdam`), `as_of < 2027-01-01T00:00:00Z`, атрибуция, хеши, пагинация, геопривязка, полная истина; `100 * K_unique >= 95 * N_unique` (`R = 40 м`); `>= 95%` полных позиций с `>= 3` валидными DTM-клетками в `5 м`; `>= 10` разных хозяев в `>= 3` квадратах на город; `>= 1` сцена перекрытия на город.
-- **experiment_gate:** `>= 5` неопределённых хозяев на город, все 6 политик, оба знака решений, `0` `false_valid`, `0` `false_invalid`, `0` нерешённых при полном бюджете, воспроизводимость.
-- **Разведочный архив (`EXPLORATORY_ONLY`):** никогда не выдаёт `GO`; фиксирует предварительные числа и работоспособность прибора до подтверждающей панели.
+- **data_gate:** 3 разных города (`delft`, `amsterdam`, `rotterdam`), `as_of < 2027-01-01T00:00:00Z`, `run_phase = succeeded`, `failed_cities` пуст, атрибуция, хеши, пагинация, геопривязка, полная истина; `100 * K_unique >= 95 * N_unique` (`R = 40 м`); `>= 95%` **всех** позиций (`positions_total`) с `>= 3` валидными DTM-клетками в `5 м`; `>= 10` разных хозяев в `>= 3` квадратах на город; `>= 1` сцена перекрытия (`>= 2` блокирующих соседей одного положительного луча при `h_true`) на город.
+- **experiment_gate:** `trials_count > 0`, `>= 5` испытанных хозяев с `D0 > 0` на город, все 6 политик, оба знака решений, `0` `false_valid`, `0` `false_invalid`, `0` нерешённых при полном бюджете, воспроизводимость.
+- **Синтетическая 3-лучевая проба (`probe-3ray-synthetic`):** используется только для проверки алгоритма на разведочном архиве `EXPLORATORY_ONLY` и исключается из физического `GO`.

@@ -23,6 +23,7 @@ from tools.urgent0.runner import (
 from tools.urgent0.schema import (
     CITY_ORDER,
     AuditVerdict,
+    CertStatus,
     CityId,
     DiskSpec,
     EvalMode,
@@ -48,17 +49,6 @@ from tools.urgent0.snapshot import (
     read_snapshot,
 )
 
-_BOOL_GATE_FIELDS = (
-    "has_attribution",
-    "has_digests",
-    "has_pagination_check",
-    "has_geo_check",
-    "has_all_truth_complete",
-    "all_six_policies_run",
-    "has_both_signs",
-    "is_reproducible",
-    "is_exploratory",
-)
 _INT_CITY_FIELDS = (
     "tile_count",
     "unique_neighbors_total",
@@ -83,24 +73,48 @@ def _parse_city_metrics(item: dict[str, Any]) -> CityAuditMetrics:
     return CityAuditMetrics(city=city, **kwargs)
 
 
+def _parse_failed_cities(raw: Any) -> tuple[str, ...]:
+    if isinstance(raw, dict):
+        return tuple(sorted(str(k) for k in raw))
+    if isinstance(raw, list):
+        return tuple(sorted(str(k) for k in raw))
+    raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "failed_cities must be dict or list")
+
+
+def _parse_bool_flag(data: dict[str, Any], name: str) -> bool:
+    return require_bool(data.get(name, False), name)
+
+
 def _parse_gate_input(data: dict[str, Any]) -> AuditGateInput:
     try:
         cities = tuple(_parse_city_metrics(item) for item in data["cities"])
-        flags = {name: require_bool(data.get(name, False), name) for name in _BOOL_GATE_FIELDS}
         kind_raw = data.get("kind")
         kind = AuditVerdict(kind_raw) if kind_raw is not None else None
+        is_exp = _parse_bool_flag(data, "is_exploratory")
+        if is_exp or kind is AuditVerdict.EXPLORATORY_ONLY:
+            return AuditGateInput(
+                cities=cities, as_of_utc=str(data["as_of_utc"]), is_exploratory=is_exp, kind=kind
+            )
         return AuditGateInput(
             cities=cities,
             as_of_utc=str(data["as_of_utc"]),
-            false_valid_total=require_int(data.get("false_valid_total", 0), "false_valid_total"),
-            false_invalid_total=require_int(
-                data.get("false_invalid_total", 0), "false_invalid_total"
-            ),
+            has_attribution=_parse_bool_flag(data, "has_attribution"),
+            has_digests=_parse_bool_flag(data, "has_digests"),
+            has_pagination_check=_parse_bool_flag(data, "has_pagination_check"),
+            has_geo_check=_parse_bool_flag(data, "has_geo_check"),
+            has_all_truth_complete=_parse_bool_flag(data, "has_all_truth_complete"),
+            all_six_policies_run=_parse_bool_flag(data, "all_six_policies_run"),
+            has_both_signs=_parse_bool_flag(data, "has_both_signs"),
+            is_reproducible=_parse_bool_flag(data, "is_reproducible"),
+            false_valid_total=require_int(data["false_valid_total"], "false_valid_total"),
+            false_invalid_total=require_int(data["false_invalid_total"], "false_invalid_total"),
             unresolved_at_full_budget=require_int(
-                data.get("unresolved_at_full_budget", 0), "unresolved_at_full_budget"
+                data["unresolved_at_full_budget"], "unresolved_at_full_budget"
             ),
+            trials_count=require_int(data["trials_count"], "trials_count"),
+            run_phase=RunPhase(data["run_phase"]),
+            failed_cities=_parse_failed_cities(data["failed_cities"]),
             kind=kind,
-            **flags,
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, str(exc)) from exc
@@ -152,7 +166,7 @@ def _run_scene_trials(scene: UrgentScene, truth: TruthTable) -> tuple[list, bool
 
 
 def _run_city_audit(city: CityId, payload: dict[str, bytes]) -> tuple[CityAuditMetrics, list]:
-    radius_mm = int(load_protocol()["geometry"]["radius_mm"])
+    radius_mm = load_protocol().geometry.radius_mm
     base_metrics, scenes = audit_city_from_snapshot(city, payload, radius_mm)
     rows: list = []
     undec_hosts: set[str] = set()
@@ -176,6 +190,10 @@ def _audit_summary(
     manifest, sha, run_phase = meta
     fv, fi, un = verify_report_integrity(trial_rows)
     statuses = {row.final_status.value for row in trial_rows}
+    both_signs = {CertStatus.CERTIFIED_VALID.value, CertStatus.CERTIFIED_INVALID.value}.issubset(
+        statuses
+    )
+    all_policies = len({row.policy for row in trial_rows}) == len(PolicyKind)
     is_exp = manifest.kind is AuditVerdict.EXPLORATORY_ONLY
     as_of = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     gate = AuditGateInput(
@@ -186,14 +204,17 @@ def _audit_summary(
         True,
         True,
         not failed,
-        bool(trial_rows),
-        len(statuses) >= 2,
+        all_policies,
+        both_signs,
         fv,
         fi,
         un,
         True,
         is_exp,
         manifest.kind,
+        len(trial_rows),
+        RunPhase(run_phase),
+        tuple(sorted(failed)),
     )
     decision = decide_audit(gate)
     return _summary_dict((manifest, sha, run_phase), (cities, failed, trial_rows), (gate, decision))
@@ -212,7 +233,7 @@ def _summary_dict(
         "kind": manifest.kind.value,
         "is_exploratory": gate.is_exploratory,
         "as_of_utc": gate.as_of_utc,
-        "cutoff_utc": str(load_protocol()["cutoff_utc"]),
+        "cutoff_utc": load_protocol().cutoff_utc,
         "snapshot_sha256": sha,
         "sources": manifest.sources,
         "cities": [{**asdict(c), "city": c.city.value} for c in cities],
@@ -261,16 +282,14 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     )
     write_atomic_text(out_dir / "audit.json", json.dumps(summary, indent=2, sort_keys=True) + "\n")
     print(json.dumps(summary, sort_keys=True))
-    return 0
+    return 1 if failed else 0
 
 
 def _cmd_fetch(args: argparse.Namespace) -> int:
     if not args.online:
         raise UrgentRefusal(RefusalCode.OFFLINE_MISS, "pass --online explicitly")
-    net = load_protocol()["network"]
-    req = FetchRequest(
-        str(net["bag3d_url"]), tuple(net["allowed_hosts"]), float(net["page_deadline_s"])
-    )
+    net = load_protocol().network
+    req = FetchRequest(net.bag3d_url, net.allowed_hosts, net.page_deadline_s)
     resp = fetch_url(req, https_transport, time.monotonic)
     print(json.dumps({"status": resp.status, "bytes": len(resp.body), "final_url": resp.final_url}))
     return 0
