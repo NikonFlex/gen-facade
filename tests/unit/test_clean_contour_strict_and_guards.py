@@ -145,7 +145,22 @@ WAIVER_ENTRY_EDITS: dict[str, tuple[str, object]] = {
     "empty_path": ("path", "   "),
     "parent_traversal": ("path", "../pkg/d.py"),
     "abs_path": ("path", "/pkg/d.py"),
+    "win_backslash": ("path", r"C:\pkg\d.py"),
+    "win_slash": ("path", "C:/pkg/d.py"),
 }
+
+SCOPE_GUARD_CASES: tuple[tuple[str, str], ...] = (
+    ("LUME_WALL_CLOCK", "import time\n\ndef now():\n    return time.time()\n\n"
+                        "def fmt(ev):\n    time = ev.time\n    return str(time)\n"),
+    ("LUME_RAW_ENV", 'import os\n\ndef env():\n    return os.getenv("MODEL")\n\n'
+                     "def fmt(dev):\n    os = dev.os\n    return str(os)\n"),
+    ("LUME_GLOBAL_RANDOM", "import numpy\n\ndef draw():\n    return numpy.random.rand()\n\n"
+                           "def fmt(b):\n    numpy = b.numpy\n    return str(numpy)\n"),
+    ("LUME_WALL_CLOCK", "from datetime import datetime\n\ndef now():\n    return datetime.now()\n\n"
+                        "def fmt(ev):\n    datetime = ev.datetime\n    return str(datetime)\n"),
+    ("LUME_WALL_CLOCK", "import time\n\ndef check(ev):\n    val = time.time()\n"
+                        "    time = ev.time\n    return val, time\n"),
+)
 
 
 def _load_tool(module_name: str):
@@ -373,18 +388,31 @@ def test_strict_waiver_accepts_covered_and_non_strict_allows_valid(
     assert _run_jev_inproc(repo, monkeypatch, non_strict) == 0
 
 
-def test_waiver_path_collision_dot_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    files = {".pkg/a.py": 'o.status = "paid"\n', "pkg/a.py": 'o.status = "paid"\n'}
-    repo, head = _git_init_repo(tmp_path, files)
-    one = _write_waiver(tmp_path / "one.json", _valid_waiver_doc(
+def _pair_collision_repo(base_dir: Path, alt_path: str) -> tuple[Path, str, Path]:
+    repo, head = _git_init_repo(
+        base_dir, {"pkg/a.py": 'o.status = "paid"\n', alt_path: 'o.status = "paid"\n'}
+    )
+    one = _write_waiver(base_dir / "one.json", _valid_waiver_doc(
         head, [_waiver_entry("pkg/a.py", 1, "C4")],
     ))
+    return repo, head, one
+
+
+def test_waiver_path_collision_dot_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    repo, head, one = _pair_collision_repo(tmp_path, ".pkg/a.py")
     base = ["--area", ".pkg", "pkg", "--strict", "--max-requests", "0"]
     assert _run_jev_inproc(repo, monkeypatch, [*base, "--waiver-file", str(one)]) == 1
     both = _write_waiver(tmp_path / "both.json", _valid_waiver_doc(
         head, [_waiver_entry(".pkg/a.py", 1, "C4"), _waiver_entry("pkg/a.py", 1, "C4")],
     ))
     assert _run_jev_inproc(repo, monkeypatch, [*base, "--waiver-file", str(both)]) == 0
+
+
+def test_waiver_backslash_literal_no_collision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    repo, _, one = _pair_collision_repo(tmp_path, r"pkg\a.py")
+    common = ["--area", "pkg", r":(literal)pkg\a.py", "--strict", "--waiver-file", str(one)]
+    assert _run_jev_inproc(repo, monkeypatch, [*common, "--max-requests", "0"]) == 1
+    assert _run_jev_inproc(repo, monkeypatch, [*common, "--list-candidates"]) == 1
 
 
 @pytest.mark.parametrize("kind", [
@@ -399,7 +427,7 @@ def test_strict_waiver_rejects_invalid_cases(
     waiver = tmp_path / "bad_waiver.json"
     doc = _valid_waiver_doc(head, [_waiver_entry("pkg/d.py", 1, "C4")])
     _mutate_waiver(waiver, doc, kind)
-    if kind in {"parent_traversal", "abs_path"}:
+    if kind in {"parent_traversal", "abs_path", "win_backslash", "win_slash"}:
         _, errors = clean_contour_jev.load_waivers(waiver, head)
         assert errors
     args = ["--area", "pkg/d.py", "--strict", "--waiver-file", str(waiver), "--bb-command", mock]
@@ -447,6 +475,29 @@ def test_lume_ast_guards_allows_injected_rng(tmp_path: Path):
     target.write_text("def draw(rng):\n    return rng.random()\n", encoding="utf-8")
     assert guards.scan_root(tmp_path / "lume") == []
     assert guards.main(["--root", str(tmp_path / "lume")]) == 0
+
+
+@pytest.mark.parametrize(("rule", "source"), SCOPE_GUARD_CASES)
+def test_lume_ast_guards_lexical_scope_isolation(tmp_path: Path, rule: str, source: str):
+    guards = _load_tool("tools.lume_ast_guards")
+    target = tmp_path / "lume/domain/check.py"
+    target.parent.mkdir(parents=True)
+    target.write_text(source, encoding="utf-8")
+    found = guards.scan_root(tmp_path / "lume")
+    assert any(item.code == rule for item in found)
+    assert guards.main(["--root", str(tmp_path / "lume")]) == 1
+
+
+def test_lume_ast_guards_shadowed_local_is_clean(tmp_path: Path):
+    guards = _load_tool("tools.lume_ast_guards")
+    target = tmp_path / "lume/domain/local_names.py"
+    target.parent.mkdir(parents=True)
+    target.write_text(
+        "def fmt(time):\n    return str(time)\n\n"
+        "def draw(random):\n    return random.random()\n",
+        encoding="utf-8",
+    )
+    assert guards.scan_root(tmp_path / "lume") == []
 
 
 @pytest.mark.parametrize(("rule", "rel_path", "code"), GUARD_CASES)
