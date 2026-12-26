@@ -510,6 +510,19 @@ def _update_md_hashes(root: Path, filename: str, new_text: str) -> dict[str, Any
     return _update_file_hash(root, filename, new_text.encode("utf-8"), rescan_md=True)
 
 
+def _mutate_md_links(root: Path, case: str) -> None:
+    links = {
+        "broken_anchor_link": "physics.md#src-no-such-section",
+        "missing_local_target": "gone.md",
+        "link_escaping_research": "../README.md#src-состав-каталога",
+        "link_to_manifest_json": "manifest.json",
+        "link_to_tsv_bad_row": "styles-24x183.tsv#999",
+        "link_to_json_bad_ptr": "gf862-physics-summary.json#/nope",
+    }
+    readme = (root / RESEARCH / "README.md").read_text(encoding="utf-8")
+    _update_md_hashes(root, "README.md", f"{readme}\n[bad]({links[case]})\n")
+
+
 def _mutate_markdown_case(root: Path, case: str) -> None:
     target = root / RESEARCH / "physics.md"
     text = target.read_text(encoding="utf-8")
@@ -524,35 +537,20 @@ def _mutate_markdown_case(root: Path, case: str) -> None:
         match = re.search(r'^<a id="src-[^"]+"></a>\n\n', text, flags=re.M)
         assert match is not None
         _update_file_hash(root, "physics.md", (text + "\n" + match.group(0)).encode("utf-8"))
-    elif case in {"broken_anchor_link", "missing_local_target", "link_escaping_research"}:
-        links = {
-            "broken_anchor_link": "physics.md#src-no-such-section",
-            "missing_local_target": "gone.md",
-            "link_escaping_research": "../README.md#src-состав-каталога",
-        }
+    elif case == "orphan_anchor_in_md":
         readme = (root / RESEARCH / "README.md").read_text(encoding="utf-8")
-        _update_md_hashes(root, "README.md", f"{readme}\n[bad]({links[case]})\n")
+        _update_file_hash(root, "README.md", f'{readme}\n<a id="src-orphan"></a>\n'.encode())
+    else:
+        _mutate_md_links(root, case)
 
 
-def _mutate_manifest_doc(by_name: dict[str, dict[str, Any]], case: str) -> None:
+def _mutate_doc_fields(by_name: dict[str, dict[str, Any]], case: str) -> None:
     actions: dict[str, Callable[[], None]] = {
         "bad_sha_hex": lambda: by_name["physics.md"].__setitem__("sha256", "0" * 64),
         "path_traversal": lambda: by_name["physics.md"].__setitem__(
             "path", "docs/research/../README.md"
         ),
         "external_missing_version": lambda: by_name["twister.md"].__setitem__("version", ""),
-        "invalid_json_pointer": lambda: by_name["gf862-physics-summary.json"]["sections"][
-            "pointers"
-        ].__setitem__(0, "/no-such-pointer"),
-        "truncated_json_pointers": lambda: by_name["lume-v2-scenario-index.json"][
-            "sections"
-        ].__setitem__("pointers", ["/revision"]),
-        "duplicate_json_pointer": lambda: by_name["lume-v2-scenario-index.json"]["sections"][
-            "pointers"
-        ].append("/scenarios/00"),
-        "invalid_calendar_date": lambda: by_name["sp-7-13130-2013.md"]["external"].__setitem__(
-            "effective", "2025-13-41"
-        ),
         "wrong_doc_type_for_external": lambda: by_name["twister.md"].__setitem__(
             "doc_type", "external_norm"
         ),
@@ -560,15 +558,57 @@ def _mutate_manifest_doc(by_name: dict[str, dict[str, Any]], case: str) -> None:
             "sections", {"pointers": ["/a"]}
         ),
         "self_related_id": lambda: by_name["physics.md"].__setitem__("related_ids", ["physics"]),
-        "bad_external_url": lambda: by_name["twister.md"]["external"].__setitem__(
-            "urls", ["http://arxiv.org/abs/2609.35609v1"]
+        "physics_origin_sha_tampered": lambda: by_name["physics.md"].__setitem__(
+            "origin_sha256", "a" * 64
         ),
-        "extra_external_on_study": lambda: by_name["physics.md"].__setitem__(
-            "external", dict(by_name["twister.md"]["external"])
+        "physics_source_path_null": lambda: by_name["physics.md"].__setitem__("source_path", None),
+        "twister_version_wrong": lambda: by_name["twister.md"].__setitem__("version", "wrong"),
+        "index_wrong_doc_type": lambda: by_name["lume-v2-scenario-index.json"].__setitem__(
+            "doc_type", "empirical_study"
         ),
-        "missing_external_on_paper": lambda: by_name["twister.md"].__setitem__("external", None),
+        "mode2_origin_sha_tampered": lambda: by_name["mode2-openings.tsv"].__setitem__(
+            "origin_sha256", "a" * 64
+        ),
     }
     actions[case]()
+
+
+def _mutate_doc_nested(by_name: dict[str, dict[str, Any]], case: str) -> None:
+    ptrs = by_name["gf862-physics-summary.json"]["sections"]["pointers"]
+    idx_ptrs = by_name["lume-v2-scenario-index.json"]["sections"]["pointers"]
+    tw_ext = by_name["twister.md"]["external"]
+    actions: dict[str, Callable[[], None]] = {
+        "invalid_json_pointer": lambda: ptrs.__setitem__(0, "/no-such-pointer"),
+        "truncated_json_pointers": lambda: by_name["lume-v2-scenario-index.json"][
+            "sections"].__setitem__("pointers", ["/revision"]),
+        "duplicate_json_pointer": lambda: idx_ptrs.append("/scenarios/00"),
+        "invalid_calendar_date": lambda: by_name["sp-7-13130-2013.md"]["external"].__setitem__(
+            "effective", "2025-13-41"),
+        "bad_external_url": lambda: tw_ext.__setitem__(
+            "urls", ["http://arxiv.org/abs/2609.35609v1"]),
+        "extra_external_on_study": lambda: by_name["physics.md"].__setitem__(
+            "external", dict(tw_ext)),
+        "missing_external_on_paper": lambda: by_name["twister.md"].__setitem__("external", None),
+        "external_with_origin_commit": lambda: by_name["twister.md"].__setitem__(
+            "origin_commit", BASELINE),
+        "physics_missing_origin_sha": lambda: by_name["physics.md"].__setitem__(
+            "origin_sha256", None),
+        "tsv_sections_mismatch": lambda: by_name["style-wave.tsv"]["sections"].__setitem__(
+            "key", "bad"),
+    }
+    actions[case]()
+
+
+def _mutate_manifest_doc(by_name: dict[str, dict[str, Any]], case: str) -> None:
+    if case in {
+        "bad_sha_hex", "path_traversal", "external_missing_version",
+        "wrong_doc_type_for_external", "wrong_sections_variant", "self_related_id",
+        "physics_origin_sha_tampered", "physics_source_path_null", "twister_version_wrong",
+        "index_wrong_doc_type", "mode2_origin_sha_tampered",
+    }:
+        _mutate_doc_fields(by_name, case)
+    else:
+        _mutate_doc_nested(by_name, case)
 
 
 def _mutate_manifest_case(root: Path, case: str) -> None:
@@ -582,18 +622,38 @@ def _mutate_manifest_case(root: Path, case: str) -> None:
         dup = dict(by_name["physics.md"])
         dup["path"] = "docs/research/gf862-grid.md"
         manifest["documents"].append(dup)
+    elif case == "case_dup_doc_path":
+        dup = dict(by_name["README.md"])
+        dup["id"] = "readme-dup"
+        dup["path"] = "docs/research/readme.md"
+        manifest["documents"].append(dup)
     elif case == "empty_manifest_documents":
         manifest["documents"] = []
     elif case == "pruned_manifest":
         manifest["documents"] = [by_name["twister.md"]]
     elif case == "bad_manifest_header":
         manifest["schema_version"] = 2
+    elif case == "bad_manifest_archive":
+        manifest["archive"] = "0" * 40
     else:
         _mutate_manifest_doc(by_name, case)
     _write_manifest(root, manifest)
 
 
-def _mutate_fs_or_data_case(root: Path, case: str) -> None:
+def _shift_styles_ev(root: Path) -> None:
+    lines = (root / RESEARCH / "styles-24x183.tsv").read_text(encoding="utf-8").splitlines()
+    src_row = next(i for i, ln in enumerate(lines[1:], 1)
+                   if ln.split("\t")[3:].count("E") >= 2)
+    dst_row = next(i for i, ln in enumerate(lines[1:], 1)
+                   if not {"E", "V"}.intersection(ln.split("\t")[3:]))
+    s_cols, d_cols = lines[src_row].split("\t"), lines[dst_row].split("\t")
+    s_idx = next(i for i in range(3, 27) if s_cols[i] == "E")
+    s_cols[s_idx], d_cols[s_idx] = d_cols[s_idx], s_cols[s_idx]
+    lines[src_row], lines[dst_row] = "\t".join(s_cols), "\t".join(d_cols)
+    _update_file_hash(root, "styles-24x183.tsv", ("\n".join(lines) + "\n").encode())
+
+
+def _mutate_fs_case(root: Path, case: str) -> None:
     if case == "extra_untracked_file":
         (root / RESEARCH / "orphan.md").write_text("x\n", encoding="utf-8")
     elif case == "subdir_untracked_file":
@@ -602,14 +662,32 @@ def _mutate_fs_or_data_case(root: Path, case: str) -> None:
         (sub / "README.md").write_text("x\n", encoding="utf-8")
     elif case == "symlink_inside_research":
         (root / RESEARCH / "link.md").symlink_to(root / RESEARCH / "README.md")
-    elif case == "styles_cell_e_to_h":
+    elif case == "research_dir_is_symlink":
+        target = root / "real_research"
+        shutil.move(str(root / RESEARCH), str(target))
+        (root / RESEARCH).symlink_to(target)
+
+
+def _mutate_data_case(root: Path, case: str) -> None:
+    if case == "styles_ev_rows_shifted":
+        _shift_styles_ev(root)
+    elif case in {"styles_cell_e_to_h", "styles_bad_header"}:
+        old, new = ("\tE\t", "\tH\t") if case == "styles_cell_e_to_h" else ("label", "lbl")
         raw = (root / RESEARCH / "styles-24x183.tsv").read_text(encoding="utf-8")
-        _update_file_hash(root, "styles-24x183.tsv", raw.replace("\tE\t", "\tH\t", 1).encode())
+        _update_file_hash(root, "styles-24x183.tsv", raw.replace(old, new, 1).encode())
     elif case == "styles_duplicate_item":
         lines = (root / RESEARCH / "styles-24x183.tsv").read_text(encoding="utf-8").splitlines()
-        dup = ("\n".join([*lines, lines[1]]) + "\n").encode("utf-8")
+        dup = ("\n".join([*lines, lines[1]]) + "\n").encode()
         _update_file_hash(root, "styles-24x183.tsv", dup)
-    elif case == "scenario_end_shifted":
+    elif case == "tsv_wrong_shape":
+        lines = (root / RESEARCH / "style-wave.tsv").read_text(encoding="utf-8").splitlines()[:-1]
+        _update_file_hash(root, "style-wave.tsv", ("\n".join(lines) + "\n").encode())
+    else:
+        _mutate_json_or_mode2(root, case)
+
+
+def _mutate_json_or_mode2(root: Path, case: str) -> None:
+    if case == "scenario_end_shifted":
         path = root / RESEARCH / "lume-v2-scenario-index.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         data["scenarios"][0]["end"] += 1
@@ -624,6 +702,16 @@ def _mutate_fs_or_data_case(root: Path, case: str) -> None:
         _update_file_hash(root, path.name, raw.encode("utf-8"))
 
 
+def _mutate_fs_or_data_case(root: Path, case: str) -> None:
+    if case in {
+        "extra_untracked_file", "subdir_untracked_file",
+        "symlink_inside_research", "research_dir_is_symlink",
+    }:
+        _mutate_fs_case(root, case)
+    else:
+        _mutate_data_case(root, case)
+
+
 MUTATIONS: dict[str, Callable[[Path, str], None]] = {
     "byte_change_no_sha": _mutate_markdown_case,
     "stale_section_sha": _mutate_markdown_case,
@@ -632,9 +720,14 @@ MUTATIONS: dict[str, Callable[[Path, str], None]] = {
     "broken_anchor_link": _mutate_markdown_case,
     "missing_local_target": _mutate_markdown_case,
     "link_escaping_research": _mutate_markdown_case,
+    "link_to_manifest_json": _mutate_markdown_case,
+    "link_to_tsv_bad_row": _mutate_markdown_case,
+    "link_to_json_bad_ptr": _mutate_markdown_case,
+    "orphan_anchor_in_md": _mutate_markdown_case,
     "bad_sha_hex": _mutate_manifest_case,
     "path_traversal": _mutate_manifest_case,
     "duplicate_doc_id": _mutate_manifest_case,
+    "case_dup_doc_path": _mutate_manifest_case,
     "external_missing_version": _mutate_manifest_case,
     "invalid_json_pointer": _mutate_manifest_case,
     "empty_manifest_documents": _mutate_manifest_case,
@@ -646,15 +739,28 @@ MUTATIONS: dict[str, Callable[[Path, str], None]] = {
     "pruned_manifest": _mutate_manifest_case,
     "non_canonical_manifest_json": _mutate_manifest_case,
     "bad_manifest_header": _mutate_manifest_case,
+    "bad_manifest_archive": _mutate_manifest_case,
     "self_related_id": _mutate_manifest_case,
     "bad_external_url": _mutate_manifest_case,
     "extra_external_on_study": _mutate_manifest_case,
     "missing_external_on_paper": _mutate_manifest_case,
+    "external_with_origin_commit": _mutate_manifest_case,
+    "physics_missing_origin_sha": _mutate_manifest_case,
+    "physics_origin_sha_tampered": _mutate_manifest_case,
+    "physics_source_path_null": _mutate_manifest_case,
+    "twister_version_wrong": _mutate_manifest_case,
+    "index_wrong_doc_type": _mutate_manifest_case,
+    "mode2_origin_sha_tampered": _mutate_manifest_case,
+    "tsv_sections_mismatch": _mutate_manifest_case,
     "extra_untracked_file": _mutate_fs_or_data_case,
     "subdir_untracked_file": _mutate_fs_or_data_case,
     "symlink_inside_research": _mutate_fs_or_data_case,
+    "research_dir_is_symlink": _mutate_fs_or_data_case,
     "styles_cell_e_to_h": _mutate_fs_or_data_case,
     "styles_duplicate_item": _mutate_fs_or_data_case,
+    "styles_bad_header": _mutate_fs_or_data_case,
+    "styles_ev_rows_shifted": _mutate_fs_or_data_case,
+    "tsv_wrong_shape": _mutate_fs_or_data_case,
     "scenario_end_shifted": _mutate_fs_or_data_case,
     "origin_sha_mismatch_byte_copy": _mutate_fs_or_data_case,
     "mode2_tsv_value_corrupted": _mutate_fs_or_data_case,
@@ -702,40 +808,57 @@ def test_every_digest_and_origin() -> None:
             assert doc["sha256"] == doc["origin_sha256"]
 
 
+def _verify_one_md(name: str, by_name: dict[str, dict[str, Any]], tool: Any) -> int:
+    path = _require_file(RESEARCH / name)
+    sections = _scan_markdown(path)
+    manifest_secs = by_name[name]["sections"]
+    assert len(sections) == len(manifest_secs)
+    for expected, actual in zip(sections, manifest_secs, strict=True):
+        assert actual["evidence_class"] in EVIDENCE_CLASSES, f"gf865: missing class in {name}"
+        assert expected == {k: actual[k] for k in ("anchor", "level", "heading", "sha256")}
+    spans = tool.parse_markdown_spans(path)
+    raw = path.read_bytes()
+    assert len(spans) == len(sections)
+    for span, expected in zip(spans, sections, strict=True):
+        assert span.anchor == expected["anchor"]
+        assert _sha256(raw[span.body_start:span.body_end]) == expected["sha256"]
+    assert len({s["anchor"] for s in sections}) == len(sections)
+    _check_local_links(path, by_name)
+    return len(sections) if name in ARCHIVE_IMPORTS else 0
+
+
 def test_heading_anchors_and_links(monkeypatch: pytest.MonkeyPatch) -> None:
-    manifest = _load_manifest()
-    by_name = _docs_by_name(manifest)
+    by_name = _docs_by_name(_load_manifest())
     tool = _load_tool("tools.research_manifest")
-    imported_md_headings = 0
-    for name in sorted(name for name in EXPECTED_FILES if name.endswith(".md")):
-        path = _require_file(RESEARCH / name)
-        sections = _scan_markdown(path)
-        manifest_secs = by_name[name]["sections"]
-        assert len(sections) == len(manifest_secs)
-        for expected, actual in zip(sections, manifest_secs, strict=True):
-            assert actual["evidence_class"] in EVIDENCE_CLASSES, f"gf865: missing class in {name}"
-            computed = {k: actual[k] for k in ("anchor", "level", "heading", "sha256")}
-            assert expected == computed, f"gf865: sections mismatch in {name}"
-        spans = tool.parse_markdown_spans(path)
-        assert len(spans) == len(sections)
-        raw = path.read_bytes()
-        for span, expected in zip(spans, sections, strict=True):
-            assert span.anchor == expected["anchor"]
-            assert _sha256(raw[span.body_start:span.body_end]) == expected["sha256"]
-        assert len({s["anchor"] for s in sections}) == len(sections)
-        if name in ARCHIVE_IMPORTS:
-            imported_md_headings += len(sections)
-        _check_local_links(path, by_name)
-    styles_classes = {
-        s["anchor"]: s["evidence_class"] for s in by_name["styles.md"]["sections"]
-    }
-    assert styles_classes["#src-семь-гипотез-для-одного-и-того-же-дома"] == "hypothesis"
-    assert imported_md_headings == 114
+    md_names = sorted(name for name in EXPECTED_FILES if name.endswith(".md"))
+    assert sum(_verify_one_md(name, by_name, tool) for name in md_names) == 114
     monkeypatch.syspath_prepend(str(ROOT / "tools"))
     context_check = importlib.import_module("context_check")
     cfg = json.loads((ROOT / "tools/context_check.json").read_text(encoding="utf-8"))
     cfg["docs"] = [*cfg["docs"], "docs/research/**/*.md"]
     assert context_check.dead_paths(ROOT, cfg) == []
+
+
+def test_section_evidence_classes() -> None:
+    manifest = _load_manifest()
+    by_name = _docs_by_name(manifest)
+    tool = _load_tool("tools.research_manifest")
+    for name in sorted(n for n in EXPECTED_FILES if n.endswith(".md")):
+        path = _require_file(RESEARCH / name)
+        raw = path.read_bytes()
+        cls_map = {s["anchor"]: s["evidence_class"] for s in by_name[name]["sections"]}
+        for span in tool.parse_markdown_spans(path):
+            body = raw[span.body_start:span.body_end].decode("utf-8").lower()
+            if "не проверено" in body:
+                got = cls_map[span.anchor]
+                assert got == "hypothesis", f"{name}{span.anchor} must be hypothesis"
+    gost_secs = by_name["gost-r-21-101-2026.md"]["sections"]
+    gost_cls = {s["anchor"]: s["evidence_class"] for s in gost_secs}
+    assert gost_cls["#src-ограничения-применимости"] == "engineering_decision"
+    m2_cls = {s["anchor"]: s["evidence_class"] for s in by_name["mode2-method.md"]["sections"]}
+    assert m2_cls["#src-контрольные-результаты"] == "proven_fact"
+    rm_cls = {s["anchor"]: s["evidence_class"] for s in by_name["README.md"]["sections"]}
+    assert rm_cls["#src-ключевые-проверенные-числа"] == "proven_fact"
 
 
 def test_styles_cells_and_keys() -> None:
@@ -834,7 +957,7 @@ def test_mode2_write_atomic_on_failure_and_success(tmp_path: Path) -> None:
     assert mode2.main(["--check", "--root", str(copy_root)]) == 1
 
 
-def test_mode2_boundary_and_invalid_values(tmp_path: Path) -> None:
+def test_mode2_boundary_and_invalid_values() -> None:
     mode2 = _load_tool("tools.research_mode2")
     eps = Decimal("0.001")
     rows = [
@@ -856,6 +979,11 @@ def test_mode2_boundary_and_invalid_values(tmp_path: Path) -> None:
     ]:
         with pytest.raises(ValueError):
             mode2.measure_openings(bad_rows, bad_eps)
+
+
+def test_mode2_cli_error_paths(tmp_path: Path) -> None:
+    mode2 = _load_tool("tools.research_mode2")
+    assert mode2.main(["--unknown-flag"]) == 2
     bad_root = tmp_path / "bad_m2"
     (bad_root / "splits").mkdir(parents=True)
     (bad_root / "markup/stroim").mkdir(parents=True)
@@ -919,40 +1047,57 @@ def test_build_rejects_dropped_anchor_and_origin_change(tmp_path: Path) -> None:
     assert tool.main(["--build", "--root", str(clean_root)]) == 1
 
 
-def test_manifest_unit_error_paths(tmp_path: Path) -> None:
+def test_build_rejects_archive_md_and_orphan_anchor(tmp_path: Path) -> None:
+    tool, copy_root = _verified_copy(tmp_path)
+    orig_manifest = (copy_root / MANIFEST_REL).read_bytes()
+    phys = copy_root / RESEARCH / "physics.md"
+    phys.write_text(phys.read_text(encoding="utf-8").replace("всех 213", "всех 214", 1),
+                    encoding="utf-8")
+    assert tool.main(["--build", "--root", str(copy_root)]) == 1
+    assert tool.main(["--check", "--root", str(copy_root)]) == 1
+    assert (copy_root / MANIFEST_REL).read_bytes() == orig_manifest
+    orphan_root = _copy_research(tmp_path / "orphan")
+    rm = orphan_root / RESEARCH / "README.md"
+    rm.write_text(rm.read_text(encoding="utf-8") + '\n<a id="src-orphan"></a>\n', encoding="utf-8")
+    assert tool.main(["--build", "--root", str(orphan_root)]) == 1
+
+
+def test_manifest_cli_json_and_pointer_errors(tmp_path: Path) -> None:
     tool = _load_tool("tools.research_manifest")
     assert tool.main(["--unknown-flag"]) == 2
     assert tool.main(["--check", "--build"]) == 2
     bad_json = tmp_path / "dup.json"
-    bad_json.write_text('{"a": 1, "a": 2}', encoding="utf-8")
-    with pytest.raises(ValueError):
-        tool.load_json_strict(bad_json)
-    bad_json.write_text('{"a": NaN}', encoding="utf-8")
-    with pytest.raises(ValueError):
-        tool.load_json_strict(bad_json)
-    bad_md = tmp_path / "no_anchor.md"
-    bad_md.write_text("# Heading\n", encoding="utf-8")
-    with pytest.raises(ValueError):
-        tool.parse_markdown_spans(bad_md)
-    bad_md.write_text('<a id="src-x"></a>\n\n# A\n\n<a id="src-x"></a>\n\n# B\n', encoding="utf-8")
-    with pytest.raises(ValueError):
-        tool.parse_markdown_spans(bad_md)
-    bad_tsv = tmp_path / "empty.tsv"
-    bad_tsv.write_text("", encoding="utf-8")
-    with pytest.raises(ValueError):
-        tool.scan_tsv(bad_tsv, "id")
-    bad_tsv.write_text("id\tval\n1\n", encoding="utf-8")
-    with pytest.raises(ValueError):
-        tool.scan_tsv(bad_tsv, "id")
-    bad_tsv.write_text("id\tval\n1\ta\n1\tb\n", encoding="utf-8")
-    with pytest.raises(ValueError):
-        tool.scan_tsv(bad_tsv, "id")
-    with pytest.raises(ValueError):
-        tool.resolve_pointer({"a": 1}, "no-slash")
-    with pytest.raises(ValueError):
-        tool.resolve_pointer({"a": [1]}, "/a/00")
-    with pytest.raises(ValueError):
-        tool.resolve_pointer({"a": 1}, "/missing")
+    for payload in ('{"a": 1, "a": 2}', '{"a": NaN}'):
+        bad_json.write_text(payload, encoding="utf-8")
+        with pytest.raises(ValueError):
+            tool.load_json_strict(bad_json)
+    assert tool.resolve_pointer({"a": [7]}, "/a/0") == 7
+    for doc, ptr in [({"a": 1}, "no-slash"), ({"a": [1]}, "/a/00"),
+                     ({"a": []}, "/a/0"), ({"a": 1}, "/missing")]:
+        with pytest.raises(ValueError):
+            tool.resolve_pointer(doc, ptr)
+
+
+def test_manifest_md_tsv_and_schema_errors(tmp_path: Path) -> None:
+    tool = _load_tool("tools.research_manifest")
+    bad_md = tmp_path / "bad.md"
+    for text in ("# Heading\n", "<a id='bad'></a>\n\n# Heading\n",
+                 '<a id="src-x"></a>\n\n# A\n\n<a id="src-x"></a>\n\n# B\n'):
+        bad_md.write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError):
+            tool.parse_markdown_spans(bad_md)
+    bad_tsv = tmp_path / "bad.tsv"
+    for text in ("", "id\tval\n1\n", "id\tval\n1\ta\n1\tb\n"):
+        bad_tsv.write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError):
+            tool.scan_tsv(bad_tsv, "id")
+    manifest = _load_manifest()
+    by_name = _docs_by_name(manifest)
+    bad_tsv_rec = dict(by_name["style-wave.tsv"], doc_type="empirical_study")
+    bad_json_rec = dict(by_name["gf862-physics-summary.json"], doc_type="catalog_tsv")
+    for rec in (bad_tsv_rec, bad_json_rec):
+        with pytest.raises(ValueError):
+            tool.DocumentRecord.model_validate(rec)
 
 
 @pytest.mark.parametrize("case", tuple(MUTATIONS))
