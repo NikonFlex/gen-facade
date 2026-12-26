@@ -1,0 +1,2829 @@
+{
+  "createdAt": "2026-12-24T12:54:13.359Z",
+  "scriptSha256": "835414a8cf297cd432ba24bf616fdb97a80e10e81eb4b12b59eddff30d569a47",
+  "inputs": {
+    "panel": "8d6cf124be6873e4b2f2467c12ba04010ff7217e1d08ed9bca79c54113e062d2",
+    "changes": "ecce2734a31dfdf1eba4de32240089c1dacb7332df1e9cfeed5989db0e640018"
+  },
+  "metricAudit": {
+    "schemaConfirmed": "changes[houseId].agent.physical (boolean)",
+    "counts": {
+      "changesAgentPhysical": 8,
+      "v2ReportPyNoFull": 2,
+      "legacyBothShiftsWithFull": 0,
+      "gf862Fulfilled": 4,
+      "gf862Reacted": 2,
+      "gf862SharedProject": 0,
+      "gf862HasPairs": 7
+    },
+    "houses": [
+      {
+        "house": "q01",
+        "changesAgentPhysical": false,
+        "lightSlot": null,
+        "lightFull": null,
+        "privateSlot": null,
+        "privateFull": null,
+        "lightGain": null,
+        "privacyGain": null,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": false
+      },
+      {
+        "house": "q02",
+        "changesAgentPhysical": true,
+        "lightSlot": 4,
+        "lightFull": true,
+        "privateSlot": 9,
+        "privateFull": true,
+        "lightGain": -27.60697836,
+        "privacyGain": 0,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": true,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "none",
+        "gf862SharedProject": false,
+        "gf862HasPairs": true
+      },
+      {
+        "house": "q03",
+        "changesAgentPhysical": false,
+        "lightSlot": null,
+        "lightFull": null,
+        "privateSlot": null,
+        "privateFull": null,
+        "lightGain": null,
+        "privacyGain": null,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": false
+      },
+      {
+        "house": "q04",
+        "changesAgentPhysical": true,
+        "lightSlot": 7,
+        "lightFull": true,
+        "privateSlot": 2,
+        "privateFull": true,
+        "lightGain": 0,
+        "privacyGain": 38,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": true,
+        "gf862Reacted": true,
+        "gf862ReactionMode": "privacy_gain_no_sacrifice",
+        "gf862SharedProject": false,
+        "gf862HasPairs": true
+      },
+      {
+        "house": "q05",
+        "changesAgentPhysical": false,
+        "lightSlot": null,
+        "lightFull": null,
+        "privateSlot": 9,
+        "privateFull": false,
+        "lightGain": null,
+        "privacyGain": null,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": false
+      },
+      {
+        "house": "q06",
+        "changesAgentPhysical": true,
+        "lightSlot": 7,
+        "lightFull": false,
+        "privateSlot": 5,
+        "privateFull": true,
+        "lightGain": 44.40220482,
+        "privacyGain": 31,
+        "v2ReportPyNoFull": true,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": true
+      },
+      {
+        "house": "q07",
+        "changesAgentPhysical": false,
+        "lightSlot": null,
+        "lightFull": null,
+        "privateSlot": null,
+        "privateFull": null,
+        "lightGain": null,
+        "privacyGain": null,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": false
+      },
+      {
+        "house": "q08",
+        "changesAgentPhysical": true,
+        "lightSlot": 9,
+        "lightFull": false,
+        "privateSlot": 9,
+        "privateFull": false,
+        "lightGain": 26.39304867,
+        "privacyGain": 1,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": false
+      },
+      {
+        "house": "q09",
+        "changesAgentPhysical": true,
+        "lightSlot": 8,
+        "lightFull": true,
+        "privateSlot": 4,
+        "privateFull": true,
+        "lightGain": 10.49569945,
+        "privacyGain": 0,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": true,
+        "gf862Reacted": true,
+        "gf862ReactionMode": "light_gain_no_sacrifice",
+        "gf862SharedProject": false,
+        "gf862HasPairs": true
+      },
+      {
+        "house": "q10",
+        "changesAgentPhysical": true,
+        "lightSlot": 4,
+        "lightFull": false,
+        "privateSlot": 1,
+        "privateFull": true,
+        "lightGain": 0,
+        "privacyGain": 0,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": true
+      },
+      {
+        "house": "q11",
+        "changesAgentPhysical": true,
+        "lightSlot": 5,
+        "lightFull": false,
+        "privateSlot": 9,
+        "privateFull": false,
+        "lightGain": 45.03464603,
+        "privacyGain": 30,
+        "v2ReportPyNoFull": true,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": false,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "not_both_full",
+        "gf862SharedProject": false,
+        "gf862HasPairs": true
+      },
+      {
+        "house": "q12",
+        "changesAgentPhysical": true,
+        "lightSlot": 9,
+        "lightFull": true,
+        "privateSlot": 1,
+        "privateFull": true,
+        "lightGain": -0.0044804,
+        "privacyGain": 0,
+        "v2ReportPyNoFull": false,
+        "legacyBothShiftsWithFull": false,
+        "gf862Fulfilled": true,
+        "gf862Reacted": false,
+        "gf862ReactionMode": "none",
+        "gf862SharedProject": false,
+        "gf862HasPairs": true
+      }
+    ]
+  },
+  "summary": {
+    "housesTested": 12,
+    "housesSkipped": 0,
+    "globalMaxIdxDiff": 1.4779288903810084e-12,
+    "globalMaxIncDiff": 1.4779288903810084e-12,
+    "globalMaxIncVsFull": 6.252776074688882e-13,
+    "meanBuildMs": 417.3448581666667,
+    "meanStudioCallMs": 323.19994488888904,
+    "meanFullScanMs": 0.5790484444443236,
+    "meanIncUpdateMs": 0.21327802083336186,
+    "speedupIncVsStudio": 1515.3926486471441,
+    "speedupFullScanVsStudio": 558.1570039429839,
+    "breakEvenQueriesVsStudio": 1.2921426825868252,
+    "breakEvenQueriesFullScanVsStudio": 1.2936076452770424
+  },
+  "houses": [
+    {
+      "house": "q01",
+      "skipped": false,
+      "brief": "modern",
+      "slot": 7,
+      "neighboursCount": 2,
+      "indexedRays": 1818,
+      "overlappingRays": 0,
+      "maxIdxDiff": 4.547473508864641e-13,
+      "maxIncDiff": 4.547473508864641e-13,
+      "maxIncVsFull": 1.9895196601282805e-13,
+      "timingsMs": {
+        "indexBuildMs": 192.3060330000003,
+        "studio": {
+          "bare": 351.4157929999999,
+          "base": 155.75333999999998,
+          "mid": 99.99972200000002,
+          "high": 98.21713399999976
+        },
+        "meanStudioCallMs": 117.99006533333325,
+        "indexFullScan": {
+          "bare": 1.8772949999997763,
+          "base": 1.8436240000000907,
+          "mid": 4.654174000000239,
+          "high": 4.880859999999757
+        },
+        "meanFullScanMs": 3.792886000000029,
+        "indexInc": {
+          "base": 1.5116930000003777,
+          "mid": 2.542387999999846,
+          "high": 0.9108389999996689,
+          "backToBase": 0.9807809999997517
+        },
+        "meanIncUpdateMs": 1.486425249999911,
+        "speedupIncVsStudio": 79.37840489008128,
+        "breakEvenQueriesVsStudio": 1.6506439872818277
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1818,
+          "transitions": 872
+        },
+        "mid": {
+          "touchedEntries": 1818,
+          "transitions": 377
+        },
+        "high": {
+          "touchedEntries": 1818,
+          "transitions": 351
+        },
+        "backToBase": {
+          "touchedEntries": 1818,
+          "transitions": 728
+        }
+      },
+      "rooms": {
+        "1-2": {
+          "bare": {
+            "studio": 155.12767362670635,
+            "indexFull": 155.12767362670652,
+            "indexInc": 155.12767362670652,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "base": {
+            "studio": 154.53910960153794,
+            "indexFull": 154.53910960153814,
+            "indexInc": 154.53910960153814,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "mid": {
+            "studio": 154.53910960153794,
+            "indexFull": 154.53910960153814,
+            "indexInc": 154.53910960153814,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "high": {
+            "studio": 154.53910960153794,
+            "indexFull": 154.53910960153814,
+            "indexInc": 154.53910960153814,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          }
+        },
+        "1-4": {
+          "bare": {
+            "studio": 163.93661796950596,
+            "indexFull": 163.93661796950585,
+            "indexInc": 163.93661796950585,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 142.543870504302,
+            "indexFull": 142.54387050430202,
+            "indexInc": 142.54387050430202,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "mid": {
+            "studio": 112.88022664825351,
+            "indexFull": 112.88022664825345,
+            "indexInc": 112.88022664825354,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "high": {
+            "studio": 78.75991685316396,
+            "indexFull": 78.75991685316377,
+            "indexInc": 78.75991685316397,
+            "diffIdx": 1.8474111129762605e-13,
+            "diffInc": 1.4210854715202004e-14
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 352.1584923623709,
+            "indexFull": 352.158492362371,
+            "indexInc": 352.158492362371,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 317.1877600930299,
+            "indexFull": 317.1877600930303,
+            "indexInc": 317.1877600930303,
+            "diffIdx": 3.979039320256561e-13,
+            "diffInc": 3.979039320256561e-13
+          },
+          "mid": {
+            "studio": 286.07266379457724,
+            "indexFull": 286.0726637945777,
+            "indexInc": 286.0726637945777,
+            "diffIdx": 4.547473508864641e-13,
+            "diffInc": 4.547473508864641e-13
+          },
+          "high": {
+            "studio": 249.07517325512947,
+            "indexFull": 249.07517325512987,
+            "indexInc": 249.0751732551298,
+            "diffIdx": 3.979039320256561e-13,
+            "diffInc": 3.410605131648481e-13
+          }
+        },
+        "1-6": {
+          "bare": {
+            "studio": 258.4335854634685,
+            "indexFull": 258.4335854634683,
+            "indexInc": 258.4335854634683,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "base": {
+            "studio": 217.36408992391313,
+            "indexFull": 217.36408992391299,
+            "indexInc": 217.36408992391293,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "mid": {
+            "studio": 174.21007000443336,
+            "indexFull": 174.21007000443313,
+            "indexInc": 174.21007000443316,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "high": {
+            "studio": 123.52615927822065,
+            "indexFull": 123.52615927822038,
+            "indexInc": 123.5261592782205,
+            "diffIdx": 2.7000623958883807e-13,
+            "diffInc": 1.4210854715202004e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q02",
+      "skipped": false,
+      "brief": "light",
+      "slot": 4,
+      "neighboursCount": 1,
+      "indexedRays": 848,
+      "overlappingRays": 0,
+      "maxIdxDiff": 6.821210263296962e-13,
+      "maxIncDiff": 6.821210263296962e-13,
+      "maxIncVsFull": 1.1368683772161603e-13,
+      "timingsMs": {
+        "indexBuildMs": 100.56904900000018,
+        "studio": {
+          "bare": 94.21362100000033,
+          "base": 71.91808900000024,
+          "mid": 74.70583799999986,
+          "high": 77.2338319999999
+        },
+        "meanStudioCallMs": 74.619253,
+        "indexFullScan": {
+          "bare": 0.5014860000001136,
+          "base": 0.5983650000002854,
+          "mid": 0.49278000000003885,
+          "high": 3.5916260000003604
+        },
+        "meanFullScanMs": 1.5609236666668949,
+        "indexInc": {
+          "base": 0.37471000000005006,
+          "mid": 0.2157400000000962,
+          "high": 0.19093199999997523,
+          "backToBase": 0.2895869999997558
+        },
+        "meanIncUpdateMs": 0.2677422499999693,
+        "speedupIncVsStudio": 278.69808743300155,
+        "breakEvenQueriesVsStudio": 1.352616079828615
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 848,
+          "transitions": 621
+        },
+        "mid": {
+          "touchedEntries": 848,
+          "transitions": 144
+        },
+        "high": {
+          "touchedEntries": 848,
+          "transitions": 83
+        },
+        "backToBase": {
+          "touchedEntries": 848,
+          "transitions": 227
+        }
+      },
+      "rooms": {
+        "1-3": {
+          "bare": {
+            "studio": 552.317494179346,
+            "indexFull": 552.3174941793467,
+            "indexInc": 552.3174941793467,
+            "diffIdx": 6.821210263296962e-13,
+            "diffInc": 6.821210263296962e-13
+          },
+          "base": {
+            "studio": 552.317494179346,
+            "indexFull": 552.3174941793467,
+            "indexInc": 552.3174941793467,
+            "diffIdx": 6.821210263296962e-13,
+            "diffInc": 6.821210263296962e-13
+          },
+          "mid": {
+            "studio": 552.317494179346,
+            "indexFull": 552.3174941793467,
+            "indexInc": 552.3174941793467,
+            "diffIdx": 6.821210263296962e-13,
+            "diffInc": 6.821210263296962e-13
+          },
+          "high": {
+            "studio": 552.317494179346,
+            "indexFull": 552.3174941793467,
+            "indexInc": 552.3174941793467,
+            "diffIdx": 6.821210263296962e-13,
+            "diffInc": 6.821210263296962e-13
+          }
+        },
+        "1-4": {
+          "bare": {
+            "studio": 467.9999106259987,
+            "indexFull": 467.99991062599815,
+            "indexInc": 467.99991062599815,
+            "diffIdx": 5.684341886080801e-13,
+            "diffInc": 5.684341886080801e-13
+          },
+          "base": {
+            "studio": 327.392915512072,
+            "indexFull": 327.39291551207157,
+            "indexInc": 327.39291551207157,
+            "diffIdx": 4.547473508864641e-13,
+            "diffInc": 4.547473508864641e-13
+          },
+          "mid": {
+            "studio": 274.9284653738111,
+            "indexFull": 274.9284653738108,
+            "indexInc": 274.9284653738108,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "high": {
+            "studio": 245.41914964819742,
+            "indexFull": 245.4191496481971,
+            "indexInc": 245.41914964819722,
+            "diffIdx": 3.126388037344441e-13,
+            "diffInc": 1.9895196601282805e-13
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 348.1628489444122,
+            "indexFull": 348.1628489444119,
+            "indexInc": 348.1628489444119,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "base": {
+            "studio": 235.9116370382868,
+            "indexFull": 235.91163703828704,
+            "indexInc": 235.91163703828704,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "mid": {
+            "studio": 196.9129042426967,
+            "indexFull": 196.91290424269692,
+            "indexInc": 196.91290424269692,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "high": {
+            "studio": 173.43037782305967,
+            "indexFull": 173.4303778230598,
+            "indexInc": 173.43037782305984,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 1.7053025658242404e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q03",
+      "skipped": false,
+      "brief": "modern",
+      "slot": 7,
+      "neighboursCount": 1,
+      "indexedRays": 290,
+      "overlappingRays": 0,
+      "maxIdxDiff": 1.4779288903810084e-12,
+      "maxIncDiff": 1.4779288903810084e-12,
+      "maxIncVsFull": 0,
+      "timingsMs": {
+        "indexBuildMs": 114.27635199999986,
+        "studio": {
+          "bare": 281.92582300000004,
+          "base": 337.31815099999994,
+          "mid": 230.2624209999999,
+          "high": 107.97576100000015
+        },
+        "meanStudioCallMs": 225.18544433333332,
+        "indexFullScan": {
+          "bare": 0.07105899999987741,
+          "base": 0.032167000000299595,
+          "mid": 0.02881999999999607,
+          "high": 0.03263599999991129
+        },
+        "meanFullScanMs": 0.03120766666673565,
+        "indexInc": {
+          "base": 0.0270860000000539,
+          "mid": 0.014836000000286731,
+          "high": 0.01638600000023871,
+          "backToBase": 0.01800599999978658
+        },
+        "meanIncUpdateMs": 0.01907850000009148,
+        "speedupIncVsStudio": 11803.100051484842,
+        "breakEvenQueriesVsStudio": 0.5075196358793059
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 290,
+          "transitions": 129
+        },
+        "mid": {
+          "touchedEntries": 290,
+          "transitions": 46
+        },
+        "high": {
+          "touchedEntries": 290,
+          "transitions": 47
+        },
+        "backToBase": {
+          "touchedEntries": 290,
+          "transitions": 93
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 231.68233621104616,
+            "indexFull": 231.6823362110462,
+            "indexInc": 231.6823362110462,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "base": {
+            "studio": 231.68233621104616,
+            "indexFull": 231.6823362110462,
+            "indexInc": 231.6823362110462,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "mid": {
+            "studio": 231.68233621104616,
+            "indexFull": 231.6823362110462,
+            "indexInc": 231.6823362110462,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "high": {
+            "studio": 231.68233621104616,
+            "indexFull": 231.6823362110462,
+            "indexInc": 231.6823362110462,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          }
+        },
+        "1-4": {
+          "bare": {
+            "studio": 198.79085161253255,
+            "indexFull": 198.79085161253244,
+            "indexInc": 198.79085161253244,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 198.79085161253255,
+            "indexFull": 198.79085161253244,
+            "indexInc": 198.79085161253244,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 198.79085161253255,
+            "indexFull": 198.79085161253244,
+            "indexInc": 198.79085161253244,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 198.79085161253255,
+            "indexFull": 198.79085161253244,
+            "indexInc": 198.79085161253244,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "1-6": {
+          "bare": {
+            "studio": 627.0892214687345,
+            "indexFull": 627.0892214687357,
+            "indexInc": 627.0892214687357,
+            "diffIdx": 1.1368683772161603e-12,
+            "diffInc": 1.1368683772161603e-12
+          },
+          "base": {
+            "studio": 599.7546392358129,
+            "indexFull": 599.7546392358141,
+            "indexInc": 599.7546392358141,
+            "diffIdx": 1.2505552149377763e-12,
+            "diffInc": 1.2505552149377763e-12
+          },
+          "mid": {
+            "studio": 576.748096205265,
+            "indexFull": 576.7480962052663,
+            "indexInc": 576.7480962052663,
+            "diffIdx": 1.2505552149377763e-12,
+            "diffInc": 1.2505552149377763e-12
+          },
+          "high": {
+            "studio": 548.6413800705641,
+            "indexFull": 548.6413800705656,
+            "indexInc": 548.6413800705656,
+            "diffIdx": 1.4779288903810084e-12,
+            "diffInc": 1.4779288903810084e-12
+          }
+        }
+      }
+    },
+    {
+      "house": "q04",
+      "skipped": false,
+      "brief": "light",
+      "slot": 7,
+      "neighboursCount": 2,
+      "indexedRays": 1282,
+      "overlappingRays": 0,
+      "maxIdxDiff": 7.958078640513122e-13,
+      "maxIncDiff": 9.947598300641403e-13,
+      "maxIncVsFull": 3.694822225952521e-13,
+      "timingsMs": {
+        "indexBuildMs": 142.8656459999993,
+        "studio": {
+          "bare": 121.67471400000022,
+          "base": 104.97254900000007,
+          "mid": 90.73137700000007,
+          "high": 92.76127599999927
+        },
+        "meanStudioCallMs": 96.15506733333314,
+        "indexFullScan": {
+          "bare": 0.10904300000038347,
+          "base": 0.0804309999994075,
+          "mid": 0.07270900000003166,
+          "high": 0.08203899999989517
+        },
+        "meanFullScanMs": 0.07839299999977811,
+        "indexInc": {
+          "base": 0.10705200000029436,
+          "mid": 0.04185299999971903,
+          "high": 0.04292700000041805,
+          "backToBase": 0.06351699999959237
+        },
+        "meanIncUpdateMs": 0.06383725000000595,
+        "speedupIncVsStudio": 1506.2532821091788,
+        "breakEvenQueriesVsStudio": 1.4867709142249717
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1282,
+          "transitions": 552
+        },
+        "mid": {
+          "touchedEntries": 1282,
+          "transitions": 234
+        },
+        "high": {
+          "touchedEntries": 1282,
+          "transitions": 231
+        },
+        "backToBase": {
+          "touchedEntries": 1282,
+          "transitions": 465
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 270.85136887165424,
+            "indexFull": 270.851368871654,
+            "indexInc": 270.851368871654,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "base": {
+            "studio": 238.5440513077647,
+            "indexFull": 238.5440513077643,
+            "indexInc": 238.5440513077643,
+            "diffIdx": 3.979039320256561e-13,
+            "diffInc": 3.979039320256561e-13
+          },
+          "mid": {
+            "studio": 202.4608624857707,
+            "indexFull": 202.4608624857704,
+            "indexInc": 202.4608624857704,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "high": {
+            "studio": 164.00130554614884,
+            "indexFull": 164.00130554614856,
+            "indexInc": 164.00130554614856,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          }
+        },
+        "1-4": {
+          "bare": {
+            "studio": 163.05643750745614,
+            "indexFull": 163.05643750745622,
+            "indexInc": 163.05643750745622,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "base": {
+            "studio": 163.05643750745614,
+            "indexFull": 163.05643750745622,
+            "indexInc": 163.05643750745622,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "mid": {
+            "studio": 163.05643750745614,
+            "indexFull": 163.05643750745622,
+            "indexInc": 163.05643750745622,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "high": {
+            "studio": 163.05643750745614,
+            "indexFull": 163.05643750745622,
+            "indexInc": 163.05643750745622,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          }
+        },
+        "1-6": {
+          "bare": {
+            "studio": 414.50919272753265,
+            "indexFull": 414.50919272753345,
+            "indexInc": 414.50919272753345,
+            "diffIdx": 7.958078640513122e-13,
+            "diffInc": 7.958078640513122e-13
+          },
+          "base": {
+            "studio": 352.35935540857264,
+            "indexFull": 352.35935540857344,
+            "indexInc": 352.35935540857344,
+            "diffIdx": 7.958078640513122e-13,
+            "diffInc": 7.958078640513122e-13
+          },
+          "mid": {
+            "studio": 301.3359069131743,
+            "indexFull": 301.33590691317494,
+            "indexInc": 301.33590691317494,
+            "diffIdx": 6.252776074688882e-13,
+            "diffInc": 6.252776074688882e-13
+          },
+          "high": {
+            "studio": 234.30520875624487,
+            "indexFull": 234.3052087562455,
+            "indexInc": 234.30520875624586,
+            "diffIdx": 6.252776074688882e-13,
+            "diffInc": 9.947598300641403e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q05",
+      "skipped": false,
+      "brief": "private",
+      "slot": 9,
+      "neighboursCount": 2,
+      "indexedRays": 1388,
+      "overlappingRays": 0,
+      "maxIdxDiff": 5.400124791776761e-13,
+      "maxIncDiff": 4.831690603168681e-13,
+      "maxIncVsFull": 1.9895196601282805e-13,
+      "timingsMs": {
+        "indexBuildMs": 295.0085960000006,
+        "studio": {
+          "bare": 518.3804639999998,
+          "base": 235.18056999999953,
+          "mid": 246.11866699999973,
+          "high": 238.89003299999968
+        },
+        "meanStudioCallMs": 240.06308999999965,
+        "indexFullScan": {
+          "bare": 0.16508599999997386,
+          "base": 0.07729400000062014,
+          "mid": 0.08653599999979633,
+          "high": 0.0967160000000149
+        },
+        "meanFullScanMs": 0.08684866666681046,
+        "indexInc": {
+          "base": 0.0886240000008911,
+          "mid": 0.05173000000013417,
+          "high": 0.04818100000011327,
+          "backToBase": 0.06115799999952287
+        },
+        "meanIncUpdateMs": 0.06242325000016535,
+        "speedupIncVsStudio": 3845.73199888445,
+        "breakEvenQueriesVsStudio": 1.2291990684646763
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1388,
+          "transitions": 541
+        },
+        "mid": {
+          "touchedEntries": 1388,
+          "transitions": 242
+        },
+        "high": {
+          "touchedEntries": 1388,
+          "transitions": 197
+        },
+        "backToBase": {
+          "touchedEntries": 1388,
+          "transitions": 439
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 335.1123937050677,
+            "indexFull": 335.11239370506786,
+            "indexInc": 335.11239370506786,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "base": {
+            "studio": 291.67135672221525,
+            "indexFull": 291.6713567222154,
+            "indexInc": 291.6713567222154,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "mid": {
+            "studio": 239.12203920845116,
+            "indexFull": 239.12203920845144,
+            "indexInc": 239.12203920845164,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 4.831690603168681e-13
+          },
+          "high": {
+            "studio": 188.74845283951743,
+            "indexFull": 188.74845283951797,
+            "indexInc": 188.74845283951788,
+            "diffIdx": 5.400124791776761e-13,
+            "diffInc": 4.547473508864641e-13
+          }
+        },
+        "1-4": {
+          "bare": {
+            "studio": 151.01027980668783,
+            "indexFull": 151.01027980668798,
+            "indexInc": 151.01027980668798,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 1.4210854715202004e-13
+          },
+          "base": {
+            "studio": 149.90957417602624,
+            "indexFull": 149.90957417602638,
+            "indexInc": 149.90957417602638,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 1.4210854715202004e-13
+          },
+          "mid": {
+            "studio": 149.68134312450235,
+            "indexFull": 149.68134312450246,
+            "indexInc": 149.68134312450246,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 149.68134312450235,
+            "indexFull": 149.68134312450246,
+            "indexInc": 149.68134312450246,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "1-6": {
+          "bare": {
+            "studio": 215.47231385472332,
+            "indexFull": 215.47231385472324,
+            "indexInc": 215.47231385472324,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "base": {
+            "studio": 166.44600003796077,
+            "indexFull": 166.44600003796083,
+            "indexInc": 166.44600003796083,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 124.74366391556475,
+            "indexFull": 124.74366391556482,
+            "indexInc": 124.74366391556482,
+            "diffIdx": 7.105427357601002e-14,
+            "diffInc": 7.105427357601002e-14
+          },
+          "high": {
+            "studio": 90.00861117379608,
+            "indexFull": 90.00861117379611,
+            "indexInc": 90.00861117379613,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 4.263256414560601e-14
+          }
+        },
+        "1-7": {
+          "bare": {
+            "studio": 444.1025225792224,
+            "indexFull": 444.10252257922224,
+            "indexInc": 444.10252257922224,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "base": {
+            "studio": 431.20416713211415,
+            "indexFull": 431.2041671321139,
+            "indexInc": 431.2041671321139,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "mid": {
+            "studio": 416.5994093998472,
+            "indexFull": 416.59940939984705,
+            "indexInc": 416.59940939984705,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "high": {
+            "studio": 400.6012992893037,
+            "indexFull": 400.60129928930365,
+            "indexInc": 400.60129928930365,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "1-8": {
+          "bare": {
+            "studio": 361.16105460111635,
+            "indexFull": 361.16105460111646,
+            "indexInc": 361.16105460111646,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 348.1477881804063,
+            "indexFull": 348.1477881804062,
+            "indexInc": 348.1477881804062,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 333.54303044813935,
+            "indexFull": 333.54303044813935,
+            "indexInc": 333.54303044813935,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "high": {
+            "studio": 316.58556600458013,
+            "indexFull": 316.58556600458024,
+            "indexInc": 316.58556600458024,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q06",
+      "skipped": false,
+      "brief": "light",
+      "slot": 6,
+      "neighboursCount": 2,
+      "indexedRays": 1054,
+      "overlappingRays": 0,
+      "maxIdxDiff": 3.979039320256561e-13,
+      "maxIncDiff": 2.2737367544323206e-13,
+      "maxIncVsFull": 6.252776074688882e-13,
+      "timingsMs": {
+        "indexBuildMs": 198.77034699999967,
+        "studio": {
+          "bare": 176.3339759999999,
+          "base": 125.37158100000033,
+          "mid": 133.3810570000005,
+          "high": 111.84960899999987
+        },
+        "meanStudioCallMs": 123.53408233333357,
+        "indexFullScan": {
+          "bare": 0.13551400000051217,
+          "base": 1.1377279999996972,
+          "mid": 0.14794799999981478,
+          "high": 0.09745299999940471
+        },
+        "meanFullScanMs": 0.4610429999996389,
+        "indexInc": {
+          "base": 0.0974049999995259,
+          "mid": 0.053206999999929394,
+          "high": 0.0562949999994089,
+          "backToBase": 0.06538100000034319
+        },
+        "meanIncUpdateMs": 0.06807199999980185,
+        "speedupIncVsStudio": 1814.7561748397752,
+        "breakEvenQueriesVsStudio": 1.6099195759493574
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1054,
+          "transitions": 332
+        },
+        "mid": {
+          "touchedEntries": 1054,
+          "transitions": 154
+        },
+        "high": {
+          "touchedEntries": 1054,
+          "transitions": 144
+        },
+        "backToBase": {
+          "touchedEntries": 1054,
+          "transitions": 298
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 291.29058127671414,
+            "indexFull": 291.29058127671414,
+            "indexInc": 291.29058127671414,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "base": {
+            "studio": 277.970982358111,
+            "indexFull": 277.97098235811114,
+            "indexInc": 277.97098235811114,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "mid": {
+            "studio": 259.955691657641,
+            "indexFull": 259.9556916576411,
+            "indexInc": 259.9556916576411,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 234.51386360374153,
+            "indexFull": 234.5138636037412,
+            "indexInc": 234.51386360374164,
+            "diffIdx": 3.126388037344441e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "1-4": {
+          "bare": {
+            "studio": 192.02199174116748,
+            "indexFull": 192.0219917411675,
+            "indexInc": 192.0219917411675,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "base": {
+            "studio": 192.02199174116748,
+            "indexFull": 192.0219917411675,
+            "indexInc": 192.0219917411675,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "mid": {
+            "studio": 192.02199174116748,
+            "indexFull": 192.0219917411675,
+            "indexInc": 192.0219917411675,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "high": {
+            "studio": 192.02199174116748,
+            "indexFull": 192.0219917411675,
+            "indexInc": 192.0219917411675,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          }
+        },
+        "1-6": {
+          "bare": {
+            "studio": 670.3486380589096,
+            "indexFull": 670.3486380589096,
+            "indexInc": 670.3486380589096,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "base": {
+            "studio": 603.578417254429,
+            "indexFull": 603.5784172544292,
+            "indexInc": 603.5784172544292,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 549.2831006258385,
+            "indexFull": 549.2831006258383,
+            "indexInc": 549.2831006258383,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "high": {
+            "studio": 495.964354567599,
+            "indexFull": 495.9643545675994,
+            "indexInc": 495.9643545675988,
+            "diffIdx": 3.979039320256561e-13,
+            "diffInc": 2.2737367544323206e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q07",
+      "skipped": false,
+      "brief": "classic",
+      "slot": 3,
+      "neighboursCount": 1,
+      "indexedRays": 2476,
+      "overlappingRays": 0,
+      "maxIdxDiff": 5.115907697472721e-13,
+      "maxIncDiff": 5.400124791776761e-13,
+      "maxIncVsFull": 2.8421709430404007e-13,
+      "timingsMs": {
+        "indexBuildMs": 422.95557700000063,
+        "studio": {
+          "bare": 855.1742869999998,
+          "base": 659.800427000001,
+          "mid": 316.50280700000076,
+          "high": 338.2249069999998
+        },
+        "meanStudioCallMs": 438.17604700000055,
+        "indexFullScan": {
+          "bare": 0.24153200000000652,
+          "base": 0.1499309999999241,
+          "mid": 0.21018999999978405,
+          "high": 0.17044499999974505
+        },
+        "meanFullScanMs": 0.17685533333315107,
+        "indexInc": {
+          "base": 0.1458390000007057,
+          "mid": 0.08966200000031677,
+          "high": 0.07926799999950163,
+          "backToBase": 0.10624600000119244
+        },
+        "meanIncUpdateMs": 0.10525375000042914,
+        "speedupIncVsStudio": 4163.044518586882,
+        "breakEvenQueriesVsStudio": 0.9654959506935824
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 2476,
+          "transitions": 813
+        },
+        "mid": {
+          "touchedEntries": 2476,
+          "transitions": 603
+        },
+        "high": {
+          "touchedEntries": 2476,
+          "transitions": 508
+        },
+        "backToBase": {
+          "touchedEntries": 2476,
+          "transitions": 1111
+        }
+      },
+      "rooms": {
+        "1-2": {
+          "bare": {
+            "studio": 360.45872090299645,
+            "indexFull": 360.45872090299645,
+            "indexInc": 360.45872090299645,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "base": {
+            "studio": 360.45872090299645,
+            "indexFull": 360.45872090299645,
+            "indexInc": 360.45872090299645,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "mid": {
+            "studio": 360.45872090299645,
+            "indexFull": 360.45872090299645,
+            "indexInc": 360.45872090299645,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "high": {
+            "studio": 360.45872090299645,
+            "indexFull": 360.45872090299645,
+            "indexInc": 360.45872090299645,
+            "diffIdx": 0,
+            "diffInc": 0
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 213.63093197021809,
+            "indexFull": 213.63093197021803,
+            "indexInc": 213.63093197021803,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 213.63093197021809,
+            "indexFull": 213.63093197021803,
+            "indexInc": 213.63093197021803,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 213.63093197021809,
+            "indexFull": 213.63093197021803,
+            "indexInc": 213.63093197021803,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 213.63093197021809,
+            "indexFull": 213.63093197021803,
+            "indexInc": 213.63093197021803,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "1-6": {
+          "bare": {
+            "studio": 337.32676148365783,
+            "indexFull": 337.32676148365755,
+            "indexInc": 337.32676148365755,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "base": {
+            "studio": 286.8531644369359,
+            "indexFull": 286.85316443693546,
+            "indexInc": 286.85316443693546,
+            "diffIdx": 4.547473508864641e-13,
+            "diffInc": 4.547473508864641e-13
+          },
+          "mid": {
+            "studio": 235.56501152730635,
+            "indexFull": 235.56501152730593,
+            "indexInc": 235.56501152730587,
+            "diffIdx": 4.263256414560601e-13,
+            "diffInc": 4.831690603168681e-13
+          },
+          "high": {
+            "studio": 192.8950356576746,
+            "indexFull": 192.89503565767436,
+            "indexInc": 192.89503565767407,
+            "diffIdx": 2.5579538487363607e-13,
+            "diffInc": 5.400124791776761e-13
+          }
+        },
+        "1-7": {
+          "bare": {
+            "studio": 255.20890396462696,
+            "indexFull": 255.2089039646273,
+            "indexInc": 255.2089039646273,
+            "diffIdx": 3.410605131648481e-13,
+            "diffInc": 3.410605131648481e-13
+          },
+          "base": {
+            "studio": 207.7458028641139,
+            "indexFull": 207.7458028641141,
+            "indexInc": 207.7458028641141,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "mid": {
+            "studio": 172.50332341914844,
+            "indexFull": 172.50332341914861,
+            "indexInc": 172.50332341914861,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "high": {
+            "studio": 135.05955091996685,
+            "indexFull": 135.05955091996694,
+            "indexInc": 135.05955091996694,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          }
+        },
+        "2-2": {
+          "bare": {
+            "studio": 282.06275930402876,
+            "indexFull": 282.06275930402876,
+            "indexInc": 282.06275930402876,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "base": {
+            "studio": 282.06275930402876,
+            "indexFull": 282.06275930402876,
+            "indexInc": 282.06275930402876,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "mid": {
+            "studio": 282.06275930402876,
+            "indexFull": 282.06275930402876,
+            "indexInc": 282.06275930402876,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "high": {
+            "studio": 282.06275930402876,
+            "indexFull": 282.06275930402876,
+            "indexInc": 282.06275930402876,
+            "diffIdx": 0,
+            "diffInc": 0
+          }
+        },
+        "2-5": {
+          "bare": {
+            "studio": 213.6309319702178,
+            "indexFull": 213.63093197021772,
+            "indexInc": 213.63093197021772,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "base": {
+            "studio": 213.6309319702178,
+            "indexFull": 213.63093197021772,
+            "indexInc": 213.63093197021772,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "mid": {
+            "studio": 213.6309319702178,
+            "indexFull": 213.63093197021772,
+            "indexInc": 213.63093197021772,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "high": {
+            "studio": 213.6309319702178,
+            "indexFull": 213.63093197021772,
+            "indexInc": 213.63093197021772,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          }
+        },
+        "2-6": {
+          "bare": {
+            "studio": 337.3267614836574,
+            "indexFull": 337.32676148365715,
+            "indexInc": 337.32676148365715,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "base": {
+            "studio": 335.4677111643965,
+            "indexFull": 335.4677111643963,
+            "indexInc": 335.4677111643963,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "mid": {
+            "studio": 317.460256230566,
+            "indexFull": 317.4602562305655,
+            "indexInc": 317.4602562305655,
+            "diffIdx": 5.115907697472721e-13,
+            "diffInc": 5.115907697472721e-13
+          },
+          "high": {
+            "studio": 288.10679653385216,
+            "indexFull": 288.1067965338518,
+            "indexInc": 288.1067965338518,
+            "diffIdx": 3.410605131648481e-13,
+            "diffInc": 3.410605131648481e-13
+          }
+        },
+        "2-7": {
+          "bare": {
+            "studio": 254.98887109708113,
+            "indexFull": 254.98887109708147,
+            "indexInc": 254.98887109708147,
+            "diffIdx": 3.410605131648481e-13,
+            "diffInc": 3.410605131648481e-13
+          },
+          "base": {
+            "studio": 253.83328065134705,
+            "indexFull": 253.83328065134737,
+            "indexInc": 253.83328065134737,
+            "diffIdx": 3.126388037344441e-13,
+            "diffInc": 3.126388037344441e-13
+          },
+          "mid": {
+            "studio": 238.1965362008633,
+            "indexFull": 238.1965362008636,
+            "indexInc": 238.1965362008636,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "high": {
+            "studio": 210.68305270812712,
+            "indexFull": 210.68305270812738,
+            "indexInc": 210.68305270812738,
+            "diffIdx": 2.5579538487363607e-13,
+            "diffInc": 2.5579538487363607e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q08",
+      "skipped": false,
+      "brief": "light",
+      "slot": 9,
+      "neighboursCount": 2,
+      "indexedRays": 1840,
+      "overlappingRays": 0,
+      "maxIdxDiff": 5.400124791776761e-13,
+      "maxIncDiff": 4.263256414560601e-13,
+      "maxIncVsFull": 1.7053025658242404e-13,
+      "timingsMs": {
+        "indexBuildMs": 160.35191300000042,
+        "studio": {
+          "bare": 120.2075760000007,
+          "base": 111.69721099999879,
+          "mid": 110.10204700000031,
+          "high": 173.371525999999
+        },
+        "meanStudioCallMs": 131.72359466666603,
+        "indexFullScan": {
+          "bare": 0.42794799999865063,
+          "base": 0.25520899999901303,
+          "mid": 0.16215999999985797,
+          "high": 0.18896800000038638
+        },
+        "meanFullScanMs": 0.2021123333330858,
+        "indexInc": {
+          "base": 0.17704799999955867,
+          "mid": 0.1053089999986696,
+          "high": 0.1127569999989646,
+          "backToBase": 0.10962099999960628
+        },
+        "meanIncUpdateMs": 0.1261837499991998,
+        "speedupIncVsStudio": 1043.9029959681923,
+        "breakEvenQueriesVsStudio": 1.218503554766303
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1840,
+          "transitions": 388
+        },
+        "mid": {
+          "touchedEntries": 1840,
+          "transitions": 212
+        },
+        "high": {
+          "touchedEntries": 1840,
+          "transitions": 216
+        },
+        "backToBase": {
+          "touchedEntries": 1840,
+          "transitions": 428
+        }
+      },
+      "rooms": {
+        "1-4": {
+          "bare": {
+            "studio": 257.31092153563804,
+            "indexFull": 257.31092153563804,
+            "indexInc": 257.31092153563804,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "base": {
+            "studio": 257.31092153563804,
+            "indexFull": 257.31092153563804,
+            "indexInc": 257.31092153563804,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "mid": {
+            "studio": 257.31092153563804,
+            "indexFull": 257.31092153563804,
+            "indexInc": 257.31092153563804,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "high": {
+            "studio": 257.31092153563804,
+            "indexFull": 257.31092153563804,
+            "indexInc": 257.31092153563804,
+            "diffIdx": 0,
+            "diffInc": 0
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 344.03164914930596,
+            "indexFull": 344.03164914930625,
+            "indexInc": 344.03164914930625,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "base": {
+            "studio": 295.068893942155,
+            "indexFull": 295.0688939421554,
+            "indexInc": 295.0688939421554,
+            "diffIdx": 3.979039320256561e-13,
+            "diffInc": 3.979039320256561e-13
+          },
+          "mid": {
+            "studio": 251.88645426771473,
+            "indexFull": 251.88645426771498,
+            "indexInc": 251.88645426771515,
+            "diffIdx": 2.5579538487363607e-13,
+            "diffInc": 4.263256414560601e-13
+          },
+          "high": {
+            "studio": 208.9837307494538,
+            "indexFull": 208.98373074945434,
+            "indexInc": 208.98373074945422,
+            "diffIdx": 5.400124791776761e-13,
+            "diffInc": 4.263256414560601e-13
+          }
+        },
+        "1-6": {
+          "bare": {
+            "studio": 325.30624782172947,
+            "indexFull": 325.3062478217295,
+            "indexInc": 325.3062478217295,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 292.4071840407098,
+            "indexFull": 292.4071840407097,
+            "indexInc": 292.4071840407097,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 274.5539612708808,
+            "indexFull": 274.55396127088073,
+            "indexInc": 274.55396127088073,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 244.99121140885768,
+            "indexFull": 244.9912114088576,
+            "indexInc": 244.99121140885768,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 0
+          }
+        },
+        "2-4": {
+          "bare": {
+            "studio": 275.3192171559176,
+            "indexFull": 275.31921715591756,
+            "indexInc": 275.31921715591756,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 275.3192171559176,
+            "indexFull": 275.31921715591756,
+            "indexInc": 275.31921715591756,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 275.3192171559176,
+            "indexFull": 275.31921715591756,
+            "indexInc": 275.31921715591756,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 275.3192171559176,
+            "indexFull": 275.31921715591756,
+            "indexInc": 275.31921715591756,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "2-5": {
+          "bare": {
+            "studio": 344.03164914930545,
+            "indexFull": 344.0316491493055,
+            "indexInc": 344.0316491493055,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 339.40989944439434,
+            "indexFull": 339.40989944439434,
+            "indexInc": 339.40989944439434,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "mid": {
+            "studio": 323.29058386666065,
+            "indexFull": 323.2905838666609,
+            "indexInc": 323.2905838666609,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "high": {
+            "studio": 295.06889394215466,
+            "indexFull": 295.06889394215494,
+            "indexInc": 295.06889394215494,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          }
+        },
+        "2-6": {
+          "bare": {
+            "studio": 325.4086987115631,
+            "indexFull": 325.408698711563,
+            "indexInc": 325.408698711563,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 322.46226175218817,
+            "indexFull": 322.462261752188,
+            "indexInc": 322.462261752188,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "mid": {
+            "studio": 309.99022257063825,
+            "indexFull": 309.990222570638,
+            "indexInc": 309.990222570638,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "high": {
+            "studio": 292.50963493054337,
+            "indexFull": 292.50963493054314,
+            "indexInc": 292.50963493054314,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q09",
+      "skipped": false,
+      "brief": "light",
+      "slot": 4,
+      "neighboursCount": 2,
+      "indexedRays": 3100,
+      "overlappingRays": 0,
+      "maxIdxDiff": 7.958078640513122e-13,
+      "maxIncDiff": 7.958078640513122e-13,
+      "maxIncVsFull": 6.252776074688882e-13,
+      "timingsMs": {
+        "indexBuildMs": 818.0257520000014,
+        "studio": {
+          "bare": 544.5105449999992,
+          "base": 380.9521110000005,
+          "mid": 405.02960800000074,
+          "high": 375.1588810000012
+        },
+        "meanStudioCallMs": 387.0468666666675,
+        "indexFullScan": {
+          "bare": 0.5243920000011713,
+          "base": 0.338752999999997,
+          "mid": 0.20115400000031514,
+          "high": 0.2540399999998044
+        },
+        "meanFullScanMs": 0.2646490000000388,
+        "indexInc": {
+          "base": 0.15706200000022363,
+          "mid": 0.11797300000034738,
+          "high": 0.11653599999954167,
+          "backToBase": 0.24487299999964307
+        },
+        "meanIncUpdateMs": 0.15911099999993894,
+        "speedupIncVsStudio": 2432.5588216202273,
+        "breakEvenQueriesVsStudio": 2.114374880100344
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 3100,
+          "transitions": 1042
+        },
+        "mid": {
+          "touchedEntries": 3100,
+          "transitions": 573
+        },
+        "high": {
+          "touchedEntries": 3100,
+          "transitions": 590
+        },
+        "backToBase": {
+          "touchedEntries": 3100,
+          "transitions": 1163
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 324.2176016378236,
+            "indexFull": 324.2176016378238,
+            "indexInc": 324.2176016378238,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "base": {
+            "studio": 273.84098815905446,
+            "indexFull": 273.840988159055,
+            "indexInc": 273.840988159055,
+            "diffIdx": 5.115907697472721e-13,
+            "diffInc": 5.115907697472721e-13
+          },
+          "mid": {
+            "studio": 220.93464734167486,
+            "indexFull": 220.93464734167532,
+            "indexInc": 220.93464734167532,
+            "diffIdx": 4.547473508864641e-13,
+            "diffInc": 4.547473508864641e-13
+          },
+          "high": {
+            "studio": 158.57806230012903,
+            "indexFull": 158.5780623001294,
+            "indexInc": 158.57806230012952,
+            "diffIdx": 3.694822225952521e-13,
+            "diffInc": 4.831690603168681e-13
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 218.0224924191858,
+            "indexFull": 218.02249241918585,
+            "indexInc": 218.02249241918585,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 214.83872181368227,
+            "indexFull": 214.83872181368238,
+            "indexInc": 214.83872181368238,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 214.83872181368227,
+            "indexFull": 214.83872181368238,
+            "indexInc": 214.83872181368238,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 214.83872181368227,
+            "indexFull": 214.83872181368238,
+            "indexInc": 214.83872181368238,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "1-7": {
+          "bare": {
+            "studio": 559.7492865482461,
+            "indexFull": 559.7492865482463,
+            "indexInc": 559.7492865482463,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "base": {
+            "studio": 515.5865931770338,
+            "indexFull": 515.5865931770343,
+            "indexInc": 515.5865931770343,
+            "diffIdx": 4.547473508864641e-13,
+            "diffInc": 4.547473508864641e-13
+          },
+          "mid": {
+            "studio": 469.11914232210177,
+            "indexFull": 469.11914232210154,
+            "indexInc": 469.11914232210216,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 3.979039320256561e-13
+          },
+          "high": {
+            "studio": 414.122259340301,
+            "indexFull": 414.12225934030073,
+            "indexInc": 414.122259340301,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 0
+          }
+        },
+        "2-1": {
+          "bare": {
+            "studio": 192.39172826460995,
+            "indexFull": 192.39172826460998,
+            "indexInc": 192.39172826460998,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "base": {
+            "studio": 192.39172826460995,
+            "indexFull": 192.39172826460998,
+            "indexInc": 192.39172826460998,
+            "diffIdx": 2.842170943040401e-14,
+            "diffInc": 2.842170943040401e-14
+          },
+          "mid": {
+            "studio": 185.30870794273702,
+            "indexFull": 185.30870794273687,
+            "indexInc": 185.30870794273687,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 1.4210854715202004e-13
+          },
+          "high": {
+            "studio": 150.77421775261092,
+            "indexFull": 150.77421775261084,
+            "indexInc": 150.77421775261084,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          }
+        },
+        "2-5": {
+          "bare": {
+            "studio": 218.02249241918557,
+            "indexFull": 218.0224924191857,
+            "indexInc": 218.0224924191857,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 1.4210854715202004e-13
+          },
+          "base": {
+            "studio": 217.84236407359307,
+            "indexFull": 217.8423640735933,
+            "indexInc": 217.8423640735933,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "mid": {
+            "studio": 216.59394816632488,
+            "indexFull": 216.59394816632508,
+            "indexInc": 216.59394816632508,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "high": {
+            "studio": 214.83872181368204,
+            "indexFull": 214.83872181368224,
+            "indexInc": 214.83872181368224,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          }
+        },
+        "2-7": {
+          "bare": {
+            "studio": 568.8483636541386,
+            "indexFull": 568.848363654139,
+            "indexInc": 568.848363654139,
+            "diffIdx": 4.547473508864641e-13,
+            "diffInc": 4.547473508864641e-13
+          },
+          "base": {
+            "studio": 567.348852114549,
+            "indexFull": 567.3488521145493,
+            "indexInc": 567.3488521145493,
+            "diffIdx": 3.410605131648481e-13,
+            "diffInc": 3.410605131648481e-13
+          },
+          "mid": {
+            "studio": 553.2334256340248,
+            "indexFull": 553.2334256340256,
+            "indexInc": 553.2334256340256,
+            "diffIdx": 7.958078640513122e-13,
+            "diffInc": 7.958078640513122e-13
+          },
+          "high": {
+            "studio": 530.8582438299477,
+            "indexFull": 530.8582438299483,
+            "indexInc": 530.8582438299483,
+            "diffIdx": 5.684341886080801e-13,
+            "diffInc": 5.684341886080801e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q10",
+      "skipped": false,
+      "brief": "light",
+      "slot": 4,
+      "neighboursCount": 1,
+      "indexedRays": 1396,
+      "overlappingRays": 0,
+      "maxIdxDiff": 1.0231815394945443e-12,
+      "maxIncDiff": 1.0231815394945443e-12,
+      "maxIncVsFull": 5.684341886080801e-13,
+      "timingsMs": {
+        "indexBuildMs": 849.9697449999985,
+        "studio": {
+          "bare": 1595.0485640000006,
+          "base": 1013.8156260000014,
+          "mid": 502.73837599999933,
+          "high": 384.25786700000026
+        },
+        "meanStudioCallMs": 633.6039563333337,
+        "indexFullScan": {
+          "bare": 0.18720899999971152,
+          "base": 0.07992000000012922,
+          "mid": 0.0841550000004645,
+          "high": 0.11207700000159093
+        },
+        "meanFullScanMs": 0.09205066666739488,
+        "indexInc": {
+          "base": 0.09028899999975692,
+          "mid": 0.048717000001488486,
+          "high": 0.06413000000247848,
+          "backToBase": 0.05861000000004424
+        },
+        "meanIncUpdateMs": 0.06543650000094203,
+        "speedupIncVsStudio": 9682.72991868777,
+        "breakEvenQueriesVsStudio": 1.3416228349045027
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1396,
+          "transitions": 554
+        },
+        "mid": {
+          "touchedEntries": 1396,
+          "transitions": 294
+        },
+        "high": {
+          "touchedEntries": 1396,
+          "transitions": 273
+        },
+        "backToBase": {
+          "touchedEntries": 1396,
+          "transitions": 567
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 298.31364110104283,
+            "indexFull": 298.31364110104306,
+            "indexInc": 298.31364110104306,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "base": {
+            "studio": 298.31364110104283,
+            "indexFull": 298.31364110104306,
+            "indexInc": 298.31364110104306,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "mid": {
+            "studio": 298.31364110104283,
+            "indexFull": 298.31364110104306,
+            "indexInc": 298.31364110104306,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          },
+          "high": {
+            "studio": 298.31364110104283,
+            "indexFull": 298.31364110104306,
+            "indexInc": 298.31364110104306,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 252.72030800736758,
+            "indexFull": 252.72030800736746,
+            "indexInc": 252.72030800736746,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 252.72030800736758,
+            "indexFull": 252.72030800736746,
+            "indexInc": 252.72030800736746,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 252.72030800736758,
+            "indexFull": 252.72030800736746,
+            "indexInc": 252.72030800736746,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 252.72030800736758,
+            "indexFull": 252.72030800736746,
+            "indexInc": 252.72030800736746,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "1-7": {
+          "bare": {
+            "studio": 563.903899352348,
+            "indexFull": 563.9038993523482,
+            "indexInc": 563.9038993523482,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 465.1375285552221,
+            "indexFull": 465.1375285552218,
+            "indexInc": 465.1375285552218,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "mid": {
+            "studio": 380.9291921668704,
+            "indexFull": 380.9291921668705,
+            "indexInc": 380.92919216686994,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 4.547473508864641e-13
+          },
+          "high": {
+            "studio": 312.3948226784421,
+            "indexFull": 312.3948226784422,
+            "indexInc": 312.39482267844176,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 3.410605131648481e-13
+          }
+        },
+        "2-1": {
+          "bare": {
+            "studio": 298.3136411010425,
+            "indexFull": 298.31364110104266,
+            "indexInc": 298.31364110104266,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "base": {
+            "studio": 298.3136411010425,
+            "indexFull": 298.31364110104266,
+            "indexInc": 298.31364110104266,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "mid": {
+            "studio": 298.3136411010425,
+            "indexFull": 298.31364110104266,
+            "indexInc": 298.31364110104266,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "high": {
+            "studio": 298.3136411010425,
+            "indexFull": 298.31364110104266,
+            "indexInc": 298.31364110104266,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          }
+        },
+        "2-5": {
+          "bare": {
+            "studio": 328.3965048772465,
+            "indexFull": 328.3965048772466,
+            "indexInc": 328.3965048772466,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 328.3965048772465,
+            "indexFull": 328.3965048772466,
+            "indexInc": 328.3965048772466,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 328.3965048772465,
+            "indexFull": 328.3965048772466,
+            "indexInc": 328.3965048772466,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 328.3965048772465,
+            "indexFull": 328.3965048772466,
+            "indexInc": 328.3965048772466,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "2-7": {
+          "bare": {
+            "studio": 563.9038993523477,
+            "indexFull": 563.9038993523478,
+            "indexInc": 563.9038993523478,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 556.4220321982448,
+            "indexFull": 556.4220321982447,
+            "indexInc": 556.4220321982447,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 529.3153316471794,
+            "indexFull": 529.3153316471784,
+            "indexInc": 529.3153316471784,
+            "diffIdx": 1.0231815394945443e-12,
+            "diffInc": 1.0231815394945443e-12
+          },
+          "high": {
+            "studio": 465.1375285552219,
+            "indexFull": 465.1375285552215,
+            "indexInc": 465.1375285552212,
+            "diffIdx": 3.979039320256561e-13,
+            "diffInc": 6.821210263296962e-13
+          }
+        }
+      }
+    },
+    {
+      "house": "q11",
+      "skipped": false,
+      "brief": "light",
+      "slot": 3,
+      "neighboursCount": 1,
+      "indexedRays": 1724,
+      "overlappingRays": 0,
+      "maxIdxDiff": 2.8421709430404007e-13,
+      "maxIncDiff": 2.8421709430404007e-13,
+      "maxIncVsFull": 3.694822225952521e-13,
+      "timingsMs": {
+        "indexBuildMs": 1310.620896999997,
+        "studio": {
+          "bare": 6193.748463,
+          "base": 902.6601660000015,
+          "mid": 922.4001070000013,
+          "high": 1122.6602349999994
+        },
+        "meanStudioCallMs": 982.5735026666674,
+        "indexFullScan": {
+          "bare": 0.20263700000214158,
+          "base": 0.12919499999770778,
+          "mid": 0.0996259999992617,
+          "high": 0.09736100000009174
+        },
+        "meanFullScanMs": 0.10872733333235374,
+        "indexInc": {
+          "base": 0.10380499999882886,
+          "mid": 0.054535999999643536,
+          "high": 0.07157999999981257,
+          "backToBase": 0.06965200000195182
+        },
+        "meanIncUpdateMs": 0.0748932500000592,
+        "speedupIncVsStudio": 13119.653675943971,
+        "breakEvenQueriesVsStudio": 1.3339671776005297
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1724,
+          "transitions": 358
+        },
+        "mid": {
+          "touchedEntries": 1724,
+          "transitions": 231
+        },
+        "high": {
+          "touchedEntries": 1724,
+          "transitions": 252
+        },
+        "backToBase": {
+          "touchedEntries": 1724,
+          "transitions": 483
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 237.82336975038942,
+            "indexFull": 237.82336975038922,
+            "indexInc": 237.82336975038922,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "base": {
+            "studio": 237.82336975038942,
+            "indexFull": 237.82336975038922,
+            "indexInc": 237.82336975038922,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "mid": {
+            "studio": 237.82336975038942,
+            "indexFull": 237.82336975038922,
+            "indexInc": 237.82336975038922,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          },
+          "high": {
+            "studio": 237.82336975038942,
+            "indexFull": 237.82336975038922,
+            "indexInc": 237.82336975038922,
+            "diffIdx": 1.9895196601282805e-13,
+            "diffInc": 1.9895196601282805e-13
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 256.5257223188876,
+            "indexFull": 256.52572231888763,
+            "indexInc": 256.52572231888763,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 256.5257223188876,
+            "indexFull": 256.52572231888763,
+            "indexInc": 256.52572231888763,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 256.5257223188876,
+            "indexFull": 256.52572231888763,
+            "indexInc": 256.52572231888763,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 256.5257223188876,
+            "indexFull": 256.52572231888763,
+            "indexInc": 256.52572231888763,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "1-7": {
+          "bare": {
+            "studio": 271.23705892015613,
+            "indexFull": 271.237058920156,
+            "indexInc": 271.237058920156,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 215.68125618214043,
+            "indexFull": 215.68125618214037,
+            "indexInc": 215.68125618214037,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 165.56217998473448,
+            "indexFull": 165.5621799847343,
+            "indexInc": 165.5621799847342,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "high": {
+            "studio": 107.86431749441886,
+            "indexFull": 107.864317494419,
+            "indexInc": 107.86431749441863,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 2.2737367544323206e-13
+          }
+        },
+        "1-8": {
+          "bare": {
+            "studio": 352.30701784785765,
+            "indexFull": 352.3070178478576,
+            "indexInc": 352.3070178478576,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 343.87437471606,
+            "indexFull": 343.8743747160599,
+            "indexInc": 343.8743747160599,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 335.69237759387175,
+            "indexFull": 335.6923775938716,
+            "indexInc": 335.6923775938716,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "high": {
+            "studio": 323.5873198169831,
+            "indexFull": 323.587319816983,
+            "indexInc": 323.587319816983,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "1-9": {
+          "bare": {
+            "studio": 352.90478841363296,
+            "indexFull": 352.90478841363284,
+            "indexInc": 352.90478841363284,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 343.19543286098565,
+            "indexFull": 343.1954328609856,
+            "indexInc": 343.1954328609856,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 333.87855166819134,
+            "indexFull": 333.87855166819105,
+            "indexInc": 333.87855166819105,
+            "diffIdx": 2.8421709430404007e-13,
+            "diffInc": 2.8421709430404007e-13
+          },
+          "high": {
+            "studio": 320.3052738827409,
+            "indexFull": 320.30527388274066,
+            "indexInc": 320.30527388274066,
+            "diffIdx": 2.2737367544323206e-13,
+            "diffInc": 2.2737367544323206e-13
+          }
+        },
+        "2-1": {
+          "bare": {
+            "studio": 237.82336975038936,
+            "indexFull": 237.82336975038928,
+            "indexInc": 237.82336975038928,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "base": {
+            "studio": 237.82336975038936,
+            "indexFull": 237.82336975038928,
+            "indexInc": 237.82336975038928,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "mid": {
+            "studio": 237.82336975038936,
+            "indexFull": 237.82336975038928,
+            "indexInc": 237.82336975038928,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          },
+          "high": {
+            "studio": 237.82336975038936,
+            "indexFull": 237.82336975038928,
+            "indexInc": 237.82336975038928,
+            "diffIdx": 8.526512829121202e-14,
+            "diffInc": 8.526512829121202e-14
+          }
+        },
+        "2-5": {
+          "bare": {
+            "studio": 256.5257223188874,
+            "indexFull": 256.5257223188875,
+            "indexInc": 256.5257223188875,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 256.5257223188874,
+            "indexFull": 256.5257223188875,
+            "indexInc": 256.5257223188875,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 256.5257223188874,
+            "indexFull": 256.5257223188875,
+            "indexInc": 256.5257223188875,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 256.5257223188874,
+            "indexFull": 256.5257223188875,
+            "indexInc": 256.5257223188875,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "2-7": {
+          "bare": {
+            "studio": 271.2370589201562,
+            "indexFull": 271.237058920156,
+            "indexInc": 271.237058920156,
+            "diffIdx": 1.7053025658242404e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "base": {
+            "studio": 269.1222052561296,
+            "indexFull": 269.12220525612946,
+            "indexInc": 269.12220525612946,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 255.01442712858898,
+            "indexFull": 255.01442712858884,
+            "indexInc": 255.0144271285888,
+            "diffIdx": 1.4210854715202004e-13,
+            "diffInc": 1.7053025658242404e-13
+          },
+          "high": {
+            "studio": 222.99484353819162,
+            "indexFull": 222.9948435381915,
+            "indexInc": 222.99484353819156,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "2-8": {
+          "bare": {
+            "studio": 351.85745859875027,
+            "indexFull": 351.8574585987504,
+            "indexInc": 351.8574585987504,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 351.85745859875027,
+            "indexFull": 351.8574585987504,
+            "indexInc": 351.8574585987504,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 349.89923735757753,
+            "indexFull": 349.89923735757765,
+            "indexInc": 349.89923735757765,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "high": {
+            "studio": 344.77676894041235,
+            "indexFull": 344.77676894041247,
+            "indexInc": 344.77676894041247,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          }
+        },
+        "2-9": {
+          "bare": {
+            "studio": 352.4552291645256,
+            "indexFull": 352.4552291645257,
+            "indexInc": 352.4552291645257,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 352.4552291645256,
+            "indexFull": 352.4552291645257,
+            "indexInc": 352.4552291645257,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "mid": {
+            "studio": 350.23165390572854,
+            "indexFull": 350.2316539057286,
+            "indexInc": 350.2316539057286,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 344.41123090455847,
+            "indexFull": 344.4112309045585,
+            "indexInc": 344.4112309045585,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        }
+      }
+    },
+    {
+      "house": "q12",
+      "skipped": false,
+      "brief": "light",
+      "slot": 5,
+      "neighboursCount": 1,
+      "indexedRays": 1028,
+      "overlappingRays": 0,
+      "maxIdxDiff": 1.3642420526593924e-12,
+      "maxIncDiff": 1.3642420526593924e-12,
+      "maxIncVsFull": 0,
+      "timingsMs": {
+        "indexBuildMs": 402.4183910000029,
+        "studio": {
+          "bare": 399.29149699999834,
+          "base": 320.0385129999995,
+          "mid": 467.543912000001,
+          "high": 495.60268200000064
+        },
+        "meanStudioCallMs": 427.7283690000004,
+        "indexFullScan": {
+          "bare": 0.33585999999922933,
+          "base": 0.1115479999971285,
+          "mid": 0.07343699999910314,
+          "high": 0.09366900000168243
+        },
+        "meanFullScanMs": 0.09288466666597135,
+        "indexInc": {
+          "base": 0.08881699999983539,
+          "mid": 0.0430030000024999,
+          "high": 0.05060899999807589,
+          "backToBase": 0.06108899999890127
+        },
+        "meanIncUpdateMs": 0.06087949999982811,
+        "speedupIncVsStudio": 7025.819348076249,
+        "breakEvenQueriesVsStudio": 0.9409609121106747
+      },
+      "incMeta": {
+        "base": {
+          "touchedEntries": 1028,
+          "transitions": 213
+        },
+        "mid": {
+          "touchedEntries": 1028,
+          "transitions": 126
+        },
+        "high": {
+          "touchedEntries": 1028,
+          "transitions": 128
+        },
+        "backToBase": {
+          "touchedEntries": 1028,
+          "transitions": 254
+        }
+      },
+      "rooms": {
+        "1-1": {
+          "bare": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877843,
+            "indexInc": 443.9733120877843,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "base": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877843,
+            "indexInc": 443.9733120877843,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "mid": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877843,
+            "indexInc": 443.9733120877843,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "high": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877843,
+            "indexInc": 443.9733120877843,
+            "diffIdx": 0,
+            "diffInc": 0
+          }
+        },
+        "1-5": {
+          "bare": {
+            "studio": 295.3214836013423,
+            "indexFull": 295.3214836013424,
+            "indexInc": 295.3214836013424,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 295.3214836013423,
+            "indexFull": 295.3214836013424,
+            "indexInc": 295.3214836013424,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 295.3214836013423,
+            "indexFull": 295.3214836013424,
+            "indexInc": 295.3214836013424,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 295.3214836013423,
+            "indexFull": 295.3214836013424,
+            "indexInc": 295.3214836013424,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "1-7": {
+          "bare": {
+            "studio": 776.7080170978061,
+            "indexFull": 776.7080170978061,
+            "indexInc": 776.7080170978061,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "base": {
+            "studio": 731.1331729744526,
+            "indexFull": 731.1331729744533,
+            "indexInc": 731.1331729744533,
+            "diffIdx": 6.821210263296962e-13,
+            "diffInc": 6.821210263296962e-13
+          },
+          "mid": {
+            "studio": 690.7942268478564,
+            "indexFull": 690.7942268478575,
+            "indexInc": 690.7942268478575,
+            "diffIdx": 1.1368683772161603e-12,
+            "diffInc": 1.1368683772161603e-12
+          },
+          "high": {
+            "studio": 640.5695856437551,
+            "indexFull": 640.5695856437565,
+            "indexInc": 640.5695856437565,
+            "diffIdx": 1.3642420526593924e-12,
+            "diffInc": 1.3642420526593924e-12
+          }
+        },
+        "2-1": {
+          "bare": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877842,
+            "indexInc": 443.9733120877842,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877842,
+            "indexInc": 443.9733120877842,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877842,
+            "indexInc": 443.9733120877842,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 443.9733120877843,
+            "indexFull": 443.9733120877842,
+            "indexInc": 443.9733120877842,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "2-5": {
+          "bare": {
+            "studio": 478.3328998023769,
+            "indexFull": 478.33289980237697,
+            "indexInc": 478.33289980237697,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "base": {
+            "studio": 478.3328998023769,
+            "indexFull": 478.33289980237697,
+            "indexInc": 478.33289980237697,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "mid": {
+            "studio": 478.3328998023769,
+            "indexFull": 478.33289980237697,
+            "indexInc": 478.33289980237697,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          },
+          "high": {
+            "studio": 478.3328998023769,
+            "indexFull": 478.33289980237697,
+            "indexInc": 478.33289980237697,
+            "diffIdx": 5.684341886080802e-14,
+            "diffInc": 5.684341886080802e-14
+          }
+        },
+        "2-7": {
+          "bare": {
+            "studio": 790.9891458235894,
+            "indexFull": 790.9891458235895,
+            "indexInc": 790.9891458235895,
+            "diffIdx": 1.1368683772161603e-13,
+            "diffInc": 1.1368683772161603e-13
+          },
+          "base": {
+            "studio": 789.1748271004766,
+            "indexFull": 789.1748271004766,
+            "indexInc": 789.1748271004766,
+            "diffIdx": 0,
+            "diffInc": 0
+          },
+          "mid": {
+            "studio": 777.0240690632355,
+            "indexFull": 777.0240690632361,
+            "indexInc": 777.0240690632361,
+            "diffIdx": 5.684341886080801e-13,
+            "diffInc": 5.684341886080801e-13
+          },
+          "high": {
+            "studio": 751.197019591688,
+            "indexFull": 751.1970195916887,
+            "indexInc": 751.1970195916887,
+            "diffIdx": 6.821210263296962e-13,
+            "diffInc": 6.821210263296962e-13
+          }
+        }
+      }
+    }
+  ]
+}

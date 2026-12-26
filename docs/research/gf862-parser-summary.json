@@ -1,0 +1,140 @@
+{
+  "stress_sha256": "171ee4662d5e193e2cc29627f9cfe2729778784f1d2792544e9b061960230e58",
+  "count": 100,
+  "struct_flags": [
+    "has_forbid",
+    "has_except",
+    "has_round",
+    "has_full_span",
+    "has_spacing",
+    "has_conflict",
+    "has_impossible",
+    "refusal"
+  ],
+  "seeds": {
+    "pure": 862401,
+    "hybrid": 862402
+  },
+  "pure_neural": {
+    "structure_exact": 0.38,
+    "all_exact": 0.05,
+    "links_f1": 0.5727,
+    "links_exact": 0.46,
+    "numeric_exact_tol": 0.0169,
+    "numeric_items": 59,
+    "exception_exact": 0.0,
+    "refusal_f1": 0.32,
+    "refusal_code_exact": 0.79,
+    "latency_ms_per_phrase": 15.285,
+    "param_count": 158433
+  },
+  "hybrid_binder": {
+    "structure_exact": 0.97,
+    "all_exact": 0.05,
+    "links_f1": 0.1364,
+    "links_exact": 0.09,
+    "numeric_exact_tol": 0.8475,
+    "numeric_items": 59,
+    "exception_exact": 0.05,
+    "refusal_f1": 0.9474,
+    "refusal_code_exact": 0.98,
+    "latency_ms_per_phrase": 2.415,
+    "param_count": 103729
+  },
+  "override_pair_pass": true,
+  "overrides": [
+    {
+      "kind": "round_window",
+      "target_id": "stair_w0",
+      "base_soft": {
+        "shape": 2.5,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.2
+      },
+      "override_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.2
+      },
+      "base_soft_total": 3.7,
+      "override_soft_total": 1.2,
+      "base_phys_ok": true,
+      "base_phys_violations": [],
+      "bad_phys_ok": false,
+      "bad_phys_violations": [
+        "pier_gap_below_0.45m"
+      ],
+      "target_masked": true,
+      "other_style_kept": true,
+      "physics_blocked_on_bad": true,
+      "bad_reasons": [
+        "pier_gap_below_0.45m"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "full_span_glazing",
+      "target_id": "living_w0",
+      "base_soft": {
+        "shape": 0.0,
+        "span": 3.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.4
+      },
+      "override_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.4
+      },
+      "base_soft_total": 4.4,
+      "override_soft_total": 1.4,
+      "base_phys_ok": true,
+      "base_phys_violations": [],
+      "bad_phys_ok": false,
+      "bad_phys_violations": [
+        "pier_gap_below_0.45m"
+      ],
+      "target_masked": true,
+      "other_style_kept": true,
+      "physics_blocked_on_bad": true,
+      "bad_reasons": [
+        "pier_gap_below_0.45m"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "texture_spacing",
+      "target_id": "wall_front",
+      "base_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 2.2,
+        "other_rhythm": 1.1
+      },
+      "override_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.1
+      },
+      "base_soft_total": 3.3,
+      "override_soft_total": 1.1,
+      "base_phys_ok": true,
+      "base_phys_violations": [],
+      "bad_phys_ok": false,
+      "bad_phys_violations": [
+        "spacing_out_of_physical_bounds"
+      ],
+      "target_masked": true,
+      "other_style_kept": true,
+      "physics_blocked_on_bad": true,
+      "bad_reasons": [
+        "spacing_out_of_physical_bounds"
+      ],
+      "passed": true
+    }
+  ]
+}

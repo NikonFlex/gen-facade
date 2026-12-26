@@ -1,0 +1,4066 @@
+{
+  "revision": "4c930ba636c64595d09418e3643daa7db1e3c654",
+  "scope": "Индекс исходных сценариев без статусов миграции. SHA-256 по строкам line..end включительно, UTF-8, LF без завершающего перевода строки.",
+  "scenarios": [
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Исследование датасетов",
+      "requirement_line": 35,
+      "scenario": "Разбор CMP",
+      "line": 40,
+      "end": 43,
+      "sha256": "530c267d13c9167e84777c456815cab9ce4d34e9e8ecff59e4263e6d82f3bda1"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Коттеджи из BuildingNet",
+      "requirement_line": 45,
+      "scenario": "Дом BuildingNet",
+      "line": 51,
+      "end": 54,
+      "sha256": "82a4d83b77f346a018a272869dc236572df8f3c3c82cde138af65f00e7817013"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Извлечение BuildingNet",
+      "requirement_line": 56,
+      "scenario": "Масштаб по двери",
+      "line": 63,
+      "end": 66,
+      "sha256": "766a585891c5b90068cff48726b080be0f1dbb09c3bbd7045ef9868fca4ee63e"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "BuildingNet только некоммерчески",
+      "requirement_line": 68,
+      "scenario": "Публикация",
+      "line": 74,
+      "end": 77,
+      "sha256": "e20e815b687b75d145e4a4179ef0be1b5914234938a14395f1a71ae8ae187535"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Синтетика своим генератором",
+      "requirement_line": 79,
+      "scenario": "Состав синтетики для разработки",
+      "line": 86,
+      "end": 89,
+      "sha256": "e3a9128e79a0ab0fb205518c1c1451a08932d7681fdc3b15565fc94b85ed2544"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Синтетика своим генератором",
+      "requirement_line": 79,
+      "scenario": "Один seed",
+      "line": 91,
+      "end": 94,
+      "sha256": "a8e0d1bec69d9eca89de9385d25a0872762d59e09b406e03dcf7dba22936ef5d"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Составные крыши в синтетике",
+      "requirement_line": 96,
+      "scenario": "300 домов синтетики",
+      "line": 101,
+      "end": 104,
+      "sha256": "2efc42fbef4ca15e696f225a7edc7a329663a602955891f85c6f27aee179c48c"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Глухие стены в синтетике",
+      "requirement_line": 106,
+      "scenario": "Опись сборки",
+      "line": 112,
+      "end": 115,
+      "sha256": "d30cf8ba9647907d1c11c1bbe94b42c63063d8bcb1c888ecfcb85d52da9e1740"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Этажность синтетики",
+      "requirement_line": 117,
+      "scenario": "Пачка синтетики",
+      "line": 124,
+      "end": 127,
+      "sha256": "ba2ee720399984e4687c7e9f2bf75dadbfa423a6035b5b59d81dd1befe5f2fb7"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Сборка синтетики по seed",
+      "requirement_line": 129,
+      "scenario": "Продолжение",
+      "line": 135,
+      "end": 138,
+      "sha256": "ba275d2d63004741321e1c23174b27f417a5f70836aa4cf86091995633d233fd"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Сборка не смешивает настройки",
+      "requirement_line": 140,
+      "scenario": "Другие настройки",
+      "line": 146,
+      "end": 149,
+      "sha256": "a5ad973ec103cb53ca19f0661f5bf3d913022ff1da834fda52fbd380132c7976"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Тест — только реальные данные",
+      "requirement_line": 151,
+      "scenario": "Состав теста",
+      "line": 157,
+      "end": 160,
+      "sha256": "63b2360d3be589c10930210d0704f2fb77022d3130f254eaa5c1515ad0bf0cab"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Тест — только реальные данные",
+      "requirement_line": 151,
+      "scenario": "Граница пилота разработки и реального теста",
+      "line": 162,
+      "end": 165,
+      "sha256": "713e97c7292a9208ec86480f83bdbd90d764cee7c85622cbf1232dc52464b371"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Реальные коттеджи — тест",
+      "requirement_line": 167,
+      "scenario": "Дом Solar Decathlon",
+      "line": 173,
+      "end": 176,
+      "sha256": "b3a8d830cdc9023297dc6cacfdb9bfc8c294a3489648e527f0a898e15531289f"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Основа реальных данных — строим.дом.рф",
+      "requirement_line": 178,
+      "scenario": "Проект в обоих режимах",
+      "line": 185,
+      "end": 188,
+      "sha256": "2302acaf729524f2db2d6f4d873991a20a2a1d33a4c48d402ac645c189eeb3f7"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Проверка разметки домов в браузере",
+      "requirement_line": 190,
+      "scenario": "Окно сдвинуто мышью",
+      "line": 195,
+      "end": 198,
+      "sha256": "70db9747786efb860fe414b4512235e16af0ba9e34b020210b91ec93ab07a138"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Проверка разметки домов в браузере",
+      "requirement_line": 190,
+      "scenario": "Дом негоден",
+      "line": 200,
+      "end": 203,
+      "sha256": "5bc0e1c9c28c4b6a6ab45f1c667afdcfd300dd643d139c10af7308fda1dd7237"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Правка крыши в браузере",
+      "requirement_line": 205,
+      "scenario": "Уклон и труба",
+      "line": 210,
+      "end": 213,
+      "sha256": "8754f079801d3af864164b66f8b321863b24f6883a23d65110e360e6ca601cd1"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Лист и 3D дома при проверке разметки",
+      "requirement_line": 215,
+      "scenario": "Труба появилась на листе и в 3D",
+      "line": 220,
+      "end": 223,
+      "sha256": "6df97f79663ff628041a1a0eb5546601dadfa4ac322cc9f0620c0bb5588552c1"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Лист и 3D дома при проверке разметки",
+      "requirement_line": 215,
+      "scenario": "План на входе модуля",
+      "line": 225,
+      "end": 228,
+      "sha256": "99817a1d68e5b12dbe58a1bd55c1c4b36dad5ea0793ffaaebcb8e384a7ee129d"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Лист и 3D дома при проверке разметки",
+      "requirement_line": 215,
+      "scenario": "Дом не собирается",
+      "line": 230,
+      "end": 233,
+      "sha256": "4fc1caa6aff9fb290c89a69758190ae75c9eff006f5d56839405d83460e4d551"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Правка вида проёма в браузере",
+      "requirement_line": 235,
+      "scenario": "Окно по скату",
+      "line": 240,
+      "end": 243,
+      "sha256": "f02f50c773d664886181b3e0f3a65d7aeb2671a8f7de18e53003dc41d901bdf8"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Правка вида проёма в браузере",
+      "requirement_line": 235,
+      "scenario": "Вид двери у окна",
+      "line": 245,
+      "end": 248,
+      "sha256": "fb2db17165e317eecd549a2d5524416a2fbb40b828ac453d10bcc8ddccdf8332"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Многоквартирные из открытых датасетов",
+      "requirement_line": 250,
+      "scenario": "Фасад CMP",
+      "line": 255,
+      "end": 258,
+      "sha256": "a60e84231a6faf341ae8b09e6068fdcdc718f338f809bd0fc880af138dfb5f04"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "CMP без плана",
+      "requirement_line": 260,
+      "scenario": "Окно CMP",
+      "line": 266,
+      "end": 269,
+      "sha256": "8c6e2f8010166c1f2a70e61d3256e27c1ae89ac53a6ba47fb0a8cee113f1a7bc"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Данные лаборатории",
+      "requirement_line": 271,
+      "scenario": "Рендеры Егора",
+      "line": 277,
+      "end": 280,
+      "sha256": "b57f637df32781d56a851bff41b057105a621e300e38d65d44ceaa95fe5979ee"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Эталон и описание",
+      "line": 288,
+      "end": 291,
+      "sha256": "e8c7586371ac24b22bec3f4f78488f0923f144ba4fa7d41ef6499bad3883b957"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Пилот из 60 шаблонных заданий разработки",
+      "line": 293,
+      "end": 296,
+      "sha256": "907674083f50dd0900852bd598714b96a5cfd05d2d3e07a4694f33065476906f"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Сверка пилота с карточкой и рамками чертежа",
+      "line": 298,
+      "end": 301,
+      "sha256": "047483e8a43408d163fc99c47d28d13e0665c29f816dff66d2ebdc8b99d58ab9"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Отдельные варианты шести домов",
+      "line": 303,
+      "end": 306,
+      "sha256": "3fca691f181e77e7aa687632ac62d310afe017858090a87e7d5c11330f1cd0f9"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Отдельная запись ответов разработки",
+      "line": 308,
+      "end": 312,
+      "sha256": "1532d7ee289c90ff45b1e75d1c834fb851136f1f1ea81d9ee592b44f39d75766"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Перенос заданий на разработку",
+      "line": 314,
+      "end": 317,
+      "sha256": "470d4157012646db78286d2e8328a978cc6fc6f464ad5a26fd6043f3f39d5b14"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Диагностика ручного выпуска целиком",
+      "line": 319,
+      "end": 322,
+      "sha256": "4a08d368cfeb8d057c2ac1395f01a78890f2c5560115f56f93c83028b362a87b"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Проверка представления ручных примеров перед обучением",
+      "line": 324,
+      "end": 327,
+      "sha256": "a6bfc0fef9c62f9d6861407db4e23b2fb417ca2125a173d7af79da288de09a53"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Дополнительные задания разработки",
+      "line": 329,
+      "end": 332,
+      "sha256": "bee3264d39b6f96cca89c230e43328c1680111f016c3e3da0a551b0e6bed7642"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Разделение входа, неизвестного и скрытых ответов",
+      "line": 334,
+      "end": 337,
+      "sha256": "8fb6f73f7183037b39d3268b9a86affe00f3da80bd020e574b5a57c0216d04ec"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Проверки выводятся из задания",
+      "line": 339,
+      "end": 343,
+      "sha256": "cdcfbd180ae4622df499f7b508fc4540fc5a597e10a87d570643be7c060c4da4"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Описания из разметки",
+      "requirement_line": 282,
+      "scenario": "Локальная правка известного исходного состояния",
+      "line": 345,
+      "end": 349,
+      "sha256": "a9cdac749887d6be230fefc8dc0741c6212a4a3e996615dd4791e944a264bada"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Без SYNBUILD-3D",
+      "requirement_line": 351,
+      "scenario": "Выбор источников",
+      "line": 357,
+      "end": 360,
+      "sha256": "eeaef97ac22540cefa6dbd0232a4559e8db5e719eedb8ffe52c6f5268bc28a74"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Стена до карниза в данных",
+      "requirement_line": 362,
+      "scenario": "Дом со скатной крышей",
+      "line": 370,
+      "end": 373,
+      "sha256": "19872a86fdcae2ffec96467f0812b7359a6f9cfd5e304ed1e35e981a7cf0115b"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Стена до карниза в данных",
+      "requirement_line": 362,
+      "scenario": "Окно по скату",
+      "line": 375,
+      "end": 378,
+      "sha256": "c5babdb482f91a4c6fae57b8a5e3155f7a9873f579803b4ce6cadf8093e95b37"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разметка — запись чертежа целиком",
+      "requirement_line": 380,
+      "scenario": "Дом с одноэтажной пристройкой",
+      "line": 385,
+      "end": 388,
+      "sha256": "62d6e3331116b3571dcc2a22189438893f953efc83ba92878f36b1bf7b014c0d"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разметка — запись чертежа целиком",
+      "requirement_line": 380,
+      "scenario": "Фронтон над карнизной стеной",
+      "line": 390,
+      "end": 393,
+      "sha256": "89d32455dc097683c57b10c9276c07481c79e7e4390ac49fd1a7c8145c3c1b78"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разметка — запись чертежа целиком",
+      "requirement_line": 380,
+      "scenario": "Фронтон у угла стены",
+      "line": 395,
+      "end": 398,
+      "sha256": "abd029e46f6ddc9951053f2a956fce21e20577a1c0a64a9606527423f87d7d56"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разметка — запись чертежа целиком",
+      "requirement_line": 380,
+      "scenario": "Два карниза на одном крыле",
+      "line": 400,
+      "end": 403,
+      "sha256": "9a8893744d5cfbe469a82b0cc76dcecf3eeca5c90bf441dcff356151413ff6c6"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разметка — запись чертежа целиком",
+      "requirement_line": 380,
+      "scenario": "Ступень внутри прямоугольного контура",
+      "line": 405,
+      "end": 408,
+      "sha256": "0eaa032e7a2b929e2cfc7bdf1e50dfa9152bfe17f72e615686ec79952eafbe70"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разметка — запись чертежа целиком",
+      "requirement_line": 380,
+      "scenario": "Крыша дома из разметки",
+      "line": 410,
+      "end": 413,
+      "sha256": "45cde278fbc16da0499632b0c46c9ea92d66d8c2e87e5e8c5ecb3ef2ee2d7b12"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Кровля в разметке",
+      "requirement_line": 415,
+      "scenario": "Металлочерепица с чертежа",
+      "line": 420,
+      "end": 423,
+      "sha256": "4cd334b17781abb6d1f5c5ad00d3c57ca7a3bd365f7747c04c07dc73ba775d6c"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Мансардные окна в разметке",
+      "requirement_line": 425,
+      "scenario": "Окна на двух скатах",
+      "line": 430,
+      "end": 433,
+      "sha256": "2daf6b9eba2f5e87b51e83f70809846b2c83e671cf9f8793e2af1a3c3696fbe6"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Обрамление в разметке",
+      "requirement_line": 435,
+      "scenario": "Ставни с чертежа",
+      "line": 440,
+      "end": 443,
+      "sha256": "dacdfe4c8f63322e6c950b8cdcb2b2184262226507eb502791ddee4ecee1485c"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Трубы в разметке",
+      "requirement_line": 445,
+      "scenario": "Две трубы",
+      "line": 450,
+      "end": 453,
+      "sha256": "61baae2978349b951fecb9de6ed597d03783eec1d2231e86ca2afa40a67c58e8"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Трубы в разметке",
+      "requirement_line": 445,
+      "scenario": "Труба на скате",
+      "line": 455,
+      "end": 458,
+      "sha256": "1091d86cc99c7adb6e865fd0cb549a6c8c7213c88b110d46f574155c9e044d03"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Крыльцо под кровлей в разметке",
+      "requirement_line": 460,
+      "scenario": "Терраса под односкатной кровлей",
+      "line": 465,
+      "end": 468,
+      "sha256": "8060f3d37fabe6b21be20303aef21f512bf6979d7b188f12c9ad1da238a6c863"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Крыльцо под кровлей в разметке",
+      "requirement_line": 460,
+      "scenario": "Навес — продолжение крыши",
+      "line": 470,
+      "end": 473,
+      "sha256": "de92258e865ac1b06424d57414c5079f3e3b65ff8cedce0d50654cf6b29fc9d9"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Крыльцо под кровлей в разметке",
+      "requirement_line": 460,
+      "scenario": "Навес за краем стены",
+      "line": 475,
+      "end": 478,
+      "sha256": "705154bbf33634b819ca89b212b522c2398b1cdaf7c23df99068c276e1ae4c40"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Крыльцо под кровлей в разметке",
+      "requirement_line": 460,
+      "scenario": "Навес с кровлей под землёй",
+      "line": 480,
+      "end": 483,
+      "sha256": "a8dcd69295cdcf11873c65ff2a358d1eef9e2f42ce34734da4ac360cc1d23a45"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Цвета отделки с чертежа",
+      "requirement_line": 485,
+      "scenario": "Акцент кирпичом",
+      "line": 490,
+      "end": 493,
+      "sha256": "4f015bb43b30a7ecd8d7f30b5e3996a1e24e12221d859d3ee13685afda0ed0a3"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Правка отделки в браузере",
+      "requirement_line": 495,
+      "scenario": "Пилястра добавлена",
+      "line": 500,
+      "end": 503,
+      "sha256": "6e6c04d25da7e504709d568e7d966333e05432fcd662d66602f7ee6a411f58a6"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Отметка крыши — не карниз",
+      "requirement_line": 505,
+      "scenario": "Высокий край односкатной крыши",
+      "line": 510,
+      "end": 513,
+      "sha256": "dc739bac4c4c10ef1cdd289723be28a300dbb0b57dfc0edaee4016e1b2056dde"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Отметка крыши — не карниз",
+      "requirement_line": 505,
+      "scenario": "Надстройка над плоской крышей",
+      "line": 515,
+      "end": 518,
+      "sha256": "dcf5c3426644a6d2e1232589e2ed31cf73d4e5d947ff0fbe003b3e942d42022d"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Ступени данных",
+      "requirement_line": 520,
+      "scenario": "Первая ступень",
+      "line": 526,
+      "end": 529,
+      "sha256": "58c6e2320bba91a0b040d86693909f24893c03dee62a005392640b9d705809c8"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Ступени данных",
+      "requirement_line": 520,
+      "scenario": "Третья ступень",
+      "line": 531,
+      "end": 535,
+      "sha256": "ed3f16b5217cf7d6c47ca4d3aa447f2023ded0a8107dd010e63187baddc1e33a"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Хранение примеров",
+      "requirement_line": 537,
+      "scenario": "Опись",
+      "line": 543,
+      "end": 546,
+      "sha256": "499c4da50092ecd6f2a3ff4415e59c2436c5a1ab68cc8cb74a26beda9ad88199"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Хранение примеров",
+      "requirement_line": 537,
+      "scenario": "Воспроизводимая опись выпуска",
+      "line": 548,
+      "end": 551,
+      "sha256": "46171b17ceba9efac546fac3a1e130f81c36d9b67a52de9dd7a58faa0337724c"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Хранение примеров",
+      "requirement_line": 537,
+      "scenario": "Условные поля в ручном корпусе",
+      "line": 553,
+      "end": 556,
+      "sha256": "5653b2fc4b1624e25191c37a283a96fa68c4b33423de10fa17a5e3d9a873c7cf"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Хранение примеров",
+      "requirement_line": 537,
+      "scenario": "Отказ на повреждённом примере",
+      "line": 558,
+      "end": 561,
+      "sha256": "0af1a1bf4c6c6888a9f7ed695a1d1ac26685cae33aa0b1a31267da06a24bada2"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Данные вне git",
+      "requirement_line": 563,
+      "scenario": "Новый клон",
+      "line": 569,
+      "end": 572,
+      "sha256": "6b389595247c00946be92a25e21229495fc68e4954946a24792c6241dc28d317"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разбиение без утечек",
+      "requirement_line": 574,
+      "scenario": "Дом в двух частях",
+      "line": 581,
+      "end": 584,
+      "sha256": "0d16592a74695d199a913a0dc24c772a674bc72c59ae41d168a07c76a8defde8"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разбиение без утечек",
+      "requirement_line": 574,
+      "scenario": "Стабильный сплит по манифесту",
+      "line": 586,
+      "end": 589,
+      "sha256": "652206a162fd8fd6b10830406f2584eb2248554eb4477fd5ccc51102d44f2e39"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разбиение без утечек",
+      "requirement_line": 574,
+      "scenario": "Калибровка без тестовой части",
+      "line": 591,
+      "end": 594,
+      "sha256": "9d2a80c220325c85d0ea2653cce0687068cb2c409896caa8c35271a932baf9a0"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разбиение без утечек",
+      "requirement_line": 574,
+      "scenario": "Подозрения на утечку между частями",
+      "line": 596,
+      "end": 599,
+      "sha256": "8d26633bea178e991ecbeb97df7cb2ff2463f19aa6e3c232aa8446f4a9a781e9"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разбиение без утечек",
+      "requirement_line": 574,
+      "scenario": "Дом в разных источниках",
+      "line": 601,
+      "end": 604,
+      "sha256": "9b35e435f851a6068e431c3c3afd2c8553e5e0e68563cc312d42789b8f39b8f1"
+    },
+    {
+      "spec": "data",
+      "source": "openspec/specs/data/spec.md",
+      "requirement": "Разбиение без утечек",
+      "requirement_line": 574,
+      "scenario": "Попадание тестового дома в пилот разработки",
+      "line": 606,
+      "end": 609,
+      "sha256": "30cbc4a6c7eaf359c94a7be941f749c22355ac89e2e8594d8bc8d06596f9d001"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Валидатор",
+      "requirement_line": 31,
+      "scenario": "Эталонный лист",
+      "line": 36,
+      "end": 39,
+      "sha256": "c73cd3500beb5716c5e694ac238d1709e3397a2c6cc95b55c76659f72c9f7d7c"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Ошибки геометрии",
+      "requirement_line": 41,
+      "scenario": "Пересечение окон",
+      "line": 48,
+      "end": 51,
+      "sha256": "c7274271d3bd517c57b5aff0eb6ba19aadaa83bb5c716057630abd6d3a753881"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Дверь ниже нормы",
+      "requirement_line": 53,
+      "scenario": "Дверь 10 см",
+      "line": 60,
+      "end": 63,
+      "sha256": "d9c46b5a87724b15a76a3e74143a5cf0dda750bc248c7cd9e3007cd98e05f546"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Дверь ниже нормы",
+      "requirement_line": 53,
+      "scenario": "Низкий этаж",
+      "line": 65,
+      "end": 68,
+      "sha256": "b6da2945268de77f20bea97b835ad15547c5b6402bbaf08dfe438957df80030a"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Ячейка окна не мельче нормы",
+      "requirement_line": 70,
+      "scenario": "Сетка 9 × 9",
+      "line": 76,
+      "end": 79,
+      "sha256": "271f65e798c249ed1d446dd0a95d2c4cf7dfd878260e9c27c18c8876f0c3b1c8"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Карниз на проёме",
+      "requirement_line": 81,
+      "scenario": "Карниз перекрывает дверь",
+      "line": 87,
+      "end": 90,
+      "sha256": "f15f2773cf8c2d14958cae7b3f0b720952ad0c8ff6850ac78bd936dd9a730037"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Налезание выводимых элементов",
+      "requirement_line": 92,
+      "scenario": "Ставня на соседнем окне",
+      "line": 98,
+      "end": 101,
+      "sha256": "7df240b32542effed60f98d27fcd48769d32effa7d739923c3f145b8d58039e4"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Отделка во всю стену",
+      "requirement_line": 103,
+      "scenario": "Облицовка на полстены",
+      "line": 109,
+      "end": 112,
+      "sha256": "205d84d0f86fe8317df576551ce5cb953640eba282fb19c531467a578b003498"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Акцент на опорах",
+      "requirement_line": 114,
+      "scenario": "Вставка посреди стены",
+      "line": 120,
+      "end": 124,
+      "sha256": "e0b7295d3b90dc6cc1e8c7e30915ad4243fa1487ece69f5260070bb67c8b1747"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Окно плана в запретной зоне",
+      "requirement_line": 126,
+      "scenario": "Стена в окне плана",
+      "line": 132,
+      "end": 135,
+      "sha256": "f682f014e73b1c9edf9ce77f7f26d69b9d5fff78f0b3d0e17edae430018bff3c"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Запретные зоны — по плану этажа",
+      "requirement_line": 137,
+      "scenario": "Окно второго этажа над перегородкой",
+      "line": 143,
+      "end": 146,
+      "sha256": "fabd000cf62ac7fa0f1b8c012c2808f5e3978221767ff8f58405a015256d75d7"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Проём плана на месте",
+      "requirement_line": 148,
+      "scenario": "Смещённое окно",
+      "line": 154,
+      "end": 157,
+      "sha256": "b9345d795fbb14797614e98603deb8b56c3dde175509669a75419f10209469da"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Предупреждения выравнивания",
+      "requirement_line": 159,
+      "scenario": "Окно в пол",
+      "line": 165,
+      "end": 168,
+      "sha256": "721d7c38e1617e7fa85e52aa5bdb2c3ec235f869108e935eb139241bd2dae4cd"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Скатная крыша над непрямоугольным домом",
+      "requirement_line": 170,
+      "scenario": "Г-образный дом одной высоты",
+      "line": 175,
+      "end": 178,
+      "sha256": "4c3122b2f61996936deae7a5a6a4aea1aaac332254c5eb183345883ce2420942"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Скатная крыша над непрямоугольным домом",
+      "requirement_line": 170,
+      "scenario": "Г-образный дом из двух частей",
+      "line": 180,
+      "end": 183,
+      "sha256": "7f486cc3cf58847c02c47efba373e137c290728b958fe7c6e4003366438179e8"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Скатная крыша над непрямоугольным домом",
+      "requirement_line": 170,
+      "scenario": "Контур с косой стороной",
+      "line": 185,
+      "end": 188,
+      "sha256": "3715e5c96044769e7d09e6f26d0683fe43bd0b65a084696c59e9d3b335f2fe4d"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Без норм ГОСТ",
+      "requirement_line": 190,
+      "scenario": "Правила валидатора",
+      "line": 197,
+      "end": 200,
+      "sha256": "a7d187ed2bc823de163e67a5c2837110ee3a473ba42e06ee5dec351a670d9364"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Свод правил фасада",
+      "requirement_line": 202,
+      "scenario": "Правило на реальном тесте",
+      "line": 209,
+      "end": 212,
+      "sha256": "a1ca68166d65ffa14593bc1e1be45d850aff93ff34bf5e04f1593899d5bada5d"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Калибровка допусков",
+      "requirement_line": 214,
+      "scenario": "Допуск выравнивания",
+      "line": 221,
+      "end": 224,
+      "sha256": "dbcab5d895de79088494b827aa1ef4af18aa37afd0c5fc840f3e706e024b4ead"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Пять групп метрик",
+      "requirement_line": 226,
+      "scenario": "Таблица метрик",
+      "line": 233,
+      "end": 236,
+      "sha256": "98f0c391aa72fc6c29917406f5cd55884bfb9cc165c73c3104af790476b6d9ea"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Цветовая гармония OKLCH",
+      "requirement_line": 238,
+      "scenario": "Одинаковые по светлоте цвета",
+      "line": 246,
+      "end": 249,
+      "sha256": "9325045ba84980274114a25622213af09e50a927aadf8fd73d5ca5414ca3cb37"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Цветовая гармония OKLCH",
+      "requirement_line": 238,
+      "scenario": "Тема стиля",
+      "line": 251,
+      "end": 254,
+      "sha256": "a703647cb441195c85c172015d65ac9247a635db410d648157ec057563231918"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Слепая веб-страница этапа 4",
+      "line": 266,
+      "end": 270,
+      "sha256": "f73109e7a0dea8cb0e757c3ee89fbb41cae6be0d4986d35411594673ee591ffb"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Продолжение веб-опроса",
+      "line": 272,
+      "end": 276,
+      "sha256": "3161b10cf557dafb491d722e421d6b0acbce87e60c79ff7b737fdf634c11c029"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Основная панель и отказ до показа",
+      "line": 278,
+      "end": 283,
+      "sha256": "c001f79c8b38d23612aab4adb6f3da38aab5917aca6d5d287b7831439126c0d8"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Разделение и согласие с профилем",
+      "line": 285,
+      "end": 290,
+      "sha256": "e4723cde2dd141d080a0a08a55736276114c3e1ea40d3fd5219fa9d666a5ba24"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Малые панели этапа 4",
+      "line": 292,
+      "end": 296,
+      "sha256": "e5c20a4d12701abe8cde698f20b7332e22a2d55940d09d5b508e44c2c2ef01f1"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Блоки этапа 4",
+      "line": 298,
+      "end": 301,
+      "sha256": "48d5743fbdffc7dadab55f08fdedfecdc5d79c36ca016aa7f7e3ab3804054578"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Допуск и пропуски",
+      "line": 303,
+      "end": 306,
+      "sha256": "e34014e8332e9ee21d9afbaac752724f022bf2e6fca231e640cb1d3c2ac14e34"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Интервалы и профиль этапа 4",
+      "line": 308,
+      "end": 312,
+      "sha256": "6cf828bd6188d22660618a342cb7e2d9d5ea7c1de892bf0d2a694521f6d8ca7b"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Опыт с оценками людей",
+      "requirement_line": 256,
+      "scenario": "Разбор опыта",
+      "line": 314,
+      "end": 317,
+      "sha256": "782ea75968615e31dc9edfda3aebbbb720040cd7404b1e745e03750eb666ee9d"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Согласованность с планом",
+      "requirement_line": 319,
+      "scenario": "Фасад с окном в запретной зоне",
+      "line": 325,
+      "end": 328,
+      "sha256": "8bf5d1003c8940fb653b262c50a960b57f5344a5fee84a5c691dcff026cfc105"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Соответствие описанию",
+      "requirement_line": 330,
+      "scenario": "Два этажа в тексте",
+      "line": 336,
+      "end": 339,
+      "sha256": "8921e86180bd45831949a981765c357fe35f162fa870326c0794d076aee5df63"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "SVD-метрика — вспомогательная",
+      "requirement_line": 341,
+      "scenario": "Пустой фасад",
+      "line": 347,
+      "end": 350,
+      "sha256": "50c266d9c87081555b3169dfc3a24a605f26e6e1646ad85e622711aa515b4c4c"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Базовые подходы",
+      "requirement_line": 352,
+      "scenario": "Таблица сравнения",
+      "line": 359,
+      "end": 362,
+      "sha256": "dd9dae154132f23ac3d9334df6ee6a97c1805dd9adede4cd638524f9a1e826a1"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Ablation",
+      "requirement_line": 364,
+      "scenario": "Без привязки к сетке",
+      "line": 371,
+      "end": 374,
+      "sha256": "f6934571ea84038dc6497bedf724779f9e5e0f4b8b50b8dfc2eb3b34f00dd13e"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Основная таблица на реальном тесте",
+      "requirement_line": 376,
+      "scenario": "Колонки таблицы",
+      "line": 383,
+      "end": 386,
+      "sha256": "16fdc1a2a11b6b380c616691d894ffcfd0ed003a22d7c82f8904512bcfd84c26"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Основная таблица на реальном тесте",
+      "requirement_line": 376,
+      "scenario": "Общий срез валидных домов и доверительные интервалы",
+      "line": 388,
+      "end": 391,
+      "sha256": "139973eaa52a234399986e2777c8d0bc00c95060f8bfc872aa09c1e534a5a4f5"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Основная таблица на реальном тесте",
+      "requirement_line": 376,
+      "scenario": "Состав среза и интервалы",
+      "line": 393,
+      "end": 397,
+      "sha256": "45bd1c18de24a3720ef0a976af13f8e8030e2dfc82342e99238bca2df63cce8d"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Срез под скатом",
+      "line": 406,
+      "end": 409,
+      "sha256": "2f967e40b279b1baa320743e468b00a47ac6ff5eebb6992629b804cd157b914b"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Обязательные этажи в независимом задании",
+      "line": 411,
+      "end": 417,
+      "sha256": "ee5f4aa134c60a8801a643a0701fe067133b29f26ad9dd4624598075f2547ad5"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Распределение и согласованность деталей",
+      "line": 419,
+      "end": 423,
+      "sha256": "b729fa803445e53fec736dd6cd8fde59c34572b57542869707cac7df1a51d872"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Воспроизведение прежнего опыта",
+      "line": 425,
+      "end": 428,
+      "sha256": "e3ec4c1ead98766439455212a497efec217ba0c181994d796c8ea5488b5adaaf"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Независимый вход и расширение",
+      "line": 430,
+      "end": 433,
+      "sha256": "a3b07f615a1713b4076738bd2e1f7815cbdffe558d0d8864fab64f8c57d06499"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Полнота без награды за пропуски",
+      "line": 435,
+      "end": 438,
+      "sha256": "969bc41e659b9af11fcb4f375c085205f02155ca3a5abd243b8c5744831cdc1c"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Связи и контекст архитектурных решений",
+      "line": 440,
+      "end": 443,
+      "sha256": "41199ab28eca803796cff57964082a1201bc6ad2fa5fa14a7521222d20b5ad31"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Раздельная диагностика",
+      "line": 445,
+      "end": 448,
+      "sha256": "13741cc02c783e97c123a8924185e38dbc2b6e3ce6edda36334576f07cc95b1a"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Папка результатов",
+      "line": 450,
+      "end": 453,
+      "sha256": "2260ca4040e3dfa8769d98282955f5a7ceeb0158c2cadb80fa513870b5139637"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Проверка дома по исходному плану",
+      "line": 455,
+      "end": 459,
+      "sha256": "9342a4dd7b8402dd45b92e130eba16e7183fd8fd816db30cdb4b0255294bbce9"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Подмена задания или векторного листа",
+      "line": 461,
+      "end": 465,
+      "sha256": "656cb8f0f6a5b6c0cce8c0ece154938eea4b45aa6686ce1d7ce60f3e01b46d3f"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Диагностика неполных данных",
+      "line": 467,
+      "end": 471,
+      "sha256": "d32fb3c151188f95fe0436e2d609089d00aa6ec3309015bb729d3656405f31f1"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Полный знаменатель диагностики",
+      "line": 473,
+      "end": 476,
+      "sha256": "38aff6313300b78b1b2c500e308c2875335c50d4f73ad062cdb043ce6a478f33"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Расширение набора проверок",
+      "line": 478,
+      "end": 481,
+      "sha256": "58b417baf85329368b2edd1db17c0fd564d4206e16d020c4f4faa92b9eea1139"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Один размеченный фасад и граница 0,75",
+      "line": 483,
+      "end": 487,
+      "sha256": "8b15bbc79020084e2bfe006cc64ee3309185dc8bba5c33fc1fbe043d73b53f9d"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Ловушка жадного выбора и пороги 0,50 и 0,75",
+      "line": 489,
+      "end": 493,
+      "sha256": "c5cb02fa15f51ba5b97afd883446f22d58f7a878244d4016ec78d6c6b03ee5bc"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Дубль, совпадение этажа и нулевой знаменатель",
+      "line": 495,
+      "end": 499,
+      "sha256": "11c5fa2e5cf596acf2e53b4128715b90b1962d20e3356d69d07dcc2c001a659c"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Метрики одной командой",
+      "requirement_line": 399,
+      "scenario": "Знаменатель серии, статусы и защита входов",
+      "line": 501,
+      "end": 505,
+      "sha256": "896601dd905782bf79044bd8feb4a37c4769bde9780c943a9dbc889775705602"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Новизна и проверка на запоминание",
+      "requirement_line": 507,
+      "scenario": "Точная копия из обучающей выборки",
+      "line": 512,
+      "end": 515,
+      "sha256": "4749e4b18bba98103ececc67fc509a6ca776c92abef4fa0a7a1c0b51d3db4a6d"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Новизна и проверка на запоминание",
+      "requirement_line": 507,
+      "scenario": "Независимые раскладки и пустой вход",
+      "line": 517,
+      "end": 520,
+      "sha256": "dd3e0a8c46679330f33916f7a24ecfea57d614fa1c3ef2a56e88847ecb4d5c86"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "FacadeBench",
+      "requirement_line": 522,
+      "scenario": "Состав профиля и статусы",
+      "line": 527,
+      "end": 530,
+      "sha256": "8dd909b55678bbbe3f500916c62503d17547d165d7d32183085efe1c9a499885"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "FacadeBench",
+      "requirement_line": 522,
+      "scenario": "Проверка фактического контура окна под скатом",
+      "line": 532,
+      "end": 535,
+      "sha256": "fdbe8b6675ab31187170c11aeadaf6a5b50761a27182331af2aba0aba70fd9bf"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Сравнение моделей шага 4 в Lab",
+      "requirement_line": 537,
+      "scenario": "Один дом в двух режимах",
+      "line": 542,
+      "end": 545,
+      "sha256": "5f057baa17c185935269e334af48085cc02ae80b72e0a2a3cc4af7d6a01ac403"
+    },
+    {
+      "spec": "evaluation",
+      "source": "openspec/specs/evaluation/spec.md",
+      "requirement": "Сравнение моделей шага 4 в Lab",
+      "requirement_line": 537,
+      "scenario": "Запрос из журнала",
+      "line": 547,
+      "end": 550,
+      "sha256": "7a95f13063ecbe66e4886eaa195053f4019eb53aa9c39e0748d1299763c49d6a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Элемент — класс и прямоугольник",
+      "requirement_line": 149,
+      "scenario": "Полукруглое окно",
+      "line": 157,
+      "end": 160,
+      "sha256": "eb76b104544b92dc9e2c8433f0f35a4f39a6d7a5e93619ddebd7bcdb84a3c06b"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Элемент — класс и прямоугольник",
+      "requirement_line": 149,
+      "scenario": "Окно с подоконником",
+      "line": 162,
+      "end": 165,
+      "sha256": "c8ce1ae4b3403c19f5ac7833f9c07ab6e6e295b420a94500438f3984cd017d05"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Элемент — класс и прямоугольник",
+      "requirement_line": 149,
+      "scenario": "Семь схем переплёта и обратная совместимость",
+      "line": 167,
+      "end": 170,
+      "sha256": "09abfece2fba3b7966fd04620f80f2134c30c8dd3880b31d3e38cc88e6de63ad"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Общие параметры дома",
+      "requirement_line": 172,
+      "scenario": "Четыре стороны",
+      "line": 177,
+      "end": 180,
+      "sha256": "ec768f523db9a25dad474e9af9197be17002eb75ce2e3eb07377d0fa8c1051cd"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Общие параметры дома",
+      "requirement_line": 172,
+      "scenario": "Одна палитра на четырёх сторонах",
+      "line": 182,
+      "end": 185,
+      "sha256": "50e6281a9ff1cca988ff7483b7e9953a5cf8feb8c89fd847ec14388d21252209"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Углы сходятся",
+      "requirement_line": 187,
+      "scenario": "Угол простого дома",
+      "line": 194,
+      "end": 197,
+      "sha256": "2d6bc288c28e321b2d2bd6406cc125c77813225958bf418ad5c58373d2f99c63"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Углы сходятся",
+      "requirement_line": 187,
+      "scenario": "Угол двух частей",
+      "line": 199,
+      "end": 202,
+      "sha256": "7eb451741e3c6cef632e4f6bd6c4301a7bc49134c20b442abb2ff351c8cb48fb"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Углы сходятся",
+      "requirement_line": 187,
+      "scenario": "Стены перепада П-дома в 3D",
+      "line": 204,
+      "end": 207,
+      "sha256": "e4392be669c91723433cc99214c9951c46f96c165ad94a07d9f448342de133c4"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стена до карниза",
+      "requirement_line": 209,
+      "scenario": "Сторона 10 м",
+      "line": 214,
+      "end": 217,
+      "sha256": "3fef9d27d166a4677aab02ae441b007da93bbca622917c47178169c217d8c131"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Части дома",
+      "requirement_line": 219,
+      "scenario": "Г-образный дом из двух частей",
+      "line": 224,
+      "end": 227,
+      "sha256": "50f28ef8b89480684d31ebd41066e436be83763d5e6cf32ed2e26ea66f98bce5"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Части дома",
+      "requirement_line": 219,
+      "scenario": "Разные высоты частей при равной этажности",
+      "line": 229,
+      "end": 232,
+      "sha256": "80d6a047e9bcde6808f46a07a31f707d647b733fcbda952b785113e3602db3f6"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Части дома",
+      "requirement_line": 219,
+      "scenario": "Основная зона на более высоком участке без карниза модели",
+      "line": 234,
+      "end": 237,
+      "sha256": "cb6851702569419301707ef199998ee64f0f498e1944c4889a6db7630434e6b7"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Части дома",
+      "requirement_line": 219,
+      "scenario": "Прямоугольный дом",
+      "line": 239,
+      "end": 242,
+      "sha256": "903d35b123ab45983ae004b16705d8349170e57d4fdbef541daad68d44b71e73"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крылья по ступени карниза",
+      "requirement_line": 244,
+      "scenario": "Ступень карниза внутри прямоугольного контура",
+      "line": 249,
+      "end": 252,
+      "sha256": "517465dbccdaf768fd5c197286269bd41301aac8b0a81c02afab7f2024b7b21e"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Скатная крыша над прямоугольным домом",
+      "requirement_line": 254,
+      "scenario": "Двускатная крыша",
+      "line": 262,
+      "end": 265,
+      "sha256": "6d65265405c750199397099a5ee7343b23f223e19c408a6ed9dafff85fbce9e5"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Мансардная и полувальмовая крыши",
+      "requirement_line": 267,
+      "scenario": "Мансардная крыша на листе",
+      "line": 274,
+      "end": 277,
+      "sha256": "9cc3db391f3c811c6b169fb971dfc3af16ecedc05ac438daacca66b30f2a4160"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Мансардная и полувальмовая крыши",
+      "requirement_line": 267,
+      "scenario": "Полувальмовая крыша на листе",
+      "line": 279,
+      "end": 282,
+      "sha256": "1fae7e6e6b4eb4a20d23bc75c10e3f90b455f44015b9f2ff8617ffead7cfce3d"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Мансардная и полувальмовая крыши",
+      "requirement_line": 267,
+      "scenario": "Крыша в 3D и IFC",
+      "line": 284,
+      "end": 287,
+      "sha256": "71dbbfffdc1de2256be1662fe7dea89db3d3c0f87396ed99588f2a84981abcf9"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Свес карнизный и фронтонный",
+      "requirement_line": 289,
+      "scenario": "Двускатный дом без свеса на фронтоне",
+      "line": 295,
+      "end": 298,
+      "sha256": "ddbeb5b610b65421bff62fb4096321179db7adc7c45f5b5e692b5b0ab87958d3"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Толщина кровли",
+      "requirement_line": 300,
+      "scenario": "Торец кровли у карниза",
+      "line": 307,
+      "end": 310,
+      "sha256": "8534292ece5343263865e01fe03f37ed66b03b7824c27216560bf29675ddd67a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окно во фронтоне",
+      "requirement_line": 312,
+      "scenario": "Окно в щипце",
+      "line": 319,
+      "end": 322,
+      "sha256": "6aa2a713e7b60530101635f05dcee1d322dd03e2ed58d6fe9a2a0723ca7390b0"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окно во фронтоне",
+      "requirement_line": 312,
+      "scenario": "Окно в щипце над карнизной стеной",
+      "line": 324,
+      "end": 327,
+      "sha256": "0d7bdca9d6952b7fafbbdf60432b927458da9ae73fae5ab02e76cee2c828d346"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окно во фронтоне",
+      "requirement_line": 312,
+      "scenario": "Окно во фронтоне выступа дома из частей",
+      "line": 329,
+      "end": 332,
+      "sha256": "782530ac04ded7969ebf990d62628ef52d06535eaccf200b5df9e0ec8e5f7c10"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окно во фронтоне",
+      "requirement_line": 312,
+      "scenario": "Окно у ската",
+      "line": 334,
+      "end": 337,
+      "sha256": "732915f440cea7b63836374a07cb16b5563a99068f75977dce54a43392450d09"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окно во фронтоне",
+      "requirement_line": 312,
+      "scenario": "Окно по скату",
+      "line": 339,
+      "end": 342,
+      "sha256": "b2afa0d87fc354b3b3d4ce66549d7e1ffae43d27d8870d9f4d53955ff596259f"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окно во фронтоне",
+      "requirement_line": 312,
+      "scenario": "Стена и фронтон — одна грань",
+      "line": 344,
+      "end": 347,
+      "sha256": "a74b84938c90563007a0242359d61116d6c1e5e5cf9aec214ca48f252a61c747"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Верх окна по скату",
+      "requirement_line": 349,
+      "scenario": "Верх окна по скату параллелен скату",
+      "line": 354,
+      "end": 357,
+      "sha256": "57176e85820bf07950009833eacb4c015228a69b7b04281842b71082ee2413b8"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Верх окна по скату",
+      "requirement_line": 349,
+      "scenario": "Окно по скату под коньком",
+      "line": 359,
+      "end": 362,
+      "sha256": "6eee7490d39d03be6d686d56db31bf1217701682519cd63ede65c0820d679117"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыша над частями дома",
+      "requirement_line": 364,
+      "scenario": "Г-дом из двух частей с двускатной крышей",
+      "line": 369,
+      "end": 372,
+      "sha256": "33af433d8c7dada0fa418c96c63bb43a46e15799be9ab7584a3e585251f664ee"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыша над частями дома",
+      "requirement_line": 364,
+      "scenario": "Свес у общей стены",
+      "line": 374,
+      "end": 377,
+      "sha256": "b69cb550ecea6479da0424cc8f0c95e9f81b32f3b51b512822d58f2d4ea49c84"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыша над частями дома",
+      "requirement_line": 364,
+      "scenario": "Кровли частей на виде стены",
+      "line": 379,
+      "end": 382,
+      "sha256": "b788977fe58a87ffd4ce195a366c80068e05fd3df3a2d9654746bfc2c78d117c"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыша над частями дома",
+      "requirement_line": 364,
+      "scenario": "Пристройка под односкатной крышей",
+      "line": 384,
+      "end": 387,
+      "sha256": "306900f953c848ba8b6bef0302617005d36aff2518136757d76b2b5051a133a5"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыша по крыльям дома одной высоты",
+      "requirement_line": 389,
+      "scenario": "Г-дом одной высоты",
+      "line": 394,
+      "end": 397,
+      "sha256": "93fda696b22629436a2b0c52bc0aeefca88aea2075c49514f8ed4183d1dc7fc6"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыша пристройки при генерации",
+      "requirement_line": 399,
+      "scenario": "Г-дом с одноэтажной пристройкой",
+      "line": 404,
+      "end": 407,
+      "sha256": "cfc6a52fc9b302135ffbd7dd64309e6bd45ef4da6aaff5a37fc03aa1de8c6361"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыша пристройки при генерации",
+      "requirement_line": 399,
+      "scenario": "Г-дом одной высоты при генерации",
+      "line": 409,
+      "end": 412,
+      "sha256": "147ac03804c97647d37f06b34b4993ccc504c5a3fee9129f3e10b7c9ab98a864"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Поперечный щипец",
+      "requirement_line": 414,
+      "scenario": "Задний щипец при карнизе фронта",
+      "line": 419,
+      "end": 422,
+      "sha256": "f047bc01243fc4a4dba99f499aee1bf5b3e28a053926fdadd14ddbe0a0704d18"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Щипец над карнизной стеной",
+      "requirement_line": 424,
+      "scenario": "Фронтон над входом",
+      "line": 429,
+      "end": 432,
+      "sha256": "fba01c78f91a862fc2daf20c530aa86f8ee96189ce05093c3eb080586cc7f66b"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Щипец над карнизной стеной",
+      "requirement_line": 424,
+      "scenario": "Щипец без бокового свеса",
+      "line": 434,
+      "end": 437,
+      "sha256": "c6ce4ef979bd6bb27c5760b040a495e5a2bd4a7c3c5dc3f6b37981c2ebaa005f"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Щипец над карнизной стеной",
+      "requirement_line": 424,
+      "scenario": "Щипец круче конька",
+      "line": 439,
+      "end": 442,
+      "sha256": "2bab36277baa7c8b3c66d6dc726255ad307bb4ddfe958e2aba35a56b31c2f812"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Щипец над карнизной стеной",
+      "requirement_line": 424,
+      "scenario": "Карниз под щипцом",
+      "line": 444,
+      "end": 447,
+      "sha256": "069f1f08ce6499ad1ec14e7aeca4dc82fd45f1f593d239dca179a2df04e5c7ca"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Направление ската",
+      "requirement_line": 449,
+      "scenario": "Двускатная с коньком поперёк",
+      "line": 454,
+      "end": 457,
+      "sha256": "be8fc6fa293d2df4ffe82ecdd48cadb97a40fc8fbe3308bb02a44cfe79b62e75"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Направление ската",
+      "requirement_line": 449,
+      "scenario": "Односкатная без направления",
+      "line": 459,
+      "end": 462,
+      "sha256": "5bd0100ce0593501cceaa94bc4096718abb2d95aeb1dabd1a51a19003ae5f476"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Дымовая труба",
+      "requirement_line": 464,
+      "scenario": "Две трубы",
+      "line": 469,
+      "end": 472,
+      "sha256": "04cd73a4bf1574cdc45aadf14a084f0255a14214c87af9c0281eb63cd0bfdbbf"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Дымовая труба",
+      "requirement_line": 464,
+      "scenario": "Труба у конька",
+      "line": 474,
+      "end": 477,
+      "sha256": "b12cce0302384d689d12ef558784abf94ced1ca786e52e98a726de793620b7a1"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Высота трубы",
+      "requirement_line": 479,
+      "scenario": "Труба на скате",
+      "line": 484,
+      "end": 487,
+      "sha256": "bb46fa76d3ed24c9ecbde79223c0ada3b34ece171f06b44072452a4c76d7a472"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Высота трубы",
+      "requirement_line": 479,
+      "scenario": "Труба далеко от конька",
+      "line": 489,
+      "end": 492,
+      "sha256": "c8f7b4be737e6ecb0bcab81f5c72fbf3dba34be2ffca006722000655df088bc2"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Высота трубы",
+      "requirement_line": 479,
+      "scenario": "Труба на вальме",
+      "line": 494,
+      "end": 497,
+      "sha256": "64d190586eff046b4fd213fe479ec20b46a1da44b47738d96fbaf8da15facc7f"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Высота трубы",
+      "requirement_line": 479,
+      "scenario": "Труба на плоской крыше",
+      "line": 499,
+      "end": 502,
+      "sha256": "383662655390b218bb4700c7e62623b5313c23fed0cd795673076c7d1cf47efb"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Водосток",
+      "requirement_line": 504,
+      "scenario": "Водосток двускатного дома",
+      "line": 511,
+      "end": 514,
+      "sha256": "212ae6a1615a8848c00c51930cffea8ad865ad10c7ae1c0ecdbe9889f73a64b1"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Водосток",
+      "requirement_line": 504,
+      "scenario": "Две трубы на длинном карнизе",
+      "line": 516,
+      "end": 519,
+      "sha256": "0c3a94b7205059d0af1fbef4fd7eb91dc7f8a754021a0bc428d984035dc32ec0"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Водосток",
+      "requirement_line": 504,
+      "scenario": "Детализация трубы на 2D-листе",
+      "line": 521,
+      "end": 524,
+      "sha256": "8ada41cccefb7ca9e0e1eaedf4f8735dc7b2d604ebb01e5e77e154c945b59492"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Навес на столбах",
+      "requirement_line": 526,
+      "scenario": "Старый файл без навесов",
+      "line": 531,
+      "end": 534,
+      "sha256": "214b799690dc03163ac3601cc4c2e86be35cfce4c892d0cd41f387d7b556511a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Двускатный навес",
+      "line": 541,
+      "end": 544,
+      "sha256": "3c4d982344d63185093ea4e06e02aa9789af617bc53b1709f971677e5c3d9972"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Навес круче дома",
+      "line": 546,
+      "end": 549,
+      "sha256": "e72551b1263760e46e1a099168a241a51b580ec7dc3e0fea294f1f64ef46fc91"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Двускатный навес на листе",
+      "line": 551,
+      "end": 554,
+      "sha256": "a9651c5392fef65af97bed019c4df67c5ff783fdce9de71074cec0180c5965b1"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Плоский навес",
+      "line": 556,
+      "end": 559,
+      "sha256": "8568b3e2d0051128000a3482c4931f7d84d8a7147f4602f4f037671e53e6671c"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Вальмовый навес",
+      "line": 561,
+      "end": 564,
+      "sha256": "80e27c490aead4658451b6323c7b6fa98e94b7d73fb7075f7bbf739b5da90a06"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Верх навеса упирается в кровлю дома",
+      "line": 566,
+      "end": 569,
+      "sha256": "fd4f7185b455015d43fef0adb6f9b0b8bea19b4e41d18460a7008b1f0bd78b10"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Навес кончается у конька дома",
+      "line": 571,
+      "end": 574,
+      "sha256": "30684dae389674fb2392e368474d9aafa051082d3298a9ea928d570460393a0f"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Навес с уклоном по разметке",
+      "line": 576,
+      "end": 579,
+      "sha256": "18f67a670f45642ff875980f3bc5964732bc35f7e31de0c0c6e5e529ff07ee0e"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кровля навеса",
+      "requirement_line": 536,
+      "scenario": "Фронтон двускатного навеса закрыт",
+      "line": 581,
+      "end": 584,
+      "sha256": "50dce31ab391c81b554b2a2bd8ae3145c493eaaf5726e7b00f5a26af3a07f3f7"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Навес — продолжение крыши дома",
+      "requirement_line": 586,
+      "scenario": "Продолжение у щипцовой стены",
+      "line": 591,
+      "end": 594,
+      "sha256": "f88c28a6ad062041a0bcb0d31d903f17ac4c4858c61ecf39f2c13d1cac718db9"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Навес — продолжение крыши дома",
+      "requirement_line": 586,
+      "scenario": "Продолжение у карнизной стены",
+      "line": 596,
+      "end": 599,
+      "sha256": "7714244f457f5292caaa8ee95739f402c012348726a0c2afb36d3123e78bd4d7"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Навес — продолжение крыши дома",
+      "requirement_line": 586,
+      "scenario": "Вынос не больше свеса",
+      "line": 601,
+      "end": 604,
+      "sha256": "e9d6d10457b305338005c0f167e12c6422224168775d586a5cf140cd6a8f1d77"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Столбы навеса",
+      "requirement_line": 606,
+      "scenario": "Односкатный навес",
+      "line": 611,
+      "end": 614,
+      "sha256": "fe31ef0536389bf1d599689b0c2fe23c96052f5645b0f2a4960caad438da891f"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Столбы навеса",
+      "requirement_line": 606,
+      "scenario": "Столбы по разметке",
+      "line": 616,
+      "end": 619,
+      "sha256": "203648a43a36a7b04a5b4208d19cdee68ab5ea461360e1caae7215aaecccf5f9"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Настил под навесом",
+      "requirement_line": 621,
+      "scenario": "Настил под навесом",
+      "line": 626,
+      "end": 629,
+      "sha256": "ba87f40f7ef3e0252a34dc47aefd824b1b231807bf34aea5fc390bc583be0031"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Настил под навесом",
+      "requirement_line": 621,
+      "scenario": "Карпорт без двери",
+      "line": 631,
+      "end": 634,
+      "sha256": "34fbd9cd44f8dd8d8a3f7feadbbeee0a379536ef8764887b3175a8e55abf4f28"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Настил под навесом",
+      "requirement_line": 621,
+      "scenario": "Настил поглощает крыльцо",
+      "line": 636,
+      "end": 639,
+      "sha256": "15523c3ffda87eb4ffa807f83e620589d71183e339594b06f954b38b4273b4e3"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Настил под навесом",
+      "requirement_line": 621,
+      "scenario": "Ступени настила",
+      "line": 641,
+      "end": 644,
+      "sha256": "a4fc44b684f7155f0e633e5bae2dc5eded2f47069a88e2cf974637c4c4ff4cee"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стиль террасы",
+      "requirement_line": 646,
+      "scenario": "Терраса шале",
+      "line": 653,
+      "end": 656,
+      "sha256": "fd5c6485e708be9dc9c8cd069a99f7d237fef64f4b82051d99d03bfc9c5028bf"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стиль террасы",
+      "requirement_line": 646,
+      "scenario": "Терраса по слову текста",
+      "line": 658,
+      "end": 661,
+      "sha256": "719eba6934fec2b955eb591a1444b139d3ff19916c2efb06c273e4884477208e"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Навес на листе",
+      "requirement_line": 663,
+      "scenario": "Навес на листе",
+      "line": 668,
+      "end": 671,
+      "sha256": "f76388df51a60bc1472361cf68bfb3502043f10c9479cb8b0e31b0a0cd056608"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Навес на листе",
+      "requirement_line": 663,
+      "scenario": "Боковой профиль навеса доходит до ската",
+      "line": 673,
+      "end": 676,
+      "sha256": "f08bc931d88b6e6cc847f2e18a803058447adc9b0717396dce041dc725b4fc7b"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Навес на листе",
+      "requirement_line": 663,
+      "scenario": "Вальмовый навес террасы на боковом фасаде",
+      "line": 678,
+      "end": 681,
+      "sha256": "3d664581905120b40362dcf3406ad6573cf7bfc0f5d1af85e49b6404b935a968"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Мансардное окно",
+      "requirement_line": 683,
+      "scenario": "Два окна на скат",
+      "line": 691,
+      "end": 694,
+      "sha256": "85fd51a9ffdb3a2ca5374fc1055965d49c240c2790f1980e78824b1535cd1f99"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Слуховое окно",
+      "requirement_line": 696,
+      "scenario": "Двускатный дормер",
+      "line": 705,
+      "end": 708,
+      "sha256": "7224e7c7466f6c6f57929ea02d8b658e7f01d244b0b534a63c28111ac5162d1c"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Плоская крыша",
+      "requirement_line": 710,
+      "scenario": "Лист простого дома",
+      "line": 715,
+      "end": 718,
+      "sha256": "6a5268f28d6d0b823c554d8c17b8598d4ecb0e252d8ce47ef1d48917983ef3fd"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Цвет из палитры",
+      "requirement_line": 720,
+      "scenario": "Зона цоколя",
+      "line": 727,
+      "end": 730,
+      "sha256": "f325c939beed77b7f369732c365cb699cbf29f9f424ed15449786c1698cf49d9"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Акцент обрамления",
+      "requirement_line": 732,
+      "scenario": "Дом с акцентом обрамления",
+      "line": 739,
+      "end": 742,
+      "sha256": "8639a6d1b2821cabd415841e51b2a8816e69cfbdc091cc504c39646c88cec413"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Акцент обрамления",
+      "requirement_line": 732,
+      "scenario": "Старый дом без акцента и цветов материалов",
+      "line": 744,
+      "end": 747,
+      "sha256": "203aaee85a5c1f71dbd3a9f2704eaac9508c05777af8607b8b7f091c3f41f8b5"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стилевой фасадный декор",
+      "requirement_line": 749,
+      "scenario": "Балки фахверка обходят окно",
+      "line": 754,
+      "end": 757,
+      "sha256": "5f0b2a1df3a4c7c8ddb1928077bc4d3fc78d94ef3fe1971ed441a12c23e63ad1"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стилевой фасадный декор",
+      "requirement_line": 749,
+      "scenario": "Декор на стене со щипцом",
+      "line": 759,
+      "end": 762,
+      "sha256": "0ec67abccd97f7d0605791eb6bdf6d6e5e1199def9821d9ffeb27eaec68097df"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стилевой фасадный декор",
+      "requirement_line": 749,
+      "scenario": "Угловой руст классики",
+      "line": 764,
+      "end": 767,
+      "sha256": "d4c4a75d6b7def05d0fe918b3dab167be2ac07ab1c6496e123a285210065981a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стилевой фасадный декор",
+      "requirement_line": 749,
+      "scenario": "Пилястры неоклассики",
+      "line": 769,
+      "end": 772,
+      "sha256": "5f9669f63a669708d10a4ecb31a68abc78dd48fb2eb362be5ab5dcfc8f212685"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Стилевой фасадный декор",
+      "requirement_line": 749,
+      "scenario": "Стиль без декора",
+      "line": 774,
+      "end": 777,
+      "sha256": "7e124a9c9832f1745438c256edb4d59761f1527b7f1d62195cfcf298a4abd17c"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Цвет вида по умолчанию",
+      "requirement_line": 779,
+      "scenario": "Штукатурка без цвета",
+      "line": 784,
+      "end": 787,
+      "sha256": "c26dc4a3ca56c9a0e9baacf016abed0bd886dcbda44cd78e68a143981b4eb0f3"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Рисунок материала",
+      "requirement_line": 789,
+      "scenario": "Кирпичный цоколь",
+      "line": 796,
+      "end": 799,
+      "sha256": "62d0b754b87180c60c3c3b371c523c3270f96cd65eb4b72d9f56ceeea6c9fb5a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Рисунок материала",
+      "requirement_line": 789,
+      "scenario": "Тоновая вариация и градиентное стекло на листе",
+      "line": 801,
+      "end": 804,
+      "sha256": "bddfd0896d3784d3ea8da8fb0b55a7421a34a32fbe3f12f1463c01b5b0a6a903"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Рисунок материала",
+      "requirement_line": 789,
+      "scenario": "Сотовая отделка выбранной зоны в исследовательском инструменте",
+      "line": 806,
+      "end": 809,
+      "sha256": "1662e22429cf68cb0899f0708ecf98c0bec388a2873602cc3a9816835f704762"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Рисунок материала",
+      "requirement_line": 789,
+      "scenario": "Отказ сотового узора при неверном адресе или размерах",
+      "line": 811,
+      "end": 814,
+      "sha256": "4c3862b8aaf2cc507f692f4579e22c053010d960ca99130a8619d4294b50cd5c"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Состав фасада по уровням",
+      "requirement_line": 816,
+      "scenario": "Стена простого дома",
+      "line": 823,
+      "end": 826,
+      "sha256": "d539c746438fd3f96a740607cad448f22f1b25bdc968a3e3452428e829e62324"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выводимые элементы — по признаку проёма",
+      "requirement_line": 828,
+      "scenario": "Подоконник по признаку",
+      "line": 835,
+      "end": 838,
+      "sha256": "28d79acb3259a4c3617e9c089ed06e16612a21916731a6e4fb765790e5e926fa"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выводимые элементы — по признаку проёма",
+      "requirement_line": 828,
+      "scenario": "Наличник с сандриком",
+      "line": 840,
+      "end": 843,
+      "sha256": "8153b4ac8445873eff6d3f1e524017906136ac8a07b75ca0e73dec31e60af045"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выводимые элементы — по признаку проёма",
+      "requirement_line": 828,
+      "scenario": "Ставни по признаку",
+      "line": 845,
+      "end": 848,
+      "sha256": "0c0833da0eea7e20c33d20a4f19630b163a0a2cd32af00114a89b986e9b5aa0b"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выводимые элементы — по признаку проёма",
+      "requirement_line": 828,
+      "scenario": "Арочные ставни",
+      "line": 850,
+      "end": 853,
+      "sha256": "f33fefa6f340a2f1ef6e3fa64b390a27f68a9731f63b44884ac722f73e4214d4"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выводимые элементы — по признаку проёма",
+      "requirement_line": 828,
+      "scenario": "Без ставен на скошенном окне",
+      "line": 855,
+      "end": 858,
+      "sha256": "3e11befedfdc8f7162f794424d7b3ea96ad91dd6620a0b5f06a8a10e7060159a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выводимый элемент без места",
+      "requirement_line": 860,
+      "scenario": "Козырёк у окна",
+      "line": 867,
+      "end": 870,
+      "sha256": "7e49e2d3a976ecb9ab4715e1358779dea7a09eee8ad8b1382ef1a6bcfb45f47a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выводимый элемент без места",
+      "requirement_line": 860,
+      "scenario": "Козырёк под низким свесом мансарды",
+      "line": 872,
+      "end": 875,
+      "sha256": "b3784e752b1b3bd3d5ae88e16f3e7172acf56c6ad129034e9cb6aee1ed414739"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Вид выводимых элементов — один на дом",
+      "requirement_line": 877,
+      "scenario": "Дом без ставен",
+      "line": 884,
+      "end": 887,
+      "sha256": "870f7983243c98687062bb631176a3133f6cbe55de545181b610ef12c18d6fec"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Вид выводимых элементов — один на дом",
+      "requirement_line": 877,
+      "scenario": "Новый вид — запись настроек",
+      "line": 889,
+      "end": 892,
+      "sha256": "4e9f77bb99e25df092ade6ec0ed50eda1b04b436e59ccb6c0d3ef230365a5e8a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Вид выводимых элементов — один на дом",
+      "requirement_line": 877,
+      "scenario": "Вида нет в настройках",
+      "line": 894,
+      "end": 897,
+      "sha256": "fe47d05e83f3924d1102f59e02d6b512fbc5ac6caa1f6d57d888337925db5eec"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Вид выводимых элементов — один на дом",
+      "requirement_line": 877,
+      "scenario": "Козырёк согласован с крышей и её материалом",
+      "line": 899,
+      "end": 902,
+      "sha256": "d9ff8fa05e12715f2aa8bd60029accffcb5f36a0e371468a0df0c8d787a9568e"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Высоты цоколя и карниза — из параметров",
+      "requirement_line": 904,
+      "scenario": "Цоколь на двух стенах",
+      "line": 910,
+      "end": 913,
+      "sha256": "2bea74167207e98812fa75e0b8528d23956143470fcc3bad2214fef582f98d06"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Нуль отметок — земля",
+      "requirement_line": 915,
+      "scenario": "Цоколь 0,5 м",
+      "line": 920,
+      "end": 923,
+      "sha256": "4c0c72c55df41e30617448b916a95664db5d501c7eecbb52fb1afdcbf09f9a23"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Цоколь на всех стенах",
+      "requirement_line": 925,
+      "scenario": "Цоколь на одной стене",
+      "line": 931,
+      "end": 934,
+      "sha256": "27151c6221adf1bb93a17ab60ff4703e6c8f976e8d6af77ff9a3e8b289d9c5d2"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Карниз во всю стену",
+      "requirement_line": 936,
+      "scenario": "Карниз куском",
+      "line": 941,
+      "end": 945,
+      "sha256": "7756481a880fb58fa87eb157d1aff9b243a58609916c3dcf8b3a747994c435ed"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Карниз во всю стену",
+      "requirement_line": 936,
+      "scenario": "Участок с карнизом ниже вычисленного",
+      "line": 947,
+      "end": 950,
+      "sha256": "7bcf8ef31eda7a09795dc9acec4b8bfcb995f21168f5a4949a81dcef1af91a2b"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Карниз под скатом",
+      "requirement_line": 952,
+      "scenario": "Щипцовая стена",
+      "line": 958,
+      "end": 961,
+      "sha256": "f323a4dcdeb9cb30bbaaf9c10d307772aa5b5c4479a962b1ea9b038306f91078"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Низ двери на полу этажа",
+      "requirement_line": 963,
+      "scenario": "Дверь в воздухе",
+      "line": 968,
+      "end": 971,
+      "sha256": "485e80518807af92f797322d5b7e5bb2901aa07a1f0696c64010f161aecb806b"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыльцо у двери на поднятом полу",
+      "requirement_line": 973,
+      "scenario": "Дверь на 0,61 м",
+      "line": 981,
+      "end": 984,
+      "sha256": "6a442166fb4e46acf191a16569e8267acc0f5c50b13ec7d975284ddbd7a09112"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Крыльцо у двери на поднятом полу",
+      "requirement_line": 973,
+      "scenario": "Дверь на земле",
+      "line": 986,
+      "end": 989,
+      "sha256": "8055096708a3e6cb644c97be9a25eb987126092e3d5c0a064ab230096d6da9e2"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Линия верха окон этажа",
+      "requirement_line": 991,
+      "scenario": "Окно отскочило от линии",
+      "line": 997,
+      "end": 1000,
+      "sha256": "c2cc6240d2cce4a3345a8062227a468a106dd40a87438cbca7a95c0a4b3cc646"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окно не ниже пола этажа",
+      "requirement_line": 1002,
+      "scenario": "Окно в цоколе",
+      "line": 1007,
+      "end": 1010,
+      "sha256": "115b2f7d507e0884edeeb3fad48545d06fe3c3fc7b14c1b9768bac760d18610e"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Высота дверей этажа",
+      "requirement_line": 1012,
+      "scenario": "Двери 2,0 и 2,3 м",
+      "line": 1019,
+      "end": 1022,
+      "sha256": "ad93870fd7da6a55c086f4e968bd5076fbf111618f23c4e08c2eb1cd2d52fd78"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Высота дверей этажа",
+      "requirement_line": 1012,
+      "scenario": "Двери 2,1 и 2,2 м",
+      "line": 1024,
+      "end": 1027,
+      "sha256": "0d66114e2a4558395624520033311b055382ee6196083e3055441c38c68225c5"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Ширина двери не меньше нормы",
+      "requirement_line": 1029,
+      "scenario": "Дверь 0,5 м",
+      "line": 1035,
+      "end": 1038,
+      "sha256": "c1e06ff0f541f31e4f2a3b1dc673d69781f7b4be1eb9f880f7a09146362d9668"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Ширина двери не меньше нормы",
+      "requirement_line": 1029,
+      "scenario": "Дверь плана",
+      "line": 1040,
+      "end": 1043,
+      "sha256": "7993d37821d74741c4717069913eecea41cecd4c3193a2e48d953bea00db5773"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Проём не у угла",
+      "requirement_line": 1045,
+      "scenario": "Окно в 0,1 м от угла",
+      "line": 1052,
+      "end": 1055,
+      "sha256": "6005710e1781da7920414436cd6b739d7569d88d3fd72137372ecccb0d39ac2a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Проём не у угла",
+      "requirement_line": 1045,
+      "scenario": "Сосед из плана",
+      "line": 1057,
+      "end": 1060,
+      "sha256": "81364a74ff8b3823ea7c14e95c5bb5be73906a1c6904ce291430867cd2e75534"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Виды двери",
+      "requirement_line": 1062,
+      "scenario": "Рисунок полотна",
+      "line": 1069,
+      "end": 1072,
+      "sha256": "9e0423c3db7386f165ed8ca021faf36dbdbee63264900e45dab4eab5f8562363"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Виды двери",
+      "requirement_line": 1062,
+      "scenario": "Архитектурные виды полотна на глухой, остеклённой двери и двери с фрамугой",
+      "line": 1074,
+      "end": 1077,
+      "sha256": "6725ba7a2cfae68e006aede6915a7df8303975d729b7a8f394e50b77772b38a9"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Виды двери",
+      "requirement_line": 1062,
+      "scenario": "Дверь с фрамугой",
+      "line": 1079,
+      "end": 1082,
+      "sha256": "168206d912b766bd3f170192e9839cfc4e3ae997799631071d6ce6707ce0be16"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Виды двери",
+      "requirement_line": 1062,
+      "scenario": "Параметрическая сетка филёнок глухой двери в исследовательском инструменте",
+      "line": 1084,
+      "end": 1087,
+      "sha256": "0d2bbc7e07aae5358f3103809a849ad86cdaa87adc8089f494925949bf673e67"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Виды двери",
+      "requirement_line": 1062,
+      "scenario": "Отказ параметрических филёнок на неверной двери или размерах",
+      "line": 1089,
+      "end": 1092,
+      "sha256": "4f1e55d751224942a67c8fec50e398e2948a7b1e5a099b0527f117ac80843c63"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Проёмы плана — условие",
+      "requirement_line": 1094,
+      "scenario": "Окно из плана",
+      "line": 1100,
+      "end": 1103,
+      "sha256": "575b7f5912ef0f7465d77bc42f9c7532a47b7dd8785d0f80cc05e5d7891fa7a6"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Лист с отметками и осями",
+      "requirement_line": 1105,
+      "scenario": "Отметки простого дома",
+      "line": 1111,
+      "end": 1114,
+      "sha256": "2f1bf05307aac22b8b69ed6b66e9a4292cc047b526baadc5b8bb773c6a5c3b86"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Сводный лист сложного контура",
+      "requirement_line": 1116,
+      "scenario": "Г-образный дом",
+      "line": 1123,
+      "end": 1126,
+      "sha256": "eff316b4dc4333b7b03b5852606f47d7ec2fc7ff1ab12db4cf483fc5c87cd52d"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Сводный лист сложного контура",
+      "requirement_line": 1116,
+      "scenario": "Стены перепада на ступенчатом П-доме",
+      "line": 1128,
+      "end": 1131,
+      "sha256": "a8ba5aa09ead0bd6f48e5887389b42e7223316b492f2a5183d4b0570b30c9220"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Чертёж АР",
+      "requirement_line": 1133,
+      "scenario": "Чертёж простого дома",
+      "line": 1142,
+      "end": 1145,
+      "sha256": "3482538847980850ce67de1111cfc9a6514148c593ff616ee7833c375c88e4ac"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Чертёж АР",
+      "requirement_line": 1133,
+      "scenario": "Chrome не найден",
+      "line": 1147,
+      "end": 1150,
+      "sha256": "10d3a7340e955422177f2e540764deb9556c3d09b2f6f84a87611a6893e0bd16"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Откосы проёмов в 3D",
+      "requirement_line": 1152,
+      "scenario": "Кирпичная и деревянная стена",
+      "line": 1160,
+      "end": 1163,
+      "sha256": "6d9cbe0638c8f3fbd6c1feb82852d44ed047dd1cc3a6a4d17c21411d0487ba6d"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Откосы проёмов в 3D",
+      "requirement_line": 1152,
+      "scenario": "Панорамное окно",
+      "line": 1165,
+      "end": 1168,
+      "sha256": "0d3204e8faa0420d3912371a00e9783344d732ee6f0992494f4ea83d156b9ac2"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окружение 3D-презентации по стилю",
+      "requirement_line": 1170,
+      "scenario": "Шале в снежных Альпах",
+      "line": 1177,
+      "end": 1180,
+      "sha256": "d071643dc5e01557cdd21f78087a8e85eb5b5489ece6226a3ca14e9f92fa0161"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окружение 3D-презентации по стилю",
+      "requirement_line": 1170,
+      "scenario": "Ручной выбор среды",
+      "line": 1182,
+      "end": 1185,
+      "sha256": "137912c92f374aa699152f135dfb4eef89350cf05c332dce6e997dd0601cff26"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окружение 3D-презентации по стилю",
+      "requirement_line": 1170,
+      "scenario": "Переодеть дом в режиме «Авто»",
+      "line": 1187,
+      "end": 1190,
+      "sha256": "4ccdf170cf312373f8349f60a8df61e6f6e7c90241ebc035aa6acef399bb170d"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окружение 3D-презентации по стилю",
+      "requirement_line": 1170,
+      "scenario": "Технический режим",
+      "line": 1192,
+      "end": 1195,
+      "sha256": "cf2dd8efe93682c8e8dc08b8c1af63ecea3f0595bc5dc8f3cd16537844b79943"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Окружение 3D-презентации по стилю",
+      "requirement_line": 1170,
+      "scenario": "Стиля нет в таблице",
+      "line": 1197,
+      "end": 1200,
+      "sha256": "30f6e796dc56065c52beea9c44f68f0c8595f74f8df048cd9aac5b905035d44b"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Материалы и остекление 3D-презентации",
+      "requirement_line": 1202,
+      "scenario": "Непрозрачное бликующее окно в презентации",
+      "line": 1207,
+      "end": 1210,
+      "sha256": "632fe6356f2188ad6347e134c4c23e105af255af39fd3a989620cb65fcaed439"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Материалы и остекление 3D-презентации",
+      "requirement_line": 1202,
+      "scenario": "Гладкий фасад без шума",
+      "line": 1212,
+      "end": 1215,
+      "sha256": "c427afcb84bd4e2270b63f69395233552088f393a914f3d9e6e9198e7eeae087"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Материалы и остекление 3D-презентации",
+      "requirement_line": 1202,
+      "scenario": "Рельефный материал без двойной сетки",
+      "line": 1217,
+      "end": 1220,
+      "sha256": "8ce8f4878214e598bee3eb2b3b803588b11916411098dd29e24cf01348d3c7c8"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Материалы и остекление 3D-презентации",
+      "requirement_line": 1202,
+      "scenario": "Технический режим не меняется",
+      "line": 1222,
+      "end": 1225,
+      "sha256": "4fdf99c7ae0a043757751875b8ebbce1e0d2d43352a80b7b88aa45845b6c15c5"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Материалы и остекление 3D-презентации",
+      "requirement_line": 1202,
+      "scenario": "Свободный полёт камеры в 3D",
+      "line": 1227,
+      "end": 1230,
+      "sha256": "32bf454bf55748189ae70555c746ea93871d96e64f0710b12a97e658e5e09d04"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Материалы и остекление 3D-презентации",
+      "requirement_line": 1202,
+      "scenario": "Поворот ставен в презентации",
+      "line": 1232,
+      "end": 1235,
+      "sha256": "455d3edccdbea4ee2bed23c24dd847d952f90b8a72498e00460d2e00ead9906a"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кликабельность элементов 3D-модели",
+      "requirement_line": 1237,
+      "scenario": "Выбор разных элементов дома в 3D",
+      "line": 1242,
+      "end": 1245,
+      "sha256": "f10c5d0b3a7b6834c6af990ae0a98d3089b4e146662e89ce92c90f5295a49c48"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кликабельность элементов 3D-модели",
+      "requirement_line": 1237,
+      "scenario": "Отделение фронтона и деталей кровли от ската",
+      "line": 1247,
+      "end": 1250,
+      "sha256": "33448256136948c27aafcd11d0c4e96cb6e2fb0276ff893a953f685285613ffb"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кликабельность элементов 3D-модели",
+      "requirement_line": 1237,
+      "scenario": "Клик по откосу выбирает проём",
+      "line": 1252,
+      "end": 1255,
+      "sha256": "1a6eceadaba3d8b378239eccd822f158986b7252576cbac6c24394e2ab21d748"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Кликабельность элементов 3D-модели",
+      "requirement_line": 1237,
+      "scenario": "Антураж не открывает карточку",
+      "line": 1257,
+      "end": 1260,
+      "sha256": "b0d92ebef3a6f51d94a5a31637a344d79a93960bce5238bdea0ecec98dce6da7"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Элементы в SVG",
+      "requirement_line": 1262,
+      "scenario": "Окно в SVG",
+      "line": 1268,
+      "end": 1271,
+      "sha256": "0ccee87dd44e4a903e8c7f395d0662af77032c29f1d21d6bc040f6ae0914fab5"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "JSON и SVG — одно содержимое",
+      "requirement_line": 1273,
+      "scenario": "Туда и обратно",
+      "line": 1278,
+      "end": 1281,
+      "sha256": "ecfa10c4289cb654719963eb530a6fb4576ea043973878579140a294e1f97ba1"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Выгрузки дома",
+      "requirement_line": 1283,
+      "scenario": "Файлы дома",
+      "line": 1291,
+      "end": 1294,
+      "sha256": "76b9f0edaf8776e76d679685d7fb06ee532541740ae7a6f470d1f77cc2ae8e64"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "CAD через экспорт",
+      "requirement_line": 1296,
+      "scenario": "DXF",
+      "line": 1301,
+      "end": 1304,
+      "sha256": "4ff060809c307dd1d3e3a9a5216c35d59a22e6eefbb019d93fde40d610dc7d44"
+    },
+    {
+      "spec": "facade",
+      "source": "openspec/specs/facade/spec.md",
+      "requirement": "Разметка CMP без потерь",
+      "requirement_line": 1306,
+      "scenario": "Фасад CMP",
+      "line": 1312,
+      "end": 1315,
+      "sha256": "82c27617769a7f1c38816348fec1c7b6fdd8ca7f714831c80268f2b4c3b55a83"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Конвейер из семи шагов",
+      "requirement_line": 11,
+      "scenario": "Трасса шагов",
+      "line": 19,
+      "end": 22,
+      "sha256": "8191ca4be879b87519beb755ea2d85e2ce536429dd0d26cb72562785545ebbc4"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Конвейер из семи шагов",
+      "requirement_line": 11,
+      "scenario": "Просмотр при отключении вычислителя",
+      "line": 24,
+      "end": 28,
+      "sha256": "c183b52b421594304392741572c5a32a6516229b25240c2ce1ce170d541c53f2"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Конвейер из семи шагов",
+      "requirement_line": 11,
+      "scenario": "Просмотр сохранённого пилота в Lab",
+      "line": 30,
+      "end": 34,
+      "sha256": "e7613aaa36e51a218d9183307374a400ef4ce77206176769626e5ba294db5ae3"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Конвейер из семи шагов",
+      "requirement_line": 11,
+      "scenario": "Фильтры Lab",
+      "line": 36,
+      "end": 39,
+      "sha256": "91060a0de911d41461213f054616b789dfebc522a439692e1aaf943086cf4826"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Оформление только на листе",
+      "requirement_line": 41,
+      "scenario": "Развёртка",
+      "line": 46,
+      "end": 49,
+      "sha256": "7c5cd5470ac0b77d0adc06f8861b773310447dab3c2508975fb6a6d02d233bc3"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Оформление только на листе",
+      "requirement_line": 41,
+      "scenario": "Раскладка",
+      "line": 51,
+      "end": 54,
+      "sha256": "6dce31970818a2094365db13732e6edb042e5f7862ab44b7f74e45cdab7cb02f"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Разбор текста — модель шага 1",
+      "requirement_line": 56,
+      "scenario": "Параметры без текста",
+      "line": 62,
+      "end": 65,
+      "sha256": "53fd1a53b7ff373e6efe251cbdfab253f25ae2351195499abc754b67e3641ee1"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Двухмодельный пайплайн",
+      "requirement_line": 67,
+      "scenario": "Две модели на своих шагах",
+      "line": 75,
+      "end": 78,
+      "sha256": "434a5edbe358cdf2f5ba14c2d9bcac3c75ef513c3cd2d18b08c31a82e4c8b7f2"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Стаб шага 1",
+      "requirement_line": 80,
+      "scenario": "Два разных текста",
+      "line": 85,
+      "end": 88,
+      "sha256": "34fadd918ed190474c52c5559d7a17e70dc53b80fbc6386ff06b88a8f3b2383b"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Отделка дома в стабе",
+      "requirement_line": 90,
+      "scenario": "Две отделки",
+      "line": 95,
+      "end": 98,
+      "sha256": "7501ae57f5224e734d3ec02947dc8825b692598315cfa1388b936ca4260cfa18"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Крыша по словам текста",
+      "requirement_line": 100,
+      "scenario": "Вальмовая крыша",
+      "line": 106,
+      "end": 109,
+      "sha256": "ed0c210c12c08217a9b01d4235b8b11577e2888095fa980e304a61d4f2354d01"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Щипец над входом по словам текста",
+      "requirement_line": 111,
+      "scenario": "Слово в тексте",
+      "line": 116,
+      "end": 119,
+      "sha256": "2f1a580efd25d4d993fdc6535274ea2f4ab4b01cab28cf4e4a91be0f160fed0e"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Щипец над входом по словам текста",
+      "requirement_line": 111,
+      "scenario": "Нет слова или крыша не двускатная",
+      "line": 121,
+      "end": 124,
+      "sha256": "2ae5678aa09ab19ef113e97ae7642fce5c05b507bc02ef469ab7c080302dcc1e"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Мансардные окна по словам текста",
+      "requirement_line": 126,
+      "scenario": "Окна в крыше",
+      "line": 132,
+      "end": 135,
+      "sha256": "0da377cf4ad1816cb13d4efe6c2225649a07d38a4dd37e3dd3ddf0043bf83136"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Слуховые окна по словам текста",
+      "requirement_line": 137,
+      "scenario": "Дом с дормерами",
+      "line": 144,
+      "end": 147,
+      "sha256": "5bd1c4b891ed83c8763c8d990a6f5ea90b567f9f3265ea832572aa6df10cfad7"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Отделка по словам текста",
+      "requirement_line": 149,
+      "scenario": "Кирпичный дом с белыми наличниками",
+      "line": 154,
+      "end": 157,
+      "sha256": "5984859a7f68f00fbc20eded4a066c860a7029e9460cfeb7276bb939fd50c751"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Сочетание цветов отделки",
+      "requirement_line": 159,
+      "scenario": "Сочетание без названного цвета",
+      "line": 164,
+      "end": 167,
+      "sha256": "b5bbffda4b838357334298223869334cd35e09d58c79337b4695f02b1e3e1895"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Элемент, названный в тексте",
+      "requirement_line": 169,
+      "scenario": "Наличники названы",
+      "line": 174,
+      "end": 177,
+      "sha256": "e967eb27f12f3c2979564f91206de946f3e94982eaf2228cf7f69693624ffae5"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Элемент, названный в тексте",
+      "requirement_line": 169,
+      "scenario": "Вид назван",
+      "line": 179,
+      "end": 182,
+      "sha256": "cad819715119fd73ee5a0c007d0d11c411602df94ddfd9aa7e08e9726eae3efd"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Элемент, названный в тексте",
+      "requirement_line": 169,
+      "scenario": "Ставни убраны",
+      "line": 184,
+      "end": 187,
+      "sha256": "56d354df3ed5a0edd97092a5e379907a996bbcefe168bc6a554bcf9491ba5c1b"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Труба и водосток по словам текста",
+      "requirement_line": 189,
+      "scenario": "Дом с камином",
+      "line": 196,
+      "end": 199,
+      "sha256": "62708d73560c5ba7a092912c87ac8a3319ab14ad6552ac9b0c6a1127ede05fc8"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Труба и водосток по словам текста",
+      "requirement_line": 189,
+      "scenario": "Без водостока",
+      "line": 201,
+      "end": 204,
+      "sha256": "2bb55d6cface358ddaef28af569a877cfdae3699334a18cc1ec40cd43270f4fb"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Отделка без слов — от текста",
+      "requirement_line": 206,
+      "scenario": "Тот же текст дважды",
+      "line": 211,
+      "end": 214,
+      "sha256": "cc0fc1b35a5ff8db91c7cfe76c5a72bf934c0fa561d0581c207044e6cc336fd9"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Отделка без слов — от текста",
+      "requirement_line": 206,
+      "scenario": "Описания нет",
+      "line": 216,
+      "end": 219,
+      "sha256": "e97f092410f4cb172d8e48de3d9bf8721619e51782a954eee741d73bc2ec4f8d"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Стаб шага 4",
+      "requirement_line": 221,
+      "scenario": "Незнакомый план",
+      "line": 227,
+      "end": 230,
+      "sha256": "5d55aba0f026ed750767942c8989e49525e474907ceaecd9611f88508f7ecd07"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Раскладка — последовательность токенов",
+      "requirement_line": 232,
+      "scenario": "Окно на сетке",
+      "line": 240,
+      "end": 243,
+      "sha256": "92937c3660f56e198e65a0075d993fdfbde965986080370376e25b05182761ab"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Раскладка — последовательность токенов",
+      "requirement_line": 232,
+      "scenario": "Новый вид не меняет условие",
+      "line": 245,
+      "end": 248,
+      "sha256": "3021256d2dbf52ec68e45423ec47181d80105f8e1a267fcd9f3b3463a01f0db2"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Раскладка — последовательность токенов",
+      "requirement_line": 232,
+      "scenario": "Подоконник — признак окна",
+      "line": 250,
+      "end": 253,
+      "sha256": "19cea9d55b922c5a9335355e7c3636ba47d62cbbd8a55c253123018fa68d3a76"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Типоразмеры окон дома",
+      "requirement_line": 255,
+      "scenario": "Три типоразмера",
+      "line": 262,
+      "end": 265,
+      "sha256": "32931dbf355746f05113aae21270d21790cd14c0f5d49c7ed2d3f44e36ee62af"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Условие модели шага 4",
+      "requirement_line": 267,
+      "scenario": "Щипцовая стена",
+      "line": 274,
+      "end": 277,
+      "sha256": "6c925673daf37ae1cd8f3b0344da3f0a6cd245dd5e350048559ccc8bb236ffa9"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Условие модели шага 4",
+      "requirement_line": 267,
+      "scenario": "Стена со входом",
+      "line": 279,
+      "end": 282,
+      "sha256": "f9bf86868ac96f5f59551686fed0a1e2db19de48e04d7bcbf7bbe72a04801e96"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Дом — одна последовательность",
+      "requirement_line": 284,
+      "scenario": "Вторая стена",
+      "line": 292,
+      "end": 295,
+      "sha256": "7b5718e95fc379171f47d106556e18d40ae6cec1a4915f83e51749e66568f2d9"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Дом — одна последовательность",
+      "requirement_line": 284,
+      "scenario": "Ступенчатый дом из частей двух этажностей",
+      "line": 297,
+      "end": 300,
+      "sha256": "4be341d8ac491c0aa49f860d8a9cd7c7ebc8ee0ce2d63c94c585e103efd3ec3d"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Негодный ответ — отказ",
+      "requirement_line": 302,
+      "scenario": "Обрыв ответа",
+      "line": 307,
+      "end": 310,
+      "sha256": "1e9c90cf2d27676650db09ac755d4fd1ce7b69ad1a4b18baae503beb19139b97"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Режимы отличаются входом",
+      "requirement_line": 312,
+      "scenario": "Окна из плана",
+      "line": 318,
+      "end": 321,
+      "sha256": "22b9d7ec6f7b07eb0ed3f80d1d64b5e3cf1377358a26d58377acf6507e9cb4d4"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Этажность — шаг 1",
+      "requirement_line": 323,
+      "scenario": "Двухэтажный дом",
+      "line": 328,
+      "end": 331,
+      "sha256": "c9b676aa65e08473d8affb37aa360295aa9dc00eb1dc5bfcf8e292864f895e5d"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Сначала режим окон из плана",
+      "requirement_line": 333,
+      "scenario": "Первая модель",
+      "line": 338,
+      "end": 341,
+      "sha256": "c53e1ea91aa469bb480b5d17b18f080ef1d32d023299d42a74aa3c9f142aa6d6"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Проёмы плана на месте",
+      "requirement_line": 343,
+      "scenario": "Простой дом",
+      "line": 349,
+      "end": 352,
+      "sha256": "1860079b9580e1b0f6fc871e1a3a4865535be41cb8661c720c8d34bdf1568cdf"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Окна вне запретных зон",
+      "requirement_line": 354,
+      "scenario": "Перегородка",
+      "line": 359,
+      "end": 362,
+      "sha256": "6e3d0400915fbc46a383248a6771f3db54f95b6191113ae692b5fa5b6f95a9bd"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Стена без проёмов",
+      "requirement_line": 364,
+      "scenario": "Торец без окон",
+      "line": 370,
+      "end": 373,
+      "sha256": "6205c1927aefdd6a85d7c95632bea9fca46c63908cba45ab41f573a41ae60656"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Верх окон этажа",
+      "line": 383,
+      "end": 386,
+      "sha256": "0947398c461c8cdfdc8393f5e57ca6bc59dfe1c4551b0cbb73392434f0bf1899"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Выключенный режим локальной коррекции не меняет лист",
+      "line": 388,
+      "end": 391,
+      "sha256": "326b6dfcabe314a759f370b238942ec2eabfda037928899709c61588637163fb"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Сдвиг свободного прямоугольного окна в ближайшее допустимое положение",
+      "line": 393,
+      "end": 396,
+      "sha256": "07bc0194d9728590170c0d77886edb4d77aae34c2c2efe9a945a0b652762ecb0"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Граница стены, запретная зона и откат при невозможности исправления",
+      "line": 398,
+      "end": 401,
+      "sha256": "9bb5a5c0b9f092ad7ec47276bad6250a7f198f7bf6305942cc7dc767c6620e56"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Запрет достройки неразобранного ответа и ограничение числа шагов и кандидатов",
+      "line": 403,
+      "end": 406,
+      "sha256": "b749b4906fff2b00dd6a4b922bbdc276d0de0d6b1d38bfea3395b5582337d1b4"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Проверка итогового чертежа после исправления части",
+      "line": 408,
+      "end": 412,
+      "sha256": "f7865520bfd229866e3962ab492c882315de54e2c6a9ece57cfa9eed8bfc43bd"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Парный замер локальной коррекции",
+      "line": 414,
+      "end": 418,
+      "sha256": "72fb38228d42a8475eefe24a43320e9cc29262cd9fd384a305bbe81c5cecb4e2"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Выключенный режим привязки акцента не меняет лист",
+      "line": 420,
+      "end": 423,
+      "sha256": "fd374f3490c2237636a597ca664c65e5d30c6f476d80d0b0d3a828656c3236c6"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Привязка двух краёв акцента по одной оси с минимальной поправкой",
+      "line": 425,
+      "end": 428,
+      "sha256": "099912b0750f7a2383adcd25cd8ed98b581f98a9495659de94fc94b17d8f7bc3"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Привязка одного края акцента при сохранённой второй опоре",
+      "line": 430,
+      "end": 433,
+      "sha256": "2d2aaf9c1ac7d52dcf46a988f1c27481e3e6b6d0249ee0930deab1f61d315dd9"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Откат при превышении предела сдвига, схлопывании или остатке ошибок",
+      "line": 435,
+      "end": 438,
+      "sha256": "7801b6433e0d85854fac3c3ec3635e6f01ea4a5001b580164480d7c127f25669"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Ограничение области применимости привязки акцента",
+      "line": 440,
+      "end": 443,
+      "sha256": "fd2a552276e7e990f57ee70ac78f25e7b90cae9b8a5baf237677ed798571dd77"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Независимое измерение эффекта привязки акцента",
+      "line": 445,
+      "end": 448,
+      "sha256": "c65f081baab980ba264f2a50bc66d6a0ac647669d70425ab48307a2183382aea"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Выключенный режим коррекции проёмов под местным карнизом не меняет лист",
+      "line": 450,
+      "end": 453,
+      "sha256": "f66103aa61901dc04ff9443c561d758e907c9a57cf77063931b084fe2882c356"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Атомарная коррекция свободного окна и обычной двери под местным карнизом",
+      "line": 455,
+      "end": 460,
+      "sha256": "d6dd282a1b21bb01800168e6a5b25d633f4b31f87921a7c32212d5f75d70f550"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Откат при невыполнении условий или остатке ошибок после коррекции под карнизом",
+      "line": 462,
+      "end": 465,
+      "sha256": "ecf16fbf987841fdafdbbcf437d194c1f9dab277b2d6c9bf5353b044b3c4d7f1"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Привязка к сетке",
+      "requirement_line": 375,
+      "scenario": "Сохранение стаба и измеримость трассы коррекции под местным карнизом",
+      "line": 467,
+      "end": 470,
+      "sha256": "caa0c34bed4c33f28401cba935f99907fc7db082d816a9fc095a833bdacdd5bf"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак — заново",
+      "requirement_line": 472,
+      "scenario": "Нарушение на стабе",
+      "line": 477,
+      "end": 480,
+      "sha256": "7d9b532182e07c8584b2e22585e779ee0bf86fa7dd6659ef8aba4688523f0ee0"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак — заново",
+      "requirement_line": 472,
+      "scenario": "Дверь 10 см у модели",
+      "line": 482,
+      "end": 485,
+      "sha256": "876dc6c54f6b1dd725cc28197060bf252ada8bb62ad63c47b16d94a2a265c69a"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак — заново",
+      "requirement_line": 472,
+      "scenario": "Ответ не разобрался на одной стене",
+      "line": 487,
+      "end": 490,
+      "sha256": "328189567d7689b83451afb290d6c6eaa4af33e6e5f070d3fb2fac3d2ae91a46"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак — заново",
+      "requirement_line": 472,
+      "scenario": "Ответ оборвался до первой стены",
+      "line": 492,
+      "end": 495,
+      "sha256": "cc56feab0957dfe7c1e1baf3c136161934252fc84a559647f04c50a77144ab9e"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак — заново",
+      "requirement_line": 472,
+      "scenario": "Неустранённая ошибка после сборки частей модели",
+      "line": 497,
+      "end": 500,
+      "sha256": "89b7d5f1a834d413a131e5b835c84079c94e38fdd71afc6f2d76a67212cdd271"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак — заново",
+      "requirement_line": 472,
+      "scenario": "Исчерпание бюджета попыток модели",
+      "line": 502,
+      "end": 505,
+      "sha256": "6ba4511d668f12f88a0329ee009dc8ca72b09097af62a444527acfbddc8370e0"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак запрещён при генерации",
+      "requirement_line": 507,
+      "scenario": "Дверь не ниже нормы",
+      "line": 514,
+      "end": 517,
+      "sha256": "ebd0cdb2a550175afee054489235e13ae41fc404d4ed7072b1f01f5c8cd85b52"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Брак запрещён при генерации",
+      "requirement_line": 507,
+      "scenario": "Сетка окна",
+      "line": 519,
+      "end": 522,
+      "sha256": "654ee46de0c7815d5958c0da466796f6d46c89c9a2a7ca3faebafc7676044610"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Детерминизм",
+      "requirement_line": 524,
+      "scenario": "Два прогона",
+      "line": 530,
+      "end": 533,
+      "sha256": "6c91b2f0dc7c731d851e033e99639a068785b095fd0742b615648347377d7a31"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Трасса шагов",
+      "requirement_line": 535,
+      "scenario": "Прогон",
+      "line": 541,
+      "end": 544,
+      "sha256": "c46c4cf725108de7c2c46c1c7540a44df2d64e59702696aef897ba269bc3c12a"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Кандидаты архитектуры",
+      "requirement_line": 546,
+      "scenario": "Таблица сравнения",
+      "line": 553,
+      "end": 556,
+      "sha256": "aaaee4de95b68f5528bfeffc99dd059448de6b86dd6b648e027e842b7ba28551"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Генерация векторного фасада",
+      "requirement_line": 558,
+      "scenario": "Модель вместо стаба",
+      "line": 563,
+      "end": 566,
+      "sha256": "961077775e5bec65e78b3fb92ac1c60bb0bf18f0e80d5f5ef9c1add41265cf43"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Растр и EvoVec — базовый подход",
+      "requirement_line": 568,
+      "scenario": "Таблица сравнения",
+      "line": 574,
+      "end": 577,
+      "sha256": "11619d5ef86e4da225a13e662f3490866608a18aebc19dac4fc8188ba6857cd0"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Правка облика сохраняет проёмы",
+      "line": 586,
+      "end": 589,
+      "sha256": "8220f4622e4b10775aac5ea241fa1dc5f74198b7b6fd5effb369a525350fe70c"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Неподдерживаемый запрос",
+      "line": 591,
+      "end": 594,
+      "sha256": "046fa7096c2356941aec04b9de8ee7a7dc356588e37b9353f09ad2fa92d060a2"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Локальная правка и подтверждение результата",
+      "line": 596,
+      "end": 600,
+      "sha256": "f8feca3c4f3bb566c0b8e14f7cf6e1a78458193828194b95e96ebef4b5c4ac32"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Ограничения ставен",
+      "line": 602,
+      "end": 605,
+      "sha256": "be0652e947195d27d59ccc49e3c2ef9631d77ee6352a486758f0d881cffb7a48"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Дообучение локальных правок",
+      "line": 607,
+      "end": 610,
+      "sha256": "228bc4c9b9b77700022a6c70cb6b083be6bf8b6afda960c5531bfe300ddadd73"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Составная правка и продолжение диалога",
+      "line": 612,
+      "end": 617,
+      "sha256": "f3d078299f64f71c85a24f39618602804b9d9b7de13dc7192fae45a81385614e"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Проверка примеров перед обучением",
+      "line": 619,
+      "end": 622,
+      "sha256": "be946a8b9f2092ed7b4d01f5f1481327a838ba5edf1fac2dace98c23ce8f218b"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Правка ставен на выбранном окне",
+      "line": 624,
+      "end": 628,
+      "sha256": "ff7e189c680b2dbddcf55798a7d010c3f37266b5ca85da8c237f9fa58d6d9fee"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Защита редактора и первый запрос",
+      "line": 630,
+      "end": 633,
+      "sha256": "db3bf851d0369a5b276ceb060b5ed9632908b3c8de34ede0c4f4c8673295e839"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Язык разбирает только модель",
+      "line": 635,
+      "end": 640,
+      "sha256": "5afa37ba87d869a074b46056f2e45935198d9d953273a548687f89142afd332b"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Адресные операции без изменения плана",
+      "line": 642,
+      "end": 646,
+      "sha256": "71d57fee3cdb16b3872aa1732f666c7b45997ecfd391221749e2a59ef9f38839"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Итеративное редактирование дома и честный отказ на шаге 1",
+      "requirement_line": 579,
+      "scenario": "Независимая оценка",
+      "line": 648,
+      "end": 652,
+      "sha256": "ad8b8e32f97257d9412eb585f17acd45a66896f941dd05c0630f35186f7f68ed"
+    },
+    {
+      "spec": "generation",
+      "source": "openspec/specs/generation/spec.md",
+      "requirement": "Фото-референс стиля и палитры",
+      "requirement_line": 654,
+      "scenario": "Генерация по фото-референсу",
+      "line": 661,
+      "end": 664,
+      "sha256": "868f2e52516aa3382008c30fa902046c021fed94a3380fdff356bebc4f9c4747"
+    },
+    {
+      "spec": "integration",
+      "source": "openspec/specs/integration/spec.md",
+      "requirement": "Отдельный сервис после GenPlan",
+      "requirement_line": 11,
+      "scenario": "Выход GenPlan",
+      "line": 17,
+      "end": 20,
+      "sha256": "18517b4b18aab0ebd9b4f0dacbf76456cbea7c6bf3d30c03d3e6413382c1dedc"
+    },
+    {
+      "spec": "integration",
+      "source": "openspec/specs/integration/spec.md",
+      "requirement": "Генерацию GenPlan не меняем",
+      "requirement_line": 22,
+      "scenario": "Глухой режим на плане с окнами",
+      "line": 28,
+      "end": 31,
+      "sha256": "2708bb3aad3bcc5de57fe49bb7992399d3b4531dbf1ac6b971b08183f041706d"
+    },
+    {
+      "spec": "integration",
+      "source": "openspec/specs/integration/spec.md",
+      "requirement": "Окна в 3D-конвертер",
+      "requirement_line": 33,
+      "scenario": "Окно в JSON",
+      "line": 39,
+      "end": 42,
+      "sha256": "df0f72ed05b9e69448a8a3c1e70302d69ec44da95d770375678607ee766767b1"
+    },
+    {
+      "spec": "integration",
+      "source": "openspec/specs/integration/spec.md",
+      "requirement": "Адаптер планов МКД",
+      "requirement_line": 44,
+      "scenario": "План коллег",
+      "line": 50,
+      "end": 53,
+      "sha256": "049478c593bb923a56d72c4c99a7b30e39f4d1530d6c13f3fdce02e3dcb070df"
+    },
+    {
+      "spec": "integration",
+      "source": "openspec/specs/integration/spec.md",
+      "requirement": "Код GenPlan не копируем",
+      "requirement_line": 55,
+      "scenario": "Препроцессор",
+      "line": 60,
+      "end": 63,
+      "sha256": "36d5180772cbbf93780de60531a44d9d442a7ed9e2ea802cac06ccbbc533fd8c"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Чтение плана GenPlan",
+      "requirement_line": 86,
+      "scenario": "Простой дом GenPlan",
+      "line": 92,
+      "end": 95,
+      "sha256": "c488388b7a2de0f0520a9b11da454b8354573848e6de0f56c81013f29362d74b"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Растровый план",
+      "requirement_line": 97,
+      "scenario": "План-картинка",
+      "line": 105,
+      "end": 108,
+      "sha256": "a51362625ebbb62f580e035a5e61eb3c4a0d15b65cd6c294c20ae7d6b53afb5d"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "3D-модель на входе",
+      "requirement_line": 110,
+      "scenario": "Прямоугольный меш",
+      "line": 117,
+      "end": 120,
+      "sha256": "44f5cd9801136e5c35281e4191913bfcb90fd2233818f4edd4a519a77412fb2c"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "3D-модель на входе",
+      "requirement_line": 110,
+      "scenario": "Ось Z",
+      "line": 122,
+      "end": 125,
+      "sha256": "b318062db8a993ff387b6566989d768a8d0a6e103cf1d505c004da8d99eb64ce"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "3D-модель на входе",
+      "requirement_line": 110,
+      "scenario": "Повёрнутый дом",
+      "line": 127,
+      "end": 130,
+      "sha256": "293a2cc9d711cd2c09254469115c16ac9fa4ccdfb8a8654b8d7cd5ee80e42712"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Масштаб по ширине входа",
+      "requirement_line": 132,
+      "scenario": "Вход 45 px",
+      "line": 137,
+      "end": 140,
+      "sha256": "9207ce6b5580189ae89bd84f821afe3e57b69d022592622476450e5f9a385005"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Высоты не из плана",
+      "requirement_line": 142,
+      "scenario": "План без высот",
+      "line": 148,
+      "end": 151,
+      "sha256": "fa6a6c81f34953665b057b6e12d1019673605c0476561c981a06005c582e9f42"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Свой формат плана",
+      "requirement_line": 153,
+      "scenario": "Ось y",
+      "line": 158,
+      "end": 161,
+      "sha256": "a687acdf6164dc7b9fb015b371c22f01f002a8698eaed343c6cf804ed71db9e7"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Стороны и проёмы контура",
+      "requirement_line": 163,
+      "scenario": "Простой дом",
+      "line": 169,
+      "end": 172,
+      "sha256": "1d69e35f7eb114bdb690cb5b7747e0c884674a1342c7a2cab7d38dfd8dd4b09c"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Проём только по разрыву",
+      "requirement_line": 174,
+      "scenario": "Коробка без разрывов",
+      "line": 181,
+      "end": 184,
+      "sha256": "54a359edaaba9614f9f6e1b93678222fc4d52cbe51084479e4c686e06b5d98fb"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Проём только по разрыву",
+      "requirement_line": 174,
+      "scenario": "Двор П-плана",
+      "line": 186,
+      "end": 189,
+      "sha256": "b415b2540aa326dc737fbfbbab532a6eb27a09591d628f697987ea7907c2c6b5"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Вид проёма по разрыву",
+      "requirement_line": 191,
+      "scenario": "Окно без створки",
+      "line": 197,
+      "end": 200,
+      "sha256": "5e391cac983de00e7bf1f826ed3e410d467b6594449de847c24061ca4de2fcbe"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Вход — самая узкая наружная дверь",
+      "requirement_line": 202,
+      "scenario": "Две наружные двери",
+      "line": 208,
+      "end": 211,
+      "sha256": "1286b9b34480aa90b8591c5a9b16e9938a36019cff6c52fbefc48e0ab1a9544d"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Соосные стены и швы",
+      "requirement_line": 213,
+      "scenario": "Шов",
+      "line": 219,
+      "end": 222,
+      "sha256": "a9a657e3472195813d4537204a522ab0a663ced10396e8ece7c5fedcaffd7971"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Стена в полосе окна",
+      "requirement_line": 224,
+      "scenario": "Внутренняя стена у окна",
+      "line": 230,
+      "end": 233,
+      "sha256": "9ceb526a825a40bd7b234eb13420d81580bc73e09a690938b946a831c7160ed4"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Запретная зона у внутренней стены",
+      "requirement_line": 235,
+      "scenario": "Перегородка",
+      "line": 241,
+      "end": 244,
+      "sha256": "e702f0b2b5260af03f780240d1b2a67be33a5f8c85bf64f84c4eb7d07bc98063"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Запретная зона под кровлей соседней части",
+      "requirement_line": 246,
+      "scenario": "Кровля нижнего крыла перед стеной главного блока",
+      "line": 251,
+      "end": 254,
+      "sha256": "ac277d106ebbc8650dd83839b93491879d74b5392cf794a8c8e25f2696d5e9ef"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Запретная зона под кровлей соседней части",
+      "requirement_line": 246,
+      "scenario": "Дом без скатов или из одной части",
+      "line": 256,
+      "end": 259,
+      "sha256": "c05b2aced01542134018064404542b15e981b7f5d86f7082f2b0b50b659108a2"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Глухой режим заделывает разрывы",
+      "requirement_line": 261,
+      "scenario": "Простой дом в глухом режиме",
+      "line": 267,
+      "end": 270,
+      "sha256": "065d4f9df60f8c00d50a13cbec2c20f88b5bd827871ec8b235108386a5a295c4"
+    },
+    {
+      "spec": "plan-input",
+      "source": "openspec/specs/plan-input/spec.md",
+      "requirement": "Отказ на дефектном плане",
+      "requirement_line": 272,
+      "scenario": "Нет входа",
+      "line": 278,
+      "end": 281,
+      "sha256": "1ac81527d77885aadef6c239368ea0dc95a1d14f7f1ffdd682e27845d1072eb4"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Вход — текст и векторный план",
+      "requirement_line": 30,
+      "scenario": "Простой дом",
+      "line": 36,
+      "end": 39,
+      "sha256": "ac29a11e2770611b43a47bbd39a57e94a5f5aafca2efec4454954796c2aa2301"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Все фасады — векторный чертёж в цвете",
+      "requirement_line": 41,
+      "scenario": "Лист простого дома",
+      "line": 47,
+      "end": 50,
+      "sha256": "6a68c7223a1266cc7b0f1d42005c656fbacf1cd14b399c03d381f9fe24de7600"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Два режима",
+      "requirement_line": 52,
+      "scenario": "Один план в двух режимах",
+      "line": 58,
+      "end": 61,
+      "sha256": "3659df3fe64a9c6dac35f5757d23276e6db0a6b97db44e8495ff4911e3e381b1"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Тип дома из текста",
+      "requirement_line": 63,
+      "scenario": "Разный тип на одном плане",
+      "line": 68,
+      "end": 71,
+      "sha256": "a3304c1843a07c8a5ef7721744bdbdc533f8191f10ea716a5aeb32609bdb78e9"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Коттеджи по планам GenPlan",
+      "requirement_line": 73,
+      "scenario": "План GenPlan",
+      "line": 79,
+      "end": 82,
+      "sha256": "a6aaee29ed121db97338fac8d5d64582a392fd1f256553a9146cd2c5f12ec570"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Многоквартирные дома",
+      "requirement_line": 84,
+      "scenario": "План многоквартирного дома",
+      "line": 90,
+      "end": 93,
+      "sha256": "8cf1eb85c3a0aa13f0dca41d3c9b114897f433ce78818bd8c8eecb0e69184d81"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Границы работы",
+      "requirement_line": 95,
+      "scenario": "Выход запроса",
+      "line": 101,
+      "end": 104,
+      "sha256": "abb906353c5ddde0e7b072b0dcfe799c82c7fd856cab45df7b939f1720dd6123"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Стек",
+      "requirement_line": 106,
+      "scenario": "Зависимости обучения",
+      "line": 111,
+      "end": 114,
+      "sha256": "ed6fece24b1ad06917dd51cf57224000c0cd436db438f30d48f999eec4457ea7"
+    },
+    {
+      "spec": "task",
+      "source": "openspec/specs/task/spec.md",
+      "requirement": "Обзор литературы",
+      "requirement_line": 116,
+      "scenario": "Глава обзора",
+      "line": 122,
+      "end": 125,
+      "sha256": "4778b42d4c34a1bff53335122cb6c1ef6fac2dde1473f154cc77f0b208edc7cc"
+    }
+  ]
+}
