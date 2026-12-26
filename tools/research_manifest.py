@@ -539,15 +539,23 @@ def _check_styles_matrix(name: str, header: list[str], rows: list[list[str]]) ->
         raise ValueError(f"{name}: строк без E/V {without_ev} != 120")
 
 
+def _check_external_pinned(doc: DocumentRecord, name: str) -> None:
+    if name in EXTERNAL_PINNED:
+        exp_type, exp_ver = EXTERNAL_PINNED[name]
+        if doc.doc_type.value != exp_type or doc.version != exp_ver:
+            raise ValueError(f"{doc.path}: реквизиты external не совпали с эталоном")
+    elif doc.external is not None or doc.doc_type in {
+        DocType.EXTERNAL_NORM, DocType.EXTERNAL_PAPER,
+    }:
+        raise ValueError(f"{doc.path}: роль external разрешена только для EXTERNAL_PINNED")
+
+
 def _check_origin_rules(doc: DocumentRecord) -> None:
     name = Path(doc.path).name
     is_index = name == SCENARIO_INDEX_NAME
     if is_index != (doc.doc_type is DocType.MIGRATION_INDEX):
         raise ValueError(f"{doc.path}: неверный doc_type для роли migration_index")
-    if name in EXTERNAL_PINNED:
-        exp_type, exp_ver = EXTERNAL_PINNED[name]
-        if doc.doc_type.value != exp_type or doc.version != exp_ver:
-            raise ValueError(f"{doc.path}: реквизиты external не совпали с эталоном")
+    _check_external_pinned(doc, name)
     if doc.external is not None:
         _check_external_origin(doc)
     elif name in ARCHIVE_MD_PINNED:

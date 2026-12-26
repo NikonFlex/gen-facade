@@ -19,15 +19,25 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import yaml
-from script_common import check_root, replace_once, run_script, selftest_project, write_files
-from spec_check import (
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
+from script_common import (  # noqa: E402
+    check_root,
+    replace_once,
+    run_script,
+    selftest_project,
+    write_files,
+)
+from spec_check import (  # noqa: E402
     INCOMING,
     SOURCE_LINE,
     addresses,
@@ -39,9 +49,13 @@ from spec_check import (
     tables,
 )
 
+from tools import research_manifest  # noqa: E402
+
 README = Path("openspec/README.md")
 SOURCE_MAP = Path("openspec/source-map.md")
 LEDGER = Path("openspec/reverse-ledger.md")
+RESEARCH_PREFIX = "docs/research/"
+UNVERIFIED_MARKER = "[" + "не проверено]"
 DECISION = re.compile(r"^решение агента \d\d\.\d\d\.\d{4} — \S")
 REF = re.compile(r"^(?P<name>.+?) (?P<what>разд\. \S+|№\d+|\d+(?:\.\d+)*|[A-ZА-ЯЁ][\w-]*\d+)"
                  r" \(стр\. (?P<first>\d+)(?:[–-](?P<last>\d+))?\)$")
@@ -302,15 +316,103 @@ def ledger_rows(root: Path) -> list[list[str]]:
 # --------------------------------------------------------------------------- сборка
 
 
-def run(root: Path) -> list[str]:
-    project, problems = load(root)
+def load_research_index(root: Path) -> dict[str, dict[str, Any]]:
+    """Индекс документов docs/research/manifest.json по относительному пути."""
+    path = root / research_manifest.MANIFEST_REL
+    docs = research_manifest.load_json_strict(path)["documents"] if path.is_file() else []
+    return {doc["path"]: doc for doc in docs}
+
+
+def _check_research_md(target: Path, frag: str, doc: dict[str, Any]) -> tuple[str, bool]:
+    anchor = f"#{frag}"
+    sec = next((s for s in doc["sections"] if s["anchor"] == anchor), None)
+    span = next((s for s in research_manifest.parse_markdown_spans(target)
+                 if s.anchor == anchor), None)
+    if sec is None or span is None or span.sha256 != sec["sha256"]:
+        return f"якорь {anchor} отсутствует или изменён", False
+    body = target.read_bytes()[span.body_start:span.body_end].decode("utf-8")
+    is_hyp = sec["evidence_class"] == research_manifest.EvidenceClass.HYPOTHESIS.value
+    return "", is_hyp or UNVERIFIED_MARKER in body
+
+
+def _check_research_tsv(target: Path, frag: str, doc: dict[str, Any]) -> str:
+    key_col = research_manifest.TSV_KEYS.get(target.name, "id")
+    disk_rows = set(research_manifest.scan_tsv(target, key_col)["row_ids"])
+    if frag not in doc["sections"]["row_ids"] or frag not in disk_rows:
+        return f"строки #{frag} нет в TSV или manifest.json"
+    return ""
+
+
+def _check_research_json(target: Path, frag: str, doc: dict[str, Any]) -> str:
+    if frag not in doc["sections"]["pointers"]:
+        return f"указателя #{frag} нет в manifest.json"
+    research_manifest.resolve_pointer(research_manifest.load_json_strict(target), frag)
+    return ""
+
+
+def _check_research_ref(
+    root: Path, text: str, index: dict[str, dict[str, Any]]
+) -> tuple[str, bool]:
+    path_part, _sep, frag = text.partition("#")
+    doc = index.get(path_part)
+    target = root / path_part
+    if doc is None or not target.is_file():
+        return f"документ {path_part} не зарегистрирован в manifest.json", False
+    raw = target.read_bytes()
+    if len(raw) != doc["size_bytes"] or hashlib.sha256(raw).hexdigest() != doc["sha256"]:
+        return f"размер или SHA-256 файла {path_part} не совпал с manifest.json", False
+    if target.suffix == ".md":
+        return _check_research_md(target, frag, doc)
+    if target.suffix == ".tsv":
+        return _check_research_tsv(target, frag, doc), False
+    return _check_research_json(target, frag, doc), False
+
+
+def _record_research_ref(
+    project: Project,
+    pair: tuple[str, str],
+    index: dict[str, dict[str, Any]],
+    state: tuple[list[str], set[str], list[tuple[str, str]]],
+) -> None:
+    where, part = pair
+    problems, supported, hyp_refs = state
+    err, is_hyp = _check_research_ref(project.root, part, index)
+    if err:
+        problems.append(f"{where}: «{part}» — {err}")
+    elif is_hyp:
+        hyp_refs.append((where, part))
+    else:
+        supported.add(where)
+
+
+def _check_spec_refs(project: Project, problems: list[str]) -> set[tuple[str, int]]:
+    index = load_research_index(project.root)
     named: set[tuple[str, int]] = set()
+    supported: set[str] = set()
+    hyp_refs: list[tuple[str, str]] = []
+    state = (problems, supported, hyp_refs)
     for name, text in project.specs.items():
         for where, part in spec_refs(name, text):
+            if part.startswith(RESEARCH_PREFIX):
+                _record_research_ref(project, (where, part), index, state)
+                continue
             problem, ref = check_ref(where, part, project)
-            problems += [problem] if problem else []
+            if problem:
+                problems.append(problem)
+            else:
+                supported.add(where)
             if ref:
                 named.update((ref.name, n) for n in range(ref.first, ref.last + 1))
+    problems += [
+        f"{where}: «{part}» — гипотеза без подтверждённого источника или решения"
+        for where, part in hyp_refs if where not in supported
+    ]
+    return named
+
+
+def run(root: Path) -> list[str]:
+    project, problems = load(root)
+    named = _check_spec_refs(project, problems)
     problems += check_decisions(project) + check_spec_list(project) + check_items(project)
     return problems + check_reverse(project, named)
 

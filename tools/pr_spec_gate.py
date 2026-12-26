@@ -23,15 +23,15 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 from tools import pr_red_gate, script_common  # noqa: E402
 
-PRODUCT_PREFIX = "genfacade/"
+PRODUCT_PREFIXES = ("genfacade/", "lume/")
 SPEC_PREFIX = "openspec/specs/"
 MIN_REASON = 15
 RE_SKIP_REASON = re.compile(r"^\s*Спека не затронута:\s*(.+?)\s*$", re.M | re.I)
 
 
 def changed_files(root: Path, base: str, head: str) -> tuple[str, ...]:
-    """Файлы, добавленные или изменённые между базой и головой PR."""
-    output = pr_red_gate.git(root, "diff", "--name-only", "--diff-filter=AM", base, head)
+    """Файлы, изменённые, добавленные, удалённые или переименованные между базой и головой PR."""
+    output = pr_red_gate.git(root, "diff", "--name-only", "--diff-filter=ACDMR", base, head)
     return tuple(line for line in output.splitlines() if line)
 
 
@@ -49,7 +49,7 @@ def check_files(
     if kind != "feat":
         out(f"sdd-пропуск: тип PR `{kind or 'не задан'}` не `feat`")
         return 0
-    if not any(path.startswith(PRODUCT_PREFIX) for path in files):
+    if not any(path.startswith(PRODUCT_PREFIXES) for path in files):
         out("sdd-пропуск: продуктовый код `genfacade/` не затронут")
         return 0
     if any(path.startswith(SPEC_PREFIX) for path in files):
@@ -58,7 +58,7 @@ def check_files(
     if has_skip_reason(body):
         out("sdd-пропуск: указана явная причина `Спека не затронута: …`")
         return 0
-    out("ОШИБКА SDD: `feat`-PR меняет код `genfacade/`, но не обновляет `openspec/specs/**`.")
+    out("ОШИБКА SDD: `feat`-PR меняет код `genfacade/`/`lume/`, но не `openspec/specs/**`.")
     out("Сначала обновите живую спеку (после `spec-grill`) или укажите в теле PR конкретную")
     out(f"причину строкой `Спека не затронута: <причина от {MIN_REASON} знаков>`.")
     return 1
