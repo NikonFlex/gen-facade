@@ -17,19 +17,19 @@
 from __future__ import annotations
 
 import argparse
-import ast
 import hashlib
 import json
 import re
 import subprocess
 import sys
 import tempfile
-import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.script_common import git_env, report  # noqa: E402 — корень репо в пути
@@ -46,10 +46,42 @@ SKIPPED = {
     "style": "оформление без изменения поведения",
 }
 CODE_PREFIXES = ("genfacade/", "lume/", "tools/")
-FORBIDDEN_DECORATORS = frozenset({"pytest.mark.skip", "pytest.mark.skipif", "pytest.mark.xfail"})
-FORBIDDEN_CALLS = frozenset({"pytest.skip", "pytest.xfail"})
+FORBIDDEN_MARKERS = frozenset({"skip", "skipif", "xfail"})
+GIT_TIMEOUT = 60
+PYTEST_TIMEOUT = 300
 TEST_FILE = re.compile(r"^tests/(?:.+/)?test_[^/]+\.py$")
 TITLE_TYPE = re.compile(r"^([a-z]+)(?:\([^)]*\))?!?\s*:", re.I)
+INI_HEADER = re.compile(rb"(?m)^\[tool\.pytest\.ini_options\]\r?\n")
+ANY_SECTION = re.compile(rb"(?m)^\[")
+COLLECT_PREFIX = "RED_COLLECT:"
+COLLECT_SCRIPT = (
+    "import json, sys, pytest\n"
+    "class P:\n"
+    "    def __init__(self): self.items = {}\n"
+    "    def pytest_collection_modifyitems(self, items):\n"
+    f"        bad = {sorted(FORBIDDEN_MARKERS)!r}\n"
+    "        for i in items:\n"
+    "            self.items[i.nodeid] = sorted({m.name for m in i.iter_markers()} & set(bad))\n"
+    "p = P()\n"
+    "args = ['--collect-only', '-q', '-p', 'no:cacheprovider', *sys.argv[1:]]\n"
+    "rc = pytest.main(args, plugins=[p])\n"
+    f"print({COLLECT_PREFIX!r} + json.dumps({{'rc': rc, 'items': p.items}}, ensure_ascii=False))\n"
+)
+
+
+class RedManifestModel(BaseModel):
+    """Типизированная схема квитанции RedManifest."""
+
+    model_config = ConfigDict(extra="ignore")
+    base_sha: str = Field(min_length=1)
+    red_commit_sha: str = Field(min_length=1)
+    nodeids: list[str] = Field(min_length=1)
+    test_sha256: dict[str, str] = Field(min_length=1)
+    conftest_hashes: dict[str, str] = Field(default_factory=dict)
+    fixture_hashes: dict[str, str] = Field(default_factory=dict)
+    expected_failure_markers: dict[str, str] = Field(default_factory=dict)
+    red_tree: str | None = None
+    pytest_config_hash: str | None = None
 
 
 @dataclass(frozen=True)
@@ -64,7 +96,7 @@ class Changes:
 def git(root: Path, *args: str) -> str:
     """Вывод git или исключение с его stderr."""
     done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,  # noqa: S603, S607
-                          check=False, env=git_env())
+                          check=False, env=git_env(), timeout=GIT_TIMEOUT)
     if done.returncode:
         raise RuntimeError(f"git {' '.join(args)}: {done.stderr.strip()}")
     return done.stdout
@@ -81,9 +113,9 @@ def commit_type(title: str) -> str:
 
 def changes(root: Path, base: str, head: str) -> Changes:
     """Изменённые, новые, удалённые и переименованные файлы; для запуска — живые тесты."""
-    all_out = git(root, "diff", "--name-only", "--diff-filter=ACDMR", base, head)
+    all_out = git(root, "diff", "--name-only", "--no-renames", "--diff-filter=ACDMR", base, head)
     files = tuple(line for line in all_out.splitlines() if line)
-    live_out = git(root, "diff", "--name-only", "--diff-filter=ACMR", base, head)
+    live_out = git(root, "diff", "--name-only", "--no-renames", "--diff-filter=ACMR", base, head)
     tests = tuple(path for path in live_out.splitlines() if TEST_FILE.match(path))
     return Changes(files, tests, any(path.startswith(CODE_PREFIXES) for path in files))
 
@@ -98,9 +130,10 @@ def base_tree(root: Path, base: str) -> Iterator[Path]:
             yield tree
         finally:
             subprocess.run(["git", "worktree", "remove", "--force", str(tree)],  # noqa: S603, S607
-                           cwd=root, capture_output=True, env=git_env(), check=False)
+                           cwd=root, capture_output=True, env=git_env(), check=False,
+                           timeout=GIT_TIMEOUT)
             subprocess.run(["git", "worktree", "prune"], cwd=root,  # noqa: S603, S607
-                           capture_output=True, env=git_env(), check=False)
+                           capture_output=True, env=git_env(), check=False, timeout=GIT_TIMEOUT)
 
 
 def copy_head_tests(root: Path, head: str, tests: tuple[str, ...], tree: Path) -> None:
@@ -117,169 +150,144 @@ def copy_head_tests(root: Path, head: str, tests: tuple[str, ...], tree: Path) -
 
 def _git_bytes(root: Path, spec: str) -> bytes | None:
     done = subprocess.run(["git", "show", spec], cwd=root,  # noqa: S603, S607
-                          capture_output=True, check=False, env=git_env())
+                          capture_output=True, check=False, env=git_env(), timeout=GIT_TIMEOUT)
     return done.stdout if done.returncode == 0 else None
+
+
+def _sha256_git(root: Path, spec: str) -> str:
+    blob = _git_bytes(root, spec)
+    return hashlib.sha256(blob).hexdigest() if blob is not None else ""
 
 
 def _is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
     done = subprocess.run(  # noqa: S603
         ["git", "merge-base", "--is-ancestor", ancestor, descendant],  # noqa: S607
-        cwd=root, capture_output=True, check=False, env=git_env(),
+        cwd=root, capture_output=True, check=False, env=git_env(), timeout=GIT_TIMEOUT,
     )
     return done.returncode == 0
 
 
-def _manifest_fields_ok(data: dict[str, Any]) -> bool:
-    return (
-        all(isinstance(data.get(k), str) and data[k] for k in ("base_sha", "red_commit_sha"))
-        and isinstance(data.get("nodeids"), list)
-        and bool(data["nodeids"])
-        and isinstance(data.get("test_sha256"), dict)
-        and bool(data["test_sha256"])
-    )
-
-
-def _load_manifest(manifest_path: Path) -> tuple[dict[str, Any] | None, str]:
+def _load_manifest(manifest_path: Path) -> tuple[RedManifestModel | None, str]:
     try:
-        data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        return None, f"RedManifest не читается: {exc}"
-    if not isinstance(data, dict) or not _manifest_fields_ok(data):
-        return None, "RedManifest: неверная схема или пустые обязательные поля"
-    return data, ""
+        raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            return None, "RedManifest: ожидался JSON-объект"
+        model = RedManifestModel.model_validate(raw)
+    except (OSError, json.JSONDecodeError, ValidationError) as exc:
+        return None, f"RedManifest не читается или неверная схема: {exc}"
+    bad = any(k in raw and not raw[k] for k in ("red_tree", "pytest_config_hash"))
+    return (None, "RedManifest: пустой red_tree/pytest_config_hash") if bad else (model, "")
 
 
-def _dotted_name(node: ast.AST) -> str:
-    if isinstance(node, ast.Call):
-        return _dotted_name(node.func)
-    if isinstance(node, ast.Attribute):
-        return f"{_dotted_name(node.value)}.{node.attr}"
-    return node.id if isinstance(node, ast.Name) else ""
-
-
-def _ast_violation(node: ast.AST, rel: str) -> list[str]:
-    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
-        return [
-            f"{rel}:{node.name} помечен @{m}"
-            for dec in node.decorator_list if (m := _dotted_name(dec)) in FORBIDDEN_DECORATORS
-        ]
-    is_bad_call = isinstance(node, ast.Call) and (m := _dotted_name(node.func)) in FORBIDDEN_CALLS
-    return [f"{rel}: запрещён вызов {m}()"] if is_bad_call else []
-
-
-def _check_test_ast(rel: str, raw: bytes, expected_names: set[str]) -> list[str]:
-    tree = ast.parse(raw.decode("utf-8"), filename=rel)
-    problems: list[str] = []
-    defined: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
-            defined.add(node.name)
-        problems += _ast_violation(node, rel)
-    missing = sorted(expected_names - defined)
-    return problems + [f"{rel}: отсутствует тест {name}" for name in missing]
-
-
-def _pytest_ini(root: Path, ref: str) -> Any:
+def _pytest_ini_bytes(root: Path, ref: str) -> bytes | None:
     raw = _git_bytes(root, f"{ref}:pyproject.toml")
-    return (
-        tomllib.loads(raw.decode("utf-8")).get("tool", {}).get("pytest", {}).get("ini_options")
-        if raw else None
-    )
+    start = INI_HEADER.search(raw) if raw is not None else None
+    end = ANY_SECTION.search(raw, start.end()) if raw is not None and start is not None else None
+    return raw[start.start():end.start() if end else len(raw)] if raw and start else None
 
 
-def _check_manifest_hashes(root: Path, head: str, data: dict[str, Any]) -> list[str]:
+def _conftest_map(root: Path, ref: str) -> dict[str, str]:
+    listing = git(root, "ls-tree", "-r", "--name-only", ref)
+    paths = [p for p in listing.splitlines() if Path(p).name == "conftest.py"]
+    return {p: _sha256_git(root, f"{ref}:{p}") for p in paths}
+
+
+def _check_manifest_hashes(
+    root: Path, refs: tuple[str, str], model: RedManifestModel
+) -> list[str]:
+    red_sha, head = refs
     problems: list[str] = []
-    tracked: dict[str, str] = {}
-    for key in ("test_sha256", "conftest_hashes", "fixture_hashes"):
-        tracked.update(data.get(key) or {})
+    actual_tree = git(root, "rev-parse", f"{red_sha}^{{tree}}").strip()
+    if model.red_tree is not None and actual_tree != model.red_tree:
+        problems.append("red_tree не совпадает с деревом red_commit_sha")
+    cfg_sha = _sha256_git(root, f"{red_sha}:pyproject.toml")
+    if model.pytest_config_hash is not None and cfg_sha != model.pytest_config_hash:
+        problems.append("pytest_config_hash не совпадает с pyproject.toml на red")
+    tracked = {**model.test_sha256, **model.conftest_hashes, **model.fixture_hashes}
     for rel, expected in tracked.items():
-        blob = _git_bytes(root, f"{head}:{rel}")
-        if blob is None or hashlib.sha256(blob).hexdigest() != expected:
-            problems.append(f"файл {rel} изменён после red-коммита")
+        if _sha256_git(root, f"{red_sha}:{rel}") != expected or (
+            _sha256_git(root, f"{head}:{rel}") != expected
+        ):
+            problems.append(f"файл {rel} не совпадает с хешем RedManifest")
     return problems
 
 
-def _manifest_nodeids(nodeids: list[str]) -> dict[str, set[str]]:
-    by_file: dict[str, set[str]] = {}
-    for nodeid in nodeids:
-        rel, _, rest = nodeid.partition("::")
-        by_file.setdefault(rel, set()).add(rest.split("[", 1)[0].split("::")[-1])
-    return by_file
-
-
 def _check_manifest_tree(
-    root: Path, refs: tuple[str, str], data: dict[str, Any]
+    root: Path, refs: tuple[str, str], model: RedManifestModel
 ) -> list[str]:
     base_sha, head = refs
-    red_sha = data["red_commit_sha"]
-    problems: list[str] = []
-    if (
-        data["base_sha"] != base_sha
-        or not _is_ancestor(root, base_sha, red_sha)
-        or not _is_ancestor(root, red_sha, head)
-    ):
-        problems.append("цепочка base_sha -> red_commit_sha -> head нарушена")
+    red_sha = model.red_commit_sha
+    if not _is_ancestor(root, base_sha, red_sha) or not _is_ancestor(root, red_sha, head):
+        return ["цепочка base_sha -> red_commit_sha -> head нарушена"]
+    problems = ["base_sha не совпадает с базой"] if model.base_sha != base_sha else []
     changed = git(root, "diff", "--name-only", red_sha, head, "--", "tests").splitlines()
     if changed:
         problems.append(f"каталог tests/ изменён после red: {', '.join(changed)}")
-    problems += _check_manifest_hashes(root, head, data)
-    if _pytest_ini(root, red_sha) != _pytest_ini(root, head):
+    if _conftest_map(root, red_sha) != _conftest_map(root, head):
+        problems.append("набор или содержимое conftest.py изменены после red")
+    problems += _check_manifest_hashes(root, (red_sha, head), model)
+    if _pytest_ini_bytes(root, red_sha) != _pytest_ini_bytes(root, head):
         problems.append("секция [tool.pytest.ini_options] изменена после red")
     return problems
 
 
+def _collect_head_items(root: Path, head: str, files: tuple[str, ...]) -> dict[str, Any]:
+    env = git_env()
+    with base_tree(root, head) as tree:
+        env["PYTHONPATH"] = str(tree)
+        cmd = [sys.executable, "-c", COLLECT_SCRIPT, *files]
+        done = subprocess.run(cmd, cwd=tree, check=False, env=env,  # noqa: S603
+                              capture_output=True, text=True, timeout=PYTEST_TIMEOUT)
+    line = next((ln for ln in done.stdout.splitlines() if ln.startswith(COLLECT_PREFIX)), "")
+    return json.loads(line[len(COLLECT_PREFIX):]) if line else {"rc": done.returncode, "items": {}}
+
+
+def _check_collected_nodeids(root: Path, head: str, model: RedManifestModel) -> list[str]:
+    orphan = [n for n in model.nodeids if n.split("::", 1)[0] not in model.test_sha256]
+    if orphan:
+        return [f"nodeid вне test_sha256: {', '.join(orphan)}"]
+    payload = _collect_head_items(root, head, tuple(sorted(model.test_sha256)))
+    items: dict[str, list[str]] = payload["items"]
+    if payload["rc"] != 0:
+        return [f"ошибка сбора pytest на head (rc={payload['rc']})"]
+    missing = [n for n in model.nodeids if n not in items]
+    marked = [f"{n} ({','.join(items[n])})" for n in model.nodeids if items.get(n)]
+    problems = [f"отсутствуют nodeid в коллекции head: {', '.join(missing)}"] if missing else []
+    return problems + ([f"запрещённые метки на тестах: {', '.join(marked)}"] if marked else [])
+
+
 def verify_red_manifest(
     root: Path,
-    base: str,
-    head: str,
+    refs: tuple[str, str],
     manifest_path: Path,
     emit: Callable[[str], None] = print,
 ) -> int:
-    """Проверяет замок RedManifest между base, red_commit_sha и head."""
-    data, err = _load_manifest(manifest_path)
-    if data is None:
-        emit(f"ОШИБКА: {err}")
+    """Проверяет замок RedManifest между парой (base, head) и red_commit_sha."""
+    base, head = refs
+    model, err = _load_manifest(manifest_path)
+    if model is None:
+        emit(f"ОШИБКА RedManifest: {err}")
         return 1
     base_sha = git(root, "rev-parse", base).strip()
-    problems = _check_manifest_tree(root, (base_sha, head), data)
-    by_file = _manifest_nodeids(data["nodeids"])
-    for rel in data["test_sha256"]:
-        raw = _git_bytes(root, f"{head}:{rel}")
-        if raw is not None:
-            problems += _check_test_ast(rel, raw, by_file.get(rel, set()))
+    problems = _check_manifest_tree(root, (base_sha, head), model)
+    if not problems:
+        problems = _check_collected_nodeids(root, head, model)
     for item in problems:
         emit(f"ОШИБКА RedManifest: {item}")
     return 1 if problems else 0
 
 
-def _run_pytest_raw(tree: Path, tests: tuple[str, ...]) -> tuple[int, str]:
+def run_pytest(tree: Path, tests: tuple[str, ...]) -> int:
+    """Код pytest на новых тестах поверх кода базы."""
     env = git_env()
     env["PYTHONPATH"] = str(tree)
     command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *tests]
     done = subprocess.run(command, cwd=tree, check=False, env=env,  # noqa: S603
-                          capture_output=True, text=True)
-    return done.returncode, f"{done.stdout}\n{done.stderr}"
+                          capture_output=True, text=True, timeout=PYTEST_TIMEOUT)
+    return done.returncode
 
 
-def run_pytest(tree: Path, tests: tuple[str, ...]) -> int:
-    """Код pytest на новых тестах поверх кода базы."""
-    return _run_pytest_raw(tree, tests)[0]
-
-
-def _manifest_allows_import_red(tree: Path, tests: tuple[str, ...], manifest_path: Path) -> bool:
-    data, _ = _load_manifest(manifest_path)
-    markers = list((data or {}).get("expected_failure_markers", {}).values())
-    import_markers = [m for m in markers if "ModuleNotFoundError" in m or "ImportError" in m]
-    code, output = _run_pytest_raw(tree, tests) if import_markers else (0, "")
-    return code == 2 and any(m in output for m in import_markers)
-
-
-def _report_red_result(
-    code: int,
-    import_red: bool,
-    tests: tuple[str, ...],
-    out: Callable[[str], None],
-) -> int:
+def _report_red_result(code: int, tests: tuple[str, ...], out: Callable[[str], None]) -> int:
     if code == 0:
         out("ОШИБКА: новые тесты зелёные на старом коде — red-проверка не пройдена.")
         out("Подозрительные тесты (не проверяют новое поведение):")
@@ -289,10 +297,19 @@ def _report_red_result(
     if code == 5:
         out("ОШИБКА: pytest не нашёл ни одного теста в изменённых файлах.")
         return 1
-    if code != 1 and not import_red:
+    if code != 1:
         out(f"ОШИБКА: pytest на базе завершился с кодом {code} (ожидался код 1)")
         return 1
     return 0
+
+
+def _red_targets(
+    found: Changes, manifest_path: Path | None
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    if manifest_path is None:
+        return found.tests, found.tests
+    model, _ = _load_manifest(manifest_path)
+    return (tuple(model.test_sha256), tuple(model.nodeids)) if model else ((), ())
 
 
 def gate(
@@ -305,20 +322,18 @@ def gate(
         reason = SKIPPED.get(kind, "нет типа feat:/fix:")
         out(f"пропуск: тип «{kind or 'без типа'}» — {reason}")
         return 0
+    if red_manifest is not None and verify_red_manifest(root, (base, head), red_manifest, out):
+        return 1
     found = changes(root, base, head)
-    if not found.tests or not found.code:
+    copy_files, run_targets = _red_targets(found, red_manifest)
+    if not run_targets or not found.code:
         missing = "тесты" if not found.tests else "код genfacade/ или tools/"
         out(f"пропуск: в PR {kind}: нет изменённых {missing}")
         return 0
-    if red_manifest is not None and verify_red_manifest(root, base, head, red_manifest, out):
-        return 1
     with base_tree(root, base) as tree:
-        copy_head_tests(root, head, found.tests, tree)
-        code = run_pytest(tree, found.tests)
-        import_red = code == 2 and red_manifest is not None and _manifest_allows_import_red(
-            tree, found.tests, red_manifest
-        )
-    if _report_red_result(code, import_red, found.tests, out):
+        copy_head_tests(root, head, copy_files, tree)
+        code = run_pytest(tree, run_targets)
+    if _report_red_result(code, run_targets, out):
         return 1
     out(f"red подтверждён: pytest на коде {base} вернул {code}, изменённые тесты падают")
     return 0

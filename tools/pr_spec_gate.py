@@ -31,7 +31,9 @@ RE_SKIP_REASON = re.compile(r"^\s*Спека не затронута:\s*(.+?)\s*
 
 def changed_files(root: Path, base: str, head: str) -> tuple[str, ...]:
     """Файлы, изменённые, добавленные, удалённые или переименованные между базой и головой PR."""
-    output = pr_red_gate.git(root, "diff", "--name-only", "--diff-filter=ACDMR", base, head)
+    output = pr_red_gate.git(
+        root, "diff", "--name-only", "--no-renames", "--diff-filter=ACDMR", base, head
+    )
     return tuple(line for line in output.splitlines() if line)
 
 

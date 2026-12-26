@@ -25,7 +25,6 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -134,8 +133,7 @@ def load(root: Path) -> tuple[Project, list[str]]:
     return Project(root, sources, spec_files(root), load_items(root)), problems
 
 
-def spec_refs(name: str, text: str) -> list[str]:
-    """Ссылки спеки: строки «**Источник:**» требований и столбец «Источник» таблиц."""
+def _spec_ref_groups(name: str, text: str) -> list[tuple[str, list[str]]]:
     found = [(f"{name}: {title}", line.split(SOURCE_LINE, 1)[1])
              for title, body in requirements(text)
              for line in body.splitlines() if line.startswith(SOURCE_LINE)]
@@ -143,7 +141,12 @@ def spec_refs(name: str, text: str) -> list[str]:
         for header, rows in tables(section(text, title)):
             if header[-1] == "Источник":
                 found += [(f"{name}: {row[0]}", row[-1]) for row in rows]
-    return [(where, part.strip()) for where, cell in found for part in cell.split(";")]
+    return [(where, [part.strip() for part in cell.split(";")]) for where, cell in found]
+
+
+def spec_refs(name: str, text: str) -> list[tuple[str, str]]:
+    """Ссылки спеки: строки «**Источник:**» требований и столбец «Источник» таблиц."""
+    return [(where, part) for where, parts in _spec_ref_groups(name, text) for part in parts]
 
 
 # --------------------------------------------------------------------------- прямая сверка
@@ -316,97 +319,133 @@ def ledger_rows(root: Path) -> list[list[str]]:
 # --------------------------------------------------------------------------- сборка
 
 
-def load_research_index(root: Path) -> dict[str, dict[str, Any]]:
-    """Индекс документов docs/research/manifest.json по относительному пути."""
+def load_research_index(
+    root: Path,
+) -> tuple[dict[str, research_manifest.DocumentRecord], list[str]]:
+    """Типизированный индекс docs/research/manifest.json с проверкой origin/external."""
     path = root / research_manifest.MANIFEST_REL
-    docs = research_manifest.load_json_strict(path)["documents"] if path.is_file() else []
-    return {doc["path"]: doc for doc in docs}
+    if not path.is_file():
+        return {}, []
+    manifest = research_manifest.ResearchManifest.model_validate(
+        research_manifest.load_json_strict(path)
+    )
+    problems: list[str] = []
+    for doc in manifest.documents:
+        try:
+            research_manifest.check_origin_rules(doc)
+        except ValueError as exc:
+            problems.append(f"manifest.json: {exc}")
+    return {doc.path: doc for doc in manifest.documents}, problems
 
 
-def _check_research_md(target: Path, frag: str, doc: dict[str, Any]) -> tuple[str, bool]:
+def _check_research_md(
+    target: Path, frag: str, sections: list[research_manifest.HeadingSection]
+) -> tuple[str, bool]:
     anchor = f"#{frag}"
-    sec = next((s for s in doc["sections"] if s["anchor"] == anchor), None)
+    sec = next((s for s in sections if s.anchor == anchor), None)
+    if sec is None:
+        return f"якорь {anchor} отсутствует в manifest.json", False
     span = next((s for s in research_manifest.parse_markdown_spans(target)
                  if s.anchor == anchor), None)
-    if sec is None or span is None or span.sha256 != sec["sha256"]:
-        return f"якорь {anchor} отсутствует или изменён", False
+    if span is None or span.sha256 != sec.sha256:
+        return f"контрольная сумма секции {anchor} не совпала с manifest.json", False
     body = target.read_bytes()[span.body_start:span.body_end].decode("utf-8")
-    is_hyp = sec["evidence_class"] == research_manifest.EvidenceClass.HYPOTHESIS.value
+    is_hyp = sec.evidence_class is research_manifest.EvidenceClass.HYPOTHESIS
     return "", is_hyp or UNVERIFIED_MARKER in body
 
 
-def _check_research_tsv(target: Path, frag: str, doc: dict[str, Any]) -> str:
+def _check_research_tsv(
+    target: Path, frag: str, sections: research_manifest.TableSections
+) -> str:
     key_col = research_manifest.TSV_KEYS.get(target.name, "id")
     disk_rows = set(research_manifest.scan_tsv(target, key_col)["row_ids"])
-    if frag not in doc["sections"]["row_ids"] or frag not in disk_rows:
+    if frag not in sections.row_ids or frag not in disk_rows:
         return f"строки #{frag} нет в TSV или manifest.json"
     return ""
 
 
-def _check_research_json(target: Path, frag: str, doc: dict[str, Any]) -> str:
-    if frag not in doc["sections"]["pointers"]:
+def _check_research_json(
+    target: Path, frag: str, sections: research_manifest.JsonSections
+) -> str:
+    if frag not in sections.pointers:
         return f"указателя #{frag} нет в manifest.json"
-    research_manifest.resolve_pointer(research_manifest.load_json_strict(target), frag)
+    try:
+        research_manifest.resolve_pointer(research_manifest.load_json_strict(target), frag)
+    except ValueError as exc:
+        return str(exc)
     return ""
 
 
 def _check_research_ref(
-    root: Path, text: str, index: dict[str, dict[str, Any]]
+    root: Path, text: str, index: dict[str, research_manifest.DocumentRecord]
 ) -> tuple[str, bool]:
     path_part, _sep, frag = text.partition("#")
     doc = index.get(path_part)
-    target = root / path_part
-    if doc is None or not target.is_file():
+    if doc is None:
         return f"документ {path_part} не зарегистрирован в manifest.json", False
+    target = root / path_part
+    if not target.is_file():
+        return f"файл документа {path_part} не найден на диске", False
     raw = target.read_bytes()
-    if len(raw) != doc["size_bytes"] or hashlib.sha256(raw).hexdigest() != doc["sha256"]:
+    if len(raw) != doc.size_bytes or hashlib.sha256(raw).hexdigest() != doc.sha256:
         return f"размер или SHA-256 файла {path_part} не совпал с manifest.json", False
-    if target.suffix == ".md":
-        return _check_research_md(target, frag, doc)
-    if target.suffix == ".tsv":
-        return _check_research_tsv(target, frag, doc), False
-    return _check_research_json(target, frag, doc), False
+    if isinstance(doc.sections, list):
+        return _check_research_md(target, frag, doc.sections)
+    err = (
+        _check_research_tsv(target, frag, doc.sections)
+        if isinstance(doc.sections, research_manifest.TableSections)
+        else _check_research_json(target, frag, doc.sections)
+    )
+    return err, (not err and doc.evidence_class is research_manifest.EvidenceClass.HYPOTHESIS)
 
 
-def _record_research_ref(
+def _check_single_part(
     project: Project,
-    pair: tuple[str, str],
-    index: dict[str, dict[str, Any]],
-    state: tuple[list[str], set[str], list[tuple[str, str]]],
-) -> None:
-    where, part = pair
-    problems, supported, hyp_refs = state
-    err, is_hyp = _check_research_ref(project.root, part, index)
-    if err:
-        problems.append(f"{where}: «{part}» — {err}")
-    elif is_hyp:
-        hyp_refs.append((where, part))
-    else:
-        supported.add(where)
+    where: str,
+    part: str,
+    index: dict[str, research_manifest.DocumentRecord],
+) -> tuple[str, bool, Ref | None]:
+    if part.startswith(RESEARCH_PREFIX):
+        err, is_hyp = _check_research_ref(project.root, part, index)
+        return (f"{where}: «{part}» — {err}" if err else ""), is_hyp, None
+    err, ref = check_ref(where, part, project)
+    return err, False, ref
+
+
+def _check_ref_group(
+    project: Project,
+    group: tuple[str, list[str]],
+    index: dict[str, research_manifest.DocumentRecord],
+    problems: list[str],
+) -> set[tuple[str, int]]:
+    where, parts = group
+    named: set[tuple[str, int]] = set()
+    supported = False
+    hyp_refs: list[str] = []
+    for part in parts:
+        err, is_hyp, ref = _check_single_part(project, where, part, index)
+        if err:
+            problems.append(err)
+        elif is_hyp:
+            hyp_refs.append(part)
+        else:
+            supported = True
+        if ref:
+            named.update((ref.name, n) for n in range(ref.first, ref.last + 1))
+    if not supported:
+        problems += [
+            f"{where}: «{p}» — гипотеза без подтверждённого источника или решения" for p in hyp_refs
+        ]
+    return named
 
 
 def _check_spec_refs(project: Project, problems: list[str]) -> set[tuple[str, int]]:
-    index = load_research_index(project.root)
+    index, manifest_problems = load_research_index(project.root)
+    problems += manifest_problems
     named: set[tuple[str, int]] = set()
-    supported: set[str] = set()
-    hyp_refs: list[tuple[str, str]] = []
-    state = (problems, supported, hyp_refs)
     for name, text in project.specs.items():
-        for where, part in spec_refs(name, text):
-            if part.startswith(RESEARCH_PREFIX):
-                _record_research_ref(project, (where, part), index, state)
-                continue
-            problem, ref = check_ref(where, part, project)
-            if problem:
-                problems.append(problem)
-            else:
-                supported.add(where)
-            if ref:
-                named.update((ref.name, n) for n in range(ref.first, ref.last + 1))
-    problems += [
-        f"{where}: «{part}» — гипотеза без подтверждённого источника или решения"
-        for where, part in hyp_refs if where not in supported
-    ]
+        for group in _spec_ref_groups(name, text):
+            named.update(_check_ref_group(project, group, index, problems))
     return named
 
 

@@ -550,6 +550,11 @@ def _check_external_pinned(doc: DocumentRecord, name: str) -> None:
         raise ValueError(f"{doc.path}: роль external разрешена только для EXTERNAL_PINNED")
 
 
+def check_origin_rules(doc: DocumentRecord) -> None:
+    """Проверяет роль, происхождение и принадлежность EXTERNAL_PINNED документа реестра."""
+    _check_origin_rules(doc)
+
+
 def _check_origin_rules(doc: DocumentRecord) -> None:
     name = Path(doc.path).name
     is_index = name == SCENARIO_INDEX_NAME
