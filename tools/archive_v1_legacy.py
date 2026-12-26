@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import configparser
+import fcntl
 import hashlib
 import json
 import os
@@ -19,6 +20,8 @@ import tarfile
 import tempfile
 import time
 import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -862,23 +865,40 @@ def run_case(venv: Path, work: Path, case: Case, manifest: Manifest) -> CaseResu
     )
 
 
+@contextmanager
+def _protocol_lock(out_dir: Path) -> Iterator[None]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = out_dir / ".protocol.lock"
+    with lock_path.open("a", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
+def _write_payload(path: Path, payload: dict[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(payload, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+        os.replace(tmp_path, path)
+    except OSError as exc:
+        tmp_path.unlink(missing_ok=True)
+        raise ArchiveError(Reason.ARCHIVE_IO_ERROR, str(exc)) from exc
+
+
 def _write_report(report: Report, target: State, reason: Reason | None) -> None:
     payload = {
         **report.data,
         "state": target.value,
         "reason": None if reason is None else reason.value,
     }
-    report.path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=report.path.parent, suffix=".tmp")
-    tmp_path = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump(payload, stream, ensure_ascii=False, indent=2)
-            stream.write("\n")
-        os.replace(tmp_path, report.path)
-    except OSError as exc:
-        tmp_path.unlink(missing_ok=True)
-        raise ArchiveError(Reason.ARCHIVE_IO_ERROR, str(exc)) from exc
+    with _protocol_lock(report.path.parent):
+        _write_payload(report.path, payload)
 
 
 def transition(report: Report, target: State, reason: Reason | None = None) -> None:
@@ -1037,10 +1057,14 @@ def _run_all_cases(
     transition(report, State.RUNNING)
     results: list[CaseResult] = []
     for case in manifest.cases:
-        results.append(run_case(venv, work, case, manifest))
+        res = run_case(venv, work, case, manifest)
+        try:
+            _copy_case_run(work, paths.out, case.id)
+        except OSError as exc:
+            raise ArchiveError(Reason.ARCHIVE_IO_ERROR, str(exc)) from exc
+        results.append(res)
         report.data["cases"] = [_record_result(r) for r in results]
         report.data["passed_count"] = sum(1 for r in results if r.reason is None)
-        _copy_case_run(work, paths.out, case.id)
         _write_report(report, report.state, report.reason)
     return sum(1 for r in results if r.reason is None), results
 
@@ -1107,16 +1131,43 @@ def _pid_alive(pid: int) -> bool:
         return False
 
 
+def _refuse_recover(msg: str) -> int:
+    print(msg, file=sys.stderr)
+    return 1
+
+
+def _load_recoverable(proto: Path) -> tuple[bytes, dict[str, object], int] | None:
+    try:
+        raw_bytes = proto.read_bytes()
+        raw = json.loads(raw_bytes.decode("utf-8"))
+        if not isinstance(raw, dict) or raw.get("archive") != ARCHIVE_NAME:
+            return None
+        state = State(raw["state"])
+        pid = raw.get("owner_pid")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, ValueError, TypeError):
+        return None
+    active = {State.CHECKING, State.INSTALLING, State.RUNNING}
+    if state not in active or not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return None
+    return raw_bytes, raw, pid
+
+
 def recover_interrupted(out_dir: Path) -> int:
     proto = out_dir / "protocol.json"
-    raw = json.loads(proto.read_text(encoding="utf-8"))
-    state = State(raw["state"])
-    terminal = {State.VERIFIED, State.FAILED, State.TIMED_OUT}
-    if state in terminal or (_is_int(raw.get("owner_pid")) and _pid_alive(int(raw["owner_pid"]))):
-        print("recovery refused: terminal or owner alive", file=sys.stderr)
-        return 1
-    report = Report(path=proto, data={**raw, "detail": "interrupted_owner_dead"}, state=state)
-    transition(report, State.FAILED, Reason.ARCHIVE_IO_ERROR)
+    loaded = _load_recoverable(proto)
+    if loaded is None or _pid_alive(loaded[2]):
+        return _refuse_recover("recovery refused: invalid or owner alive")
+    raw_bytes, raw, _ = loaded
+    with _protocol_lock(out_dir):
+        if proto.read_bytes() != raw_bytes:
+            return _refuse_recover("recovery refused: protocol changed")
+        payload = {
+            **raw,
+            "state": State.FAILED.value,
+            "reason": Reason.ARCHIVE_IO_ERROR.value,
+            "detail": "interrupted_owner_dead",
+        }
+        _write_payload(proto, payload)
     return 0
 
 
