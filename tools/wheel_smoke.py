@@ -7,11 +7,13 @@
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -20,6 +22,15 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 CMD_TIMEOUT_S = 180
 BLOCKED_ENV = frozenset({"PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "VIRTUAL_ENV"})
+EXCLUDED_DEPS = (
+    "genfacade*",
+    "lume*",
+    "braille*",
+    "facadebench*",
+    "*.pth",
+    "*editable*",
+    "__editable__*",
+)
 LUME_IMPORTS = (
     "lume",
     "lume.contracts",
@@ -123,6 +134,33 @@ def _check_venv_smoke(venv_dir: Path, cwd: Path) -> str | None:
     return _run_step([str(venv_python), "-I", "-c", _import_probe_script(venv_dir)], cwd)
 
 
+def _is_excluded_dep(name: str) -> bool:
+    return any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDED_DEPS)
+
+
+def _iter_third_party_entries() -> list[Path]:
+    paths = sysconfig.get_paths()
+    entries: dict[str, Path] = {}
+    for raw_dir in dict.fromkeys((paths["purelib"], paths["platlib"])):
+        for entry in sorted(Path(raw_dir).iterdir()):
+            if not _is_excluded_dep(entry.name):
+                entries.setdefault(entry.name, entry)
+    return list(entries.values())
+
+
+def _link_third_party(venv_dir: Path, tmp_dir: Path) -> None:
+    site_dirs = sorted(venv_dir.glob("lib/python*/site-packages"))
+    if not site_dirs:
+        return
+    third_party = tmp_dir / "third_party"
+    third_party.mkdir(parents=True, exist_ok=True)
+    for entry in _iter_third_party_entries():
+        (third_party / entry.name).symlink_to(entry)
+    (site_dirs[0] / "third_party.pth").write_text(
+        f"{third_party.resolve()}\n", encoding="utf-8",
+    )
+
+
 def _build_and_install(repo_root: Path, tmp_dir: Path) -> tuple[Path | None, str | None]:
     src_copy = _copy_sources(repo_root, tmp_dir / "src")
     wheel_dir = tmp_dir / "wheels"
@@ -144,6 +182,7 @@ def _build_and_install(repo_root: Path, tmp_dir: Path) -> tuple[Path | None, str
     ]
     if (err := _run_step(install_cmd, tmp_dir)) is not None:
         return None, err
+    _link_third_party(venv_dir, tmp_dir)
     return venv_dir, None
 
 
@@ -175,8 +214,10 @@ def _fake_selftest_run(cmd: list[str], **_kwargs: object) -> subprocess.Complete
     if "--wheel-dir" in cmd:
         _write_stub_wheel(cmd)
     if cmd[1:3] == ["-m", "venv"]:
-        scripts = Path(cmd[-1]) / "bin"
+        venv_root = Path(cmd[-1])
+        scripts = venv_root / "bin"
         scripts.mkdir(parents=True, exist_ok=True)
+        (venv_root / "lib" / "python3.12" / "site-packages").mkdir(parents=True, exist_ok=True)
         for name in ("python", "lume"):
             (scripts / name).touch()
     return subprocess.CompletedProcess(cmd, 0, "lume 0.1.0\n", "")
@@ -191,6 +232,7 @@ def _selftest_guards(tmp_root: Path, repo: Path) -> bool:
     bad_json.write_text(json.dumps({"url": f"file://{repo.resolve()}"}), encoding="utf-8")
     repo_url_err = _check_no_editable(bad_venv, repo)
     missing_bin_err = _check_venv_smoke(bad_venv, tmp_root)
+    _link_third_party(bad_venv, tmp_root)
 
     def no_whl(cmd: list[str], **_kw: object) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(cmd, 0, "", "")

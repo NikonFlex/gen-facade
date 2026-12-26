@@ -168,6 +168,7 @@ def _check_plants(root: Path) -> list[str]:
         (core, "genfacade/config/__init__.py", "from genfacade.datasets.buildingnet import mesh"),
         (core, "genfacade/edit.py", "from genfacade.metrics import measures"),
         ("lume-five-tier-layers", "lume/contracts/__init__.py", "import lume.pipeline"),
+        ("genfacade-no-lume", "genfacade/obj.py", "import lume"),
     ]
     bad: list[str] = []
     for contract, name, line in plants:

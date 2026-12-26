@@ -18,6 +18,7 @@ decision = "prompt", собранные из того же списка ASK (.co
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -409,10 +410,45 @@ def receipt(call: Call, root: Path) -> tuple[Verdict, str]:
                       "python3 tools/scenario.py run --mode live")
 
 
+CLEAN_ROOM_MSG = (
+    "чистая комната LUME-2 (LUME_CLEAN_ROOM=1): чтение genfacade/ запрещено — "
+    "используй openspec/specs/, lume/contracts/ и docs/agents/lume-seed.py"
+)
+_GENFACADE_IMPORT = re.compile(r"\b(?:from|import)\s+genfacade\b")
+
+
+def _is_clean_room_active() -> bool:
+    return os.environ.get("LUME_CLEAN_ROOM") == "1"
+
+
+def _has_genfacade_segment(text: str) -> bool:
+    return "genfacade" in re.split(r"[:/\\]", text)
+
+
+def _command_touches_genfacade(command: str) -> bool:
+    if _GENFACADE_IMPORT.search(command):
+        return True
+    return any(
+        _has_genfacade_segment(word)
+        for words in commands(command)
+        for word in words
+    )
+
+
+def clean_room(call: Call, root: Path) -> tuple[Verdict, str]:
+    """При LUME_CLEAN_ROOM=1 блокирует чтение, поиск и импорт genfacade/."""
+    if not _is_clean_room_active():
+        return Verdict.ALLOW, ""
+    hit = _has_genfacade_segment(call.path) if call.path else (
+        _command_touches_genfacade(call.command)
+    )
+    return (Verdict.DENY, CLEAN_ROOM_MSG) if hit else (Verdict.ALLOW, "")
+
+
 #: Порядок не важен: итог — самый строгий ответ (отказ > вопрос > разрешение).
 GUARDS: list[Callable[[Call, Path], tuple[Verdict, str]]] = [
     github_write, prod, secrets, subagent_model, closing, pr_link, local_repeat,
-    clean_contour, spec_grill, receipt]
+    clean_contour, spec_grill, receipt, clean_room]
 RANK = {Verdict.ALLOW: 0, Verdict.ASK: 1, Verdict.DENY: 2}
 
 

@@ -57,6 +57,8 @@ include = ["genfacade*", "lume*", "braille"]
 "genfacade.viewer" = ["static/*", "static/gen/*", "static/studio/*", "static/lab/*"]
 "braille" = ["agent.js", "NOTICE", "upstream/LICENSE"]
 "genfacade.models" = ["stub_data/*.json"]
+"lume.contracts" = ["data/*.json"]
+"lume.contracts.data" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -185,6 +187,13 @@ name = "Пакет lume не зависит от genfacade, tests и tools"
 type = "forbidden"
 source_modules = ["lume"]
 forbidden_modules = ["genfacade", "tests", "tools"]
+
+[[tool.importlinter.contracts]]
+id = "genfacade-no-lume"
+name = "Модуль genfacade не зависит от пакета lume"
+type = "forbidden"
+source_modules = ["genfacade"]
+forbidden_modules = ["lume"]
 
 [[tool.importlinter.contracts]]
 id = "lume-five-tier-layers"
