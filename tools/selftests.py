@@ -48,6 +48,8 @@ MODULES: tuple[tuple[str, str], ...] = (
     ("gen_openapi_ts.py --selftest", "tools.gen_openapi_ts"),
     ("iaa_pack.py --selftest", "tools.iaa_pack"),
     ("import_contracts.py --selftest", "tools.import_contracts"),
+    ("jev_receipt_gate.py --selftest", "tools.jev_receipt_gate"),
+    ("lume_ast_guards.py --selftest", "tools.lume_ast_guards"),
     ("materials.py --selftest", "tools.materials"),
     ("nightly_audit.py --selftest", "tools.nightly_audit"),
     ("paths_check.py --selftest", "tools.paths_check"),

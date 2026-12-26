@@ -57,6 +57,11 @@ DECLARATIVE_BASES = re.compile(
 CLEAN = "clean"
 VERDICTS = ("dirty", CLEAN, "unclear")
 PROBABILITY_KEYS = ("p_dirty", "p_clean", "p_unclear")
+SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
+MIN_WAIVER_REASON = 15
+LEADING_DOT_SLASH = re.compile(r"^(?:\./)+")
+STRONG_ONLY_CARDS = frozenset({"C29"})
+STRONG_ONLY_REASON = "нужна сильная модель (экзамен не пройден)"
 
 #: Признаки из строк **Search:** карточек; вопросы и «Dirty if» решает Jev по тексту карточки.
 CARD_SEARCH: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
@@ -171,6 +176,122 @@ CARD_SEARCH: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
         ("catch без кода", re.compile(r"\.catch\(\s*\(\s*\)\s*=>")),
         ("Record<string", re.compile(r"\bRecord<\s*string")),
         ("код ошибки из литерала", re.compile(r"\bt\(\s*[`\"']error\.")),
+    ),
+    "C16": (
+        (
+            "функция записи состояния",
+            re.compile(r"\bdef\s+(?:set_\w*_status|transition_\w*|mark_\w*|apply_\w*)\s*\("),
+        ),
+        ("ветка по status с присваиванием", re.compile(r"^\s*if\s+.*status\s*==[^:]*:", re.M)),
+        ("UPDATE status WHERE status", re.compile(r"UPDATE\s+.*SET\s+status\s*=.*WHERE\s+status")),
+        ("метод записи состояния", re.compile(r"\b(?:setStatus|transitionTo|markPaid)\b")),
+    ),
+    "C17": (
+        (
+            "клиентское право на действие",
+            re.compile(r"\b(?:canCancel|canEdit|canRetry|isEditable|showRetry)\b"),
+        ),
+        ("disabled по статусу", re.compile(r"disabled=\{[^}]*status")),
+        ("сравнение status === literal", re.compile(r"\bstatus\s*===\s*[\"']")),
+        ("лимит или дедлайн на клиенте", re.compile(r"(?:Date\.now\(\)|attempts)\s*<")),
+    ),
+    "C18": (
+        (
+            "прямой вызов драйвера БД/почты",
+            re.compile(
+                r"\b(?:db|conn|cursor|session|tx)\."
+                r"(?:execute|executemany|executescript|add|commit)\("
+                r"|\bsqlite3\.connect\(|\bSMTP(?:_SSL)?\("
+            ),
+        ),
+        ("SQL-строка в логике", re.compile(r"\"(?:SELECT|INSERT INTO|UPDATE|DELETE FROM)\b")),
+    ),
+    "C20": (
+        (
+            "сырой ключ конфига/payload",
+            re.compile(
+                r"(?i)\b(?:settings|config|cfg|payload|body|raw|reply|response)"
+                r"(?:\.get\(\s*[\"'][a-zA-Z0-9_-]+[\"']|\[\s*[\"'][a-zA-Z0-9_-]+[\"']\s*\])"
+            ),
+        ),
+        ("чтение нетипизированного JSON", re.compile(r"\b(?:json\.loads?|JSON\.parse)\(")),
+    ),
+    "C21": (
+        (
+            "артефакт как источник состояния",
+            re.compile(
+                r"\b(?:audio_path|audio_url|file_path|result_url|output_path|"
+                r"download_url|completed_at|generated_at|finished_at)\b"
+            ),
+        ),
+        (
+            "вывод состояния из поля",
+            re.compile(r"\b(?:resolve|compute|classify|derive)_\w*(?:state|status)\s*\("),
+        ),
+    ),
+    "C22": (
+        (
+            "внешний вызов без таймаута",
+            re.compile(
+                r"\bsubprocess\.(?:run|call|check_output|check_call|Popen)\("
+                r"|\b(?:requests|httpx)\.(?:get|post|put|patch|delete|request|stream)\("
+                r"|\burllib\.request\.urlopen\(|\bsocket\.create_connection\("
+            ),
+        ),
+        ("fetch/axios", re.compile(r"\b(?:fetch|axios\.(?:get|post|put|patch|delete))\(")),
+    ),
+    "C23": (
+        (
+            "побочный эффект в хуке ORM",
+            re.compile(
+                r"@event\.listens_for|@receiver\("
+                r"|\b(?:after|before)_(?:insert|update|delete|commit)\b"
+                r"|\b(?:post|pre)_(?:save|delete)\b"
+            ),
+        ),
+        ("свойство @property", re.compile(r"@property\b")),
+    ),
+    "C24": (
+        (
+            "фоновая задача без контроля",
+            re.compile(
+                r"\b(?:asyncio|loop)\.create_task\(|\bthreading\.Thread\("
+                r"|\b_thread\.start_new_thread\(|\bGlobalScope\.launch"
+            ),
+        ),
+    ),
+    "C25": (
+        (
+            "часы или ГСЧ внутри правила",
+            re.compile(
+                r"\bdatetime\.(?:now|utcnow)\(|\btime\.time\(|\buuid\.uuid4\("
+                r"|\brandom\.(?:random|randint|randrange|choice|uniform|choices|sample)\("
+                r"|\bMath\.random\("
+            ),
+        ),
+    ),
+    "C26": (
+        (
+            "чтение env в бизнес-логике",
+            re.compile(r"\bos\.getenv\(|\bos\.environ\.get\(|\bos\.environ\[|\bprocess\.env\b"),
+        ),
+    ),
+    "C27": (
+        (
+            "один код/текст на разные причины",
+            re.compile(r"\bexcept\s+Exception\b[\s\S]{0,120}\braise\s+HTTPException\("),
+        ),
+        ("общий текст отказа", re.compile(r"\bfailure\.generic\b")),
+    ),
+    "C29": (
+        (
+            "тест инструмента без инструмента",
+            re.compile(
+                r"\b(?:assert_transition|transitionAllowed)\([^,]+,"
+                r"|\bre\.search\(r?[\"'][^\"']+[\"']\s*,\s*[\"']"
+                r"|\bexpect\(/[^/]+/\.test\([\"']"
+            ),
+        ),
     ),
 }
 PAIR_CARDS = ("C5", "C9")
@@ -503,6 +624,7 @@ def candidates_from(root: Path, matches: dict[str, list[Match]]) -> list[Candida
         if card in PAIR_CARDS:
             continue
         for match in found:
+            manual = STRONG_ONLY_REASON if card in STRONG_ONLY_CARDS else None
             candidates.append(
                 Candidate(
                     match.path,
@@ -510,6 +632,7 @@ def candidates_from(root: Path, matches: dict[str, list[Match]]) -> list[Candida
                     card,
                     match.sign,
                     file_fragment(root, match.path, match.line, match.extra),
+                    manual,
                 )
             )
     return sorted(
@@ -649,6 +772,8 @@ def show_candidates(candidates: list[Candidate], *, as_json: bool = False) -> in
                         "discarded": 0,
                         "escalated": 0,
                         "manual": sum(1 for candidate in candidates if candidate.manual),
+                        "measured": 0,
+                        "unmeasured": len(candidates),
                     },
                 },
                 ensure_ascii=False,
@@ -688,26 +813,123 @@ def row_json(row: Row) -> dict:
     }
 
 
+def _is_measured(row: Row) -> bool:
+    return row.evaluation is not None and row.evaluation.error is None
+
+
+def build_counts(
+    candidates: list[Candidate], rows: list[Row], discarded: list[Row], escalated: list[Row]
+) -> dict[str, int]:
+    return {
+        "candidates": len(candidates),
+        "discarded": len(discarded),
+        "escalated": len(escalated),
+        "manual": sum(1 for candidate in candidates if candidate.manual),
+        "measured": sum(1 for row in rows if _is_measured(row)),
+        "unmeasured": sum(1 for row in rows if not _is_measured(row)),
+    }
+
+
+def _candidate_key_path(path: str) -> str:
+    return LEADING_DOT_SLASH.sub("", path)
+
+
+def _norm_waiver_path(path: str) -> str | None:
+    if "\\" in path:
+        return None
+    posix = LEADING_DOT_SLASH.sub("", path)
+    has_drive = len(posix) >= 2 and posix[1] == ":"
+    parts = posix.split("/")
+    invalid = not posix or posix.startswith("/") or has_drive
+    if invalid or any(part in {"", ".", ".."} for part in parts):
+        return None
+    return posix
+
+
+def _waiver_entry_key(entry: object) -> tuple[tuple[str, int, str] | None, str | None]:
+    if not isinstance(entry, dict):
+        return None, "запись waiver должна быть объектом"
+    path = entry.get("path")
+    line = entry.get("line")
+    card = entry.get("card")
+    reason = entry.get("reason")
+    norm = _norm_waiver_path(path) if isinstance(path, str) else None
+    if not isinstance(path, str) or not path.strip() or norm is None:
+        return None, "waiver: невалидное поле path"
+    if type(line) is not int or line < 1:
+        return None, "waiver: невалидное поле line"
+    if not isinstance(card, str) or not card.strip():
+        return None, "waiver: невалидное поле card"
+    if entry.get("verdict") != CLEAN:
+        return None, f"waiver {path}:{line} {card}: verdict должен быть {CLEAN!r}"
+    if not isinstance(reason, str) or len(reason.strip()) < MIN_WAIVER_REASON:
+        return None, f"waiver {path}:{line} {card}: причина короче {MIN_WAIVER_REASON} символов"
+    return (norm, line, card), None
+
+
+def load_waivers(path: Path, head_sha: str) -> tuple[set[tuple[str, int, str]], list[str]]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return set(), [f"waiver-файл не прочитан: {exc}"]
+    if not isinstance(doc, dict):
+        return set(), ["waiver-файл должен быть JSON-объектом"]
+    errors: list[str] = []
+    sha = doc.get("head_sha")
+    if not isinstance(sha, str) or not SHA1_RE.fullmatch(sha) or sha != head_sha:
+        errors.append("waiver: head_sha отсутствует, невалиден или не совпадает с HEAD")
+    reviewer = doc.get("reviewer")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        errors.append("waiver: отсутствует reviewer")
+    entries = doc.get("waivers")
+    if not isinstance(entries, list):
+        return set(), [*errors, "waiver: поле waivers должно быть списком"]
+    covered: set[tuple[str, int, str]] = set()
+    for entry in entries:
+        key, err = _waiver_entry_key(entry)
+        if err is not None:
+            errors.append(err)
+        elif key is not None:
+            covered.add(key)
+    return covered, errors
+
+
+def _strict_exit(root: Path, escalated: list[Row], args: argparse.Namespace) -> int:
+    if not args.strict and args.waiver_file is None:
+        return 0
+    covered: set[tuple[str, int, str]] = set()
+    if args.waiver_file is not None:
+        head_sha = git(root, "rev-parse", "HEAD").strip()
+        covered, errors = load_waivers(args.waiver_file, head_sha)
+        if errors:
+            for err in errors:
+                print(err, file=sys.stderr)
+            return 1
+    if not args.strict:
+        return 0
+    uncovered = [
+        row
+        for row in escalated
+        if (_candidate_key_path(row.candidate.path), row.candidate.line, row.candidate.card)
+        not in covered
+    ]
+    return 1 if uncovered else 0
+
+
 def report_json(
-    candidates: list[Candidate], discarded: list[Row], escalated: list[Row]
-) -> int:
+    candidates: list[Candidate], discarded: list[Row], escalated: list[Row], counts: dict[str, int]
+) -> None:
     print(
         json.dumps(
             {
                 "candidates": [candidate_json(candidate) for candidate in candidates],
                 "discarded": [row_json(row) for row in discarded],
                 "escalated": [row_json(row) for row in escalated],
-                "counts": {
-                    "candidates": len(candidates),
-                    "discarded": len(discarded),
-                    "escalated": len(escalated),
-                    "manual": sum(1 for candidate in candidates if candidate.manual),
-                },
+                "counts": counts,
             },
             ensure_ascii=False,
         )
     )
-    return 0
 
 
 def scope_of(root: Path, args: argparse.Namespace) -> dict[str, list[tuple[int, int]]]:
@@ -716,6 +938,24 @@ def scope_of(root: Path, args: argparse.Namespace) -> dict[str, list[tuple[int, 
     base = args.base or default_base(root)
     resolved = git(root, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}").strip()
     return diff_scope(root, resolved, args.paths or [])
+
+
+def print_text_report(
+    rows: list[Row], escalated: list[Row], counts: dict[str, int], clean_threshold: float
+) -> None:
+    for row in escalated:
+        print(format_row(row))
+    if not rows:
+        print("кандидатов нет — Jev не вызывался")
+    print(f"порог: p_clean >= {clean_threshold}")
+    print(
+        f"кандидатов: {counts['candidates']} / отсеяно: {counts['discarded']} / "
+        f"осталось: {counts['escalated']}"
+    )
+    print(
+        f"measured: {counts['measured']} / unmeasured: {counts['unmeasured']} / "
+        f"manual: {counts['manual']} / escalated: {counts['escalated']}"
+    )
 
 
 def run(root: Path, args: argparse.Namespace) -> int:
@@ -728,7 +968,9 @@ def run(root: Path, args: argparse.Namespace) -> int:
         )
     candidates = candidates_from(root, scan(root, scope_of(root, args)))
     if args.list_candidates:
-        return show_candidates(candidates, as_json=args.json_output)
+        show_candidates(candidates, as_json=args.json_output)
+        pending = [Row(item, None, item.manual or "не измерено") for item in candidates]
+        return _strict_exit(root, pending, args)
     rows = rows_for(root, candidates, blocks, args)
     discarded = [
         row for row in rows if row.evaluation and is_discarded(row.evaluation, args.clean_threshold)
@@ -738,15 +980,12 @@ def run(root: Path, args: argparse.Namespace) -> int:
         for row in rows
         if not (row.evaluation and is_discarded(row.evaluation, args.clean_threshold))
     ]
+    counts = build_counts(candidates, rows, discarded, escalated)
     if args.json_output:
-        return report_json(candidates, discarded, escalated)
-    for row in escalated:
-        print(format_row(row))
-    if not rows:
-        print("кандидатов нет — Jev не вызывался")
-    print(f"порог: p_clean >= {args.clean_threshold}")
-    print(f"кандидатов: {len(rows)} / отсеяно: {len(discarded)} / осталось: {len(escalated)}")
-    return 0
+        report_json(candidates, discarded, escalated, counts)
+    else:
+        print_text_report(rows, escalated, counts, args.clean_threshold)
+    return _strict_exit(root, escalated, args)
 
 
 def threshold(value: str) -> float:
@@ -769,10 +1008,7 @@ def requests(value: str) -> int:
     return number
 
 
-def parser() -> argparse.ArgumentParser:
-    argument = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+def _add_scope_args(argument: argparse.ArgumentParser) -> None:
     scope = argument.add_mutually_exclusive_group()
     scope.add_argument(
         "--base",
@@ -783,13 +1019,9 @@ def parser() -> argparse.ArgumentParser:
         "--area", nargs="+", metavar="PATH", help="сканировать файлы или каталоги целиком"
     )
     argument.add_argument("--paths", nargs="+", metavar="PATH", help="сузить дифф до этих путей")
-    argument.add_argument(
-        "--clean-threshold",
-        type=threshold,
-        default=DEFAULT_THRESHOLD,
-        metavar="P",
-        help=f"отсеивать clean при p_clean >= P (по умолчанию {DEFAULT_THRESHOLD})",
-    )
+
+
+def _add_mode_args(argument: argparse.ArgumentParser) -> None:
     mode = argument.add_mutually_exclusive_group()
     mode.add_argument(
         "--list-candidates", action="store_true", help="показать кандидатов без вызовов Jev"
@@ -800,6 +1032,24 @@ def parser() -> argparse.ArgumentParser:
     argument.add_argument(
         "--json", dest="json_output", action="store_true",
         help="машинный JSON вместо строк отчёта (для ночной автоматизации)",
+    )
+    argument.add_argument(
+        "--strict", action="store_true",
+        help="вернуть 1 при любом незакрытом dirty, unclear, manual, ошибке или лимите Jev",
+    )
+    argument.add_argument(
+        "--waiver-file", type=Path, metavar="PATH",
+        help="JSON-файл подписанного разбора незакрытых эскалаций для режима --strict",
+    )
+
+
+def _add_run_args(argument: argparse.ArgumentParser) -> None:
+    argument.add_argument(
+        "--clean-threshold",
+        type=threshold,
+        default=DEFAULT_THRESHOLD,
+        metavar="P",
+        help=f"отсеивать clean при p_clean >= P (по умолчанию {DEFAULT_THRESHOLD})",
     )
     argument.add_argument(
         "--timeout",
@@ -817,6 +1067,15 @@ def parser() -> argparse.ArgumentParser:
     argument.add_argument(
         "--selftest", action="store_true", help="офлайн-проверка с мок-CLI без сети"
     )
+
+
+def parser() -> argparse.ArgumentParser:
+    argument = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    _add_scope_args(argument)
+    _add_mode_args(argument)
+    _add_run_args(argument)
     return argument
 
 
@@ -1100,7 +1359,10 @@ def json_output_checks(root: Path, command: str) -> list[str]:
         document = json.loads(report.stdout)
     except json.JSONDecodeError:
         return [*bad, f"JSON отчёта не разобран: {report.stdout + report.stderr}"]
-    if document["counts"] != {"candidates": 7, "discarded": 1, "escalated": 6, "manual": 0}:
+    expected_counts = {
+        "candidates": 7, "discarded": 1, "escalated": 6, "manual": 0, "measured": 2, "unmeasured": 5
+    }
+    if document["counts"] != expected_counts:
         bad.append(f"JSON: счётчики не сошлись: {document['counts']}")
     if not any(item["reason"] == "лимит запросов" for item in document["escalated"]):
         bad.append("JSON: остаток бюджета не ушёл в эскалации")
