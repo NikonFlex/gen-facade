@@ -5,15 +5,15 @@
 - ``tools.research_manifest.main(argv: list[str] | None = None) -> int``:
   взаимоисключающие ``--check`` и ``--build``, опциональный ``--root PATH``;
   ``--check`` не пишет на диск, при успехе печатает строку с ``sha256 52/52 (100%)``
-  и возвращает ``0``; ошибка данных — ``1``, неверные аргументы — ``2``.
+  и счётчиками инвентаря/якорей/TSV/сценариев и возвращает ``0``;
+  ошибка данных — ``1``, неверные аргументы — ``2``.
+- ``tools.research_manifest.parse_markdown_spans(path: Path)``:
+  возвращает последовательность ``SectionSpan`` с интервалами тела для шага 0.2.
 - ``tools.research_mode2.main(argv: list[str] | None = None) -> int``:
   ``--check``, ``--from-markup --check`` и ``--from-markup --write``, опциональный ``--root PATH``;
-  успех — ``0``, ошибка данных — ``1``, неверные аргументы — ``2``.
+  запись атомарна строго после проверки счётчиков; успех — ``0``, ошибка — ``1``, аргументы — ``2``.
 - ``tools.research_mode2.measure_openings(rows, epsilon_m) -> dict[str, dict[str, int]]``:
-  принимает строки с полями ``kind``, ``x_m``, ``width_m`` (исходные строки TSV) и ``Decimal``
-  допуск ``epsilon_m``; возвращает ``total``, ``width_off``, ``x_off`` для групп
-  ``window``, ``door``, ``entrance`` и ``all``; на пустой группе, неконечных числах
-  или неположительной ширине бросает ``ValueError``.
+  принимает строки с полями ``kind``, ``x_m``, ``width_m`` и ``Decimal`` допуск ``epsilon_m``.
 """
 
 from __future__ import annotations
@@ -45,11 +45,11 @@ MANUAL_MANIFEST_SHA = "9d3a1ec40663b53ad2d3f65fffdd02589caf33b2cfcd884cb747e603b
 MODE2_TSV_SHA = "15166999db746a4831bd23cc0f396c1757645cc81750138eaf1cf3fe86c65e83"
 MODE2_TSV_SIZE = 40398
 INDEX_SHA = "762962d6c3eb4a78863194bdf196d7045669ed84792535df3ffd96e001338f94"
-ANCHOR_RE = re.compile(r'^<a id="(src-[a-zа-яё0-9]+(?:-[a-zа-яё0-9]+)*)"></a>$')
-HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
-FENCE_RE = re.compile(r"^(`{3,}|~{3,})")
-LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+MD_ANCHOR_PAT = re.compile(r'^<a id="(src-[a-zа-яё0-9]+(?:-[a-zа-яё0-9]+)*)"></a>$')
+MD_ATX_PAT = re.compile(r"^(#{1,6}) (.+)$")
+MD_FENCE_PAT = re.compile(r"^(`{3,}|~{3,})")
+MD_LINK_PAT = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+MD_CODE_PAT = re.compile(r"`[^`\n]*`")
 
 DOC_TYPES = frozenset({
     "empirical_study",
@@ -330,65 +330,54 @@ def _write_manifest(root: Path, manifest: dict[str, Any]) -> None:
 
 
 def _read_tsv(path: Path) -> tuple[list[str], list[list[str]]]:
-    with path.open(encoding="utf-8", newline="") as handle:
-        reader = csv.reader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
-        header = next(reader)
-        return header, list(reader)
+    rows = list(csv.reader(path.read_text(encoding="utf-8").splitlines(),
+                           delimiter="\t", quoting=csv.QUOTE_NONE))
+    return rows[0], rows[1:]
+
+
+def _step_fence(current: str | None, marker: str) -> str | None:
+    char = marker[0]
+    return char if current is None else (None if current == char else current)
 
 
 def _scan_markdown(path: Path) -> list[dict[str, Any]]:
     """Независимый разбор явных якорей <a id="src-..."></a> и ATX-заголовков вне fenced code."""
     raw = path.read_bytes()
     lines = raw.decode("utf-8").splitlines(keepends=True)
-    offsets = _line_offsets(lines)
-    headers = _find_headers(lines, offsets)
-    return _attach_section_sha(raw, headers)
-
-
-def _line_offsets(lines: list[str]) -> list[int]:
-    offsets: list[int] = []
-    pos = 0
-    for line in lines:
-        offsets.append(pos)
-        pos += len(line.encode("utf-8"))
-    return offsets
-
-
-def _find_headers(lines: list[str], offsets: list[int]) -> list[dict[str, Any]]:
+    byte_pos = 0
     fence: str | None = None
     found: list[dict[str, Any]] = []
     for idx, raw_line in enumerate(lines):
-        line = raw_line.rstrip("\r\n")
-        if match := FENCE_RE.match(line):
-            fence = _toggle_fence(fence, match.group(1)[0])
+        line_start = byte_pos
+        byte_pos += len(raw_line.encode("utf-8"))
+        text = raw_line.rstrip("\r\n")
+        if fm := MD_FENCE_PAT.match(text):
+            fence = _step_fence(fence, fm.group(1))
             continue
-        if fence is None and (heading := HEADING_RE.match(line)):
-            anchor = _extract_anchor(lines, idx)
+        if fence is None and (hm := MD_ATX_PAT.match(text)):
+            anchor, anchor_off = _extract_anchor(lines, idx, line_start)
             found.append({
                 "anchor": anchor,
-                "anchor_offset": offsets[idx - 2],
-                "heading_offset": offsets[idx],
-                "level": len(heading.group(1)),
-                "heading": heading.group(2),
+                "anchor_offset": anchor_off,
+                "heading_offset": line_start,
+                "level": len(hm.group(1)),
+                "heading": hm.group(2),
             })
-    return found
+    return _slice_sections(raw, found)
 
 
-def _toggle_fence(current: str | None, char: str) -> str | None:
-    if current is None:
-        return char
-    return None if current == char else current
-
-
-def _extract_anchor(lines: list[str], heading_idx: int) -> str:
+def _extract_anchor(lines: list[str], heading_idx: int, line_start: int) -> tuple[str, int]:
     assert heading_idx >= 2, f"gf865: heading without anchor at line {heading_idx + 1}"
-    assert lines[heading_idx - 1].rstrip("\r\n") == ""
-    match = ANCHOR_RE.match(lines[heading_idx - 2].rstrip("\r\n"))
+    blank = lines[heading_idx - 1]
+    assert blank.rstrip("\r\n") == ""
+    anchor_line = lines[heading_idx - 2]
+    match = MD_ANCHOR_PAT.match(anchor_line.rstrip("\r\n"))
     assert match is not None, f"gf865: missing <a id='src-...'> at line {heading_idx - 1}"
-    return f"#{match.group(1)}"
+    anchor_off = line_start - len(blank.encode("utf-8")) - len(anchor_line.encode("utf-8"))
+    return f"#{match.group(1)}", anchor_off
 
 
-def _attach_section_sha(raw: bytes, headers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _slice_sections(raw: bytes, headers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for idx, item in enumerate(headers):
         end = headers[idx + 1]["anchor_offset"] if idx + 1 < len(headers) else len(raw)
@@ -405,22 +394,23 @@ def _strip_code(path: Path) -> list[str]:
     fence: str | None = None
     out: list[str] = []
     for raw_line in path.read_text(encoding="utf-8").splitlines():
-        if match := FENCE_RE.match(raw_line):
-            fence = _toggle_fence(fence, match.group(1)[0])
+        if fm := MD_FENCE_PAT.match(raw_line):
+            fence = _step_fence(fence, fm.group(1))
             continue
         if fence is None:
-            out.append(INLINE_CODE_RE.sub("", raw_line))
+            out.append(MD_CODE_PAT.sub("", raw_line))
     return out
 
 
 def _check_local_links(source: Path, doc_map: dict[str, dict[str, Any]]) -> None:
     for line in _strip_code(source):
-        for target in LINK_RE.findall(line):
+        for target in MD_LINK_PAT.findall(line):
             if target.startswith(("https://", "http://")):
                 continue
             name, _, frag = target.partition("#")
             dest = source if not name else source.parent / name
             assert dest.is_file(), f"gf865: broken link {target} in {source.name}"
+            assert dest.resolve().parent == source.parent.resolve()
             if frag:
                 _check_fragment(dest, frag, doc_map)
 
@@ -506,7 +496,12 @@ def _update_file_hash(
     doc["size_bytes"] = len(raw)
     doc["sha256"] = _sha256(raw)
     if rescan_md:
-        doc["sections"] = _scan_markdown(path)
+        old_classes = {s["anchor"]: s.get("evidence_class", doc["evidence_class"])
+                       for s in doc["sections"]}
+        doc["sections"] = [
+            {**sec, "evidence_class": old_classes.get(sec["anchor"], doc["evidence_class"])}
+            for sec in _scan_markdown(path)
+        ]
     _write_manifest(root, manifest)
     return manifest
 
@@ -521,8 +516,7 @@ def _mutate_markdown_case(root: Path, case: str) -> None:
     if case == "byte_change_no_sha":
         target.write_text(text + "\n.", encoding="utf-8")
     elif case == "stale_section_sha":
-        manifest = _update_file_hash(root, "physics.md", (text + "\n.").encode("utf-8"))
-        assert manifest["documents"]
+        _update_file_hash(root, "physics.md", (text + "\n.").encode("utf-8"))
     elif case == "missing_anchor":
         updated = re.sub(r'^<a id="src-[^"]+"></a>\n\n', "", text, count=1, flags=re.M)
         _update_file_hash(root, "physics.md", updated.encode("utf-8"))
@@ -530,35 +524,82 @@ def _mutate_markdown_case(root: Path, case: str) -> None:
         match = re.search(r'^<a id="src-[^"]+"></a>\n\n', text, flags=re.M)
         assert match is not None
         _update_file_hash(root, "physics.md", (text + "\n" + match.group(0)).encode("utf-8"))
-    elif case in {"broken_anchor_link", "missing_local_target"}:
-        link = "physics.md#src-no-such-section" if case == "broken_anchor_link" else "gone.md"
+    elif case in {"broken_anchor_link", "missing_local_target", "link_escaping_research"}:
+        links = {
+            "broken_anchor_link": "physics.md#src-no-such-section",
+            "missing_local_target": "gone.md",
+            "link_escaping_research": "../README.md#src-состав-каталога",
+        }
         readme = (root / RESEARCH / "README.md").read_text(encoding="utf-8")
-        _update_md_hashes(root, "README.md", f"{readme}\n[bad]({link})\n")
+        _update_md_hashes(root, "README.md", f"{readme}\n[bad]({links[case]})\n")
+
+
+def _mutate_manifest_doc(by_name: dict[str, dict[str, Any]], case: str) -> None:
+    actions: dict[str, Callable[[], None]] = {
+        "bad_sha_hex": lambda: by_name["physics.md"].__setitem__("sha256", "0" * 64),
+        "path_traversal": lambda: by_name["physics.md"].__setitem__(
+            "path", "docs/research/../README.md"
+        ),
+        "external_missing_version": lambda: by_name["twister.md"].__setitem__("version", ""),
+        "invalid_json_pointer": lambda: by_name["gf862-physics-summary.json"]["sections"][
+            "pointers"
+        ].__setitem__(0, "/no-such-pointer"),
+        "truncated_json_pointers": lambda: by_name["lume-v2-scenario-index.json"][
+            "sections"
+        ].__setitem__("pointers", ["/revision"]),
+        "duplicate_json_pointer": lambda: by_name["lume-v2-scenario-index.json"]["sections"][
+            "pointers"
+        ].append("/scenarios/00"),
+        "invalid_calendar_date": lambda: by_name["sp-7-13130-2013.md"]["external"].__setitem__(
+            "effective", "2025-13-41"
+        ),
+        "wrong_doc_type_for_external": lambda: by_name["twister.md"].__setitem__(
+            "doc_type", "external_norm"
+        ),
+        "wrong_sections_variant": lambda: by_name["physics.md"].__setitem__(
+            "sections", {"pointers": ["/a"]}
+        ),
+        "self_related_id": lambda: by_name["physics.md"].__setitem__("related_ids", ["physics"]),
+        "bad_external_url": lambda: by_name["twister.md"]["external"].__setitem__(
+            "urls", ["http://arxiv.org/abs/2609.35609v1"]
+        ),
+        "extra_external_on_study": lambda: by_name["physics.md"].__setitem__(
+            "external", dict(by_name["twister.md"]["external"])
+        ),
+        "missing_external_on_paper": lambda: by_name["twister.md"].__setitem__("external", None),
+    }
+    actions[case]()
 
 
 def _mutate_manifest_case(root: Path, case: str) -> None:
     manifest = _load_manifest(root)
     by_name = _docs_by_name(manifest)
-    if case == "bad_sha_hex":
-        by_name["physics.md"]["sha256"] = "0" * 64
-    elif case == "path_traversal":
-        by_name["physics.md"]["path"] = "docs/research/../README.md"
-    elif case == "duplicate_doc_id":
+    if case == "non_canonical_manifest_json":
+        text = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
+        (root / MANIFEST_REL).write_text(text + "\n", encoding="utf-8")
+        return
+    if case == "duplicate_doc_id":
         dup = dict(by_name["physics.md"])
         dup["path"] = "docs/research/gf862-grid.md"
         manifest["documents"].append(dup)
-    elif case == "external_missing_version":
-        by_name["twister.md"]["version"] = ""
-    elif case == "invalid_json_pointer":
-        by_name["gf862-physics-summary.json"]["sections"]["pointers"][0] = "/no-such-pointer"
     elif case == "empty_manifest_documents":
         manifest["documents"] = []
+    elif case == "pruned_manifest":
+        manifest["documents"] = [by_name["twister.md"]]
+    elif case == "bad_manifest_header":
+        manifest["schema_version"] = 2
+    else:
+        _mutate_manifest_doc(by_name, case)
     _write_manifest(root, manifest)
 
 
 def _mutate_fs_or_data_case(root: Path, case: str) -> None:
     if case == "extra_untracked_file":
         (root / RESEARCH / "orphan.md").write_text("x\n", encoding="utf-8")
+    elif case == "subdir_untracked_file":
+        sub = root / RESEARCH / "sub"
+        sub.mkdir()
+        (sub / "README.md").write_text("x\n", encoding="utf-8")
     elif case == "symlink_inside_research":
         (root / RESEARCH / "link.md").symlink_to(root / RESEARCH / "README.md")
     elif case == "styles_cell_e_to_h":
@@ -573,6 +614,14 @@ def _mutate_fs_or_data_case(root: Path, case: str) -> None:
         data = json.loads(path.read_text(encoding="utf-8"))
         data["scenarios"][0]["end"] += 1
         _update_file_hash(root, path.name, json.dumps(data, ensure_ascii=False).encode("utf-8"))
+    elif case == "origin_sha_mismatch_byte_copy":
+        path = root / RESEARCH / "gf862-physics-summary.json"
+        raw = path.read_text(encoding="utf-8").replace("289576", "289575", 1)
+        _update_file_hash(root, path.name, raw.encode("utf-8"))
+    elif case == "mode2_tsv_value_corrupted":
+        path = root / RESEARCH / "mode2-openings.tsv"
+        raw = path.read_text(encoding="utf-8").replace("3.100093109869646", "3.10", 1)
+        _update_file_hash(root, path.name, raw.encode("utf-8"))
 
 
 MUTATIONS: dict[str, Callable[[Path, str], None]] = {
@@ -582,17 +631,33 @@ MUTATIONS: dict[str, Callable[[Path, str], None]] = {
     "duplicate_anchor": _mutate_markdown_case,
     "broken_anchor_link": _mutate_markdown_case,
     "missing_local_target": _mutate_markdown_case,
+    "link_escaping_research": _mutate_markdown_case,
     "bad_sha_hex": _mutate_manifest_case,
     "path_traversal": _mutate_manifest_case,
     "duplicate_doc_id": _mutate_manifest_case,
     "external_missing_version": _mutate_manifest_case,
     "invalid_json_pointer": _mutate_manifest_case,
     "empty_manifest_documents": _mutate_manifest_case,
+    "truncated_json_pointers": _mutate_manifest_case,
+    "duplicate_json_pointer": _mutate_manifest_case,
+    "invalid_calendar_date": _mutate_manifest_case,
+    "wrong_doc_type_for_external": _mutate_manifest_case,
+    "wrong_sections_variant": _mutate_manifest_case,
+    "pruned_manifest": _mutate_manifest_case,
+    "non_canonical_manifest_json": _mutate_manifest_case,
+    "bad_manifest_header": _mutate_manifest_case,
+    "self_related_id": _mutate_manifest_case,
+    "bad_external_url": _mutate_manifest_case,
+    "extra_external_on_study": _mutate_manifest_case,
+    "missing_external_on_paper": _mutate_manifest_case,
     "extra_untracked_file": _mutate_fs_or_data_case,
+    "subdir_untracked_file": _mutate_fs_or_data_case,
     "symlink_inside_research": _mutate_fs_or_data_case,
     "styles_cell_e_to_h": _mutate_fs_or_data_case,
     "styles_duplicate_item": _mutate_fs_or_data_case,
     "scenario_end_shifted": _mutate_fs_or_data_case,
+    "origin_sha_mismatch_byte_copy": _mutate_fs_or_data_case,
+    "mode2_tsv_value_corrupted": _mutate_fs_or_data_case,
 }
 
 
@@ -613,9 +678,11 @@ def test_registered_and_complete() -> None:
     research_readme = _require_file(RESEARCH / "README.md").read_text(encoding="utf-8")
     assert "[проверено:" in research_readme
     manifest = _load_manifest()
-    disk = {p.name for p in (ROOT / RESEARCH).rglob("*") if p.is_file()}
+    disk = {p.relative_to(ROOT / RESEARCH).as_posix()
+            for p in (ROOT / RESEARCH).rglob("*") if p.is_file()}
     assert disk == EXPECTED_FILES | {"manifest.json"}
-    assert {Path(doc["path"]).name for doc in manifest["documents"]} == EXPECTED_FILES
+    assert {Path(doc["path"]).relative_to(RESEARCH).as_posix()
+            for doc in manifest["documents"]} == EXPECTED_FILES
     ids = [doc["id"] for doc in manifest["documents"]]
     assert ids == sorted(ids) and len(ids) == len(set(ids)) == 52
 
@@ -638,15 +705,31 @@ def test_every_digest_and_origin() -> None:
 def test_heading_anchors_and_links(monkeypatch: pytest.MonkeyPatch) -> None:
     manifest = _load_manifest()
     by_name = _docs_by_name(manifest)
+    tool = _load_tool("tools.research_manifest")
     imported_md_headings = 0
     for name in sorted(name for name in EXPECTED_FILES if name.endswith(".md")):
         path = _require_file(RESEARCH / name)
         sections = _scan_markdown(path)
-        assert sections == by_name[name]["sections"], f"gf865: sections mismatch in {name}"
+        manifest_secs = by_name[name]["sections"]
+        assert len(sections) == len(manifest_secs)
+        for expected, actual in zip(sections, manifest_secs, strict=True):
+            assert actual["evidence_class"] in EVIDENCE_CLASSES, f"gf865: missing class in {name}"
+            computed = {k: actual[k] for k in ("anchor", "level", "heading", "sha256")}
+            assert expected == computed, f"gf865: sections mismatch in {name}"
+        spans = tool.parse_markdown_spans(path)
+        assert len(spans) == len(sections)
+        raw = path.read_bytes()
+        for span, expected in zip(spans, sections, strict=True):
+            assert span.anchor == expected["anchor"]
+            assert _sha256(raw[span.body_start:span.body_end]) == expected["sha256"]
         assert len({s["anchor"] for s in sections}) == len(sections)
         if name in ARCHIVE_IMPORTS:
             imported_md_headings += len(sections)
         _check_local_links(path, by_name)
+    styles_classes = {
+        s["anchor"]: s["evidence_class"] for s in by_name["styles.md"]["sections"]
+    }
+    assert styles_classes["#src-семь-гипотез-для-одного-и-того-же-дома"] == "hypothesis"
     assert imported_md_headings == 114
     monkeypatch.syspath_prepend(str(ROOT / "tools"))
     context_check = importlib.import_module("context_check")
@@ -723,8 +806,35 @@ def test_mode2_from_markup_matches_tsv() -> None:
     assert mode2.main(["--from-markup", "--check", "--root", str(ROOT)]) == 0
 
 
-def test_mode2_boundary_values() -> None:
-    _require_file(RESEARCH / "mode2-openings.tsv")
+@pytest.mark.slow
+def test_mode2_write_atomic_on_failure_and_success(tmp_path: Path) -> None:
+    mode2 = _load_tool("tools.research_mode2")
+    copy_root = tmp_path / "m2"
+    (copy_root / "splits").mkdir(parents=True)
+    (copy_root / RESEARCH).mkdir(parents=True)
+    shutil.copy2(ROOT / "splits/manual_manifest.json", copy_root / "splits/manual_manifest.json")
+    shutil.copytree(ROOT / "markup", copy_root / "markup")
+    tsv_copy = copy_root / RESEARCH / "mode2-openings.tsv"
+    orig_bytes = (ROOT / RESEARCH / "mode2-openings.tsv").read_bytes()
+    tsv_copy.write_bytes(orig_bytes)
+    manifest = json.loads((copy_root / "splits/manual_manifest.json").read_text(encoding="utf-8"))
+    del manifest["houses"]["st-100804"]
+    (copy_root / "splits/manual_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    assert mode2.main(["--from-markup", "--write", "--root", str(copy_root)]) == 1
+    assert tsv_copy.read_bytes() == orig_bytes
+    shutil.copy2(ROOT / "splits/manual_manifest.json", copy_root / "splits/manual_manifest.json")
+    assert mode2.main(["--from-markup", "--write", "--root", str(copy_root)]) == 0
+    assert _sha256(tsv_copy.read_bytes()) == MODE2_TSV_SHA
+    assert mode2.main(["--write", "--root", str(copy_root)]) == 2
+    tsv_copy.write_text("bad\theader\n", encoding="utf-8")
+    assert mode2.main(["--check", "--root", str(copy_root)]) == 1
+    tsv_copy.write_text(orig_bytes.decode("utf-8").replace("3.100093109869646", "3.10"),
+                        encoding="utf-8")
+    assert mode2.main(["--from-markup", "--check", "--root", str(copy_root)]) == 1
+    assert mode2.main(["--check", "--root", str(copy_root)]) == 1
+
+
+def test_mode2_boundary_and_invalid_values(tmp_path: Path) -> None:
     mode2 = _load_tool("tools.research_mode2")
     eps = Decimal("0.001")
     rows = [
@@ -737,8 +847,25 @@ def test_mode2_boundary_values() -> None:
     assert res[OpeningKind.DOOR.value] == {"total": 1, "width_off": 0, "x_off": 0}
     assert res[OpeningKind.ENTRANCE.value] == {"total": 1, "width_off": 1, "x_off": 1}
     assert res["all"] == {"total": 3, "width_off": 1, "x_off": 1}
-    with pytest.raises(ValueError):
-        mode2.measure_openings([], eps)
+    for bad_rows, bad_eps in [
+        ([], eps),
+        (rows, Decimal("-0.001")),
+        ([{"kind": OpeningKind.WINDOW.value, "x_m": "abc", "width_m": "1.0"}], eps),
+        ([{"kind": OpeningKind.WINDOW.value, "x_m": "NaN", "width_m": "1.0"}], eps),
+        ([{"kind": OpeningKind.WINDOW.value, "x_m": "1.0", "width_m": "0"}], eps),
+    ]:
+        with pytest.raises(ValueError):
+            mode2.measure_openings(bad_rows, bad_eps)
+    bad_root = tmp_path / "bad_m2"
+    (bad_root / "splits").mkdir(parents=True)
+    (bad_root / "markup/stroim").mkdir(parents=True)
+    entry = {"split": "train", "sha256": "0" * 64}
+    (bad_root / "splits/manual_manifest.json").write_text(
+        json.dumps({"houses": {"st-1": entry}}), encoding="utf-8"
+    )
+    assert mode2.main(["--from-markup", "--write", "--root", str(bad_root)]) == 1
+    (bad_root / "markup/stroim/st-1.toml").write_text("x = 1\n", encoding="utf-8")
+    assert mode2.main(["--from-markup", "--write", "--root", str(bad_root)]) == 1
 
 
 @pytest.mark.slow
@@ -752,6 +879,7 @@ def test_check_is_read_only_and_build_reproducible(
     assert tool.main(["--check", "--root", str(copy_root)]) == 0
     out_first = capsys.readouterr().out
     assert "sha256 52/52 (100%)" in out_first
+    assert "anchors=" in out_first and "scenarios=406" in out_first
     assert tool.main(["--check", "--root", str(copy_root)]) == 0
     after_check = {
         p: p.read_bytes() for p in sorted((copy_root / RESEARCH).rglob("*")) if p.is_file()
@@ -776,6 +904,55 @@ def test_fenced_code_heading_is_ignored(tmp_path: Path) -> None:
     text = (copy_root / RESEARCH / "physics.md").read_text(encoding="utf-8")
     _update_md_hashes(copy_root, "physics.md", text + "\n```md\n# Fake heading\n```\n")
     assert tool.main(["--check", "--root", str(copy_root)]) == 0
+
+
+def test_build_rejects_dropped_anchor_and_origin_change(tmp_path: Path) -> None:
+    tool, copy_root = _verified_copy(tmp_path)
+    method = copy_root / RESEARCH / "mode2-method.md"
+    method.write_text(method.read_text(encoding="utf-8").split('<a id="src-воспроизведение">')[0],
+                      encoding="utf-8")
+    assert tool.main(["--build", "--root", str(copy_root)]) == 1
+    clean_root = _copy_research(tmp_path / "clean2")
+    phys = clean_root / RESEARCH / "gf862-physics-summary.json"
+    phys.write_text(phys.read_text(encoding="utf-8").replace("289576", "289575", 1),
+                    encoding="utf-8")
+    assert tool.main(["--build", "--root", str(clean_root)]) == 1
+
+
+def test_manifest_unit_error_paths(tmp_path: Path) -> None:
+    tool = _load_tool("tools.research_manifest")
+    assert tool.main(["--unknown-flag"]) == 2
+    assert tool.main(["--check", "--build"]) == 2
+    bad_json = tmp_path / "dup.json"
+    bad_json.write_text('{"a": 1, "a": 2}', encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.load_json_strict(bad_json)
+    bad_json.write_text('{"a": NaN}', encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.load_json_strict(bad_json)
+    bad_md = tmp_path / "no_anchor.md"
+    bad_md.write_text("# Heading\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.parse_markdown_spans(bad_md)
+    bad_md.write_text('<a id="src-x"></a>\n\n# A\n\n<a id="src-x"></a>\n\n# B\n', encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.parse_markdown_spans(bad_md)
+    bad_tsv = tmp_path / "empty.tsv"
+    bad_tsv.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.scan_tsv(bad_tsv, "id")
+    bad_tsv.write_text("id\tval\n1\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.scan_tsv(bad_tsv, "id")
+    bad_tsv.write_text("id\tval\n1\ta\n1\tb\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.scan_tsv(bad_tsv, "id")
+    with pytest.raises(ValueError):
+        tool.resolve_pointer({"a": 1}, "no-slash")
+    with pytest.raises(ValueError):
+        tool.resolve_pointer({"a": [1]}, "/a/00")
+    with pytest.raises(ValueError):
+        tool.resolve_pointer({"a": 1}, "/missing")
 
 
 @pytest.mark.parametrize("case", tuple(MUTATIONS))
