@@ -1029,9 +1029,46 @@ def _verified_copy(tmp_path: Path) -> tuple[Any, Path]:
 
 def test_fenced_code_heading_is_ignored(tmp_path: Path) -> None:
     tool, copy_root = _verified_copy(tmp_path)
-    text = (copy_root / RESEARCH / "physics.md").read_text(encoding="utf-8")
-    _update_md_hashes(copy_root, "physics.md", text + "\n```md\n# Fake heading\n```\n")
+    text = (copy_root / RESEARCH / "mode2-method.md").read_text(encoding="utf-8")
+    _update_md_hashes(copy_root, "mode2-method.md", text + "\n```md\n# Fake heading\n```\n")
     assert tool.main(["--check", "--root", str(copy_root)]) == 0
+
+
+def _assert_both_reject(tool: Any, copy_root: Path) -> None:
+    mutated = (copy_root / MANIFEST_REL).read_bytes()
+    assert tool.main(["--check", "--root", str(copy_root)]) == 1
+    assert tool.main(["--build", "--root", str(copy_root)]) == 1
+    assert (copy_root / MANIFEST_REL).read_bytes() == mutated
+
+
+def test_archive_md_rehashed_rejected_by_check_and_build(tmp_path: Path) -> None:
+    tool, copy_root = _verified_copy(tmp_path)
+    phys = copy_root / RESEARCH / "physics.md"
+    old_text = phys.read_text(encoding="utf-8")
+    new_text = old_text.replace("всех 213", "всех 214", 1)
+    assert new_text != old_text
+    _update_md_hashes(copy_root, "physics.md", new_text)
+    _assert_both_reject(tool, copy_root)
+
+
+@pytest.mark.parametrize(
+    ("filename", "field", "value"),
+    [
+        ("physics.md", "origin_commit", "a" * 40),
+        ("styles-24x183.tsv", "origin_commit", "a" * 40),
+        ("physics.md", "version", "wrong"),
+        ("styles-24x183.tsv", "version", "wrong"),
+        ("gf862-physics-summary.json", "version", "wrong"),
+    ],
+)
+def test_origin_and_version_tamper_rejected_by_check_and_build(
+    tmp_path: Path, filename: str, field: str, value: str
+) -> None:
+    tool, copy_root = _verified_copy(tmp_path)
+    manifest = _load_manifest(copy_root)
+    _docs_by_name(manifest)[filename][field] = value
+    _write_manifest(copy_root, manifest)
+    _assert_both_reject(tool, copy_root)
 
 
 def test_build_rejects_dropped_anchor_and_origin_change(tmp_path: Path) -> None:
