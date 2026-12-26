@@ -67,11 +67,11 @@ pytest_or_none() {
         python3 -m pytest -q -n auto --dist loadfile --testmon-nocollect --testmon-forceselect -m "not slow"
     elif [ -n "$fast" ]; then
         coverage_report
-        python3 -m pytest -q -n auto -m "not slow" --dist loadfile --cov=genfacade \
+        python3 -m pytest -q -n auto -m "not slow" --dist loadfile --cov=genfacade --cov=lume \
             --cov-report=xml:tmp/coverage-pr.xml --cov-report=
     else
         coverage_report
-        python3 -m pytest -q --cov=genfacade \
+        python3 -m pytest -q --cov=genfacade --cov=lume \
             --cov-report=xml:tmp/coverage-pr.xml --cov-report=
     fi
     code=$?
@@ -95,7 +95,7 @@ run "import-linter" env "PYTHONPATH=$PWD" lint-imports --cache-dir tmp/import-li
 run "deptry" deptry genfacade
 run "materials.js" python3 tools/materials.py
 if command -v vulture >/dev/null 2>&1; then
-    run "vulture" vulture genfacade tools --min-confidence 100
+    run "vulture" vulture genfacade lume tools --min-confidence 100
 fi
 run "ontology" python3 tools/gen_ontology.py
 run "OpenAPI" python3 tools/gen_openapi_ts.py
@@ -131,7 +131,7 @@ run "openspec validate --strict" openspec_validate .
 run "openspec validate --strict: docs/examples/project" openspec_validate docs/examples/project
 run "context_check.py" python3 tools/context_check.py
 # data/ и materials/ — гигабайты чужих файлов вне git, поэтому только наши папки
-run "jscpd" npx -y jscpd@5.3.3 -c .jscpd.json genfacade tests tools .agents
+run "jscpd" npx -y jscpd@5.3.3 -c .jscpd.json genfacade lume tests tools .agents
 
 if [ -z "$project_only" ]; then
     wait "$tests_pid"

@@ -12,6 +12,7 @@ dependencies = ["ezdxf>=1.4", "numpy>=2", "pydantic>=2.13", "shapely>=2.1"]
 
 [project.scripts]
 genfacade = "genfacade.cli:main"
+lume = "lume.cli:main"
 
 [project.optional-dependencies]
 # pyyaml — для tools/spec_check.py, он проверяет входящие и в пакет не входит
@@ -48,7 +49,7 @@ models-cuda = ["genfacade[models]", "bitsandbytes"]
 visual = ["pymorphy3>=2.0", "torch", "torch-fidelity>=0.4"]
 
 [tool.setuptools.packages.find]
-include = ["genfacade*", "braille"]
+include = ["genfacade*", "lume*", "braille"]
 
 [tool.setuptools.package-data]
 # настройки по умолчанию — внутри пакета, чтобы работали и при обычной установке
@@ -59,8 +60,8 @@ include = ["genfacade*", "braille"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# общие данные тестов — tests/simple_house.py
-pythonpath = ["tests"]
+# общие данные тестов — tests/simple_house.py; "." защищает корневой lume/ от tests/lume/
+pythonpath = [".", "tests"]
 # долгие — вне быстрой проверки перед коммитом (`check.sh --quick`), в полном прогоне и CI (gf#165)
 # порог — время теста (подготовка и вызов) при прогоне в 4 процесса на машине разработки; дольше —
 # метка slow, датчик в выводе называет непомеченные (tests/slow_report.py, gf#443)
@@ -69,7 +70,7 @@ markers = ["slow: тест дольше slow_after_s — сборка всех �
 
 # --- покрытие изменённых строк PR (diff-cover) ---------------------------------------------
 [tool.coverage.run]
-source = ["genfacade"]
+source = ["genfacade", "lume"]
 
 [tool.coverage.xml]
 output = "tmp/coverage-pr.xml"
@@ -106,7 +107,7 @@ rules = { import-not-found = "error" }
 # --- зависимости (deptry) -----------------------------------------------------------------
 [tool.deptry]
 package_module_name_map = {"lm-format-enforcer" = "lmformatenforcer"}
-known_first_party = ["genfacade", "braille", "facadebench"]
+known_first_party = ["genfacade", "lume", "braille", "facadebench"]
 ignore_notebooks = true
 
 [tool.deptry.per_rule_ignores]
@@ -125,7 +126,7 @@ DEP003 = ["PIL"]
 
 # --- границы импортов (Import Linter) ------------------------------------------------------
 [tool.importlinter]
-root_package = "genfacade"
+root_packages = ["genfacade", "lume"]
 include_external_packages = true
 contract_types = [
     "forbidden_prefixes: tools.import_contracts.ForbiddenPrefixes",
@@ -177,3 +178,61 @@ name = "Внутри plan, render, models и viewer нет циклов импо
 type = "acyclic_siblings"
 ancestors = ["genfacade.plan", "genfacade.render", "genfacade.models", "genfacade.viewer"]
 depth = 10
+
+[[tool.importlinter.contracts]]
+id = "lume-no-genfacade-tests-tools"
+name = "Пакет lume не зависит от genfacade, tests и tools"
+type = "forbidden"
+source_modules = ["lume"]
+forbidden_modules = ["genfacade", "tests", "tools"]
+
+[[tool.importlinter.contracts]]
+id = "lume-five-tier-layers"
+name = "Пять ярусов DAG пакета lume без обратных зависимостей"
+type = "layers"
+containers = ["lume"]
+layers = [
+    "studio | cli | bench",
+    "pipeline",
+    "intent | compiler | model | cad | data",
+    "ingest | geometry | rays | metrics_core | inference",
+    "contracts",
+]
+
+[[tool.importlinter.contracts]]
+id = "lume-tier2-independence"
+name = "Модули яруса 2 пакета lume независимы"
+type = "independence"
+modules = ["lume.ingest", "lume.geometry", "lume.rays", "lume.metrics_core", "lume.inference"]
+
+[[tool.importlinter.contracts]]
+id = "lume-tier3-independence"
+name = "Модули яруса 3 пакета lume независимы"
+type = "independence"
+modules = ["lume.intent", "lume.compiler", "lume.model", "lume.cad", "lume.data"]
+
+[[tool.importlinter.contracts]]
+id = "lume-tier5-independence"
+name = "Модули яруса 5 пакета lume независимы"
+type = "independence"
+modules = ["lume.studio", "lume.cli", "lume.bench"]
+
+[[tool.importlinter.contracts]]
+id = "lume-bench-isolation"
+name = "Модуль lume.bench изолирован от генераторных и интерфейсных модулей"
+type = "forbidden"
+source_modules = ["lume.bench"]
+forbidden_modules = [
+    "lume.pipeline",
+    "lume.intent",
+    "lume.compiler",
+    "lume.model",
+    "lume.cad",
+    "lume.data",
+    "lume.ingest",
+    "lume.geometry",
+    "lume.rays",
+    "lume.inference",
+    "lume.studio",
+    "lume.cli",
+]

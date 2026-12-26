@@ -59,15 +59,16 @@ jobs:
         timeout-minutes: 90
         run: |
           mkdir -p junit
-          python -m pytest -q --junitxml=junit/final.xml && exit 0
+          python -m pytest -q --junitxml=junit/first.xml && exit 0
           echo "повтор упавших"
-          python -m pytest -q --last-failed --junitxml=junit/final.xml || true
+          python -m pytest -q --last-failed --junitxml=junit/retry.xml || true
 
       - name: Итог в задачи
         if: always()
         run: >-
           python3 tools/post_merge.py verdict
-          --junit junit/final.xml --prev-failed prev/failed.txt --out-failed failed.txt
+          --junit junit/first.xml --retry-junit junit/retry.xml
+          --prev-failed prev/failed.txt --out-failed failed.txt
           --base "${{ steps.prev.outputs.sha }}" --head "${{ github.sha }}"
 
       - name: Список упавших для следующего прогона

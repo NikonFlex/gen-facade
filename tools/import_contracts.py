@@ -170,6 +170,9 @@ def selftest() -> int:
             ROOT / "genfacade", root / "genfacade", ignore=shutil.ignore_patterns("__pycache__"),
         )
         shutil.copytree(
+            ROOT / "lume", root / "lume", ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        shutil.copytree(
             ROOT / "tools", root / "tools", ignore=shutil.ignore_patterns("__pycache__"),
         )
         shutil.copy2(ROOT / "pyproject.toml", root)

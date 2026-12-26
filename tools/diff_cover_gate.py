@@ -29,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "tmp" / "coverage-pr.xml"
 STAMP = ROOT / "tmp" / "coverage-pr.stamp"
 DEFAULT_BASE = "origin/main"
+CHECKED_PREFIXES = ("genfacade/", "lume/")
+LUME_PREFIX = "lume/"
 # Модули группы [train], чьи тесты пропускаются без torch (`pytest.importorskip("torch")`, gf#508).
 TORCH_ONLY = (
     "genfacade/train/gpt.py",
@@ -96,10 +98,24 @@ def covered_files() -> set[str]:
 
 
 def check_covered(files: list[str]) -> list[str]:
-    """Изменённые файлы `genfacade/`, которых нет в отчёте: их строки замок не увидит."""
+    """Изменённые файлы `genfacade/` и `lume/`, которых нет в отчёте: строки прошли бы мимо."""
     covered = covered_files()
-    return [path for path in files if path.startswith("genfacade/")
+    return [path for path in files if path.startswith(CHECKED_PREFIXES)
             and Path(path).as_posix() not in covered]
+
+
+def _diff_cover_bin() -> str:
+    sibling = Path(sys.executable).parent / "diff-cover"
+    return str(sibling) if sibling.is_file() else "diff-cover"
+
+
+def _run_diff_cover(name: str, extra: list[str]) -> int:
+    proc = subprocess.run(  # noqa: S603
+        [_diff_cover_bin(), str(REPORT.relative_to(ROOT)), f"--compare-branch={name}",
+         "--config-file", "pyproject.toml", "--show-uncovered", *extra],
+        cwd=ROOT, check=False,
+    )
+    return proc.returncode
 
 
 def main(argv: list[str]) -> int:
@@ -112,25 +128,17 @@ def main(argv: list[str]) -> int:
     if not files:
         print(f"diff-cover: изменённых файлов Python между «{name}» и HEAD нет —"
               " пустой дифф, проверять нечего")
-    else:
-        missed = check_covered(files)
-        if missed:
-            print("diff-cover: изменённые файлы отсутствуют в отчёте покрытия — строки"
-                  " прошли бы мимо замка:", file=sys.stderr)
-            for path in missed:
-                print(f"  ? {path}", file=sys.stderr)
-            return 1
-    sibling = Path(sys.executable).parent / "diff-cover"
-    diff_cover_bin = str(sibling) if sibling.is_file() else "diff-cover"
-    exclude = []
-    if importlib.util.find_spec("torch") is None:
-        exclude = ["--exclude", *TORCH_ONLY]
-    proc = subprocess.run(  # noqa: S603
-        [diff_cover_bin, str(REPORT.relative_to(ROOT)), f"--compare-branch={name}",
-         "--config-file", "pyproject.toml", "--show-uncovered", *exclude],
-        cwd=ROOT, check=False,
-    )
-    return proc.returncode
+    elif missed := check_covered(files):
+        print("diff-cover: изменённые файлы отсутствуют в отчёте покрытия — строки"
+              " прошли бы мимо замка:", file=sys.stderr)
+        for path in missed:
+            print(f"  ? {path}", file=sys.stderr)
+        return 1
+    exclude = ["--exclude", *TORCH_ONLY] if importlib.util.find_spec("torch") is None else []
+    rc = _run_diff_cover(name, exclude)
+    if rc == 0 and any(path.startswith(LUME_PREFIX) for path in files):
+        return _run_diff_cover(name, ["--include", "lume/*", "--fail-under=100"])
+    return rc
 
 
 if __name__ == "__main__":
