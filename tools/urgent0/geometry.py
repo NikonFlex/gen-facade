@@ -8,6 +8,7 @@ from fractions import Fraction
 from itertools import pairwise
 
 from tools.urgent0.schema import (
+    DiskSpec,
     EvalMode,
     NeighborInterval,
     PointMM,
@@ -17,6 +18,7 @@ from tools.urgent0.schema import (
     SiteMeta,
     UrgentRefusal,
     UrgentScene,
+    require_int,
 )
 
 PI_50 = Decimal("3.14159265358979323846264338327950288419716939937510")
@@ -24,6 +26,14 @@ PI_50 = Decimal("3.14159265358979323846264338327950288419716939937510")
 
 def _ceil_fraction(value: Fraction) -> int:
     return -(-value.numerator // value.denominator)
+
+
+def _validate_bound_pair(pair: tuple[int, int], name: str) -> tuple[int, int]:
+    lo = require_int(pair[0], f"{name}.lo")
+    hi = require_int(pair[1], f"{name}.hi")
+    if lo < 0 or lo > hi:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"invalid bounds for {name}")
+    return lo, hi
 
 
 def _on_segment(px: Fraction, py: Fraction, a: PointMM, b: PointMM) -> bool:
@@ -83,26 +93,27 @@ def _edge_params(
     return [t for t in ((c - start) / step for c in coords) if t >= 0]
 
 
-def _merged_segments(
+def merged_ray_segments(
     origin: tuple[Fraction, Fraction],
     vec: tuple[Fraction, Fraction],
     polygon: PolygonMM,
 ) -> list[tuple[Fraction, Fraction]]:
+    """Находит максимальные замкнутые отрезки [a, b] пересечения луча с полигоном."""
     ox, oy = origin
     vx, vy = vec
     events: set[Fraction] = {Fraction(0)}
     for ring in (polygon.outer, *polygon.holes):
-        for a, b in pairwise(ring):
-            events.update(_edge_params(origin, vec, (a, b)))
+        for seg in pairwise(ring):
+            events.update(_edge_params(origin, vec, seg))
     ordered = sorted(events)
-    raw: list[tuple[Fraction, Fraction]] = []
-    for t0, t1 in zip(ordered, ordered[1:], strict=False):
-        mid = (t0 + t1) / 2
-        if point_in_polygon_exact(ox + mid * vx, oy + mid * vy, polygon):
-            raw.append((t0, t1))
-    for pt in ordered:
-        if point_in_polygon_exact(ox + pt * vx, oy + pt * vy, polygon):
-            raw.append((pt, pt))
+    raw = [
+        (t0, t1)
+        for t0, t1 in pairwise(ordered)
+        if point_in_polygon_exact(ox + (t0 + t1) * vx / 2, oy + (t0 + t1) * vy / 2, polygon)
+    ]
+    raw.extend(
+        (pt, pt) for pt in ordered if point_in_polygon_exact(ox + pt * vx, oy + pt * vy, polygon)
+    )
     return _merge_closed(sorted(raw))
 
 
@@ -154,23 +165,21 @@ def ray_polygon_threshold_mm(
     ray: RaySpec,
     polygon: PolygonMM,
     base_mm: int,
-    anchor_half_mm: tuple[int, int],
-    radius_mm: int,
+    disk: DiskSpec,
 ) -> int | None:
     """Точный минимальный порог высоты h (мм), при котором полигон блокирует луч."""
-    ox = Fraction(ray.origin_half_mm[0], 2)
-    oy = Fraction(ray.origin_half_mm[1], 2)
+    ox, oy = Fraction(ray.origin_half_mm[0], 2), Fraction(ray.origin_half_mm[1], 2)
     vx, vy, _ = ray.direction_mm
-    ax, ay = Fraction(anchor_half_mm[0], 2), Fraction(anchor_half_mm[1], 2)
-    disk = _DiskQuery((ox, oy), (Fraction(vx), Fraction(vy)), (ax, ay), Fraction(radius_mm**2))
-    if disk.outside(Fraction(0)):
+    ax, ay = Fraction(disk.anchor_half_mm[0], 2), Fraction(disk.anchor_half_mm[1], 2)
+    dq = _DiskQuery((ox, oy), (Fraction(vx), Fraction(vy)), (ax, ay), Fraction(disk.radius_mm**2))
+    if dq.outside(Fraction(0)):
         raise UrgentRefusal(RefusalCode.GEOMETRY_INVALID, "ray origin outside disk")
     if vx == 0 and vy == 0:
         if not point_in_polygon_exact(ox, oy, polygon):
             return None
         return _ceil_fraction(max(Fraction(0), Fraction(ray.origin_z_mm - base_mm)))
-    segs = _merged_segments((ox, oy), (Fraction(vx), Fraction(vy)), polygon)
-    hits = [val for seg in segs if (val := _segment_threshold(seg, ray, base_mm, disk)) is not None]
+    segs = merged_ray_segments((ox, oy), (Fraction(vx), Fraction(vy)), polygon)
+    hits = [val for seg in segs if (val := _segment_threshold(seg, ray, base_mm, dq)) is not None]
     return min(hits) if hits else None
 
 
@@ -180,15 +189,11 @@ def ray_neighbor_threshold_mm(
     site: SiteMeta,
 ) -> int | None:
     """Минимальный порог высоты по всем фрагментам соседа."""
+    disk = DiskSpec(site.anchor_half_mm, site.radius_mm)
     hits = [
         val
         for poly in neighbor.polygons
-        if (
-            val := ray_polygon_threshold_mm(
-                ray, poly, neighbor.base_mm, site.anchor_half_mm, site.radius_mm
-            )
-        )
-        is not None
+        if (val := ray_polygon_threshold_mm(ray, poly, neighbor.base_mm, disk)) is not None
     ]
     return min(hits) if hits else None
 
@@ -246,32 +251,31 @@ def build_index(scene: UrgentScene) -> RayIndex:
     }
     for rid, ray in ray_map.items():
         room_rays_raw[(ray.candidate_id, ray.room_id)].append(rid)
-    room_keys = tuple(sorted(room_rays_raw))
     return RayIndex(
         scene=scene,
         scene_hash=scene.scene_hash(),
         pool_hash=scene.pool_hash(),
         ray_map=ray_map,
         postings={nid: tuple(sorted(items)) for nid, items in postings_raw.items()},
-        room_keys=room_keys,
+        room_keys=tuple(sorted(room_rays_raw)),
         room_rays={key: tuple(rids) for key, rids in room_rays_raw.items()},
         ray_neighbors={rid: tuple(items) for rid, items in ray_nbr_raw.items()},
     )
 
 
-def _room_lights(
-    index: RayIndex,
-    blockers: dict[str, int],
-) -> tuple[tuple[str, str, int], ...]:
-    items = []
-    for cid, rid in index.room_keys:
-        total = sum(
-            index.ray_map[ray_id].weight_ulx
-            for ray_id in index.room_rays[(cid, rid)]
-            if blockers[ray_id] == 0
+def _room_lights(index: RayIndex, blockers: dict[str, int]) -> tuple[tuple[str, str, int], ...]:
+    return tuple(
+        (
+            cid,
+            rid,
+            sum(
+                index.ray_map[ray_id].weight_ulx
+                for ray_id in index.room_rays[(cid, rid)]
+                if blockers[ray_id] == 0
+            ),
         )
-        items.append((cid, rid, total))
-    return tuple(items)
+        for cid, rid in index.room_keys
+    )
 
 
 def lights_map(items: tuple[tuple[str, str, int], ...]) -> dict[tuple[str, str], int]:
@@ -304,15 +308,19 @@ def full_scan_state(
     """Эталонный полный проход по всем лучам и соседям."""
     defaults = {n.neighbor_id: (n.lo_mm, n.hi_mm) for n in index.scene.neighbors}
     resolved = {
-        nid: bounds_map[nid] if bounds_map and nid in bounds_map else defaults[nid]
+        nid: _validate_bound_pair(bounds_map[nid], nid)
+        if bounds_map and nid in bounds_map
+        else defaults[nid]
         for nid in sorted(defaults)
     }
-    blk_lo: dict[str, int] = {}
-    blk_hi: dict[str, int] = {}
-    for rid in sorted(index.ray_map):
-        nbrs = index.ray_neighbors[rid]
-        blk_lo[rid] = sum(1 for nid, k in nbrs if resolved[nid][0] >= k)
-        blk_hi[rid] = sum(1 for nid, k in nbrs if resolved[nid][1] >= k)
+    blk_lo = {
+        rid: sum(1 for nid, k in index.ray_neighbors[rid] if resolved[nid][0] >= k)
+        for rid in sorted(index.ray_map)
+    }
+    blk_hi = {
+        rid: sum(1 for nid, k in index.ray_neighbors[rid] if resolved[nid][1] >= k)
+        for rid in sorted(index.ray_map)
+    }
     lit_lo = lights_map(_room_lights(index, blk_lo))
     lit_hi = lights_map(_room_lights(index, blk_hi))
     return _pack_state(index, resolved, (blk_lo, blk_hi), (lit_lo, lit_hi))
@@ -355,20 +363,19 @@ def update_neighbor_bound(
     index: RayIndex,
     state: IndexState,
     neighbor_id: str,
-    new_lo_mm: int,
-    new_hi_mm: int,
+    new_bounds: tuple[int, int],
 ) -> IndexState:
     """Инкрементально обновляет границы одного соседа со сверкой scene_hash."""
     if state.scene_hash != index.scene_hash:
         raise UrgentRefusal(RefusalCode.INDEX_STALE, "index hash mismatch")
-    bounds = dict((nid, (lo, hi)) for nid, lo, hi in state.bounds)
+    new_lo, new_hi = _validate_bound_pair(new_bounds, neighbor_id)
+    bounds = {nid: (lo, hi) for nid, lo, hi in state.bounds}
     old_lo, old_hi = bounds[neighbor_id]
-    bounds[neighbor_id] = (new_lo_mm, new_hi_mm)
+    bounds[neighbor_id] = (new_lo, new_hi)
     blk_lo, blk_hi = dict(state.blocker_lo), dict(state.blocker_hi)
-    lit_lo = lights_map(state.room_light_lo)
-    lit_hi = lights_map(state.room_light_hi)
-    _apply_delta(index, blk_lo, lit_lo, (neighbor_id, old_lo, new_lo_mm))
-    _apply_delta(index, blk_hi, lit_hi, (neighbor_id, old_hi, new_hi_mm))
+    lit_lo, lit_hi = lights_map(state.room_light_lo), lights_map(state.room_light_hi)
+    _apply_delta(index, blk_lo, lit_lo, (neighbor_id, old_lo, new_lo))
+    _apply_delta(index, blk_hi, lit_hi, (neighbor_id, old_hi, new_hi))
     return _pack_state(index, bounds, (blk_lo, blk_hi), (lit_lo, lit_hi))
 
 
@@ -378,29 +385,23 @@ def direct_light_ulx(
     candidate_id: str,
     room_id: str,
 ) -> int:
-    """Независимый прямой расчёт освещённости комнаты по полным высотам."""
+    """Прямой расчёт освещённости комнаты по полным высотам."""
     nbrs = {nbr.neighbor_id: nbr for nbr in scene.neighbors}
     total = 0
     for ray in scene.rays:
         if ray.candidate_id != candidate_id or ray.room_id != room_id:
             continue
-        blocked = False
-        for nid, nbr in nbrs.items():
-            thresh = ray_neighbor_threshold_mm(ray, nbr, scene.site)
-            if thresh is not None and heights_mm.get(nid, 0) >= thresh:
-                blocked = True
-                break
-        if not blocked:
+        if not any(
+            (thresh := ray_neighbor_threshold_mm(ray, nbr, scene.site)) is not None
+            and heights_mm.get(nid, 0) >= thresh
+            for nid, nbr in nbrs.items()
+        ):
             total += ray.weight_ulx
     return total
 
 
-def direct_feasible(
-    scene: UrgentScene,
-    heights_mm: dict[str, int],
-    mode: EvalMode,
-) -> bool:
-    """Независимая прямая проверка допустимости на заданных высотах."""
+def direct_feasible(scene: UrgentScene, heights_mm: dict[str, int], mode: EvalMode) -> bool:
+    """Проверка допустимости на заданных высотах."""
     flags = [
         cand.fixed_ok
         and all(

@@ -6,24 +6,192 @@ import os
 import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from fractions import Fraction
+from itertools import pairwise
 from pathlib import Path
 
-from tools.urgent0.geometry import build_index, direct_feasible, init_state, update_neighbor_bound
-from tools.urgent0.query import choose_next, classify, random_permutation_ids
+from tools.urgent0.geometry import (
+    IndexState,
+    build_index,
+    init_state,
+    point_in_polygon_exact,
+    update_neighbor_bound,
+)
+from tools.urgent0.query import (
+    cert_undecided_count,
+    choose_next,
+    choose_next_ordered,
+    classify,
+    random_permutation_ids,
+)
 from tools.urgent0.schema import (
+    CITY_ORDER,
     AuditVerdict,
+    Certificate,
     CertStatus,
-    CityId,
+    DiskSpec,
     EvalMode,
+    FacadeCandidate,
+    NeighborInterval,
+    PointMM,
     PolicyKind,
+    PolygonMM,
+    RaySpec,
+    RefusalCode,
+    TrialSpec,
     TruthTable,
+    UrgentRefusal,
     UrgentScene,
+    load_protocol,
+    require_int,
     validate_truth,
 )
 from tools.urgent0.snapshot import CityAuditMetrics
 
-_CUTOFF_UTC = datetime(2027, 1, 1, 0, 0, 0, tzinfo=UTC)
-_EXPECTED_CITIES = frozenset({CityId.DELFT, CityId.AMSTERDAM, CityId.ROTTERDAM})
+_EXPECTED_CITIES = frozenset(CITY_ORDER)
+_STOP_ON_DECIDED: dict[PolicyKind, bool] = {
+    PolicyKind.ACTIVE_HEIGHT_QUERY: True,
+    PolicyKind.RANDOM: True,
+    PolicyKind.NEAREST_NEIGHBOR: True,
+    PolicyKind.MAX_HEIGHT_UNCERTAINTY: True,
+    PolicyKind.MAX_SHADOW_AREA: True,
+    PolicyKind.FULL_ORACLE_QUERY: False,
+}
+
+
+def _cutoff_utc() -> datetime:
+    raw = str(load_protocol()["cutoff_utc"])
+    return _parse_utc(raw)
+
+
+def _in_disk(
+    origin: tuple[Fraction, Fraction],
+    vec: tuple[Fraction, Fraction],
+    disk: DiskSpec,
+    t_val: Fraction,
+) -> bool:
+    ax, ay = Fraction(disk.anchor_half_mm[0], 2), Fraction(disk.anchor_half_mm[1], 2)
+    dx = origin[0] + t_val * vec[0] - ax
+    dy = origin[1] + t_val * vec[1] - ay
+    return dx * dx + dy * dy <= disk.radius_mm * disk.radius_mm
+
+
+def _seg_hit_params(
+    origin: tuple[Fraction, Fraction],
+    vec: tuple[Fraction, Fraction],
+    seg: tuple[PointMM, PointMM],
+    t_bounds: tuple[Fraction, Fraction | None],
+) -> list[Fraction]:
+    ox, oy = origin
+    vx, vy = vec
+    a, b = seg
+    dx, dy = Fraction(b.x_mm - a.x_mm), Fraction(b.y_mm - a.y_mm)
+    denom = vx * dy - vy * dx
+    if denom == 0:
+        return []
+    t_val = ((a.x_mm - ox) * dy - (a.y_mm - oy) * dx) / denom
+    u_val = ((a.x_mm - ox) * vy - (a.y_mm - oy) * vx) / denom
+    t_lo, t_hi = t_bounds
+    if u_val < 0 or u_val > 1 or t_val < t_lo:
+        return []
+    if t_hi is not None and t_val > t_hi:
+        return []
+    return [t_val]
+
+
+def _direct_z_interval(
+    ray: RaySpec, base_mm: int, height_mm: int
+) -> tuple[Fraction, Fraction | None] | None:
+    vz = ray.direction_mm[2]
+    top_mm = base_mm + height_mm
+    if vz == 0:
+        return (Fraction(0), None) if base_mm <= ray.origin_z_mm <= top_mm else None
+    t_lo = max(Fraction(0), Fraction(base_mm - ray.origin_z_mm, vz))
+    t_hi = Fraction(top_mm - ray.origin_z_mm, vz)
+    return (t_lo, t_hi) if t_lo <= t_hi else None
+
+
+def direct_ray_hits_poly(
+    ray: RaySpec,
+    poly: PolygonMM,
+    z_range: tuple[int, int],
+    disk: DiskSpec,
+) -> bool:
+    """Независимое пересечение конечного участка луча с вертикальной призмой."""
+    t_bounds = _direct_z_interval(ray, z_range[0], z_range[1])
+    if t_bounds is None:
+        return False
+    origin = (Fraction(ray.origin_half_mm[0], 2), Fraction(ray.origin_half_mm[1], 2))
+    vx, vy, _ = ray.direction_mm
+    if vx == 0 and vy == 0:
+        return point_in_polygon_exact(origin[0], origin[1], poly)
+    vec = (Fraction(vx), Fraction(vy))
+    t_lo, t_hi = t_bounds
+    pts: set[Fraction] = {t_lo} | ({t_hi} if t_hi is not None else set())
+    for ring in (poly.outer, *poly.holes):
+        for seg in pairwise(ring):
+            pts.update(_seg_hit_params(origin, vec, seg, t_bounds))
+    ordered = sorted(pts)
+    probes = ordered + [(a + b) / 2 for a, b in pairwise(ordered)]
+    return any(
+        _in_disk(origin, vec, disk, t_val)
+        and point_in_polygon_exact(origin[0] + t_val * vec[0], origin[1] + t_val * vec[1], poly)
+        for t_val in probes
+    )
+
+
+def direct_ray_blocked(
+    ray: RaySpec,
+    nbr: NeighborInterval,
+    height_mm: int,
+    disk: DiskSpec,
+) -> bool:
+    """Независимая проверка блокировки луча одним соседом при заданной высоте."""
+    return any(
+        direct_ray_hits_poly(ray, poly, (nbr.base_mm, height_mm), disk) for poly in nbr.polygons
+    )
+
+
+def _direct_cand_ok(
+    scene: UrgentScene,
+    truth_map: dict[str, int],
+    cand: FacadeCandidate,
+) -> bool:
+    if not cand.fixed_ok:
+        return False
+    disk = DiskSpec(scene.site.anchor_half_mm, scene.site.radius_mm)
+    for room_id, thresh in cand.room_thresholds_ulx:
+        lit = sum(
+            ray.weight_ulx
+            for ray in scene.rays
+            if ray.candidate_id == cand.candidate_id
+            and ray.room_id == room_id
+            and not any(
+                direct_ray_blocked(ray, nbr, truth_map[nbr.neighbor_id], disk)
+                for nbr in scene.neighbors
+            )
+        )
+        if lit < thresh:
+            return False
+    return True
+
+
+def _judge_certificate(
+    cert: Certificate,
+    direct_map: dict[str, bool],
+    mode: EvalMode,
+) -> tuple[bool, bool]:
+    fv = fi = False
+    for cid, status in cert.candidate_statuses:
+        truth_ok = direct_map[cid]
+        fv = fv or (status is CertStatus.CERTIFIED_VALID and not truth_ok)
+        fi = fi or (status is CertStatus.CERTIFIED_INVALID and truth_ok)
+    overall_ok = (
+        any(direct_map.values()) if mode is EvalMode.FEASIBILITY_POOL else all(direct_map.values())
+    )
+    fv = fv or (cert.status is CertStatus.CERTIFIED_VALID and not overall_ok)
+    fi = fi or (cert.status is CertStatus.CERTIFIED_INVALID and overall_ok)
+    return fv, fi
 
 
 @dataclass(frozen=True)
@@ -56,91 +224,88 @@ class TrialResult:
     steps: tuple[TrialStep, ...]
 
 
-def _judge_errors(
-    status: CertStatus,
-    direct_ok: bool,
-) -> tuple[bool, bool]:
-    fv = status is CertStatus.CERTIFIED_VALID and not direct_ok
-    fi = status is CertStatus.CERTIFIED_INVALID and direct_ok
-    return fv, fi
+@dataclass(frozen=True)
+class _TrialLoopState:
+    cert: Certificate
+    queries_used: int
+    q_correct: int | None
+    fv_total: int
+    fi_total: int
+    steps: tuple[TrialStep, ...]
 
 
-def _undecided_count(cert_status: CertStatus, candidate_statuses: tuple, mode: EvalMode) -> int:
-    if mode is EvalMode.FEASIBILITY_POOL:
-        return 1 if cert_status is CertStatus.UNDECIDED_NEEDS_QUERY else 0
-    return sum(1 for _, st in candidate_statuses if st is CertStatus.UNDECIDED_NEEDS_QUERY)
+def _run_step(
+    ctx: tuple,
+    loop: _TrialLoopState,
+    order: tuple[str, ...] | None,
+) -> tuple[_TrialLoopState, IndexState]:
+    index, state, truth_map, direct_map, spec = ctx
+    nid = (
+        choose_next_ordered(index, state, order)
+        if spec.policy is PolicyKind.RANDOM and order is not None
+        else choose_next(index, state, spec.policy, spec.mode)
+    )
+    revealed = truth_map[nid]
+    next_state = update_neighbor_bound(index, state, nid, (revealed, revealed))
+    cert = classify(index, next_state, spec.mode)
+    q_used = loop.queries_used + 1
+    fv, fi = _judge_certificate(cert, direct_map, spec.mode)
+    fv_tot, fi_tot = loop.fv_total + int(fv), loop.fi_total + int(fi)
+    done = cert_undecided_count(cert) == 0 and fv_tot == 0 and fi_tot == 0
+    q_ok = q_used if (loop.q_correct is None and done) else loop.q_correct
+    step = TrialStep(q_used, nid, revealed, cert.status, fv, fi)
+    return _TrialLoopState(cert, q_used, q_ok, fv_tot, fi_tot, (*loop.steps, step)), next_state
 
 
-def run_trial(
+def _trial_result(
     scene: UrgentScene,
-    truth: TruthTable,
-    mode: EvalMode,
-    policy: PolicyKind,
-    budget: int,
-    seed: int | None = None,
+    spec: TrialSpec,
+    d0: int,
+    loop: _TrialLoopState,
 ) -> TrialResult:
-    """Прогоняет одну политику на сцене с жёсткой изоляцией таблицы истинности."""
+    return TrialResult(
+        scene.scene_id,
+        scene.pool_hash(),
+        scene.scene_hash(),
+        spec.mode,
+        spec.policy,
+        spec.seed,
+        spec.budget,
+        len(scene.neighbors),
+        d0,
+        loop.queries_used,
+        loop.q_correct,
+        loop.cert.status,
+        cert_undecided_count(loop.cert),
+        loop.fv_total,
+        loop.fi_total,
+        loop.steps,
+    )
+
+
+def run_trial(scene: UrgentScene, truth: TruthTable, spec: TrialSpec) -> TrialResult:
+    """Прогоняет политику на сцене с изоляцией истины и независимым судьёй."""
     truth_map = validate_truth(scene, truth)
-    direct_ok = direct_feasible(scene, truth_map, mode)
+    direct_map = {c.candidate_id: _direct_cand_ok(scene, truth_map, c) for c in scene.candidates}
     index = build_index(scene)
     state = init_state(index)
-    cert = classify(index, state, mode)
-    d0 = _undecided_count(cert.status, cert.candidate_statuses, mode)
-    fv0, fi0 = _judge_errors(cert.status, direct_ok)
-    fv_total = int(fv0)
-    fi_total = int(fi0)
-    resolved0 = cert.status is not CertStatus.UNDECIDED_NEEDS_QUERY and not fv0 and not fi0
-    q_correct: int | None = 0 if resolved0 else None
+    cert = classify(index, state, spec.mode)
+    fv0, fi0 = _judge_certificate(cert, direct_map, spec.mode)
+    d0 = cert_undecided_count(cert)
+    loop = _TrialLoopState(
+        cert, 0, 0 if (d0 == 0 and not fv0 and not fi0) else None, int(fv0), int(fi0), ()
+    )
     order = (
-        random_permutation_ids(tuple(n.neighbor_id for n in scene.neighbors), seed or 0)
-        if policy is PolicyKind.RANDOM
+        random_permutation_ids(tuple(n.neighbor_id for n in scene.neighbors), spec.seed or 0)
+        if spec.policy is PolicyKind.RANDOM
         else None
     )
-    steps: list[TrialStep] = []
-    limit = min(budget, len(scene.neighbors))
-    queries_used = 0
-    while queries_used < limit:
-        should_stop = (
-            policy is not PolicyKind.FULL_ORACLE_QUERY
-            and cert.status is not CertStatus.UNDECIDED_NEEDS_QUERY
-        )
-        if should_stop:
+    limit = min(spec.budget, sum(1 for n in scene.neighbors if n.lo_mm < n.hi_mm))
+    while loop.queries_used < limit:
+        if _STOP_ON_DECIDED[spec.policy] and cert_undecided_count(loop.cert) == 0:
             break
-        nid = choose_next(index, state, policy, mode, order=order)
-        revealed = truth_map[nid]
-        state = update_neighbor_bound(index, state, nid, revealed, revealed)
-        cert = classify(index, state, mode)
-        queries_used += 1
-        fv, fi = _judge_errors(cert.status, direct_ok)
-        fv_total += int(fv)
-        fi_total += int(fi)
-        if (
-            q_correct is None
-            and cert.status is not CertStatus.UNDECIDED_NEEDS_QUERY
-            and fv_total == 0
-            and fi_total == 0
-        ):
-            q_correct = queries_used
-        steps.append(TrialStep(queries_used, nid, revealed, cert.status, fv, fi))
-    undec_final = 1 if cert.status is CertStatus.UNDECIDED_NEEDS_QUERY else 0
-    return TrialResult(
-        scene_id=scene.scene_id,
-        pool_hash=scene.pool_hash(),
-        scene_hash=scene.scene_hash(),
-        mode=mode,
-        policy=policy,
-        seed=seed,
-        budget=budget,
-        neighbor_count=len(scene.neighbors),
-        d0=d0,
-        queries_used=queries_used,
-        q_correct=q_correct,
-        final_status=cert.status,
-        undecided_final=undec_final,
-        false_valid_total=fv_total,
-        false_invalid_total=fi_total,
-        steps=tuple(steps),
-    )
+        loop, state = _run_step((index, state, truth_map, direct_map, spec), loop, order)
+    return _trial_result(scene, spec, d0, loop)
 
 
 @dataclass(frozen=True)
@@ -159,6 +324,7 @@ class AuditGateInput:
     unresolved_at_full_budget: int = 0
     is_reproducible: bool = False
     is_exploratory: bool = False
+    kind: AuditVerdict | None = None
 
 
 @dataclass(frozen=True)
@@ -174,30 +340,49 @@ def _parse_utc(raw: str) -> datetime:
     return datetime.fromisoformat(normalized).astimezone(UTC)
 
 
+def _validate_city_invariants(item: CityAuditMetrics) -> None:
+    checks = (
+        item.unique_neighbors_with_height <= item.unique_neighbors_total,
+        item.pair_with_height <= item.pair_total,
+        item.positions_complete_40m <= item.positions_total,
+        item.positions_with_dtm3 <= item.positions_total,
+        item.hosts_complete <= item.positions_complete_40m,
+        item.tiles_with_complete_hosts <= item.tile_count,
+        item.undecided_hosts <= item.hosts_complete,
+    )
+    if not all(checks):
+        raise UrgentRefusal(
+            RefusalCode.SCHEMA_INVALID, f"inconsistent metrics for {item.city.value}"
+        )
+
+
 def _city_data_reasons(item: CityAuditMetrics) -> list[str]:
-    tag = item.city.value
-    reasons: list[str] = []
+    _validate_city_invariants(item)
+    gates = load_protocol()["gates"]
+    cov_n, cov_d = int(gates["min_unique_coverage_num"]), int(gates["min_unique_coverage_den"])
+    dtm_n, dtm_d = int(gates["min_dtm_coverage_num"]), int(gates["min_dtm_coverage_den"])
+    tag, reasons = item.city.value, []
     if item.unique_neighbors_total <= 0:
         reasons.append(f"{tag}_zero_unique_neighbors")
-    elif 100 * item.unique_neighbors_with_height < 95 * item.unique_neighbors_total:
+    elif cov_d * item.unique_neighbors_with_height < cov_n * item.unique_neighbors_total:
         reasons.append(f"{tag}_unique_coverage_below_95pct")
-    if item.positions_complete_40m <= 0:
-        reasons.append(f"{tag}_zero_complete_positions")
-    elif 100 * item.positions_with_dtm3 < 95 * item.positions_complete_40m:
+    if item.positions_total <= 0 or dtm_d * item.positions_with_dtm3 < dtm_n * item.positions_total:
         reasons.append(f"{tag}_dtm_coverage_below_95pct")
-    if item.hosts_complete < 10 or item.tiles_with_complete_hosts < 3:
-        reasons.append(f"{tag}_insufficient_hosts_or_tiles")
-    if item.overlap_scenes < 1:
+    if item.hosts_complete < int(gates["min_complete_hosts_per_city"]):
+        reasons.append(f"{tag}_insufficient_hosts")
+    if item.tiles_with_complete_hosts < int(gates["min_complete_tiles_per_city"]):
+        reasons.append(f"{tag}_insufficient_tiles")
+    if item.overlap_scenes < int(gates["min_overlap_scenes_per_city"]):
         reasons.append(f"{tag}_no_overlap_scene")
     return reasons
 
 
 def _data_gate_reasons(gate: AuditGateInput) -> list[str]:
     reasons: list[str] = []
-    if _parse_utc(gate.as_of_utc) >= _CUTOFF_UTC:
+    if _parse_utc(gate.as_of_utc) >= _cutoff_utc():
         reasons.append("past_cutoff_2027_01_01")
     city_ids = [item.city for item in gate.cities]
-    if len(city_ids) != 3 or set(city_ids) != _EXPECTED_CITIES:
+    if len(city_ids) != len(CITY_ORDER) or set(city_ids) != _EXPECTED_CITIES:
         reasons.append("expected_three_distinct_cities")
     flags = (
         (gate.has_attribution, "missing_attribution"),
@@ -213,38 +398,40 @@ def _data_gate_reasons(gate: AuditGateInput) -> list[str]:
 
 
 def _experiment_gate_reasons(gate: AuditGateInput) -> list[str]:
+    min_undec = int(load_protocol()["gates"]["min_undecided_hosts_per_city"])
     flags = (
         (gate.all_six_policies_run, "missing_policies"),
         (gate.has_both_signs, "missing_both_decision_signs"),
         (gate.is_reproducible, "not_reproducible"),
     )
     reasons = [label for flag, label in flags if not flag]
-    if gate.false_valid_total != 0:
-        reasons.append("false_valid_nonzero")
-    if gate.false_invalid_total != 0:
-        reasons.append("false_invalid_nonzero")
-    if gate.unresolved_at_full_budget != 0:
-        reasons.append("unresolved_at_full_budget")
-    if any(item.undecided_hosts < 5 for item in gate.cities):
+    for val, label in (
+        (require_int(gate.false_valid_total, "false_valid_total"), "false_valid_nonzero"),
+        (require_int(gate.false_invalid_total, "false_invalid_total"), "false_invalid_nonzero"),
+        (
+            require_int(gate.unresolved_at_full_budget, "unresolved_at_full_budget"),
+            "unresolved_at_full_budget",
+        ),
+    ):
+        if val != 0:
+            reasons.append(label)
+    if any(item.undecided_hosts < min_undec for item in gate.cities):
         reasons.append("undecided_hosts_below_5")
     return reasons
 
 
 def decide_audit(gate: AuditGateInput) -> AuditDecision:
     """Выносит независимое решение Go/No-Go для URGENT-0 до отсечки 31.12.2026."""
-    if gate.is_exploratory:
+    if gate.is_exploratory or gate.kind is AuditVerdict.EXPLORATORY_ONLY:
         return AuditDecision(
-            verdict=AuditVerdict.EXPLORATORY_ONLY,
-            data_gate_passed=False,
-            experiment_gate_passed=False,
-            reasons=("exploratory_snapshot_cannot_grant_go",),
+            AuditVerdict.EXPLORATORY_ONLY, False, False, ("exploratory_snapshot_cannot_grant_go",)
         )
     data_reasons = _data_gate_reasons(gate)
     exp_reasons = _experiment_gate_reasons(gate)
-    data_ok = not data_reasons
-    exp_ok = not exp_reasons
-    verdict = AuditVerdict.GO if (data_ok and exp_ok) else AuditVerdict.NO_GO
-    return AuditDecision(verdict, data_ok, exp_ok, tuple(data_reasons + exp_reasons))
+    verdict = AuditVerdict.GO if (not data_reasons and not exp_reasons) else AuditVerdict.NO_GO
+    return AuditDecision(
+        verdict, not data_reasons, not exp_reasons, tuple(data_reasons + exp_reasons)
+    )
 
 
 def verify_report_integrity(results: list[TrialResult]) -> tuple[int, int, int]:
@@ -273,17 +460,15 @@ def format_results_tsv(results: list[TrialResult]) -> str:
             r.budget,
         ),
     )
-    lines = [header]
-    for r in ordered:
-        seed_str = "" if r.seed is None else str(r.seed)
-        qc_str = "" if r.q_correct is None else str(r.q_correct)
-        lines.append(
-            f"{r.scene_id}\t{r.mode.value}\t{r.policy.value}\t{seed_str}\t"
-            f"{r.budget}\t{r.neighbor_count}\t{r.d0}\t{r.queries_used}\t{qc_str}\t"
-            f"{r.final_status.value}\t{r.undecided_final}\t{r.false_valid_total}\t"
-            f"{r.false_invalid_total}\t{r.pool_hash}\t{r.scene_hash}"
-        )
-    return "\n".join(lines) + "\n"
+    lines = [
+        f"{r.scene_id}\t{r.mode.value}\t{r.policy.value}\t{'' if r.seed is None else r.seed}\t"
+        f"{r.budget}\t{r.neighbor_count}\t{r.d0}\t{r.queries_used}\t"
+        f"{'' if r.q_correct is None else r.q_correct}\t{r.final_status.value}\t"
+        f"{r.undecided_final}\t{r.false_valid_total}\t{r.false_invalid_total}\t"
+        f"{r.pool_hash}\t{r.scene_hash}"
+        for r in ordered
+    ]
+    return "\n".join([header, *lines]) + "\n"
 
 
 def write_atomic_text(path: Path, content: str) -> None:
@@ -295,6 +480,5 @@ def write_atomic_text(path: Path, content: str) -> None:
             handle.write(content)
         os.replace(tmp_name, path)
     except Exception:
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
+        os.unlink(tmp_name)
         raise

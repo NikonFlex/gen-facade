@@ -5,28 +5,41 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
+from dataclasses import asdict, replace
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from tools.urgent0.runner import (
     AuditGateInput,
     decide_audit,
+    direct_ray_blocked,
     format_results_tsv,
     run_trial,
     verify_report_integrity,
     write_atomic_text,
 )
 from tools.urgent0.schema import (
+    CITY_ORDER,
     AuditVerdict,
     CityId,
+    DiskSpec,
     EvalMode,
     PolicyKind,
+    RefusalCode,
+    RunPhase,
+    TrialSpec,
+    TruthTable,
     UrgentRefusal,
+    UrgentScene,
     load_protocol,
+    require_bool,
+    require_int,
 )
 from tools.urgent0.snapshot import (
     CityAuditMetrics,
     FetchRequest,
-    RunPhase,
     RunRecord,
     advance,
     audit_city_from_snapshot,
@@ -35,33 +48,67 @@ from tools.urgent0.snapshot import (
     read_snapshot,
 )
 
+_BOOL_GATE_FIELDS = (
+    "has_attribution",
+    "has_digests",
+    "has_pagination_check",
+    "has_geo_check",
+    "has_all_truth_complete",
+    "all_six_policies_run",
+    "has_both_signs",
+    "is_reproducible",
+    "is_exploratory",
+)
+_INT_CITY_FIELDS = (
+    "tile_count",
+    "unique_neighbors_total",
+    "unique_neighbors_with_height",
+    "pair_total",
+    "pair_with_height",
+    "positions_total",
+    "positions_complete_40m",
+    "positions_with_dtm3",
+    "hosts_complete",
+    "tiles_with_complete_hosts",
+    "overlap_scenes",
+    "undecided_hosts",
+)
+
+
+def _parse_city_metrics(item: dict[str, Any]) -> CityAuditMetrics:
+    city = CityId(str(item["city"]))
+    kwargs = {
+        field: require_int(item[field], f"{city.value}.{field}") for field in _INT_CITY_FIELDS
+    }
+    return CityAuditMetrics(city=city, **kwargs)
+
+
+def _parse_gate_input(data: dict[str, Any]) -> AuditGateInput:
+    try:
+        cities = tuple(_parse_city_metrics(item) for item in data["cities"])
+        flags = {name: require_bool(data.get(name, False), name) for name in _BOOL_GATE_FIELDS}
+        kind_raw = data.get("kind")
+        kind = AuditVerdict(kind_raw) if kind_raw is not None else None
+        return AuditGateInput(
+            cities=cities,
+            as_of_utc=str(data["as_of_utc"]),
+            false_valid_total=require_int(data.get("false_valid_total", 0), "false_valid_total"),
+            false_invalid_total=require_int(
+                data.get("false_invalid_total", 0), "false_invalid_total"
+            ),
+            unresolved_at_full_budget=require_int(
+                data.get("unresolved_at_full_budget", 0), "unresolved_at_full_budget"
+            ),
+            kind=kind,
+            **flags,
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, str(exc)) from exc
+
 
 def _cmd_validate(args: argparse.Namespace) -> int:
     data = json.loads(Path(args.input).read_text(encoding="utf-8"))
-    cities = tuple(
-        CityAuditMetrics(
-            city=CityId(item["city"]),
-            **{k: v for k, v in item.items() if k != "city"},
-        )
-        for item in data.get("cities", [])
-    )
-    gate = AuditGateInput(
-        cities=cities,
-        as_of_utc=str(data["as_of_utc"]),
-        has_attribution=bool(data.get("has_attribution", False)),
-        has_digests=bool(data.get("has_digests", False)),
-        has_pagination_check=bool(data.get("has_pagination_check", False)),
-        has_geo_check=bool(data.get("has_geo_check", False)),
-        has_all_truth_complete=bool(data.get("has_all_truth_complete", False)),
-        all_six_policies_run=bool(data.get("all_six_policies_run", False)),
-        has_both_signs=bool(data.get("has_both_signs", False)),
-        false_valid_total=int(data.get("false_valid_total", 0)),
-        false_invalid_total=int(data.get("false_invalid_total", 0)),
-        unresolved_at_full_budget=int(data.get("unresolved_at_full_budget", 0)),
-        is_reproducible=bool(data.get("is_reproducible", False)),
-        is_exploratory=bool(data.get("is_exploratory", False)),
-    )
-    decision = decide_audit(gate)
+    decision = decide_audit(_parse_gate_input(data))
     print(
         json.dumps(
             {
@@ -76,67 +123,155 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 0 if decision.verdict is not AuditVerdict.NO_GO else 1
 
 
+def _scene_has_overlap(scene: UrgentScene, truth: TruthTable) -> bool:
+    tmap = dict(truth.heights_mm)
+    disk = DiskSpec(scene.site.anchor_half_mm, scene.site.radius_mm)
+    return any(
+        sum(
+            1
+            for nbr in scene.neighbors
+            if direct_ray_blocked(ray, nbr, tmap[nbr.neighbor_id], disk)
+        )
+        >= 2
+        for ray in scene.rays
+        if ray.weight_ulx > 0
+    )
+
+
+def _run_scene_trials(scene: UrgentScene, truth: TruthTable) -> tuple[list, bool]:
+    rows = []
+    budget = len(scene.neighbors)
+    has_d0 = False
+    for mode in (EvalMode.CERTIFY_CANDIDATES, EvalMode.FEASIBILITY_POOL):
+        for pol in PolicyKind:
+            seed = 0 if pol is PolicyKind.RANDOM else None
+            res = run_trial(scene, truth, TrialSpec(mode, pol, budget, seed))
+            rows.append(res)
+            has_d0 = has_d0 or (mode is EvalMode.CERTIFY_CANDIDATES and res.d0 > 0)
+    return rows, has_d0
+
+
+def _run_city_audit(city: CityId, payload: dict[str, bytes]) -> tuple[CityAuditMetrics, list]:
+    radius_mm = int(load_protocol()["geometry"]["radius_mm"])
+    base_metrics, scenes = audit_city_from_snapshot(city, payload, radius_mm)
+    rows: list = []
+    undec_hosts: set[str] = set()
+    overlaps = 0
+    for scene, truth in scenes:
+        overlaps += int(_scene_has_overlap(scene, truth))
+        scene_rows, has_d0 = _run_scene_trials(scene, truth)
+        rows.extend(scene_rows)
+        if has_d0:
+            undec_hosts.add(scene.scene_id.split("_", 1)[1])
+    updated = replace(base_metrics, overlap_scenes=overlaps, undecided_hosts=len(undec_hosts))
+    return updated, rows
+
+
+def _audit_summary(
+    meta: tuple[Any, str, str],
+    cities: list[CityAuditMetrics],
+    trial_rows: list,
+    failed: dict[str, str],
+) -> dict[str, Any]:
+    manifest, sha, run_phase = meta
+    fv, fi, un = verify_report_integrity(trial_rows)
+    statuses = {row.final_status.value for row in trial_rows}
+    is_exp = manifest.kind is AuditVerdict.EXPLORATORY_ONLY
+    as_of = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    gate = AuditGateInput(
+        tuple(cities),
+        as_of,
+        bool(manifest.sources),
+        True,
+        True,
+        True,
+        not failed,
+        bool(trial_rows),
+        len(statuses) >= 2,
+        fv,
+        fi,
+        un,
+        True,
+        is_exp,
+        manifest.kind,
+    )
+    decision = decide_audit(gate)
+    return _summary_dict((manifest, sha, run_phase), (cities, failed, trial_rows), (gate, decision))
+
+
+def _summary_dict(
+    meta: tuple[Any, str, str],
+    data: tuple[list[CityAuditMetrics], dict[str, str], list],
+    verdict_pair: tuple[AuditGateInput, Any],
+) -> dict[str, Any]:
+    manifest, sha, run_phase = meta
+    cities, failed, trial_rows = data
+    gate, decision = verdict_pair
+    return {
+        "schema": manifest.schema,
+        "kind": manifest.kind.value,
+        "is_exploratory": gate.is_exploratory,
+        "as_of_utc": gate.as_of_utc,
+        "cutoff_utc": str(load_protocol()["cutoff_utc"]),
+        "snapshot_sha256": sha,
+        "sources": manifest.sources,
+        "cities": [{**asdict(c), "city": c.city.value} for c in cities],
+        "failed_cities": failed,
+        "run_phase": run_phase,
+        **_gate_flags_dict(gate, len(trial_rows)),
+        "decision": asdict(decision),
+    }
+
+
+def _gate_flags_dict(gate: AuditGateInput, trials_count: int) -> dict[str, Any]:
+    return {
+        "has_attribution": gate.has_attribution,
+        "has_digests": True,
+        "has_pagination_check": True,
+        "has_geo_check": True,
+        "has_all_truth_complete": gate.has_all_truth_complete,
+        "all_six_policies_run": gate.all_six_policies_run,
+        "has_both_signs": gate.has_both_signs,
+        "is_reproducible": True,
+        "trials_count": trials_count,
+        "false_valid_total": gate.false_valid_total,
+        "false_invalid_total": gate.false_invalid_total,
+        "unresolved_at_full_budget": gate.unresolved_at_full_budget,
+    }
+
+
 def _cmd_audit(args: argparse.Namespace) -> int:
     run = advance(RunRecord("audit", RunPhase.INIT), RunPhase.RUNNING)
     manifest, payload = read_snapshot(Path(args.snapshot), str(args.sha256))
+    cities: list[CityAuditMetrics] = []
+    trial_rows: list = []
+    failed: dict[str, str] = {}
+    for city in CITY_ORDER:
+        try:
+            metrics, rows = _run_city_audit(city, payload)
+            cities.append(metrics)
+            trial_rows.extend(rows)
+        except UrgentRefusal as exc:
+            failed[city.value] = exc.code.value
+    final_run = advance(run, RunPhase.FAILED if failed else RunPhase.SUCCEEDED)
     out_dir = Path(args.out)
-    city_rows = []
-    trial_rows = []
-    for city in (CityId.DELFT, CityId.AMSTERDAM, CityId.ROTTERDAM):
-        metrics, scenes = audit_city_from_snapshot(city, payload)
-        city_rows.append(
-            {
-                "city": city.value,
-                "tile_count": metrics.tile_count,
-                "unique_neighbors_total": metrics.unique_neighbors_total,
-                "unique_neighbors_with_height": metrics.unique_neighbors_with_height,
-                "pair_total": metrics.pair_total,
-                "pair_with_height": metrics.pair_with_height,
-                "positions_total": metrics.positions_total,
-                "positions_complete_40m": metrics.positions_complete_40m,
-                "positions_with_dtm3": metrics.positions_with_dtm3,
-                "hosts_complete": metrics.hosts_complete,
-                "tiles_with_complete_hosts": metrics.tiles_with_complete_hosts,
-            }
-        )
-        for scene, truth in scenes:
-            budget = len(scene.neighbors)
-            for mode in (EvalMode.CERTIFY_CANDIDATES, EvalMode.FEASIBILITY_POOL):
-                for pol in PolicyKind:
-                    seeds = (0,) if pol is PolicyKind.RANDOM else (None,)
-                    for seed in seeds:
-                        trial_rows.append(run_trial(scene, truth, mode, pol, budget, seed))
-    fv, fi, un = verify_report_integrity(trial_rows)
     write_atomic_text(out_dir / "results.tsv", format_results_tsv(trial_rows))
-    summary = {
-        "schema": manifest.schema,
-        "kind": manifest.kind.value,
-        "snapshot_sha256": str(args.sha256),
-        "sources": manifest.sources,
-        "cities": city_rows,
-        "trials_count": len(trial_rows),
-        "false_valid_total": fv,
-        "false_invalid_total": fi,
-        "undecided_final_total": un,
-    }
+    summary = _audit_summary(
+        (manifest, str(args.sha256), final_run.phase.value), cities, trial_rows, failed
+    )
     write_atomic_text(out_dir / "audit.json", json.dumps(summary, indent=2, sort_keys=True) + "\n")
-    _ = advance(run, RunPhase.SUCCEEDED)
     print(json.dumps(summary, sort_keys=True))
     return 0
 
 
 def _cmd_fetch(args: argparse.Namespace) -> int:
     if not args.online:
-        print("offline mode: pass --online explicitly", file=sys.stderr)
-        return 2
-    proto = load_protocol()
-    net = proto["network"]
+        raise UrgentRefusal(RefusalCode.OFFLINE_MISS, "pass --online explicitly")
+    net = load_protocol()["network"]
     req = FetchRequest(
-        url=str(net["bag3d_url"]),
-        allowed_hosts=tuple(net["allowed_hosts"]),
-        deadline_s=float(net["page_deadline_s"]),
+        str(net["bag3d_url"]), tuple(net["allowed_hosts"]), float(net["page_deadline_s"])
     )
-    resp = fetch_url(req, https_transport, lambda: 0.0)
+    resp = fetch_url(req, https_transport, time.monotonic)
     print(json.dumps({"status": resp.status, "bytes": len(resp.body), "final_url": resp.final_url}))
     return 0
 
@@ -155,11 +290,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-_DISPATCH = {
-    "validate": _cmd_validate,
-    "audit": _cmd_audit,
-    "fetch": _cmd_fetch,
-}
+_DISPATCH = {"validate": _cmd_validate, "audit": _cmd_audit, "fetch": _cmd_fetch}
 
 
 def main(argv: list[str] | None = None) -> int:

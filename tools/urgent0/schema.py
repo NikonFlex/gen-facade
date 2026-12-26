@@ -7,6 +7,7 @@ import json
 import tomllib
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,9 @@ class CityId(StrEnum):
     ROTTERDAM = "rotterdam"
 
 
+CITY_ORDER = (CityId.DELFT, CityId.AMSTERDAM, CityId.ROTTERDAM)
+
+
 class RefusalCode(StrEnum):
     ACCESS_DENIED = "urgent0_access_denied"
     RATE_LIMITED = "urgent0_rate_limited"
@@ -100,6 +104,13 @@ def require_int(value: Any, name: str) -> int:
     return value
 
 
+def require_bool(value: Any, name: str) -> bool:
+    """Проверяет, что значение — строго bool."""
+    if not isinstance(value, bool):
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"{name} must be bool")
+    return value
+
+
 def _require_nonneg_int64(value: Any, name: str) -> int:
     num = require_int(value, name)
     if num < 0 or num > INT64_MAX:
@@ -108,9 +119,38 @@ def _require_nonneg_int64(value: Any, name: str) -> int:
     return num
 
 
+def _require_int_pair(pair: Any, name: str) -> tuple[int, int]:
+    if not isinstance(pair, tuple) or len(pair) != 2:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"{name} must be 2-tuple")
+    return require_int(pair[0], f"{name}[0]"), require_int(pair[1], f"{name}[1]")
+
+
 def _canonical_digest(payload: Any) -> str:
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
+
+
+@dataclass(frozen=True)
+class DiskSpec:
+    anchor_half_mm: tuple[int, int]
+    radius_mm: int
+
+    def __post_init__(self) -> None:
+        _require_int_pair(self.anchor_half_mm, "anchor_half_mm")
+        if require_int(self.radius_mm, "radius_mm") <= 0:
+            raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "radius_mm must be positive")
+
+
+@dataclass(frozen=True)
+class TrialSpec:
+    mode: EvalMode
+    policy: PolicyKind
+    budget: int
+    seed: int | None = None
+
+    def __post_init__(self) -> None:
+        if require_int(self.budget, "budget") < 0:
+            raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "budget must be >= 0")
 
 
 @dataclass(frozen=True)
@@ -126,6 +166,9 @@ class PointMM:
 def _validate_ring(ring: tuple[PointMM, ...], name: str) -> None:
     if len(ring) < 4 or ring[0] != ring[-1]:
         raise UrgentRefusal(RefusalCode.GEOMETRY_INVALID, f"{name} must be closed ring")
+    area2 = sum(a.x_mm * b.y_mm - b.x_mm * a.y_mm for a, b in pairwise(ring))
+    if area2 == 0:
+        raise UrgentRefusal(RefusalCode.GEOMETRY_INVALID, f"{name} has zero area")
 
 
 @dataclass(frozen=True)
@@ -149,8 +192,7 @@ class NeighborInterval:
 
     def __post_init__(self) -> None:
         require_int(self.base_mm, "base_mm")
-        lo = require_int(self.lo_mm, "lo_mm")
-        hi = require_int(self.hi_mm, "hi_mm")
+        lo, hi = require_int(self.lo_mm, "lo_mm"), require_int(self.hi_mm, "hi_mm")
         if not self.neighbor_id or not self.polygons or lo < 0 or lo > hi:
             raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid neighbor interval")
 
@@ -167,8 +209,7 @@ class RaySpec:
     area_mm2: int = 1
 
     def __post_init__(self) -> None:
-        for idx, val in enumerate(self.origin_half_mm):
-            require_int(val, f"origin_half_mm[{idx}]")
+        _require_int_pair(self.origin_half_mm, "origin_half_mm")
         require_int(self.origin_z_mm, "origin_z_mm")
         vx, vy, vz = (require_int(val, "direction_mm") for val in self.direction_mm)
         if vz < 0 or (vx == 0 and vy == 0 and vz == 0):
@@ -209,14 +250,36 @@ class SiteMeta:
     dem_digest: str = ""
 
     def __post_init__(self) -> None:
+        _require_int_pair(self.anchor_half_mm, "anchor_half_mm")
+        _require_int_pair(self.normal_mm, "normal_mm")
         require_int(self.z_floor0_abs_mm, "z_floor0_abs_mm")
-        radius = require_int(self.radius_mm, "radius_mm")
-        if not self.crs or radius <= 0:
+        if not self.crs or require_int(self.radius_mm, "radius_mm") <= 0:
             raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid site metadata")
 
 
 def _ring_data(ring: tuple[PointMM, ...]) -> list[list[int]]:
     return [[pt.x_mm, pt.y_mm] for pt in ring]
+
+
+def _site_payload(site: SiteMeta) -> list[Any]:
+    return [
+        site.crs,
+        list(site.anchor_half_mm),
+        list(site.normal_mm),
+        site.z_floor0_abs_mm,
+        site.radius_mm,
+        site.physics_version,
+        site.facade_segment_half_mm,
+        site.envelope_tag,
+        site.roof_tag,
+        site.decor_tag,
+        site.dem_digest,
+    ]
+
+
+def _neighbor_payload(nbr: NeighborInterval) -> list[Any]:
+    polys = [[_ring_data(p.outer), [_ring_data(h) for h in p.holes]] for p in nbr.polygons]
+    return [nbr.neighbor_id, nbr.base_mm, nbr.lo_mm, nbr.hi_mm, polys]
 
 
 def _validate_candidates(candidates: tuple[FacadeCandidate, ...]) -> dict[str, set[str]]:
@@ -253,8 +316,7 @@ def _validate_ray_refs(
         seen.add(ray.ray_id)
         if ray.room_id not in room_map.get(ray.candidate_id, set()):
             raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, f"unknown room {ray.room_id}")
-        dx = ray.origin_half_mm[0] - ax
-        dy = ray.origin_half_mm[1] - ay
+        dx, dy = ray.origin_half_mm[0] - ax, ray.origin_half_mm[1] - ay
         if dx * dx + dy * dy > lim_sq:
             raise UrgentRefusal(RefusalCode.GEOMETRY_INVALID, f"origin outside disk {ray.ray_id}")
         key = (ray.candidate_id, ray.room_id)
@@ -280,59 +342,33 @@ class UrgentScene:
 
     def pool_hash(self) -> str:
         """Канонический SHA-256 пула кандидатов и их лучей."""
-        ordered_c = sorted(self.candidates, key=lambda c: c.candidate_id)
-        ordered_r = sorted(self.rays, key=lambda r: r.ray_id)
-        payload = {
-            "candidates": [
-                [c.candidate_id, c.fixed_ok, list(sorted(c.room_thresholds_ulx))]
-                for c in ordered_c
-            ],
-            "rays": [
-                [
-                    r.ray_id,
-                    r.candidate_id,
-                    r.room_id,
-                    list(r.origin_half_mm),
-                    r.origin_z_mm,
-                    list(r.direction_mm),
-                    r.weight_ulx,
-                    r.area_mm2,
-                ]
-                for r in ordered_r
-            ],
-        }
-        return _canonical_digest(payload)
+        cands = [
+            [c.candidate_id, c.fixed_ok, sorted(c.room_thresholds_ulx)]
+            for c in sorted(self.candidates, key=lambda item: item.candidate_id)
+        ]
+        rays = [
+            [
+                r.ray_id,
+                r.candidate_id,
+                r.room_id,
+                list(r.origin_half_mm),
+                r.origin_z_mm,
+                list(r.direction_mm),
+                r.weight_ulx,
+                r.area_mm2,
+            ]
+            for r in sorted(self.rays, key=lambda item: item.ray_id)
+        ]
+        return _canonical_digest({"candidates": cands, "rays": rays})
 
     def scene_hash(self) -> str:
         """Канонический SHA-256 полной физики, геометрии и prior."""
-        ordered_n = sorted(self.neighbors, key=lambda n: n.neighbor_id)
-        site = self.site
+        ordered_n = sorted(self.neighbors, key=lambda item: item.neighbor_id)
         payload = {
             "scene_id": self.scene_id,
             "pool_hash": self.pool_hash(),
-            "site": [
-                site.crs,
-                list(site.anchor_half_mm),
-                list(site.normal_mm),
-                site.z_floor0_abs_mm,
-                site.radius_mm,
-                site.physics_version,
-                site.facade_segment_half_mm,
-                site.envelope_tag,
-                site.roof_tag,
-                site.decor_tag,
-                site.dem_digest,
-            ],
-            "neighbors": [
-                [
-                    n.neighbor_id,
-                    n.base_mm,
-                    n.lo_mm,
-                    n.hi_mm,
-                    [[_ring_data(p.outer), [_ring_data(h) for h in p.holes]] for p in n.polygons],
-                ]
-                for n in ordered_n
-            ],
+            "site": _site_payload(self.site),
+            "neighbors": [_neighbor_payload(nbr) for nbr in ordered_n],
         }
         return _canonical_digest(payload)
 
@@ -378,7 +414,7 @@ def compute_state_digest(
     bounds: tuple[tuple[str, int, int], ...],
 ) -> str:
     """Контрольная сумма текущих границ коробки."""
-    return _canonical_digest({"scene_hash": scene_hash, "bounds": list(sorted(bounds))})
+    return _canonical_digest({"scene_hash": scene_hash, "bounds": sorted(bounds)})
 
 
 def validate_truth(scene: UrgentScene, truth: TruthTable) -> dict[str, int]:
