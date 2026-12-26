@@ -431,3 +431,133 @@ def test_fetch_html_200_size_cap_and_offline_cli() -> None:
         )
     assert err_big.value.code is schema.RefusalCode.SCHEMA_INVALID
     assert cli.main(["fetch"]) == 1
+    # Ошибки URL / хоста / HTTP 500 / исчерпанный дедлайн
+    bad_req = snapshot.FetchRequest("http://api.3dbag.nl/test", ("api.3dbag.nl",), deadline_s=5.0)
+    with pytest.raises(schema.UrgentRefusal):
+        snapshot.fetch_url(bad_req, lambda _u, _t: None, lambda: 0.0)
+    with pytest.raises(schema.UrgentRefusal) as err_500:
+        snapshot.fetch_url(
+            req,
+            lambda _u, _t: snapshot.FetchResponse(500, "application/json", b"{}", req.url),
+            lambda: 0.0,
+        )
+    assert err_500.value.code is schema.RefusalCode.HOST_UNREACHABLE
+    ticks = iter([0.0, 6.0])
+    with pytest.raises(schema.UrgentRefusal) as err_dl:
+        snapshot.fetch_url(
+            req,
+            lambda _u, _t: snapshot.FetchResponse(200, "application/json", b"{}", req.url),
+            lambda: next(ticks),
+        )
+    assert err_dl.value.code is schema.RefusalCode.TIMEOUT
+
+
+def test_3dbag_crs_lod12_and_bag_number_returned_refused() -> None:
+    schema, snapshot, _ = _load_audit_mods()
+    bad_crs = json.dumps(
+        {
+            "metadata": {
+                "metadata": {"referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/4326"}
+            },
+            "numberMatched": 0,
+            "numberReturned": 0,
+            "links": [],
+            "features": [],
+        }
+    ).encode("utf-8")
+    with pytest.raises(schema.UrgentRefusal) as err_crs:
+        snapshot.decode_3dbag_pages([bad_crs])
+    assert err_crs.value.code is schema.RefusalCode.SCHEMA_INVALID
+    no_lod = json.dumps(
+        {
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "links": [],
+            "features": [
+                {
+                    "id": "NL.IMBAG.Pand.0001",
+                    "CityObjects": {
+                        "NL.IMBAG.Pand.0001": {"attributes": {}, "geometry": []},
+                    },
+                }
+            ],
+        }
+    ).encode("utf-8")
+    with pytest.raises(schema.UrgentRefusal) as err_lod:
+        snapshot.decode_3dbag_pages([no_lod])
+    assert err_lod.value.code is schema.RefusalCode.SCHEMA_INVALID
+    bad_bag = json.dumps(
+        {"type": "FeatureCollection", "links": [], "numberReturned": 99, "features": []}
+    ).encode("utf-8")
+    with pytest.raises(schema.UrgentRefusal) as err_bag:
+        snapshot.decode_bag(bad_bag)
+    assert err_bag.value.code is schema.RefusalCode.PAGINATION_INCOMPLETE
+
+
+def _passing_gate_json() -> dict:
+    cities = [
+        {
+            "city": c,
+            "tile_count": 12,
+            "unique_neighbors_total": 100,
+            "unique_neighbors_with_height": 95,
+            "pair_total": 200,
+            "pair_with_height": 190,
+            "positions_total": 20,
+            "positions_complete_40m": 15,
+            "positions_with_dtm3": 19,
+            "hosts_complete": 10,
+            "tiles_with_complete_hosts": 3,
+            "overlap_scenes": 1,
+            "undecided_hosts": 5,
+        }
+        for c in ("delft", "amsterdam", "rotterdam")
+    ]
+    return {
+        "cities": cities,
+        "as_of_utc": "2026-12-31T12:00:00Z",
+        "kind": "GO",
+        "is_exploratory": False,
+        "run_phase": "succeeded",
+        "failed_cities": {},
+        "trials_count": 12,
+        "has_attribution": True,
+        "has_digests": True,
+        "has_pagination_check": True,
+        "has_geo_check": True,
+        "has_all_truth_complete": True,
+        "all_six_policies_run": True,
+        "has_both_signs": True,
+        "false_valid_total": 0,
+        "false_invalid_total": 0,
+        "unresolved_at_full_budget": 0,
+        "is_reproducible": True,
+    }
+
+
+def test_validate_four_false_go_counterexamples(tmp_path: Path) -> None:
+    cli = importlib.import_module("tools.urgent0.__main__")
+    base = _passing_gate_json()
+    ok_p = tmp_path / "ok.json"
+    ok_p.write_text(json.dumps(base), encoding="utf-8")
+    assert cli.main(["validate", "--input", str(ok_p)]) == 0
+    cases = [
+        {**base, "trials_count": 0},
+        {**base, "run_phase": "failed", "failed_cities": {"amsterdam": "urgent0_schema_invalid"}},
+        {
+            k: v
+            for k, v in base.items()
+            if k not in ("false_valid_total", "false_invalid_total", "unresolved_at_full_budget")
+        },
+        {
+            **base,
+            "cities": [
+                {**base["cities"][0], "pair_total": 0, "pair_with_height": 0},
+                *base["cities"][1:],
+            ],
+        },
+    ]
+    for idx, doc in enumerate(cases):
+        cfg = tmp_path / f"case_{idx}.json"
+        cfg.write_text(json.dumps(doc), encoding="utf-8")
+        assert cli.main(["validate", "--input", str(cfg)]) == 1

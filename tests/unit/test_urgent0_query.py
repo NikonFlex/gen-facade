@@ -310,3 +310,40 @@ def test_nearest_segment_containment_and_shadow_area_and_bad_policy() -> None:
     with pytest.raises(sc.UrgentRefusal) as err:
         qr.choose_next(idx_gp, st_gp, "bogus", cert_m)  # type: ignore[arg-type]
     assert err.value.code is sc.RefusalCode.SCHEMA_INVALID
+
+
+def test_policy_raw_string_and_edge_branches() -> None:
+    sc, gm, qr = _import_query_stack()
+    site = _site_epsg(sc)
+    nbr = sc.NeighborInterval("A", (_box_poly(sc, 2000, -500, 3000, 500),), 0, 0, 10)
+    cand = sc.FacadeCandidate("C1", (("R1", 5),))
+    ray = sc.RaySpec("r1", "C1", "R1", (0, 0), 0, (1000, 0, 1), weight_ulx=10)
+    scn = sc.UrgentScene("pol_str", site, (nbr,), (cand,), (ray,))
+    idx = gm.build_index(scn)
+    st = gm.init_state(idx)
+    mode = sc.EvalMode.CERTIFY_CANDIDATES
+    with pytest.raises(sc.UrgentRefusal) as err_str:
+        qr.choose_next(idx, st, "random", mode)  # type: ignore[arg-type]
+    assert err_str.value.code is sc.RefusalCode.SCHEMA_INVALID
+    assert qr.choose_next(idx, st, sc.PolicyKind.RANDOM, mode) == "A"
+    with pytest.raises(sc.UrgentRefusal):
+        qr.classify(idx, gm.init_state(gm.build_index(_control_saving_scene(sc))), mode)
+    st_done = gm.update_neighbor_bound(idx, st, "A", (5, 5))
+    with pytest.raises(sc.UrgentRefusal):
+        qr.choose_next_ordered(idx, st_done, ("A",))
+    with pytest.raises(sc.UrgentRefusal):
+        qr.choose_next(idx, st_done, sc.PolicyKind.ACTIVE_HEIGHT_QUERY, mode)
+    # Сегмент касается угла полигона / внутренняя точка
+    seg_site = sc.SiteMeta(
+        "EPSG:28992", (0, 0), (1000, 0), 0, 40_000, facade_segment_half_mm=((4000, 0), (6000, 0))
+    )
+    scn2 = sc.UrgentScene("cross", seg_site, (nbr,), (cand,), (ray,))
+    assert (
+        qr.choose_next(
+            gm.build_index(scn2),
+            gm.init_state(gm.build_index(scn2)),
+            sc.PolicyKind.NEAREST_NEIGHBOR,
+            mode,
+        )
+        == "A"
+    )

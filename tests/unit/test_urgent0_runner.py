@@ -100,26 +100,41 @@ def test_report_integrity_catches_false_valid_and_false_invalid() -> None:
 def test_tsv_replay_is_byte_stable() -> None:
     mod_s, mod_r, _ = _import_runner()
     scn, truth = _trial_pair(mod_s)
-    s1 = mod_s.TrialSpec(
-        mod_s.EvalMode.CERTIFY_CANDIDATES, mod_s.PolicyKind.ACTIVE_HEIGHT_QUERY, 2
-    )
+    s1 = mod_s.TrialSpec(mod_s.EvalMode.CERTIFY_CANDIDATES, mod_s.PolicyKind.ACTIVE_HEIGHT_QUERY, 2)
     s2 = mod_s.TrialSpec(mod_s.EvalMode.FEASIBILITY_POOL, mod_s.PolicyKind.RANDOM, 2, seed=0)
     r1 = mod_r.run_trial(scn, truth, s1)
     r2 = mod_r.run_trial(scn, truth, s2)
     assert mod_r.format_results_tsv([r1, r2]) == mod_r.format_results_tsv([r2, r1])
 
 
-def test_independent_judge_catches_corrupted_index(monkeypatch: pytest.MonkeyPatch) -> None:
+def _run_corrupted(monkeypatch: pytest.MonkeyPatch, scn, truth, budget: int) -> int:
     mod_s, mod_r, _ = _import_runner()
     mod_g = importlib.import_module("tools.urgent0.geometry")
-    scn, _ = _trial_pair(mod_s)
-    truth_blk = mod_s.TruthTable("run_scn", (("A", 9000), ("B", 9000)))
     monkeypatch.setattr(mod_g, "ray_neighbor_threshold_mm", lambda *_a, **_kw: None)
     spec = mod_s.TrialSpec(
-        mod_s.EvalMode.CERTIFY_CANDIDATES, mod_s.PolicyKind.ACTIVE_HEIGHT_QUERY, 2
+        mod_s.EvalMode.CERTIFY_CANDIDATES, mod_s.PolicyKind.ACTIVE_HEIGHT_QUERY, budget
     )
-    res = mod_r.run_trial(scn, truth_blk, spec)
-    assert res.false_valid_total > 0
+    return mod_r.run_trial(scn, truth, spec).false_valid_total
+
+
+def test_independent_judge_catches_corrupted_index(monkeypatch: pytest.MonkeyPatch) -> None:
+    mod_s, _, _ = _import_runner()
+    scn, _ = _trial_pair(mod_s)
+    truth_blk = mod_s.TruthTable("run_scn", (("A", 9000), ("B", 9000)))
+    assert _run_corrupted(monkeypatch, scn, truth_blk, 2) > 0
+
+
+def test_two_simultaneous_false_valid_counted_separately(monkeypatch: pytest.MonkeyPatch) -> None:
+    mod_s, _, _ = _import_runner()
+    site = mod_s.SiteMeta("EPSG:28992", (0, 0), (1000, 0), 0, 40_000)
+    nbr = mod_s.NeighborInterval("A", (_box_ring(mod_s, 2000, -300, 3000, 300),), 0, 0, 10_000)
+    c1 = mod_s.FacadeCandidate("C1", (("R1", 5),))
+    c2 = mod_s.FacadeCandidate("C2", (("R1", 5),))
+    r1 = mod_s.RaySpec("r1", "C1", "R1", (0, 0), 0, (1000, 0, 1000), weight_ulx=10)
+    r2 = mod_s.RaySpec("r2", "C2", "R1", (0, 0), 0, (1000, 0, 1000), weight_ulx=10)
+    scn = mod_s.UrgentScene("two_err", site, (nbr,), (c1, c2), (r1, r2))
+    truth = mod_s.TruthTable("two_err", (("A", 9000),))
+    assert _run_corrupted(monkeypatch, scn, truth, 1) >= 2
 
 
 def test_full_oracle_on_already_known_neighbor() -> None:
@@ -130,9 +145,7 @@ def test_full_oracle_on_already_known_neighbor() -> None:
     ray = mod_s.RaySpec("r1", "C1", "R1", (0, 0), 0, (1000, 0, 1000), weight_ulx=10)
     scn = mod_s.UrgentScene("known", site, (nbr,), (cand,), (ray,))
     truth = mod_s.TruthTable("known", (("K", 4000),))
-    spec = mod_s.TrialSpec(
-        mod_s.EvalMode.CERTIFY_CANDIDATES, mod_s.PolicyKind.FULL_ORACLE_QUERY, 1
-    )
+    spec = mod_s.TrialSpec(mod_s.EvalMode.CERTIFY_CANDIDATES, mod_s.PolicyKind.FULL_ORACLE_QUERY, 1)
     res = mod_r.run_trial(scn, truth, spec)
     assert res.queries_used == 0 and res.undecided_final == 0
 
@@ -199,8 +212,8 @@ def _mini_city_files(prefix: str, bad_bag: bool = False) -> dict[str, bytes]:
         buf,
         format="TIFF",
         tiffinfo={
-            33550: (10.0, 10.0, 0.0),
-            33922: (0.0, 0.0, 0.0, -40.0, 40.0, 0.0),
+            33550: (1.0, 1.0, 0.0),
+            33922: (0.0, 0.0, 0.0, -4.0, 4.0, 0.0),
             42113: -9999.0,
         },
     )
@@ -248,9 +261,35 @@ def test_cli_audit_validate_and_partial_failure(tmp_path: Path) -> None:
     mod_m.main(["audit", "--snapshot", str(bzp), "--sha256", bsha, "--out", str(bout)])
     partial_doc = json.loads((bout / "audit.json").read_text(encoding="utf-8"))
     assert "amsterdam" in partial_doc["failed_cities"]
+    # Уникальные составные scene_id содержат город
+    tsv_text = (out / "results.tsv").read_text(encoding="utf-8")
+    assert "delft_A_" in tsv_text and "amsterdam_A_" in tsv_text and "rotterdam_A_" in tsv_text
     # Валидатор принимает опубликованный docs/urgent0/manifest.json без TypeError
     repo_manifest = Path(__file__).resolve().parents[2] / "docs" / "urgent0" / "manifest.json"
     assert mod_m.main(["validate", "--input", str(repo_manifest)]) == 0
+
+
+def test_cli_audit_corrupt_city_variants_return_1(tmp_path: Path) -> None:
+    _, _, mod_m = _import_runner()
+    base: dict[str, bytes] = {}
+    for city in ("delft", "amsterdam", "rotterdam"):
+        base.update(_mini_city_files(f"{city}/A"))
+    variants = [
+        {k: v for k, v in base.items() if k != "amsterdam/A/bag.geojson"},
+        {**base, "amsterdam/A/bag.geojson": b"{"},
+        {**base, "amsterdam/A/dtm.tif": b"not_a_tiff"},
+        {k: v for k, v in base.items() if not k.startswith("amsterdam/")},
+    ]
+    for idx, files in enumerate(variants):
+        zp = tmp_path / f"v_{idx}.zip"
+        sha = _pack_zip(zp, files)
+        out = tmp_path / f"vo_{idx}"
+        rc = mod_m.main(["audit", "--snapshot", str(zp), "--sha256", sha, "--out", str(out)])
+        assert rc == 1
+        doc = json.loads((out / "audit.json").read_text(encoding="utf-8"))
+        assert doc["run_phase"] == "failed"
+        assert "amsterdam" in doc["failed_cities"]
+        assert {c["city"] for c in doc["cities"]} == {"delft", "rotterdam"}
 
 
 def test_cli_validate_rejects_string_bool_and_bad_audit_sha(tmp_path: Path) -> None:

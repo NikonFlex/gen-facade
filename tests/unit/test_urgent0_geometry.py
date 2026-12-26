@@ -244,15 +244,11 @@ def test_disk_boundary_and_zero_vz_traps() -> None:
     # Ловушка C: vz == 0 без деления на ноль
     ray_flat = s.RaySpec("rf", "c1", "r1", (0, 0), 1500, (1000, 0, 0), weight_ulx=10)
     assert g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 1000, disk) == 500
-    assert (
-        g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 2000, disk) is None
-    )
+    assert g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 2000, disk) is None
     # Вертикальный луч (0, 0, 1000)
     ray_vert = s.RaySpec("rv", "c1", "r1", (5000, 0), 1000, (0, 0, 1000), weight_ulx=10)
     assert g.ray_polygon_threshold_mm(ray_vert, _rect(s, 2000, -500, 3000, 500), 500, disk) == 500
-    assert (
-        g.ray_polygon_threshold_mm(ray_vert, _rect(s, 1000, -500, 2000, 500), 500, disk) is None
-    )
+    assert g.ray_polygon_threshold_mm(ray_vert, _rect(s, 1000, -500, 2000, 500), 500, disk) is None
     # Проверка point_in_polygon_exact на границе и точка вне диска
     assert g.point_in_polygon_exact(Fraction(2000), Fraction(0), _rect(s, 2000, -500, 3000, 500))
     far = s.RaySpec("far", "c1", "r1", (90_000, 0), 0, (1000, 0, 1000), weight_ulx=1)
@@ -307,6 +303,54 @@ def test_invalid_bounds_ring_and_site_validation() -> None:
     # Покрытие веток _on_segment / _ring_relation / quadrature<=0
     assert not g.point_in_polygon_exact(Fraction(10_000), Fraction(0), _rect(s, 0, 0, 100, 100))
     assert g.quadrature_weight_ulx(0, 1000, 1000, 2000) == 0
+
+
+def test_self_intersecting_ring_and_typed_protocol() -> None:
+    s, _ = _load_geom_pair()
+    bowtie = (
+        s.PointMM(0, 0),
+        s.PointMM(4, 4),
+        s.PointMM(0, 3),
+        s.PointMM(3, 0),
+        s.PointMM(0, 0),
+    )
+    with pytest.raises(s.UrgentRefusal) as err_bow:
+        s.PolygonMM(bowtie)
+    assert err_bow.value.code is s.RefusalCode.GEOMETRY_INVALID
+    proto = s.load_protocol()
+    assert not isinstance(proto, dict)
+    assert proto.cutoff_utc == "2027-01-01T00:00:00Z"
+
+
+def test_schema_edge_refusals_and_typed_disk() -> None:
+    s, g = _load_geom_pair()
+    for bad in (
+        lambda: s.DiskSpec((0, 0), 0),
+        lambda: s.TrialSpec(s.EvalMode.CERTIFY_CANDIDATES, s.PolicyKind.RANDOM, -1),
+        lambda: s.SiteMeta("EPSG:28992", (0, 0), (1, 0), 0, 0),
+        lambda: s.SiteMeta("EPSG:28992", (0,), (1, 0), 0, 1000),  # type: ignore[arg-type]
+        lambda: s.UrgentScene("", _site(s), (), (), ()),
+        lambda: s.FacadeCandidate("c", ()),
+        lambda: s.FacadeCandidate("c", (("r", 1), ("r", 2))),
+        lambda: s.TruthTable("s", (("n", 1), ("n", 2))),
+    ):
+        with pytest.raises(s.UrgentRefusal):
+            bad()
+    c1 = s.FacadeCandidate("c1", (("r1", 1),))
+    with pytest.raises(s.UrgentRefusal):
+        s.UrgentScene("s", _site(s), (), (c1, c1), ())
+    ray = s.RaySpec("r1", "c1", "r1", (0, 0), 0, (1, 0, 1), 1)
+    with pytest.raises(s.UrgentRefusal):
+        s.UrgentScene("s", _site(s), (), (c1,), (ray, ray))
+    nbr, scn = _single_nbr_scene(s)
+    with pytest.raises(s.UrgentRefusal):
+        s.validate_truth(scn, s.TruthTable("other", ((nbr.neighbor_id, 0),)))
+    with pytest.raises(s.UrgentRefusal):
+        s.validate_truth(scn, s.TruthTable("scn1", ()))
+    with pytest.raises(s.UrgentRefusal):
+        g.build_index(scn) and s.PointMM(0, 0) and g.full_scan_state(
+            g.build_index(scn), {nbr.neighbor_id: (1, 0)}
+        )
 
 
 def test_int64_exact_and_overflow_and_quadrature() -> None:
