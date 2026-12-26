@@ -257,17 +257,24 @@ def settle_all(tasks: dict[str, set[int]], now: set[str], before: set[str] | Non
     return failed
 
 
-def verdict(a: argparse.Namespace) -> int:
-    retry_arg = getattr(a, "retry_junit", None)
-    retry_path = Path(retry_arg) if retry_arg else None
-    merged = merge_junit_failures(Path(a.junit), retry_path)
-    if merged is None:
-        print("::error::отчёта тестов нет — набор не дошёл до конца; задачи не трогаю")
-        return 2
-    now, _flaky = merged
+def _clear_block_if_current_main(head: str) -> int | None:
+    """Снять метку на зелёном main, если head актуален; сбой API — код API_FAILED."""
     try:
-        if now:
-            set_automerge_block(True)
+        current = api("GET", f"/repos/{repo()}/commits/{BASE_BRANCH}")
+        cur_sha = current.get("sha") if isinstance(current, dict) else None
+        if isinstance(cur_sha, str) and cur_sha and head and cur_sha != head:
+            print(f"::warning::прогон {head} устарел (main={cur_sha}) — блок сохранён")
+            return 0
+        set_automerge_block(False)
+    except OSError as error:
+        print(f"::error::ошибка API при проверке main или снятии блока: {error}")
+        return API_FAILED
+    return None
+
+
+def _report_red_main(a: argparse.Namespace, now: set[str]) -> int:
+    try:
+        set_automerge_block(True)
         tasks = merged_tasks(a.base, a.head)
     except OSError as error:
         print(f"::error::ошибка API при блокировке или поиске PR: {error}")
@@ -276,10 +283,27 @@ def verdict(a: argparse.Namespace) -> int:
     if failed:
         print(f"::error::не обработаны: {', '.join(failed)}; список упавших не записан")
         return API_FAILED
-    if not now and _is_main_ref():
-        set_automerge_block(False)
     Path(a.out_failed).write_text("".join(f"{t}\n" for t in sorted(now)), encoding="utf-8")
-    return 1 if now else 0
+    return 1
+
+
+def verdict(a: argparse.Namespace) -> int:
+    retry_arg = getattr(a, "retry_junit", None)
+    retry_path = Path(retry_arg) if retry_arg else None
+    merged = merge_junit_failures(Path(a.junit), retry_path)
+    if merged is None:
+        print("::error::отчёта тестов нет — набор не дошёл до конца; задачи не трогаю")
+        return 2
+    now, _flaky = merged
+    if not _is_main_ref():
+        print("::warning::прогон не на main — метка и задачи не изменяются")
+        return 1 if now else 0
+    if not now:
+        if (err := _clear_block_if_current_main(a.head)) is not None:
+            return err
+        Path(a.out_failed).write_text("", encoding="utf-8")
+        return 0
+    return _report_red_main(a, now)
 
 
 # ---------------------------------------------------------------------------

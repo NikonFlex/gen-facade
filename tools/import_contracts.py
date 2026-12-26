@@ -139,7 +139,10 @@ def _run_lint(root: Path, *extra: str) -> tuple[int, str]:
     import subprocess
 
     sibling = Path(sys.executable).parent / "lint-imports"
-    cmd = [str(sibling) if sibling.is_file() else "lint-imports", "--no-cache", "--no-logo", *extra]
+    cmd = [
+        str(sibling) if sibling.is_file() else "lint-imports",
+        "--cache-dir", str(root / ".ic"), "--no-logo", *extra,
+    ]
     env = {**os.environ, "PYTHONPATH": str(root)}
     done = subprocess.run(  # noqa: S603
         cmd, cwd=root, capture_output=True, text=True, check=False, env=env,
@@ -159,7 +162,7 @@ def _check_plants(root: Path) -> list[str]:
     plants = [
         ("tooling", "genfacade/schema.py", "from tools import script_common"),
         (core, "genfacade/__init__.py", "from genfacade.viewer import app"),
-        (core, "genfacade/schema.py", "from genfacade.viewer import app"),
+        (core, "genfacade/obj.py", "from genfacade.viewer import app"),
         (core, "genfacade/pipeline.py", "from genfacade.train import tokens"),
         (core, "genfacade/pipeline.py", "from genfacade.metrics import calibrate"),
         (core, "genfacade/config/__init__.py", "from genfacade.datasets.buildingnet import mesh"),
@@ -196,6 +199,9 @@ def _check_cycle(root: Path) -> list[str]:
 
 
 def selftest() -> int:
+    repo = Path(__file__).resolve().parents[1]
+    if str(repo) not in sys.path:
+        sys.path.insert(0, str(repo))
     from tools.script_common import ROOT, report
 
     with tempfile.TemporaryDirectory(prefix="genfacade-imports-") as path:
