@@ -55,8 +55,7 @@ GIT_TIMEOUT = 60
 PYTEST_TIMEOUT = 600
 TEST_FILE = re.compile(r"^tests/(?:.+/)?test_[^/]+\.py$")
 TITLE_TYPE = re.compile(r"^([a-z]+)(?:\([^)]*\))?!?\s*:", re.I)
-INI_HEADER = re.compile(rb"(?m)^[ \t]*\[[ \t]*tool\.pytest\.ini_options[ \t]*\][ \t]*(?:#.*)?\r?$")
-ANY_SECTION = re.compile(rb"(?m)^[ \t]*\[")
+INI_HEADER = re.compile(r"(?m)^[ \t]*\[[ \t]*tool\.pytest\.ini_options[ \t]*\][ \t]*(?:#.*)?\r?$")
 PROBE_PREFIX = "RED_PROBE:"
 PROBE_SCRIPT = (
     "import json, sys, pytest\n"
@@ -77,7 +76,7 @@ PROBE_SCRIPT = (
     "        if hasattr(report, 'wasxfail'):\n"
     "            row['wasxfail'] = True\n"
     "p = P()\n"
-    "flags = ['-q', '-p', 'no:cacheprovider']\n"
+    "flags = ['-q', '-p', 'no:cacheprovider', '--maxfail=0']\n"
     "rc = pytest.main([*flags, *sys.argv[1:]], plugins=[p])\n"
     "out = {'rc': int(rc), 'items': p.items, 'deselected': p.deselected}\n"
     f"print({PROBE_PREFIX!r} + json.dumps(out, ensure_ascii=False))\n"
@@ -218,16 +217,51 @@ def _load_manifest(manifest_path: Path) -> tuple[RedManifestModel | None, str]:
     return (None, "RedManifest: пустой red_tree/pytest_config_hash") if bad else (model, "")
 
 
+def _advance_toml_str(text: str, idx: int, quote: str) -> tuple[int, str]:
+    is_multi = len(quote) == 3
+    if text.startswith(quote, idx):
+        return idx + len(quote), ""
+    escaped = quote in ('"', '"""') and text[idx] == "\\"
+    return idx + (2 if escaped else 1), quote if (is_multi or text[idx] != quote) else ""
+
+
+def _step_toml_code(text: str, idx: int, depth: int, bol: bool) -> tuple[int, str, int, bool]:
+    ch = text[idx]
+    if ch == "\n" or (bol and ch in " \t"):
+        return idx + 1, "", depth, True
+    if text.startswith(('"""', "'''"), idx):
+        return idx + 3, text[idx:idx + 3], depth, False
+    if ch in ('"', "'"):
+        return idx + 1, ch, depth, False
+    skip = (text.find("\n", idx) + 1 or len(text)) if ch == "#" else idx + 1
+    return skip, "", depth + (ch in "[{") - (ch in "]}"), ch == "#"
+
+
+def _scan_toml_section_end(text: str, start: int) -> int:
+    idx, length, quote, depth, bol = start, len(text), "", 0, True
+    while idx < length:
+        if quote:
+            idx, quote = _advance_toml_str(text, idx, quote)
+            bol = False
+        elif bol and depth == 0 and text[idx] == "[":
+            return idx
+        else:
+            idx, quote, depth, bol = _step_toml_code(text, idx, depth, bol)
+    return length
+
+
 def _pytest_ini_state(root: Path, ref: str) -> tuple[bool, bytes | None]:
     raw = _git_bytes(root, f"{ref}:pyproject.toml")
-    data = tomllib.loads(raw.decode("utf-8")) if raw is not None else {}
-    has_ini = isinstance(data.get("tool", {}).get("pytest"), dict) and (
-        "ini_options" in data["tool"]["pytest"]
+    text = raw.decode("utf-8") if raw is not None else ""
+    pytest_tbl = (tomllib.loads(text) if text else {}).get("tool", {}).get("pytest")
+    has_ini = isinstance(pytest_tbl, dict) and "ini_options" in pytest_tbl
+    start = INI_HEADER.search(text) if has_ini else None
+    sliced = text[start.start():_scan_toml_section_end(text, start.end())] if start else ""
+    parsed = tomllib.loads(sliced) if sliced else {}
+    ok = has_ini and parsed.get("tool", {}).get("pytest", {}).get("ini_options") == (
+        pytest_tbl["ini_options"]
     )
-    start = INI_HEADER.search(raw) if raw is not None else None
-    end = ANY_SECTION.search(raw, start.end()) if raw is not None and start is not None else None
-    sliced = raw[start.start():end.start() if end else len(raw)] if raw and start else None
-    return has_ini, sliced
+    return has_ini, (sliced.rstrip("\r\n").encode("utf-8") if ok else None)
 
 
 def _check_pytest_ini(root: Path, red_sha: str, head: str) -> list[str]:
@@ -307,6 +341,24 @@ def _run_probe(tree: Path, targets: tuple[str, ...]) -> _ProbeResult:
     return _ProbeResult.model_validate_json(line[len(PROBE_PREFIX):] if line else fallback)
 
 
+def _check_phase_outcomes(probe: _ProbeResult, nodeids: list[str], expect_pass: bool) -> list[str]:
+    bad_phases = [
+        n for n in nodeids
+        if probe.items[n].wasxfail
+        or OUTCOME_SKIPPED in probe.items[n].outcomes.values()
+        or probe.items[n].outcomes.get("setup") != OUTCOME_PASSED
+        or probe.items[n].outcomes.get("teardown") != OUTCOME_PASSED
+        or "call" not in probe.items[n].outcomes
+    ]
+    if bad_phases:
+        return [f"пропуск, сбой setup/teardown или нет call: {', '.join(bad_phases)}"]
+    if expect_pass:
+        not_passed = [n for n in nodeids if probe.items[n].outcomes["call"] != OUTCOME_PASSED]
+        return [f"на head не прошли: {', '.join(not_passed)}"] if not_passed else []
+    failed = [n for n in nodeids if probe.items[n].outcomes["call"] == OUTCOME_FAILED]
+    return [] if failed else [f"невалидный red-прогон: нет call == failed (rc={probe.rc})"]
+
+
 def _evaluate_probe(probe: _ProbeResult, nodeids: list[str], expect_pass: bool) -> list[str]:
     if not expect_pass and probe.rc != 1:
         return [f"pytest на базе завершился с кодом {probe.rc} (ожидался код 1)"]
@@ -317,17 +369,7 @@ def _evaluate_probe(probe: _ProbeResult, nodeids: list[str], expect_pass: bool) 
         [f"отсутствуют или сняты с запуска nodeid: {', '.join(missing)}"] if missing
         else ([f"запрещённые метки на тестах: {', '.join(bad_marks)}"] if bad_marks else [])
     )
-    if early:
-        return early
-    skipped = [n for n in nodeids if probe.items[n].wasxfail
-               or OUTCOME_SKIPPED in probe.items[n].outcomes.values()]
-    if skipped:
-        return [f"целевые тесты пропущены или помечены xfail: {', '.join(skipped)}"]
-    if expect_pass:
-        not_passed = [n for n in nodeids if probe.items[n].outcomes.get("call") != OUTCOME_PASSED]
-        return [f"на head не прошли: {', '.join(not_passed)}"] if not_passed else []
-    failed = [n for n in nodeids if OUTCOME_FAILED in probe.items[n].outcomes.values()]
-    return [] if failed else [f"невалидный red-прогон (rc={probe.rc})"]
+    return early or _check_phase_outcomes(probe, nodeids, expect_pass)
 
 
 def _check_collected_nodeids(root: Path, head: str, model: RedManifestModel) -> list[str]:
@@ -391,7 +433,8 @@ def _red_targets(
     if manifest_path is None:
         return found.tests, found.tests
     model, _ = _load_manifest(manifest_path)
-    return (tuple(model.test_sha256), tuple(model.nodeids)) if model else ((), ())
+    raw = (*model.test_sha256, *model.conftest_hashes, *model.fixture_hashes) if model else ()
+    return tuple(dict.fromkeys(raw)), tuple(model.nodeids) if model else ()
 
 
 def _verify_base_red(
