@@ -23,13 +23,13 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.script_common import git_env, report  # noqa: E402 — корень репо в пути
@@ -47,26 +47,53 @@ SKIPPED = {
 }
 CODE_PREFIXES = ("genfacade/", "lume/", "tools/")
 FORBIDDEN_MARKERS = frozenset({"skip", "skipif", "xfail"})
+OUTCOME_PASSED, OUTCOME_FAILED, OUTCOME_SKIPPED = "passed", "failed", "skipped"
+GUARDED_CONFIGS = frozenset({"conftest.py", "pytest.ini", ".pytest.ini", "tox.ini", "setup.cfg"})
+SHA256_RE = r"^[0-9a-f]{64}$"
+SHA256_PAT = re.compile(SHA256_RE)
 GIT_TIMEOUT = 60
-PYTEST_TIMEOUT = 300
+PYTEST_TIMEOUT = 600
 TEST_FILE = re.compile(r"^tests/(?:.+/)?test_[^/]+\.py$")
 TITLE_TYPE = re.compile(r"^([a-z]+)(?:\([^)]*\))?!?\s*:", re.I)
-INI_HEADER = re.compile(rb"(?m)^\[tool\.pytest\.ini_options\]\r?\n")
-ANY_SECTION = re.compile(rb"(?m)^\[")
-COLLECT_PREFIX = "RED_COLLECT:"
-COLLECT_SCRIPT = (
+INI_HEADER = re.compile(rb"(?m)^[ \t]*\[[ \t]*tool\.pytest\.ini_options[ \t]*\][ \t]*(?:#.*)?\r?$")
+ANY_SECTION = re.compile(rb"(?m)^[ \t]*\[")
+PROBE_PREFIX = "RED_PROBE:"
+PROBE_SCRIPT = (
     "import json, sys, pytest\n"
     "class P:\n"
-    "    def __init__(self): self.items = {}\n"
-    "    def pytest_collection_modifyitems(self, items):\n"
+    "    def __init__(self):\n"
+    "        self.items, self.deselected = {}, []\n"
+    "    def pytest_deselected(self, items):\n"
+    "        self.deselected.extend(i.nodeid for i in items)\n"
+    "    def pytest_collection_finish(self, session):\n"
     f"        bad = {sorted(FORBIDDEN_MARKERS)!r}\n"
-    "        for i in items:\n"
-    "            self.items[i.nodeid] = sorted({m.name for m in i.iter_markers()} & set(bad))\n"
+    "        for i in session.items:\n"
+    "            ms = sorted({m.name for m in i.iter_markers()} & set(bad))\n"
+    "            self.items[i.nodeid] = {'markers': ms, 'outcomes': {}, 'wasxfail': False}\n"
+    "    def pytest_runtest_logreport(self, report):\n"
+    "        row = self.items.setdefault(report.nodeid, "
+    "{'markers': [], 'outcomes': {}, 'wasxfail': False})\n"
+    "        row['outcomes'][report.when] = report.outcome\n"
+    "        if hasattr(report, 'wasxfail'):\n"
+    "            row['wasxfail'] = True\n"
     "p = P()\n"
-    "args = ['--collect-only', '-q', '-p', 'no:cacheprovider', *sys.argv[1:]]\n"
-    "rc = pytest.main(args, plugins=[p])\n"
-    f"print({COLLECT_PREFIX!r} + json.dumps({{'rc': rc, 'items': p.items}}, ensure_ascii=False))\n"
+    "flags = ['-q', '-p', 'no:cacheprovider']\n"
+    "rc = pytest.main([*flags, *sys.argv[1:]], plugins=[p])\n"
+    "out = {'rc': int(rc), 'items': p.items, 'deselected': p.deselected}\n"
+    f"print({PROBE_PREFIX!r} + json.dumps(out, ensure_ascii=False))\n"
 )
+
+
+class _ItemProbe(BaseModel):
+    markers: list[str]
+    outcomes: dict[str, str]
+    wasxfail: bool
+
+
+class _ProbeResult(BaseModel):
+    rc: int
+    items: dict[str, _ItemProbe]
+    deselected: list[str]
 
 
 class RedManifestModel(BaseModel):
@@ -80,8 +107,15 @@ class RedManifestModel(BaseModel):
     conftest_hashes: dict[str, str] = Field(default_factory=dict)
     fixture_hashes: dict[str, str] = Field(default_factory=dict)
     expected_failure_markers: dict[str, str] = Field(default_factory=dict)
-    red_tree: str | None = None
-    pytest_config_hash: str | None = None
+    red_tree: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    pytest_config_hash: str | None = Field(default=None, pattern=SHA256_RE)
+
+    @field_validator("test_sha256", "conftest_hashes", "fixture_hashes")
+    @classmethod
+    def _validate_sha_map(cls, mapping: dict[str, str]) -> dict[str, str]:
+        if any(not SHA256_PAT.match(digest) for digest in mapping.values()):
+            raise ValueError("все хеши в RedManifest обязаны быть 64-символьным hex SHA-256")
+        return mapping
 
 
 @dataclass(frozen=True)
@@ -140,7 +174,8 @@ def copy_head_tests(root: Path, head: str, tests: tuple[str, ...], tree: Path) -
     """Кладёт в worktree версии тестов из головы PR — код остаётся базовым."""
     for relative in tests:
         content = subprocess.run(["git", "show", f"{head}:{relative}"], cwd=root,  # noqa: S603, S607
-                                 capture_output=True, check=False, env=git_env())
+                                 capture_output=True, check=False, env=git_env(),
+                                 timeout=GIT_TIMEOUT)
         if content.returncode:
             raise RuntimeError(f"git show {head}:{relative}: файла нет в голове PR")
         target = tree / relative
@@ -149,14 +184,18 @@ def copy_head_tests(root: Path, head: str, tests: tuple[str, ...], tree: Path) -
 
 
 def _git_bytes(root: Path, spec: str) -> bytes | None:
+    exists = subprocess.run(["git", "cat-file", "-e", spec], cwd=root,  # noqa: S603, S607
+                            capture_output=True, check=False, env=git_env(), timeout=GIT_TIMEOUT)
+    if exists.returncode != 0:
+        return None
     done = subprocess.run(["git", "show", spec], cwd=root,  # noqa: S603, S607
                           capture_output=True, check=False, env=git_env(), timeout=GIT_TIMEOUT)
     return done.stdout if done.returncode == 0 else None
 
 
-def _sha256_git(root: Path, spec: str) -> str:
+def _sha256_git(root: Path, spec: str) -> str | None:
     blob = _git_bytes(root, spec)
-    return hashlib.sha256(blob).hexdigest() if blob is not None else ""
+    return hashlib.sha256(blob).hexdigest() if blob is not None else None
 
 
 def _is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
@@ -179,23 +218,54 @@ def _load_manifest(manifest_path: Path) -> tuple[RedManifestModel | None, str]:
     return (None, "RedManifest: пустой red_tree/pytest_config_hash") if bad else (model, "")
 
 
-def _pytest_ini_bytes(root: Path, ref: str) -> bytes | None:
+def _pytest_ini_state(root: Path, ref: str) -> tuple[bool, bytes | None]:
     raw = _git_bytes(root, f"{ref}:pyproject.toml")
+    data = tomllib.loads(raw.decode("utf-8")) if raw is not None else {}
+    has_ini = isinstance(data.get("tool", {}).get("pytest"), dict) and (
+        "ini_options" in data["tool"]["pytest"]
+    )
     start = INI_HEADER.search(raw) if raw is not None else None
     end = ANY_SECTION.search(raw, start.end()) if raw is not None and start is not None else None
-    return raw[start.start():end.start() if end else len(raw)] if raw and start else None
+    sliced = raw[start.start():end.start() if end else len(raw)] if raw and start else None
+    return has_ini, sliced
 
 
-def _conftest_map(root: Path, ref: str) -> dict[str, str]:
+def _check_pytest_ini(root: Path, red_sha: str, head: str) -> list[str]:
+    has_red, slice_red = _pytest_ini_state(root, red_sha)
+    has_head, slice_head = _pytest_ini_state(root, head)
+    bad_bounds = (has_red and slice_red is None) or (has_head and slice_head is None)
+    diff_msg = "секция [tool.pytest.ini_options] изменена" if slice_red != slice_head else ""
+    msg = "не удалось выделить сырые границы [tool.pytest.ini_options]" if bad_bounds else diff_msg
+    return [msg] if msg else []
+
+
+def _guarded_file_map(root: Path, ref: str) -> dict[str, str | None]:
     listing = git(root, "ls-tree", "-r", "--name-only", ref)
-    paths = [p for p in listing.splitlines() if Path(p).name == "conftest.py"]
+    paths = [p for p in listing.splitlines() if Path(p).name in GUARDED_CONFIGS]
     return {p: _sha256_git(root, f"{ref}:{p}") for p in paths}
+
+
+def _check_hash_map(
+    root: Path, refs: tuple[str, str], mapping: dict[str, str], seen: dict[str, str]
+) -> list[str]:
+    red_sha, head = refs
+    problems: list[str] = []
+    for rel, expected in mapping.items():
+        if rel in seen and seen[rel] != expected:
+            problems.append(f"конфликт хешей RedManifest для {rel}")
+            continue
+        seen[rel] = expected
+        if _sha256_git(root, f"{red_sha}:{rel}") != expected or (
+            _sha256_git(root, f"{head}:{rel}") != expected
+        ):
+            problems.append(f"файл {rel} отсутствует или не совпадает с хешем RedManifest")
+    return problems
 
 
 def _check_manifest_hashes(
     root: Path, refs: tuple[str, str], model: RedManifestModel
 ) -> list[str]:
-    red_sha, head = refs
+    red_sha, _head = refs
     problems: list[str] = []
     actual_tree = git(root, "rev-parse", f"{red_sha}^{{tree}}").strip()
     if model.red_tree is not None and actual_tree != model.red_tree:
@@ -203,12 +273,9 @@ def _check_manifest_hashes(
     cfg_sha = _sha256_git(root, f"{red_sha}:pyproject.toml")
     if model.pytest_config_hash is not None and cfg_sha != model.pytest_config_hash:
         problems.append("pytest_config_hash не совпадает с pyproject.toml на red")
-    tracked = {**model.test_sha256, **model.conftest_hashes, **model.fixture_hashes}
-    for rel, expected in tracked.items():
-        if _sha256_git(root, f"{red_sha}:{rel}") != expected or (
-            _sha256_git(root, f"{head}:{rel}") != expected
-        ):
-            problems.append(f"файл {rel} не совпадает с хешем RedManifest")
+    seen: dict[str, str] = {}
+    for mapping in (model.test_sha256, model.conftest_hashes, model.fixture_hashes):
+        problems += _check_hash_map(root, refs, mapping, seen)
     return problems
 
 
@@ -223,37 +290,55 @@ def _check_manifest_tree(
     changed = git(root, "diff", "--name-only", red_sha, head, "--", "tests").splitlines()
     if changed:
         problems.append(f"каталог tests/ изменён после red: {', '.join(changed)}")
-    if _conftest_map(root, red_sha) != _conftest_map(root, head):
-        problems.append("набор или содержимое conftest.py изменены после red")
+    if _guarded_file_map(root, red_sha) != _guarded_file_map(root, head):
+        problems.append("набор или содержимое conftest/конфигов pytest изменены после red")
     problems += _check_manifest_hashes(root, (red_sha, head), model)
-    if _pytest_ini_bytes(root, red_sha) != _pytest_ini_bytes(root, head):
-        problems.append("секция [tool.pytest.ini_options] изменена после red")
-    return problems
+    return problems + _check_pytest_ini(root, red_sha, head)
 
 
-def _collect_head_items(root: Path, head: str, files: tuple[str, ...]) -> dict[str, Any]:
+def _run_probe(tree: Path, targets: tuple[str, ...]) -> _ProbeResult:
     env = git_env()
-    with base_tree(root, head) as tree:
-        env["PYTHONPATH"] = str(tree)
-        cmd = [sys.executable, "-c", COLLECT_SCRIPT, *files]
-        done = subprocess.run(cmd, cwd=tree, check=False, env=env,  # noqa: S603
-                              capture_output=True, text=True, timeout=PYTEST_TIMEOUT)
-    line = next((ln for ln in done.stdout.splitlines() if ln.startswith(COLLECT_PREFIX)), "")
-    return json.loads(line[len(COLLECT_PREFIX):]) if line else {"rc": done.returncode, "items": {}}
+    env["PYTHONPATH"] = str(tree)
+    cmd = [sys.executable, "-c", PROBE_SCRIPT, *targets]
+    done = subprocess.run(cmd, cwd=tree, check=False, env=env,  # noqa: S603
+                          capture_output=True, text=True, timeout=PYTEST_TIMEOUT)
+    line = next((ln for ln in done.stdout.splitlines() if ln.startswith(PROBE_PREFIX)), "")
+    fallback = f'{{"rc": {done.returncode or 1}, "items": {{}}, "deselected": []}}'
+    return _ProbeResult.model_validate_json(line[len(PROBE_PREFIX):] if line else fallback)
+
+
+def _evaluate_probe(probe: _ProbeResult, nodeids: list[str], expect_pass: bool) -> list[str]:
+    if not expect_pass and probe.rc != 1:
+        return [f"pytest на базе завершился с кодом {probe.rc} (ожидался код 1)"]
+    missing = [n for n in nodeids if n not in probe.items or n in probe.deselected]
+    bad_marks = [f"{n} ({','.join(probe.items[n].markers)})"
+                 for n in nodeids if n in probe.items and probe.items[n].markers]
+    early = (
+        [f"отсутствуют или сняты с запуска nodeid: {', '.join(missing)}"] if missing
+        else ([f"запрещённые метки на тестах: {', '.join(bad_marks)}"] if bad_marks else [])
+    )
+    if early:
+        return early
+    skipped = [n for n in nodeids if probe.items[n].wasxfail
+               or OUTCOME_SKIPPED in probe.items[n].outcomes.values()]
+    if skipped:
+        return [f"целевые тесты пропущены или помечены xfail: {', '.join(skipped)}"]
+    if expect_pass:
+        not_passed = [n for n in nodeids if probe.items[n].outcomes.get("call") != OUTCOME_PASSED]
+        return [f"на head не прошли: {', '.join(not_passed)}"] if not_passed else []
+    failed = [n for n in nodeids if OUTCOME_FAILED in probe.items[n].outcomes.values()]
+    return [] if failed else [f"невалидный red-прогон (rc={probe.rc})"]
 
 
 def _check_collected_nodeids(root: Path, head: str, model: RedManifestModel) -> list[str]:
     orphan = [n for n in model.nodeids if n.split("::", 1)[0] not in model.test_sha256]
     if orphan:
         return [f"nodeid вне test_sha256: {', '.join(orphan)}"]
-    payload = _collect_head_items(root, head, tuple(sorted(model.test_sha256)))
-    items: dict[str, list[str]] = payload["items"]
-    if payload["rc"] != 0:
-        return [f"ошибка сбора pytest на head (rc={payload['rc']})"]
-    missing = [n for n in model.nodeids if n not in items]
-    marked = [f"{n} ({','.join(items[n])})" for n in model.nodeids if items.get(n)]
-    problems = [f"отсутствуют nodeid в коллекции head: {', '.join(missing)}"] if missing else []
-    return problems + ([f"запрещённые метки на тестах: {', '.join(marked)}"] if marked else [])
+    with base_tree(root, head) as tree:
+        probe = _run_probe(tree, tuple(model.nodeids))
+    if probe.rc != 0:
+        return [f"ошибка прогона pytest на head (rc={probe.rc})"]
+    return _evaluate_probe(probe, model.nodeids, expect_pass=True)
 
 
 def verify_red_manifest(
@@ -293,14 +378,11 @@ def _report_red_result(code: int, tests: tuple[str, ...], out: Callable[[str], N
         out("Подозрительные тесты (не проверяют новое поведение):")
         for path in tests:
             out(f"  - {path}")
-        return 1
-    if code == 5:
+    elif code == 5:
         out("ОШИБКА: pytest не нашёл ни одного теста в изменённых файлах.")
-        return 1
-    if code != 1:
+    elif code != 1:
         out(f"ОШИБКА: pytest на базе завершился с кодом {code} (ожидался код 1)")
-        return 1
-    return 0
+    return int(code != 1)
 
 
 def _red_targets(
@@ -310,6 +392,18 @@ def _red_targets(
         return found.tests, found.tests
     model, _ = _load_manifest(manifest_path)
     return (tuple(model.test_sha256), tuple(model.nodeids)) if model else ((), ())
+
+
+def _verify_base_red(
+    tree: Path, targets: tuple[str, ...], manifest_path: Path | None, out: Callable[[str], None]
+) -> int:
+    if manifest_path is None:
+        return _report_red_result(run_pytest(tree, targets), targets, out)
+    probe = _run_probe(tree, targets)
+    problems = _evaluate_probe(probe, list(targets), expect_pass=False)
+    for item in problems:
+        out(f"ОШИБКА RedManifest: {item}")
+    return 1 if problems else 0
 
 
 def gate(
@@ -332,10 +426,9 @@ def gate(
         return 0
     with base_tree(root, base) as tree:
         copy_head_tests(root, head, copy_files, tree)
-        code = run_pytest(tree, run_targets)
-    if _report_red_result(code, run_targets, out):
-        return 1
-    out(f"red подтверждён: pytest на коде {base} вернул {code}, изменённые тесты падают")
+        if _verify_base_red(tree, run_targets, red_manifest, out):
+            return 1
+    out(f"red подтверждён: pytest на коде {base} вернул 1, изменённые тесты падают")
     return 0
 
 

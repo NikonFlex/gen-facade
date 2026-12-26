@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+from pydantic import ValidationError
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 from script_common import (  # noqa: E402
@@ -326,9 +327,12 @@ def load_research_index(
     path = root / research_manifest.MANIFEST_REL
     if not path.is_file():
         return {}, []
-    manifest = research_manifest.ResearchManifest.model_validate(
-        research_manifest.load_json_strict(path)
-    )
+    try:
+        manifest = research_manifest.ResearchManifest.model_validate(
+            research_manifest.load_json_strict(path)
+        )
+    except (OSError, ValueError, ValidationError) as exc:
+        return {}, [f"manifest.json: {exc}"]
     problems: list[str] = []
     for doc in manifest.documents:
         try:
@@ -347,7 +351,9 @@ def _check_research_md(
         return f"якорь {anchor} отсутствует в manifest.json", False
     span = next((s for s in research_manifest.parse_markdown_spans(target)
                  if s.anchor == anchor), None)
-    if span is None or span.sha256 != sec.sha256:
+    if span is None:
+        return f"якорь {anchor} не найден в файле на диске", False
+    if span.sha256 != sec.sha256:
         return f"контрольная сумма секции {anchor} не совпала с manifest.json", False
     body = target.read_bytes()[span.body_start:span.body_end].decode("utf-8")
     is_hyp = sec.evidence_class is research_manifest.EvidenceClass.HYPOTHESIS
@@ -359,9 +365,11 @@ def _check_research_tsv(
 ) -> str:
     key_col = research_manifest.TSV_KEYS.get(target.name, "id")
     disk_rows = set(research_manifest.scan_tsv(target, key_col)["row_ids"])
-    if frag not in sections.row_ids or frag not in disk_rows:
-        return f"строки #{frag} нет в TSV или manifest.json"
-    return ""
+    missing = (
+        "в manifest.json" if frag not in sections.row_ids
+        else ("в TSV на диске" if frag not in disk_rows else "")
+    )
+    return f"строка #{frag} отсутствует {missing}" if missing else ""
 
 
 def _check_research_json(
@@ -387,8 +395,12 @@ def _check_research_ref(
     if not target.is_file():
         return f"файл документа {path_part} не найден на диске", False
     raw = target.read_bytes()
-    if len(raw) != doc.size_bytes or hashlib.sha256(raw).hexdigest() != doc.sha256:
-        return f"размер или SHA-256 файла {path_part} не совпал с manifest.json", False
+    mismatch = (
+        "размер" if len(raw) != doc.size_bytes
+        else ("SHA-256" if hashlib.sha256(raw).hexdigest() != doc.sha256 else "")
+    )
+    if mismatch:
+        return f"{mismatch} файла {path_part} не совпал с manifest.json", False
     if isinstance(doc.sections, list):
         return _check_research_md(target, frag, doc.sections)
     err = (
