@@ -314,6 +314,15 @@ def test_cli_audit_corrupt_city_variants_return_1(tmp_path: Path) -> None:
         assert {c["city"] for c in doc["cities"]} == {"delft", "rotterdam"}
 
 
+def _assert_amsterdam_isolated(mod_m, tmp_path: Path, prefix: str, variants: list[dict]) -> None:
+    for idx, files in enumerate(variants):
+        rc, out, doc = _run_audit_zip(mod_m, tmp_path, f"{prefix}_{idx}", files)
+        assert rc == 1 and doc["failed_cities"] == {"amsterdam": "urgent0_schema_invalid"}
+        assert len(doc["cities"]) == 2
+        tsv = (out / "results.tsv").read_text(encoding="utf-8")
+        assert "delft_A_" in tsv and "rotterdam_A_" in tsv
+
+
 def test_cli_audit_null_json_isolates_city(tmp_path: Path) -> None:
     _, _, mod_m = _import_runner()
     base = _three_city_files()
@@ -324,12 +333,33 @@ def test_cli_audit_null_json_isolates_city(tmp_path: Path) -> None:
         {**base, "amsterdam/A/bag.geojson": b'{"type":"FeatureCollection","features":[null]}'},
         {**base, "amsterdam/A/3dbag-1.json": json.dumps(null_b3).encode("utf-8")},
     ]
-    for idx, files in enumerate(variants):
-        rc, out, doc = _run_audit_zip(mod_m, tmp_path, f"n_{idx}", files)
-        assert rc == 1 and doc["failed_cities"] == {"amsterdam": "urgent0_schema_invalid"}
-        assert len(doc["cities"]) == 2
-        tsv = (out / "results.tsv").read_text(encoding="utf-8")
-        assert "delft_A_" in tsv and "rotterdam_A_" in tsv
+    _assert_amsterdam_isolated(mod_m, tmp_path, "n", variants)
+
+
+def _malformed_amsterdam_variants(base: dict[str, bytes]) -> list[dict[str, bytes]]:
+    geoms = (
+        {"type": "Polygon", "coordinates": None},
+        {"type": "Polygon", "coordinates": []},
+        {"type": "MultiPolygon", "coordinates": [[]]},
+        {"type": "Polygon", "coordinates": [[[0], [1, 0], [1, 1], [0, 0]]]},
+        {"type": "Polygon", "coordinates": [[[0, 0], [1, 1]]]},
+    )
+    out = []
+    for g in geoms:
+        bag = _mini_bag_doc()
+        bag["features"][0]["geometry"] = g
+        out.append({**base, "amsterdam/A/bag.geojson": json.dumps(bag).encode("utf-8")})
+    b3 = _mini_b3_doc()
+    b3["features"][0]["CityObjects"]["NL.IMBAG.Pand.0001"]["attributes"]["b3_h_maaiveld"] = "oops"
+    out.append({**base, "amsterdam/A/3dbag-1.json": json.dumps(b3).encode("utf-8")})
+    return out
+
+
+def test_cli_audit_malformed_coords_and_heights_isolate_city(tmp_path: Path) -> None:
+    _, _, mod_m = _import_runner()
+    _assert_amsterdam_isolated(
+        mod_m, tmp_path, "m", _malformed_amsterdam_variants(_three_city_files())
+    )
 
 
 def test_cli_validate_rejects_string_bool_and_bad_audit_sha(tmp_path: Path) -> None:

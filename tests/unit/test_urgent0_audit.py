@@ -242,7 +242,27 @@ def _base_gate(schema, snapshot, runner):
         is_reproducible=True,
         is_exploratory=False,
         trials_count=180,
+        physics_version="lume2-ray-v1",
     )
+
+
+def test_decide_audit_requires_whitelisted_physics_version() -> None:
+    schema, snapshot, runner = _load_audit_mods()
+    base = _base_gate(schema, snapshot, runner)
+    no_ver_kwargs = {
+        k: getattr(base, k) for k in base.__dataclass_fields__ if k != "physics_version"
+    }
+    cases = [
+        runner.AuditGateInput(**no_ver_kwargs),
+        *(
+            replace(base, physics_version=v)
+            for v in ("  ", "probe-3ray-synthetic ", "not-a-profile")
+        ),
+    ]
+    for gate in cases:
+        decision = runner.decide_audit(gate)
+        assert decision.verdict is schema.AuditVerdict.NO_GO
+        assert "synthetic_physics_profile" in decision.reasons
 
 
 def test_go_no_go_boundary_and_deadline() -> None:
@@ -447,8 +467,11 @@ def test_validate_rejects_synthetic_and_inconsistent_counters(tmp_path: Path) ->
     base = _passing_gate_json()
     cases = [
         {**base, "physics_version": "probe-3ray-synthetic"},
+        {**base, "physics_version": "probe-3ray-synthetic "},
+        {**base, "physics_version": "not-a-profile"},
         {k: v for k, v in base.items() if k != "physics_version"},
         {**base, "physics_version": ""},
+        {k: v for k, v in base.items() if k != "sources"},
         {**base, "trials_count": 1},
         {**base, "cities": [{**base["cities"][0], "pair_with_height": 0}, *base["cities"][1:]]},
     ]
