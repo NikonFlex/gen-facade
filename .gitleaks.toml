@@ -18,7 +18,10 @@ condition = "AND"
 paths = ['''^braille/upstream/lib/selftest\.mjs$''']
 regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.[A-Za-z0-9_-]{12}$''']
 
-[[allowlists]]
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
 description = "SHA-256 хеши tokenizer.json и tokenizer_config.json в манифесте архива v1.0-legacy-gpt (gf#864)"
 condition = "AND"
 paths = ['''^tools/v1_legacy_manifest\.json$''']
