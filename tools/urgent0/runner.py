@@ -313,6 +313,9 @@ def run_trial(scene: UrgentScene, truth: TruthTable, spec: TrialSpec) -> TrialRe
     return _trial_result(scene, spec, d0, loop)
 
 
+_CONFIRMED_PHYSICS = frozenset({"lume2-ray-v1"})
+
+
 @dataclass(frozen=True)
 class AuditGateInput:
     cities: tuple[CityAuditMetrics, ...]
@@ -333,7 +336,7 @@ class AuditGateInput:
     trials_count: int | None = None
     run_phase: RunPhase = RunPhase.SUCCEEDED
     failed_cities: tuple[str, ...] = ()
-    physics_version: str = "lume2-ray-v1"
+    physics_version: str | None = None
 
 
 @dataclass(frozen=True)
@@ -430,7 +433,7 @@ def _experiment_gate_reasons(gate: AuditGateInput) -> list[str]:
         (gate.is_reproducible, "not_reproducible"),
     )
     reasons = [label for flag, label in flags if not flag]
-    if not gate.physics_version or gate.physics_version == "probe-3ray-synthetic":
+    if not isinstance(gate.physics_version, str) or gate.physics_version not in _CONFIRMED_PHYSICS:
         reasons.append("synthetic_physics_profile")
     reasons.extend(_trial_count_reasons(gate))
     for val, label in (

@@ -90,10 +90,8 @@ def _require_ok(ok: bool, detail: str) -> None:
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, detail)
 
 
-def _parse_sources(data: dict[str, Any]) -> None:
-    if "sources" not in data:
-        return
-    src = data["sources"]
+def _parse_sources(data: dict[str, Any]) -> bool:
+    src = data.get("sources")
     valid = (
         isinstance(src, dict)
         and bool(src)
@@ -102,24 +100,27 @@ def _parse_sources(data: dict[str, Any]) -> None:
             for k, v in src.items()
         )
     )
-    _require_ok(valid, "sources must be non-empty string map")
+    _require_ok(valid, "missing or invalid sources")
+    return True
 
 
 def _parse_physics_version(data: dict[str, Any]) -> str:
     pv = data.get("physics_version")
-    _require_ok(isinstance(pv, str) and bool(pv.strip()), "missing physics_version")
-    return str(pv).strip()
+    _require_ok(isinstance(pv, str) and bool(pv), "missing physics_version")
+    return str(pv)
 
 
 def _parse_non_exp_gate(
     data: dict[str, Any], cities: tuple[CityAuditMetrics, ...], kind: AuditVerdict | None
 ) -> AuditGateInput:
-    _parse_sources(data)
+    has_attr = _parse_bool_flag(data, "has_attribution")
+    has_digests = _parse_bool_flag(data, "has_digests")
+    has_sources = _parse_sources(data)
     return AuditGateInput(
         cities=cities,
         as_of_utc=str(data["as_of_utc"]),
-        has_attribution=_parse_bool_flag(data, "has_attribution"),
-        has_digests=_parse_bool_flag(data, "has_digests"),
+        has_attribution=has_attr and has_sources,
+        has_digests=has_digests,
         has_pagination_check=_parse_bool_flag(data, "has_pagination_check"),
         has_geo_check=_parse_bool_flag(data, "has_geo_check"),
         has_all_truth_complete=_parse_bool_flag(data, "has_all_truth_complete"),

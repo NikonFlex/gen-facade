@@ -11,7 +11,7 @@ import re
 import zipfile
 from collections import Counter
 from dataclasses import dataclass
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 from enum import Enum
 from fractions import Fraction
 from itertools import pairwise
@@ -84,7 +84,10 @@ _EXTRUSION_MAP = {"standard": _ExtrusionKind.STANDARD}
 def _round_mm(raw: Any) -> int:
     if isinstance(raw, bool) or not isinstance(raw, int | float | str | Decimal):
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "non-numeric coordinate")
-    dec = Decimal(str(raw))
+    try:
+        dec = Decimal(str(raw))
+    except InvalidOperation as exc:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "non-numeric coordinate") from exc
     if not dec.is_finite():
         raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "non-finite coordinate")
     return int((dec * Decimal(1000)).to_integral_value(rounding=ROUND_HALF_EVEN))
@@ -262,21 +265,31 @@ class BagDataset:
     inactive_counts: tuple[tuple[str, int], ...]
 
 
-def _parse_ring(coords: list[list[float]]) -> tuple[PointMM, ...]:
+def _parse_ring(coords: Any) -> tuple[PointMM, ...]:
+    ok = (
+        isinstance(coords, list)
+        and len(coords) >= 3
+        and all(isinstance(pt, list) and len(pt) >= 2 for pt in coords)
+    )
+    if not ok:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid ring coordinates")
     pts = [PointMM(_round_mm(pt[0]), _round_mm(pt[1])) for pt in coords]
     return tuple(pts if pts[0] == pts[-1] else [*pts, pts[0]])
 
 
+def _parse_poly(poly: Any) -> PolygonMM:
+    if not isinstance(poly, list) or not poly:
+        raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "invalid polygon coordinates")
+    return PolygonMM(_parse_ring(poly[0]), tuple(_parse_ring(h) for h in poly[1:]))
+
+
 def _parse_geometry(geom: dict[str, Any]) -> tuple[PolygonMM, ...]:
     kind = _GEOM_MAP.get(str(geom.get("type", "")))
-    coords = geom.get("coordinates", [])
+    coords = geom.get("coordinates")
     if kind is _GeomKind.POLYGON:
-        return (PolygonMM(_parse_ring(coords[0]), tuple(_parse_ring(h) for h in coords[1:])),)
-    if kind is _GeomKind.MULTIPOLYGON:
-        return tuple(
-            PolygonMM(_parse_ring(poly[0]), tuple(_parse_ring(h) for h in poly[1:]))
-            for poly in coords
-        )
+        return (_parse_poly(coords),)
+    if kind is _GeomKind.MULTIPOLYGON and isinstance(coords, list) and coords:
+        return tuple(_parse_poly(poly) for poly in coords)
     raise UrgentRefusal(RefusalCode.SCHEMA_INVALID, "unsupported GeoJSON geometry")
 
 
