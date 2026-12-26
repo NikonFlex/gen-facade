@@ -6,14 +6,15 @@
         --base SHA --head SHA
 
 Диапазон — коммиты от прошлого прогона, оставившего список упавших тестов (артефакт
-`failed-tests`), до этого. Новый красный (тест падает сейчас и проходил тогда) переоткрывает
-задачи диапазона с перечнем тестов; старый красный только комментируется — его задачи переоткрыл
-прошлый прогон. Нет отчёта тестов — задачи не трогаются, код 2. Нет и списка прошлого прогона
-(первый прогон, артефакт истёк) — новый красный от старого не отличить: не переоткрывать, а
-написать об этом. Закрытую как «не будем делать» не переоткрывать. Список упавших для следующего
-прогона пишется только после того, как все задачи обработаны: ошибка API на одной задаче — код 3,
-списка нет, и следующий прогон разберёт тот же диапазон заново. Окружение: GITHUB_REPOSITORY,
-GITHUB_TOKEN, GITHUB_RUN_ID, RUN_URL.
+`failed-tests`), до этого. Стойкий красный (тест не подтвердил успех на повторе либо упал
+на повторе) ставит метку `post-merge-red` до обхода задач и переоткрывает задачи диапазона;
+старый красный только комментируется. Нет обоих отчётов тестов — задачи не трогаются, код 2.
+Нет списка прошлого прогона — переоткрываем закрытые задачи без ссылки на прошлую базу.
+Закрытую как «не будем делать» не переоткрывать. Список упавших для следующего прогона пишется
+только после подтверждения блока и обработки всех задач (иначе код 3). Снятие глобальной
+метки `post-merge-red` выполняется только при зелёном прогоне на ветке `main` (при хотфиксе
+метку снимает зелёный `post-merge` на `main` либо вручную мейнтейнер).
+Окружение: GITHUB_REPOSITORY, GITHUB_TOKEN, GITHUB_RUN_ID, RUN_URL, GITHUB_REF.
 """
 
 from __future__ import annotations
@@ -38,6 +39,9 @@ API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 BASE_BRANCH = "main"
 WORKFLOW = "post-merge.yml"
 ARTIFACT = "failed-tests"
+BLOCK_LABEL = "post-merge-red"
+BLOCK_COLOR = "d93f0b"
+BLOCK_DESC = "main красный после мержа: auto-merge заблокирован"
 MAX_LISTED = 30
 API_FAILED = 3  # код выхода: ошибка API на задаче; список упавших не записан
 
@@ -48,7 +52,6 @@ class Outcome(StrEnum):
     REOPENED = "переоткрыта"
     STILL_OPEN = "уже открыта"
     NOT_PLANNED = "закрыта как «не будем делать», не переоткрыта"
-    NO_BASELINE = "списка прошлого прогона нет, не переоткрыта"
     OLD_RED = "не переоткрыта"
     GREEN = "зелёный"
 
@@ -84,14 +87,82 @@ def prev() -> int:
     return 0
 
 
-def failed_tests(path: Path) -> set[str] | None:
-    """Упавшие тесты отчёта JUnit; отчёта нет — None."""
+def _parse_junit_outcomes(path: Path) -> tuple[set[str], set[str]] | None:
+    """`(упавшие, явно прошедшие)` из отчёта JUnit; отчёта нет — None."""
     if not path.is_file():
         return None
-    return {f"{c.get('classname', '')}::{c.get('name')}"
-            # отчёт пишет наш же pytest в этом прогоне — не чужие данные
-            for c in ElementTree.parse(path).iter("testcase")  # noqa: S314
-            if c.find("failure") is not None or c.find("error") is not None}
+    failed: set[str] = set()
+    passed: set[str] = set()
+    # отчёт пишет наш же pytest в этом прогоне — не чужие данные
+    for case in ElementTree.parse(path).iter("testcase"):  # noqa: S314
+        name = f"{case.get('classname', '')}::{case.get('name')}"
+        if case.find("failure") is not None or case.find("error") is not None:
+            failed.add(name)
+        elif case.find("skipped") is None:
+            passed.add(name)
+    return failed, passed
+
+
+def failed_tests(path: Path) -> set[str] | None:
+    """Упавшие тесты отчёта JUnit; отчёта нет — None."""
+    parsed = _parse_junit_outcomes(path)
+    return None if parsed is None else parsed[0]
+
+
+def merge_junit_failures(
+    first_xml: Path, retry_xml: Path | None = None,
+) -> tuple[set[str], set[str]] | None:
+    """Свести два JUnit-отчёта в `(стойкие, флапающие)`; нет обоих отчётов — None."""
+    first = _parse_junit_outcomes(first_xml)
+    retry = _parse_junit_outcomes(retry_xml) if retry_xml is not None else None
+    if first is None:
+        return None if retry is None else (set(retry[0]), set())
+    if retry is None:
+        return set(first[0]), set()
+    first_failed, _first_passed = first
+    retry_failed, retry_passed = retry
+    flaky = first_failed & retry_passed
+    persistent = (first_failed - retry_passed) | retry_failed
+    return persistent, flaky
+
+
+def set_automerge_block(active: bool) -> None:
+    """Включить или снять метку стоп-крана `post-merge-red` на репозитории."""
+    label_path = f"/repos/{repo()}/labels/{BLOCK_LABEL}"
+    if active:
+        try:
+            api("POST", f"/repos/{repo()}/labels", {
+                "name": BLOCK_LABEL, "color": BLOCK_COLOR, "description": BLOCK_DESC,
+            })
+        except urllib.error.HTTPError as err:
+            if err.code != 422:
+                raise
+            api("GET", label_path)
+        return
+    try:
+        api("DELETE", label_path)
+    except urllib.error.HTTPError as err:
+        if err.code != 404:
+            raise
+
+
+def _is_main_ref() -> bool:
+    ref = os.environ.get("GITHUB_REF", "refs/heads/main")
+    ref_name = os.environ.get("GITHUB_REF_NAME", "")
+    return ref == "refs/heads/main" and ref_name in {"", BASE_BRANCH}
+
+
+def check_block() -> int:
+    """Проверить стоп-кран `post-merge-red`: 1 — активен, 0 — снят."""
+    try:
+        api("GET", f"/repos/{repo()}/labels/{BLOCK_LABEL}")
+    except urllib.error.HTTPError as err:
+        if err.code == 404:
+            print(f"стоп-кран {BLOCK_LABEL} снят")
+            return 0
+        raise
+    print(f"::error::стоп-кран {BLOCK_LABEL} активен: auto-merge заблокирован")
+    return 1
 
 
 def merged_tasks(base: str, head: str) -> dict[str, set[int]]:
@@ -116,21 +187,16 @@ def listed(tests: list[str]) -> str:
 
 
 def comment(outcome: Outcome, new_red: list[str], prs: str, run_url: str) -> str:
-    """Текст комментария в задачу; new_red — тесты, которых не было красными в прошлый раз."""
+    """Текст комментария в задачу; new_red — тесты, упавшие в этом прогоне."""
     if outcome is Outcome.REOPENED:
-        return (f"Переоткрыта: после мержа {prs} полный набор упал на тестах, которые в прошлом "
-                f"прогоне проходили. Прогон: {run_url}\n\n{listed(new_red)}")
-    if outcome is Outcome.STILL_OPEN:
-        return (f"После мержа {prs} полный набор упал на тестах, которые в прошлом прогоне "
-                f"проходили; задача и так открыта. Прогон: {run_url}\n\n{listed(new_red)}")
-    if outcome is Outcome.NOT_PLANNED:
-        return (f"После мержа {prs} полный набор упал на тестах, которые в прошлом прогоне "
-                "проходили, но задача закрыта как «не будем делать» — не переоткрыта. "
+        return (f"Переоткрыта: после мержа {prs} полный набор упал. "
                 f"Прогон: {run_url}\n\n{listed(new_red)}")
-    if outcome is Outcome.NO_BASELINE:
-        return (f"Полный набор после мержа {prs}: `main` красный, но списка упавших тестов "
-                "прошлого прогона нет (первый прогон или артефакт истёк) — новый красный от "
-                f"старого не отличить, задача не переоткрыта. Прогон: {run_url}")
+    if outcome is Outcome.STILL_OPEN:
+        return (f"После мержа {prs} полный набор упал; задача и так открыта. "
+                f"Прогон: {run_url}\n\n{listed(new_red)}")
+    if outcome is Outcome.NOT_PLANNED:
+        return (f"После мержа {prs} полный набор упал, но задача закрыта как «не будем делать» — "
+                f"не переоткрыта. Прогон: {run_url}\n\n{listed(new_red)}")
     if outcome is Outcome.OLD_RED:
         return (f"Полный набор после мержа {prs}: `main` красный, но эти тесты падали и до него — "
                 f"задача не переоткрыта. Прогон: {run_url}")
@@ -158,9 +224,9 @@ def outcome_of(now: set[str], before: set[str] | None) -> Outcome:
     """Исход до того, как известно состояние задачи: переоткрытие уточнит его."""
     if not now:
         return Outcome.GREEN
-    if before is None:
-        return Outcome.NO_BASELINE
-    return Outcome.REOPENED if now - before else Outcome.OLD_RED
+    if before is None or now - before:
+        return Outcome.REOPENED
+    return Outcome.OLD_RED
 
 
 def settle(ref: str, prs: set[int], now: set[str], before: set[str] | None) -> Outcome:
@@ -191,37 +257,86 @@ def settle_all(tasks: dict[str, set[int]], now: set[str], before: set[str] | Non
     return failed
 
 
-def verdict(a: argparse.Namespace) -> int:
-    now = failed_tests(Path(a.junit))
-    if now is None:
-        print("::error::отчёта тестов нет — набор не дошёл до конца; задачи не трогаю")
-        return 2
-    failed = settle_all(merged_tasks(a.base, a.head), now,
-                        read_baseline(Path(a.prev_failed)))
-    if failed:
-        # списка для следующего прогона нет: он возьмёт прошлый и разберёт диапазон заново
-        print(f"::error::не обработаны: {', '.join(failed)}; список упавших не записан")
+def _check_main_head(head: str) -> bool | None:
+    """True — актуальный main, False — устаревший SHA, None — некорректный ответ API."""
+    current = api("GET", f"/repos/{repo()}/commits/{BASE_BRANCH}")
+    cur_sha = current.get("sha") if isinstance(current, dict) else None
+    if not isinstance(cur_sha, str) or not cur_sha.strip():
+        print("::error::некорректный ответ GET /commits/main — отсутствует sha")
+        return None
+    if head and cur_sha != head:
+        print(f"::warning::прогон {head} устарел (main={cur_sha}) — состояние не изменяется")
+        return False
+    return True
+
+
+def _run_main_verdict(a: argparse.Namespace, now: set[str]) -> int:
+    try:
+        status = _check_main_head(a.head)
+        if status is None:
+            return API_FAILED
+        if not status:
+            return 1 if now else 0
+        if now:
+            set_automerge_block(True)
+        tasks = merged_tasks(a.base, a.head)
+        failed = settle_all(tasks, now, read_baseline(Path(a.prev_failed)))
+        if failed:
+            print(f"::error::не обработаны: {', '.join(failed)}; метка и база не изменены")
+            return API_FAILED
+        if not now:
+            set_automerge_block(False)
+    except OSError as error:
+        print(f"::error::ошибка API при проверке main или обновлении задач: {error}")
         return API_FAILED
     Path(a.out_failed).write_text("".join(f"{t}\n" for t in sorted(now)), encoding="utf-8")
     return 1 if now else 0
+
+
+def verdict(a: argparse.Namespace) -> int:
+    retry_arg = getattr(a, "retry_junit", None)
+    retry_path = Path(retry_arg) if retry_arg else None
+    merged = merge_junit_failures(Path(a.junit), retry_path)
+    if merged is None:
+        print("::error::отчёта тестов нет — набор не дошёл до конца; задачи не трогаю")
+        return 2
+    now, _flaky = merged
+    if not _is_main_ref():
+        print("::warning::прогон не на main — метка и задачи не изменяются")
+        return 1 if now else 0
+    return _run_main_verdict(a, now)
 
 
 # ---------------------------------------------------------------------------
 # selftest: без сети — api и список задач подменены
 # ---------------------------------------------------------------------------
 
-RUN_ENV = {"GITHUB_REPOSITORY": "o/r", "RUN_URL": "u"}
+RUN_ENV = {
+    "GITHUB_REPOSITORY": "o/r",
+    "RUN_URL": "u",
+    "GITHUB_REF": "refs/heads/main",
+    "GITHUB_REF_NAME": "main",
+}
 
 
 class FakeApi:
-    """Подмена `api`: журнал вызовов, задачи по номерам; номера из `broken` падают как сеть."""
+    """Локальная заглушка GitHub API: помнит вызовы, тексты и сбойные номера задач."""
 
-    def __init__(self, issues: dict[str, dict], broken: frozenset[str] = frozenset()) -> None:
-        self.issues, self.broken, self.calls, self.bodies = issues, broken, [], {}
+    def __init__(
+        self, issues: dict[str, dict], failing: set[str] | frozenset[str] = frozenset(),
+    ) -> None:
+        self.bodies: dict[str, str] = {}
+        self.calls: list[tuple[str, str]] = []
+        self.issues = issues
+        self.broken = frozenset(failing)
 
     def __call__(self, method: str, path: str, body: dict | None = None):
         self.calls.append((method, path))
-        if method == "POST":
+        if method == "GET" and "/commits/" in path:
+            return {"sha": "b"}
+        if "/labels" in path:
+            return {"name": BLOCK_LABEL}
+        if method == "POST" and body is not None:
             self.bodies[path.split("/")[5]] = body["body"]
         num = path.split("/")[5]
         if num in self.broken:
@@ -262,7 +377,7 @@ def selftest_verdict() -> list[str]:
         "новый красный": ((both, frozenset(), ""), (1, True, True, True)),
         "не будем делать": (({**both, "1": closed("not_planned")}, frozenset(), ""),
                             (1, True, False, True)),
-        "базы нет": ((both, frozenset(), None), (1, True, False, False)),
+        "базы нет": ((both, frozenset(), None), (1, True, True, True)),
         "ошибка API на первой": ((both, frozenset({"1"}), ""), (API_FAILED, False, False, True)),
         "уже открыта": (({**both, "1": {"state": "open"}}, frozenset(), ""),
                         (1, True, False, True)),
@@ -281,6 +396,46 @@ def selftest_verdict() -> list[str]:
     return bad
 
 
+def _http_err_stub(code: int):
+    from email.message import Message
+
+    def stub(_method: str, path: str, _body: dict | None = None):
+        raise urllib.error.HTTPError(path, code, "err", Message(), None)
+
+    return stub
+
+
+def _raised_http(action) -> bool:
+    hit = False
+    try:
+        action()
+    except urllib.error.HTTPError:
+        hit = True
+    return hit
+
+
+def _selftest_block_api() -> list[str]:
+    from unittest import mock
+
+    def post_422_get_ok(method: str, path: str, _body: dict | None = None):
+        if method == "POST":
+            return _http_err_stub(422)(method, path)
+        return {"name": BLOCK_LABEL}
+
+    with mock.patch.dict(os.environ, RUN_ENV):
+        with mock.patch(f"{__name__}.api", post_422_get_ok):
+            set_automerge_block(True)
+        with mock.patch(f"{__name__}.api", _http_err_stub(404)):
+            set_automerge_block(False)
+        checks = []
+        for action in (lambda: set_automerge_block(True), lambda: set_automerge_block(False),
+                       check_block):
+            with mock.patch(f"{__name__}.api", _http_err_stub(500)):
+                checks.append(_raised_http(action))
+    ok = all(checks) and outcome_of({"t::a"}, {"t::a"}) is Outcome.OLD_RED
+    return [] if ok else ["стоп-кран (HTTP 500) или OLD_RED не проверены"]
+
+
 def selftest() -> int:
     """Текст комментария по исходам, чтение отчёта JUnit и переоткрытие — без сети."""
     import tempfile
@@ -289,8 +444,6 @@ def selftest() -> int:
         bad.append("новый красный — не «Переоткрыта»")
     if "падали и до него" not in comment(Outcome.OLD_RED, [], "#1", "u"):
         bad.append("старый красный — не «падали и до него»")
-    if "списка упавших" not in comment(Outcome.NO_BASELINE, [], "#1", "u"):
-        bad.append("базы нет — не сказано, что списка нет")
     if "не будем делать" not in comment(Outcome.NOT_PLANNED, ["a::b"], "#1", "u"):
         bad.append("закрыта как «не будем делать» — не сказано")
     if comment(Outcome.STILL_OPEN, ["a::b"], "#1", "u").startswith("Переоткрыта"):
@@ -303,7 +456,7 @@ def selftest() -> int:
                          'name="bad"><failure/></testcase></testsuite>', encoding="utf-8")
         if failed_tests(junit) != {"t::bad"} or failed_tests(Path(d) / "нет.xml") is not None:
             bad.append("отчёт JUnit: упавшие или отсутствие отчёта")
-    bad += selftest_verdict()
+    bad += selftest_verdict() + _selftest_block_api()
     for line in bad:
         print("✗ " + line)
     if not bad:
@@ -312,17 +465,23 @@ def selftest() -> int:
     return 1 if bad else 0
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no cover
     if "--selftest" in sys.argv:
         sys.exit(selftest())
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("prev")
+    sub.add_parser("check-block")
     v = sub.add_parser("verdict")
     v.add_argument("--junit", required=True)
+    v.add_argument("--retry-junit", default="")
     v.add_argument("--prev-failed", required=True)
     v.add_argument("--out-failed", required=True)
     v.add_argument("--base", default="")
     v.add_argument("--head", required=True)
     args = p.parse_args()
-    sys.exit(prev() if args.cmd == "prev" else verdict(args))
+    if args.cmd == "prev":
+        sys.exit(prev())
+    if args.cmd == "check-block":
+        sys.exit(check_block())
+    sys.exit(verdict(args))
