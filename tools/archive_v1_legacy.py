@@ -46,6 +46,7 @@ LAYOUT_MAP = (
 ADAPTER_PREFIX = "data/models/step1-lora-v3/"
 TAR_ADAPTER_PREFIX = "step1-lora-v3/"
 EXPECTED_SCRIPT = ("genfacade", "genfacade.cli:main")
+TIMEOUT_KEYS = frozenset({"install", "run", "build"})
 HEX_CHARS = frozenset("0123456789abcdef")
 _PROBE_SCRIPT = (
     "import importlib.metadata, json, pathlib, platform, sys, genfacade, torch; "
@@ -381,7 +382,11 @@ def _validate_sections(raw: dict[str, object]) -> tuple[Step1Kind, DeviceKind, d
 
 
 def _check_timeouts(raw_timeouts: object) -> dict[str, int]:
-    ok = isinstance(raw_timeouts, dict) and all(_is_int(v) for v in raw_timeouts.values())
+    ok = (
+        isinstance(raw_timeouts, dict)
+        and set(raw_timeouts) == TIMEOUT_KEYS
+        and all(_is_int(v) and v > 0 for v in raw_timeouts.values())
+    )
     _require(ok, Reason.ARCHIVE_MANIFEST_INVALID, "invalid timeout_s")
     return {str(k): int(v) for k, v in raw_timeouts.items()}
 
@@ -487,12 +492,13 @@ def _verify_main_wheel(wheel_path: Path, source_tar: Path, manifest: Manifest) -
                     Reason.ARCHIVE_WHEEL_INVALID,
                     f"resource mismatch: {prefix}",
                 )
-    except (zipfile.BadZipFile, KeyError, UnicodeDecodeError, OSError) as exc:
+    except (zipfile.BadZipFile, configparser.Error, KeyError, UnicodeDecodeError, OSError) as exc:
         raise ArchiveError(Reason.ARCHIVE_WHEEL_INVALID, str(exc)) from exc
     return sha256(wheel_path)
 
 
 def check_wheels(wheelhouse: Path, source_tar: Path, manifest: Manifest) -> dict[str, str]:
+    _require(wheelhouse.is_dir(), Reason.ARCHIVE_WHEEL_INVALID, "missing wheelhouse")
     found = {p.name: p for p in wheelhouse.iterdir() if p.is_file() and p.suffix == ".whl"}
     _require(
         set(found) == {manifest.wheel, *manifest.dependencies},
@@ -672,13 +678,30 @@ def _run_checked(
     return done
 
 
+def _sys_path_allowed(entry: object, venv_res: Path, allowed_base: set[Path]) -> bool:
+    rp = Path(entry).resolve() if isinstance(entry, str) and entry else None
+    return (
+        rp is not None
+        and not _inside_git(rp)
+        and (rp.is_relative_to(venv_res) or rp in allowed_base)
+    )
+
+
 def _validate_probe(info: dict[str, object], venv: Path) -> None:
     venv_res = venv.resolve()
+    base_res = Path(str(info.get("base_prefix", ""))).resolve()
+    major, minor = sys.version_info[0], sys.version_info[1]
+    stdlib_dir = base_res / "lib" / f"python{major}.{minor}"
+    allowed_base = {
+        base_res / "lib" / f"python{major}{minor}.zip",
+        stdlib_dir,
+        stdlib_dir / "lib-dynload",
+    }
     prefix_res = Path(str(info.get("prefix", ""))).resolve()
     gfile_res = Path(str(info.get("genfacade_file", ""))).resolve()
     sys_path = info.get("sys_path")
     clean_sys = isinstance(sys_path, list) and all(
-        isinstance(p, str) and not _inside_git(Path(p)) for p in sys_path
+        _sys_path_allowed(p, venv_res, allowed_base) for p in sys_path
     )
     ok = (
         prefix_res == venv_res
@@ -752,6 +775,27 @@ def _check_outputs(
     return outputs, detail
 
 
+def _meta_detail(meta: dict[str, object], manifest: Manifest) -> str:
+    layout = meta.get("layout") if isinstance(meta.get("layout"), dict) else {}
+    attempts, raw_s1, lm = layout.get("attempts"), meta.get("step1_model"), layout.get("model")
+    s1_ok = isinstance(raw_s1, str) and raw_s1 in {s.value for s in Step1Kind}
+    s1_kind = Step1Kind(raw_s1) if s1_ok else None
+    first = attempts[0] if isinstance(attempts, list) and attempts else None
+    attempt_ok = (
+        isinstance(first, dict)
+        and first.get("seed") == manifest.layout_seed
+        and first.get("error") is None
+    )
+    checks = (
+        (meta.get("refusal") is None, "meta_refusal"),
+        (s1_kind is manifest.step1 and meta.get("step1_fallback") is False, "meta_step1_mismatch"),
+        (lm == manifest.step4, "meta_step4_mismatch"),
+        (attempt_ok, "meta_attempt_invalid"),
+        (meta.get("errors") == 0, "meta_validation_errors"),
+    )
+    return next((msg for ok, msg in checks if not ok), "")
+
+
 def _check_meta(
     out_dir: Path, manifest: Manifest
 ) -> tuple[str | None, str | None, list | None, str]:
@@ -762,24 +806,12 @@ def _check_meta(
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, ArchiveError):
         return None, None, None, "meta_invalid"
     layout = meta.get("layout") if isinstance(meta.get("layout"), dict) else {}
-    attempts, raw_s1, lm = layout.get("attempts"), meta.get("step1_model"), layout.get("model")
-    s1_ok = isinstance(raw_s1, str) and raw_s1 in {s.value for s in Step1Kind}
-    s1_kind = Step1Kind(raw_s1) if s1_ok else None
-    first_ok = (
-        isinstance(attempts, list)
-        and bool(attempts)
-        and attempts[0].get("seed") == manifest.layout_seed
-        and attempts[0].get("error") is None
+    return (
+        meta.get("step1_model"),
+        layout.get("model"),
+        layout.get("attempts"),
+        _meta_detail(meta, manifest),
     )
-    ok = (
-        meta.get("refusal") is None
-        and s1_kind is manifest.step1
-        and meta.get("step1_fallback") is False
-        and lm == manifest.step4
-        and meta.get("errors") == 0
-        and first_ok
-    )
-    return raw_s1, lm, attempts, "" if ok else "meta_check_failed"
 
 
 def _save_streams(out_dir: Path, stdout: str, stderr: str) -> None:
@@ -794,35 +826,43 @@ def _err_result(
     return CaseResult(case_id, argv, None, elapsed_s, None, None, None, {}, err[0], err[1])
 
 
+def _eval_case(
+    out_dir: Path, case: Case, manifest: Manifest, done: subprocess.CompletedProcess[str]
+) -> tuple[
+    str | None, str | None, list | None, dict[str, dict[str, str | None]], Reason | None, str
+]:
+    _save_streams(out_dir, done.stdout or "", done.stderr or "")
+    outputs, out_err = _check_outputs(out_dir, case, manifest)
+    s1, lm, attempts, meta_err = _check_meta(out_dir, manifest)
+    detail = "nonzero_exit" if done.returncode != 0 else (meta_err or out_err)
+    return s1, lm, attempts, outputs, None if not detail else Reason.ARCHIVE_RUN_FAILED, detail
+
+
 def run_case(venv: Path, work: Path, case: Case, manifest: Manifest) -> CaseResult:
     out_dir, home = work / "runs" / case.id, work / "home"
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     home.mkdir(parents=True, exist_ok=True)
     argv, t0 = _build_case_argv(venv, case, out_dir, manifest), time.monotonic()
-    env = clean_env(venv, home, manifest)
+    run_kw: dict[str, object] = {
+        "cwd": work, "env": clean_env(venv, home, manifest), "capture_output": True,
+        "text": True, "check": False, "timeout": manifest.timeout_s["run"],
+    }
     try:
-        done = subprocess.run(  # noqa: S603 — проверенный argv без shell
-            argv, cwd=work, env=env, capture_output=True, text=True, check=False,
-            timeout=manifest.timeout_s["run"],
-        )
+        done = subprocess.run(argv, **run_kw)  # noqa: S603 — проверенный argv без shell
     except subprocess.TimeoutExpired:
         err = (Reason.ARCHIVE_TIMEOUT, "run_timeout")
         return _err_result(case.id, argv, time.monotonic() - t0, err)
     except OSError as exc:
         err = (Reason.ARCHIVE_IO_ERROR, str(exc))
         return _err_result(case.id, argv, time.monotonic() - t0, err)
-    _save_streams(out_dir, done.stdout or "", done.stderr or "")
-    outputs, out_err = _check_outputs(out_dir, case, manifest)
-    s1, lm, attempts, meta_err = _check_meta(out_dir, manifest)
-    detail = "nonzero_exit" if done.returncode != 0 else (meta_err or out_err)
-    reason = None if not detail else Reason.ARCHIVE_RUN_FAILED
-    return CaseResult(case.id, argv, done.returncode, time.monotonic() - t0, s1, lm,
-                      attempts, outputs, reason, detail)
+    s1, lm, attempts, outputs, reason, detail = _eval_case(out_dir, case, manifest, done)
+    return CaseResult(
+        case.id, argv, done.returncode, time.monotonic() - t0, s1, lm,
+        attempts, outputs, reason, detail,
+    )
 
 
-def transition(report: Report, target: State, reason: Reason | None = None) -> None:
-    if target not in TRANSITIONS[report.state]:
-        raise ValueError(f"invalid transition: {report.state.value} -> {target.value}")
+def _write_report(report: Report, target: State, reason: Reason | None) -> None:
     payload = {
         **report.data,
         "state": target.value,
@@ -839,21 +879,33 @@ def transition(report: Report, target: State, reason: Reason | None = None) -> N
     except OSError as exc:
         tmp_path.unlink(missing_ok=True)
         raise ArchiveError(Reason.ARCHIVE_IO_ERROR, str(exc)) from exc
+
+
+def transition(report: Report, target: State, reason: Reason | None = None) -> None:
+    if target not in TRANSITIONS[report.state]:
+        raise ValueError(f"invalid transition: {report.state.value} -> {target.value}")
+    _write_report(report, target, reason)
     report.state, report.reason = target, reason
 
 
 def _verify_tar_commit_id(git_bin: str, tar_path: Path, expected_sha: str) -> None:
     try:
         done = subprocess.run(  # noqa: S603 — фиксированная команда git
-            [git_bin, "get-tar-commit-id"], input=tar_path.read_bytes(),
-            capture_output=True, check=False, timeout=60,
+            [git_bin, "get-tar-commit-id"],
+            input=tar_path.read_bytes(),
+            capture_output=True,
+            check=False,
+            timeout=60,
         )
     except subprocess.TimeoutExpired as exc:
         raise ArchiveError(Reason.ARCHIVE_TIMEOUT, "git get-tar-commit-id timeout") from exc
     raw = done.stdout
     tid = (raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)).strip()
-    _require(done.returncode == 0 and tid == expected_sha,
-             Reason.ARCHIVE_SOURCE_INVALID, "tar commit id mismatch")
+    _require(
+        done.returncode == 0 and tid == expected_sha,
+        Reason.ARCHIVE_SOURCE_INVALID,
+        "tar commit id mismatch",
+    )
 
 
 def _export_source(paths: PackPaths, tar_path: Path, manifest: Manifest) -> None:
@@ -865,10 +917,22 @@ def _export_source(paths: PackPaths, tar_path: Path, manifest: Manifest) -> None
     tree = _run_checked(
         [git_bin, "-C", repo, "rev-parse", f"{BASE_COMMIT}^{{tree}}"], None, None, opts
     ).stdout.strip()
-    _require(commit == manifest.commit_sha and tree == manifest.tree_sha,
-             Reason.ARCHIVE_SOURCE_INVALID, "git revision mismatch")
-    arch_cmd = [git_bin, "-C", repo, "archive", "--format=tar", "-o", str(tar_path),
-                BASE_COMMIT, *manifest.source_paths]
+    _require(
+        commit == manifest.commit_sha and tree == manifest.tree_sha,
+        Reason.ARCHIVE_SOURCE_INVALID,
+        "git revision mismatch",
+    )
+    arch_cmd = [
+        git_bin,
+        "-C",
+        repo,
+        "archive",
+        "--format=tar",
+        "-o",
+        str(tar_path),
+        BASE_COMMIT,
+        *manifest.source_paths,
+    ]
     _run_checked(arch_cmd, None, None, (120, Reason.ARCHIVE_SOURCE_INVALID))
     _verify_tar_commit_id(git_bin, tar_path, manifest.commit_sha)
     check_source_tar(tar_path, manifest)
@@ -954,32 +1018,55 @@ def _copy_val_to_work(bundle: Path, work: Path, manifest: Manifest) -> None:
     check_val(val_dir, manifest)
 
 
-def _run_verify_steps(
-    report: Report, paths: VerifyPaths, manifest: Manifest, work: Path
-) -> tuple[int, list[CaseResult]]:
+def _run_checking_phase(
+    report: Report, paths: VerifyPaths, manifest: Manifest
+) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     transition(report, State.CHECKING)
     plat = check_platform()
     check_source_tar(paths.bundle / "source.tar", manifest)
     wheel_info = check_wheels(paths.bundle / "wh", paths.bundle / "source.tar", manifest)
     rel_info = check_release(paths.bundle / "release", manifest)
     check_val(paths.bundle / "val", manifest)
+    return plat, wheel_info, rel_info
+
+
+def _run_all_cases(
+    report: Report, paths: VerifyPaths, manifest: Manifest, ctx: tuple[Path, Path]
+) -> tuple[int, list[CaseResult]]:
+    venv, work = ctx
+    transition(report, State.RUNNING)
+    results: list[CaseResult] = []
+    for case in manifest.cases:
+        results.append(run_case(venv, work, case, manifest))
+        report.data["cases"] = [_record_result(r) for r in results]
+        report.data["passed_count"] = sum(1 for r in results if r.reason is None)
+        _copy_case_run(work, paths.out, case.id)
+        _write_report(report, report.state, report.reason)
+    return sum(1 for r in results if r.reason is None), results
+
+
+def _run_verify_steps(
+    report: Report, paths: VerifyPaths, manifest: Manifest, work: Path
+) -> tuple[int, list[CaseResult]]:
+    plat, wheel_info, rel_info = _run_checking_phase(report, paths, manifest)
     transition(report, State.INSTALLING)
     venv, isolation = install(paths.bundle, work, manifest)
     restore_models(paths.bundle / "release", work, manifest)
     installed = _verify_restored_on_disk(work, manifest)
     _copy_val_to_work(paths.bundle, work, manifest)
-    report.data.update({
-        "platform": plat, "python": isolation["python"], "pip": isolation["pip"],
-        "packages": isolation["packages"], "wheel_sha256": wheel_info["wheel_sha256"],
-        "release_hashes": rel_info, "installed_model_hashes": installed, "isolation": isolation,
-    })
-    transition(report, State.RUNNING)
-    results: list[CaseResult] = []
-    for case in manifest.cases:
-        res = run_case(venv, work, case, manifest)
-        results.append(res)
-        _copy_case_run(work, paths.out, case.id)
-    return sum(1 for r in results if r.reason is None), results
+    report.data.update(
+        {
+            "platform": plat,
+            "python": isolation["python"],
+            "pip": isolation["pip"],
+            "packages": isolation["packages"],
+            "wheel_sha256": wheel_info["wheel_sha256"],
+            "release_hashes": rel_info,
+            "installed_model_hashes": installed,
+            "isolation": isolation,
+        }
+    )
+    return _run_all_cases(report, paths, manifest, (venv, work))
 
 
 def _finish_verify(report: Report, passed: int, results: list[CaseResult]) -> int:
@@ -996,12 +1083,41 @@ def _finish_verify(report: Report, passed: int, results: list[CaseResult]) -> in
 def _init_report(paths: VerifyPaths, manifest: Manifest) -> Report:
     paths.out.mkdir(parents=True, exist_ok=False)
     data: dict[str, object] = {
-        "schema_version": 1, "archive": manifest.archive, "commit_sha": manifest.commit_sha,
-        "manifest_sha256": paths.manifest_sha256, "script_sha256": sha256(Path(__file__).resolve()),
-        "source_sha256": manifest.source_sha256, "val_sha256": manifest.val_sha256,
-        "expected_count": len(manifest.cases), "passed_count": 0, "cases": [], "detail": "",
+        "schema_version": 1,
+        "archive": manifest.archive,
+        "commit_sha": manifest.commit_sha,
+        "manifest_sha256": paths.manifest_sha256,
+        "script_sha256": sha256(Path(__file__).resolve()),
+        "source_sha256": manifest.source_sha256,
+        "val_sha256": manifest.val_sha256,
+        "owner_pid": os.getpid(),
+        "expected_count": len(manifest.cases),
+        "passed_count": 0,
+        "cases": [],
+        "detail": "",
     }
     return Report(path=paths.out / "protocol.json", data=data)
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def recover_interrupted(out_dir: Path) -> int:
+    proto = out_dir / "protocol.json"
+    raw = json.loads(proto.read_text(encoding="utf-8"))
+    state = State(raw["state"])
+    terminal = {State.VERIFIED, State.FAILED, State.TIMED_OUT}
+    if state in terminal or (_is_int(raw.get("owner_pid")) and _pid_alive(int(raw["owner_pid"]))):
+        print("recovery refused: terminal or owner alive", file=sys.stderr)
+        return 1
+    report = Report(path=proto, data={**raw, "detail": "interrupted_owner_dead"}, state=state)
+    transition(report, State.FAILED, Reason.ARCHIVE_IO_ERROR)
+    return 0
 
 
 def verify_clean_venv(paths: VerifyPaths) -> int:
@@ -1042,6 +1158,7 @@ def _build_parser() -> argparse.ArgumentParser:
     group.add_argument("--selftest", action="store_true")
     group.add_argument("--pack", action="store_true")
     group.add_argument("--verify-clean-venv", action="store_true")
+    group.add_argument("--recover-interrupted", action="store_true")
     parser.add_argument("--release-dir", type=Path)
     parser.add_argument("--wheelhouse", type=Path)
     parser.add_argument("--bundle", type=Path)
@@ -1059,11 +1176,17 @@ def main(argv: list[str] | None = None) -> int:
         return int(exc.code) if isinstance(exc.code, int) else 2
     if args.selftest:
         return selftest()
+    if args.recover_interrupted:
+        return recover_interrupted(args.out) if args.out else 2
     if args.pack:
         if not (args.release_dir and args.wheelhouse and args.bundle):
             return 2
-        pack(PackPaths(args.repo, args.release_dir, args.wheelhouse, args.bundle))
-        return 0
+        try:
+            pack(PackPaths(args.repo, args.release_dir, args.wheelhouse, args.bundle))
+            return 0
+        except ArchiveError as exc:
+            print(f"{exc.reason.value}: {exc.detail}", file=sys.stderr)
+            return 1
     if not (args.bundle and args.out):
         return 2
     return verify_clean_venv(VerifyPaths(args.bundle, args.out, args.manifest_sha256))
