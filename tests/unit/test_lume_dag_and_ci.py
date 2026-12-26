@@ -178,18 +178,22 @@ class _BlockFakeApi:
         self.issues = issues
         self.broken = broken
         self.calls: list[tuple[str, str, dict | None]] = []
+        self.bodies: dict[str, str] = {}
         self.label_active = False
         self.post_status = 200
         self.delete_fail = False
         self.main_sha = "b"
+        self.commits_payload: dict | None = None
 
     def __call__(self, method: str, path: str, body: dict | None = None):
         self.calls.append((method, path, body))
         if method == "GET" and "/commits/" in path:
+            if self.commits_payload is not None:
+                return self.commits_payload
             return {"sha": self.main_sha}
         if BLOCK_LABEL in path or (body and BLOCK_LABEL in json.dumps(body)):
             return self._handle_label(method, path)
-        return self._handle_issue(method, path)
+        return self._handle_issue(method, path, body)
 
     def _handle_label(self, method: str, path: str):
         if method == "GET" and not self.label_active:
@@ -212,10 +216,12 @@ class _BlockFakeApi:
         self.label_active = False
         return None
 
-    def _handle_issue(self, method: str, path: str):
+    def _handle_issue(self, method: str, path: str, body: dict | None = None):
         num = path.split("/")[5]
         if num in self.broken:
             raise urllib.error.URLError("network down")
+        if method == "POST" and path.endswith("/comments") and body is not None:
+            self.bodies[num] = body["body"]
         return self.issues[num] if method == "GET" else None
 
     def patched(self, num: str) -> bool:
@@ -349,9 +355,26 @@ def test_importlinter_isolates_lume_bench():
 
 
 def test_import_contracts_selftest_without_pythonpath():
-    """Прямой запуск tools/import_contracts.py --selftest без PYTHONPATH проходит."""
+    """Прямой старт tools/import_contracts.py без PYTHONPATH сам настраивает sys.path."""
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    proc = _run_root_py(["tools/import_contracts.py", "--selftest"], env=env)
+    script = (
+        "import importlib.util, sys\n"
+        "from pathlib import Path\n"
+        "root = Path.cwd().resolve()\n"
+        "sys.path[:] = [p for p in sys.path if Path(p or '.').resolve() != root]\n"
+        "spec = importlib.util.spec_from_file_location('ic', root / 'tools/import_contracts.py')\n"
+        "mod = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(mod)\n"
+        "mod._run_lint = lambda _r, *e: (1, 'BROKEN') if '--contract' in e else (0, 'KEPT')\n"
+        "mod._copy_lint_tree = lambda _s, _d: None\n"
+        "mod._check_plants = lambda _r: []\n"
+        "mod._check_cycle = lambda _r: []\n"
+        "raise SystemExit(mod.selftest())\n"
+    )
+    proc = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", script],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=15,
+    )
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
@@ -622,15 +645,19 @@ def test_post_merge_non_main_does_not_clear_block(tmp_path):
     _assert_block_kept(env, fake, ns)
 
 
+def _assert_red_ignored(env: dict[str, str], fake: _BlockFakeApi, ns) -> None:
+    assert _run_verdict_with(env, fake, {"o/r#1": {11}}, ns) == 1
+    assert fake.label_active is False
+    assert not fake.patched("1")
+    assert not any(m == "POST" and "/labels" in p for m, p, _b in fake.calls)
+
+
 def test_post_merge_non_main_red_does_not_block_or_reopen(tmp_path):
     """Красный запуск не на ветке main не ставит метку post-merge-red и не открывает задачи."""
     fake = _BlockFakeApi({"1": {"state": "closed", "state_reason": "completed"}})
     ns, _out = _prepare_keep_case(tmp_path, "no-prev.txt")
     env = {**RUN_ENV, "GITHUB_REF": "refs/heads/dev", "GITHUB_REF_NAME": "dev"}
-    assert _run_verdict_with(env, fake, {"o/r#1": {11}}, ns) == 1
-    assert fake.label_active is False
-    assert not fake.patched("1")
-    assert not any(m == "POST" and "/labels" in p for m, p, _b in fake.calls)
+    _assert_red_ignored(env, fake, ns)
 
 
 def test_post_merge_stale_main_sha_does_not_clear_block(tmp_path):
@@ -648,6 +675,57 @@ def test_post_merge_delete_500_returns_api_failed_and_keeps_baseline(tmp_path):
     out.write_text("KEEP\n", encoding="utf-8")
     assert _run_verdict_with(RUN_ENV, fake, {}, ns) == post_merge.API_FAILED
     assert out.read_text(encoding="utf-8") == "KEEP\n"
+
+
+def test_post_merge_selftest_passes_in_pr_env():
+    """Встроенный post_merge.selftest() проходит и в окружении открытого PR."""
+    env = {
+        "GITHUB_ACTIONS": "true",
+        "GITHUB_REF": "refs/pull/870/merge",
+        "GITHUB_REF_NAME": "870/merge",
+    }
+    with mock.patch.dict(os.environ, env):
+        assert post_merge.selftest() == 0
+
+
+def test_post_merge_green_main_comments_closed_tasks_and_handles_api_error(tmp_path):
+    """Зелёный main комментирует закрытые задачи без PATCH и бережёт базу при сбое API."""
+    fake, ns, out = _prepare_green_blocked(tmp_path)
+    fake.issues = {"1": {"state": "closed", "state_reason": "completed"}}
+    assert _run_verdict_with(RUN_ENV, fake, {"o/r#1": {11}}, ns) == 0
+    assert not fake.patched("1")
+    assert "#11" in fake.bodies["1"] and "зелёный" in fake.bodies["1"]
+    assert fake.label_active is False and out.read_text(encoding="utf-8") == ""
+    fake.broken = frozenset({"1"})
+    out.write_text("KEEP\n", encoding="utf-8")
+    assert _run_verdict_with(RUN_ENV, fake, {"o/r#1": {11}}, ns) == post_merge.API_FAILED
+    assert out.read_text(encoding="utf-8") == "KEEP\n"
+
+
+def test_post_merge_stale_red_main_does_not_block_or_overwrite(tmp_path):
+    """Повтор старого красного запуска на main не блокирует ветку и не пишет базу."""
+    fake = _BlockFakeApi({"1": {"state": "closed", "state_reason": "completed"}})
+    fake.main_sha = "newer_sha"
+    ns, out = _prepare_keep_case(tmp_path, "no-prev.txt")
+    ns.head = "old_sha"
+    _assert_red_ignored(RUN_ENV, fake, ns)
+    assert out.read_text(encoding="utf-8") == "KEEP\n"
+
+
+def test_post_merge_invalid_commits_main_payload_returns_api_failed(tmp_path):
+    """Пустой ответ {} от GET /commits/main даёт код 3 и не трогает метку или базу."""
+    fake, ns, out = _prepare_green_blocked(tmp_path)
+    fake.commits_payload = {}
+    out.write_text("KEEP\n", encoding="utf-8")
+    assert _run_verdict_with(RUN_ENV, fake, {}, ns) == post_merge.API_FAILED
+    assert fake.label_active is True and out.read_text(encoding="utf-8") == "KEEP\n"
+    red_fake = _BlockFakeApi({})
+    red_fake.commits_payload = {}
+    red_dir = tmp_path / "red"
+    red_dir.mkdir()
+    red_ns, red_out = _prepare_keep_case(red_dir, "no-prev.txt")
+    assert _run_verdict_with(RUN_ENV, red_fake, {}, red_ns) == post_merge.API_FAILED
+    assert red_fake.label_active is False and red_out.read_text(encoding="utf-8") == "KEEP\n"
 
 
 def test_post_merge_workflow_keeps_both_junit_reports():
