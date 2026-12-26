@@ -16,7 +16,7 @@ from unittest import mock
 
 import pytest
 
-from tools import diff_cover_gate, post_merge, wheel_smoke
+from tools import diff_cover_gate, post_merge
 
 ROOT = Path(__file__).resolve().parents[2]
 TIER_1 = ("lume.contracts",)
@@ -41,17 +41,12 @@ BENCH_FORBIDDEN = {
 }
 EXPECTED_LAYERS = [set(TIER_5), set(TIER_4), set(TIER_3), set(TIER_2), set(TIER_1)]
 BLOCK_LABEL = "post-merge-red"
-RUN_ENV = {"GITHUB_REPOSITORY": "o/r", "RUN_URL": "https://example.test/run/1"}
-
-
-def _import_lume(name: str):
-    tests_dir = (ROOT / "tests").resolve()
-    clean = [p for p in sys.path if Path(p or ".").resolve() != tests_dir]
-    mod = sys.modules.get("lume")
-    if mod and str(getattr(mod, "__file__", "")).startswith(str(tests_dir)):
-        sys.modules.pop("lume", None)
-    with mock.patch.object(sys, "path", clean):
-        return importlib.import_module(name)
+RUN_ENV = {
+    "GITHUB_REPOSITORY": "o/r",
+    "RUN_URL": "https://example.test/run/1",
+    "GITHUB_REF": "refs/heads/main",
+    "GITHUB_REF_NAME": "main",
+}
 
 
 def _load_pyproject() -> dict:
@@ -167,8 +162,17 @@ def _prepare_keep_case(tmp_path: Path, prev_name: str):
     return ns, out
 
 
+def _prepare_green_blocked(tmp_path: Path):
+    first = tmp_path / "first.xml"
+    _write_junit(first, {"t::ok": "pass"})
+    fake = _BlockFakeApi({})
+    fake.label_active = True
+    ns, out = _verdict_ns(tmp_path, first, tmp_path / "no-retry.xml", "no-prev.txt")
+    return fake, ns, out
+
+
 class _BlockFakeApi:
-    """Подмена GitHub API для задач и метки блокировки post-merge-red."""
+    """Подмена GitHub API для задач, вершины main и метки post-merge-red."""
 
     def __init__(self, issues: dict[str, dict], broken: frozenset[str] = frozenset()) -> None:
         self.issues = issues
@@ -176,9 +180,13 @@ class _BlockFakeApi:
         self.calls: list[tuple[str, str, dict | None]] = []
         self.label_active = False
         self.post_status = 200
+        self.delete_fail = False
+        self.main_sha = "b"
 
     def __call__(self, method: str, path: str, body: dict | None = None):
         self.calls.append((method, path, body))
+        if method == "GET" and "/commits/" in path:
+            return {"sha": self.main_sha}
         if BLOCK_LABEL in path or (body and BLOCK_LABEL in json.dumps(body)):
             return self._handle_label(method, path)
         return self._handle_issue(method, path)
@@ -193,6 +201,10 @@ class _BlockFakeApi:
         if method == "POST" and self.post_status == 422:
             raise urllib.error.HTTPError(
                 path, 422, "unprocessable", None, None,  # type: ignore[arg-type]
+            )
+        if method == "DELETE" and self.delete_fail:
+            raise urllib.error.HTTPError(
+                path, 500, "server error", None, None,  # type: ignore[arg-type]
             )
         if method in {"POST", "PUT", "PATCH"}:
             self.label_active = True
@@ -213,13 +225,40 @@ class _BlockFakeApi:
 
 def test_lume_all_15_packages_importable():
     """Пакет lume и все 15 компонентов 5-ярусного DAG импортируются."""
-    _import_lume("lume")
+    importlib.import_module("lume")
     for mod_name in ALL_LUME:
-        _import_lume(mod_name)
+        importlib.import_module(mod_name)
+
+
+def _run_root_py(args: list[str], env: dict[str, str] | None = None):
+    return subprocess.run(  # noqa: S603
+        [sys.executable, *args],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=120,
+    )
+
+
+def test_lume_direct_import_not_shadowed(tmp_path):
+    """Обычный import lume и lume.contracts в pytest не затенён каталогом tests/lume."""
+    lume_mod = importlib.import_module("lume")
+    importlib.import_module("lume.contracts")
+    expected = (ROOT / "lume" / "__init__.py").resolve()
+    assert Path(lume_mod.__file__ or "").resolve() == expected
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(
+        "from pathlib import Path\n"
+        "import lume\n"
+        "import lume.contracts\n"
+        "def test_probe_origin():\n"
+        f"    assert Path(lume.__file__).resolve() == Path({str(expected)!r})\n",
+        encoding="utf-8",
+    )
+    proc = _run_root_py(["-m", "pytest", "-q", "tests/lume", str(probe)])
+    assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
 def test_lume_conftest_fixtures_match_dag():
     """Фикстуры tests/lume/conftest.py согласованы с ALL_LUME и wheel_smoke."""
+    wheel_smoke = importlib.import_module("tools.wheel_smoke")
     spec = importlib.util.spec_from_file_location("lume_conftest", ROOT / "tests/lume/conftest.py")
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
@@ -232,7 +271,7 @@ def test_lume_conftest_fixtures_match_dag():
 
 def test_lume_cli_version_and_help(capsys):
     """CLI lume.cli:main поддерживает --version и --help с кодом 0."""
-    cli_mod = _import_lume("lume.cli")
+    cli_mod = importlib.import_module("lume.cli")
     assert cli_mod.main(["--version"]) == 0
     assert "lume" in capsys.readouterr().out.lower()
     assert cli_mod.main(["--help"]) == 0
@@ -307,6 +346,13 @@ def test_importlinter_isolates_lume_bench():
         and BENCH_FORBIDDEN.issubset(_contract_set(c, "forbidden_modules"))
     ]
     assert matched, "нет forbidden-контракта изоляции lume.bench"
+
+
+def test_import_contracts_selftest_without_pythonpath():
+    """Прямой запуск tools/import_contracts.py --selftest без PYTHONPATH проходит."""
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    proc = _run_root_py(["tools/import_contracts.py", "--selftest"], env=env)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
 def test_check_sh_wires_lume_cov_vulture_jscpd():
@@ -416,11 +462,17 @@ def _fake_wheel_runner(repo: Path, fail_mode: str = "", log: list | None = None)
     return runner
 
 
-def test_wheel_smoke_succeeds_outside_repo(tmp_path, monkeypatch):
-    """wheel_smoke собирает и проверяет пакет вне репозитория и проходит --selftest."""
+def _init_wheel_repo(tmp_path: Path):
+    wheel_smoke = importlib.import_module("tools.wheel_smoke")
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "pyproject.toml").write_text('[project]\nname = "genfacade"\n', encoding="utf-8")
+    return wheel_smoke, repo
+
+
+def test_wheel_smoke_succeeds_outside_repo(tmp_path, monkeypatch):
+    """wheel_smoke собирает и проверяет пакет вне репозитория и проходит --selftest."""
+    wheel_smoke, repo = _init_wheel_repo(tmp_path)
     monkeypatch.setattr(subprocess, "run", _fake_wheel_runner(repo))
     assert wheel_smoke.run_wheel_smoke(repo) == 0
     assert wheel_smoke.main(["--selftest"]) == 0
@@ -428,9 +480,7 @@ def test_wheel_smoke_succeeds_outside_repo(tmp_path, monkeypatch):
 
 def test_wheel_smoke_isolates_tmp_env_and_repo(tmp_path, monkeypatch):
     """wheel_smoke игнорирует TMPDIR/PYTHONPATH внутри repo, использует -I и не мусорит."""
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    (repo / "pyproject.toml").write_text('[project]\nname = "genfacade"\n', encoding="utf-8")
+    wheel_smoke, repo = _init_wheel_repo(tmp_path)
     monkeypatch.setenv("TMPDIR", str(repo))
     monkeypatch.setenv("PYTHONPATH", str(repo))
     calls: list[tuple[list[str], dict[str, str] | None]] = []
@@ -450,6 +500,7 @@ def test_wheel_smoke_isolates_tmp_env_and_repo(tmp_path, monkeypatch):
 )
 def test_wheel_smoke_rejects_failures(tmp_path, monkeypatch, reason):
     """wheel_smoke возвращает код 1 при любой ошибке сборки, установки или editable-ссылки."""
+    wheel_smoke = importlib.import_module("tools.wheel_smoke")
     repo = tmp_path / "repo"
     if reason != "missing_root":
         repo.mkdir()
@@ -520,18 +571,9 @@ def test_post_merge_reopens_without_baseline_and_blocks_automerge(tmp_path):
     assert out.read_text(encoding="utf-8").splitlines() == ["t::bad"]
 
 
-def _prepare_green_blocked(tmp_path: Path):
-    first = tmp_path / "first.xml"
-    _write_junit(first, {"t::ok": "pass"})
-    fake = _BlockFakeApi({})
-    fake.label_active = True
-    ns, _out = _verdict_ns(tmp_path, first, tmp_path / "no-retry.xml", "no-prev.txt")
-    return fake, ns
-
-
 def test_post_merge_green_clears_block_and_check_block(tmp_path):
     """Зелёный прогон на main снимает стоп-кран; check_block отражает состояние метки."""
-    fake, ns = _prepare_green_blocked(tmp_path)
+    fake, ns, _out = _prepare_green_blocked(tmp_path)
     with mock.patch.dict(os.environ, RUN_ENV), mock.patch.object(post_merge, "api", fake):
         assert post_merge.check_block() == 1
         assert _run_verdict_with(RUN_ENV, fake, {}, ns) == 0
@@ -563,13 +605,49 @@ def test_post_merge_label_422_verifies_existence(tmp_path):
         post_merge.set_automerge_block(True)
 
 
-def test_post_merge_non_main_does_not_clear_block(tmp_path):
-    """Зелёный запуск не на ветке main не снимает глобальную метку post-merge-red."""
-    fake, ns = _prepare_green_blocked(tmp_path)
-    env = {**RUN_ENV, "GITHUB_REF": "refs/heads/feature-branch"}
+def _assert_block_kept(env: dict[str, str], fake: _BlockFakeApi, ns) -> None:
     assert _run_verdict_with(env, fake, {}, ns) == 0
     assert fake.label_active is True
     assert not any(m == "DELETE" for m, _p, _b in fake.calls)
+
+
+def test_post_merge_non_main_does_not_clear_block(tmp_path):
+    """Зелёный запуск не на ветке main не снимает глобальную метку post-merge-red."""
+    fake, ns, _out = _prepare_green_blocked(tmp_path)
+    env = {
+        **RUN_ENV,
+        "GITHUB_REF": "refs/heads/feature-branch",
+        "GITHUB_REF_NAME": "feature-branch",
+    }
+    _assert_block_kept(env, fake, ns)
+
+
+def test_post_merge_non_main_red_does_not_block_or_reopen(tmp_path):
+    """Красный запуск не на ветке main не ставит метку post-merge-red и не открывает задачи."""
+    fake = _BlockFakeApi({"1": {"state": "closed", "state_reason": "completed"}})
+    ns, _out = _prepare_keep_case(tmp_path, "no-prev.txt")
+    env = {**RUN_ENV, "GITHUB_REF": "refs/heads/dev", "GITHUB_REF_NAME": "dev"}
+    assert _run_verdict_with(env, fake, {"o/r#1": {11}}, ns) == 1
+    assert fake.label_active is False
+    assert not fake.patched("1")
+    assert not any(m == "POST" and "/labels" in p for m, p, _b in fake.calls)
+
+
+def test_post_merge_stale_main_sha_does_not_clear_block(tmp_path):
+    """Повтор старого зелёного запуска на main не снимает метку после нового коммита."""
+    fake, ns, _out = _prepare_green_blocked(tmp_path)
+    fake.main_sha = "newer_sha"
+    ns.head = "old_sha"
+    _assert_block_kept(RUN_ENV, fake, ns)
+
+
+def test_post_merge_delete_500_returns_api_failed_and_keeps_baseline(tmp_path):
+    """HTTP 500 при DELETE метки возвращает код 3 и не перезаписывает базовый список."""
+    fake, ns, out = _prepare_green_blocked(tmp_path)
+    fake.delete_fail = True
+    out.write_text("KEEP\n", encoding="utf-8")
+    assert _run_verdict_with(RUN_ENV, fake, {}, ns) == post_merge.API_FAILED
+    assert out.read_text(encoding="utf-8") == "KEEP\n"
 
 
 def test_post_merge_workflow_keeps_both_junit_reports():
