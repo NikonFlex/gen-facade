@@ -59,6 +59,9 @@ VERDICTS = ("dirty", CLEAN, "unclear")
 PROBABILITY_KEYS = ("p_dirty", "p_clean", "p_unclear")
 SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 MIN_WAIVER_REASON = 15
+LEADING_DOT_SLASH = re.compile(r"^(?:\./)+")
+STRONG_ONLY_CARDS = frozenset({"C29"})
+STRONG_ONLY_REASON = "нужна сильная модель (экзамен не пройден)"
 
 #: Признаки из строк **Search:** карточек; вопросы и «Dirty if» решает Jev по тексту карточки.
 CARD_SEARCH: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
@@ -196,7 +199,8 @@ CARD_SEARCH: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
         (
             "прямой вызов драйвера БД/почты",
             re.compile(
-                r"\b(?:db|conn|cursor|session|tx)\.(?:execute|executemany|executescript)\("
+                r"\b(?:db|conn|cursor|session|tx)\."
+                r"(?:execute|executemany|executescript|add|commit)\("
                 r"|\bsqlite3\.connect\(|\bSMTP(?:_SSL)?\("
             ),
         ),
@@ -261,7 +265,7 @@ CARD_SEARCH: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
             "часы или ГСЧ внутри правила",
             re.compile(
                 r"\bdatetime\.(?:now|utcnow)\(|\btime\.time\(|\buuid\.uuid4\("
-                r"|\brandom\.(?:random|randint|randrange|choice|uniform|choices)\("
+                r"|\brandom\.(?:random|randint|randrange|choice|uniform|choices|sample)\("
                 r"|\bMath\.random\("
             ),
         ),
@@ -620,6 +624,7 @@ def candidates_from(root: Path, matches: dict[str, list[Match]]) -> list[Candida
         if card in PAIR_CARDS:
             continue
         for match in found:
+            manual = STRONG_ONLY_REASON if card in STRONG_ONLY_CARDS else None
             candidates.append(
                 Candidate(
                     match.path,
@@ -627,6 +632,7 @@ def candidates_from(root: Path, matches: dict[str, list[Match]]) -> list[Candida
                     card,
                     match.sign,
                     file_fragment(root, match.path, match.line, match.extra),
+                    manual,
                 )
             )
     return sorted(
@@ -824,8 +830,12 @@ def build_counts(
     }
 
 
-def _norm_path(path: str) -> str:
-    return path.replace("\\", "/").lstrip("./")
+def _norm_path(path: str) -> str | None:
+    posix = LEADING_DOT_SLASH.sub("", path.replace("\\", "/"))
+    parts = posix.split("/")
+    if not posix or posix.startswith("/") or any(part in {"", ".", ".."} for part in parts):
+        return None
+    return posix
 
 
 def _waiver_entry_key(entry: object) -> tuple[tuple[str, int, str] | None, str | None]:
@@ -835,7 +845,8 @@ def _waiver_entry_key(entry: object) -> tuple[tuple[str, int, str] | None, str |
     line = entry.get("line")
     card = entry.get("card")
     reason = entry.get("reason")
-    if not isinstance(path, str) or not path.strip():
+    norm = _norm_path(path) if isinstance(path, str) else None
+    if not isinstance(path, str) or not path.strip() or norm is None:
         return None, "waiver: невалидное поле path"
     if type(line) is not int or line < 1:
         return None, "waiver: невалидное поле line"
@@ -845,7 +856,7 @@ def _waiver_entry_key(entry: object) -> tuple[tuple[str, int, str] | None, str |
         return None, f"waiver {path}:{line} {card}: verdict должен быть {CLEAN!r}"
     if not isinstance(reason, str) or len(reason.strip()) < MIN_WAIVER_REASON:
         return None, f"waiver {path}:{line} {card}: причина короче {MIN_WAIVER_REASON} символов"
-    return (_norm_path(path), line, card), None
+    return (norm, line, card), None
 
 
 def load_waivers(path: Path, head_sha: str) -> tuple[set[tuple[str, int, str]], list[str]]:
@@ -948,7 +959,9 @@ def run(root: Path, args: argparse.Namespace) -> int:
         )
     candidates = candidates_from(root, scan(root, scope_of(root, args)))
     if args.list_candidates:
-        return show_candidates(candidates, as_json=args.json_output)
+        show_candidates(candidates, as_json=args.json_output)
+        pending = [Row(item, None, item.manual or "не измерено") for item in candidates]
+        return _strict_exit(root, pending, args)
     rows = rows_for(root, candidates, blocks, args)
     discarded = [
         row for row in rows if row.evaluation and is_discarded(row.evaluation, args.clean_threshold)
@@ -986,10 +999,7 @@ def requests(value: str) -> int:
     return number
 
 
-def parser() -> argparse.ArgumentParser:
-    argument = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+def _add_scope_args(argument: argparse.ArgumentParser) -> None:
     scope = argument.add_mutually_exclusive_group()
     scope.add_argument(
         "--base",
@@ -1000,13 +1010,9 @@ def parser() -> argparse.ArgumentParser:
         "--area", nargs="+", metavar="PATH", help="сканировать файлы или каталоги целиком"
     )
     argument.add_argument("--paths", nargs="+", metavar="PATH", help="сузить дифф до этих путей")
-    argument.add_argument(
-        "--clean-threshold",
-        type=threshold,
-        default=DEFAULT_THRESHOLD,
-        metavar="P",
-        help=f"отсеивать clean при p_clean >= P (по умолчанию {DEFAULT_THRESHOLD})",
-    )
+
+
+def _add_mode_args(argument: argparse.ArgumentParser) -> None:
     mode = argument.add_mutually_exclusive_group()
     mode.add_argument(
         "--list-candidates", action="store_true", help="показать кандидатов без вызовов Jev"
@@ -1026,6 +1032,16 @@ def parser() -> argparse.ArgumentParser:
         "--waiver-file", type=Path, metavar="PATH",
         help="JSON-файл подписанного разбора незакрытых эскалаций для режима --strict",
     )
+
+
+def _add_run_args(argument: argparse.ArgumentParser) -> None:
+    argument.add_argument(
+        "--clean-threshold",
+        type=threshold,
+        default=DEFAULT_THRESHOLD,
+        metavar="P",
+        help=f"отсеивать clean при p_clean >= P (по умолчанию {DEFAULT_THRESHOLD})",
+    )
     argument.add_argument(
         "--timeout",
         type=float,
@@ -1042,6 +1058,15 @@ def parser() -> argparse.ArgumentParser:
     argument.add_argument(
         "--selftest", action="store_true", help="офлайн-проверка с мок-CLI без сети"
     )
+
+
+def parser() -> argparse.ArgumentParser:
+    argument = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    _add_scope_args(argument)
+    _add_mode_args(argument)
+    _add_run_args(argument)
     return argument
 
 

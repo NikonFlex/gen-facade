@@ -26,18 +26,20 @@ DOMAIN_TERMS: tuple[str, ...] = tuple(
 )
 LEGACY_NAME = "genfacade"
 RNG_MODULE = "random"
-RNG_MODULES = frozenset({RNG_MODULE, "numpy.random"})
+RNG_TARGETS = frozenset({RNG_MODULE, "numpy.random"})
+ENV_TARGETS = frozenset({"os.environ", "os.getenv"})
 GET_ALLOWED_DIRS = frozenset({"ingest"})
 GET_ALLOWED_FILES = frozenset({"config_loader.py"})
 ENV_ALLOWED_FILES = frozenset({"config_loader.py"})
 RNG_ALLOWED_FILES = frozenset({"contracts/rng.py", "adapters/rng.py"})
 CLOCK_ALLOWED_FILES = frozenset({"cli.py"})
 CLOCK_ALLOWED_DIRS = frozenset({"studio"})
-CLOCK_CALLS = {
-    "datetime": frozenset({"now", "utcnow"}),
-    "date": frozenset({"today"}),
-    "time": frozenset({"time"}),
-}
+WALL_CLOCK_CALLS = frozenset({
+    "datetime.datetime.now",
+    "datetime.datetime.utcnow",
+    "datetime.date.today",
+    "time.time",
+})
 TEXT_TOKENS = frozenset({
     tokenize.NAME,
     tokenize.STRING,
@@ -58,6 +60,54 @@ def _rel_str(root: Path, path: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
+def _expr_path(node: ast.AST) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute) and (base := _expr_path(node.value)):
+        return f"{base}.{node.attr}"
+    return None
+
+
+def _resolve_expr(node: ast.AST, binds: dict[str, str]) -> str | None:
+    raw = _expr_path(node)
+    if not raw:
+        return None
+    head, *rest = raw.split(".")
+    return ".".join([binds[head], *rest]) if head in binds else raw
+
+
+def _matches_target(target: str | None, prefixes: frozenset[str]) -> bool:
+    return target is not None and any(target == p or target.startswith(p + ".") for p in prefixes)
+
+
+def _collect_bindings(tree: ast.AST) -> dict[str, str]:
+    binds: dict[str, str] = {}
+    nodes = list(ast.walk(tree))
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                local = alias.asname or alias.name.split(".", 1)[0]
+                binds[local] = alias.name if alias.asname else local
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                binds[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+    for node in nodes:
+        if isinstance(node, ast.Assign):
+            rhs = _resolve_expr(node.value, binds)
+            for tgt in node.targets:
+                if rhs and isinstance(tgt, ast.Name):
+                    binds[tgt.id] = rhs
+    return binds
+
+
+def _imported_targets(node: ast.AST) -> list[str]:
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    if isinstance(node, ast.ImportFrom) and node.module:
+        return [f"{node.module}.{alias.name}" for alias in node.names]
+    return []
+
+
 def _is_raw_get(node: ast.AST, rel: str, top: str) -> bool:
     if top in GET_ALLOWED_DIRS or rel in GET_ALLOWED_FILES:
         return False
@@ -66,53 +116,37 @@ def _is_raw_get(node: ast.AST, rel: str, top: str) -> bool:
     )
 
 
-def _is_global_random(node: ast.AST, rel: str) -> bool:
-    if rel in RNG_ALLOWED_FILES:
-        return False
-    if isinstance(node, ast.Import):
-        return any(
-            alias.name in RNG_MODULES or alias.name.startswith("numpy.random.")
-            for alias in node.names
-        )
-    if isinstance(node, ast.ImportFrom) and node.module is not None:
-        return node.module in RNG_MODULES or node.module.startswith("numpy.random.")
-    return isinstance(node, ast.Attribute) and node.attr == RNG_MODULE
+def _hits_targets(node: ast.AST, binds: dict[str, str], targets: frozenset[str]) -> bool:
+    if any(_matches_target(name, targets) for name in _imported_targets(node)):
+        return True
+    return isinstance(node, ast.Attribute) and _matches_target(_resolve_expr(node, binds), targets)
 
 
-def _is_wall_clock(node: ast.AST, rel: str, top: str) -> bool:
+def _is_global_random(node: ast.AST, rel: str, binds: dict[str, str]) -> bool:
+    return rel not in RNG_ALLOWED_FILES and _hits_targets(node, binds, RNG_TARGETS)
+
+
+def _is_wall_clock(node: ast.AST, rel: str, binds: dict[str, str]) -> bool:
+    top = rel.split("/", 1)[0]
     if rel in CLOCK_ALLOWED_FILES or top in CLOCK_ALLOWED_DIRS:
         return False
-    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
-        return False
-    owner = node.func.value
-    owner_name = owner.id if isinstance(owner, ast.Name) else (
-        owner.attr if isinstance(owner, ast.Attribute) else ""
-    )
-    return node.func.attr in CLOCK_CALLS.get(owner_name, frozenset())
+    return isinstance(node, ast.Call) and _resolve_expr(node.func, binds) in WALL_CLOCK_CALLS
 
 
-def _is_raw_env(node: ast.AST, rel: str) -> bool:
-    if rel in ENV_ALLOWED_FILES:
-        return False
-    if isinstance(node, ast.ImportFrom) and node.module == "os":
-        return any(alias.name in {"environ", "getenv"} for alias in node.names)
-    return (
-        isinstance(node, ast.Attribute)
-        and isinstance(node.value, ast.Name)
-        and node.value.id == "os"
-        and node.attr in {"environ", "getenv"}
-    )
+def _is_raw_env(node: ast.AST, rel: str, binds: dict[str, str]) -> bool:
+    return rel not in ENV_ALLOWED_FILES and _hits_targets(node, binds, ENV_TARGETS)
 
 
 def _scan_ast(path: Path, rel: str, source: str) -> list[GuardViolation]:
     tree = ast.parse(source, filename=str(path))
     top = rel.split("/", 1)[0]
+    binds = _collect_bindings(tree)
     found: list[GuardViolation] = []
     checks: tuple[tuple[str, Callable[[ast.AST], bool], str], ...] = (
         ("LUME_RAW_GET", lambda n: _is_raw_get(n, rel, top), "запрещён вызов .get() вне декодера"),
-        ("LUME_GLOBAL_RANDOM", lambda n: _is_global_random(n, rel), "запрещён глобальный random"),
-        ("LUME_WALL_CLOCK", lambda n: _is_wall_clock(n, rel, top), "запрещены системные часы"),
-        ("LUME_RAW_ENV", lambda n: _is_raw_env(n, rel), "запрещено чтение os.environ/os.getenv"),
+        ("LUME_GLOBAL_RANDOM", lambda n: _is_global_random(n, rel, binds), "глобальный random"),
+        ("LUME_WALL_CLOCK", lambda n: _is_wall_clock(n, rel, binds), "запрещены системные часы"),
+        ("LUME_RAW_ENV", lambda n: _is_raw_env(n, rel, binds), "запрещён os.environ/os.getenv"),
     )
     for node in ast.walk(tree):
         line = int(getattr(node, "lineno", 1))

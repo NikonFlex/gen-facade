@@ -59,6 +59,11 @@ def _check_links(doc: dict, head_sha: str) -> list[str]:
     if not (isinstance(req, dict) and isinstance(plan, dict) and isinstance(acc, dict)):
         return []
     errors: list[str] = []
+    if "parentReviewId" in req and req["parentReviewId"] is not None:
+        errors.append("у корня requirements.parentReviewId обязан быть None")
+    ids = [req.get("reviewId"), plan.get("reviewId"), acc.get("reviewId")]
+    if all(isinstance(rid, str) and rid.strip() for rid in ids) and len(set(ids)) != 3:
+        errors.append("reviewId стадий должны быть попарно различны")
     if plan.get("parentReviewId") != req.get("reviewId"):
         errors.append("разорвана связь plan.parentReviewId -> requirements.reviewId")
     if acc.get("parentReviewId") != plan.get("reviewId"):
@@ -66,6 +71,9 @@ def _check_links(doc: dict, head_sha: str) -> list[str]:
     revision = acc.get("revision")
     if not isinstance(revision, str) or not SHA1_RE.fullmatch(revision) or revision != head_sha:
         errors.append(f"устаревшая или невалидная acceptance.revision={revision!r}")
+    freshness = acc.get("freshness")
+    if freshness is not None and freshness != "current":
+        errors.append(f"недопустимое acceptance.freshness={freshness!r}")
     return errors
 
 
