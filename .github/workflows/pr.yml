@@ -70,6 +70,7 @@ jobs:
         run: python3 tools/pr_spec_gate.py --base "origin/${{ github.base_ref }}" --head "${{ github.event.pull_request.head.sha }}" --title "${{ github.event.pull_request.title }}"
 
       - name: Стоп-кран post-merge-red
+        # Хотфикс красного main: метку снимает зелёный post-merge на main либо вручную мейнтейнер.
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}

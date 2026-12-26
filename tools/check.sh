@@ -67,15 +67,16 @@ pytest_or_none() {
         python3 -m pytest -q -n auto --dist loadfile --testmon-nocollect --testmon-forceselect -m "not slow"
     elif [ -n "$fast" ]; then
         coverage_report
-        python3 -m pytest -q -n auto -m "not slow" --dist loadfile --cov=genfacade --cov=lume \
-            --cov-report=xml:tmp/coverage-pr.xml --cov-report=
+        python3 -m pytest -q -n auto -m "not slow" --dist loadfile --cov=genfacade --cov=lume --cov-report=
     else
         coverage_report
-        python3 -m pytest -q --cov=genfacade --cov=lume \
-            --cov-report=xml:tmp/coverage-pr.xml --cov-report=
+        python3 -m pytest -q --cov=genfacade --cov=lume --cov-report=
     fi
     code=$?
     if [ "$code" -eq 0 ] || [ "$code" -eq 5 ]; then
+        if [ -z "$quick" ]; then
+            python3 -m coverage xml --rcfile=/dev/null --include='genfacade/*,lume/*' -o tmp/coverage-pr.xml
+        fi
         touch tmp/pytest.ok
         return 0
     fi
@@ -92,7 +93,7 @@ openspec_validate() {
 run "ruff" ruff check .
 run "ty" python3 tools/ty_gate.py
 run "import-linter" env "PYTHONPATH=$PWD" lint-imports --cache-dir tmp/import-linter --no-logo
-run "deptry" deptry genfacade
+run "deptry" deptry genfacade lume
 run "materials.js" python3 tools/materials.py
 if command -v vulture >/dev/null 2>&1; then
     run "vulture" vulture genfacade lume tools --min-confidence 100

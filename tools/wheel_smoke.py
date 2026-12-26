@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +19,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 CMD_TIMEOUT_S = 180
+BLOCKED_ENV = frozenset({"PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "VIRTUAL_ENV"})
 LUME_IMPORTS = (
     "lume",
     "lume.contracts",
@@ -37,10 +40,42 @@ LUME_IMPORTS = (
 )
 
 
+def _clean_env() -> dict[str, str]:
+    return {key: val for key, val in os.environ.items() if key not in BLOCKED_ENV}
+
+
+def _external_temp_parent(repo_root: Path) -> Path:
+    resolved_root = repo_root.resolve()
+    raw_tmp = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    candidate = Path(raw_tmp).resolve()
+    if candidate != resolved_root and resolved_root not in candidate.parents:
+        return candidate
+    return Path("/tmp").resolve()  # noqa: S108 — системный временный каталог вне repo
+
+
+def _copy_sources(repo_root: Path, dest: Path) -> Path:
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("pyproject.toml", "setup.py", "setup.cfg"):
+        src_file = repo_root / name
+        if src_file.is_file():
+            shutil.copy2(src_file, dest / name)
+    for pattern in ("README*", "LICENSE*"):
+        for match in repo_root.glob(pattern):
+            if match.is_file():
+                shutil.copy2(match, dest / match.name)
+    ignored = shutil.ignore_patterns("__pycache__")
+    for pkg in ("genfacade", "lume", "braille"):
+        src_dir = repo_root / pkg
+        if src_dir.is_dir():
+            shutil.copytree(src_dir, dest / pkg, ignore=ignored)
+    return dest
+
+
 def _run_step(cmd: list[str], cwd: Path) -> str | None:
     try:
         proc = subprocess.run(  # noqa: S603 — фиксированные локальные команды сборки
-            cmd, cwd=cwd, capture_output=True, text=True, check=False, timeout=CMD_TIMEOUT_S,
+            cmd, cwd=cwd, env=_clean_env(),
+            capture_output=True, text=True, check=False, timeout=CMD_TIMEOUT_S,
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
         return f"ошибка запуска {' '.join(cmd)}: {exc}"
@@ -66,6 +101,17 @@ def _check_no_editable(venv_dir: Path, repo_root: Path) -> str | None:
     return None
 
 
+def _import_probe_script(venv_dir: Path) -> str:
+    imports = ", ".join(LUME_IMPORTS)
+    venv_root = str(venv_dir.resolve())
+    return (
+        f"from pathlib import Path; import {imports}; "
+        f"root = Path({venv_root!r}).resolve(); "
+        f"mods = [{imports}]; "
+        "assert all(Path(m.__file__).resolve().is_relative_to(root) for m in mods)"
+    )
+
+
 def _check_venv_smoke(venv_dir: Path, cwd: Path) -> str | None:
     venv_python = venv_dir / "bin" / "python"
     lume_bin = venv_dir / "bin" / "lume"
@@ -74,16 +120,16 @@ def _check_venv_smoke(venv_dir: Path, cwd: Path) -> str | None:
     err = _run_step([str(lume_bin), "--version"], cwd)
     if err is not None:
         return err
-    imports = ", ".join(LUME_IMPORTS)
-    return _run_step([str(venv_python), "-c", f"import {imports}"], cwd)
+    return _run_step([str(venv_python), "-I", "-c", _import_probe_script(venv_dir)], cwd)
 
 
 def _build_and_install(repo_root: Path, tmp_dir: Path) -> tuple[Path | None, str | None]:
+    src_copy = _copy_sources(repo_root, tmp_dir / "src")
     wheel_dir = tmp_dir / "wheels"
     venv_dir = tmp_dir / "env"
     wheel_cmd = [
         sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation",
-        "--wheel-dir", str(wheel_dir), str(repo_root),
+        "--wheel-dir", str(wheel_dir), str(src_copy),
     ]
     if (err := _run_step(wheel_cmd, tmp_dir)) is not None:
         return None, err
@@ -106,7 +152,8 @@ def run_wheel_smoke(repo_root: Path = ROOT) -> int:
     if not (repo_root / "pyproject.toml").is_file():
         print(f"wheel_smoke: не найден pyproject.toml в {repo_root}", file=sys.stderr)
         return 1
-    with tempfile.TemporaryDirectory(prefix="lume-wheel-smoke-") as raw_tmp:
+    parent = _external_temp_parent(repo_root)
+    with tempfile.TemporaryDirectory(prefix="lume-wheel-smoke-", dir=parent) as raw_tmp:
         tmp_dir = Path(raw_tmp)
         venv_dir, err = _build_and_install(repo_root, tmp_dir)
         if err is None and venv_dir is not None:
@@ -168,8 +215,10 @@ def selftest() -> int:
     with tempfile.TemporaryDirectory(prefix="lume-wheel-selftest-") as raw_tmp:
         tmp_root = Path(raw_tmp)
         repo = tmp_root / "repo"
-        repo.mkdir()
+        (repo / "lume").mkdir(parents=True)
         (repo / "pyproject.toml").write_text('[project]\nname = "genfacade"\n', encoding="utf-8")
+        (repo / "README.md").write_text("demo\n", encoding="utf-8")
+        (repo / "lume" / "__init__.py").write_text("", encoding="utf-8")
         ok = _selftest_guards(tmp_root, repo)
         with mock.patch.object(subprocess, "run", _fake_selftest_run):
             rc = run_wheel_smoke(repo)

@@ -71,6 +71,16 @@ jobs:
           --prev-failed prev/failed.txt --out-failed failed.txt
           --base "${{ steps.prev.outputs.sha }}" --head "${{ github.sha }}"
 
+      - name: JUnit-отчёты обоих прогонов
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-reports
+          path: |
+            junit/first.xml
+            junit/retry.xml
+          if-no-files-found: ignore
+
       - name: Список упавших для следующего прогона
         if: always()
         uses: actions/upload-artifact@v7

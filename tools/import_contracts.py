@@ -147,13 +147,14 @@ def _run_lint(root: Path, *extra: str) -> tuple[int, str]:
     return done.returncode, done.stdout + done.stderr
 
 
-def selftest() -> int:
-    repo = Path(__file__).resolve().parents[1]
-    if str(repo) not in sys.path:
-        sys.path.insert(0, str(repo))
-    from tools.script_common import ROOT, report
+def _copy_lint_tree(src_root: Path, dest: Path) -> None:
+    ignored = shutil.ignore_patterns("__pycache__")
+    for name in ("genfacade", "lume", "tools"):
+        shutil.copytree(src_root / name, dest / name, ignore=ignored)
+    shutil.copy2(src_root / "pyproject.toml", dest)
 
-    #: контракт → (файл, строка): одно ребро на контракт, ожидаемый ID — в выводе прогона
+
+def _check_plants(root: Path) -> list[str]:
     core = "core-no-viewer-train"
     plants = [
         ("tooling", "genfacade/schema.py", "from tools import script_common"),
@@ -163,45 +164,51 @@ def selftest() -> int:
         (core, "genfacade/pipeline.py", "from genfacade.metrics import calibrate"),
         (core, "genfacade/config/__init__.py", "from genfacade.datasets.buildingnet import mesh"),
         (core, "genfacade/edit.py", "from genfacade.metrics import measures"),
+        ("lume-five-tier-layers", "lume/contracts/__init__.py", "import lume.pipeline"),
     ]
+    bad: list[str] = []
+    for contract, name, line in plants:
+        target = root / name
+        original = target.read_text(encoding="utf-8")
+        target.write_text(original + f"\n{line}\n", encoding="utf-8")
+        red_code, red_tail = _run_lint(root, "--contract", contract)
+        target.write_text(original, encoding="utf-8")
+        bad += (
+            [] if red_code == 1 and "BROKEN" in red_tail
+            else [f"{contract}: ожидался BROKEN по ID, код {red_code}: {red_tail}"]
+        )
+    return bad
+
+
+def _check_cycle(root: Path) -> list[str]:
+    first, second = root / "genfacade/render/hatch.py", root / "genfacade/render/shapes.py"
+    first_before = first.read_text(encoding="utf-8")
+    second_before = second.read_text(encoding="utf-8")
+    first.write_text(first_before + "\nimport genfacade.render.shapes\n", encoding="utf-8")
+    second.write_text(second_before + "\nimport genfacade.render.hatch\n", encoding="utf-8")
+    cyc_code, cyc_tail = _run_lint(root, "--contract", "acyclic")
+    first.write_text(first_before, encoding="utf-8")
+    second.write_text(second_before, encoding="utf-8")
+    return (
+        [] if cyc_code == 1 and "BROKEN" in cyc_tail
+        else [f"acyclic: цикл не поймал (код {cyc_code}): {cyc_tail}"]
+    )
+
+
+def selftest() -> int:
+    from tools.script_common import ROOT, report
+
     with tempfile.TemporaryDirectory(prefix="genfacade-imports-") as path:
         root = Path(path)
-        shutil.copytree(
-            ROOT / "genfacade", root / "genfacade", ignore=shutil.ignore_patterns("__pycache__"),
-        )
-        shutil.copytree(
-            ROOT / "lume", root / "lume", ignore=shutil.ignore_patterns("__pycache__"),
-        )
-        shutil.copytree(
-            ROOT / "tools", root / "tools", ignore=shutil.ignore_patterns("__pycache__"),
-        )
-        shutil.copy2(ROOT / "pyproject.toml", root)
+        _copy_lint_tree(ROOT, root)
         code, tail = _run_lint(root)
-        bad = []
-        if code != 0:
-            bad.append(f"чистое дерево красное (код {code}): {tail}")
-        for contract, name, line in plants:
-            target = root / name
-            original = target.read_text(encoding="utf-8")
-            target.write_text(original + f"\n{line}\n", encoding="utf-8")
-            red_code, red_tail = _run_lint(root, "--contract", contract)
-            target.write_text(original, encoding="utf-8")
-            if red_code != 1 or "BROKEN" not in red_tail:
-                bad.append(f"{contract}: ожидался BROKEN по ID, код {red_code}: {red_tail}")
-        # цикл между двумя модулями внутри render
-        first, second = root / "genfacade/render/hatch.py", root / "genfacade/render/shapes.py"
-        first_before = first.read_text(encoding="utf-8")
-        second_before = second.read_text(encoding="utf-8")
-        first.write_text(first_before + "\nimport genfacade.render.shapes\n", encoding="utf-8")
-        second.write_text(second_before + "\nimport genfacade.render.hatch\n", encoding="utf-8")
-        cyc_code, cyc_tail = _run_lint(root, "--contract", "acyclic")
-        first.write_text(first_before, encoding="utf-8")
-        second.write_text(second_before, encoding="utf-8")
-        if cyc_code != 1 or "BROKEN" not in cyc_tail:
-            bad.append(f"acyclic: цикл не поймал (код {cyc_code}): {cyc_tail}")
+        bad = [] if code == 0 else [f"чистое дерево красное (код {code}): {tail}"]
+        bad += _check_plants(root) + _check_cycle(root)
         again_code, again_tail = _run_lint(root)
-        if again_code != 0:
-            bad.append(f"после отката не зелёный (код {again_code}): {again_tail}")
+        bad += (
+            [] if again_code == 0
+            else [f"после отката не зелёный (код {again_code}): {again_tail}"]
+        )
     return report(bad, "контракты зелёные; каждое подложенное ребро и цикл — красные со своим ID")
 
 

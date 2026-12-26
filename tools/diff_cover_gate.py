@@ -31,6 +31,7 @@ STAMP = ROOT / "tmp" / "coverage-pr.stamp"
 DEFAULT_BASE = "origin/main"
 CHECKED_PREFIXES = ("genfacade/", "lume/")
 LUME_PREFIX = "lume/"
+DIFF_COVER_TIMEOUT_S = 180
 # Модули группы [train], чьи тесты пропускаются без torch (`pytest.importorskip("torch")`, gf#508).
 TORCH_ONLY = (
     "genfacade/train/gpt.py",
@@ -78,8 +79,19 @@ def changed_files(name: str) -> list[str]:
     return [line for line in proc.stdout.splitlines() if line.endswith(".py")]
 
 
+def _resolve_unique_matches(sources: list[Path], filename: str) -> list[str]:
+    matches: list[str] = []
+    for source in sources:
+        path = (source / filename).resolve()
+        if path.is_relative_to(ROOT):
+            rel = path.relative_to(ROOT).as_posix()
+            if rel not in matches:
+                matches.append(rel)
+    return matches
+
+
 def covered_files() -> set[str]:
-    """Файлы отчёта в путях от корня репо: `filename` — относительно `<source>`."""
+    """Файлы отчёта в путях от корня репо: неоднозначные мультикорневые записи отбрасываются."""
     tree = ElementTree.parse(REPORT)  # noqa: S314 — отчёт pytest-cov этого прогона
     root = tree.getroot()
     sources = [Path(each.text or "") for each in root.iter("source")] or [ROOT]
@@ -88,12 +100,9 @@ def covered_files() -> set[str]:
         filename = each.get("filename")
         if filename is None:
             continue
-        for source in sources:
-            path = (source / filename).resolve()
-            try:
-                covered.add(path.relative_to(ROOT).as_posix())
-            except ValueError:
-                continue
+        matches = _resolve_unique_matches(sources, filename)
+        if len(matches) == 1:
+            covered.add(matches[0])
     return covered
 
 
@@ -113,7 +122,7 @@ def _run_diff_cover(name: str, extra: list[str]) -> int:
     proc = subprocess.run(  # noqa: S603
         [_diff_cover_bin(), str(REPORT.relative_to(ROOT)), f"--compare-branch={name}",
          "--config-file", "pyproject.toml", "--show-uncovered", *extra],
-        cwd=ROOT, check=False,
+        cwd=ROOT, check=False, timeout=DIFF_COVER_TIMEOUT_S,
     )
     return proc.returncode
 
@@ -137,7 +146,7 @@ def main(argv: list[str]) -> int:
     exclude = ["--exclude", *TORCH_ONLY] if importlib.util.find_spec("torch") is None else []
     rc = _run_diff_cover(name, exclude)
     if rc == 0 and any(path.startswith(LUME_PREFIX) for path in files):
-        return _run_diff_cover(name, ["--include", "lume/*", "--fail-under=100"])
+        return _run_diff_cover(name, ["--include", "lume/*", "lume/**/*", "--fail-under=100"])
     return rc
 
 

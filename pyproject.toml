@@ -60,8 +60,8 @@ include = ["genfacade*", "lume*", "braille"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# общие данные тестов — tests/simple_house.py; "." защищает корневой lume/ от tests/lume/
-pythonpath = [".", "tests"]
+# общие данные тестов — tests/simple_house.py; "." вставляется вторым и идёт на sys.path[0]
+pythonpath = ["tests", "."]
 # долгие — вне быстрой проверки перед коммитом (`check.sh --quick`), в полном прогоне и CI (gf#165)
 # порог — время теста (подготовка и вызов) при прогоне в 4 процесса на машине разработки; дольше —
 # метка slow, датчик в выводе называет непомеченные (tests/slow_report.py, gf#443)
