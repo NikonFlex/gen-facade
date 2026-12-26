@@ -257,34 +257,40 @@ def settle_all(tasks: dict[str, set[int]], now: set[str], before: set[str] | Non
     return failed
 
 
-def _clear_block_if_current_main(head: str) -> int | None:
-    """Снять метку на зелёном main, если head актуален; сбой API — код API_FAILED."""
-    try:
-        current = api("GET", f"/repos/{repo()}/commits/{BASE_BRANCH}")
-        cur_sha = current.get("sha") if isinstance(current, dict) else None
-        if isinstance(cur_sha, str) and cur_sha and head and cur_sha != head:
-            print(f"::warning::прогон {head} устарел (main={cur_sha}) — блок сохранён")
-            return 0
-        set_automerge_block(False)
-    except OSError as error:
-        print(f"::error::ошибка API при проверке main или снятии блока: {error}")
-        return API_FAILED
-    return None
+def _check_main_head(head: str) -> bool | None:
+    """True — актуальный main, False — устаревший SHA, None — некорректный ответ API."""
+    current = api("GET", f"/repos/{repo()}/commits/{BASE_BRANCH}")
+    cur_sha = current.get("sha") if isinstance(current, dict) else None
+    if not isinstance(cur_sha, str) or not cur_sha.strip():
+        print("::error::некорректный ответ GET /commits/main — отсутствует sha")
+        return None
+    if head and cur_sha != head:
+        print(f"::warning::прогон {head} устарел (main={cur_sha}) — состояние не изменяется")
+        return False
+    return True
 
 
-def _report_red_main(a: argparse.Namespace, now: set[str]) -> int:
+def _run_main_verdict(a: argparse.Namespace, now: set[str]) -> int:
     try:
-        set_automerge_block(True)
+        status = _check_main_head(a.head)
+        if status is None:
+            return API_FAILED
+        if not status:
+            return 1 if now else 0
+        if now:
+            set_automerge_block(True)
         tasks = merged_tasks(a.base, a.head)
+        failed = settle_all(tasks, now, read_baseline(Path(a.prev_failed)))
+        if failed:
+            print(f"::error::не обработаны: {', '.join(failed)}; метка и база не изменены")
+            return API_FAILED
+        if not now:
+            set_automerge_block(False)
     except OSError as error:
-        print(f"::error::ошибка API при блокировке или поиске PR: {error}")
-        return API_FAILED
-    failed = settle_all(tasks, now, read_baseline(Path(a.prev_failed)))
-    if failed:
-        print(f"::error::не обработаны: {', '.join(failed)}; список упавших не записан")
+        print(f"::error::ошибка API при проверке main или обновлении задач: {error}")
         return API_FAILED
     Path(a.out_failed).write_text("".join(f"{t}\n" for t in sorted(now)), encoding="utf-8")
-    return 1
+    return 1 if now else 0
 
 
 def verdict(a: argparse.Namespace) -> int:
@@ -298,19 +304,19 @@ def verdict(a: argparse.Namespace) -> int:
     if not _is_main_ref():
         print("::warning::прогон не на main — метка и задачи не изменяются")
         return 1 if now else 0
-    if not now:
-        if (err := _clear_block_if_current_main(a.head)) is not None:
-            return err
-        Path(a.out_failed).write_text("", encoding="utf-8")
-        return 0
-    return _report_red_main(a, now)
+    return _run_main_verdict(a, now)
 
 
 # ---------------------------------------------------------------------------
 # selftest: без сети — api и список задач подменены
 # ---------------------------------------------------------------------------
 
-RUN_ENV = {"GITHUB_REPOSITORY": "o/r", "RUN_URL": "u"}
+RUN_ENV = {
+    "GITHUB_REPOSITORY": "o/r",
+    "RUN_URL": "u",
+    "GITHUB_REF": "refs/heads/main",
+    "GITHUB_REF_NAME": "main",
+}
 
 
 class FakeApi:
@@ -326,6 +332,8 @@ class FakeApi:
 
     def __call__(self, method: str, path: str, body: dict | None = None):
         self.calls.append((method, path))
+        if method == "GET" and "/commits/" in path:
+            return {"sha": "b"}
         if "/labels" in path:
             return {"name": BLOCK_LABEL}
         if method == "POST" and body is not None:
