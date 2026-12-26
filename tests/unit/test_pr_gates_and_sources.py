@@ -26,10 +26,14 @@ SOURCE_MAP_REL = Path("openspec/source-map.md")
 PHYSICS_ANCHOR = "docs/research/physics.md#src-границы-доказательства"
 NORM_ANCHOR = "docs/research/sp-7-13130-2013.md#src-проверенные-положения-п-5-10"
 HYP_ANCHOR = "docs/research/mode2-method.md#src-границы-и-историческая-справка"
+TSV_HYP = "docs/research/style-wave.tsv#1"
 STYLES_ROW = "docs/research/styles-24x183.tsv#1"
 MODE2_ROW = "docs/research/mode2-openings.tsv#st-100804-1-1"
 PHYS_PTR = "docs/research/gf862-physics-summary.json#/counts"
-EXTRA_REQ = "\n### Requirement: Проверка\nСистема MUST.\n\n**Источник:** {source}\n"
+EXTRA_REQ = "\n### Requirement: {title}\nСистема MUST.\n\n**Источник:** {source}\n"
+LUME_TEST_BODY = (
+    "def test_double():\n    from lume.foo import double\n    assert double(3) == 6\n"
+)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -66,6 +70,26 @@ def _capture_gate(root: Path, refs: tuple[str, str], title: str, manifest: Path 
     return code, "\n".join(lines)
 
 
+def _build_manifest_dict(root: Path, base: str, red: str, target: str) -> dict[str, Any]:
+    test_rel = target.split("::", 1)[0]
+    manifest: dict[str, Any] = {
+        "base_sha": base,
+        "red_commit_sha": red,
+        "red_tree": pr_red_gate.git(root, "rev-parse", f"{red}^{{tree}}").strip(),
+        "nodeids": [target],
+        "test_sha256": {test_rel: _sha256_file(root / test_rel)},
+        "pytest_config_hash": _sha256_file(root / "pyproject.toml"),
+        "expected_failure_markers": {target: "ModuleNotFoundError: No module named 'lume'"},
+    }
+    conftest = root / "tests/conftest.py"
+    if conftest.is_file():
+        manifest["conftest_hashes"] = {"tests/conftest.py": _sha256_file(conftest)}
+    fixture = root / "tests/data.json"
+    if fixture.is_file():
+        manifest["fixture_hashes"] = {"tests/data.json": _sha256_file(fixture)}
+    return manifest
+
+
 def _setup_lume_red_repo(root: Path, test_body: str | None = None) -> dict[str, Any]:
     _init_git(root)
     _write(root, "pyproject.toml", '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
@@ -73,23 +97,10 @@ def _setup_lume_red_repo(root: Path, test_body: str | None = None) -> dict[str, 
     _write(root, "tests/data.json", '{"v": 1}\n')
     _write(root, "genfacade/__init__.py", "")
     base = _commit(root, "base")
-    body = test_body or (
-        "from lume.foo import double\n\n\ndef test_double():\n    assert double(3) == 6\n"
-    )
     test_rel = "tests/unit/test_foo.py"
-    _write(root, test_rel, body)
+    _write(root, test_rel, test_body or LUME_TEST_BODY)
     red = _commit(root, "test: red lume")
-    manifest = {
-        "base_sha": base,
-        "red_commit_sha": red,
-        "nodeids": [f"{test_rel}::test_double"],
-        "test_sha256": {test_rel: _sha256_file(root / test_rel)},
-        "conftest_hashes": {"tests/conftest.py": _sha256_file(root / "tests/conftest.py")},
-        "fixture_hashes": {"tests/data.json": _sha256_file(root / "tests/data.json")},
-        "expected_failure_markers": {
-            f"{test_rel}::test_double": "ModuleNotFoundError: No module named 'lume'"
-        },
-    }
+    manifest = _build_manifest_dict(root, base, red, f"{test_rel}::test_double")
     return {"base": base, "red": red, "test_rel": test_rel, "manifest": manifest}
 
 
@@ -111,15 +122,15 @@ def _run_lume_gate(root: Path, info: dict[str, Any], title: str) -> tuple[int, s
     return _capture_gate(root, (info["base"], head), title, manifest_path)
 
 
-def _setup_research_project(root: Path, extra_source: str | None = None) -> Path:
+def _setup_research_project(
+    root: Path, extra_source: str | None = None, req_title: str = "Проверка"
+) -> Path:
     source_check.make_project(root)
     shutil.copytree(ROOT / RESEARCH_REL, root / RESEARCH_REL)
     if extra_source is not None:
         spec_path = root / SPEC_REL
-        spec_path.write_text(
-            spec_path.read_text(encoding="utf-8") + EXTRA_REQ.format(source=extra_source),
-            encoding="utf-8",
-        )
+        extra = EXTRA_REQ.format(title=req_title, source=extra_source)
+        spec_path.write_text(spec_path.read_text(encoding="utf-8") + extra, encoding="utf-8")
         map_path = root / SOURCE_MAP_REL
         map_text = map_path.read_text(encoding="utf-8").replace("| — | 3 |", "| — | 4 |", 1)
         map_path.write_text(map_text, encoding="utf-8")
@@ -127,8 +138,8 @@ def _setup_research_project(root: Path, extra_source: str | None = None) -> Path
 
 
 def _save_research_manifest(root: Path, data: dict[str, Any]) -> None:
-    text = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
-    (root / MANIFEST_REL).write_text(text + "\n", encoding="utf-8")
+    raw = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
+    (root / MANIFEST_REL).write_bytes(f"{raw}\n".encode())
 
 
 def _rehash_doc(root: Path, filename: str, raw: bytes, rescan_sections: bool) -> None:
@@ -148,6 +159,20 @@ def _rehash_doc(root: Path, filename: str, raw: bytes, rescan_sections: bool) ->
     _save_research_manifest(root, data)
 
 
+def _spoof_physics_external(
+    root: Path, donor_name: str, target_type: research_manifest.DocType
+) -> None:
+    data = json.loads((root / MANIFEST_REL).read_text(encoding="utf-8"))
+    by_name = {Path(item["path"]).name: item for item in data["documents"]}
+    target = by_name["physics.md"]
+    target["doc_type"] = target_type.value
+    target["external"] = dict(by_name[donor_name]["external"])
+    target["origin_commit"] = None
+    target["origin_sha256"] = None
+    target["source_path"] = None
+    _save_research_manifest(root, data)
+
+
 def _setup_genfacade_red_green(root: Path) -> dict[str, Any]:
     _init_git(root)
     _write(root, "pyproject.toml", '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
@@ -160,13 +185,8 @@ def _setup_genfacade_red_green(root: Path) -> dict[str, Any]:
     red = _commit(root, "test: red calc")
     _write(root, "genfacade/calc.py", "def value():\n    return 2\n")
     head = _commit(root, "feat: calc")
-    manifest = {
-        "base_sha": base,
-        "red_commit_sha": red,
-        "nodeids": [f"{test_rel}::test_val"],
-        "test_sha256": {test_rel: _sha256_file(root / test_rel)},
-        "expected_failure_markers": {f"{test_rel}::test_val": "AssertionError"},
-    }
+    manifest = _build_manifest_dict(root, base, red, f"{test_rel}::test_val")
+    manifest["expected_failure_markers"] = {f"{test_rel}::test_val": "AssertionError"}
     return {"base": base, "red": red, "head": head, "manifest": manifest}
 
 
@@ -195,6 +215,20 @@ def test_red_gate_changes_uses_acdmr_for_lume(tmp_path: Path) -> None:
     assert found.code is True
 
 
+def test_gates_detect_move_out_of_lume(tmp_path: Path) -> None:
+    root = tmp_path / "move_out"
+    _init_git(root)
+    _write(root, "lume/old.py", "x = 1\n")
+    base = _commit(root, "base")
+    pr_red_gate.git(root, "mv", "lume/old.py", "old.py")
+    head = _commit(root, "feat: move out")
+    found = pr_red_gate.changes(root, base, head)
+    assert "lume/old.py" in found.files
+    assert found.code is True
+    spec_files = pr_spec_gate.changed_files(root, base, head)
+    assert pr_spec_gate.check_files(spec_files, "feat: move out", "Closes #1") == 1
+
+
 def test_red_gate_rejects_real_import_error_on_base(tmp_path: Path) -> None:
     root = tmp_path / "broken_import"
     _init_git(root)
@@ -211,6 +245,14 @@ def test_red_gate_rejects_real_import_error_on_base(tmp_path: Path) -> None:
     assert code == 1
     assert "pytest на базе завершился с кодом 2" in output
     assert "ожидался код 1" in output
+
+
+def test_red_gate_rejects_module_import_error_with_manifest(tmp_path: Path) -> None:
+    root = tmp_path / "mod_import_manifest"
+    body = "from lume.foo import nope\n\n\ndef test_double():\n    assert nope\n"
+    info = _setup_lume_red_repo(root, test_body=body)
+    code, _output = _run_lume_gate(root, info, "feat(lume): exit 2 forbidden")
+    assert code == 1
 
 
 @pytest.mark.parametrize("fake_rc", [2, 3, 4])
@@ -267,9 +309,21 @@ def test_red_gate_genfacade_red_to_green_with_manifest(
 def test_red_gate_rejects_test_edit_after_red(tmp_path: Path) -> None:
     root = tmp_path / "tamper_test"
     info = _setup_lume_red_repo(root)
-    edited = "from lume.foo import double\n\n\ndef test_double():\n    assert True\n"
+    edited = "def test_double():\n    from lume.foo import double\n    assert True\n"
     _write(root, info["test_rel"], edited)
     code, _output = _run_lume_gate(root, info, "feat(lume): правка теста")
+    assert code == 1
+
+
+@pytest.mark.parametrize("action", ["delete", "rename"])
+def test_red_gate_rejects_deleted_or_renamed_test_after_red(tmp_path: Path, action: str) -> None:
+    root = tmp_path / f"drop_test_{action}"
+    info = _setup_lume_red_repo(root)
+    if action == "delete":
+        pr_red_gate.git(root, "rm", info["test_rel"])
+    else:
+        pr_red_gate.git(root, "mv", info["test_rel"], "tests/unit/hidden.py")
+    code, _output = _run_lume_gate(root, info, "feat(lume): убрать тест")
     assert code == 1
 
 
@@ -281,11 +335,25 @@ def test_red_gate_rejects_conftest_edit_after_red(tmp_path: Path) -> None:
     assert code == 1
 
 
-def test_red_gate_rejects_pytest_ini_edit_after_red(tmp_path: Path) -> None:
+def test_red_gate_rejects_added_root_conftest_after_red(tmp_path: Path) -> None:
+    root = tmp_path / "root_conftest"
+    info = _setup_lume_red_repo(root)
+    _write(root, "conftest.py", "def pytest_collection_modifyitems(items):\n    items.clear()\n")
+    code, _output = _run_lume_gate(root, info, "feat(lume): root conftest")
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    "ini_text",
+    [
+        '[tool.pytest.ini_options]\ntestpaths = ["tests"]\naddopts = "-q"\n',
+        '[tool.pytest.ini_options]\ntestpaths  = ["tests"]\n',
+    ],
+)
+def test_red_gate_rejects_pytest_ini_edit_after_red(tmp_path: Path, ini_text: str) -> None:
     root = tmp_path / "tamper_ini"
     info = _setup_lume_red_repo(root)
-    ini = '[tool.pytest.ini_options]\ntestpaths = ["tests"]\naddopts = "-q"\n'
-    _write(root, "pyproject.toml", ini)
+    _write(root, "pyproject.toml", ini_text)
     code, _output = _run_lume_gate(root, info, "feat(lume): ini")
     assert code == 1
 
@@ -293,12 +361,61 @@ def test_red_gate_rejects_pytest_ini_edit_after_red(tmp_path: Path) -> None:
 @pytest.mark.parametrize("marker", ["@pytest.mark.skip(reason='off')", "@pytest.mark.xfail"])
 def test_red_gate_rejects_skip_and_xfail_markers(tmp_path: Path, marker: str) -> None:
     root = tmp_path / "marker_case"
-    body = (
-        f"import pytest\nfrom lume.foo import double\n\n\n"
-        f"{marker}\ndef test_double():\n    assert double(3) == 6\n"
-    )
+    body = f"import pytest\n\n\n{marker}\n{LUME_TEST_BODY}"
     info = _setup_lume_red_repo(root, test_body=body)
     code, _output = _run_lume_gate(root, info, "feat(lume): marker")
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    ("body", "target_suffix"),
+    [
+        (
+            "from pytest import mark\n\n@mark.skipif(True, reason='off')\n"
+            f"{LUME_TEST_BODY}\ndef test_real_fail():\n    assert False\n",
+            "test_double",
+        ),
+        (
+            "import pytest\n\n@pytest.mark.parametrize('v', "
+            "[pytest.param(1, marks=pytest.mark.xfail)])\n"
+            "def test_double(v):\n    assert v == 1\n\ndef test_real_fail():\n    assert False\n",
+            "test_double[1]",
+        ),
+        (
+            "import pytest\n\npytestmark = pytest.mark.skip\n"
+            f"{LUME_TEST_BODY}\ndef test_real_fail():\n    assert False\n",
+            "test_double",
+        ),
+    ],
+)
+def test_red_gate_rejects_tricky_skip_xfail_markers(
+    tmp_path: Path, body: str, target_suffix: str
+) -> None:
+    root = tmp_path / "tricky_marker"
+    info = _setup_lume_red_repo(root, test_body=body)
+    rel = info["test_rel"]
+    info["manifest"]["nodeids"] = [f"{rel}::{target_suffix}", f"{rel}::test_real_fail"]
+    info["manifest"]["expected_failure_markers"] = {
+        f"{rel}::{target_suffix}": "skipped",
+        f"{rel}::test_real_fail": "AssertionError",
+    }
+    code, output = _run_lume_gate(root, info, "feat(lume): tricky marker")
+    assert code == 1
+    assert "RedManifest" in output, f"ожидался отказ RedManifest, получено: {output!r}"
+
+
+@pytest.mark.parametrize(
+    "ghost_nodeid",
+    [
+        "tests/unit/test_ghost.py::test_ghost",
+        "tests/unit/test_foo.py::TestGhost::test_double[absent]",
+    ],
+)
+def test_red_gate_rejects_ghost_nodeids(tmp_path: Path, ghost_nodeid: str) -> None:
+    root = tmp_path / "ghost_nodeid"
+    info = _setup_lume_red_repo(root)
+    info["manifest"]["nodeids"] = [ghost_nodeid]
+    code, _output = _run_lume_gate(root, info, "feat(lume): ghost nodeid")
     assert code == 1
 
 
@@ -306,8 +423,7 @@ def test_red_gate_rejects_non_ancestor_red_commit(tmp_path: Path) -> None:
     root = tmp_path / "non_ancestor"
     info = _setup_lume_red_repo(root)
     pr_red_gate.git(root, "checkout", "-b", "other", info["base"])
-    same = "from lume.foo import double\n\n\ndef test_double():\n    assert double(3) == 6\n"
-    _write(root, info["test_rel"], same)
+    _write(root, info["test_rel"], LUME_TEST_BODY)
     code, _output = _run_lume_gate(root, info, "feat(lume): branch")
     assert code == 1
 
@@ -320,6 +436,27 @@ def test_red_gate_rejects_corrupt_manifest_json(tmp_path: Path, raw_content: str
     manifest_path = tmp_path / "corrupt.json"
     manifest_path.write_text(raw_content, encoding="utf-8")
     code, _output = _capture_gate(root, (info["base"], head), "feat(lume): bad json", manifest_path)
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("nodeids", [None]),
+        ("fixture_hashes", True),
+        ("conftest_hashes", []),
+        ("expected_failure_markers", False),
+        ("red_tree", "0" * 40),
+        ("pytest_config_hash", "0" * 64),
+    ],
+)
+def test_red_gate_rejects_invalid_manifest_fields(
+    tmp_path: Path, field: str, value: Any
+) -> None:
+    root = tmp_path / f"bad_field_{field}"
+    info = _setup_lume_red_repo(root)
+    info["manifest"][field] = value
+    code, _output = _run_lume_gate(root, info, f"feat(lume): bad {field}")
     assert code == 1
 
 
@@ -368,11 +505,12 @@ def test_source_check_accepts_valid_research_refs(tmp_path: Path, ref: str) -> N
     assert source_check.run(root) == []
 
 
-def test_source_check_accepts_hypothesis_with_decision(tmp_path: Path) -> None:
+@pytest.mark.parametrize("hyp_ref", [HYP_ANCHOR, TSV_HYP])
+def test_source_check_accepts_hypothesis_with_decision(tmp_path: Path, hyp_ref: str) -> None:
     root = _setup_research_project(tmp_path / "hyp_ok")
     spec_path = root / SPEC_REL
     updated = spec_path.read_text(encoding="utf-8").replace(
-        "PRD 2.2 (стр. 5–6)", f"PRD 2.2 (стр. 5–6); {HYP_ANCHOR}"
+        "PRD 2.2 (стр. 5–6)", f"PRD 2.2 (стр. 5–6); {hyp_ref}"
     )
     spec_path.write_text(updated, encoding="utf-8")
     assert source_check.run(root) == []
@@ -413,9 +551,17 @@ def test_source_check_rejects_stale_section_sha(tmp_path: Path) -> None:
     _assert_research_problem(root)
 
 
-def test_source_check_rejects_hypothesis_without_decision(tmp_path: Path) -> None:
-    root = _setup_research_project(tmp_path / "hyp_bad", extra_source=HYP_ANCHOR)
-    _assert_research_problem(root, "ссылка на секцию hypothesis без решения агента")
+@pytest.mark.parametrize("hyp_source", [HYP_ANCHOR, TSV_HYP, f"{TSV_HYP}; {HYP_ANCHOR}"])
+def test_source_check_rejects_hypothesis_without_decision(tmp_path: Path, hyp_source: str) -> None:
+    root = _setup_research_project(tmp_path / "hyp_bad", extra_source=hyp_source)
+    _assert_research_problem(root, f"гипотеза без решения должна отклоняться: {hyp_source}")
+
+
+def test_source_check_isolates_hypothesis_from_entity_same_name(tmp_path: Path) -> None:
+    root = _setup_research_project(
+        tmp_path / "same_name", extra_source=HYP_ANCHOR, req_title="срок"
+    )
+    _assert_research_problem(root, "источник поля таблицы не должен снимать отказ с требования")
 
 
 def test_source_check_rejects_unverified_marker_in_section(tmp_path: Path) -> None:
@@ -452,6 +598,42 @@ def test_source_check_rejects_tsv_row_absent_on_disk(tmp_path: Path) -> None:
     _assert_research_problem(root)
 
 
+def test_source_check_handles_manifest_only_json_pointer(tmp_path: Path) -> None:
+    bad_ref = "docs/research/gf862-physics-summary.json#/missing"
+    root = _setup_research_project(tmp_path / "ghost_ptr", extra_source=bad_ref)
+    data = json.loads((root / MANIFEST_REL).read_text(encoding="utf-8"))
+    target_name = "gf862-physics-summary.json"
+    doc = next(item for item in data["documents"] if Path(item["path"]).name == target_name)
+    doc["sections"]["pointers"].append("/missing")
+    _save_research_manifest(root, data)
+    _assert_research_problem(root)
+
+
+def test_source_check_rejects_external_role_spoof(tmp_path: Path) -> None:
+    root = _setup_research_project(tmp_path / "ext_role", extra_source=PHYSICS_ANCHOR)
+    _spoof_physics_external(root, "twister.md", research_manifest.DocType.EXTERNAL_PAPER)
+    _assert_research_problem(root, "source_check должен отклонять подмену роли external")
+
+
+def test_source_check_distinct_error_messages_c27(tmp_path: Path) -> None:
+    unreg = _setup_research_project(tmp_path / "unreg", extra_source="docs/research/nope.md#src-x")
+    missing_file = _setup_research_project(tmp_path / "missing_file", extra_source=PHYSICS_ANCHOR)
+    (missing_file / RESEARCH_REL / "physics.md").unlink()
+    unreg_msg = " ".join(_assert_research_problem(unreg))
+    miss_msg = " ".join(_assert_research_problem(missing_file))
+    assert "не зарегистрирован" in unreg_msg and "не зарегистрирован" not in miss_msg
+    bad_anchor_ref = "docs/research/physics.md#src-no-such-anchor"
+    no_anchor = _setup_research_project(tmp_path / "no_anchor", extra_source=bad_anchor_ref)
+    stale_sha = _setup_research_project(tmp_path / "stale_sha", extra_source=PHYSICS_ANCHOR)
+    phys = stale_sha / RESEARCH_REL / "physics.md"
+    edited = phys.read_text(encoding="utf-8").replace("Без прямого солнца", "С прямым солнцем", 1)
+    _rehash_doc(stale_sha, "physics.md", edited.encode("utf-8"), rescan_sections=False)
+    no_anchor_msg = " ".join(_assert_research_problem(no_anchor))
+    stale_msg = " ".join(_assert_research_problem(stale_sha))
+    assert "отсутствует или изменён" not in no_anchor_msg
+    assert "отсутствует или изменён" not in stale_msg
+
+
 def test_source_check_accepts_research_ref_in_entity_table(tmp_path: Path) -> None:
     root = _setup_research_project(tmp_path / "entity_ok")
     spec_path = root / SPEC_REL
@@ -477,14 +659,6 @@ def test_research_manifest_rejects_external_outside_pinned(
 ) -> None:
     root = tmp_path / "ext_spoof"
     shutil.copytree(ROOT / RESEARCH_REL, root / RESEARCH_REL)
-    data = json.loads((root / MANIFEST_REL).read_text(encoding="utf-8"))
-    by_name = {Path(item["path"]).name: item for item in data["documents"]}
-    target = by_name["physics.md"]
-    target["doc_type"] = target_type.value
-    target["external"] = dict(by_name[donor_name]["external"])
-    target["origin_commit"] = None
-    target["origin_sha256"] = None
-    target["source_path"] = None
-    _save_research_manifest(root, data)
+    _spoof_physics_external(root, donor_name, target_type)
     assert research_manifest.main(["--check", "--root", str(root)]) == 1
     assert research_manifest.main(["--build", "--root", str(root)]) == 1
