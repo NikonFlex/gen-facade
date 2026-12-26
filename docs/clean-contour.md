@@ -23,6 +23,12 @@ A table the write function does not read is the same as no table: a manual
 "from which status" check in each branch diverges from the table silently. A
 test walks through all pairs of statuses and requires the writer to allow
 exactly the pairs in the table.
+The writer is the only way to change the state: the field has no public
+setter, so an assignment around the writer does not compile (a state object
+with a private field, `private set`, a frozen record). A ban by construction
+beats a guard that searches by name. The test of all pairs calls the entity's
+own writer or the factory of its state machine; a shared helper called with
+the same table it is checked against proves nothing about the entity.
 
 **3. Every wait has a failure state and a way out.** Model, network, queue,
 background handler: refusal and timeout are declared transitions. An object
@@ -61,6 +67,9 @@ code works: the color of the border in focus, not an internal variable of a
 library; the answer to a question, not a 200 code. A scenario that passes
 thanks to the state of the environment (a lagging index, data from a previous
 run, a cache) proves nothing, so it is also run on a clean environment.
+A check that compares a list with itself or with a copy typed into the test,
+or a regex with a literal string, has never been red and never will be
+(card C29).
 
 
 **12. Kind is a stored field.** What kind of object this is, what role a column
@@ -89,7 +98,14 @@ default: if the value was not loaded from the database, did not arrive in the
 response, or did not parse, that is a refusal with a reason (principle 7).
 Forbidden at the place of reading: `.get(key, default)`, `x or default`,
 `getattr(object, name, default)`, `except …: return default`, `None` instead of
-a value for which the code takes a default. A deferred database column read
+a value for which the code takes a default. In C#: `x ?? fallback`,
+`GetValueOrDefault(key, fallback)`, `TryParse(s, out var n) ? n : 0`,
+`FirstOrDefault()` read as a value, `configuration["X"] ?? "…"`,
+`GetValue<T>(key, fallback)`, `catch { return default; }`, and `default!` or
+`null!` that silences the nullable compiler. The schema default lives in EF
+Core `HasDefaultValue` or in the options class, once. An EF Core navigation
+that was not loaded reads as `null` or an empty collection, not an error: read
+it through `Include` or a projection, never as "absent". A deferred database column read
 without loading raises an error and does not return empty. A test stub of an
 object carries the field and does not rely on the code skipping it.
 
@@ -131,12 +147,24 @@ convert the entity, not to make a fourth patch.
 
 The minimum without which a contour does not count as clean:
 
-- **an import contract** for each boundary from principles 5 and 10, in CI on
-  every PR; a guard on top of it catches what the import graph does not see:
-  a relative import, an import inside a function, loading by name;
+- **an import contract** for each boundary from principles 5 and 10 and for the
+  allowed direction between layers, in CI on every PR: transport (web pages,
+  routers, CLI commands, request/response types) may import the application
+  (rules, states, documents); the application may import the data layer
+  (storage, adapters) only through an interface it owns; nothing in the
+  application or the data layer may import transport, and the data layer may
+  not import the application. The contract is checked both directly and
+  transitively, so a chain `logic → helper → page` is red; a guard on top of it
+  catches what the import graph does not see: a relative import, an import
+  inside a function, a `TYPE_CHECKING` import and a module loaded by name.
+  Every exception is named by module or by package prefix — never by file path,
+  line or "temporarily" — and each one is removed together with the old path it
+  served;
 - **a registry of state fields**: a test walks the models, finds every field
-  named `status`/`state`/`stage`/`phase`/`outcome`, and requires it to be in
-  one of the lists: "declared" (list + transition table), "not a lifecycle"
+  named `status`/`state`/`stage`/`phase`/`outcome` and every mutable field
+  whose type is a closed set of values (an enum, a union of literals, a
+  boolean flag, a moment marker such as `*_at` or `since*`), whatever its
+  name, and requires it to be in one of the lists: "declared" (list + transition table), "not a lifecycle"
   (with a reason), "debt"; the debt list only shrinks; the same test checks the
   database constraint against the list;
 - **a transition guard** in the write function: in tests it refuses; in the
@@ -149,11 +177,60 @@ The minimum without which a contour does not count as clean:
 - **a registry of refusal codes** (principle 17): a server test finds every
   refusal that goes to a user and requires a code from the contract's list; the
   debt list only shrinks; on the client the "code → text" table is typed by the
-  list from the contract, and the compiler checks completeness.
+  list from the contract, and the compiler checks completeness. Every member
+  of the list has at least one producer in the server code: a code nobody
+  returns is a promise the contour does not keep;
+- **a pair check** for one list that lives in two layers because the layers
+  may not depend on each other (a domain enum and its wire twin): the test
+  reads both sides from the code, and where the language allows, the types are
+  assigned to each other in both directions so that an extra member on either
+  side is a build error. A list typed into the test is a third copy, not a
+  check.
+
+In C# the same instruments look like this:
+
+- the import contract: one project (assembly) per entity, its state property
+  `{ get; private set; }` or `internal set`, `InternalsVisibleTo` only for its
+  tests; the boundary between projects is checked by an architecture test
+  (NetArchTest, ArchUnitNET) in CI. A name the contract cannot forbid (an old
+  function, a writer from inside an allowed project) goes into
+  `BannedSymbols.txt` of `Microsoft.CodeAnalysis.BannedApiAnalyzers` with the
+  warning made an error; reflection and `Activator.CreateInstance` by name are
+  what the guard test searches for;
+- the registry of state fields walks `DbContext.Model.GetEntityTypes()`, takes
+  every property named `Status`/`State`/`Stage`/`Phase`/`Outcome`, and compares
+  the check constraint with `Enum.GetNames` of its type; the constraint itself
+  is built in `HasCheckConstraint` from the same `Enum.GetNames`;
+- the transition guard is the one method `TransitionTo(next)` on the entity,
+  reading a static table `IReadOnlyDictionary<TStatus, TStatus[]>`; the test
+  walks every pair of enum values;
+- the registry of refusal codes: codes are an enum in the contract project,
+  returned in `ProblemDetails` as an extension (`code`), the client type is
+  generated from OpenAPI (NSwag, Kiota); the client's "code → text" is a
+  `switch` expression over that enum, and `<WarningsAsErrors>CS8509</WarningsAsErrors>`
+  turns a code without text into a build error.
 
 Each instrument has a control case on which it is required to fail: a planted
 import, a planted field, a planted call of the old function, a member of the
-code list without text.
+code list without text. The control case runs the same instrument function
+that checks the real tree, over a temporary tree or an input with the planted
+violation. A control case that checks the instrument's regex on a literal
+string, the length of a list it filtered itself, or that a made-up code is
+not in the list does not count. Card C29 finds such tests by reading, without
+running them.
+
+Where the project's test suite runs, the instruments are also checked by
+planted defects in a copy of the real tree (a mutation gate): the writer stops
+reading the table, the state is written around the writer, a member is added
+to one side of a domain/wire pair, a flag field appears outside the registry,
+a forbidden call appears in a guarded layer. Each must turn an instrument red;
+a mutation whose anchor is not found fails the gate, so a refactoring cannot
+switch it off silently. This is a recommendation, not part of the minimum: a
+contour whose suite cannot run is checked by the cards. Measured on
+03.12.2026: a slice whose four instruments each had a control case stayed
+green, 38 tests of 38, with three such defects planted at once; all control
+cases but one checked a regex or a list, and the transition matrix called the
+shared helper with the table it was checking.
 
 ## How to move an entity into the clean contour
 
@@ -210,7 +287,8 @@ fixed point by point and the number of failure places hardly decreases.
 
 - the field is in "declared", the debt list has not grown;
 - a search by the signs does not find its code;
-- an import contract and a guard exist, each failed on a planted violation;
+- an import contract and a guard exist, each failed on a planted violation,
+  and card C29 finds nothing in the instruments' tests;
 - every transition and every failure state is covered by a test;
 - the independent check found no violations;
 - the log of undeclared transitions is empty, the guard is in refusal mode;
