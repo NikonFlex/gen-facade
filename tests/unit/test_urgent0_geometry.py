@@ -238,10 +238,10 @@ def test_disk_boundary_and_zero_vz_traps() -> None:
     ray_h = s.RaySpec("rh", "c1", "r1", (0, 0), 1000, (1000, 0, 100), weight_ulx=10)
     crossing = _rect(s, 38_000, -1000, 50_000, 1000)
     assert g.ray_polygon_threshold_mm(ray_h, crossing, 0, (0, 0), 40_000) == 4800
-    # Ловушка A2: вход ниже основания (z(38)=1000 < base=1100), base при x=39000 <= R
-    assert g.ray_polygon_threshold_mm(ray_h, crossing, 1100, (0, 0), 40_000) == 0
+    # Ловушка A2: вход ниже основания (z(38)=4800 < base=4900), base при x=39000 <= R
+    assert g.ray_polygon_threshold_mm(ray_h, crossing, 4900, (0, 0), 40_000) == 0
     # Ловушка A3: достигает base только при x=41000 > R -> None
-    assert g.ray_polygon_threshold_mm(ray_h, crossing, 1300, (0, 0), 40_000) is None
+    assert g.ray_polygon_threshold_mm(ray_h, crossing, 5100, (0, 0), 40_000) is None
     # Ловушка C: vz == 0 без деления на ноль
     ray_flat = s.RaySpec("rf", "c1", "r1", (0, 0), 1500, (1000, 0, 0), weight_ulx=10)
     assert (
