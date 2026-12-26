@@ -289,6 +289,22 @@ def _make_mini_env(tmp_path: Path) -> tuple[Path, dict[str, object]]:
     return bundle, raw
 
 
+def _mutate_meta(meta: dict[str, object], scenario: str) -> dict[str, object]:
+    if scenario == "refusal":
+        meta["refusal"] = {"code": "bad"}
+    elif scenario == "bad_step1":
+        meta["step1_model"] = "qlora-v3"
+    elif scenario == "bad_step4":
+        meta["layout"]["model"] = "stub"
+    elif scenario == "bad_seed":
+        meta["layout"]["attempts"] = [{"seed": 9, "error": None}]
+    elif scenario == "null_attempt":
+        meta["layout"]["attempts"] = [None]
+    elif scenario == "errors_nonzero":
+        meta["errors"] = 1
+    return meta
+
+
 def _write_json(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
@@ -380,13 +396,15 @@ def _fake_pack_run(src_bytes: bytes, whl_bytes: bytes, *, fail_cmd: str = ""):
         if fail_cmd == "timeout" and "get-tar-commit-id" in cmd:
             raise subprocess.TimeoutExpired(cmd, 1)
         if fail_cmd and fail_cmd in cmd:
-            return _completed(cmd, rc=1, stderr="git fail")
+            out = BASE_COMMIT + "\n" if "get-tar-commit-id" in cmd else ""
+            return _completed(cmd, rc=1, stdout=out, stderr="git fail")
         if "rev-parse" in cmd:
             target = BASE_COMMIT if cmd[-1].endswith("{commit}") else BASE_TREE
             return _completed(cmd, stdout=target + "\n")
         if "archive" in cmd:
             Path(cmd[cmd.index("-o") + 1]).write_bytes(src_bytes)
         elif "get-tar-commit-id" in cmd:
+            assert kwargs.get("timeout")
             return _completed(cmd, stdout=BASE_COMMIT + "\n")
         elif "wheel" in cmd:
             (Path(cmd[cmd.index("-w") + 1]) / WHEEL_NAME).write_bytes(whl_bytes)
@@ -436,6 +454,8 @@ def test_enums_and_manifest_contract() -> None:
         lambda d: d.__setitem__("wheel_sha256", "wrong"),
         lambda d: d.__setitem__("source", None),
         lambda d: d["profile"].__setitem__("layout_seed", "zero"),
+        lambda d: d["profile"].__setitem__("timeout_s", {}),
+        lambda d: d["profile"]["timeout_s"].__setitem__("run", 0),
     ],
 )
 def test_manifest_rejected_mutations(tmp_path: Path, mutator: object) -> None:
@@ -488,8 +508,15 @@ def test_wheel_rejects_bad_zip_metadata_and_entry_points(tmp_path: Path) -> None
     _expect_wheel_invalid(mod, bundle, manifest)
     _write_wheel(whl, _base_entries(), entry_points="[console_scripts]\n")
     _expect_wheel_invalid(mod, bundle, manifest)
+    _write_wheel(whl, _base_entries(), entry_points="not-an-ini-header\n")
+    _expect_wheel_invalid(mod, bundle, manifest)
     whl.write_bytes(b"not-a-zip")
     _expect_wheel_invalid(mod, bundle, manifest)
+    _expect_reason(
+        mod,
+        "ARCHIVE_WHEEL_INVALID",
+        lambda: mod.check_wheels(bundle / "missing_wh", bundle / "source.tar", manifest),
+    )
 
 
 def test_source_tar_integrity(tmp_path: Path) -> None:
@@ -609,13 +636,24 @@ def test_isolated_install_success_and_rejections(
     bad = json.dumps(_probe_payload(venv, editable=True))
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: _completed(cmd, stdout=bad))
     _expect_reason(mod, "ARCHIVE_ISOLATION_INVALID", lambda: mod.install(bundle, work, manifest))
-    timeout = lambda cmd, **kw: (_ for _ in ()).throw(subprocess.TimeoutExpired(cmd, 1))  # noqa: E731
-    monkeypatch.setattr(subprocess, "run", timeout)
+
+    def raise_timeout(cmd: list[str], **kw: object):
+        raise subprocess.TimeoutExpired(cmd, 1)
+
+    monkeypatch.setattr(subprocess, "run", raise_timeout)
     _expect_reason(mod, "ARCHIVE_TIMEOUT", lambda: mod.install(bundle, work, manifest))
 
 
 @pytest.mark.parametrize(
-    "bad_kind", ["sys_path_git", "wrong_prefix", "wrong_version", "system_site"]
+    "bad_kind",
+    [
+        "sys_path_git",
+        "sys_path_site",
+        "sys_path_dist",
+        "wrong_prefix",
+        "wrong_version",
+        "system_site",
+    ],
 )
 def test_install_rejects_probe_leaks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_kind: str
@@ -624,8 +662,14 @@ def test_install_rejects_probe_leaks(
     work, git_root = tmp_path / "work", tmp_path / "repo"
     work.mkdir()
     (git_root / ".git").mkdir(parents=True)
+    ext_site = tmp_path / "other" / "lib" / "python3.12" / "site-packages"
+    ext_dist = tmp_path / "other" / "dist-packages"
+    ext_site.mkdir(parents=True)
+    ext_dist.mkdir(parents=True)
     overrides = {
         "sys_path_git": {"sys_path": [str(git_root / "src")]},
+        "sys_path_site": {"sys_path": [str(ext_site)]},
+        "sys_path_dist": {"sys_path": [str(ext_dist)]},
         "wrong_prefix": {"prefix": str(tmp_path / "other_venv")},
         "wrong_version": {"genfacade_version": "9.9.9"},
         "system_site": {"include_system_site_packages": True},
@@ -637,63 +681,71 @@ def test_install_rejects_probe_leaks(
     _expect_reason(mod, "ARCHIVE_ISOLATION_INVALID", lambda: mod.install(bundle, work, manifest))
 
 
-def test_install_rejects_work_inside_git(tmp_path: Path) -> None:
+def test_install_rejects_work_inside_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     mod, bundle, manifest = _load_mini(tmp_path)
     git_work = tmp_path / "checkout" / "work"
     (tmp_path / "checkout" / ".git").mkdir(parents=True)
     git_work.mkdir()
+    calls: list[list[str]] = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(cmd))
     _expect_reason(
         mod, "ARCHIVE_ISOLATION_INVALID", lambda: mod.install(bundle, git_work, manifest)
     )
+    assert calls == []
 
 
 def test_run_case_success_allows_variable_date(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mod, manifest, work, venv, case = _setup_case(tmp_path)
+    out_dir = work / "runs" / case.id
 
-    def fake_run(cmd: list[str], **kwargs: object):
-        _write_case_outputs(work / "runs" / case.id, _valid_meta(manifest, date="2099-01-01"))
+    def ok_proc(cmd: list[str], **kw: object):
+        _write_case_outputs(out_dir, _valid_meta(manifest, date="2099-01-01"))
         return _completed(cmd, stdout="ok-out", stderr="ok-err")
 
-    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(subprocess, "run", ok_proc)
     res = mod.run_case(venv, work, case, manifest)
     assert res.reason is None and res.exit_code == 0 and res.layout_model == manifest.step4
-    assert res.step1_model == mod.Step1Kind.STUB
-    assert (work / "runs" / case.id / "stdout.txt").read_text("utf-8") == "ok-out"
+    assert mod.Step1Kind(res.step1_model) is mod.Step1Kind.STUB
+    assert (out_dir / "stdout.txt").read_text("utf-8") == "ok-out"
 
 
 @pytest.mark.parametrize(
-    "scenario",
-    ["rc1", "timeout", "oserror", "refusal", "bad_step1", "bad_step4", "bad_seed", "bad_svg"],
+    "spec",
+    [
+        ("rc1", "ARCHIVE_RUN_FAILED", "nonzero_exit"),
+        ("timeout", "ARCHIVE_TIMEOUT", "run_timeout"),
+        ("oserror", "ARCHIVE_IO_ERROR", "missing binary"),
+        ("refusal", "ARCHIVE_RUN_FAILED", "meta_refusal"),
+        ("bad_step1", "ARCHIVE_RUN_FAILED", "meta_step1_mismatch"),
+        ("bad_step4", "ARCHIVE_RUN_FAILED", "meta_step4_mismatch"),
+        ("bad_seed", "ARCHIVE_RUN_FAILED", "meta_attempt_invalid"),
+        ("null_attempt", "ARCHIVE_RUN_FAILED", "meta_attempt_invalid"),
+        ("errors_nonzero", "ARCHIVE_RUN_FAILED", "meta_validation_errors"),
+        ("bad_svg", "ARCHIVE_RUN_FAILED", "output_mismatch"),
+    ],
 )
-def test_run_case_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario: str) -> None:
+def test_run_case_failures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, spec: tuple[str, str, str]
+) -> None:
+    scenario, expected_code, expected_detail = spec
     mod, manifest, work, venv, case = _setup_case(tmp_path)
-    expected_code = {"timeout": "ARCHIVE_TIMEOUT", "oserror": "ARCHIVE_IO_ERROR"}.get(
-        scenario, "ARCHIVE_RUN_FAILED"
-    )
 
     def fake_run(cmd: list[str], **kwargs: object):
         if scenario == "timeout":
             raise subprocess.TimeoutExpired(cmd, 1)
         if scenario == "oserror":
             raise OSError("missing binary")
-        meta = _valid_meta(manifest)
-        if scenario == "refusal":
-            meta["refusal"] = {"code": "bad"}
-        elif scenario == "bad_step1":
-            meta["step1_model"] = "qlora-v3"
-        elif scenario == "bad_step4":
-            meta["layout"]["model"] = "stub"
-        elif scenario == "bad_seed":
-            meta["layout"]["attempts"] = [{"seed": 9, "error": None}]
-        _write_case_outputs(work / "runs" / case.id, meta)
+        _write_case_outputs(work / "runs" / case.id, _mutate_meta(_valid_meta(manifest), scenario))
         if scenario == "bad_svg":
             (work / "runs" / case.id / "06_sheet.svg").write_bytes(b"changed")
         return _completed(cmd, rc=1 if scenario == "rc1" else 0)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    assert mod.run_case(venv, work, case, manifest).reason is getattr(mod.Reason, expected_code)
+    res = mod.run_case(venv, work, case, manifest)
+    assert res.reason is getattr(mod.Reason, expected_code)
+    assert res.detail == expected_detail
 
 
 def test_transition_matrix_and_write_failure(
@@ -895,10 +947,42 @@ def test_pack_checks_git_errors_and_timeouts(
     _expect_reason(mod, expected, lambda: mod.pack(paths))
 
 
+def test_verify_recover_interrupted(tmp_path: Path) -> None:
+    mod = _load_module()
+    stale_dir = tmp_path / "stale"
+    _write_json(stale_dir / "protocol.json", {"state": "installing", "owner_pid": 999999})
+    assert mod.main(["--recover-interrupted", "--out", str(stale_dir)]) == 0
+    stale = json.loads((stale_dir / "protocol.json").read_text("utf-8"))
+    assert (stale["state"], stale["reason"], stale["detail"]) == (
+        "failed",
+        "archive_io_error",
+        "interrupted_owner_dead",
+    )
+    live_dir = tmp_path / "live"
+    _write_json(live_dir / "protocol.json", {"state": "running", "owner_pid": os.getpid()})
+    assert mod.main(["--recover-interrupted", "--out", str(live_dir)]) == 1
+    assert json.loads((live_dir / "protocol.json").read_text("utf-8"))["state"] == "running"
+    done_dir = tmp_path / "done"
+    _write_json(done_dir / "protocol.json", {"state": "verified", "owner_pid": 999999})
+    assert mod.main(["--recover-interrupted", "--out", str(done_dir)]) == 1
+    assert json.loads((done_dir / "protocol.json").read_text("utf-8"))["state"] == "verified"
+
+
+def test_cli_pack_error_no_traceback(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    mod = _load_module()
+    existing = tmp_path / "exists"
+    existing.mkdir()
+    args = ["--pack", "--release-dir", "r", "--wheelhouse", "w", "--bundle", str(existing)]
+    assert mod.main(args) == 1
+    err = capsys.readouterr().err
+    assert "archive_io_error" in err and "Traceback" not in err
+
+
 def test_cli_and_entrypoint(monkeypatch: pytest.MonkeyPatch) -> None:
     mod = _load_module()
     assert mod.main(["--selftest"]) == 0 and mod.main(["--selftest", "--pack"]) == 2
     assert mod.main(["--verify-clean-venv"]) == 2 and mod.main(["--pack"]) == 2
+    assert mod.main(["--recover-interrupted"]) == 2
     monkeypatch.setattr(mod, "pack", lambda paths: None)
     assert mod.main(["--pack", "--release-dir", "r", "--wheelhouse", "w", "--bundle", "b"]) == 0
     monkeypatch.setattr(mod, "verify_clean_venv", lambda paths: 1)
