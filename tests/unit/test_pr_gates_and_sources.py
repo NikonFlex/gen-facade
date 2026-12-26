@@ -173,12 +173,21 @@ def _spoof_physics_external(
     _save_research_manifest(root, data)
 
 
-def _setup_genfacade_red_green(root: Path) -> dict[str, Any]:
+def _init_calc_base(root: Path, extra_base: dict[str, str] | None = None) -> str:
     _init_git(root)
-    _write(root, "pyproject.toml", '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
-    _write(root, "genfacade/__init__.py", "")
-    _write(root, "genfacade/calc.py", "def value():\n    return 1\n")
-    base = _commit(root, "base")
+    files = {
+        "pyproject.toml": '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n',
+        "genfacade/__init__.py": "",
+        "genfacade/calc.py": "def value():\n    return 1\n",
+        **(extra_base or {}),
+    }
+    for rel, text in files.items():
+        _write(root, rel, text)
+    return _commit(root, "base")
+
+
+def _setup_genfacade_red_green(root: Path) -> dict[str, Any]:
+    base = _init_calc_base(root)
     test_rel = "tests/unit/test_calc.py"
     body = "from genfacade.calc import value\n\n\ndef test_val():\n    assert value() == 2\n"
     _write(root, test_rel, body)
@@ -193,16 +202,7 @@ def _setup_genfacade_red_green(root: Path) -> dict[str, Any]:
 def _setup_two_target_repo(
     root: Path, body: str, extra_base: dict[str, str] | None = None
 ) -> dict[str, Any]:
-    _init_git(root)
-    files = {
-        "pyproject.toml": '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n',
-        "genfacade/__init__.py": "",
-        "genfacade/calc.py": "def value():\n    return 1\n",
-        **(extra_base or {}),
-    }
-    for rel, text in files.items():
-        _write(root, rel, text)
-    base = _commit(root, "base")
+    base = _init_calc_base(root, extra_base)
     test_rel = "tests/unit/test_two.py"
     _write(root, test_rel, body)
     red = _commit(root, "test: red two targets")
@@ -563,6 +563,89 @@ def test_red_gate_rejects_invalid_missing_fixture_hash(tmp_path: Path, bad_diges
     root = tmp_path / "empty_fixture_hash"
     info = _setup_two_target_repo(root, TWO_OK_BODY)
     info["manifest"]["fixture_hashes"] = {"tests/never.json": bad_digest}
+    code, _output = _finish_calc_green(root, info)
+    assert code == 1
+
+
+MULTILINE_INI = (
+    '[tool.pytest.ini_options]\n'
+    'testpaths = """\n[tu]ests\n"""\n'
+    'filterwarnings = [\n  "ignore::UserWarning",\n]\n'
+    'addopts = "-q"\n'
+)
+
+
+def _setup_fixture_red_repo(root: Path, test_body: str, use_json: bool = False) -> dict[str, Any]:
+    base = _init_calc_base(root)
+    if use_json:
+        _write(root, "tests/fix.json", '{"target": 2}\n')
+        conftest = (
+            "import json\nfrom pathlib import Path\nimport pytest\n\n\n"
+            "@pytest.fixture\ndef sample():\n"
+            '    return json.loads(Path(__file__).with_name("fix.json").read_text())["target"]\n'
+        )
+    else:
+        conftest = "import pytest\n\n\n@pytest.fixture\ndef sample():\n    return 2\n"
+    _write(root, "tests/conftest.py", conftest)
+    test_rel = "tests/test_val.py"
+    _write(root, test_rel, test_body)
+    red = _commit(root, "test: red with new fixture")
+    manifest = _build_manifest_dict(root, base, red, f"{test_rel}::test_target")
+    manifest["expected_failure_markers"] = {f"{test_rel}::test_target": "AssertionError"}
+    if use_json:
+        manifest["fixture_hashes"] = {"tests/fix.json": _sha256_file(root / "tests/fix.json")}
+    return {"base": base, "red": red, "test_rel": test_rel, "manifest": manifest}
+
+
+def test_red_gate_rejects_fixture_setup_error_masquerading_as_red(tmp_path: Path) -> None:
+    root = tmp_path / "fixture_setup_err"
+    body = (
+        "from genfacade.calc import value\n\n\n"
+        "def test_target(sample):\n    assert sample == 2 and value() > 0\n"
+    )
+    info = _setup_fixture_red_repo(root, body, use_json=False)
+    code, _output = _finish_calc_green(root, info)
+    assert code == 1
+
+
+def test_red_gate_accepts_new_conftest_and_fixture_in_red(tmp_path: Path) -> None:
+    root = tmp_path / "fixture_valid_red"
+    body = (
+        "from genfacade.calc import value\n\n\n"
+        "def test_target(sample):\n    assert value() == sample\n"
+    )
+    info = _setup_fixture_red_repo(root, body, use_json=True)
+    code, output = _finish_calc_green(root, info)
+    assert code == 0, output
+
+
+def test_red_gate_rejects_pytest_ini_edit_after_multiline_brackets(tmp_path: Path) -> None:
+    root = tmp_path / "multiline_ini_edit"
+    info = _setup_two_target_repo(root, TWO_OK_BODY, {"pyproject.toml": MULTILINE_INI})
+    head_ini = MULTILINE_INI.replace('addopts = "-q"', 'addopts = "-v"')
+    code, _output = _finish_calc_green(root, info, {"pyproject.toml": head_ini})
+    assert code == 1
+
+
+def test_red_gate_allows_other_section_after_multiline_ini(tmp_path: Path) -> None:
+    root = tmp_path / "multiline_ini_other"
+    info = _setup_two_target_repo(root, TWO_OK_BODY, {"pyproject.toml": MULTILINE_INI})
+    info["manifest"].pop("pytest_config_hash", None)
+    head_ini = MULTILINE_INI + "\n[tool.other]\nflag = true\n"
+    code, output = _finish_calc_green(root, info, {"pyproject.toml": head_ini})
+    assert code == 0, output
+
+
+def test_red_gate_rejects_early_stop_hiding_second_target(tmp_path: Path) -> None:
+    root = tmp_path / "early_stop_x"
+    body = (
+        "import pytest\nfrom genfacade.calc import value\n\n\n"
+        "def test_target():\n    assert value() == 2\n\n\n"
+        "def test_other():\n    if value() == 1:\n"
+        '        pytest.skip("off")\n    assert value() == 2\n'
+    )
+    ini = '[tool.pytest.ini_options]\ntestpaths = ["tests"]\naddopts = "-x"\n'
+    info = _setup_two_target_repo(root, body, {"pyproject.toml": ini})
     code, _output = _finish_calc_green(root, info)
     assert code == 1
 
