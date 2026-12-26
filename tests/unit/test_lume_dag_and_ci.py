@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import importlib.util
 import json
 import os
 import subprocess
@@ -15,7 +16,7 @@ from unittest import mock
 
 import pytest
 
-from tools import diff_cover_gate, post_merge
+from tools import diff_cover_gate, post_merge, wheel_smoke
 
 ROOT = Path(__file__).resolve().parents[2]
 TIER_1 = ("lume.contracts",)
@@ -43,31 +44,14 @@ BLOCK_LABEL = "post-merge-red"
 RUN_ENV = {"GITHUB_REPOSITORY": "o/r", "RUN_URL": "https://example.test/run/1"}
 
 
-def _drop_shadowed_lume(tests_dir: Path) -> None:
-    old = sys.modules.get("lume")
-    old_file = getattr(old, "__file__", None) if old is not None else None
-    if old_file and Path(old_file).resolve().is_relative_to(tests_dir):
-        for key in [k for k in sys.modules if k == "lume" or k.startswith("lume.")]:
-            del sys.modules[key]
-
-
-def _require_module(name: str):
+def _import_lume(name: str):
     tests_dir = (ROOT / "tests").resolve()
-    is_lume = name == "lume" or name.startswith("lume.")
-    clean = [p for p in sys.path if not is_lume or Path(p or ".").resolve() != tests_dir]
-    if is_lume:
-        _drop_shadowed_lume(tests_dir)
-    try:
-        with mock.patch.object(sys, "path", clean):
-            return importlib.import_module(name)
-    except ImportError as exc:
-        pytest.fail(f"модуль {name} недоступен: {exc}")
-
-
-def _require_attr(obj: object, name: str):
-    if not hasattr(obj, name):
-        pytest.fail(f"отсутствует атрибут {name} у {obj}")
-    return getattr(obj, name)
+    clean = [p for p in sys.path if Path(p or ".").resolve() != tests_dir]
+    mod = sys.modules.get("lume")
+    if mod and str(getattr(mod, "__file__", "")).startswith(str(tests_dir)):
+        sys.modules.pop("lume", None)
+    with mock.patch.object(sys, "path", clean):
+        return importlib.import_module(name)
 
 
 def _load_pyproject() -> dict:
@@ -77,8 +61,6 @@ def _load_pyproject() -> dict:
 def _expand_layer(raw: str, containers: list[str]) -> set[str]:
     sep = "|" if "|" in raw else ":"
     parts = [item.strip().strip("()") for item in raw.split(sep)]
-    if not containers:
-        return {item for item in parts if item}
     return {
         item if item.startswith(f"{c}.") else f"{c}.{item}"
         for c in containers
@@ -91,12 +73,12 @@ def _contract_set(contract: dict, field: str) -> set[str]:
     return {str(item) for item in contract.get(field, [])}
 
 
-def _write_cov_xml(path: Path, source_root: Path, rel_paths: list[str]) -> None:
-    classes = "".join(f'<class filename="{rel}"><lines/></class>' for rel in rel_paths)
-    xml = (
-        f"<coverage><sources><source>{source_root}</source></sources>"
-        f"<packages>{classes}</packages></coverage>"
+def _write_cov_xml(path: Path, sources: list[Path], classes: list[tuple[str, str]]) -> None:
+    src_xml = "".join(f"<source>{src}</source>" for src in sources)
+    cls_xml = "".join(
+        f'<class filename="{rel}"><lines>{body}</lines></class>' for rel, body in classes
     )
+    xml = f"<coverage><sources>{src_xml}</sources><packages>{cls_xml}</packages></coverage>"
     path.write_text(xml, encoding="utf-8")
 
 
@@ -104,7 +86,7 @@ def _configure_diff_cover(tmp_path: Path, monkeypatch, changed: list[str], cover
     report = tmp_path / "coverage-pr.xml"
     stamp = tmp_path / "coverage-pr.stamp"
     stamp.write_text("", encoding="utf-8")
-    _write_cov_xml(report, tmp_path, covered)
+    _write_cov_xml(report, [tmp_path], [(rel, "") for rel in covered])
     stamp_time = report.stat().st_mtime - 5.0
     os.utime(stamp, (stamp_time, stamp_time))
     monkeypatch.setattr(diff_cover_gate, "ROOT", tmp_path)
@@ -126,12 +108,35 @@ def _capture_diff_cover(monkeypatch, lume_rc: int = 0) -> list[list[str]]:
     return seen_cmds
 
 
-def _write_junit(path: Path, cases: dict[str, bool]) -> None:
+def _git_exec(cwd: Path, *args: str) -> str:
+    proc = subprocess.run(  # noqa: S603
+        ["git", *args],  # noqa: S607
+        cwd=cwd, capture_output=True, text=True, check=True,
+    )
+    return proc.stdout.strip()
+
+
+def _init_cov_repo(repo: Path) -> str:
+    repo.mkdir()
+    _git_exec(repo, "init")
+    _git_exec(repo, "config", "user.name", "t")
+    _git_exec(repo, "config", "user.email", "t@example.test")
+    (repo / "pyproject.toml").write_text("[tool.diff_cover]\nfail_under = 80\n", encoding="utf-8")
+    (repo / "genfacade").mkdir()
+    (repo / "lume" / "contracts").mkdir(parents=True)
+    (repo / "genfacade" / "sample.py").write_text("v0 = 0\n", encoding="utf-8")
+    (repo / "lume" / "contracts" / "__init__.py").write_text("a0 = 0\n", encoding="utf-8")
+    _git_exec(repo, "add", ".")
+    _git_exec(repo, "commit", "-m", "base")
+    return _git_exec(repo, "rev-parse", "HEAD")
+
+
+def _write_junit(path: Path, cases: dict[str, str]) -> None:
+    tags = {"pass": "", "fail": '<failure message="boom"/>', "err": '<error message="err"/>'}
     items = []
-    for full_name, passed in cases.items():
+    for full_name, kind in cases.items():
         cls_name, test_name = full_name.split("::", 1)
-        body = "" if passed else '<failure message="boom"/>'
-        items.append(f'<testcase classname="{cls_name}" name="{test_name}">{body}</testcase>')
+        items.append(f'<testcase classname="{cls_name}" name="{test_name}">{tags[kind]}</testcase>')
     path.write_text(f"<testsuite>{''.join(items)}</testsuite>", encoding="utf-8")
 
 
@@ -148,6 +153,20 @@ def _verdict_ns(tmp_path: Path, first: Path, retry: Path, prev_name: str):
     return ns, out
 
 
+def _run_verdict_with(env: dict[str, str], fake: _BlockFakeApi, tasks: dict, ns) -> int:
+    with mock.patch.dict(os.environ, env), mock.patch.object(post_merge, "api", fake):
+        with mock.patch.object(post_merge, "merged_tasks", lambda _b, _h: tasks):
+            return post_merge.verdict(ns)
+
+
+def _prepare_keep_case(tmp_path: Path, prev_name: str):
+    first = tmp_path / "first.xml"
+    _write_junit(first, {"t::bad": "fail"})
+    ns, out = _verdict_ns(tmp_path, first, tmp_path / "no-retry.xml", prev_name)
+    out.write_text("KEEP\n", encoding="utf-8")
+    return ns, out
+
+
 class _BlockFakeApi:
     """Подмена GitHub API для задач и метки блокировки post-merge-red."""
 
@@ -156,6 +175,7 @@ class _BlockFakeApi:
         self.broken = broken
         self.calls: list[tuple[str, str, dict | None]] = []
         self.label_active = False
+        self.post_status = 200
 
     def __call__(self, method: str, path: str, body: dict | None = None):
         self.calls.append((method, path, body))
@@ -170,21 +190,21 @@ class _BlockFakeApi:
             )
         if method == "GET":
             return {"name": BLOCK_LABEL}
+        if method == "POST" and self.post_status == 422:
+            raise urllib.error.HTTPError(
+                path, 422, "unprocessable", None, None,  # type: ignore[arg-type]
+            )
         if method in {"POST", "PUT", "PATCH"}:
             self.label_active = True
             return {"name": BLOCK_LABEL}
-        if method == "DELETE":
-            self.label_active = False
+        self.label_active = False
         return None
 
     def _handle_issue(self, method: str, path: str):
-        parts = path.split("/")
-        num = parts[5] if len(parts) > 5 else ""
+        num = path.split("/")[5]
         if num in self.broken:
             raise urllib.error.URLError("network down")
-        if method == "GET":
-            return self.issues[num] if num in self.issues else []
-        return None
+        return self.issues[num] if method == "GET" else None
 
     def patched(self, num: str) -> bool:
         target = f"/repos/o/r/issues/{num}"
@@ -193,27 +213,35 @@ class _BlockFakeApi:
 
 def test_lume_all_15_packages_importable():
     """Пакет lume и все 15 компонентов 5-ярусного DAG импортируются."""
-    _require_module("lume")
+    _import_lume("lume")
     for mod_name in ALL_LUME:
-        _require_module(mod_name)
+        _import_lume(mod_name)
+
+
+def test_lume_conftest_fixtures_match_dag():
+    """Фикстуры tests/lume/conftest.py согласованы с ALL_LUME и wheel_smoke."""
+    spec = importlib.util.spec_from_file_location("lume_conftest", ROOT / "tests/lume/conftest.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.lume_repo_root.__wrapped__() == ROOT
+    tiers = mod.lume_tier_modules.__wrapped__()
+    flattened = {name for group in tiers.values() for name in group}
+    assert flattened == set(ALL_LUME) == set(wheel_smoke.LUME_IMPORTS) - {"lume"}
 
 
 def test_lume_cli_version_and_help(capsys):
     """CLI lume.cli:main поддерживает --version и --help с кодом 0."""
-    cli_mod = _require_module("lume.cli")
-    main_fn = _require_attr(cli_mod, "main")
-    assert main_fn(["--version"]) == 0
-    version_out = capsys.readouterr().out
-    assert "lume" in version_out.lower()
-    assert main_fn(["--help"]) == 0
-    help_out = capsys.readouterr().out
-    assert "lume" in help_out.lower()
+    cli_mod = _import_lume("lume.cli")
+    assert cli_mod.main(["--version"]) == 0
+    assert "lume" in capsys.readouterr().out.lower()
+    assert cli_mod.main(["--help"]) == 0
+    assert "lume" in capsys.readouterr().out.lower()
 
 
 def test_lume_python_m_version():
     """Запуск python -m lume --version завершается с кодом 0."""
-    _require_module("lume")
-    proc = subprocess.run(
+    proc = subprocess.run(  # noqa: S603
         [sys.executable, "-m", "lume", "--version"],
         cwd=ROOT,
         capture_output=True,
@@ -227,16 +255,15 @@ def test_lume_python_m_version():
 def test_pyproject_registers_lume_package_and_tools():
     """pyproject.toml регистрирует скрипт, пакеты, покрытие, deptry и root_packages."""
     cfg = _load_pyproject()
-    scripts = cfg.get("project", {}).get("scripts", {})
-    assert scripts.get("lume") == "lume.cli:main"
+    assert cfg.get("project", {}).get("scripts", {}).get("lume") == "lume.cli:main"
     includes = cfg.get("tool", {}).get("setuptools", {}).get("packages", {}).get("find", {})
     assert "lume*" in includes.get("include", [])
-    cov_src = cfg.get("tool", {}).get("coverage", {}).get("run", {}).get("source", [])
-    assert "lume" in cov_src
-    known_fp = cfg.get("tool", {}).get("deptry", {}).get("known_first_party", [])
-    assert "lume" in known_fp
-    linter = cfg.get("tool", {}).get("importlinter", {})
-    roots = linter.get("root_packages", [])
+    cov = cfg.get("tool", {}).get("coverage", {}).get("run", {})
+    cov_src = cov.get("source", [])
+    cov_inc = cov.get("include", [])
+    assert "lume" in cov_src or ("." in cov_src and any("lume" in p for p in cov_inc))
+    assert "lume" in cfg.get("tool", {}).get("deptry", {}).get("known_first_party", [])
+    roots = cfg.get("tool", {}).get("importlinter", {}).get("root_packages", [])
     assert {"genfacade", "lume"}.issubset(set(roots))
 
 
@@ -245,8 +272,7 @@ def test_importlinter_forbids_genfacade_tests_tools_from_lume():
     contracts = _load_pyproject().get("tool", {}).get("importlinter", {}).get("contracts", [])
     target = {"genfacade", "tests", "tools"}
     matched = [
-        c
-        for c in contracts
+        c for c in contracts
         if c.get("type") == "forbidden"
         and "lume" in _contract_set(c, "source_modules")
         and target.issubset(_contract_set(c, "forbidden_modules"))
@@ -257,14 +283,12 @@ def test_importlinter_forbids_genfacade_tests_tools_from_lume():
 def test_importlinter_five_tier_layers_and_independence():
     """Заданы 5-ярусный layers и independence внутри ярусов 2, 3 и 5."""
     contracts = _load_pyproject().get("tool", {}).get("importlinter", {}).get("contracts", [])
-    layers_hits = []
-    for item in contracts:
-        if item.get("type") != "layers":
-            continue
-        containers = item.get("containers", [])
-        expanded = [_expand_layer(row, containers) for row in item.get("layers", [])]
-        if expanded == EXPECTED_LAYERS:
-            layers_hits.append(item)
+    layers_hits = [
+        item for item in contracts
+        if item.get("type") == "layers"
+        and [_expand_layer(r, item.get("containers", [])) for r in item.get("layers", [])]
+        == EXPECTED_LAYERS
+    ]
     assert layers_hits, "нет 5-ярусного layers-контракта для lume"
     indep_sets = [
         _contract_set(c, "modules") for c in contracts if c.get("type") == "independence"
@@ -277,8 +301,7 @@ def test_importlinter_isolates_lume_bench():
     """Контракт изолирует lume.bench от генераторных и интерфейсных модулей."""
     contracts = _load_pyproject().get("tool", {}).get("importlinter", {}).get("contracts", [])
     matched = [
-        c
-        for c in contracts
+        c for c in contracts
         if c.get("type") == "forbidden"
         and "lume.bench" in _contract_set(c, "source_modules")
         and BENCH_FORBIDDEN.issubset(_contract_set(c, "forbidden_modules"))
@@ -287,11 +310,10 @@ def test_importlinter_isolates_lume_bench():
 
 
 def test_check_sh_wires_lume_cov_vulture_jscpd():
-    """tools/check.sh включает lume в pytest --cov, vulture и jscpd."""
+    """tools/check.sh включает lume в pytest --cov, deptry, vulture и jscpd."""
     lines = (ROOT / "tools" / "check.sh").read_text(encoding="utf-8").splitlines()
-    assert any("--cov=lume" in line for line in lines)
-    assert any("vulture" in line and "lume" in line for line in lines)
-    assert any("jscpd" in line and "lume" in line for line in lines)
+    for tool_token in ("--cov=lume", "deptry", "vulture", "jscpd"):
+        assert any(tool_token in line and "lume" in line for line in lines), tool_token
 
 
 def test_diff_cover_gate_catches_missed_lume_file(tmp_path, monkeypatch, capsys):
@@ -304,14 +326,49 @@ def test_diff_cover_gate_catches_missed_lume_file(tmp_path, monkeypatch, capsys)
 
 
 def test_diff_cover_gate_enforces_100_percent_for_lume(tmp_path, monkeypatch):
-    """Даже при зелёном пороге 80% провал покрытия lume/* (100%) даёт код 1."""
+    """Даже при зелёном пороге 80% провал покрытия lume/**/* (100%) даёт код 1."""
     target = "lume/contracts/__init__.py"
     _configure_diff_cover(tmp_path, monkeypatch, [target], [target])
     seen_cmds = _capture_diff_cover(monkeypatch, lume_rc=1)
     assert diff_cover_gate.main([]) == 1
     lume_cmds = [cmd for cmd in seen_cmds if "--fail-under=100" in cmd]
     assert lume_cmds, "нет второго вызова diff-cover с --fail-under=100 для lume/"
-    assert "--include" in lume_cmds[0] and "lume/*" in lume_cmds[0]
+    assert "--include" in lume_cmds[0]
+    assert "lume/*" in lume_cmds[0] and "lume/**/*" in lume_cmds[0]
+
+
+def test_diff_cover_gate_real_nested_lume_uncovered_fails(tmp_path, monkeypatch):
+    """Реальный diff-cover отвергает непокрытую строку во вложенном подпакете lume/."""
+    repo = tmp_path / "repo"
+    base_sha = _init_cov_repo(repo)
+    gen_lines = "\n".join(f"v{i} = {i}" for i in range(1, 11))
+    (repo / "genfacade" / "sample.py").write_text(f"v0 = 0\n{gen_lines}\n", encoding="utf-8")
+    (repo / "lume" / "contracts" / "__init__.py").write_text("a0 = 0\na1 = 1\n", encoding="utf-8")
+    _git_exec(repo, "add", ".")
+    _git_exec(repo, "commit", "-m", "change")
+    gen_hits = "".join(f'<line number="{i}" hits="1"/>' for i in range(1, 12))
+    lume_hits = '<line number="1" hits="1"/><line number="2" hits="0"/>'
+    report, stamp = repo / "coverage-pr.xml", repo / "coverage-pr.stamp"
+    stamp.write_text("", encoding="utf-8")
+    classes = [("genfacade/sample.py", gen_hits), ("lume/contracts/__init__.py", lume_hits)]
+    _write_cov_xml(report, [repo], classes)
+    os.utime(stamp, (report.stat().st_mtime - 5.0, report.stat().st_mtime - 5.0))
+    monkeypatch.setattr(diff_cover_gate, "ROOT", repo)
+    monkeypatch.setattr(diff_cover_gate, "REPORT", report)
+    monkeypatch.setattr(diff_cover_gate, "STAMP", stamp)
+    monkeypatch.setenv("GENFACADE_DIFF_BASE", base_sha)
+    assert diff_cover_gate.main([]) == 1
+
+
+def test_diff_cover_gate_rejects_ambiguous_multi_source_xml(tmp_path, monkeypatch):
+    """Неоднозначный XML с двумя <source> и общим filename='cli.py' отвергается."""
+    changed = ["lume/cli.py", "genfacade/cli.py"]
+    _configure_diff_cover(tmp_path, monkeypatch, changed, [])
+    sources = [tmp_path / "genfacade", tmp_path / "lume"]
+    _write_cov_xml(diff_cover_gate.REPORT, sources, [("cli.py", '<line number="1" hits="1"/>')])
+    _capture_diff_cover(monkeypatch, lume_rc=0)
+    assert diff_cover_gate.check_covered(changed)
+    assert diff_cover_gate.main([]) == 1
 
 
 @pytest.mark.parametrize(
@@ -326,33 +383,34 @@ def test_diff_cover_gate_call_count(tmp_path, monkeypatch, target, expected_call
     assert len(seen_cmds) == expected_calls
 
 
-def _fake_wheel_runner(repo: Path, fail_mode: str = ""):
-    def runner(cmd, **_kwargs):
+def _stub_venv(venv_dir: Path, repo: Path, editable: bool) -> None:
+    (venv_dir / "bin").mkdir(parents=True, exist_ok=True)
+    (venv_dir / "bin" / "python").touch()
+    (venv_dir / "bin" / "lume").touch()
+    site = venv_dir / "lib" / "python3.12" / "site-packages" / "genfacade.dist-info"
+    site.mkdir(parents=True, exist_ok=True)
+    if editable:
+        payload = {"dir_info": {"editable": True}, "url": f"file://{repo}"}
+        (site / "direct_url.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _fake_wheel_runner(repo: Path, fail_mode: str = "", log: list | None = None):
+    def runner(cmd, **kwargs):
+        if log is not None:
+            log.append((list(cmd), kwargs.get("env")))
         joined = " ".join(str(part) for part in cmd)
         if fail_mode == "timeout" and "wheel" in joined:
             raise subprocess.TimeoutExpired(cmd, 60)
-        if fail_mode == "wheel_fail" and "wheel" in joined:
-            return subprocess.CompletedProcess(cmd, 1, "", "wheel build failed")
-        if fail_mode == "install_fail" and "install" in joined:
-            return subprocess.CompletedProcess(cmd, 1, "", "install failed")
-        if fail_mode == "version_fail" and "--version" in joined:
-            return subprocess.CompletedProcess(cmd, 1, "", "version failed")
+        errors = {"wheel_fail": "wheel", "install_fail": "install", "version_fail": "--version"}
+        if fail_mode in errors and errors[fail_mode] in joined:
+            return subprocess.CompletedProcess(cmd, 1, "", fail_mode)
         if "wheel" in joined and "--wheel-dir" in cmd:
             wheel_dir = Path(cmd[cmd.index("--wheel-dir") + 1])
             wheel_dir.mkdir(parents=True, exist_ok=True)
             assert repo not in wheel_dir.parents and wheel_dir != repo
             (wheel_dir / "genfacade-0.0.1-py3-none-any.whl").write_bytes(b"whl")
         if "venv" in joined:
-            venv_dir = Path(cmd[-1])
-            bin_dir = venv_dir / "bin"
-            bin_dir.mkdir(parents=True, exist_ok=True)
-            (bin_dir / "python").write_text("", encoding="utf-8")
-            (bin_dir / "lume").write_text("", encoding="utf-8")
-            site = venv_dir / "lib" / "python3.12" / "site-packages" / "genfacade.dist-info"
-            site.mkdir(parents=True, exist_ok=True)
-            if fail_mode == "editable_url":
-                payload = {"dir_info": {"editable": True}, "url": f"file://{repo}"}
-                (site / "direct_url.json").write_text(json.dumps(payload), encoding="utf-8")
+            _stub_venv(Path(cmd[-1]), repo, fail_mode == "editable_url")
         return subprocess.CompletedProcess(cmd, 0, "lume 0.0.1\n", "")
 
     return runner
@@ -360,15 +418,30 @@ def _fake_wheel_runner(repo: Path, fail_mode: str = ""):
 
 def test_wheel_smoke_succeeds_outside_repo(tmp_path, monkeypatch):
     """wheel_smoke собирает и проверяет пакет вне репозитория и проходит --selftest."""
-    wheel_smoke = _require_module("tools.wheel_smoke")
-    run_fn = _require_attr(wheel_smoke, "run_wheel_smoke")
-    main_fn = _require_attr(wheel_smoke, "main")
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "pyproject.toml").write_text('[project]\nname = "genfacade"\n', encoding="utf-8")
     monkeypatch.setattr(subprocess, "run", _fake_wheel_runner(repo))
-    assert run_fn(repo) == 0
-    assert main_fn(["--selftest"]) == 0
+    assert wheel_smoke.run_wheel_smoke(repo) == 0
+    assert wheel_smoke.main(["--selftest"]) == 0
+
+
+def test_wheel_smoke_isolates_tmp_env_and_repo(tmp_path, monkeypatch):
+    """wheel_smoke игнорирует TMPDIR/PYTHONPATH внутри repo, использует -I и не мусорит."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "pyproject.toml").write_text('[project]\nname = "genfacade"\n', encoding="utf-8")
+    monkeypatch.setenv("TMPDIR", str(repo))
+    monkeypatch.setenv("PYTHONPATH", str(repo))
+    calls: list[tuple[list[str], dict[str, str] | None]] = []
+    monkeypatch.setattr(subprocess, "run", _fake_wheel_runner(repo, log=calls))
+    assert wheel_smoke.run_wheel_smoke(repo) == 0
+    for _cmd, env in calls:
+        assert env is not None and str(repo) not in env.get("PYTHONPATH", "")
+    probes = [cmd for cmd, _env in calls if "-c" in cmd]
+    assert probes and "-I" in probes[0]
+    assert "__file__" in " ".join(probes[0])
+    assert not (repo / "build").exists() and not list(repo.glob("*.egg-info"))
 
 
 @pytest.mark.parametrize(
@@ -377,14 +450,12 @@ def test_wheel_smoke_succeeds_outside_repo(tmp_path, monkeypatch):
 )
 def test_wheel_smoke_rejects_failures(tmp_path, monkeypatch, reason):
     """wheel_smoke возвращает код 1 при любой ошибке сборки, установки или editable-ссылки."""
-    wheel_smoke = _require_module("tools.wheel_smoke")
-    run_fn = _require_attr(wheel_smoke, "run_wheel_smoke")
     repo = tmp_path / "repo"
     if reason != "missing_root":
         repo.mkdir()
         (repo / "pyproject.toml").write_text('[project]\nname = "genfacade"\n', encoding="utf-8")
     monkeypatch.setattr(subprocess, "run", _fake_wheel_runner(repo, reason))
-    assert run_fn(repo) == 1
+    assert wheel_smoke.run_wheel_smoke(repo) == 1
 
 
 def test_pr_workflow_runs_wheel_smoke_and_block_check():
@@ -397,14 +468,32 @@ def test_pr_workflow_runs_wheel_smoke_and_block_check():
 
 def test_post_merge_merges_two_junit_runs(tmp_path):
     """Агрегация двух JUnit отделяет стойкие падения от флапающих и ловит отсутствие обоих."""
-    merge_fn = _require_attr(post_merge, "merge_junit_failures")
-    first = tmp_path / "first.xml"
-    retry = tmp_path / "retry.xml"
-    _write_junit(first, {"t::persist": False, "t::flaky": False, "t::ok": True})
-    _write_junit(retry, {"t::persist": False, "t::flaky": True})
-    assert merge_fn(first, retry) == ({"t::persist"}, {"t::flaky"})
-    assert merge_fn(first, tmp_path / "absent.xml") == ({"t::persist", "t::flaky"}, set())
-    assert merge_fn(tmp_path / "none1.xml", tmp_path / "none2.xml") is None
+    first, retry = tmp_path / "first.xml", tmp_path / "retry.xml"
+    _write_junit(first, {"t::persist": "fail", "t::flaky": "fail", "t::ok": "pass"})
+    _write_junit(retry, {"t::persist": "fail", "t::flaky": "pass"})
+    assert post_merge.merge_junit_failures(first, retry) == ({"t::persist"}, {"t::flaky"})
+    assert post_merge.merge_junit_failures(first, tmp_path / "absent.xml") == (
+        {"t::persist", "t::flaky"}, set(),
+    )
+    assert post_merge.merge_junit_failures(tmp_path / "n1.xml", tmp_path / "n2.xml") is None
+
+
+def test_post_merge_retry_new_error_and_empty_retry_stay_red(tmp_path):
+    """Новые ошибки на повторе и пустой повтор не переводят прогон в зелёный."""
+    first, retry_err, retry_empty = (
+        tmp_path / "f.xml", tmp_path / "r_err.xml", tmp_path / "r_empty.xml",
+    )
+    _write_junit(first, {"t::A": "fail"})
+    _write_junit(retry_err, {"collect::B": "err"})
+    retry_empty.write_text("<testsuite/>", encoding="utf-8")
+    assert post_merge.merge_junit_failures(first, retry_err) == ({"t::A", "collect::B"}, set())
+    assert post_merge.merge_junit_failures(first, retry_empty) == ({"t::A"}, set())
+    fake = _BlockFakeApi({})
+    fake.label_active = True
+    ns, out = _verdict_ns(tmp_path, first, retry_empty, "no-prev.txt")
+    assert _run_verdict_with(RUN_ENV, fake, {}, ns) == 1
+    assert fake.label_active is True
+    assert out.read_text(encoding="utf-8").splitlines() == ["t::A"]
 
 
 def test_post_merge_verdict_both_junit_missing_returns_2(tmp_path):
@@ -416,8 +505,8 @@ def test_post_merge_verdict_both_junit_missing_returns_2(tmp_path):
 def test_post_merge_reopens_without_baseline_and_blocks_automerge(tmp_path):
     """Красный main без базового списка переоткрывает задачи и включает стоп-кран."""
     first, retry = tmp_path / "first.xml", tmp_path / "retry.xml"
-    _write_junit(first, {"t::bad": False})
-    _write_junit(retry, {"t::bad": False})
+    _write_junit(first, {"t::bad": "fail"})
+    _write_junit(retry, {"t::bad": "fail"})
     issues = {
         "1": {"state": "closed", "state_reason": "completed"},
         "2": {"state": "closed", "state_reason": "not_planned"},
@@ -425,46 +514,62 @@ def test_post_merge_reopens_without_baseline_and_blocks_automerge(tmp_path):
     fake = _BlockFakeApi(issues)
     tasks = {"o/r#1": {11}, "o/r#2": {12}}
     ns, out = _verdict_ns(tmp_path, first, retry, "no-prev.txt")
-    with mock.patch.dict(os.environ, RUN_ENV), mock.patch.object(post_merge, "api", fake):
-        with mock.patch.object(post_merge, "merged_tasks", lambda _b, _h: tasks):
-            code = post_merge.verdict(ns)
-    assert code == 1
+    assert _run_verdict_with(RUN_ENV, fake, tasks, ns) == 1
     assert fake.patched("1") and not fake.patched("2")
     assert fake.label_active is True
     assert out.read_text(encoding="utf-8").splitlines() == ["t::bad"]
 
 
-def test_post_merge_green_clears_block_and_check_block(tmp_path):
-    """Зелёный прогон снимает стоп-кран; check_block отражает состояние метки."""
-    check_fn = _require_attr(post_merge, "check_block")
-    set_fn = _require_attr(post_merge, "set_automerge_block")
+def _prepare_green_blocked(tmp_path: Path):
     first = tmp_path / "first.xml"
-    _write_junit(first, {"t::ok": True})
+    _write_junit(first, {"t::ok": "pass"})
     fake = _BlockFakeApi({})
     fake.label_active = True
     ns, _out = _verdict_ns(tmp_path, first, tmp_path / "no-retry.xml", "no-prev.txt")
+    return fake, ns
+
+
+def test_post_merge_green_clears_block_and_check_block(tmp_path):
+    """Зелёный прогон на main снимает стоп-кран; check_block отражает состояние метки."""
+    fake, ns = _prepare_green_blocked(tmp_path)
     with mock.patch.dict(os.environ, RUN_ENV), mock.patch.object(post_merge, "api", fake):
-        assert check_fn() == 1
-        with mock.patch.object(post_merge, "merged_tasks", lambda _b, _h: {}):
-            assert post_merge.verdict(ns) == 0
+        assert post_merge.check_block() == 1
+        assert _run_verdict_with(RUN_ENV, fake, {}, ns) == 0
         assert fake.label_active is False
-        assert check_fn() == 0
-        set_fn(True)
+        assert post_merge.check_block() == 0
+        post_merge.set_automerge_block(True)
         assert fake.label_active is True
 
 
-def test_post_merge_api_error_keeps_baseline_unwritten(tmp_path):
-    """Ошибка API на задаче возвращает код 3 и не перезаписывает список упавших."""
-    first = tmp_path / "first.xml"
-    _write_junit(first, {"t::bad": False})
+def test_post_merge_api_error_blocks_and_keeps_existing_baseline(tmp_path):
+    """Сбой API ставит стоп-кран до обхода задач, даёт код 3 и сохраняет прежний файл."""
     fake = _BlockFakeApi({"1": {"state": "closed", "state_reason": "completed"}}, frozenset({"1"}))
-    ns, out = _verdict_ns(tmp_path, first, tmp_path / "no-retry.xml", "prev.txt")
+    ns, out = _prepare_keep_case(tmp_path, "prev.txt")
     (tmp_path / "prev.txt").write_text("", encoding="utf-8")
+    assert _run_verdict_with(RUN_ENV, fake, {"o/r#1": {11}}, ns) == post_merge.API_FAILED
+    assert fake.label_active is True
+    assert out.read_text(encoding="utf-8") == "KEEP\n"
+
+
+def test_post_merge_label_422_verifies_existence(tmp_path):
+    """HTTP 422 при POST метки проверяет GET: без метки verdict даёт код 3."""
+    fake = _BlockFakeApi({})
+    fake.post_status = 422
+    ns, out = _prepare_keep_case(tmp_path, "no-prev.txt")
+    assert _run_verdict_with(RUN_ENV, fake, {}, ns) == post_merge.API_FAILED
+    assert out.read_text(encoding="utf-8") == "KEEP\n"
+    fake.label_active = True
     with mock.patch.dict(os.environ, RUN_ENV), mock.patch.object(post_merge, "api", fake):
-        with mock.patch.object(post_merge, "merged_tasks", lambda _b, _h: {"o/r#1": {11}}):
-            code = post_merge.verdict(ns)
-    assert code == post_merge.API_FAILED
-    assert not out.exists()
+        post_merge.set_automerge_block(True)
+
+
+def test_post_merge_non_main_does_not_clear_block(tmp_path):
+    """Зелёный запуск не на ветке main не снимает глобальную метку post-merge-red."""
+    fake, ns = _prepare_green_blocked(tmp_path)
+    env = {**RUN_ENV, "GITHUB_REF": "refs/heads/feature-branch"}
+    assert _run_verdict_with(env, fake, {}, ns) == 0
+    assert fake.label_active is True
+    assert not any(m == "DELETE" for m, _p, _b in fake.calls)
 
 
 def test_post_merge_workflow_keeps_both_junit_reports():
