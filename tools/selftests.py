@@ -29,6 +29,7 @@ from tools.script_common import git_env  # noqa: E402
 #: (название в отчёте, модуль с `selftest() -> int`). Новый прибор добавляют сюда.
 MODULES: tuple[tuple[str, str], ...] = (
     ("agent_rules.py --selftest", "tools.agent_rules"),
+    ("archive_v1_legacy.py --selftest", "tools.archive_v1_legacy"),
     ("backlog.py --selftest", "tools.backlog"),
     ("bb_tree.py --selftest", "tools.bb.bb_tree"),
     ("blind_density_probe.py --selftest", "tools.blind_density_probe"),

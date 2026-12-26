@@ -17,3 +17,9 @@ description = "Синтетический JWT из теста маскирова
 condition = "AND"
 paths = ['''^braille/upstream/lib/selftest\.mjs$''']
 regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.[A-Za-z0-9_-]{12}$''']
+
+[[allowlists]]
+description = "SHA-256 хеши tokenizer.json и tokenizer_config.json в манифесте архива v1.0-legacy-gpt (gf#864)"
+condition = "AND"
+paths = ['''^tools/v1_legacy_manifest\.json$''']
+regexes = ['''^(be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506|e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab)$''']

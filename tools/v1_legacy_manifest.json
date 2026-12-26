@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "archive": "v1.0-legacy-gpt",
+  "commit_sha": "4c930ba636c64595d09418e3643daa7db1e3c654",
+  "tree_sha": "71fa38903f2ba2ede9352638bc35209f40c01b36",
+  "source": {
+    "paths": [
+      "genfacade",
+      "braille",
+      "pyproject.toml",
+      "README.md",
+      "LICENSE"
+    ],
+    "sha256": "42eda6e1d41cfc2a79013feada8260c13bc381bc8f50a245c5834da2558bd349",
+    "epoch": 1797697047,
+    "build_tools": [
+      "pip==24.0",
+      "setuptools==68.1.2",
+      "wheel==0.42.0"
+    ],
+    "build": "SOURCE_DATE_EPOCH=1797697047 python3 -m pip wheel --no-build-isolation --no-deps --no-cache-dir -w ../wh ."
+  },
+  "platform": {
+    "python": "3.12.3",
+    "system": "Linux",
+    "machine": "x86_64",
+    "pip": "24.0"
+  },
+  "wheel": "genfacade-0.0.1-py3-none-any.whl",
+  "wheel_sha256": "4af3b963be4fb52b431a63e150e45ad37f80a3cdb85fb3a8792aecc9febd1be8",
+  "dependencies": {
+    "annotated_types-0.8.0-py3-none-any.whl": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+    "dawg2_python-0.9.0-py3-none-any.whl": "4fab6fc097bd176cd783cd8421b757348ea5a460789e53b0f6bb64831380bab5",
+    "ezdxf-1.4.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "0b2b1bd330a4919433434585a363dc981e0d62833f3bde3582b40bedc0b31425",
+    "filelock-4.7.0-py3-none-any.whl": "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b",
+    "fonttools-4.69.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "b5d90b9fac1989a85661c3e4b2a9d482f98b62b7fdc817178f117a26e7329118",
+    "fsspec-2026.9.0-py3-none-any.whl": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+    "jinja2-3.1.6-py3-none-any.whl": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+    "markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": "8e124f974786f831d6043728e38296969d3579db8896fe004682f5758e613581",
+    "mpmath-1.3.0-py3-none-any.whl": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c",
+    "networkx-3.7-py3-none-any.whl": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0",
+    "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+    "pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca",
+    "pydantic-2.14.4-py3-none-any.whl": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+    "pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d",
+    "pymorphy3-2.0.6-py3-none-any.whl": "0254317c02ce3ea17e080b7fc9d675e44662b3a5296bae68605b7a41d25b36c3",
+    "pymorphy3_dicts_ru-2.4.417150.4580142-py2.py3-none-any.whl": "718bac64c73c10c16073a199402657283d9b64c04188b694f6d3e9b0d85440f4",
+    "pyparsing-3.3.4-py3-none-any.whl": "908d480b884e4c8418067f47abf4c4a90ac920b2b4e9436d6ca18080337b2dac",
+    "setuptools-84.2.1-py3-none-any.whl": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+    "shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl": "650a5f4d8a8e3c96982079d8c99b6ddbe6602bbd1e34c75c2b95dbc0d28ac997",
+    "sympy-1.14.0-py3-none-any.whl": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5",
+    "torch-2.9.1+cpu-cp312-cp312-manylinux_2_28_x86_64.whl": "7417d8c565f219d3455654cb431c6d892a3eb40246055e14d645422de13b9ea1",
+    "typing_extensions-4.16.0-py3-none-any.whl": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+    "typing_inspection-0.4.5-py3-none-any.whl": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39"
+  },
+  "resources_sha256": {
+    "genfacade/config": "755fe42b6ddf141988990e7742125611a940432848581c266f9ea6a4acf469d9",
+    "genfacade/viewer/static": "88552fc30227fa1e54b0e0bf0526b4360ac7d4f838e852182db968a9bc61d00d",
+    "genfacade/models/stub_data": "dbc867606deafecd349841e33a094cce9078dcb17bb49f21fff148484757b8de",
+    "braille": "6caa1fabb28f25645de88bd92d13e2c47bc2b85c15f29596b9a0866c3700280c"
+  },
+  "release": {
+    "repo": "NikonFlex/gen-facade",
+    "tag": "models-v1.0",
+    "assets": {
+      "SHA256SUMS.txt": "60cfd86721bec15a6b90728e536fda242ba46441519285060a87acae63299aac",
+      "layout-model.pt": "986e223b005507c33f2650a43a2669acb1466ca5d673f0f9e3e2dc019f158b18",
+      "layout-model.json": "cf13f65834860edba170b931d7580d263418195a633ae6e3f5b5af6046177a7d",
+      "step1-lora-v3.tar.gz": "764a2bfd10459a48cf2a1530ef169459085aa7a0fcac40bfbeb78d2819249139"
+    },
+    "adapter_files": {
+      "data/models/step1-lora-v3/README.md": "ef3bd701fb4b4be36749ecac8064a7bfb221442baa2cc593eb2cf34981a25d87",
+      "data/models/step1-lora-v3/adapter_config.json": "d234cb4298a90bcc256f5bbeb2315f39520ae2cbc0e87bcbd7a1a528e0a29f1f",
+      "data/models/step1-lora-v3/adapter_model.safetensors": "643125768a06bcaed99b2a835a15593f4affefa2260cd983d3f208f845651d18",
+      "data/models/step1-lora-v3/chat_template.jinja": "64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326",
+      "data/models/step1-lora-v3/loss.json": "96905e700c054b9c16ec2e1947ffe3e8d1a708d9fce96b14c83ac5eacde31da1",
+      "data/models/step1-lora-v3/summary.md": "5660d0ab8b92e0d115f8d55c7b07d72880758b8c42127594bb06bab5be0f8554",
+      "data/models/step1-lora-v3/tokenizer.json": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+      "data/models/step1-lora-v3/tokenizer_config.json": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
+    }
+  },
+  "profile": {
+    "step1": "stub",
+    "step4": "data/models/layout/model.pt",
+    "device": "cpu",
+    "layout_seed": 0,
+    "threads": 1,
+    "timeout_s": {
+      "install": 600,
+      "run": 120,
+      "build": 180
+    }
+  },
+  "val": {
+    "source": "synthetic",
+    "split": "val",
+    "cases": [
+      {
+        "id": "rect-000040",
+        "seed": 40,
+        "path": "val/rect-000040.svg",
+        "sha256": "c593527c9df396d4fe32ed357bf2e3cd1bb87c0fe057c04bdcc257b9ef0a1e9f",
+        "text": "Одноэтажный дом в современном стиле с плоской крышей",
+        "mode": "with_openings"
+      },
+      {
+        "id": "rect-000058",
+        "seed": 58,
+        "path": "val/rect-000058.svg",
+        "sha256": "ae8952f24bc7bb852b74708e9d8ba844b93e8d8668ef64ed3b954a4afb36538d",
+        "text": "Одноэтажный дом в современном стиле с плоской крышей",
+        "mode": "with_openings"
+      }
+    ],
+    "sha256": "44aee6103bdb6192812b82c8127ddc0f3fc46e30802b97192c1b91f34d4a0d79"
+  },
+  "expected": {
+    "rect-000040": {
+      "06_sheet.svg": "da295f6a69fd0f61b075197960687eefc86aaac02e588ab61d88d33ebf779af0",
+      "sheet.json": "af27563df6601f993df314a63419d228e2796ec07a97845827c771c3773efb19"
+    },
+    "rect-000058": {
+      "06_sheet.svg": "83ce7ece8a7a3ac1c8d709d89a612eef97750bebbbab46b2493100d08c717a9f",
+      "sheet.json": "4cc4b2f408762a00d87c43b89b182eb3bb7118acaa56bdaca187c636108ed55e"
+    }
+  },
+  "run_argv": [
+    "genfacade",
+    "run",
+    "{path}",
+    "-t",
+    "{text}",
+    "-m",
+    "{mode}",
+    "-o",
+    "{out}"
+  ],
+  "reproduce": "python3 -I archive_v1_legacy.py --verify-clean-venv --bundle . --out ../report --manifest-sha256 \"$EXPECTED\""
+}
