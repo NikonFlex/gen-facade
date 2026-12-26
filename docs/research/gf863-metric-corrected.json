@@ -1,0 +1,1012 @@
+{
+  "seed": 8631,
+  "bootstrap_seed": 863,
+  "bootstrap_reps": 10000,
+  "align_center_tol_m": 0.15,
+  "rhythm_min_windows": 3,
+  "all_real": {
+    "houses": 167,
+    "empty_houses": 4,
+    "disk_noise_2cm_fgw": {
+      "n": 163,
+      "mean": 0.0002038406028803461,
+      "median": 0.0001819950052943634,
+      "p25": 0.00012026924063729146,
+      "p75": 0.00024694248240119895,
+      "max": 0.0013383746185347658
+    },
+    "disk_noise_2cm_ratio": {
+      "n": 163,
+      "mean": 0.0004336198837342192,
+      "median": 0.00038223087285719413,
+      "p25": 0.0002462532049975249,
+      "p75": 0.0005160123892011027,
+      "max": 0.0029481514775996946
+    },
+    "horizon_level0_fgw_max": 0.001156519705449099,
+    "families": {
+      "horizon_break_noclip": {
+        "available": 163,
+        "total": 167,
+        "metrics": {
+          "fgw": {
+            "n": 163,
+            "mean": 0.9877300613496932,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 2,
+            "ties_count": 2
+          },
+          "svd_abs_diff": {
+            "n": 163,
+            "mean": 0.937632274762206,
+            "median": 1.0,
+            "p25": 0.9428571428571428,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 11
+          },
+          "window_count_diff": {
+            "n": 163,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 163,
+            "ties_count": 163
+          },
+          "glazing_ratio_diff": {
+            "n": 163,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 163,
+            "ties_count": 163
+          },
+          "raster_l1": {
+            "n": 163,
+            "mean": 0.9997351673731747,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 3
+          },
+          "svd_raw": {
+            "n": 163,
+            "mean": 0.9087221394579605,
+            "median": 1.0,
+            "p25": 0.9428571428571428,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 11
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 163,
+            "mean_diff": 0.05009778658748734,
+            "lo": 0.02436647520318985,
+            "hi": 0.07866623574786519,
+            "wins": 49,
+            "losses": 2,
+            "ties": 112
+          },
+          "window_count_diff": {
+            "n": 163,
+            "mean_diff": 0.9877300613496932,
+            "lo": 0.9693251533742331,
+            "hi": 1.0,
+            "wins": 161,
+            "losses": 0,
+            "ties": 2
+          },
+          "glazing_ratio_diff": {
+            "n": 163,
+            "mean_diff": 0.9877300613496932,
+            "lo": 0.9693251533742331,
+            "hi": 1.0,
+            "wins": 161,
+            "losses": 0,
+            "ties": 2
+          },
+          "raster_l1": {
+            "n": 163,
+            "mean_diff": -0.012005106023481515,
+            "lo": -0.030410013998941634,
+            "hi": 0.00026483262682523365,
+            "wins": 2,
+            "losses": 2,
+            "ties": 159
+          }
+        }
+      },
+      "axis_jitter_aligned": {
+        "available": 38,
+        "total": 167,
+        "metrics": {
+          "fgw": {
+            "n": 38,
+            "mean": 0.9984962406015038,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_abs_diff": {
+            "n": 38,
+            "mean": 0.9428350578753716,
+            "median": 1.0,
+            "p25": 0.9535455472951477,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 6
+          },
+          "window_count_diff": {
+            "n": 38,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 38,
+            "ties_count": 38
+          },
+          "glazing_ratio_diff": {
+            "n": 38,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 38,
+            "ties_count": 38
+          },
+          "raster_l1": {
+            "n": 38,
+            "mean": 0.990966546229536,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 4
+          },
+          "svd_raw": {
+            "n": 38,
+            "mean": 0.9398275390783791,
+            "median": 1.0,
+            "p25": 0.9535455472951477,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 6
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 38,
+            "mean_diff": 0.05566118272613222,
+            "lo": 0.013912498780961893,
+            "hi": 0.11277160532547824,
+            "wins": 11,
+            "losses": 0,
+            "ties": 27
+          },
+          "window_count_diff": {
+            "n": 38,
+            "mean_diff": 0.9984962406015038,
+            "lo": 0.9954887218045113,
+            "hi": 1.0,
+            "wins": 38,
+            "losses": 0,
+            "ties": 0
+          },
+          "glazing_ratio_diff": {
+            "n": 38,
+            "mean_diff": 0.9984962406015038,
+            "lo": 0.9954887218045113,
+            "hi": 1.0,
+            "wins": 38,
+            "losses": 0,
+            "ties": 0
+          },
+          "raster_l1": {
+            "n": 38,
+            "mean_diff": 0.007529694371967877,
+            "lo": 0.0011359925834871862,
+            "hi": 0.018056282595928723,
+            "wins": 6,
+            "losses": 0,
+            "ties": 32
+          }
+        }
+      },
+      "rhythm_break_3plus": {
+        "available": 117,
+        "total": 167,
+        "metrics": {
+          "fgw": {
+            "n": 117,
+            "mean": 0.9848595848595848,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_abs_diff": {
+            "n": 117,
+            "mean": 0.5044453181274674,
+            "median": 0.6,
+            "p25": 0.2571428571428571,
+            "p75": 0.7714285714285715,
+            "max": 1.0,
+            "constant_count": 5,
+            "ties_count": 35
+          },
+          "window_count_diff": {
+            "n": 117,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 117,
+            "ties_count": 117
+          },
+          "glazing_ratio_diff": {
+            "n": 117,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 117,
+            "ties_count": 117
+          },
+          "raster_l1": {
+            "n": 117,
+            "mean": 0.7547035608623657,
+            "median": 0.8285714285714286,
+            "p25": 0.6571428571428571,
+            "p75": 0.9428571428571428,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 9
+          },
+          "svd_raw": {
+            "n": 117,
+            "mean": -0.33550095705713334,
+            "median": -0.42857142857142855,
+            "p25": -0.6,
+            "p75": -0.08571428571428572,
+            "max": 0.9428571428571428,
+            "constant_count": 4,
+            "ties_count": 35
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 117,
+            "mean_diff": 0.4804142667321174,
+            "lo": 0.4188368061232692,
+            "hi": 0.542471944386615,
+            "wins": 114,
+            "losses": 3,
+            "ties": 0
+          },
+          "window_count_diff": {
+            "n": 117,
+            "mean_diff": 0.9848595848595848,
+            "lo": 0.976068376068376,
+            "hi": 0.9921855921855922,
+            "wins": 117,
+            "losses": 0,
+            "ties": 0
+          },
+          "glazing_ratio_diff": {
+            "n": 117,
+            "mean_diff": 0.9848595848595848,
+            "lo": 0.976068376068376,
+            "hi": 0.9921855921855922,
+            "wins": 117,
+            "losses": 0,
+            "ties": 0
+          },
+          "raster_l1": {
+            "n": 117,
+            "mean_diff": 0.23015602399721927,
+            "lo": 0.18470802699068067,
+            "hi": 0.2790736469421667,
+            "wins": 92,
+            "losses": 2,
+            "ties": 23
+          }
+        }
+      }
+    }
+  },
+  "manual": {
+    "houses": 67,
+    "empty_houses": 0,
+    "disk_noise_2cm_fgw": {
+      "n": 67,
+      "mean": 0.00013592952887286772,
+      "median": 0.00014079516857748252,
+      "p25": 6.476486845134134e-05,
+      "p75": 0.00019462039292145487,
+      "max": 0.0002933713017798962
+    },
+    "disk_noise_2cm_ratio": {
+      "n": 67,
+      "mean": 0.00028279808729256934,
+      "median": 0.00028886500996554756,
+      "p25": 0.00013860962916693582,
+      "p75": 0.0004046049760861917,
+      "max": 0.0006444875885988122
+    },
+    "horizon_level0_fgw_max": 6.971655663657442e-05,
+    "families": {
+      "horizon_break_noclip": {
+        "available": 67,
+        "total": 67,
+        "metrics": {
+          "fgw": {
+            "n": 67,
+            "mean": 1.0,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_abs_diff": {
+            "n": 67,
+            "mean": 0.9667377398720682,
+            "median": 1.0,
+            "p25": 0.9714285714285714,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "window_count_diff": {
+            "n": 67,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 67,
+            "ties_count": 67
+          },
+          "glazing_ratio_diff": {
+            "n": 67,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 67,
+            "ties_count": 67
+          },
+          "raster_l1": {
+            "n": 67,
+            "mean": 1.0,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_raw": {
+            "n": 67,
+            "mean": 0.9667377398720682,
+            "median": 1.0,
+            "p25": 0.9714285714285714,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 67,
+            "mean_diff": 0.03326226012793176,
+            "lo": 0.016204690831556505,
+            "hi": 0.05458422174840085,
+            "wins": 17,
+            "losses": 0,
+            "ties": 50
+          },
+          "window_count_diff": {
+            "n": 67,
+            "mean_diff": 1.0,
+            "lo": 1.0,
+            "hi": 1.0,
+            "wins": 67,
+            "losses": 0,
+            "ties": 0
+          },
+          "glazing_ratio_diff": {
+            "n": 67,
+            "mean_diff": 1.0,
+            "lo": 1.0,
+            "hi": 1.0,
+            "wins": 67,
+            "losses": 0,
+            "ties": 0
+          },
+          "raster_l1": {
+            "n": 67,
+            "mean_diff": 0.0,
+            "lo": 0.0,
+            "hi": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "ties": 67
+          }
+        }
+      },
+      "axis_jitter_aligned": {
+        "available": 13,
+        "total": 67,
+        "metrics": {
+          "fgw": {
+            "n": 13,
+            "mean": 1.0,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_abs_diff": {
+            "n": 13,
+            "mean": 0.9299984318800976,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 1
+          },
+          "window_count_diff": {
+            "n": 13,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 13,
+            "ties_count": 13
+          },
+          "glazing_ratio_diff": {
+            "n": 13,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 13,
+            "ties_count": 13
+          },
+          "raster_l1": {
+            "n": 13,
+            "mean": 1.0,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_raw": {
+            "n": 13,
+            "mean": 0.9299984318800976,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 1
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 13,
+            "mean_diff": 0.07000156811990248,
+            "lo": 0.0,
+            "hi": 0.20560909996410304,
+            "wins": 2,
+            "losses": 0,
+            "ties": 11
+          },
+          "window_count_diff": {
+            "n": 13,
+            "mean_diff": 1.0,
+            "lo": 1.0,
+            "hi": 1.0,
+            "wins": 13,
+            "losses": 0,
+            "ties": 0
+          },
+          "glazing_ratio_diff": {
+            "n": 13,
+            "mean_diff": 1.0,
+            "lo": 1.0,
+            "hi": 1.0,
+            "wins": 13,
+            "losses": 0,
+            "ties": 0
+          },
+          "raster_l1": {
+            "n": 13,
+            "mean_diff": 0.0,
+            "lo": 0.0,
+            "hi": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "ties": 13
+          }
+        }
+      },
+      "rhythm_break_3plus": {
+        "available": 41,
+        "total": 67,
+        "metrics": {
+          "fgw": {
+            "n": 41,
+            "mean": 0.9777003484320558,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_abs_diff": {
+            "n": 41,
+            "mean": 0.6100699521609922,
+            "median": 0.6571428571428571,
+            "p25": 0.4857142857142857,
+            "p75": 0.8285714285714286,
+            "max": 1.0,
+            "constant_count": 3,
+            "ties_count": 22
+          },
+          "window_count_diff": {
+            "n": 41,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 41,
+            "ties_count": 41
+          },
+          "glazing_ratio_diff": {
+            "n": 41,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 41,
+            "ties_count": 41
+          },
+          "raster_l1": {
+            "n": 41,
+            "mean": 0.7305730560033643,
+            "median": 0.8116794499134278,
+            "p25": 0.6571428571428571,
+            "p75": 0.9428571428571428,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 4
+          },
+          "svd_raw": {
+            "n": 41,
+            "mean": -0.3558182573017345,
+            "median": -0.42857142857142855,
+            "p25": -0.6982532518267537,
+            "p75": -0.2571428571428571,
+            "max": 0.9258200997725515,
+            "constant_count": 2,
+            "ties_count": 22
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 41,
+            "mean_diff": 0.3676303962710635,
+            "lo": 0.2822871105461801,
+            "hi": 0.4604080253207021,
+            "wins": 38,
+            "losses": 3,
+            "ties": 0
+          },
+          "window_count_diff": {
+            "n": 41,
+            "mean_diff": 0.9777003484320558,
+            "lo": 0.9595818815331012,
+            "hi": 0.9916376306620209,
+            "wins": 41,
+            "losses": 0,
+            "ties": 0
+          },
+          "glazing_ratio_diff": {
+            "n": 41,
+            "mean_diff": 0.9777003484320558,
+            "lo": 0.9595818815331012,
+            "hi": 0.9916376306620209,
+            "wins": 41,
+            "losses": 0,
+            "ties": 0
+          },
+          "raster_l1": {
+            "n": 41,
+            "mean_diff": 0.24712729242869147,
+            "lo": 0.16877215621132094,
+            "hi": 0.3331478076224145,
+            "wins": 36,
+            "losses": 1,
+            "ties": 4
+          }
+        }
+      }
+    }
+  },
+  "buildingnet": {
+    "houses": 100,
+    "empty_houses": 4,
+    "disk_noise_2cm_fgw": {
+      "n": 96,
+      "mean": 0.0002512368732813987,
+      "median": 0.00020501070755330064,
+      "p25": 0.00014239255266784264,
+      "p75": 0.00028923116185508775,
+      "max": 0.0013383746185347658
+    },
+    "disk_noise_2cm_ratio": {
+      "n": 96,
+      "mean": 0.0005388809291674541,
+      "median": 0.00043973296166397303,
+      "p25": 0.00030793352090745674,
+      "p75": 0.0006121508578856923,
+      "max": 0.0029481514775996946
+    },
+    "horizon_level0_fgw_max": 0.001156519705449099,
+    "families": {
+      "horizon_break_noclip": {
+        "available": 96,
+        "total": 100,
+        "metrics": {
+          "fgw": {
+            "n": 96,
+            "mean": 0.9791666666666666,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 2,
+            "ties_count": 2
+          },
+          "svd_abs_diff": {
+            "n": 96,
+            "mean": 0.917319085570948,
+            "median": 1.0,
+            "p25": 0.9428571428571428,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 11
+          },
+          "window_count_diff": {
+            "n": 96,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 96,
+            "ties_count": 96
+          },
+          "glazing_ratio_diff": {
+            "n": 96,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 96,
+            "ties_count": 96
+          },
+          "raster_l1": {
+            "n": 96,
+            "mean": 0.9995503362690363,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 3
+          },
+          "svd_raw": {
+            "n": 96,
+            "mean": 0.8682320850022814,
+            "median": 1.0,
+            "p25": 0.9428571428571428,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 11
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 96,
+            "mean_diff": 0.06184758109571884,
+            "lo": 0.02028004663818156,
+            "hi": 0.10984382394820655,
+            "wins": 32,
+            "losses": 2,
+            "ties": 62
+          },
+          "window_count_diff": {
+            "n": 96,
+            "mean_diff": 0.9791666666666666,
+            "lo": 0.9479166666666666,
+            "hi": 1.0,
+            "wins": 94,
+            "losses": 0,
+            "ties": 2
+          },
+          "glazing_ratio_diff": {
+            "n": 96,
+            "mean_diff": 0.9791666666666666,
+            "lo": 0.9479166666666666,
+            "hi": 1.0,
+            "wins": 94,
+            "losses": 0,
+            "ties": 2
+          },
+          "raster_l1": {
+            "n": 96,
+            "mean_diff": -0.020383669602369658,
+            "lo": -0.05148378169204843,
+            "hi": 0.0004496637309636779,
+            "wins": 2,
+            "losses": 2,
+            "ties": 92
+          }
+        }
+      },
+      "axis_jitter_aligned": {
+        "available": 25,
+        "total": 100,
+        "metrics": {
+          "fgw": {
+            "n": 25,
+            "mean": 0.9977142857142858,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_abs_diff": {
+            "n": 25,
+            "mean": 0.949510103392914,
+            "median": 1.0,
+            "p25": 0.9428571428571428,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 5
+          },
+          "window_count_diff": {
+            "n": 25,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 25,
+            "ties_count": 25
+          },
+          "glazing_ratio_diff": {
+            "n": 25,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 25,
+            "ties_count": 25
+          },
+          "raster_l1": {
+            "n": 25,
+            "mean": 0.9862691502688946,
+            "median": 1.0,
+            "p25": 0.9856107606091623,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 4
+          },
+          "svd_raw": {
+            "n": 25,
+            "mean": 0.9449386748214854,
+            "median": 1.0,
+            "p25": 0.9428571428571428,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 5
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 25,
+            "mean_diff": 0.048204182321371684,
+            "lo": 0.013714285714285714,
+            "hi": 0.09630030403430262,
+            "wins": 9,
+            "losses": 0,
+            "ties": 16
+          },
+          "window_count_diff": {
+            "n": 25,
+            "mean_diff": 0.9977142857142858,
+            "lo": 0.9931428571428572,
+            "hi": 1.0,
+            "wins": 25,
+            "losses": 0,
+            "ties": 0
+          },
+          "glazing_ratio_diff": {
+            "n": 25,
+            "mean_diff": 0.9977142857142858,
+            "lo": 0.9931428571428572,
+            "hi": 1.0,
+            "wins": 25,
+            "losses": 0,
+            "ties": 0
+          },
+          "raster_l1": {
+            "n": 25,
+            "mean_diff": 0.011445135445391172,
+            "lo": 0.0017267087269005233,
+            "hi": 0.026886129886577407,
+            "wins": 6,
+            "losses": 0,
+            "ties": 19
+          }
+        }
+      },
+      "rhythm_break_3plus": {
+        "available": 76,
+        "total": 100,
+        "metrics": {
+          "fgw": {
+            "n": 76,
+            "mean": 0.9887218045112781,
+            "median": 1.0,
+            "p25": 1.0,
+            "p75": 1.0,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 0
+          },
+          "svd_abs_diff": {
+            "n": 76,
+            "mean": 0.4474636076620133,
+            "median": 0.4857142857142857,
+            "p25": 0.12857142857142856,
+            "p75": 0.7714285714285715,
+            "max": 0.9428571428571428,
+            "constant_count": 2,
+            "ties_count": 13
+          },
+          "window_count_diff": {
+            "n": 76,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 76,
+            "ties_count": 76
+          },
+          "glazing_ratio_diff": {
+            "n": 76,
+            "mean": 0.0,
+            "median": 0.0,
+            "p25": 0.0,
+            "p75": 0.0,
+            "max": 0.0,
+            "constant_count": 76,
+            "ties_count": 76
+          },
+          "raster_l1": {
+            "n": 76,
+            "mean": 0.767721333220511,
+            "median": 0.8285714285714286,
+            "p25": 0.7,
+            "p75": 0.9428571428571428,
+            "max": 1.0,
+            "constant_count": 0,
+            "ties_count": 5
+          },
+          "svd_raw": {
+            "n": 76,
+            "mean": -0.3245403082409668,
+            "median": -0.38901994153776526,
+            "p25": -0.5428571428571428,
+            "p75": -0.08571428571428572,
+            "max": 0.9428571428571428,
+            "constant_count": 2,
+            "ties_count": 13
+          }
+        },
+        "bootstrap_vs_fgw": {
+          "svd_abs_diff": {
+            "n": 76,
+            "mean_diff": 0.5412581968492648,
+            "lo": 0.4624183320053688,
+            "hi": 0.6183993116081253,
+            "wins": 76,
+            "losses": 0,
+            "ties": 0
+          },
+          "window_count_diff": {
+            "n": 76,
+            "mean_diff": 0.9887218045112781,
+            "lo": 0.9789473684210526,
+            "hi": 0.9969924812030075,
+            "wins": 76,
+            "losses": 0,
+            "ties": 0
+          },
+          "glazing_ratio_diff": {
+            "n": 76,
+            "mean_diff": 0.9887218045112781,
+            "lo": 0.9789473684210526,
+            "hi": 0.9969924812030075,
+            "wins": 76,
+            "losses": 0,
+            "ties": 0
+          },
+          "raster_l1": {
+            "n": 76,
+            "mean_diff": 0.2210004712907672,
+            "lo": 0.1663401813165428,
+            "hi": 0.28179112469700723,
+            "wins": 56,
+            "losses": 1,
+            "ties": 19
+          }
+        }
+      }
+    }
+  }
+}

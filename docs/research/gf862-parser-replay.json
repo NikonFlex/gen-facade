@@ -1,0 +1,183 @@
+{
+  "schema": "gf862-parser-replay-summary-v1",
+  "stress_sha256": "171ee4662d5e193e2cc29627f9cfe2729778784f1d2792544e9b061960230e58",
+  "v1_raw_sha256": "36c3e0757f0ce1462f87aed4e4dd7b48c428fe63396396e28cd0e159ac94caf1",
+  "v1_summary_sha256": "be9a9add533322b1f9f62903da19937ec0038592d731e6f55dbbed84982829c7",
+  "pure_pt_sha256": "c3f5b34b563931cd015bb41f0a23345f10cdaa3caef6fec3bb403c91735ea278",
+  "hybrid_pt_sha256": "3026032a996f669b352d4a5e6c369f1f3fc57b8bbf80129ecea38c2859187500",
+  "train_texts_sha256": "a12ade782cad1fecf760d85ce10dfd21c0af5ff59a34e91fadfb56cffe47861e",
+  "val_texts_sha256": "541d4b5bf69070349f5043afe2a00a528bdbb67878f7ab346dca02d2fc735215",
+  "train_count": 1200,
+  "val_count": 104,
+  "count": 100,
+  "struct_flags": [
+    "has_forbid",
+    "has_except",
+    "has_round",
+    "has_full_span",
+    "has_spacing",
+    "has_conflict",
+    "has_impossible",
+    "refusal"
+  ],
+  "tolerances": {
+    "width_m": 0.01,
+    "height_m": 0.01,
+    "sill_m": 0.01,
+    "gap_m": 0.01,
+    "plinth_m": 0.01,
+    "spacing_mm": 1.0,
+    "lux": 1.0,
+    "rays": 1.0
+  },
+  "epochs": 14,
+  "batch_size": 64,
+  "seeds": {
+    "pure": 862401,
+    "hybrid": 862402
+  },
+  "prediction_identity_vs_v1": {
+    "pure_neural": {
+      "total": 100,
+      "flags_identical": 100,
+      "links_identical": 100,
+      "refusal_identical": 100,
+      "numbers_identical": 100,
+      "all_identical": true
+    },
+    "hybrid_binder": {
+      "total": 100,
+      "flags_identical": 100,
+      "links_identical": 100,
+      "refusal_identical": 100,
+      "numbers_identical": 100,
+      "all_identical": true
+    }
+  },
+  "pure_neural": {
+    "structure_exact": 0.38,
+    "all_exact": 0.04,
+    "links_f1": 0.5727,
+    "links_exact": 0.46,
+    "numeric_exact_tol": 0.0339,
+    "numeric_items": 59,
+    "exception_exact": 0.0,
+    "exception_items": 20,
+    "refusal_f1": 0.32,
+    "refusal_code_exact": 0.79,
+    "latency_ms_per_phrase": 16.169,
+    "total_eval_seconds": 1.6169141370337456,
+    "param_count": 158433
+  },
+  "hybrid_binder": {
+    "structure_exact": 0.97,
+    "all_exact": 0.04,
+    "links_f1": 0.1364,
+    "links_exact": 0.09,
+    "numeric_exact_tol": 0.8305,
+    "numeric_items": 59,
+    "exception_exact": 0.05,
+    "exception_items": 20,
+    "refusal_f1": 0.9474,
+    "refusal_code_exact": 0.98,
+    "latency_ms_per_phrase": 2.127,
+    "total_eval_seconds": 0.21265520702581853,
+    "param_count": 103729
+  },
+  "override_pair_pass": true,
+  "overrides": [
+    {
+      "kind": "round_window",
+      "target_id": "stair_w0",
+      "base_soft": {
+        "shape": 2.5,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.2
+      },
+      "override_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.2
+      },
+      "base_soft_total": 3.7,
+      "override_soft_total": 1.2,
+      "base_phys_ok": true,
+      "base_phys_violations": [],
+      "bad_phys_ok": false,
+      "bad_phys_violations": [
+        "pier_gap_below_0.45m"
+      ],
+      "target_masked": true,
+      "other_style_kept": true,
+      "physics_blocked_on_bad": true,
+      "bad_reasons": [
+        "pier_gap_below_0.45m"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "full_span_glazing",
+      "target_id": "living_w0",
+      "base_soft": {
+        "shape": 0.0,
+        "span": 3.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.4
+      },
+      "override_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.4
+      },
+      "base_soft_total": 4.4,
+      "override_soft_total": 1.4,
+      "base_phys_ok": true,
+      "base_phys_violations": [],
+      "bad_phys_ok": false,
+      "bad_phys_violations": [
+        "pier_gap_below_0.45m"
+      ],
+      "target_masked": true,
+      "other_style_kept": true,
+      "physics_blocked_on_bad": true,
+      "bad_reasons": [
+        "pier_gap_below_0.45m"
+      ],
+      "passed": true
+    },
+    {
+      "kind": "texture_spacing",
+      "target_id": "wall_front",
+      "base_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 2.2,
+        "other_rhythm": 1.1
+      },
+      "override_soft": {
+        "shape": 0.0,
+        "span": 0.0,
+        "spacing": 0.0,
+        "other_rhythm": 1.1
+      },
+      "base_soft_total": 3.3,
+      "override_soft_total": 1.1,
+      "base_phys_ok": true,
+      "base_phys_violations": [],
+      "bad_phys_ok": false,
+      "bad_phys_violations": [
+        "spacing_out_of_physical_bounds"
+      ],
+      "target_masked": true,
+      "other_style_kept": true,
+      "physics_blocked_on_bad": true,
+      "bad_reasons": [
+        "spacing_out_of_physical_bounds"
+      ],
+      "passed": true
+    }
+  ]
+}

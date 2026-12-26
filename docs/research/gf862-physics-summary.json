@@ -1,0 +1,379 @@
+{
+  "slots": 213,
+  "housesTotal": 12,
+  "maxBaseRawDiff": 0,
+  "maxStudioIndexDiff": 1.7621459846850485e-12,
+  "maxIncVsFullDiff": 6.821210263296962e-13,
+  "incErrorsTotal": 0,
+  "monotoneViolations": 0,
+  "maxFineVsBaseDiff": 2.813781511454522,
+  "indexedRaysTotal": 289576,
+  "overlappingRaysTotal": 0,
+  "raysComparison": {
+    "roomsWithRays": 581,
+    "maxRay201Vs801Diff": 1.1797752808988804,
+    "rayGateFlips47": 2,
+    "rayBriefFlips20": 0
+  },
+  "thresholdCounts": {
+    "livingMin": {
+      "PASS": 181,
+      "FAIL": 0,
+      "QUERY": 32
+    },
+    "otherMin": {
+      "PASS": 207,
+      "FAIL": 0,
+      "QUERY": 6
+    },
+    "livingBrief": {
+      "PASS": 106,
+      "FAIL": 40,
+      "QUERY": 67
+    }
+  },
+  "benchmark": {
+    "totalBuildMs": 132405.09467500087,
+    "totalIncMs": 44.11764500060099,
+    "totalFullMs": 46.06658499983405,
+    "totalTouchedEntries": 289576,
+    "totalTransitions": 95512,
+    "speedupIncVsFull": 1.044175975376893,
+    "breakEvenQueries": 67936.97842268327
+  },
+  "houses": [
+    {
+      "id": "q01",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": false,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": null,
+        "full": false,
+        "light": null,
+        "other": null,
+        "privacy": null,
+        "portfolioSize": 0
+      },
+      "privateRec": {
+        "slot": null,
+        "full": false,
+        "light": null,
+        "other": null,
+        "privacy": null,
+        "portfolioSize": 0
+      }
+    },
+    {
+      "id": "q02",
+      "fulfilled": true,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "none",
+      "lightGain": -27.60697836,
+      "privacyGain": 0,
+      "hasPairs": true,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 4,
+        "full": true,
+        "light": 327.392915512072,
+        "other": 235.9116370382868,
+        "privacy": 7,
+        "portfolioSize": 3
+      },
+      "privateRec": {
+        "slot": 9,
+        "full": true,
+        "light": 354.9998938736624,
+        "other": 170.0350542128428,
+        "privacy": 7,
+        "portfolioSize": 3
+      }
+    },
+    {
+      "id": "q03",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": false,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": null,
+        "full": false,
+        "light": null,
+        "other": null,
+        "privacy": null,
+        "portfolioSize": 0
+      },
+      "privateRec": {
+        "slot": null,
+        "full": false,
+        "light": null,
+        "other": null,
+        "privacy": null,
+        "portfolioSize": 0
+      }
+    },
+    {
+      "id": "q04",
+      "fulfilled": true,
+      "sharedProject": false,
+      "reacted": true,
+      "reactionMode": "privacy_gain_no_sacrifice",
+      "lightGain": 0,
+      "privacyGain": 38,
+      "hasPairs": true,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 7,
+        "full": true,
+        "light": 352.35935540857264,
+        "other": 163.05643750745614,
+        "privacy": 38,
+        "portfolioSize": 3
+      },
+      "privateRec": {
+        "slot": 2,
+        "full": true,
+        "light": 352.35935540857264,
+        "other": 110.21059052111437,
+        "privacy": 0,
+        "portfolioSize": 3
+      }
+    },
+    {
+      "id": "q05",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": false,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": null,
+        "full": false,
+        "light": null,
+        "other": null,
+        "privacy": null,
+        "portfolioSize": 0
+      },
+      "privateRec": {
+        "slot": 9,
+        "full": false,
+        "light": 166.44600003796077,
+        "other": 149.90957417602624,
+        "privacy": 44,
+        "portfolioSize": 1
+      }
+    },
+    {
+      "id": "q06",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": true,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 7,
+        "full": false,
+        "light": 612.4789358194688,
+        "other": 192.02199174116748,
+        "privacy": 31,
+        "portfolioSize": 3
+      },
+      "privateRec": {
+        "slot": 5,
+        "full": true,
+        "light": 568.0767309973206,
+        "other": 109.11509290838146,
+        "privacy": 0,
+        "portfolioSize": 3
+      }
+    },
+    {
+      "id": "q07",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": false,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": null,
+        "full": false,
+        "light": null,
+        "other": null,
+        "privacy": null,
+        "portfolioSize": 0
+      },
+      "privateRec": {
+        "slot": null,
+        "full": false,
+        "light": null,
+        "other": null,
+        "privacy": null,
+        "portfolioSize": 0
+      }
+    },
+    {
+      "id": "q08",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": false,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 9,
+        "full": false,
+        "light": 275.3192171559176,
+        "other": 257.31092153563804,
+        "privacy": 12,
+        "portfolioSize": 1
+      },
+      "privateRec": {
+        "slot": 9,
+        "full": false,
+        "light": 248.92616848982615,
+        "other": 123.43507340050836,
+        "privacy": 11,
+        "portfolioSize": 1
+      }
+    },
+    {
+      "id": "q09",
+      "fulfilled": true,
+      "sharedProject": false,
+      "reacted": true,
+      "reactionMode": "light_gain_no_sacrifice",
+      "lightGain": 10.49569945,
+      "privacyGain": 0,
+      "hasPairs": true,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 8,
+        "full": true,
+        "light": 515.5865931770338,
+        "other": 214.83872181368227,
+        "privacy": 0,
+        "portfolioSize": 3
+      },
+      "privateRec": {
+        "slot": 4,
+        "full": true,
+        "light": 505.09089372533066,
+        "other": 121.76184662354048,
+        "privacy": 0,
+        "portfolioSize": 3
+      }
+    },
+    {
+      "id": "q10",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": true,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 4,
+        "full": false,
+        "light": 465.1375285552221,
+        "other": 252.72030800736758,
+        "privacy": 0,
+        "portfolioSize": 3
+      },
+      "privateRec": {
+        "slot": 1,
+        "full": true,
+        "light": 465.1375285552221,
+        "other": 222.63744423116347,
+        "privacy": 0,
+        "portfolioSize": 3
+      }
+    },
+    {
+      "id": "q11",
+      "fulfilled": false,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "not_both_full",
+      "lightGain": null,
+      "privacyGain": null,
+      "hasPairs": true,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 5,
+        "full": false,
+        "light": 215.68125618214043,
+        "other": 240.58725962663294,
+        "privacy": 34,
+        "portfolioSize": 3
+      },
+      "privateRec": {
+        "slot": 9,
+        "full": false,
+        "light": 170.64661014922882,
+        "other": 119.92389271474751,
+        "privacy": 4,
+        "portfolioSize": 3
+      }
+    },
+    {
+      "id": "q12",
+      "fulfilled": true,
+      "sharedProject": false,
+      "reacted": false,
+      "reactionMode": "none",
+      "lightGain": -0.0044804,
+      "privacyGain": 0,
+      "hasPairs": true,
+      "legacyPhysical": false,
+      "lightRec": {
+        "slot": 9,
+        "full": true,
+        "light": 757.7507819136666,
+        "other": 295.3214836013423,
+        "privacy": 0,
+        "portfolioSize": 2
+      },
+      "privateRec": {
+        "slot": 1,
+        "full": true,
+        "light": 757.7552623117115,
+        "other": 260.96189588674963,
+        "privacy": 0,
+        "portfolioSize": 2
+      }
+    }
+  ],
+  "counts": {
+    "fulfilled": 4,
+    "reacted": 2,
+    "sharedProject": 0,
+    "hasPairs": 7,
+    "legacyPhysical": 0,
+    "emptyLightRec": 4,
+    "emptyPrivateRec": 3
+  }
+}

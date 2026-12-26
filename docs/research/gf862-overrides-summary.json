@@ -1,0 +1,48 @@
+{
+  "houses_total": 48,
+  "houses_evaluated": 48,
+  "pairs_total": 144,
+  "pairs_passed": 144,
+  "artificial_spacing_count": 0,
+  "parse_ok_count": 144,
+  "by_kind": {
+    "round_window": {
+      "total": 48,
+      "passed": 48,
+      "target_masked_only": 48,
+      "same_category_other_kept": 48,
+      "other_categories_kept": 48,
+      "foreign_defect_kept": 48,
+      "hard_gates_ok": 48,
+      "parse_ok": 48,
+      "artificial_spacing": 0
+    },
+    "full_span_glazing": {
+      "total": 48,
+      "passed": 48,
+      "target_masked_only": 48,
+      "same_category_other_kept": 48,
+      "other_categories_kept": 48,
+      "foreign_defect_kept": 48,
+      "hard_gates_ok": 48,
+      "parse_ok": 48,
+      "artificial_spacing": 0
+    },
+    "texture_spacing": {
+      "total": 48,
+      "passed": 48,
+      "target_masked_only": 48,
+      "same_category_other_kept": 48,
+      "other_categories_kept": 48,
+      "foreign_defect_kept": 48,
+      "hard_gates_ok": 48,
+      "parse_ok": 48,
+      "artificial_spacing": 0
+    }
+  },
+  "defect_kinds": {
+    "head_spread": 126,
+    "corner_belt": 18
+  },
+  "selected_addresses_sha256": "1c7e44e15e190d4af7e75e2afd7546da991ca151b857f953c7d53d15214b2853"
+}

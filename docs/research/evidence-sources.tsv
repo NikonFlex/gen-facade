@@ -1,0 +1,240 @@
+id	path	anchor	scope	license
+spec	openspec/specs/facade/spec.md	Scenario: Полукруглое окно	Рамка в метрах и контур листа	MIT
+gridSpec	openspec/specs/facade/spec.md	Scenario: Семь схем переплёта	Рисунок SVG, не открывание	MIT
+houseSpec	openspec/specs/facade/spec.md	Requirement: Общие параметры дома	Общие роли и палитра	MIT
+D38	docs/hybrid/d38.md	## Карта решений	Контексты, не готовность	MIT
+D39	docs/hybrid/d39.md	## Проверка состава	Прототип фиксированного дома	MIT
+D39list	docs/hybrid/d39-elements.tsv	schema	Справочник 14 перечислений	MIT
+roofMap	docs/hybrid/d39-assets.tsv	RoofingTiles001	CC0-1.0, только запись SHA архива, без файлов	CC0-1.0
+colors	docs/library-catalog.md	### Сочетания цветов	Роли, без переноса чужих палитр	MIT
+catalog	docs/library-catalog.md	## Выводимые элементы и двери	Обзор типов, числа брать из конфигурации	MIT
+materials	docs/hybrid/d39-materials.tsv	brick	Период узора, не толщина	MIT
+wall	genfacade/render/decor.py	def wall_decor	Геометрия накладок	MIT
+cut	genfacade/render/decor.py	def _cut	Вычитание проёмов	MIT
+beam	genfacade/render/decor.py	def _post_positions	Оси стоек	MIT
+rail	genfacade/render/decor.py	def _rail_levels	Уровни ригелей	MIT
+brace	genfacade/render/decor.py	def _braces	Одна диагональ на крайний пролёт этажа	MIT
+pilaster	genfacade/render/decor.py	def _pilasters	Только края	MIT
+rust	genfacade/render/decor.py	def _quoins	Камни по краям	MIT
+cornice	genfacade/render/house3d.py	def _step_cornices	Объём ступенчатого карниза	MIT
+outline	genfacade/window_shape.py	def outline	Метры рамки и точки контура	MIT
+slope	genfacade/window_shape.py	def _slope_cut	Срез скатом, возможен возврат к рамке	MIT
+gable	genfacade/window_shape.py	def gable_room	Допустимая область	MIT
+reveal	genfacade/render/house3d.py	look.reveal_m.depth	Глубина в сцене	MIT
+derive	genfacade/derive.py	def place	Зависимые элементы по меткам	MIT
+casing	genfacade/render/trim.py	def casing(	Рисунок наличника	MIT
+sill	genfacade/derive.py	def _sill	Рамка подоконника	MIT
+shutters	genfacade/render/trim.py	def shutter	Рисунок створки	MIT
+pair	genfacade/derive.py	def shutter_fits	Проверка места в ряду	MIT
+grid	genfacade/render/svg.py	if v.muntin is None	Линии переплёта	MIT
+door	genfacade/render/trim.py	def door(	Рисунок полотна	MIT
+glass	genfacade/render/trim.py	def sidelights	Поля остекления	MIT
+canopy	genfacade/render/trim.py	def canopy(	Профиль козырька	MIT
+cover	genfacade/derive.py	def _canopy	Привязка к двери	MIT
+porch	genfacade/porch_roofs.py	def _own	Собственные скаты	MIT
+main	genfacade/porch_roofs.py	def _continued(	Продление кровли	MIT
+steps	genfacade/porch_roofs.py	def _side_stairs	Боковой спуск	MIT
+wing	genfacade/porch_roofs.py	def _wing_walls	Продолжение стен	MIT
+column	genfacade/porch_roofs.py	def _column(	Стойки по стилю	MIT
+fence	genfacade/porch_roofs.py	def _rail_members	Заполнение ограждения	MIT
+deck	genfacade/porch_roofs.py	def _decks(	Площадка и спуск	MIT
+d39porch	tools/hybrid/fresh/d39.mjs	function porch	Цвет настила и геометрия стоек демо	MIT
+over	genfacade/roof.py	def side_overhangs	Свесы по сторонам	MIT
+mansard	genfacade/roof.py	def _mansard_slopes	Излом скатов	MIT
+halfhip	genfacade/roof.py	def _half_hip_slopes	Малые вальмы	MIT
+fascia	genfacade/viewer/static/house3d.js	this.look.fascia_m	Доска на кромке	MIT
+ridge	genfacade/viewer/static/house3d.js	this.look.ridge_h_m	Балка конька	MIT
+chimney	genfacade/roof_items.py	def _chimney(	Тело по отметке кровли	MIT
+gutter	genfacade/roof_items.py	def _gutters	Карнизные стороны	MIT
+pipe	genfacade/roof_items.py	def _pipe(	Обход препятствий	MIT
+funnel	genfacade/roof_items.py	PIPE_FUNNEL_H_M =	Высота в м	MIT
+clamp	genfacade/roof_items.py	PIPE_CLAMP_FRACS =	Доли ствола	MIT
+water	genfacade/roof_items.py	def _pipe_shapes	Контуры водостока	MIT
+slate	tools/hybrid/fresh/d39.mjs	const roof=surface	Демо со сланцем	MIT
+sky	genfacade/skylights.py	def find(	Раскладка по скату	MIT
+dormer	genfacade/dormers.py	def _roofs	Геометрия крыши люкарны	MIT
+ground	genfacade/viewer/static/house3d_scene.js	const GROUND	Параметры текстуры	MIT
+tree	genfacade/viewer/static/house3d_scene.js	const TREE	Условные кроны	MIT
+spots	genfacade/viewer/static/house3d_scene.js	function treeSpots	Размещение центров	MIT
+balls	genfacade/viewer/static/house3d_scene.js	function bushBalls	Условные кусты	MIT
+hedge	genfacade/viewer/static/house3d_scene.js	function hedgeRow	Ряд у дорожки	MIT
+stones	genfacade/viewer/static/house3d_scene.js	new THREE.IcosahedronGeometry	Условный валун	MIT
+paving	genfacade/viewer/static/house3d_scene.js	const SURFACE	Рисунок поверхности	MIT
+apron	genfacade/viewer/static/house3d_scene.js	const apron	Отмостка в презентации	MIT
+ifc	genfacade/render/ifc.py	ElementClass.GARAGE_DOOR	Тип GATE, экспорт	MIT
+finish	tools/hybrid/fresh/synth/finishes.mjs	function finishes	Зоны материала на грани	MIT
+details	tools/hybrid/fresh/synth/details.mjs	function detailSpec	Параметры прямой рамы	MIT
+detailFit	tools/hybrid/fresh/synth/details.mjs	function validateDetails	Коллизии рам	MIT
+trimUI	tools/hybrid/fresh/synth/ui.mjs	field('casing'	Селектор образца наличника	MIT
+gridUI	tools/hybrid/fresh/synth/ui.mjs	field('grid'	Селектор прямой сетки	MIT
+trim20	tools/hybrid/fresh/synth/library.json	"casings":	board и crown, м	MIT
+fan20	tools/hybrid/fresh/synth/library.json	"grids":	fan задаёт горизонталь	MIT
+canopyUI	tools/hybrid/fresh/synth/ui.mjs	id="canopy"	Общий флаг козырька	MIT
+space	tools/hybrid/fresh/synth/spacing.mjs	function fitGrid	Раскладка интервала	MIT
+lines	tools/hybrid/fresh/synth/linework.mjs	function analyse	Совпадение линий	MIT
+approach	tools/hybrid/fresh/synth/approach.mjs	function approach(	Путь до двери	MIT
+stair	tools/hybrid/fresh/synth/approach.mjs	function stairSpec	Расчёт прямых ступеней	MIT
+platform	tools/hybrid/fresh/synth/decks.mjs	function prepareDecks	Площадки	MIT
+access	tools/hybrid/fresh/synth/decks.mjs	function validateAccess	Выход на площадку	MIT
+rails20	tools/hybrid/fresh/synth/decks.mjs	function appendBoxes	Брусья дополнительных площадок	MIT
+roof20	tools/hybrid/fresh/synth/roofview.mjs	function projectRoof	Проекция кровли	MIT
+shade	tools/hybrid/fresh/synth/shade.mjs	function shadeStudy	Затенение	MIT
+site	tools/hybrid/fresh/synth/orientation.mjs	function plotEdges	Граница участка	MIT
+scene	tools/hybrid/fresh/synth/scene.mjs	function model(	Сборка 3D	MIT
+NPS17	https://www.nps.gov/orgs/1739/upload/preservation-brief-17-architectural-character.pdf	Overall Visual Character: Openings	Ритм групп исторических зданий, без переноса частот	citation-only
+NPSroof	https://www.nps.gov/orgs/1739/upload/preservation-brief-17-architectural-character.pdf	Overall Visual Character: Roof and Related Features	Контекст дымоходов и люкарн	citation-only
+NPS45	https://home.nps.gov/orgs/1739/upload/preservation-brief-45-wood-porches.pdf#page=9	p. 9, balusters	Деревянные исторические ограждения США, морфология	citation-only
+AD	https://pdf.lowes.com/productdocuments/957c188e-ac91-4acf-ac9a-ce962965a9c6/48890785.pdf	Shutter Dimensions, pp. 2, 5–6	Ламели и панели конкретного каталога, дюймы и градусы	citation-only
+IES	https://darksky.org/resources/guides-and-how-tos/lighting%20-principles/	Five Principles, 1–5	Назначение, направление, яркость, управление и спектр без численных пределов	citation-only
+EPA	https://www.epa.gov/green-infrastructure/types-green-infrastructure	Permeable Pavements	Слой отвода воды нельзя вывести из текстуры	citation-only
+decorSVG	genfacade/render/svg.py	def _decor_layer	Слой декора на листе	MIT
+svgShape	genfacade/render/svg.py	def _shape(	Контур проёма	MIT
+wedge	genfacade/render/shapes.py	def profile(	Профиль отлива и плиты	MIT
+porchView	genfacade/porch_roofs.py	def view(	Вид на стену	MIT
+waterView	genfacade/roof_items.py	def view(	Вид на стену	MIT
+schemaDecor	genfacade/schema.py	class WallDecorKind	Вид стены, не отдельные компоненты	MIT
+schemaCornice	genfacade/schema.py	CORNICE =	Класс карниза	MIT
+schemaWindow	genfacade/schema.py	class VariantKind	Метка варианта	MIT
+schemaGrid	genfacade/schema.py	class WindowGrid	Схема деления	MIT
+schemaCasing	genfacade/schema.py	class CasingShape	Контур, ширина отдельно	MIT
+schemaSill	genfacade/schema.py	class SillShape	Форма, материал отдельно	MIT
+schemaShutter	genfacade/schema.py	class ShutterShape	Рисунок створки	MIT
+schemaDoor	genfacade/schema.py	class DoorShape	Рисунок полотна	MIT
+schemaCanopy	genfacade/schema.py	class CanopyShape	Форма козырька	MIT
+schemaPorch	genfacade/schema.py	class PorchKind	Тип навеса	MIT
+schemaStairs	genfacade/schema.py	class StairsSide	Одна сторона	MIT
+schemaWing	genfacade/schema.py	wing_walls: bool	Стенки вместо стоек	MIT
+schemaColumn	genfacade/schema.py	class ColumnStyle	Вид стойки	MIT
+schemaFence	genfacade/schema.py	class RailingStyle	Заполнение	MIT
+schemaDeck	genfacade/schema.py	class DeckMaterial	Цветовая категория настила	MIT
+schemaRoof	genfacade/schema.py	class Roof(Model)	Параметры свеса и формы	MIT
+schemaChimney	genfacade/schema.py	chimneys: list	Привязки труб	MIT
+schemaWater	genfacade/schema.py	gutters: bool	Общий флаг, не отдельный элемент	MIT
+schemaSky	genfacade/schema.py	skylights: int	Количество	MIT
+schemaDormer	genfacade/schema.py	class DormerRoof	Виды люкарн	MIT
+schemaGround	genfacade/schema.py	class GroundCover	Фон земли	MIT
+schemaTree	genfacade/schema.py	class TreeKind	Виды деревьев	MIT
+schemaHedge	genfacade/schema.py	class HedgeKind	Виды кустов	MIT
+schemaSurface	genfacade/schema.py	class Surface(	Покрытия	MIT
+schemaGate	genfacade/schema.py	GARAGE_DOOR =	Роль ворот	MIT
+profile20	tools/hybrid/fresh/synth/casing.mjs	function fitTrim	Локальное приспособление обрамления	MIT
+scene20	tools/hybrid/fresh/synth/scene.mjs	function details(	Объёмные коробки	MIT
+shape20	tools/hybrid/fresh/synth/scene.mjs	const roof=new	Однотонная кровля	MIT
+styles	genfacade/config/styles.toml	[decor]	Пропорции по умолчанию в м	MIT
+legacyLook	genfacade/config/drawing.toml	[house3d.reveal_m]	Глубина откоса в м	MIT
+deckLook	genfacade/porch_roofs.py	p.deck_material or styled.deck	Материал из явной настройки или стиля	MIT
+look	genfacade/config/drawing.toml	[house3d.presentation]	Оформление сцены	MIT
+sheet	genfacade/config/sheet.toml	[porch_roof]	Настройки площадок	MIT
+grid20	tools/hybrid/fresh/synth/details.mjs	function grid(	Расчёт горизонталей	MIT
+test	tests/test_evidence21.py	def test_scope_and_parameters	Проверка карты и настроек, без приёмки 2.1	MIT
+matrixTest	tests/test_evidence21.py	def test_compatibility	Симметрия и семантика пар	MIT
+study	tools/hybrid/fresh/evidence21.py	def index(	Сборка исследовательской карты	MIT
+skyView	genfacade/skylights.py	def on_view	Проекция окна ската	MIT
+dormerView	genfacade/dormers.py	def view(	Проекция люкарны	MIT
+roofView	genfacade/roof.py	def roof_view	Проекция кровли	MIT
+lampLabel	genfacade/obj.py	LANTERN_LAMP =	Только словарь OBJ	MIT
+sunset	genfacade/viewer/static/house3d.js	pres.sun_sunset_elevation	Закат презентации, не локальные источники	MIT
+doorGlass	genfacade/render/svg.py	def _door_glass	Участки стекла по варианту	MIT
+doorDrawing	genfacade/render/trim.py	def relief(	Рисунок по типу двери	MIT
+sill3d	genfacade/viewer/static/house3d_relief.js	const SILLS	Объём полки и клина	MIT
+oldDecor	tests/unit/test_style_decor.py	def test_decor_is_clipped_around_openings	Обрезка	MIT
+oldShape	tests/unit/test_window_shape.py	def test_every_window_kind_draws_parses_and_stands_in_3	Формы	MIT
+oldDepth	tests/unit/test_house3d.py	def test_reveal_depths_by_material_and_window_kind	Откосы	MIT
+oldTrim	tests/unit/test_trim_kinds.py	def test_every_kind_is_drawn_on_sheet_and_in_3d	Оформление	MIT
+oldDoor	tests/unit/test_trim_kinds.py	def test_door_leaf_does_not_decide_glazing	Остекление	MIT
+oldHip	tests/unit/test_porch_roofs.py	def test_hip_three_slopes	Вальма	MIT
+oldStep	tests/unit/test_porch_roofs.py	def test_stairs_follow_marked_porch_and_stairs_side	Спуск	MIT
+oldDeck	tests/unit/test_terraces_styles.py	def test_terrace_3d_carries_columns_rails_and_deck_material	Терраса	MIT
+oldWater	tests/unit/test_roof_items.py	def test_downspouts_never_overlap_openings_and_flip_or_shift	Слив	MIT
+oldSky	tests/unit/test_skylights.py	def test_fewer_windows_when_they_do_not_fit	Вместимость	MIT
+oldDormer	tests/unit/test_dormers.py	def test_gable_dormer_numbers	Люкарна	MIT
+oldCatalog	tests/test_d39.py	def test_catalog	Каталог	MIT
+caseTest	tests/test_evidence21.py	def test_examples	Целостность примеров, без рендера	MIT
+geometryTest	tests/test_evidence21.py	def test_geometry	Числовые примеры	MIT
+geometry	tools/hybrid/fresh/evidence21.py	def geometry(	Необходимые геометрические условия	MIT
+creek	https://www.assets.signify.com/is/content/Signify/GB.en_GB.153803016	Creek 15380/30/16, Product dimensions and weight	Габарит изделия H/L/W в мм, лампа отдельно	citation-only
+resonate	https://www.philips-hue.com/en-gb/p/hue-white-and-colour-ambiance-resonate-outdoor-wall-light/1746430P7	Resonate 1746430P7, Product dimensions and weight, Colour temperature	Прямоугольный прибор, мм и К	citation-only
+appear	https://www.philips-hue.com/en-gb/p/hue-white-and-colour-ambiance-appear-outdoor-wall-light/1746330P7	Appear 1746330P7, Product dimensions and weight, Colour temperature	Цилиндрический прибор вверх и вниз, мм и К	citation-only
+kichler	https://www.kichler.com/tips-guides/outdoor-lighting-guide/design-your-front-door-with-style	Make a “WOW” Statement, Mercer	Пара по сторонам входа, ориентир производителя в футах и дюймах	citation-only
+corner	https://assets.ctfassets.net/dzi2asncd44t/30SmlehkLXUyrSXZxH4yHf/0b867b15fcf945edb8576f21d72e91de/hardietrim-hz5-us-en.pdf	HardieTrim HZ5, Outside Corners, Pre-built corners / Board Width	Две доски на наружном углу, только эта система	citation-only
+belt	https://assets.ctfassets.net/dzi2asncd44t/30SmlehkLXUyrSXZxH4yHf/0b867b15fcf945edb8576f21d72e91de/hardietrim-hz5-us-en.pdf#page=6	Band Board	Горизонтальный разделитель обшивки, положение по этажу предложено здесь	citation-only
+barge	https://www.marley.co.uk/-/media/files/fixing-instructions/continuous-dry-verge.ashx#page=1	Plain tile and Ashmore dry verge system, Installation 1, Fig. 1	Положение доски на щипце, не сечение	citation-only
+cap	https://www.schiedel.com/downloads/en-GB/Flyers%20%26%20brochures/Core-UK.pdf#page=19	Core UK, Terminals, Raincap with 25mm mesh, SAP 180317	Оголовки системы Core на верхнем конце канала, мм без переноса техусловий	citation-only
+cross	https://historicengland.org.uk/listing/the-list/list-entry/1385084?section=official-list-entry	Pannier Market 1385084, INTERIOR	Кресты панелей интерьера рынка, только аналогия	citation-only
+porchNumbers	genfacade/porch_roofs.py	COLUMN_BASE_M =	Базовые размеры и доли опор	MIT
+pipeNumbers	genfacade/roof_items.py	PIPE_SCALE =	Масштаб контура трубы	MIT
+merimee	https://pop.culture.gouv.fr/notice/merimee/PA00098441	Mérimée PA00098441, Description historique	Кресты по бокам фасада одного фахверкового дома, без размеров	citation-only
+handle	https://www.hoppe.com/hoppe_media.php?path=DOK_DS_87109061_SEN-GB_AOF_V1.pdf&t=1795037949#page=1	ARRONE AR3626/1200BF-SSS, Length, drawing	Только длинная ручка-скоба, мм	citation-only
+dome	https://contenthub.velux.com/api/public/content/e786a-21bbc-2e47b_downloadOriginal#page=67	Dome with glazing, Available sizes, Hole in roof	Размер отверстия в плоской крыше, см	citation-only
+outdoor	https://my.daikin.eu/content/dam/global-assets/internet-denv/catalogues_brochures/residential/Perfera%20floor%20standing_Product%20catalogue_ECPEN20-007_English.pdf#page=10	Outdoor unit, Dimensions RXM25R	Габарит блока, мм без монтажных зазоров	citation-only
+USPS	https://www.usps.com/manage/mailboxes.htm	Door Slots & Wall Mailboxes, Maintenance	США, настенная почта и видимость номера, без переноса правил	citation-only
+doorbird	https://www.doorbird.com/downloads/datasheet/datasheet_d101_en.pdf#page=2	D101, Technical Specifications, General	Накладная станция с кнопкой, мм	citation-only
+calla	https://www.philips-hue.com/en-gb/p/hue-white-and-colour-ambiance-calla-large-outdoor-pedestal/1743730P7	Calla 1743730P7, Product dimensions and weight	Габарит прибора у дорожки, мм	citation-only
+pot	https://www.ikea.com/gb/en/p/sandkoersbaer-plant-pot-in-outdoor-beige-90621825/	906.218.25, Measurements	Малый вазон, наружный диаметр в см	citation-only
+bench	https://www.ikea.com/gb/en/p/naemmaroe-bench-outdoor-light-brown-stained-60510310/	605.103.10, Measurements	Один тип скамьи без спинки, см	citation-only
+camera	https://www.axis.com/dam/public/df/2d/d2/datasheet-axis-m3057-plve-network-camera-en-US-350787.pdf	M3057-PLVE, Camera, Lens	Поля зрения объектива в градусах, не угол охвата после обработки	citation-only
+ifcShade	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcShadingDeviceTypeEnum.htm	IFC 4.3.2.0 §6.1.2.18 Type values, AWNING, JALOUSIE, SHUTTER	Тип, без хода роллет	citation-only
+ifcPower	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcElectricDistributionBoardTypeEnum.htm	IFC 4.3.2.0 §7.4.2.9 Type values, DISTRIBUTIONBOARD	Функция, без размера корпуса	citation-only
+ifcAir	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcAirTerminalTypeEnum.htm	IFC 4.3.2.0 §7.5.2.2 Type values, GRILLE, LOUVRE	Решётка на трассе, без сечения	citation-only
+ifcCamera	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcAudioVisualApplianceTypeEnum.htm	IFC 4.3.2.0 §7.4.2.1 Type values, CAMERA	Роль записи изображения	citation-only
+ifcAntenna	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcCommunicationsApplianceTypeEnum.htm	IFC 4.3.2.0 §7.4.2.6 Type values, ANTENNA	Функция приёма и передачи	citation-only
+ifcUnit	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcUnitaryEquipmentTypeEnum.htm	IFC 4.3.2.0 §7.5.2.31 Type values, SPLITSYSTEM	Система, не отдельная корзина	citation-only
+ifcSolar	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcSolarDeviceTypeEnum.htm	IFC 4.3.2.0 §7.4.2.23 Type values, SOLARPANEL	Электричество, тепловой коллектор отдельно	citation-only
+ifcRamp	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcRampTypeEnum.htm	IFC 4.3.2.0 §6.1.2.16 Type values, STRAIGHT_RUN_RAMP	Прямой марш, без нормативов уклона	citation-only
+ifcRail	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcRailingTypeEnum.htm	IFC 4.3.2.0 §6.1.2.14 Type values, HANDRAIL, GUARDRAIL	Отличать поручень от ограждения	citation-only
+ifcGate	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcDoorTypeEnum.htm	IFC 4.3.2.0 §6.1.2.10 Type values, GATE	Ворота в ограде, не гарантия роли гаража	citation-only
+ifcParking	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcSpaceTypeEnum.htm	IFC 4.3.2.0 §5.4.2.21 Type values, PARKING	Место с доступом	citation-only
+ifcLight	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcLightFixtureTypeEnum.htm	IFC 4.3.2.0 §7.4.2.17 Type values, DIRECTIONSOURCE, POINTSOURCE	Модель источника, не корпус	citation-only
+ifcCover	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcCoveringTypeEnum.htm	IFC 4.3.2.0 §6.1.2.8 Type values, MOLDING, COPING	Переход поверхностей и защитная крышка	citation-only
+ifcParapet	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcWallTypeEnum.htm	IFC 4.3.2.0 §6.1.2.22 Type values, PARAPET	Тип барьера, без высоты	citation-only
+ifcBracket	https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcDiscreteAccessoryTypeEnum.htm	IFC 4.3.2.0 §6.3.2.2 Type values, BRACKET	Соединительная деталь, не декоративная консоль	citation-only
+plinth	https://historicengland.org.uk/listing/the-list/list-entry/1312940?section=comments-and-photos	Wickham House, Details	Профилированный цоколь башни, не отдельный карниз	citation-only
+battens	https://sculptform.com/en-us/project/boroondara-sports-centres-timber-facade/	Boroondara Sports Centre, Textural Facade Design	На части фасада равные ширина, глубина и просвет в мм, спортивное здание	citation-only
+eavesBracket	https://historicengland.org.uk/listing/the-list/list-entry/1060533	Barr House, Details	Консоли свеса одного дома	citation-only
+rafter	https://historicengland.org.uk/listing/the-list/list-entry/1095995	Clear House, Details	Открытые торцы при карнизе	citation-only
+frieze	https://historicengland.org.uk/listing/the-list/list-entry/1117696	St Leonard’s Road 1117696, Details	Кирпичный фриз и резные вставки во фронтонах	citation-only
+niche	https://historicengland.org.uk/listing/the-list/list-entry/1164627	Beacon Hill House, Details	Ниша в центре юго-западного фасада	citation-only
+triangle	https://www.andersenwindows.com/windows-and-doors/windows/specialty-shape-windows	Triangle windows to light up a gable	Два треугольных окна одного фронтона	citation-only
+groups	https://historicengland.org.uk/listing/the-list/list-entry/1256806	Somerset Lodge, Details, Exterior	Группы по два и три на разных этажах одного здания	citation-only
+fullGable	https://www.velux.com/leading-with-daylight	House by the Garden of Venus, Willendorf	Остекление северного щипца в одном проекте	citation-only
+juliet	https://q-railing.com/en-gb/balustrades/systems/easy-glass-view/	Easy Glass View, MOD 6830	Стеклянное ограждение на окне	citation-only
+roller	https://www.somfy.co.uk/support/faq?question=what-are-the-different-types-of-shutters-box	What are the different types of shutters box?	Снаружи над окном, без размеров	citation-only
+portal	https://historicengland.org.uk/research/results/reports/6808/SherwinHouseandtheTownhousesofNottinghaminthe17thand18thCenturies#page=31	Stanford House, Castle Gate, p.31	Каменный портал с опорами и треугольным завершением	citation-only
+doubleStair	https://historicengland.org.uk/listing/the-list/list-entry/1001457	Broome Park, formal approach, stone steps	Двусторонний садовый спуск, аналогия для крыльца	citation-only
+support	https://historicengland.org.uk/listing/the-list/list-entry/1282191	South Parade 1282191, Details	Чугунные кронштейны балкона	citation-only
+pergola	https://historicengland.org.uk/listing/the-list/list-entry/1358746	Wisteria Walk, Details	Колонны, деревянные балки и каркас отдельной садовой перголы	citation-only
+wrought	https://historicengland.org.uk/listing/the-list/list-entry/1118433	Castle House, Details	Кованое ограждение балкона	citation-only
+veranda	https://historicengland.org.uk/listing/the-list/list-entry/1344878	Arundel House, Details	Остеклённая веранда первого этажа на металлических опорах	citation-only
+outsideStair	https://historicengland.org.uk/listing/the-list/list-entry/1389520	The Beach House, Details	Наружный спуск на южном фасаде	citation-only
+soffit	https://www.jameshardie.com/product-catalog/exterior-trim-products/hardie-soffit-panels/	Hardie Soffit Panels	Панель под свесом, без предписания способа вентиляции	citation-only
+vent	https://www.vilpe.com/en/product/160p-is-500-flow-exhaust-ventilation-pipe/	160P/IS/500 FLOW, Dimensions	Пример вентиляционного выхода, мм над кровлей, проходка зависит от материала	citation-only
+carving	https://historicengland.org.uk/listing/the-list/list-entry/1203976	Tudor Cottage, Details	Резные доски деревянного щипца	citation-only
+flowerBox	https://www.flowerwindowboxes.com/tapered-window-boxes-p/wbp-a-30.htm	30 inch Tapered Window Boxes, Standard Dimensions	Номинальный размер ящика в дюймах, не монтажное пространство	citation-only
+wrap	https://www.nps.gov/orgs/1739/upload/preservation-brief-17-architectural-character.pdf	Overall Visual Character: Projections	Угловой железный балкон отдельного дома	citation-only
+snow	https://ie.prefa.com/extranet/installation-guidelines/roof/small-format-products/accessory-products/snow-guard-system/	Snow guard system, Pipe-style snow guard	У карниза, только система производителя без переноса нагрузок	citation-only
+vane	https://historicengland.org.uk/listing/the-list/list-entry/1163108	Langstone Manor, Cottage and Stable Block, Details	Флюгер на башенке у конька	citation-only
+emissive	https://threejs.org/docs/pages/MeshStandardMaterial.html	emissive, emissiveIntensity	Визуальная эмиссия материала, не моделирование освещения окна	citation-only
+panel	https://historicengland.org.uk/listing/the-list/list-entry/1269155	Bitton House, Details, Exterior	Рельефные панели парапета, не отдельное правило настенной рамки	citation-only
+tread	https://www.schluter.com/schluter-us/en_US/Profiles/For-Stairs/Slip-resistant-Treads/Schluter-TREP-G--GK/p/GSEB150T	Schluter TREP-G/-GK, Stair-nosing profile	Покрытие керамикой или природным камнем, не норматив	citation-only
+spot	https://luxrled.com/product/v1-with-leaf-springs-and-canister	V1, product description	Точечный прибор под свесом и в подступёнке	citation-only
+stepLight	https://www.fxl.com/sites/fxl.com/files/fx-229-dg-lightingtraining-us-web.pdf#page=72	Chapter 5, Stairs, p.72	Повтор под каждой или через одну проступь в примере	citation-only
+deckLight	https://www.trex.com/deck-ideas/trex-deck-lighting-guide/	Deck Post Cap Light and Under-Rail Lighting	Свет на стойке и под поручнем определённых систем	citation-only
+led	https://www.colorkinetics.com/global/products/vaya/tube-g2-rgbw	Vaya Tube G2 RGBW, product overview	Линейный контур фасада, без переноса яркости	citation-only
+uplight	https://www.erco.com/en_us/knowledge/public-outdoor/correctly-illuminating-facades/	Ground, building or mast	Подсветка стены с грунта, только аналогия для цоколя	citation-only
+night	https://threejs.org/docs/pages/Scene.html	Scene.environmentIntensity, backgroundIntensity	Рендер окружения, ночной профиль не определён	citation-only
+intensity	https://threejs.org/docs/pages/SpotLight.html	SpotLight, Constructor, intensity	Сила света в кд в текущей документации, совместимость с конкретной сборкой не проверена	citation-only
+timberFence	https://historicengland.org.uk/listing/the-list/list-entry/1001194	Packwood House 1001194, Grove Lane	Деревянная ограда парка вдоль дороги	citation-only
+ironFence	https://historicengland.org.uk/listing/the-list/list-entry/1036501	Lovel House 1036501, Details	Ограда из камня с чугунной решёткой и отдельная каменная стена	citation-only
+beds	https://historicengland.org.uk/listing/the-list/list-entry/1001381?section=official-list-entry	Bagshot Park 1001381, west front	Клумбы террасы у западного фасада	citation-only
+carport	https://au.canopia.com/product/arizona-2-9m-x-5m-single-carport/?attribute_glazing=corrugated-solar-grey&attribute_structure-color=grey	Arizona Single, Size	Одинарный навес в см, без габарита манёвра	citation-only
+guard	https://www.aianos.co.uk/wire-mesh-products/air-conditioning-guards/	Air Conditioning Guards, Materials	Сетка ограждения, без допуска на вентиляцию блока	citation-only
+airbrick	https://www.manthorpebp.co.uk/sites/default/files/MBP_DT_G960-TelescopicUnderfloorVent-Datasheet-8382_01_F01_A1.pdf#page=1	G960, Description, p.1	Вентиляция подполья с воздушным кирпичом, без расчёта расхода	citation-only
+d38test	tests/d38.test.mjs	Граница ниши	Роли выхода и пересечения, D38	MIT
+approachTest	tests/synthetic-approach.test.mjs	от калитки по оси	Подход, 2.0	MIT
+detailsTest	tests/synthetic-details.test.mjs	две створки по три стекла	Прямое обрамление, 2.0	MIT
+decksTest	tests/synthetic-decks.test.mjs	Два настила одной стены	Фиксация проёмов у настила, 2.0	MIT
+finishesTest	tests/synthetic-finishes.test.mjs	полоса за дверью	Покрытия, 2.0	MIT
+roofTest	tests/synthetic-roofview.test.mjs	фронтон принадлежит стене	Проекция, 2.0	MIT
+lineTest	tests/synthetic-linework.test.mjs	частичные наложения	Подсчёт линий, 2.0	MIT
+shadeTest	tests/synthetic-shade.test.mjs	Восходящий луч	Затенение, 2.0	MIT
+orientationTest	tests/synthetic-orientation.test.mjs	Угол улиц	Граница, 2.0	MIT

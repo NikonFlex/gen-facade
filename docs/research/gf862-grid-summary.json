@@ -1,0 +1,356 @@
+{
+  "code_sha256": {
+    "__init__.py": "5401050b589a6c04f652520f1194888d0d0c0670358e241746b0ed88cd4c1dce",
+    "codec.py": "d71a3d9467b41c39fbfca4459f31a4527d53ee845adf973e02045d604fe9aa55",
+    "render.py": "2d6d7912a340c3d3cedb45628b707840422c089bea2e77f83840389dd105c168",
+    "roundtrip.py": "5d42b82972394b0591636fa4a97f5388a48148b9cf3f7fd576ea89babed835d3",
+    "schema.py": "bd8547737844c5da3a785dbf412eb52e0d97a0f9d834689933281778b6bc92ab"
+  },
+  "manual_files": 67,
+  "buildingnet_files": 100,
+  "refusals": [],
+  "manual": {
+    "houses": 67,
+    "houses_ok": 54,
+    "houses_ok_no_residual": 54,
+    "houses_empty": 0,
+    "openings_total": 685,
+    "windows": 567,
+    "doors": 118,
+    "losses": 0,
+    "head_exceptions": 208,
+    "head_exception_share": 0.30365,
+    "p50_err_m": 0.024486,
+    "p95_err_m": 0.049614,
+    "max_err_m": 0.072633,
+    "no_residual_p50_err_m": 0.025062,
+    "no_residual_p95_err_m": 0.051994,
+    "no_residual_max_err_m": 0.072633,
+    "hard_control_p50_err_m": 0.024767,
+    "hard_control_p95_err_m": 0.331482,
+    "hard_control_max_err_m": 1.785138,
+    "axis_modes": {
+      "symmetric_mirror": 30,
+      "regular_rhythm": 7,
+      "free_asymmetric": 277
+    },
+    "spans_wide": 19,
+    "mode2_plan_total": 0,
+    "mode2_plan_preserved": 0,
+    "mode2_matched": 0,
+    "mode2_max_dx_m": 0.0,
+    "mode2_max_dw_m": 0.0,
+    "by_morphology": {
+      "rect_1F": {
+        "houses": 46,
+        "openings": 430,
+        "exceptions": 133
+      },
+      "poly6_1F": {
+        "houses": 4,
+        "openings": 45,
+        "exceptions": 23
+      },
+      "rect_2F": {
+        "houses": 7,
+        "openings": 90,
+        "exceptions": 30
+      },
+      "poly8_1F": {
+        "houses": 4,
+        "openings": 42,
+        "exceptions": 4
+      },
+      "poly6_2F": {
+        "houses": 3,
+        "openings": 39,
+        "exceptions": 6
+      },
+      "poly10_1F": {
+        "houses": 2,
+        "openings": 23,
+        "exceptions": 6
+      },
+      "poly8_2F": {
+        "houses": 1,
+        "openings": 16,
+        "exceptions": 6
+      }
+    }
+  },
+  "buildingnet": {
+    "houses": 100,
+    "houses_ok": 88,
+    "houses_ok_no_residual": 89,
+    "houses_empty": 2,
+    "openings_total": 2202,
+    "windows": 1885,
+    "doors": 317,
+    "losses": 0,
+    "head_exceptions": 1334,
+    "head_exception_share": 0.605813,
+    "p50_err_m": 0.023094,
+    "p95_err_m": 0.042827,
+    "max_err_m": 0.071515,
+    "no_residual_p50_err_m": 0.02375,
+    "no_residual_p95_err_m": 0.049454,
+    "no_residual_max_err_m": 0.071515,
+    "hard_control_p50_err_m": 0.053392,
+    "hard_control_p95_err_m": 1.52,
+    "hard_control_max_err_m": 3.152803,
+    "axis_modes": {
+      "symmetric_mirror": 26,
+      "regular_rhythm": 10,
+      "free_asymmetric": 654
+    },
+    "spans_wide": 159,
+    "mode2_plan_total": 0,
+    "mode2_plan_preserved": 0,
+    "mode2_matched": 0,
+    "mode2_max_dx_m": 0.0,
+    "mode2_max_dw_m": 0.0,
+    "by_morphology": {
+      "poly10_3F": {
+        "houses": 1,
+        "openings": 43,
+        "exceptions": 7
+      },
+      "rect_1F": {
+        "houses": 22,
+        "openings": 347,
+        "exceptions": 235
+      },
+      "poly10_2F": {
+        "houses": 3,
+        "openings": 61,
+        "exceptions": 40
+      },
+      "poly12_1F": {
+        "houses": 8,
+        "openings": 160,
+        "exceptions": 102
+      },
+      "poly10_1F": {
+        "houses": 11,
+        "openings": 222,
+        "exceptions": 131
+      },
+      "poly6_1F": {
+        "houses": 7,
+        "openings": 108,
+        "exceptions": 58
+      },
+      "poly6_2F": {
+        "houses": 7,
+        "openings": 135,
+        "exceptions": 83
+      },
+      "poly8_1F": {
+        "houses": 12,
+        "openings": 179,
+        "exceptions": 84
+      },
+      "poly12_2F": {
+        "houses": 3,
+        "openings": 114,
+        "exceptions": 58
+      },
+      "rect_2F": {
+        "houses": 14,
+        "openings": 482,
+        "exceptions": 383
+      },
+      "poly8_2F": {
+        "houses": 6,
+        "openings": 169,
+        "exceptions": 86
+      },
+      "rect_3F": {
+        "houses": 2,
+        "openings": 39,
+        "exceptions": 15
+      },
+      "poly8_3F": {
+        "houses": 1,
+        "openings": 16,
+        "exceptions": 14
+      },
+      "rect_7F": {
+        "houses": 1,
+        "openings": 16,
+        "exceptions": 8
+      },
+      "poly12_4F": {
+        "houses": 1,
+        "openings": 38,
+        "exceptions": 4
+      },
+      "rect_4F": {
+        "houses": 1,
+        "openings": 73,
+        "exceptions": 26
+      }
+    }
+  },
+  "all": {
+    "houses": 167,
+    "houses_ok": 142,
+    "houses_ok_no_residual": 143,
+    "houses_empty": 2,
+    "openings_total": 2887,
+    "windows": 2452,
+    "doors": 435,
+    "losses": 0,
+    "head_exceptions": 1542,
+    "head_exception_share": 0.534118,
+    "p50_err_m": 0.02332,
+    "p95_err_m": 0.04555,
+    "max_err_m": 0.072633,
+    "no_residual_p50_err_m": 0.024375,
+    "no_residual_p95_err_m": 0.05,
+    "no_residual_max_err_m": 0.072633,
+    "hard_control_p50_err_m": 0.035935,
+    "hard_control_p95_err_m": 1.387494,
+    "hard_control_max_err_m": 3.152803,
+    "axis_modes": {
+      "symmetric_mirror": 56,
+      "regular_rhythm": 17,
+      "free_asymmetric": 931
+    },
+    "spans_wide": 178,
+    "mode2_plan_total": 0,
+    "mode2_plan_preserved": 0,
+    "mode2_matched": 0,
+    "mode2_max_dx_m": 0.0,
+    "mode2_max_dw_m": 0.0,
+    "by_morphology": {
+      "rect_1F": {
+        "houses": 68,
+        "openings": 777,
+        "exceptions": 368
+      },
+      "poly6_1F": {
+        "houses": 11,
+        "openings": 153,
+        "exceptions": 81
+      },
+      "rect_2F": {
+        "houses": 21,
+        "openings": 572,
+        "exceptions": 413
+      },
+      "poly8_1F": {
+        "houses": 16,
+        "openings": 221,
+        "exceptions": 88
+      },
+      "poly6_2F": {
+        "houses": 10,
+        "openings": 174,
+        "exceptions": 89
+      },
+      "poly10_1F": {
+        "houses": 13,
+        "openings": 245,
+        "exceptions": 137
+      },
+      "poly8_2F": {
+        "houses": 7,
+        "openings": 185,
+        "exceptions": 92
+      },
+      "poly10_3F": {
+        "houses": 1,
+        "openings": 43,
+        "exceptions": 7
+      },
+      "poly10_2F": {
+        "houses": 3,
+        "openings": 61,
+        "exceptions": 40
+      },
+      "poly12_1F": {
+        "houses": 8,
+        "openings": 160,
+        "exceptions": 102
+      },
+      "poly12_2F": {
+        "houses": 3,
+        "openings": 114,
+        "exceptions": 58
+      },
+      "rect_3F": {
+        "houses": 2,
+        "openings": 39,
+        "exceptions": 15
+      },
+      "poly8_3F": {
+        "houses": 1,
+        "openings": 16,
+        "exceptions": 14
+      },
+      "rect_7F": {
+        "houses": 1,
+        "openings": 16,
+        "exceptions": 8
+      },
+      "poly12_4F": {
+        "houses": 1,
+        "openings": 38,
+        "exceptions": 4
+      },
+      "rect_4F": {
+        "houses": 1,
+        "openings": 73,
+        "exceptions": 26
+      }
+    }
+  },
+  "mode2_e2e": {
+    "all": {
+      "houses": 167,
+      "windows_expected": 1351,
+      "windows_matched_decode": 1351,
+      "windows_matched_svg": 1351,
+      "windows_added_from_plan": 0,
+      "windows_missing": 0,
+      "doors_expected": 340,
+      "doors_matched_decode": 340,
+      "doors_added_from_plan": 0,
+      "doors_missing": 0,
+      "svg_all_expected": 1691,
+      "svg_all_matched": 1691,
+      "svg_all_missing": 0
+    },
+    "manual": {
+      "houses": 67,
+      "windows_expected": 462,
+      "windows_matched_decode": 462,
+      "windows_matched_svg": 462,
+      "windows_added_from_plan": 0,
+      "windows_missing": 0,
+      "doors_expected": 115,
+      "doors_matched_decode": 115,
+      "doors_added_from_plan": 0,
+      "doors_missing": 0,
+      "svg_all_expected": 577,
+      "svg_all_matched": 577,
+      "svg_all_missing": 0
+    },
+    "buildingnet": {
+      "houses": 100,
+      "windows_expected": 889,
+      "windows_matched_decode": 889,
+      "windows_matched_svg": 889,
+      "windows_added_from_plan": 0,
+      "windows_missing": 0,
+      "doors_expected": 225,
+      "doors_matched_decode": 225,
+      "doors_added_from_plan": 0,
+      "doors_missing": 0,
+      "svg_all_expected": 1114,
+      "svg_all_matched": 1114,
+      "svg_all_missing": 0
+    }
+  }
+}

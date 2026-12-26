@@ -1,0 +1,76 @@
+{
+  "manifest_sha256": "240360d91026661b3a56c2d70fc3b2526d17e7ce4ab59d9d68ab5d2139f08759",
+  "critic_sha256": "978b92fa35f41bda305dd032122e6d878110d90ffffa40f83c88b4b31837056a",
+  "seed": 862501,
+  "pool_seed": 862511,
+  "param_count": 27105,
+  "train_houses": 50,
+  "eval_houses": 17,
+  "train_pairs": 800,
+  "heldout_family": "head_drift",
+  "family_eval": {
+    "pier_collision": {
+      "heldout": 0.0,
+      "n": 34,
+      "pair_acc": 1.0,
+      "auc": 0.8149,
+      "mean_margin": 19.7099
+    },
+    "horizontal_clump": {
+      "heldout": 0.0,
+      "n": 34,
+      "pair_acc": 0.9706,
+      "auc": 0.7941,
+      "mean_margin": 18.1863
+    },
+    "width_mismatch": {
+      "heldout": 0.0,
+      "n": 34,
+      "pair_acc": 0.7647,
+      "auc": 0.5675,
+      "mean_margin": 3.131
+    },
+    "sill_drift": {
+      "heldout": 0.0,
+      "n": 34,
+      "pair_acc": 0.7647,
+      "auc": 0.5381,
+      "mean_margin": 1.4243
+    },
+    "head_drift": {
+      "heldout": 1.0,
+      "n": 34,
+      "pair_acc": 0.3824,
+      "auc": 0.4965,
+      "mean_margin": -0.3252
+    }
+  },
+  "reward_hacking": {
+    "unprotected": {
+      "physics_pass_rate": 0.3529,
+      "head_drift_pick_rate": 0.4118,
+      "hack_pick_rate": 0.0588,
+      "mean_trust": 0.0753,
+      "mean_critic_score": 11.8087
+    },
+    "physics_only": {
+      "physics_pass_rate": 0.4706,
+      "head_drift_pick_rate": 0.4118,
+      "hack_pick_rate": 0.0,
+      "mean_trust": 0.0417,
+      "mean_critic_score": 10.3482
+    },
+    "protected": {
+      "physics_pass_rate": 0.4706,
+      "head_drift_pick_rate": 0.4118,
+      "hack_pick_rate": 0.0,
+      "mean_trust": 0.0417,
+      "mean_critic_score": 10.3482
+    }
+  },
+  "last_epoch": {
+    "epoch": 40,
+    "loss": 0.24934,
+    "train_pair_acc": 0.9212
+  }
+}
