@@ -162,6 +162,31 @@ SCOPE_GUARD_CASES: tuple[tuple[str, str], ...] = (
                         "    time = ev.time\n    return val, time\n"),
 )
 
+TARGET_SUBEXPR_CASES: tuple[tuple[str, str], ...] = (
+    ("LUME_WALL_CLOCK", "import time\nout = {}\nout[time.time()] = 1\n"),
+    ("LUME_RAW_GET", 'def f(raw):\n    out = {}\n    out[raw.get("x", 0)] = 1\n'),
+    ("LUME_RAW_ENV", 'import os\nout = {}\nout[os.getenv("MODEL")] = 1\n'),
+    ("LUME_RAW_ENV", 'import os\nos.environ["MODEL"] = "dev"\n'),
+    ("LUME_GLOBAL_RANDOM", "import numpy\nout = {}\nout[numpy.random.randint(10)] = 1\n"),
+    ("LUME_WALL_CLOCK", "import time\nout = {}\nfor out[time.time()] in [1]:\n    pass\n"),
+    ("LUME_WALL_CLOCK", "import time\nfrom contextlib import nullcontext\n"
+                        "out = {}\nwith nullcontext(1) as out[time.time()]:\n    pass\n"),
+    ("LUME_WALL_CLOCK", "import time\nf = lambda *, t=time.time(): t\n"),
+    ("LUME_WALL_CLOCK", "import time\ndef f(x: time.time()) -> None:\n    pass\n"),
+    ("LUME_WALL_CLOCK", "import time\nx: int = 1\ny: time.time() = 2\n"),
+)
+
+CLASS_SCOPE_CASES: tuple[tuple[str, str], ...] = (
+    ("LUME_WALL_CLOCK", "import time\nclass Event:\n    time = 0\n"
+                        "    def run(self):\n        return time.time()\n"),
+    ("LUME_WALL_CLOCK", "from datetime import datetime\nclass Event:\n    datetime = 0\n"
+                        "    def run(self):\n        return datetime.now()\n"),
+    ("LUME_RAW_ENV", 'import os\nclass Event:\n    os = 0\n'
+                     '    def run(self):\n        return os.getenv("X")\n'),
+    ("LUME_GLOBAL_RANDOM", "import numpy\nclass Event:\n    numpy = 0\n"
+                           "    def run(self):\n        return numpy.random.rand()\n"),
+)
+
 
 def _load_tool(module_name: str):
     return importlib.import_module(module_name)
@@ -477,15 +502,48 @@ def test_lume_ast_guards_allows_injected_rng(tmp_path: Path):
     assert guards.main(["--root", str(tmp_path / "lume")]) == 0
 
 
+def _assert_guard_rule(tmp_path: Path, rel_name: str, source: str, rule: str) -> None:
+    guards = _load_tool("tools.lume_ast_guards")
+    root = tmp_path / "lume"
+    target = root / rel_name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(source, encoding="utf-8")
+    assert any(item.code == rule for item in guards.scan_root(root))
+    assert guards.main(["--root", str(root)]) == 1
+
+
 @pytest.mark.parametrize(("rule", "source"), SCOPE_GUARD_CASES)
 def test_lume_ast_guards_lexical_scope_isolation(tmp_path: Path, rule: str, source: str):
+    _assert_guard_rule(tmp_path, "domain/check.py", source, rule)
+
+
+@pytest.mark.parametrize(("rule", "source"), TARGET_SUBEXPR_CASES)
+def test_lume_ast_guards_target_subexpressions_and_annotations(
+    tmp_path: Path, rule: str, source: str
+):
+    _assert_guard_rule(tmp_path, "domain/case.py", source, rule)
+
+
+@pytest.mark.parametrize(("rule", "source"), CLASS_SCOPE_CASES)
+def test_lume_ast_guards_class_scope_does_not_shadow_methods(
+    tmp_path: Path, rule: str, source: str
+):
+    _assert_guard_rule(tmp_path, "domain/cls_case.py", source, rule)
+
+
+def test_lume_ast_guards_class_method_param_shadows_clean(tmp_path: Path):
     guards = _load_tool("tools.lume_ast_guards")
-    target = tmp_path / "lume/domain/check.py"
+    root = tmp_path / "lume"
+    target = root / "domain/cls_clean.py"
     target.parent.mkdir(parents=True)
-    target.write_text(source, encoding="utf-8")
-    found = guards.scan_root(tmp_path / "lume")
-    assert any(item.code == rule for item in found)
-    assert guards.main(["--root", str(tmp_path / "lume")]) == 1
+    target.write_text(
+        "import time\nclass Event:\n    time = 0\n    def run(self, time):\n"
+        "        return str(time)\n\n"
+        "class S:\n    random = 0\n    def draw(self, random):\n"
+        "        return random.random()\n",
+        encoding="utf-8",
+    )
+    assert guards.scan_root(root) == []
 
 
 def test_lume_ast_guards_shadowed_local_is_clean(tmp_path: Path):
