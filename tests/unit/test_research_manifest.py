@@ -4,7 +4,7 @@
 
 - ``tools.research_manifest.main(argv: list[str] | None = None) -> int``:
   взаимоисключающие ``--check`` и ``--build``, опциональный ``--root PATH``;
-  ``--check`` не пишет на диск, при успехе печатает строку с ``sha256 52/52 (100%)``
+  ``--check`` не пишет на диск, при успехе печатает строку с ``sha256 53/53 (100%)``
   и счётчиками инвентаря/якорей/TSV/сценариев и возвращает ``0``;
   ошибка данных — ``1``, неверные аргументы — ``2``.
 - ``tools.research_manifest.parse_markdown_spans(path: Path)``:
@@ -261,9 +261,13 @@ PAPER_REQUISITES: dict[str, tuple[str, str | None]] = {
     "resplan": ("10.48550/arXiv.2508.14006", "2508.14006v2"),
 }
 
-AUTHOR_DOCS = frozenset({"README.md", "mode2-method.md"})
+AUTHOR_DOCS: dict[str, str] = {
+    "README.md": "gf#865",
+    "mode2-method.md": "gf#865",
+    "dp-smc-formalism.md": "gf#879",
+}
 NEW_DOCS = (
-    AUTHOR_DOCS
+    frozenset(AUTHOR_DOCS)
     | frozenset({"mode2-openings.tsv"})
     | frozenset(f"{name}.md" for name in NORM_REQUISITES)
     | frozenset(f"{name}.md" for name in PAPER_REQUISITES)
@@ -450,7 +454,7 @@ def _verify_special_origin(name: str, doc: dict[str, Any]) -> None:
         assert doc["origin_sha256"] == MANUAL_MANIFEST_SHA
         assert (doc["size_bytes"], doc["sha256"]) == (MODE2_TSV_SIZE, MODE2_TSV_SHA)
     elif name in AUTHOR_DOCS:
-        assert (doc["origin_commit"], doc["origin_ref"]) == (None, "gf#865")
+        assert (doc["origin_commit"], doc["origin_ref"]) == (None, AUTHOR_DOCS[name])
         assert (doc["source_path"], doc["origin_sha256"], doc["external"]) == (None, None, None)
     else:
         _verify_external(Path(name).stem, doc)
@@ -790,7 +794,7 @@ def test_registered_and_complete() -> None:
     assert {Path(doc["path"]).relative_to(RESEARCH).as_posix()
             for doc in manifest["documents"]} == EXPECTED_FILES
     ids = [doc["id"] for doc in manifest["documents"]]
-    assert ids == sorted(ids) and len(ids) == len(set(ids)) == 52
+    assert ids == sorted(ids) and len(ids) == len(set(ids)) == 53
 
 
 def test_every_digest_and_origin() -> None:
@@ -1006,7 +1010,7 @@ def test_check_is_read_only_and_build_reproducible(
     before = {p: p.read_bytes() for p in sorted((copy_root / RESEARCH).rglob("*")) if p.is_file()}
     assert tool.main(["--check", "--root", str(copy_root)]) == 0
     out_first = capsys.readouterr().out
-    assert "sha256 52/52 (100%)" in out_first
+    assert "sha256 53/53 (100%)" in out_first
     assert "anchors=" in out_first and "scenarios=406" in out_first
     assert tool.main(["--check", "--root", str(copy_root)]) == 0
     after_check = {
