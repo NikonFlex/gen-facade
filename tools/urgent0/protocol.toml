@@ -1,0 +1,55 @@
+schema_version = 1
+protocol_version = "urgent0-v1"
+cutoff_utc = "2027-01-01T00:00:00Z"
+workshop_deadline_aoe = "2027-01-22"
+
+[geometry]
+crs = "EPSG:28992"
+radius_mm = 40000
+sensitivity_radius_mm = 60000
+min_edge_length_mm = 4000
+min_host_clearance_mm = 200
+dtm_disk_radius_mm = 5000
+dtm_min_valid_cells = 3
+prior_lo_mm = 0
+prior_hi_mm = 300000
+tile_half_size_m = 110
+
+[light]
+sky_illuminance_lx = 10000
+transmittance_num = 7
+transmittance_den = 10
+threshold_ulx = 150000000
+floor_offset_mm = 300
+sensor_height_mm = 850
+sensor_depth_mm = 2000
+window_sill_mm = 900
+apertures_mm = [[1200, 1200], [1800, 1400], [2400, 1500]]
+
+[gates]
+min_city_count = 3
+min_unique_coverage_num = 95
+min_unique_coverage_den = 100
+min_dtm_coverage_num = 95
+min_dtm_coverage_den = 100
+min_complete_hosts_per_city = 10
+min_complete_tiles_per_city = 3
+min_overlap_scenes_per_city = 1
+min_undecided_hosts_per_city = 5
+
+[network]
+connect_timeout_s = 5.0
+read_timeout_s = 15.0
+page_deadline_s = 30.0
+city_deadline_s = 900.0
+max_response_bytes = 16777216
+max_pages_per_tile = 32
+allowed_hosts = ["api.3dbag.nl", "archive.3dbag.nl", "api.pdok.nl", "service.pdok.nl"]
+bag_url = "https://api.pdok.nl/kadaster/bag/ogc/v2/collections/pand/items"
+bag3d_url = "https://archive.3dbag.nl/v20250903/api/features/collections/pand/items"
+ahn_wcs_url = "https://service.pdok.nl/rws/ahn/wcs/v1_0"
+
+[attribution]
+bag = "Kadaster, PDOK, Public Domain Mark 1.0 (OpenAPI info.license) / CC0 (PDOK card)"
+bag3d = "3DBAG by 3D geoinformation research group and 3DGI, https://3dbag.nl, CC BY 4.0"
+ahn = "Rijkswaterstaat, PDOK AHN WCS, CC0 1.0"

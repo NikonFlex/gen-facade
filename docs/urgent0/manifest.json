@@ -1,0 +1,89 @@
+{
+  "all_six_policies_run": true,
+  "artifacts_sha256": {
+    "protocol.md": "712561ed939c19222adad7297a72370d6729c3f3d229e4d7ea357cdbdb57b656",
+    "protocol.toml": "0a5ee7c73176b8a1fa82683c2eb764c0fb598c12919c2676d4ebad84dea311a1",
+    "results.tsv": "46a39bee9169060afc45953373c8a49b7e424720a53e8ef51b7244622c6a35eb"
+  },
+  "as_of_utc": "2026-12-26T18:28:52Z",
+  "cities": [
+    {
+      "city": "delft",
+      "hosts_complete": 35,
+      "overlap_scenes": 1,
+      "pair_total": 5378,
+      "pair_with_height": 5225,
+      "positions_complete_40m": 59,
+      "positions_total": 111,
+      "positions_with_dtm3": 108,
+      "tile_count": 3,
+      "tiles_with_complete_hosts": 1,
+      "undecided_hosts": 6,
+      "unique_neighbors_total": 317,
+      "unique_neighbors_with_height": 303
+    },
+    {
+      "city": "amsterdam",
+      "hosts_complete": 5,
+      "overlap_scenes": 3,
+      "pair_total": 1965,
+      "pair_with_height": 1900,
+      "positions_complete_40m": 6,
+      "positions_total": 77,
+      "positions_with_dtm3": 73,
+      "tile_count": 3,
+      "tiles_with_complete_hosts": 1,
+      "undecided_hosts": 5,
+      "unique_neighbors_total": 120,
+      "unique_neighbors_with_height": 118
+    },
+    {
+      "city": "rotterdam",
+      "hosts_complete": 26,
+      "overlap_scenes": 0,
+      "pair_total": 1446,
+      "pair_with_height": 1413,
+      "positions_complete_40m": 65,
+      "positions_total": 96,
+      "positions_with_dtm3": 93,
+      "tile_count": 3,
+      "tiles_with_complete_hosts": 3,
+      "undecided_hosts": 4,
+      "unique_neighbors_total": 108,
+      "unique_neighbors_with_height": 105
+    }
+  ],
+  "cutoff_utc": "2027-01-01T00:00:00Z",
+  "decision": {
+    "data_gate_passed": false,
+    "experiment_gate_passed": false,
+    "reasons": [
+      "exploratory_snapshot_cannot_grant_go"
+    ],
+    "verdict": "EXPLORATORY_ONLY"
+  },
+  "failed_cities": {},
+  "false_invalid_total": 0,
+  "false_valid_total": 0,
+  "has_all_truth_complete": true,
+  "has_attribution": true,
+  "has_both_signs": true,
+  "has_digests": true,
+  "has_geo_check": true,
+  "has_pagination_check": true,
+  "is_exploratory": true,
+  "is_reproducible": true,
+  "kind": "EXPLORATORY_ONLY",
+  "physics_version": "probe-3ray-synthetic",
+  "run_phase": "succeeded",
+  "schema": 1,
+  "snapshot_name": "probe-866-20261226.zip",
+  "snapshot_sha256": "f853c384a764c858a373aca3a46ba2f5a360461ac4d5eaaf617184a075ada5ac",
+  "sources": {
+    "3DBAG": "3DBAG by 3D geoinformation research group and 3DGI, https://3dbag.nl, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ , original response bodies, subset selection and derived counts",
+    "AHN": "Rijkswaterstaat, PDOK AHN WCS, CC0 1.0 per AccessConstraints",
+    "BAG": "Kadaster, PDOK, Public Domain Mark 1.0 per API info.license"
+  },
+  "trials_count": 204,
+  "unresolved_at_full_budget": 0
+}
