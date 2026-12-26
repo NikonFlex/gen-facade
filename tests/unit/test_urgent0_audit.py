@@ -351,3 +351,83 @@ def test_go_no_go_boundary_and_deadline() -> None:
         ).verdict
         is schema.AuditVerdict.NO_GO
     )
+    # kind=EXPLORATORY_ONLY даже при is_exploratory=False -> EXPLORATORY_ONLY
+    exp_kind = runner.decide_audit(
+        runner.AuditGateInput(
+            **{**base_gate.__dict__, "kind": schema.AuditVerdict.EXPLORATORY_ONLY}
+        )
+    )
+    assert exp_kind.verdict is schema.AuditVerdict.EXPLORATORY_ONLY
+    # Противоречивый счётчик hosts_complete > positions_complete_40m -> SCHEMA_INVALID
+    bad_city = snapshot.CityAuditMetrics(**{**cities[0].__dict__, "positions_complete_40m": 1})
+    with pytest.raises(schema.UrgentRefusal) as err_cnt:
+        runner.decide_audit(
+            runner.AuditGateInput(**{**base_gate.__dict__, "cities": (bad_city, *cities[1:])})
+        )
+    assert err_cnt.value.code is schema.RefusalCode.SCHEMA_INVALID
+    # DTM 18/20 (<95% от positions_total) -> NO_GO
+    d18 = snapshot.CityAuditMetrics(**{**cities[0].__dict__, "positions_with_dtm3": 18})
+    assert (
+        runner.decide_audit(
+            runner.AuditGateInput(**{**base_gate.__dict__, "cities": (d18, *cities[1:])})
+        ).verdict
+        is schema.AuditVerdict.NO_GO
+    )
+
+
+def _append_zip_entry(raw_zip: bytes, name: str, body: bytes) -> tuple[bytes, str]:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as out_zf, zipfile.ZipFile(io.BytesIO(raw_zip)) as in_zf:
+        for info in in_zf.infolist():
+            out_zf.writestr(info.filename, in_zf.read(info.filename))
+        out_zf.writestr(name, body)
+    data = buf.getvalue()
+    return data, hashlib.sha256(data).hexdigest()
+
+
+def test_zip_duplicates_extra_files_and_empty_json_refused(tmp_path: Path) -> None:
+    schema, snapshot, _ = _load_audit_mods()
+    # Физический дубликат записи x в ZIP -> ID_CONFLICT
+    raw_dup, _ = _make_zip_bytes({"x.json": b"{}"})
+    dup_bytes, dup_sha = _append_zip_entry(raw_dup, "x.json", b"{}")
+    dup_path = tmp_path / "dup.zip"
+    dup_path.write_bytes(dup_bytes)
+    with pytest.raises(schema.UrgentRefusal) as err_dup:
+        snapshot.read_snapshot(dup_path, dup_sha)
+    assert err_dup.value.code is schema.RefusalCode.ID_CONFLICT
+    # Лишний файл вне манифеста -> SCHEMA_INVALID
+    raw_ex, _ = _make_zip_bytes({"a.json": b"{}"})
+    ex_bytes, ex_sha = _append_zip_entry(raw_ex, "extra.json", b"{}")
+    ex_path = tmp_path / "extra.zip"
+    ex_path.write_bytes(ex_bytes)
+    with pytest.raises(schema.UrgentRefusal) as err_ex:
+        snapshot.read_snapshot(ex_path, ex_sha)
+    assert err_ex.value.code is schema.RefusalCode.SCHEMA_INVALID
+    # Пустые {} в BAG и 3DBAG -> SCHEMA_INVALID
+    for fn in (snapshot.decode_bag, lambda b: snapshot.decode_3dbag_pages([b])):
+        with pytest.raises(schema.UrgentRefusal) as err_j:
+            fn(b"{}")
+        assert err_j.value.code is schema.RefusalCode.SCHEMA_INVALID
+
+
+def test_fetch_html_200_size_cap_and_offline_cli() -> None:
+    schema, snapshot, _ = _load_audit_mods()
+    cli = importlib.import_module("tools.urgent0.__main__")
+    req = snapshot.FetchRequest("https://api.3dbag.nl/test", ("api.3dbag.nl",), deadline_s=5.0)
+    with pytest.raises(schema.UrgentRefusal) as err_html:
+        snapshot.fetch_url(
+            req,
+            lambda _u, _t: snapshot.FetchResponse(200, "text/html", b"<html>x</html>", req.url),
+            lambda: 0.0,
+        )
+    assert err_html.value.code is schema.RefusalCode.ACCESS_DENIED
+    with pytest.raises(schema.UrgentRefusal) as err_big:
+        snapshot.fetch_url(
+            req,
+            lambda _u, _t: snapshot.FetchResponse(
+                200, "application/json", b"x" * (16_777_216 + 1), req.url
+            ),
+            lambda: 0.0,
+        )
+    assert err_big.value.code is schema.RefusalCode.SCHEMA_INVALID
+    assert cli.main(["fetch"]) == 1

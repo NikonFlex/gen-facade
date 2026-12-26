@@ -404,7 +404,8 @@ def test_real_crossings_and_all_policies(
     truth = sh.TruthTable(city_tag, ((id1, h1), (id2, h2)))
     for mode in (sh.EvalMode.CERTIFY_CANDIDATES, sh.EvalMode.FEASIBILITY_POOL):
         for pol in sh.PolicyKind:
-            res = rn.run_trial(scn, truth, mode, pol, budget=2, seed=0)
+            spec = sh.TrialSpec(mode, pol, budget=2, seed=0)
+            res = rn.run_trial(scn, truth, spec)
             assert res.false_valid_total == 0
             assert res.false_invalid_total == 0
             assert res.undecided_final == 0
@@ -425,16 +426,9 @@ def test_dtm_mask_north_up_and_missing_tags() -> None:
         dtype=numpy.float32,
     )
     img = Image.fromarray(arr, mode="F")
+    base_tags = {33550: (0.5, 0.5, 0.0), 33922: (0.0, 0.0, 0.0, 84490.0, 447810.0, 0.0)}
     buf = io.BytesIO()
-    img.save(
-        buf,
-        format="TIFF",
-        tiffinfo={
-            33550: (0.5, 0.5, 0.0),
-            33922: (0.0, 0.0, 0.0, 84490.0, 447810.0, 0.0),
-            42113: nodata,
-        },
-    )
+    img.save(buf, format="TIFF", tiffinfo={**base_tags, 42113: nodata})
     raster = sn.decode_dtm_tiff(buf.getvalue())
     assert raster.width == 4 and raster.height == 4
     assert -1250 in raster.values_mm
@@ -446,3 +440,28 @@ def test_dtm_mask_north_up_and_missing_tags() -> None:
     with pytest.raises(sh.UrgentRefusal) as err:
         sn.decode_dtm_tiff(bad_buf.getvalue())
     assert err.value.code is sh.RefusalCode.SCHEMA_INVALID
+    # Отсутствует тег 42113 NoData -> строгий отказ
+    no_nd = io.BytesIO()
+    img.save(no_nd, format="TIFF", tiffinfo=base_tags)
+    with pytest.raises(sh.UrgentRefusal) as err_nd:
+        sn.decode_dtm_tiff(no_nd.getvalue())
+    assert err_nd.value.code is sh.RefusalCode.SCHEMA_INVALID
+
+
+def test_host_self_shadowing_reentry_detected() -> None:
+    sh, _, sn, _ = _urgent_mods()
+    # C-образный хозяин: луч из (0, 0) по +X повторно входит в правое крыло (4000..6000)
+    c_outer = (
+        (0, -4000),
+        (6000, -4000),
+        (6000, 4000),
+        (4000, 4000),
+        (4000, -2000),
+        (0, -2000),
+        (0, -4000),
+    )
+    host_poly = _poly(sh, c_outer)
+    ray = sh.RaySpec("r_self", "C1", "R1", (0, 0), 2000, (1000, 0, 250), weight_ulx=10)
+    disk = sh.DiskSpec((0, 0), 40_000)
+    assert sn.ray_hits_host(ray, (host_poly,), 0, 10_000, disk)
+    assert not sn.ray_hits_host(ray, (host_poly,), 0, 1000, disk)

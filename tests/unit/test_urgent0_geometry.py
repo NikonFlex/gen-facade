@@ -180,23 +180,24 @@ def test_geometry_invalidates_index(field_name: str, new_val) -> None:
     idx_base = g.build_index(base_scn)
     st_mod = g.init_state(g.build_index(mod_scn))
     with pytest.raises(s.UrgentRefusal) as err:
-        g.update_neighbor_bound(idx_base, st_mod, "n1", 500, 500)
+        g.update_neighbor_bound(idx_base, st_mod, "n1", (500, 500))
     assert err.value.code is s.RefusalCode.INDEX_STALE
 
 
 def test_threshold_boundary_and_special_geometry() -> None:
     s, g = _load_geom_pair()
+    disk = s.DiskSpec((0, 0), 40_000)
     # дробный вход: x=1001..2000, o=(0,0,100), v=(3,0,2)
     # t=1001/3, z=100+2002/3=767.333... -> ceil=768
     ray_frac = s.RaySpec("rf", "c1", "r1", (0, 0), 100, (3, 0, 2), weight_ulx=10)
     poly_frac = _rect(s, 1001, -500, 2000, 500)
-    assert g.ray_polygon_threshold_mm(ray_frac, poly_frac, 0, (0, 0), 40_000) == 768
+    assert g.ray_polygon_threshold_mm(ray_frac, poly_frac, 0, disk) == 768
     # отрицательный NAP: base=-500, z(a)=100 -> k=600
-    assert g.ray_polygon_threshold_mm(ray_frac, poly_frac, -500, (0, 0), 40_000) == 1268
+    assert g.ray_polygon_threshold_mm(ray_frac, poly_frac, -500, disk) == 1268
     # касание по грани y=0
     poly_touch = _rect(s, 2000, 0, 3000, 1000)
     ray_x = s.RaySpec("rx", "c1", "r1", (0, 0), 500, (1000, 0, 1000), weight_ulx=10)
-    assert g.ray_polygon_threshold_mm(ray_x, poly_touch, 0, (0, 0), 40_000) == 2500
+    assert g.ray_polygon_threshold_mm(ray_x, poly_touch, 0, disk) == 2500
     # дырка: луч стартует внутри отверстия и пересекает дальнюю стенку
     outer = (
         s.PointMM(-5000, -5000),
@@ -213,14 +214,11 @@ def test_threshold_boundary_and_special_geometry() -> None:
         s.PointMM(-2000, -2000),
     )
     poly_hole = s.PolygonMM(outer=outer, holes=(hole,))
-    assert g.ray_polygon_threshold_mm(ray_x, poly_hole, 0, (0, 0), 40_000) == 2500
+    assert g.ray_polygon_threshold_mm(ray_x, poly_hole, 0, disk) == 2500
     # коллинеарное ребро по y=0
-    assert g.ray_polygon_threshold_mm(ray_x, poly_touch, 0, (0, 0), 40_000) == 2500
+    assert g.ray_polygon_threshold_mm(ray_x, poly_touch, 0, disk) == 2500
     # выход ниже основания -> None
-    assert (
-        g.ray_polygon_threshold_mm(ray_x, _rect(s, 1000, -500, 2000, 500), 3000, (0, 0), 40_000)
-        is None
-    )
+    assert g.ray_polygon_threshold_mm(ray_x, _rect(s, 1000, -500, 2000, 500), 3000, disk) is None
     # два фрагмента одного ID -> минимальный k
     multi = s.NeighborInterval(
         "m1",
@@ -234,36 +232,33 @@ def test_threshold_boundary_and_special_geometry() -> None:
 
 def test_disk_boundary_and_zero_vz_traps() -> None:
     s, g = _load_geom_pair()
+    disk = s.DiskSpec((0, 0), 40_000)
     # Ловушка A: вход внутри диска (x=38000), выход за диском (x=50000), mid=44000 > R=40000
     ray_h = s.RaySpec("rh", "c1", "r1", (0, 0), 1000, (1000, 0, 100), weight_ulx=10)
     crossing = _rect(s, 38_000, -1000, 50_000, 1000)
-    assert g.ray_polygon_threshold_mm(ray_h, crossing, 0, (0, 0), 40_000) == 4800
+    assert g.ray_polygon_threshold_mm(ray_h, crossing, 0, disk) == 4800
     # Ловушка A2: вход ниже основания (z(38)=4800 < base=4900), base при x=39000 <= R
-    assert g.ray_polygon_threshold_mm(ray_h, crossing, 4900, (0, 0), 40_000) == 0
+    assert g.ray_polygon_threshold_mm(ray_h, crossing, 4900, disk) == 0
     # Ловушка A3: достигает base только при x=41000 > R -> None
-    assert g.ray_polygon_threshold_mm(ray_h, crossing, 5100, (0, 0), 40_000) is None
+    assert g.ray_polygon_threshold_mm(ray_h, crossing, 5100, disk) is None
     # Ловушка C: vz == 0 без деления на ноль
     ray_flat = s.RaySpec("rf", "c1", "r1", (0, 0), 1500, (1000, 0, 0), weight_ulx=10)
+    assert g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 1000, disk) == 500
     assert (
-        g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 1000, (0, 0), 40_000)
-        == 500
-    )
-    assert (
-        g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 2000, (0, 0), 40_000)
-        is None
+        g.ray_polygon_threshold_mm(ray_flat, _rect(s, 2000, -500, 3000, 500), 2000, disk) is None
     )
     # Вертикальный луч (0, 0, 1000)
     ray_vert = s.RaySpec("rv", "c1", "r1", (5000, 0), 1000, (0, 0, 1000), weight_ulx=10)
+    assert g.ray_polygon_threshold_mm(ray_vert, _rect(s, 2000, -500, 3000, 500), 500, disk) == 500
     assert (
-        g.ray_polygon_threshold_mm(ray_vert, _rect(s, 2000, -500, 3000, 500), 500, (0, 0), 40_000)
-        == 500
+        g.ray_polygon_threshold_mm(ray_vert, _rect(s, 1000, -500, 2000, 500), 500, disk) is None
     )
-    assert (
-        g.ray_polygon_threshold_mm(ray_vert, _rect(s, 1000, -500, 2000, 500), 500, (0, 0), 40_000)
-        is None
-    )
-    # Проверка point_in_polygon_exact на границе
+    # Проверка point_in_polygon_exact на границе и точка вне диска
     assert g.point_in_polygon_exact(Fraction(2000), Fraction(0), _rect(s, 2000, -500, 3000, 500))
+    far = s.RaySpec("far", "c1", "r1", (90_000, 0), 0, (1000, 0, 1000), weight_ulx=1)
+    with pytest.raises(s.UrgentRefusal) as err:
+        g.ray_polygon_threshold_mm(far, _rect(s, 1000, -500, 2000, 500), 0, disk)
+    assert err.value.code is s.RefusalCode.GEOMETRY_INVALID
 
 
 def test_blocker_transitions_and_grouped_events_match_full_scan() -> None:
@@ -276,17 +271,42 @@ def test_blocker_transitions_and_grouped_events_match_full_scan() -> None:
     idx = g.build_index(scn)
     st = g.init_state(idx, {"n1": (0, 0), "n2": (0, 0)})
     lights = [st.room_light_lo[0][2]]
-    st = g.update_neighbor_bound(idx, st, "n1", 2500, 2500)  # 0 -> 1
+    st = g.update_neighbor_bound(idx, st, "n1", (2500, 2500))  # 0 -> 1
     lights.append(st.room_light_lo[0][2])
-    st = g.update_neighbor_bound(idx, st, "n2", 4500, 4500)  # 1 -> 2
+    st = g.update_neighbor_bound(idx, st, "n2", (4500, 4500))  # 1 -> 2
     lights.append(st.room_light_lo[0][2])
-    st = g.update_neighbor_bound(idx, st, "n1", 2499, 2499)  # 2 -> 1
+    st = g.update_neighbor_bound(idx, st, "n1", (2499, 2499))  # 2 -> 1
     lights.append(st.room_light_lo[0][2])
-    st = g.update_neighbor_bound(idx, st, "n2", 4499, 4499)  # 1 -> 0
+    st = g.update_neighbor_bound(idx, st, "n2", (4499, 4499))  # 1 -> 0
     lights.append(st.room_light_lo[0][2])
     assert lights == [20, 3, 3, 3, 20]
     scanned = g.full_scan_state(idx, {"n1": (2499, 2499), "n2": (4499, 4499)})
     assert st == scanned
+
+
+def test_invalid_bounds_ring_and_site_validation() -> None:
+    s, g = _load_geom_pair()
+    with pytest.raises(s.UrgentRefusal) as err_site:
+        _site(s, anchor_half_mm=(1.5, 0))
+    assert err_site.value.code is s.RefusalCode.SCHEMA_INVALID
+    with pytest.raises(s.UrgentRefusal) as err_norm:
+        _site(s, normal_mm=(False, 1000))
+    assert err_norm.value.code is s.RefusalCode.SCHEMA_INVALID
+    with pytest.raises(s.UrgentRefusal) as err_ring:
+        s.PolygonMM((s.PointMM(0, 0), s.PointMM(1000, 0), s.PointMM(2000, 0), s.PointMM(0, 0)))
+    assert err_ring.value.code is s.RefusalCode.GEOMETRY_INVALID
+    nbr, scn = _single_nbr_scene(s)
+    idx = g.build_index(scn)
+    st = g.init_state(idx)
+    with pytest.raises(s.UrgentRefusal) as err_bnd:
+        g.update_neighbor_bound(idx, st, nbr.neighbor_id, (5000, 4000))
+    assert err_bnd.value.code is s.RefusalCode.SCHEMA_INVALID
+    with pytest.raises(s.UrgentRefusal) as err_init:
+        g.full_scan_state(idx, {nbr.neighbor_id: (5000, 4000)})
+    assert err_init.value.code is s.RefusalCode.SCHEMA_INVALID
+    # Покрытие веток _on_segment / _ring_relation / quadrature<=0
+    assert not g.point_in_polygon_exact(Fraction(10_000), Fraction(0), _rect(s, 0, 0, 100, 100))
+    assert g.quadrature_weight_ulx(0, 1000, 1000, 2000) == 0
 
 
 def test_int64_exact_and_overflow_and_quadrature() -> None:

@@ -210,7 +210,7 @@ def test_partition_score_equals_enumeration_and_no_mutation() -> None:
             exp_sum_d = 0
             exp_sum_w = 0
             for val in range(0, 7):
-                child = gm.update_neighbor_bound(idx, st, nid, val, val)
+                child = gm.update_neighbor_bound(idx, st, nid, (val, val))
                 cert = qr.classify(idx, child, mode)
                 d_val = 1 if cert.status is sc.CertStatus.UNDECIDED_NEEDS_QUERY else 0
                 w_val = sum(hi - lo for _, _, lo, hi in cert.room_lights_lo_hi) if d_val else 0
@@ -237,7 +237,7 @@ def test_zero_gain_tie_break_and_overlap_no_double_count() -> None:
         == "A"
     )
     # Перекрытый другим соседом луч не даёт мнимого выигрыша
-    st_closed = gm.update_neighbor_bound(idx, st, "A", 10, 10)
+    st_closed = gm.update_neighbor_bound(idx, st, "A", (10, 10))
     assert qr.score_neighbor_exact(idx, st_closed, "B", sc.EvalMode.CERTIFY_CANDIDATES) == (
         0,
         0,
@@ -260,3 +260,53 @@ def test_active_saves_requests_on_control_and_baselines() -> None:
     assert firsts == ["A", "A", "A", "B", "B", "B", "B", "A"]
     costs = [1 if first == "A" else 2 for first in firsts]
     assert sum(costs) / len(costs) == 1.5
+
+
+def test_certify_stops_only_when_all_candidates_decided() -> None:
+    sc, gm, qr = _import_query_stack()
+    rn = importlib.import_module("tools.urgent0.runner")
+    site = _site_epsg(sc)
+    nbr = sc.NeighborInterval("N1", (_box_poly(sc, 2000, -500, 3000, 500),), 0, 0, 4)
+    c1 = sc.FacadeCandidate("C1", (("R1", 1),), fixed_ok=False)
+    c2 = sc.FacadeCandidate("C2", (("R1", 5),))
+    rays = (
+        sc.RaySpec("r1", "C1", "R1", (0, 0), 0, (1000, 0, 1), weight_ulx=10),
+        sc.RaySpec("r2", "C2", "R1", (0, 0), 1, (1000, 0, 1), weight_ulx=10),
+    )
+    scn = sc.UrgentScene("p01", site, (nbr,), (c1, c2), rays)
+    mode = sc.EvalMode.CERTIFY_CANDIDATES
+    idx = gm.build_index(scn)
+    cert0 = qr.classify(idx, gm.init_state(idx), mode)
+    assert cert0.status is sc.CertStatus.UNDECIDED_NEEDS_QUERY
+    assert qr.cert_undecided_count(cert0) == 1
+    for h_val in (0, 4):
+        truth = sc.TruthTable("p01", (("N1", h_val),))
+        res = rn.run_trial(scn, truth, sc.TrialSpec(mode, sc.PolicyKind.ACTIVE_HEIGHT_QUERY, 1))
+        assert res.d0 == 1
+        assert res.queries_used == 1
+        assert res.q_correct == 1
+        assert res.undecided_final == 0
+        assert res.final_status is sc.CertStatus.CERTIFIED_INVALID
+
+
+def test_nearest_segment_containment_and_shadow_area_and_bad_policy() -> None:
+    sc, gm, qr = _import_query_stack()
+    site = sc.SiteMeta(
+        "EPSG:28992", (0, 0), (1000, 0), 0, 40_000, facade_segment_half_mm=((0, -2400), (0, 2400))
+    )
+    nbr_a = sc.NeighborInterval("A", (_box_poly(sc, -1000, -1000, 1000, 1000),), 0, 0, 10)
+    nbr_b = sc.NeighborInterval("B", (_box_poly(sc, 2000, -500, 3000, 500),), 0, 0, 10)
+    cand = sc.FacadeCandidate("C1", (("R1", 5),))
+    rays = (
+        sc.RaySpec("r_big", "C1", "R1", (0, 0), 0, (1000, 0, 1), weight_ulx=2, area_mm2=50),
+        sc.RaySpec("r_s1", "C1", "R1", (0, 0), 0, (0, 1000, 1), weight_ulx=2, area_mm2=1),
+    )
+    scn = sc.UrgentScene("geom_pol", site, (nbr_a, nbr_b), (cand,), rays)
+    idx_gp = gm.build_index(scn)
+    st_gp = gm.init_state(idx_gp)
+    cert_m = sc.EvalMode.CERTIFY_CANDIDATES
+    assert qr.choose_next(idx_gp, st_gp, sc.PolicyKind.NEAREST_NEIGHBOR, cert_m) == "A"
+    assert qr.choose_next(idx_gp, st_gp, sc.PolicyKind.MAX_SHADOW_AREA, cert_m) == "A"
+    with pytest.raises(sc.UrgentRefusal) as err:
+        qr.choose_next(idx_gp, st_gp, "bogus", cert_m)  # type: ignore[arg-type]
+    assert err.value.code is sc.RefusalCode.SCHEMA_INVALID
