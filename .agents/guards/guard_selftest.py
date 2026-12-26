@@ -277,13 +277,45 @@ def agy_formats(root: Path) -> list[str]:
     return bad
 
 
+def _set_clean_room_env(value: str | None) -> None:
+    if value is None:
+        os.environ.pop("LUME_CLEAN_ROOM", None)
+    else:
+        os.environ["LUME_CLEAN_ROOM"] = value
+
+
+def clean_room_guard(root: Path) -> list[str]:
+    """При LUME_CLEAN_ROOM=1 доступ к genfacade/ закрыт, к lume/ и проверкам открыт."""
+    prev = os.environ.get("LUME_CLEAN_ROOM")
+    checks = [
+        ("1", Call(path=str(root / "genfacade/mod.py")), Verdict.DENY),
+        ("1", Call(command="head genfacade/mod.py"), Verdict.DENY),
+        ("1", Call(command='python3 -c "import genfacade"'), Verdict.DENY),
+        ("1", Call(path=str(root / "lume/mod.py")), Verdict.ALLOW),
+        ("1", Call(command="pytest -q tests/unit"), Verdict.ALLOW),
+        (None, Call(path=str(root / "genfacade/mod.py")), Verdict.ALLOW),
+    ]
+    bad: list[str] = []
+    try:
+        for flag, call, wanted in checks:
+            _set_clean_room_env(flag)
+            bad.extend(
+                f"clean_room {call}: {got}, ожидался {wanted}"
+                for got in [decide(call, root)[0]]
+                if got is not wanted
+            )
+    finally:
+        _set_clean_room_env(prev)
+    return bad
+
+
 def selftest() -> int:
     state = os.environ.get("STAND_STATE_DIR")
     with tempfile.TemporaryDirectory() as tmp:
         root = project(Path(tmp) / "base", repeat=True, gated=False)
         bad = (cases(root) + pr_and_push(Path(tmp)) + clean_contour(Path(tmp))
                + spec_grill(Path(tmp)) + command_folder(Path(tmp)) + tokenize() + formats()
-               + agy_formats(root))
+               + agy_formats(root) + clean_room_guard(root))
     if state is None:
         os.environ.pop("STAND_STATE_DIR", None)
     else:

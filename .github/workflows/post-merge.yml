@@ -28,6 +28,9 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Полная история git нужна тестам сверки базовых снимков (например 4c930ba6 в research_manifest).
+          fetch-depth: 0
 
       - uses: actions/setup-python@v7
         with:
