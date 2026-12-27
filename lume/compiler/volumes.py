@@ -158,15 +158,15 @@ def stacks(ctx, recipe):
             x, y, z = bases[s.stack_id]
         result.append(
             StackPlacement3D(
-                stack_id=s.stack_id,
-                kind=s.kind,
-                center_xy_m=Point2D(x=x, y=y),
-                base_z_m=z,
+                material=recipe.rule.plinth_material,
+                color=recipe.rule.plinth_color,
                 width_m=0.44,
                 depth_m=0.44,
                 height_above_roof_m=s.height_above_roof_m,
-                material=recipe.rule.plinth_material,
-                color=recipe.rule.plinth_color,
+                base_z_m=z,
+                center_xy_m=Point2D(x=x, y=y),
+                kind=s.kind,
+                stack_id=s.stack_id,
             )
         )
     stack_items = {
