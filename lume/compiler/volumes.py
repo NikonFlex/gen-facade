@@ -60,7 +60,9 @@ def _supports(w, kind, span):
     )
 
 
-def _volume(w, anchor, span, design):
+def _volume(w, anchor, span: Span | None, design):
+    if span is None:
+        return
     kind, n, roof, depth = design
     width = min(span.width, 2 * span.center, 2 * (w.width - span.center))
     w.volumes.append(
@@ -88,33 +90,38 @@ def _volume(w, anchor, span, design):
 def _porch(w, o, pipes):
     center = o.offset_m + o.width_m / 2
     width = o.width_m + 1
-    top = o.height_m + 0.34
     n = w.choose(78, 89, 90, 91, 92, 93, 87)
-    _volume(
-        w, o.opening_id, Span(center, width, 0, top), (AttachedKind.PORCH, n, RoofKind.FLAT, 1.55)
-    )
+    roof_id = w.choose(75, 79, 80, 74, 76, 77)
+    # top_z_m — верх балки, над которой CAD строит подъём 0,40 м.
+    rise = 0.4
+    top = min(o.height_m + 0.34, w.pitch - rise)
+    pitched = top >= o.height_m + 0.13
+    roof = RoofKind.HIP if w.roof.kind is RoofKind.HIP else RoofKind.SHED
+    if not pitched:
+        roof, top = RoofKind.FLAT, min(w.pitch, o.height_m + 0.14)
+    elif roof_id is not None:
+        roof = RoofKind.FLAT
+        kind = {75: RoofKind.GABLE, 80: RoofKind.HIP}
+        cover = kind[roof_id] if roof_id in kind else RoofKind.SHED
+        canopy = Span(center, width, top - 0.13, 0.13)
+        _volume(w, o.opening_id, canopy, (AttachedKind.CANOPY, roof_id, cover, 1.65))
+        top -= canopy.height
+    _volume(w, o.opening_id, Span(center, width, 0, top), (AttachedKind.PORCH, n, roof, 1.55))
     cross = entrance_gable(w, pipes, center)
-    if top <= w.pitch - 0.1:
-        roof_id = w.choose(75, 79, 80, 74, 76, 77)
-        roof = RoofKind.GABLE if roof_id == 75 else RoofKind.HIP if roof_id == 80 else RoofKind.SHED
-        rise = min(0.54, w.pitch - top) if roof is RoofKind.GABLE else 0
-        canopy = Span(center, width, top - 0.12, 0.12 + rise)
-        design = (AttachedKind.CANOPY, roof_id, roof, 1.65)
-        cross_design = (AttachedKind.DORMER_GABLE, None, RoofKind.GABLE, 0.8)
-        for span, form in ((canopy, design), (cross, cross_design)):
-            if span is not None:
-                _volume(w, o.opening_id, span, form)
+    _volume(w, o.opening_id, cross, (AttachedKind.DORMER_GABLE, None, RoofKind.GABLE, 0.8))
 
 
 def _terrace(w, o):
     n = w.choose(107, 98, 99, 100, 81)
     kind = AttachedKind.VERANDA if n == 107 else AttachedKind.TERRACE_DECK
     roof = RoofKind.FLAT
-    if 81 in w.ids and w.roof.kind is not RoofKind.FLAT:
+    if kind is AttachedKind.VERANDA and w.roof.rise_mm > 0:
         roof = RoofKind.SHED
-        w.recipe.used.add(81)
+        if 81 in w.ids:
+            w.recipe.used.add(81)
+    rise = 0.4 if roof is RoofKind.SHED else 0
     center = o.offset_m + o.width_m / 2 if o else w.width / 2
-    span = Span(center, o.width_m + 2 if o else w.width * 0.7, 0, min(w.pitch, 2.7))
+    span = Span(center, o.width_m + 2 if o else w.width * 0.7, 0, min(w.pitch - rise, 2.7))
     _volume(w, o.opening_id if o else None, span, (kind, n, roof, 2.4))
 
 
@@ -185,44 +192,56 @@ def _project(w, x, y):
 
 
 def _panels(w, pipes):
-    from shapely.affinity import scale
-
     blocked = shapely.union_all(
         [shapely.Point(*_project(w, s.center_xy_m.x, s.center_xy_m.y)).buffer(0.35) for s in pipes]
     )
-    for face in w.ctx.scene.surfaces:
-        if face.kind is SurfaceKind.ROOF and face.wing_id == w.wing.wing_id:
-            plane = shapely.Polygon(
-                [_project(w, x / 1000, y / 1000) for x, y, z in face.vertices_mm]
-            )
-            sign = 1 if plane.centroid.y >= 0 else -1
-            yield scale(plane.buffer(-0.1).difference(blocked), yfact=sign, origin=(0, 0))
+    wing = (f for f in w.ctx.scene.surfaces if f.wing_id == w.wing.wing_id)
+    for face in (f for f in wing if f.kind is SurfaceKind.ROOF):
+        coords = [(*_project(w, x / 1000, y / 1000), z / 1000) for x, y, z in face.vertices_mm]
+        _, d0, z0 = min(coords, key=lambda p: p[1])
+        _, d1, z1 = max(coords, key=lambda p: p[1])
+        grade = (z1 - z0) / (d1 - d0)
+        eave = z0 - grade * d0
+        # У торца высота меняется вдоль стены. С обратного ската вода уходит от неё.
+        facing = grade > 0 or w.roof.kind is RoofKind.FLAT
+        if not facing or any(abs(z - eave - grade * d) > 0.001 for _, d, z in coords):
+            continue
+        plane = shapely.Polygon([(s, d) for s, d, _ in coords])
+        yield plane.buffer(-0.1).difference(blocked), eave, grade
 
 
 def _roof_slot(w, planes, occupied, n):
     width = 1.2 if n in (125, 126) else 0.72
-    for j in range(1, int(w.width * 4)):
-        x = j / 4
-        a, b = x - width / 2, x + width / 2
-        footprint = shapely.box(a, 0.45, b, 1.25)
-        if a < 0.1 or b > w.width - 0.1 or footprint.intersects(occupied):
-            continue
-        if any(p.covers(footprint) for p in planes):
-            return footprint
+    # Сначала оси у середины стены, затем сдвиги в обе стороны.
+    axes = sorted(range(1, int(w.width * 4)), key=lambda j: abs(j / 4 - w.width / 2))
+    for plane, eave, grade in planes:
+        front = 0.45 if n == 132 else max(0.25, plane.bounds[1] + 0.12)
+        back = min(plane.bounds[3] - 0.05, front + (2.6 if n in (125, 126) else 0.95))
+        clearance = (back - front) * grade
+        required = 0.9 if n in (125, 126) else 0.15 if n == 124 else 0
+        for j in axes:
+            a = j / 4 - width / 2
+            foot = shapely.box(a, front, a + width, back)
+            if a < 0.1 or a + width > w.width - 0.1 or foot.buffer(0.55).intersects(occupied):
+                continue
+            if clearance >= required and plane.covers(foot):
+                return foot, eave + grade * front, eave + grade * back
     return None
 
 
-def _roof_feature(w, n, foot):
-    a, _, b, _ = foot.bounds
-    height = w.height
+def _roof_feature(w, n, slot):
+    foot, bottom, top = slot
+    a, front, b, back = foot.bounds
     if n in (125, 126):
         kind = AttachedKind.DORMER_GABLE if n == 125 else AttachedKind.DORMER_SHED
         roof = RoofKind.GABLE if n == 125 else RoofKind.SHED
-        span = Span((a + b) / 2, b - a, height + 0.25, min(1.25, w.roof.rise_mm / 1300))
-        _volume(w, None, span, (kind, n, roof, 0.8))
+        rise = 0.28 * (b - a) if n == 125 else 0.2
+        span = Span((a + b) / 2, b - a, bottom, min(1.25, top - bottom - rise))
+        _volume(w, None, span, (kind, n, roof, back - front))
     else:
-        panel = shapely.box(a, height + 0.16, b, height + 0.65)
-        place(w, n, DecorElementKind.FRIEZE_PANEL, panel)
+        if n == 132:
+            bottom, top = w.height + 0.16, w.height + 0.65
+        place(w, n, DecorElementKind.FRIEZE_PANEL, shapely.box(a, bottom, b, top))
 
 
 def rooftop(w, pipes):
@@ -234,6 +253,9 @@ def rooftop(w, pipes):
             DecorElementKind.EAVE_CORNICE,
             shapely.box(0, w.height, w.width, w.height + 0.15),
         )
+    if w.wing.has_attic:
+        w.structural(124)
+        w.structural(126 if w.rule.profile_id in (8, 12) else 125)
     planes = list(_panels(w, pipes))
     occupied = shapely.union_all(
         [
@@ -250,7 +272,7 @@ def rooftop(w, pipes):
             w.reject(n, w.id, "Нет свободной плоскости между свесом, коньком и трубами")
         else:
             _roof_feature(w, n, slot)
-            occupied = occupied.union(slot)
+            occupied = occupied.union(slot[0])
 
 
 def garden(walls):
@@ -277,6 +299,6 @@ def entrance_gable(w, pipes, center):
         footprint = shapely.box(center - half, 0.15, center + half, 0.95)
         span = Span(center, 2 * half, w.height, min(1, w.roof.rise_mm / 1200))
         # На торце щипец уже задан поверхностью GABLE, №75 повторяет его над крыльцом.
-        free = w.gable.area == 0 and any(p.covers(footprint) for p in _panels(w, pipes))
+        free = w.gable.area == 0 and any(p.covers(footprint) for p, _, _ in _panels(w, pipes))
         return span if free else None
     return None

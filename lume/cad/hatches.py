@@ -1,5 +1,6 @@
 """Векторные швы в метрах. Одна сетка на всю стену, обрезка после раскладки."""
 
+from functools import lru_cache
 from math import floor
 
 import shapely
@@ -64,8 +65,8 @@ def boards(bounds, m, grid):
                 yield Point(u - p / 2, z + p / 2).buffer(p * 0.44).exterior
 
 
+@lru_cache(maxsize=2048)
 def lines(shape, material, grid: Grid):
     strokes = list(courses(shape.bounds, material, grid))
-    for segment in shapely.get_parts(shapely.intersection(strokes, shape)) if strokes else ():
-        if isinstance(segment, LineString) and segment.length > 1e-7:
-            yield segment
+    parts = shapely.get_parts(shapely.intersection(strokes, shape)) if strokes else ()
+    return tuple(s for s in parts if isinstance(s, LineString) and s.length > 1e-7)

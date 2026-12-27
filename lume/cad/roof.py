@@ -1,11 +1,14 @@
 """Скаты по уравнению плоскости. Ось глубины направлена в дом."""
 
 from collections import defaultdict
+from dataclasses import replace
+from functools import lru_cache
 from itertools import pairwise
 
 import numpy
 from shapely import LineString, Polygon, box, union_all
 
+from lume.cad import roof_dormers
 from lume.cad.layers import Layer, texture
 from lume.cad.model import eave_z
 from lume.cad.palette import METAL, ROOF, shade, srgb
@@ -34,19 +37,30 @@ def surface(details, normal):
     return shade(color, 0.91 + 0.16 * normal[0] - 0.13 * normal[1] + 0.09 * normal[2])
 
 
-def slopes(view, data):
+@lru_cache(maxsize=4)
+def _assembly(triangles, walls, details, mode):
+    # У всех ортогональных проекций и трёхмерного экспорта одни и те же врезки.
+    return roof_dormers.assembly((walls, details, mode), groups(triangles))
+
+
+def assembly(data):
+    return _assembly(data.roof_triangles, data.plan.walls, data.details, data.lighting_mode)
+
+
+def positioned(view, data):
     dx, dy = view.direction()
     material = data.details.roof_material if data.details else MaterialKind.STANDING_SEAM
     clip = box(-OVERHANG_M, -50, view.record.width_m + OVERHANG_M, 200)
-    visible = []
-    for i, (normal, faces) in enumerate(groups(data.roof_triangles)):
+    panels, features = assembly(data)
+    for i, (normal, faces) in enumerate(panels):
         if normal[0] * dy - normal[1] * dx <= 1e-8:
             continue
         raw = union_all([Polygon([view.project(p) for p in tri]) for tri in faces], grid_size=1e-8)
         shape = raw.intersection(clip)
         if shape.area <= 1e-8:
             continue
-        depth = sum(y * dx - x * dy for tri in faces for x, y, _ in tri) / len(faces)
+        pts = [p for tri in faces for p in tri]
+        depth = sum(x * dy - y * dx for x, y, _ in pts) / len(pts)
         part = Layer(
             f"roof:main:{i}",
             "roof",
@@ -56,8 +70,26 @@ def slopes(view, data):
             grid=texture(material),
             attrs={"data-roof-face": str(i), "data-roof": "1"},
         )
-        visible.append((depth, part))
-    yield from (part for _, part in sorted(visible, key=lambda pair: -pair[0]))
+        yield depth, part
+    yield from _project(view, features, clip)
+
+
+def _project(view, features, clip):
+    dx, dy = view.direction()
+    for idx, (axis, layer, faces) in enumerate(features):
+        dot = axis.dx * dx + axis.dy * dy
+        if dot < -1e-6:
+            continue
+        shape = roof_dormers.projection(faces, view.project).intersection(clip)
+        if shape.area > 1e-8:
+            mx, my = axis.xy(axis.length / 2)
+            pts = [p for tri in faces for p in tri]
+            base = (
+                mx * dy - my * dx + 0.01
+                if dot > 1e-6
+                else sum(x * dy - y * dx for x, y, _ in pts) / len(pts)
+            )
+            yield base + 1e-5 * idx, replace(layer, shape=shape)
 
 
 def seams(triangles):

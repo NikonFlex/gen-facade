@@ -2,13 +2,16 @@
 
 from shapely import Point, Polygon, box, union_all
 
+from lume.cad import roof_dormers
 from lume.cad.layers import Layer, polygon
 from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
 from lume.contracts.detailing import AttachedKind, ColumnKind, DecorElementKind, RailingKind
-from lume.contracts.enums import RoofKind
+from lume.contracts.enums import MaterialKind, RoofKind
 
 
 def ornament(item):
+    if item.catalog_item_id == 124:
+        return
     key = "decor:" + item.decor_id
     shape = polygon(item.polygon_m)
     x, y, u, v = shape.bounds
@@ -98,7 +101,12 @@ def rail(a, key, color):
         top = box(lft, y + h - 0.06, end, y + h)
         if k in (RailingKind.GLASS_PARAPET, RailingKind.SOLID_PARAPET):
             fill = GLASS if k is RailingKind.GLASS_PARAPET else color
-            yield Layer(name + ":panel", k, box(lft, y, end, y + h), fill, a.depth_m, 0.05)
+            material = (
+                MaterialKind.GLASS if k is RailingKind.GLASS_PARAPET else MaterialKind.CONCRETE
+            )
+            yield Layer(
+                name + ":panel", k, box(lft, y, end, y + h), fill, a.depth_m, 0.05, material
+            )
         else:
             r = 0.012 if k is RailingKind.WROUGHT_IRON else 0.035
             gap = 0.16 if k is RailingKind.CARVED_FLAT else 0.13
@@ -110,25 +118,51 @@ def rail(a, key, color):
         yield Layer(name, k, top, color, a.depth_m + 0.02, 0.07)
 
 
+def _returns(a, key, trim):
+    # Повернуть тот же рисунок ограждения от переднего края до стены.
+    side = a.model_copy(update=dict(offset_m=0, width_m=a.depth_m - 0.05))
+    for i, x in enumerate((a.offset_m, a.offset_m + a.width_m - 0.07)):
+
+        def point(s, z, d, left=x):
+            return left + d, z, -s
+
+        for layer in rail(side, f"{key}:side:{i}", trim):
+            faces = roof_dormers.prism(layer.shape, point, layer.depth)
+            shape = roof_dormers.projection(faces, lambda p: p[:2])
+            yield roof_dormers.Folded(
+                layer.name, layer.kind, shape, layer.color, material=layer.material, faces=faces
+            )
+
+
+def _beam(a, key, trim):
+    x, w, t, p = a.offset_m, a.width_m, a.top_z_m, a.depth_m
+    lid = box(x - 0.13, t - 0.13, x + w + 0.13, t)
+    if a.roof_kind is RoofKind.FLAT:
+        yield Layer(key + ":roof", a.kind, lid, METAL, p + 0.14, p + 0.14)
+    else:
+        name = key if a.kind is AttachedKind.CANOPY else key + ":beam"
+        yield Layer(name, a.kind, lid, trim, p, 0.18)
+        yield from roof_dormers.cover(a, key)
+
+
 def attached(a, ground, night):
     key = "attached:" + a.volume_id
-    x, y, w, t, p = a.offset_m, a.floor_z_m, a.width_m, a.top_z_m, a.depth_m
+    x, y, w, p = a.offset_m, a.floor_z_m, a.width_m, a.depth_m
     color, trim = srgb(a.primary_color), srgb(a.trim_color)
     k = a.kind
-    dormer = k in (AttachedKind.DORMER_GABLE, AttachedKind.DORMER_SHED)
-    floor = box(x, y, x + w, t) if dormer else box(x, y - 0.15, x + w, y)
-    yield Layer(key, k, floor, color, p, p)
-    if dormer:
-        yield Layer(key + ":glass", "glass", floor.buffer(-0.18), GLASS, p + 0.02, 0.02)
-    if k not in (AttachedKind.TERRACE_DECK, AttachedKind.BALCONY):
-        lid = box(x - 0.13, t - 0.13, x + w + 0.13, t)
-        if k is AttachedKind.DORMER_GABLE or (not dormer and a.roof_kind is RoofKind.GABLE):
-            lid = lid | Polygon([(x - 0.13, t), (x + w + 0.13, t), (x + 0.5 * w, t + 0.24 * w)])
-        yield Layer(key + ":roof", "canopy", lid, METAL, p + 0.14, p + 0.14)
+    if k in roof_dormers.DORMERS:
+        return
+    decks = (AttachedKind.PORCH, AttachedKind.VERANDA, AttachedKind.TERRACE_DECK)
+    if k in decks or k is AttachedKind.BALCONY:
+        yield Layer(key, k, box(x, y - 0.15, x + w, y), color, p, p)
+    if k in (AttachedKind.PORCH, AttachedKind.CANOPY, AttachedKind.VERANDA):
+        yield from _beam(a, key, trim)
     if a.column_kind is not ColumnKind.NONE:
         yield from columns(a, key, trim)
     if a.railing_kind is not RailingKind.NONE and a.railing_height_m:
         yield from rail(a, key, trim)
+        if k is AttachedKind.BALCONY:
+            yield from _returns(a, key, trim)
     for i in range(a.step_count):
         z = y - (y - ground) * i / a.step_count
         tread = box(x + w * 0.24, ground, x + w * 0.76, z)

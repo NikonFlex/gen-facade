@@ -73,10 +73,16 @@ def paint(panel, plot, layer, mode):
             path = plot.path(shape.exterior.coords)
             panel.strokes.append(Stroke(path, fill, attrs, width=0.13, holes=holes))
     if layer.grid and layer.shape.area > 1e-9:
-        pen = shade(fill, 0.73)
-        tags = metadata(layer.name, "hatch", layer.material)
-        for line in hatches.lines(layer.shape, layer.material, layer.grid):
-            panel.strokes.append(Stroke(plot.path(line.coords), attrs=tags, ink=pen, width=0.095))
+        cuts = [
+            plot.path(line.coords)
+            for line in hatches.lines(layer.shape, layer.material, layer.grid)
+        ]
+        if cuts:
+            pen = shade(fill, 0.73)
+            tags = metadata(layer.name, "hatch", layer.material)
+            panel.strokes.append(
+                Stroke(cuts[0], attrs=tags, ink=pen, width=0.095, holes=tuple(cuts[1:]))
+            )
 
 
 @dataclass(frozen=True)
@@ -226,8 +232,9 @@ def _svg_stroke(group, stroke: Stroke, key) -> None:
     attrs.update(metadata(key, "line", "ink"))
     attrs.update(stroke.attrs)
     if stroke.holes:
+        end = " Z" if stroke.fill else ""
         paths = [
-            "M" + " L".join(f"{x:.4f},{y:.4f}" for x, y in ring) + " Z"
+            "M" + " L".join(f"{x:.4f},{y:.4f}" for x, y in ring) + end
             for ring in (stroke.points, *stroke.holes)
         ]
         ElementTree.SubElement(group, "path", attrs, d=" ".join(paths))

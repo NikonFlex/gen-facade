@@ -1,14 +1,13 @@
 """Общие треугольники для IFC, DXF, OBJ и glTF."""
 
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 from itertools import pairwise
 
 import shapely
 
-from lume.cad import architecture, roof, site
+from lume.cad import architecture, roof, roof_dormers, site
 from lume.cad.layers import polygon
-from lume.cad.model import Elevation, ExportInputs, Part, Point, Triangle, eave_z, filling
+from lume.cad.model import Elevation, ExportInputs, Part, Triangle, eave_z, filling
 from lume.cad.palette import WOOD, lit
 from lume.contracts.enums import FoliageKind
 from lume.contracts.results import FacadeSheet
@@ -22,34 +21,18 @@ class Solid:
     color: str
     parent: str = ""
     void: tuple[Triangle, ...] = ()
-
-
-def _prism(
-    shape, point: Callable[[float, float, float], Point], depth: float
-) -> tuple[Triangle, ...]:
-    """Два торца и откосы, включая внутренние кольца вырезов."""
-    faces = []
-    for tri in shapely.constrained_delaunay_triangles(shape).geoms:
-        ring = shapely.orient_polygons(tri).exterior.coords[:3]
-        a, b, c = (point(x, y, 0) for x, y in ring)
-        faces.append((a, b, c))
-        d, e, f = (point(x, y, depth) for x, y in ring)
-        faces.append((f, e, d))
-    for part in filter(lambda g: g.area, shapely.get_parts(shapely.orient_polygons(shape))):
-        for edge in (part.exterior, *part.interiors):
-            for start, end in pairwise(edge.coords):
-                a, b = point(*start, 0), point(*end, 0)
-                c, d = point(*start, depth), point(*end, depth)
-                faces.extend(((a, c, d), (a, d, b)))
-    return tuple(faces)
+    material: str = ""
 
 
 def _extrude(layer, point, data):
-    def local(s, z, d):
-        return point(s, z, d - layer.front)
-
-    faces = _prism(layer.shape, local, layer.depth)
-    return Solid(layer.name, Part.DETAIL, faces, lit(layer.color, data.lighting_mode))
+    faces = roof_dormers.place(layer, point)
+    return Solid(
+        layer.name,
+        Part.DETAIL,
+        faces,
+        lit(layer.color, data.lighting_mode),
+        material=layer.material,
+    )
 
 
 def _wall(view: Elevation, data: ExportInputs):
@@ -63,7 +46,8 @@ def _wall(view: Elevation, data: ExportInputs):
     shape = (base_wall | roof.gable(view, data)) - voids
     wall, *layers = architecture.finishes(view, data)
     color = lit(wall.color, data.lighting_mode)
-    yield Solid(name, Part.WALL, _prism(shape, view.point, data.wall_thickness_m), color)
+    faces = roof_dormers.prism(shape, view.point, data.wall_thickness_m)
+    yield Solid(name, Part.WALL, faces, color, material=wall.material)
     openings = {"opening:" + hole.opening_id: (hole, cut) for hole, cut, _ in cuts}
     for layer in layers:
         surface = layer.shape - voids
@@ -73,15 +57,9 @@ def _wall(view: Elevation, data: ExportInputs):
         if layer.name in openings:
             h, cut = openings[layer.name]
             fill = _extrude(layer, view.point, data)
-            void = _prism(cut, view.point, data.wall_thickness_m)
-            yield Solid(
-                layer.name if rich else h.opening_id,
-                filling(data, h),
-                fill.faces,
-                fill.color,
-                name,
-                void,
-            )
+            void = roof_dormers.prism(cut, view.point, data.wall_thickness_m)
+            key = layer.name if rich else h.opening_id
+            yield replace(fill, name=key, kind=filling(data, h), parent=name, void=void)
         elif rich and layer.shape.area > 1e-8:
             yield _extrude(layer, view.point, data)
 
@@ -95,7 +73,12 @@ def _tree(tree, ground, mode):
     def upright(x, y, d):
         return x, y, base + top * 0.55 - d
 
-    yield Solid(trunk.name, Part.DETAIL, _prism(trunk.shape, upright, top * 0.55), lit(WOOD, mode))
+    yield Solid(
+        trunk.name,
+        Part.DETAIL,
+        roof_dormers.prism(trunk.shape, upright, top * 0.55),
+        lit(WOOD, mode),
+    )
     conifer = tree.foliage_kind is FoliageKind.CONIFER
     apex = pos.x, pos.y, base + top
     foot = pos.x, pos.y, base + top * 0.33
@@ -118,7 +101,7 @@ def _yard(yard, mode, level):
     def grade(x, y, d):
         return x, y, ground(x, y) - d
 
-    terrain = _prism(polygon(yard.site.parcel_polygon), grade, 0.35)
+    terrain = roof_dormers.prism(polygon(yard.site.parcel_polygon), grade, 0.35)
     yield Solid("yard:terrain", Part.DETAIL, terrain, lit("#b2c88a", mode))
     for f in site.features(yard, mode):
 
@@ -127,7 +110,12 @@ def _yard(yard, mode, level):
             return x, y, ground(x, y) + offset + layer.depth - d
 
         if f.shape.area:
-            yield Solid(f.name, Part.DETAIL, _prism(f.shape, surface, f.depth), lit(f.color, mode))
+            yield Solid(
+                f.name,
+                Part.DETAIL,
+                roof_dormers.prism(f.shape, surface, f.depth),
+                lit(f.color, mode),
+            )
     for tree in yard.site.trees:
         yield from _tree(tree, ground, mode)
 
@@ -146,7 +134,11 @@ def _stack(stack, data):
 
 def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> list[Solid]:
     parts = [p for view in views for p in _wall(view, data)]
-    for i, (normal, faces) in enumerate(roof.groups(data.roof_triangles)):
+    panels, features = roof.assembly(data)
+    for _, layer, faces in features:
+        color = lit(layer.color, data.lighting_mode)
+        parts.append(Solid(layer.name, Part.DETAIL, faces, color, material=layer.material))
+    for i, (normal, faces) in enumerate(panels):
         color = lit(roof.surface(data.details, normal), data.lighting_mode)
         parts.append(Solid(f"roof:main:{i}", Part.ROOF, tuple(faces), color))
     for stack in architecture.stacks(sheet, data):

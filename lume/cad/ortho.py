@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from itertools import pairwise
 from math import sumprod
-from statistics import fmean
 
 import shapely
 
@@ -104,10 +103,7 @@ def projections(views: list[Elevation]) -> list[Projection]:
 
 def _roof_layers(frame, data):
     # Сохраняем единый контур копланарных треугольников без диагоналей триангуляции.
-    groups = roof.groups(data.roof_triangles)
-    for face in roof.slopes(frame, data):
-        _, tris = groups[int(face.attrs["data-roof-face"])]
-        yield fmean(frame.depth(x, y) for t in tris for x, y, _ in t), face
+    yield from roof.positioned(frame, data)
     for i, (a, b, kind) in enumerate(roof.seams(data.roof_triangles)):
         line = shapely.LineString([frame.project(a), frame.project(b)])
         if line.length > EPS:

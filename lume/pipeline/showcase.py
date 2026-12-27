@@ -1,6 +1,8 @@
 """Сертифицированные дома для витрины. Все виды используют один итоговый план."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass, field
+from functools import lru_cache
 from hashlib import sha256
 from math import atan2, degrees, hypot, sumprod
 from pathlib import Path
@@ -78,7 +80,7 @@ def _recipe(profile: int) -> data.Recipe:
         style_profile_id=profile,
         template=template,
         roof=roof,
-        full_storeys=2 if profile in (2, 6, 9, 13, 15, 16, 20, 23) else 1,
+        full_storeys=2 if profile in (2, 6, 9, 13, 15, 16, 20, 21, 23, 24) else 1,
         has_attic=profile in (4, 8, 12, 17),
     )
 
@@ -182,7 +184,8 @@ def _metrics(compiled, solution):
     return metrics_core.evaluate_five_metric_groups(evaluation)
 
 
-def build_showcase_house(profile_id: int, seed: int | None = None) -> ShowcaseHouse:
+@lru_cache(maxsize=32)
+def _cached_house(profile_id: int, seed: int | None, _solver: object) -> ShowcaseHouse:
     if seed is None:
         # Эркер с круглыми окнами и фахверк с гаражом.
         seeds = {5: 25, 9: 28}
@@ -216,6 +219,10 @@ def build_showcase_house(profile_id: int, seed: int | None = None) -> ShowcaseHo
     )
 
 
+def build_showcase_house(profile_id: int, seed: int | None = None) -> ShowcaseHouse:
+    return _cached_house(profile_id, seed, inference.search_trajectories)
+
+
 def build_showcase_gallery(
     profile_ids: Iterable[int] = range(1, 25),
 ) -> tuple[ShowcaseHouse, ...]:
@@ -247,14 +254,27 @@ def _vectors(sheet, inputs, views):
     }
 
 
+@dataclass(frozen=True)
+class _RenderKey:
+    key: tuple[contracts.PlanIR, contracts.FacadeSheet, contracts.FacadeDetailPlan, Lighting]
+    rich: data.RichSyntheticCase = field(compare=False, hash=False)
+    snapshot: object = field(compare=False, hash=False)
+
+
+@lru_cache(maxsize=64)
+def _bundle(entry: _RenderKey) -> tuple[dict[str, bytes], list]:
+    mode = entry.key[3]
+    inputs = _inputs(entry.rich, entry.snapshot, mode)
+    views = elevations(entry.key[1], entry.rich.case.shell.scene, inputs)
+    return _vectors(entry.key[1], inputs, views), solids(views, entry.key[1], inputs)
+
+
 def render_showcase_views(
     item: ShowcaseHouse, lighting_mode: Lighting = Lighting.DAY
 ) -> dict[str, bytes]:
-    rich = item.rich_case
-    inputs = _inputs(rich, item, lighting_mode)
-    views = elevations(item.sheet, rich.case.shell.scene, inputs)
-    vectors = _vectors(item.sheet, inputs, views)
-    return vectors | {"mesh.glb": mesh.glb(solids(views, item.sheet, inputs))}
+    entry = _RenderKey((item.plan, item.sheet, item.details, lighting_mode), item.rich_case, item)
+    vectors, parts = _bundle(entry)
+    return vectors | {"mesh.glb": mesh.glb(parts)}
 
 
 def export_showcase_bundle(
@@ -333,10 +353,15 @@ def _passports(rich, solution):
     metadata = _metadata(rich, solution.details)
     result = {}
     for mode in (Lighting.DAY, Lighting.EVENING):
-        inputs = _inputs(rich, solution, mode)
-        views = elevations(solution.sheet, rich.case.shell.scene, inputs)
-        for svg in _vectors(solution.sheet, inputs, views).values():
+        entry = _RenderKey((solution.plan, solution.sheet, solution.details, mode), rich, solution)
+        vectors, parts = _bundle(entry)
+        for svg in vectors.values():
             _index_nodes(svg, metadata, result)
+        for solid in parts:
+            key = solid.name
+            if key not in result:
+                material = solid.material or solid.kind.value
+                result[key] = _passport((key, solid.kind, material, solid.color), metadata)
     return result
 
 
