@@ -134,15 +134,18 @@ def _compile(rich: data.RichSyntheticCase) -> compiler.Compilation:
 
 def _solve(rich, compiled):
     seed = rich.case.inputs.seed
-    grid = compiled.context.lattice
-    condition = model.build_condition(
-        compiled.graph, grid.lattice, compiled.domains, grid.fixed_openings
+    lattice_build = compiled.context.lattice
+    prior = model.AnalyticPrior(
+        model.build_condition(
+            graph=compiled.graph,
+            lattice=lattice_build.lattice,
+            domains=compiled.domains,
+            fixed_openings=lattice_build.fixed_openings,
+        )
     )
+    smc = inference.SMCOptions(particles=1, seed=seed)
     outcome = inference.search_trajectories(
-        model.AnalyticPrior(condition),
-        contracts.make_rng(seed),
-        inference.SMCOptions(1, seed),
-        compiled.problem,
+        prior, contracts.make_rng(seed), smc, compiled.problem
     )
     options = compiler.SheetOptions(
         roof_stacks=rich.roof_stacks, stack_bases=rich.stack_bases, door_kinds=rich.door_kinds

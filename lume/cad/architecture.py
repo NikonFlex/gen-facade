@@ -62,10 +62,13 @@ def cuts(view, data):
         yield h, joinery.contour(h, d), d
 
 
-def finishes(view, data):
+def _wall_span(view, data):
     key = view.record.wall_id
-    w = view.record.width_m
-    h = eave_z(key, view.record.height_m, data.plan)
+    return key, view.record.width_m, eave_z(key, view.record.height_m, data.plan)
+
+
+def finishes(view, data):
+    key, w, h = _wall_span(view, data)
     detail = data.details
     zones = [z for z in detail.finish_zones if z.wall_id == key] if detail else []
     color = srgb(zones[0].color) if zones else WALL
@@ -117,9 +120,7 @@ def plinth_layer(view, detail):
 
 
 def hardware(view, data, night):
-    key = view.record.wall_id
-    w = view.record.width_m
-    h = eave_z(key, view.record.height_m, data.plan)
+    key, w, h = _wall_span(view, data)
     yield from drains(view, key, h)
     yield Layer(
         "fascia:" + key, "fascia", box(-0.15, h - 0.11, w + 0.15, h + 0.025), METAL, 0.28, 0.28
