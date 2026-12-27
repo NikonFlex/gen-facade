@@ -1,0 +1,98 @@
+"""Документы редактора и очереди с атомарной проверкой версии в SQLite."""
+
+import sqlite3
+from collections.abc import Generator
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import Self
+
+from pydantic import Field, model_validator
+
+from .cards import Snapshot
+
+
+class House(Snapshot):
+    version: int = Field(ge=0)
+    house: str
+
+
+class Markup(Snapshot):
+    version: int = Field(ge=0)
+    queue: tuple[str, ...]
+
+    @model_validator(mode="after")
+    def unique(self) -> Self:
+        if len(set(self.queue)) != len(self.queue):
+            raise ValueError("Повтор дома в очереди")
+        return self
+
+
+class Choice(StrEnum):
+    LEFT = "left"
+    RIGHT = "right"
+    TIE = "tie"
+
+
+class Vote(Snapshot):
+    choice: Choice
+
+
+@dataclass(frozen=True)
+class Store:
+    path: Path
+
+    @contextmanager
+    def transaction(self) -> Generator[sqlite3.Connection]:
+        with closing(sqlite3.connect(self.path, timeout=5)) as db, db:
+            yield db
+
+    def initialize(self) -> None:
+        with self.transaction() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS documents (kind TEXT PRIMARY KEY, body TEXT)")
+            db.execute("CREATE TABLE IF NOT EXISTS votes (pair TEXT, choice TEXT)")
+            for doc in (House(version=0, house=""), Markup(version=0, queue=())):
+                db.execute(
+                    "INSERT OR IGNORE INTO documents VALUES (?, ?)",
+                    (type(doc).__name__, doc.model_dump_json()),
+                )
+
+    @contextmanager
+    def locked(self) -> Generator[sqlite3.Connection]:
+        with self.transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
+            yield db
+
+    def read[T: (House, Markup)](self, model: type[T]) -> T:
+        with self.transaction() as db:
+            return _read_document(db, model)
+
+    def save(self, doc: House | Markup) -> int | None:
+        with self.locked() as db:
+            current = _read_document(db, type(doc))
+            if current.version != doc.version:
+                return None
+            updated = doc.model_copy(update={"version": current.version + 1})
+            _write_document(db, updated)
+            return updated.version
+
+    def record(self, pair: str, choice: Choice) -> None:
+        with self.transaction() as db:
+            db.execute("INSERT INTO votes VALUES (?, ?)", (pair, choice.value))
+
+    def votes(self, pair: str) -> tuple[Choice, ...]:
+        with self.transaction() as db:
+            rows = db.execute("SELECT choice FROM votes WHERE pair=?", (pair,))
+            return tuple(Choice(row[0]) for row in rows)
+
+
+def _read_document[T: House | Markup](db: sqlite3.Connection, model: type[T]) -> T:
+    row = db.execute("SELECT body FROM documents WHERE kind=?", (model.__name__,)).fetchone()
+    return model.model_validate_json(row[0])
+
+
+def _write_document(db: sqlite3.Connection, doc: House | Markup) -> None:
+    db.execute(
+        "UPDATE documents SET body=? WHERE kind=?", (doc.model_dump_json(), type(doc).__name__)
+    )
