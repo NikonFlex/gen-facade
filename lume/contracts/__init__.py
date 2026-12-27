@@ -1,6 +1,24 @@
 """Ярус 1: 14 IR-контрактов данных, перечисления, Rng и OpenAPI конвейера lume."""
 
 from lume.contracts.base import SCHEMA_VERSION, Transform4x4
+from lume.contracts.detailing import (
+    AttachedKind,
+    AttachedVolume,
+    ColumnKind,
+    DecorElementKind,
+    DecorPlacement,
+    DoorKind,
+    FacadeDetailPlan,
+    OpeningDetail,
+    PedimentKind,
+    RailingKind,
+    RemovedDecorRecord,
+    ShutterKind,
+    StackPlacement3D,
+    TrimKind,
+    WallFinishZone,
+    WallZoneRole,
+)
 from lume.contracts.enums import (
     SEARCH_TRANSITIONS,
     TERMINAL_SEARCH_STATUSES,
@@ -87,6 +105,17 @@ from lume.contracts.results import (
     Wall2DRecord,
 )
 from lume.contracts.rng import Rng, make_rng
+from lume.contracts.style_palettes import StyleArchitecturalRule, all_style_rules, get_style_rule
+from lume.contracts.yard import (
+    ParcelShapeKind,
+    TerrainMode,
+    YardFeature,
+    YardLayout,
+    YardOptionMetrics,
+    YardPlacementSide,
+    YardPriority,
+    YardZoneKind,
+)
 
 ALL_IR_CONTRACTS: tuple[type[object], ...] = (
     PlanIR,
@@ -190,4 +219,31 @@ __all__ = [
     "legacy_y_from_floor0",
     "make_rng",
     "outer_bin",
+    "WallZoneRole",
+    "DoorKind",
+    "TrimKind",
+    "ShutterKind",
+    "PedimentKind",
+    "DecorElementKind",
+    "AttachedKind",
+    "RailingKind",
+    "ColumnKind",
+    "WallFinishZone",
+    "OpeningDetail",
+    "DecorPlacement",
+    "AttachedVolume",
+    "StackPlacement3D",
+    "RemovedDecorRecord",
+    "FacadeDetailPlan",
+    "ParcelShapeKind",
+    "TerrainMode",
+    "YardPriority",
+    "YardPlacementSide",
+    "YardZoneKind",
+    "YardFeature",
+    "YardOptionMetrics",
+    "YardLayout",
+    "StyleArchitecturalRule",
+    "all_style_rules",
+    "get_style_rule",
 ]
