@@ -28,7 +28,7 @@ def _required(overrides: tuple[UserOverride, ...], plan: PlanIR) -> frozenset[in
     mismatches = []
     for change in overrides:
         field = OverrideField(change.field_name)
-        if field is OverrideField.ITEM:
+        if field in (OverrideField.ITEM, OverrideField.LEGACY_ITEM):
             ids.add(int(change.value_text))
         elif field is not OverrideField.STOREYS:
             key = change.target_id
@@ -99,9 +99,11 @@ def _assemble(parsed: ParsedBrief, plan: PlanIR, context: IntentContext) -> Reso
 
 
 def resolve_house_spec(
-    parsed: ParsedBrief, plan: PlanIR, context: IntentContext
+    parsed: ParsedBrief | IntentRefusal, plan: PlanIR, context: IntentContext
 ) -> ResolvedIntent | IntentRefusal:
     """Только явный выбор пользователя входит в hard_catalog_ids."""
+    if isinstance(parsed, IntentRefusal):
+        return parsed
     try:
         return _assemble(parsed, plan, context)
     except Conflict as error:
