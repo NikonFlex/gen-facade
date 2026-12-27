@@ -1,0 +1,196 @@
+"""Детерминированная решётка и декодирование по связям слотов с кандидатами."""
+
+import hashlib
+from collections.abc import Sequence
+
+from pydantic import Field, TypeAdapter
+
+from lume.contracts import (
+    CandidateLattice,
+    CandidateSlot,
+    HouseSpec,
+    OpeningCandidate,
+    OpeningShape,
+    PlanIR,
+    PlanOpening,
+    RoofKind,
+    SceneIR,
+    WallRhythm,
+    cap_candidate_pool,
+)
+from lume.geometry.axes import GridOptions, SlotFrame, WallGrid, wall_positions
+from lume.geometry.scene import SceneBuild
+from lume.geometry.terrain import GeometryModel, WallAxis
+
+
+class ExactSize(GeometryModel):
+    width_m: float = Field(gt=0)
+    height_m: float = Field(gt=0)
+    shape: OpeningShape = OpeningShape.RECTANGULAR
+
+
+class LatticeOptions(GridOptions):
+    cap: int = Field(default=32, ge=1)
+    exact_sizes: tuple[ExactSize, ...] = ()
+    width_m: float = Field(default=1.2, gt=0)
+
+
+class Placement(GeometryModel):
+    slot_id: str
+    candidate_id: str
+
+
+class LatticeBuild(GeometryModel):
+    lattice: CandidateLattice
+    slot_frames: tuple[SlotFrame, ...]
+    fixed_openings: tuple[Placement, ...]
+    rhythms: tuple[WallRhythm, ...]
+
+
+def _candidate(size: ExactSize, mandatory: bool) -> OpeningCandidate:
+    digest = hashlib.sha256(size.model_dump_json().encode()).hexdigest()
+    return OpeningCandidate(
+        candidate_id=digest,
+        shape=size.shape,
+        width_m=size.width_m,
+        height_m=size.height_m,
+        is_mandatory=mandatory,
+    )
+
+
+def _optional(width: float, height: float, limit: int) -> tuple[OpeningCandidate, ...]:
+    return tuple(
+        _candidate(
+            ExactSize(
+                shape=shape,
+                width_m=width,
+                height_m=width if shape is OpeningShape.ROUND else height,
+            ),
+            False,
+        )
+        for shape in tuple(OpeningShape)[:limit]
+    )
+
+
+def _pool(
+    options: LatticeOptions, frame: SlotFrame, source: PlanOpening | None, length: float
+) -> tuple[CandidateSlot, Placement | None]:
+    required = {_candidate(size, True) for size in options.exact_sizes}
+    link = None
+    if source:
+        size = ExactSize(width_m=source.width_m, height_m=source.height_m)
+        exact = _candidate(size, True)
+        required.add(exact)
+        link = Placement(slot_id=frame.slot_id, candidate_id=exact.candidate_id)
+    items = sorted(required, key=lambda c: c.candidate_id)
+    keys = {item.candidate_id for item in items}
+    width = min(options.width_m, 2 * frame.center_m, 2 * (length - frame.center_m))
+    if len(items) < options.cap and width > 0:
+        optional = _optional(width, options.head_m - options.sill_m, options.cap)
+        items.extend(c for c in optional if c.candidate_id not in keys)
+    slot = CandidateSlot(slot_id=frame.slot_id, candidates=cap_candidate_pool(items, options.cap))
+    return slot, link
+
+
+def _by_wall(plan: PlanIR) -> dict[str, list[PlanOpening]]:
+    fixed: dict[str, list[PlanOpening]] = {w.wall_id: [] for w in plan.walls}
+    if len({o.opening_id for o in plan.openings}) != len(plan.openings):
+        raise ValueError("Повтор ID проёма плана")
+    for opening in sorted(plan.openings, key=lambda o: o.opening_id):
+        if opening.wall_id not in fixed:
+            raise ValueError(f"Нет стены проёма {opening.opening_id}")
+        fixed[opening.wall_id].append(opening)
+    return fixed
+
+
+def _grids(
+    plan: PlanIR, scene: SceneIR | SceneBuild, spec: HouseSpec, options: LatticeOptions
+) -> list[WallGrid]:
+    wings = {w.wing_id: w for w in plan.wings}
+    if isinstance(scene, SceneBuild):
+        attics = {r.wing_id: r.has_attic for r in scene.roofs}
+    else:
+        attics = {k: w.has_attic and scene.roof_kind is not RoofKind.FLAT for k, w in wings.items()}
+    area = sum(w.start.x * w.end.y - w.start.y * w.end.x for w in plan.walls)
+    return [
+        WallGrid(
+            axis=WallAxis.along(wall),
+            wing=wings[wall.wing_id],
+            orientation=1 if area >= 0 else -1,
+            attic=spec.has_attic and attics[wall.wing_id],
+            options=options,
+        )
+        for wall in sorted(plan.walls, key=lambda w: w.wall_id)
+    ]
+
+
+# Канонический порядок полей задают модели. Стены и источники отсортированы по ID,
+# затем этаж и ось, в пулах сначала обязательные по ID, затем порядок OpeningShape.
+_LATTICE_DATA = TypeAdapter(
+    tuple[
+        list[CandidateSlot],
+        list[SlotFrame],
+        list[Placement],
+        list[WallRhythm],
+    ]
+)
+
+
+DEFAULT_LATTICE = LatticeOptions()
+
+
+def build_candidate_lattice(
+    plan: PlanIR,
+    scene: SceneIR | SceneBuild,
+    spec: HouseSpec,
+    options: LatticeOptions = DEFAULT_LATTICE,
+) -> LatticeBuild:
+    """Для классификации по реальным скатам каждого крыла передавайте полный SceneBuild."""
+    fixed = _by_wall(plan)
+    slots, frames, links, rhythms = [], [], [], []
+    for grid in _grids(plan, scene, spec, options):
+        rhythm, positions = wall_positions(grid, fixed[grid.axis.wall.wall_id])
+        rhythms.append(rhythm)
+        for frame, source in positions:
+            slot, link = _pool(options, frame, source, grid.axis.length)
+            slots.append(slot)
+            frames.append(frame)
+            if link:
+                links.append(link)
+    data = _LATTICE_DATA.dump_json((slots, frames, links, rhythms))
+    digest = hashlib.sha256(data).hexdigest()
+    return LatticeBuild(
+        lattice=CandidateLattice(slots=tuple(slots), lattice_hash=digest),
+        slot_frames=tuple(frames),
+        fixed_openings=tuple(links),
+        rhythms=tuple(rhythms),
+    )
+
+
+def _decode(frame: SlotFrame, item: OpeningCandidate) -> PlanOpening:
+    return PlanOpening(
+        opening_id=frame.opening_id,
+        wall_id=frame.wall_id,
+        offset_m=frame.center_m - item.width_m / 2,
+        width_m=item.width_m,
+        height_m=item.height_m,
+        sill_m=frame.sill_m,
+        is_main_entrance=frame.is_main_entrance,
+    )
+
+
+def decode_openings(
+    lattice: LatticeBuild, placements: Sequence[Placement]
+) -> tuple[PlanOpening, ...]:
+    """Декодировать только выбранные пары в порядке размещений."""
+    frames = {f.slot_id: f for f in lattice.slot_frames}
+    candidates = {
+        (s.slot_id, c.candidate_id): c for s in lattice.lattice.slots for c in s.candidates
+    }
+    if len({p.slot_id for p in placements}) != len(placements):
+        raise ValueError("Повтор слота при декодировании")
+    pairs = [(p.slot_id, p.candidate_id) for p in placements]
+    unknown = [pair for pair in pairs if pair not in candidates or pair[0] not in frames]
+    if unknown:
+        raise ValueError(f"Неизвестные пары {unknown}")
+    return tuple(_decode(frames[pair[0]], candidates[pair]) for pair in pairs)

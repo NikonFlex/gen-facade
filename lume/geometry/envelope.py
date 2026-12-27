@@ -1,0 +1,224 @@
+"""Прямоугольные крылья. Локальный X вдоль конька, Y поперёк, Z от карниза."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterator, Sequence
+from enum import StrEnum
+
+from pydantic import Field, model_validator
+
+from lume.contracts import RoofKind, WingSpec
+from lume.geometry.terrain import MM, GeometryModel, TerrainProfile, WallAxis
+
+type XYZ = tuple[float, float, float]
+type Vertex = tuple[int, int, int]
+type Polygon = tuple[XYZ, ...]
+type Face = tuple[Vertex, ...]
+type Section = tuple[tuple[float, float], ...]
+ATTIC_RISE_MM = 2000
+
+
+class RoofOptions(GeometryModel):
+    kind: RoofKind = RoofKind.GABLE
+    pitch_deg: float = Field(default=35, ge=0, lt=90)
+    upper_pitch_deg: float = Field(default=20, gt=0, lt=90)
+    break_fraction: float = Field(default=0.45, gt=0, lt=1)
+    hip_fraction: float = Field(default=0.4, gt=0, lt=1)
+    overhang_m: float = Field(default=0.4, ge=0)
+    fascia_m: float = Field(default=0.15, ge=0.001)
+
+    @model_validator(mode="after")
+    def _check_slopes(self) -> RoofOptions:
+        minimum = self.upper_pitch_deg if self.kind is RoofKind.MANSARD else 0
+        if self.kind is not RoofKind.FLAT and self.pitch_deg <= minimum:
+            raise ValueError(f"Уклон нижнего ската должен быть больше {minimum}°")
+        return self
+
+
+class SurfaceKind(StrEnum):
+    WALL = "wall"
+    GABLE = "gable"
+    ROOF = "roof"
+    EAVE = "eave"
+
+
+class Surface(GeometryModel):
+    element_id: str
+    wing_id: str
+    wall_id: str | None = None
+    kind: SurfaceKind
+    vertices_mm: tuple[Vertex, ...] = Field(min_length=3)
+
+
+class WingRoof(GeometryModel):
+    wing_id: str
+    kind: RoofKind
+    rise_mm: int
+    has_attic: bool
+
+
+class _Box(GeometryModel):
+    wing: WingSpec
+    ux: float
+    uy: float
+    x0: float
+    y0: float
+    length: float
+    span: float = Field(ge=0.001)
+
+    def vertex(self, point: XYZ) -> Vertex:
+        x, y, z = point
+        u, v = self.x0 + x, self.y0 + y
+        return (
+            round((self.ux * u - self.uy * v) * MM),
+            round((self.uy * u + self.ux * v) * MM),
+            round((self.wing.eave_height_m + z) * MM),
+        )
+
+
+def _bounds(wing: WingSpec, axes: Sequence[WallAxis]) -> _Box:
+    reference = max(axes, key=lambda a: abs(a.dx))
+    ux, uy = reference.dx, reference.dy
+    points = [p for a in axes for p in (a.wall.start, a.wall.end)]
+    x = [ux * p.x + uy * p.y for p in points]
+    y = [ux * p.y - uy * p.x for p in points]
+    if max(y) - min(y) > max(x) - min(x):
+        ux, uy, x, y = -uy, ux, y, [-v for v in x]
+    return _Box(
+        wing=wing,
+        ux=ux,
+        uy=uy,
+        x0=min(x),
+        y0=min(y),
+        length=max(x) - min(x),
+        span=max(y) - min(y),
+    )
+
+
+def _section(span: float, roof: RoofOptions, extra: float) -> Section:
+    """Сечение по Y. Для фронтона extra=0, для кровли скаты продлены за стену."""
+    slope = math.tan(math.radians(roof.pitch_deg))
+    half = span / 2
+    low = (-extra, -extra * slope)
+    high = (span + extra, low[1])
+    if roof.kind is RoofKind.FLAT:
+        return ((-extra, 0), (span + extra, 0))
+    if roof.kind is RoofKind.SHED:
+        return (low, (high[0], high[0] * slope))
+    if roof.kind is RoofKind.MANSARD:
+        bend = half * roof.break_fraction
+        top = bend * slope + (half - bend) * math.tan(math.radians(roof.upper_pitch_deg))
+        return (low, (bend, bend * slope), (half, top), (span - bend, bend * slope), high)
+    return (low, (half, half * slope), high)
+
+
+def _gable_faces(box: _Box, roof: RoofOptions, section: Section) -> Iterator[Polygon]:
+    if roof.kind in (RoofKind.HIP, RoofKind.FLAT):
+        return
+    if roof.kind is RoofKind.HALF_HIP:
+        half, rise = section[1]
+        cut = 1 - roof.hip_fraction
+        a, h = half * cut, rise * cut
+        section = (section[0], (a, h), (box.span - a, h), section[-1])
+    if roof.kind is RoofKind.SHED:
+        y, z = section[-1]
+        section = (*section, (y, 0))
+        yield ((0, y, 0), (0, y, z), (box.length, y, z), (box.length, y, 0))
+    for x in (0.0, box.length):
+        yield tuple((x, y, z) for y, z in section)
+
+
+def _hip_panels(box: _Box, roof: RoofOptions, section: Section) -> Iterator[Polygon]:
+    """Плоскость торцевого ската пересекает боковые вдоль двух диагоналей."""
+    half, rise = section[1]
+    inset = half * roof.hip_fraction if roof.kind is RoofKind.HALF_HIP else half
+    outside = -roof.overhang_m
+    start = half - inset + outside
+    height = rise * start / half
+    left, right = (inset, half, rise), (box.length - inset, half, rise)
+    for x, tip in ((outside, left), (box.length - outside, right)):
+        yield ((x, start, height), tip, (x, box.span - start, height))
+    for (y, z), edge in ((section[0], start), (section[-1], box.span - start)):
+        end = box.length - outside
+        yield (
+            (outside, y, z),
+            (end, y, z),
+            (end, edge, height),
+            right,
+            left,
+            (outside, edge, height),
+        )
+
+
+def _panels(box: _Box, roof: RoofOptions) -> Iterator[Polygon]:
+    section = _section(box.span, roof, roof.overhang_m)
+    if roof.kind in (RoofKind.HIP, RoofKind.HALF_HIP):
+        yield from _hip_panels(box, roof, section)
+        return
+    start, end = -roof.overhang_m, box.length + roof.overhang_m
+    for (y, z), (v, h) in zip(section[:-1], section[1:], strict=True):
+        yield ((start, y, z), (end, y, z), (end, v, h), (start, v, h))
+
+
+def _fascias(panels: Sequence[Face], depth: int) -> Iterator[Face]:
+    """Лобовая доска только на свободных рёбрах, без перемычек под коньком."""
+    border: set[tuple[Vertex, Vertex]] = set()
+    for panel in panels:
+        for a, b in zip(panel, (*panel[1:], panel[0]), strict=True):
+            border.symmetric_difference_update([(min(a, b), max(a, b))])
+    for a, b in sorted(border):
+        yield (a, b, (b[0], b[1], b[2] - depth), (a[0], a[1], a[2] - depth))
+
+
+def _skin(box: _Box, roof: RoofOptions, section: Section) -> Iterator[tuple[SurfaceKind, Face]]:
+    def vertices(panel: Polygon) -> Face:
+        return tuple(dict.fromkeys(box.vertex(p) for p in panel))
+
+    panels = [vertices(panel) for panel in _panels(box, roof)]
+    for face in panels:
+        yield SurfaceKind.ROOF, face
+    for end in _gable_faces(box, roof, section):
+        yield SurfaceKind.GABLE, vertices(end)
+    for edge in _fascias(panels, round(roof.fascia_m * MM)):
+        yield SurfaceKind.EAVE, edge
+
+
+def roof_shell(
+    wing: WingSpec, axes: Sequence[WallAxis], roof: RoofOptions, attic_requested: bool
+) -> tuple[WingRoof, list[Surface]]:
+    box = _bounds(wing, axes)
+    section = _section(box.span, roof, 0)
+    rise = round(MM * max(h for _, h in section))
+    summary = WingRoof(
+        wing_id=wing.wing_id,
+        kind=roof.kind,
+        rise_mm=rise,
+        has_attic=attic_requested and wing.has_attic and rise >= ATTIC_RISE_MM,
+    )
+    faces = [
+        Surface(
+            element_id=f"roof:{wing.wing_id}:{i}",
+            wing_id=wing.wing_id,
+            kind=kind,
+            vertices_mm=panel,
+        )
+        for i, (kind, panel) in enumerate(_skin(box, roof, section))
+    ]
+    return summary, faces
+
+
+def wall_shell(axis: WallAxis, profile: TerrainProfile, level: float, eave: float) -> Surface:
+    def vertex(s: float, height: float) -> Vertex:
+        x, y = axis.xy(s)
+        return round(x * MM), round(y * MM), round(height * MM)
+
+    bottom = [vertex(s, z - level) for s, z in profile.knots]
+    top = [vertex(axis.length, eave), vertex(0, eave)]
+    return Surface(
+        element_id=f"wall:{profile.wall_id}",
+        wing_id=axis.wall.wing_id,
+        wall_id=profile.wall_id,
+        kind=SurfaceKind.WALL,
+        vertices_mm=tuple(dict.fromkeys([*bottom, *top])),
+    )
