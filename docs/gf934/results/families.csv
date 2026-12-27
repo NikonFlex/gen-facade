@@ -1,0 +1,3 @@
+cm,members
+"(488, 975, 488, 975)",test/ffh-april test/ffh-large-backyard
+"(800, 1000, 800, 1000)",train/st-24648 train/st-51609 val/st-55356
