@@ -22,6 +22,21 @@
 | data | сущность | данные для обучения и теста, синтетика, описания, хранение | Пример | plan-input, facade | 36 |
 | evaluation | сущность | валидатор, метрики и цветовая гармония, опыт с людьми, базовые подходы, ablation | Нарушение | facade, data | 29 |
 | integration | процесс | стыковка с GenPlan и планами МКД | — | plan-input, facade | 5 |
+| lume-contracts | процесс | строгие межмодульные контракты и 5 терминальных статусов поиска LUME-2 | — | task, facade, plan-input | 3 |
+| lume-ingest | процесс | приём плана без округления проёмов и отказ на дефектах входа LUME-2 | — | plan-input, lume-contracts | 2 |
+| lume-geometry | процесс | архитектурная решётка сторон, высотные группы и сборка проёмов Режима 2 | — | facade, lume-contracts | 2 |
+| lume-rays | процесс | целочисленные микролюксы и классы затенения интервалов высот | — | lume-geometry, lume-contracts | 3 |
+| lume-metrics-core | процесс | раздельная физическая оценка и неискажённые возмущения чувствительности | — | evaluation, lume-rays | 2 |
+| lume-inference | процесс | условный 2D-ДП, траекторный SMC и декомпозиция сертификатов | — | lume-contracts, lume-rays | 4 |
+| lume-intent | процесс | разбор текста в общие параметры и изоляция недоказанных признаков стиля | — | generation, lume-contracts | 2 |
+| lume-compiler | процесс | компиляция решётки в JSON и SVG и отметка нуля без знака | — | facade, lume-geometry | 2 |
+| lume-model | процесс | детерминированный расчёт логитов и явный отказ без чекпойнта | — | generation, lume-contracts | 2 |
+| lume-cad | процесс | нормативная проверка высот труб и разделение фасадов и разрезов | — | facade, lume-compiler | 2 |
+| lume-data | процесс | изоляция тестового сплита и фиксация происхождения внешних наборов | — | data, lume-contracts | 2 |
+| lume-pipeline | процесс | сквозной оркестратор с сохранением терминального статуса и повторяемостью | — | generation, lume-inference, lume-compiler, lume-cad | 2 |
+| lume-studio | процесс | отображение статусов поиска, сертификатов и защита от подмены отказа | — | lume-pipeline, lume-contracts | 2 |
+| lume-cli | процесс | коды возврата командной строки и неразрушающий режим проверки | — | lume-pipeline, lume-bench, lume-contracts | 2 |
+| lume-bench | процесс | микростенд полного перебора без внешних зависимостей и сходимость SMC | — | lume-inference, lume-rays, lume-metrics-core | 2 |
 
 ## Покрытие
 

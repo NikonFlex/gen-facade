@@ -2,7 +2,7 @@
 
 # Первоисточники LUME-2
 
-Плоский каталог исследовательских первоисточников, таблиц, выгрузок пилотных стендов, снимка сценариев v1 и карточек внешних норм и публикаций. Все записи связаны единым реестром `manifest.json`. `[проверено: tools/research_manifest.py --check, sha256 52/52 (100%)]`
+Плоский каталог исследовательских первоисточников, таблиц, выгрузок пилотных стендов, снимка сценариев v1 и карточек внешних норм и публикаций. Все записи связаны единым реестром `manifest.json`. `[проверено: tools/research_manifest.py --check, sha256 53/53 (100%)]`
 
 <a id="src-состав-каталога"></a>
 
@@ -12,9 +12,10 @@
 - **22 выгрузки стенда пилота** (`pilot:gf5-pilot@2026-12-24`): сводки `gf862-*` и `gf863-*`, побайтно совпадающие с `origin_sha256` (без тяжёлых весов, изображений, `*.npz`, `*.pt`, `*.zip` и сырых трасс). `[проверено: manifest.json, sha256 == origin_sha256]`
 - **Индекс миграции v1**: [lume-v2-scenario-index.json](lume-v2-scenario-index.json) — 198 требований и 406 сценариев по 7 спецификациям базовой ревизии `4c930ba636c64595d09418e3643daa7db1e3c654` (`data` 73, `evaluation` 63, `facade` 153, `generation` 83, `integration` 5, `plan-input` 20, `task` 9). `[проверено: tests/unit/test_research_manifest.py, test_scenario_index_matches_baseline]`
 - **Расчёт Режима 2**: [mode2-openings.tsv](mode2-openings.tsv) и методика [mode2-method.md](mode2-method.md). `[проверено: tools/research_mode2.py --from-markup --check]`
+- **Формализация ДП/SMC**: [dp-smc-formalism.md](dp-smc-formalism.md) — условный 2D-ДП, траекторный SMC, целочисленные микролюксы, декомпозиция сертификатов и 5 терминальных статусов `GenerationResult` (gf#879). `[инженерное решение: gf#879]`
 - **Внешние источники (3 нормы и 5 статей)**: [sp-7-13130-2013.md](sp-7-13130-2013.md), [gost-r-21-101-2026.md](gost-r-21-101-2026.md), [gost-21-501-2018.md](gost-21-501-2018.md), [twister.md](twister.md), [layoutdm.md](layoutdm.md), [3dbag.md](3dbag.md), [buildingnet.md](buildingnet.md), [resplan.md](resplan.md). `[проверено: карточки содержат явные реквизиты, URL и границы применимости]`
 
-Всего: **52 документа + 1 манифест `manifest.json`**. `[проверено: tools/research_manifest.py --check]`
+Всего: **53 документа + 1 манифест `manifest.json`**. `[проверено: tools/research_manifest.py --check]`
 
 <a id="src-нормализация-архивных-markdown"></a>
 

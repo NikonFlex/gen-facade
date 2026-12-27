@@ -106,6 +106,79 @@
       "version": "arXiv:2110.04955v1"
     },
     {
+      "doc_type": "empirical_study",
+      "evidence_class": "engineering_decision",
+      "external": null,
+      "id": "dp-smc-formalism",
+      "origin_commit": null,
+      "origin_ref": "gf#879",
+      "origin_sha256": null,
+      "path": "docs/research/dp-smc-formalism.md",
+      "related_ids": [
+        "gf862-grid",
+        "gf862-physics-summary",
+        "layoutdm",
+        "mode2-method",
+        "physics",
+        "twister"
+      ],
+      "sections": [
+        {
+          "anchor": "#src-формализация-дп-smc-и-сертификатов",
+          "evidence_class": "engineering_decision",
+          "heading": "Формализация условного 2D-ДП, траекторного SMC и декомпозиции сертификатов",
+          "level": 1,
+          "sha256": "6a54e3f91ae1f97600f4a59fadbbb4f768c932507a4dfac64a921d4648e1de24"
+        },
+        {
+          "anchor": "#src-целевое-распределение-трёх-тактов",
+          "evidence_class": "engineering_decision",
+          "heading": "Целевое распределение трёх тактов",
+          "level": 2,
+          "sha256": "7112a46852dcd36f6ab1ed581a7c5f804c09126bd6473eb3c3521c46cacd24c1"
+        },
+        {
+          "anchor": "#src-условный-дп-и-ancestral-sampling",
+          "evidence_class": "engineering_decision",
+          "heading": "Условный ДП и ancestral sampling",
+          "level": 2,
+          "sha256": "b428c1af23bb0a894d40d1231b2baab27eacc7885596ef4dd1efbd77ba6e33d7"
+        },
+        {
+          "anchor": "#src-траекторный-smc-и-веса-частиц",
+          "evidence_class": "engineering_decision",
+          "heading": "Траекторный SMC и веса частиц",
+          "level": 2,
+          "sha256": "eef518ebe6b7b054e157f1f170c83fa0657075ff9dffcf4d0fdf62b810b8ab93"
+        },
+        {
+          "anchor": "#src-целочисленные-микролюксы-и-классы-затенения",
+          "evidence_class": "engineering_decision",
+          "heading": "Целочисленные микролюксы и классы затенения",
+          "level": 2,
+          "sha256": "1b7738ebd51102e7f7c74a18a0242389fbb4b994fcbf432c61adf2e9155513ab"
+        },
+        {
+          "anchor": "#src-декомпозиция-сертификатов-и-статусы-поиска",
+          "evidence_class": "engineering_decision",
+          "heading": "Декомпозиция сертификатов и статусы поиска",
+          "level": 2,
+          "sha256": "033ca664541425da17bd013fa084eca7409c64c98e93926b7526fb553ae7a95c"
+        },
+        {
+          "anchor": "#src-микростенд-полного-перебора",
+          "evidence_class": "engineering_decision",
+          "heading": "Микростенд полного перебора",
+          "level": 2,
+          "sha256": "a22f4a7a87103929dccdd42c2e294a0058eedab1993465e305b3ab0b81c9197f"
+        }
+      ],
+      "sha256": "ca9919c959a000c9a753906d44353081e0545084b1806a4825c9de9e276a4945",
+      "size_bytes": 25941,
+      "source_path": null,
+      "version": "1.0"
+    },
+    {
       "doc_type": "catalog_tsv",
       "evidence_class": "proven_fact",
       "external": null,
@@ -2818,14 +2891,14 @@
           "evidence_class": "engineering_decision",
           "heading": "Первоисточники LUME-2",
           "level": 1,
-          "sha256": "03ff43f9f00641ad76b0cb0db86f40a94ee2c5ba7b81091830862c21027f51d9"
+          "sha256": "8b75f7b733700bb53d5a799d1e12a74bce1b56b4924b63b64c7a3f9c0af0aba5"
         },
         {
           "anchor": "#src-состав-каталога",
           "evidence_class": "engineering_decision",
           "heading": "Состав каталога",
           "level": 2,
-          "sha256": "f6ff4724abb1cf5a6828df5e8432960d4746536434bf79c80399bc2ae48541ce"
+          "sha256": "237241497c7710a7bf55fd3914bae1e5938e638bfa09971d328bfd03a6f4da64"
         },
         {
           "anchor": "#src-нормализация-архивных-markdown",
@@ -2856,8 +2929,8 @@
           "sha256": "6833a69c9818a095468b6491f7c1e5816632d35465d47a682dc45a2a9e799cfb"
         }
       ],
-      "sha256": "107d8540907b0ceb499cce8e3c6a6388059d71ffee015ae49054cf7dc96fa2d9",
-      "size_bytes": 12257,
+      "sha256": "97b10db6d2f83f0999db8ba93bd51e0e58edd0cd8cddbcd782bfc8a8d22fb904",
+      "size_bytes": 12622,
       "source_path": null,
       "version": "1.0"
     },
