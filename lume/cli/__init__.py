@@ -27,6 +27,11 @@ class CommandRequest:
     command: CliCommandSpec
     source: Path | None
     flags: tuple[str, ...]
+    output: Path | None = None
+    brief: str = ""
+    style: int = 1
+    seed: int | None = None
+    port: int = 18765
 
 
 type Executor = Callable[[CommandRequest], Outcome | RefusalCode]
@@ -59,6 +64,11 @@ def build_parser() -> argparse.ArgumentParser:
             help="Проверить аргументы и доступность входа без запуска.",
         )
         sub.add_argument("--input", type=Path, help="Входной файл команды")
+        sub.add_argument("--output", type=Path, help="Каталог результата и report.json")
+        sub.add_argument("--style", type=int, choices=range(1, 25), default=1)
+        sub.add_argument("--brief", default="")
+        sub.add_argument("--seed", type=int)
+        sub.add_argument("--port", type=int, default=18765)
         for flag in spec.required_flags:
             sub.add_argument(flag, action="store_true", required=True)
     return parser
@@ -70,16 +80,29 @@ def _execute(args: argparse.Namespace, executor: Executor | None) -> Outcome | R
         return Outcome.VALIDATION
     if args.check:
         return Outcome.SUCCESS
-    if executor is None:
-        return Outcome.UNAVAILABLE
-    request = CommandRequest(args.command, source, args.command.required_flags)
+    request = CommandRequest(
+        args.command,
+        source,
+        args.command.required_flags,
+        args.output,
+        args.brief,
+        args.style,
+        args.seed,
+        args.port,
+    )
     try:
-        reason = executor(request)
+        reason = (default_executor if executor is None else executor)(request)
     except ValueError:
         return Outcome.VALIDATION
     except (OSError, RuntimeError):
         return Outcome.EXECUTION
     return reason if isinstance(reason, Outcome | RefusalCode) else Outcome.EXECUTION
+
+
+def default_executor(request: CommandRequest) -> Outcome | RefusalCode:
+    from .executor import execute
+
+    return execute(request)
 
 
 def dispatch(argv: Sequence[str], executor: Executor | None = None) -> CommandResult:
@@ -104,6 +127,7 @@ __all__ = [
     "Executor",
     "Outcome",
     "build_parser",
+    "default_executor",
     "dispatch",
     "main",
 ]
