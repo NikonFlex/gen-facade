@@ -3,6 +3,7 @@
 import hashlib
 import json
 from dataclasses import replace
+from importlib import import_module
 from itertools import pairwise, product
 from pathlib import Path
 
@@ -113,7 +114,7 @@ def test_recertify_examples_and_separate_houses(tmp_path):
 @pytest.mark.parametrize("arch", tuple(model.Architecture))
 def test_supervised_cpu_replay_and_validation(tmp_path, arch):
     api = _training_api()
-    import torch
+    torch = import_module("torch")
 
     original = torch.get_rng_state().clone()
     train = (_record(6),)
@@ -185,7 +186,7 @@ def test_empty_e_step_cannot_publish(tmp_path, monkeypatch):
 
 def test_training_rejects_bad_device_and_nonfinite(tmp_path, monkeypatch):
     api = _training_api()
-    import torch
+    torch = import_module("torch")
 
     with pytest.raises(ValueError):
         _options(api, tmp_path / "broken", device="gpu")
