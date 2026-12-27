@@ -78,7 +78,7 @@ def _recipe(profile: int) -> data.Recipe:
         style_profile_id=profile,
         template=template,
         roof=roof,
-        full_storeys=2 if profile in (2, 6, 9, 13, 15, 16, 20, 23) else 1,
+        full_storeys=2 if profile in (2, 6, 9, 13, 15, 16, 20, 21, 23, 24) else 1,
         has_attic=profile in (4, 8, 12, 17),
     )
 
@@ -337,6 +337,11 @@ def _passports(rich, solution):
         views = elevations(solution.sheet, rich.case.shell.scene, inputs)
         for svg in _vectors(solution.sheet, inputs, views).values():
             _index_nodes(svg, metadata, result)
+        for solid in solids(views, solution.sheet, inputs):
+            key = solid.name
+            if key not in result:
+                material = solid.material or solid.kind.value
+                result[key] = _passport((key, solid.kind, material, solid.color), metadata)
     return result
 
 
