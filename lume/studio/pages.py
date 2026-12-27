@@ -73,6 +73,32 @@ th{background:var(--paper);position:sticky;top:0}
 th:first-child{left:0;min-width:120px}tr:first-child th{z-index:2}
 tr:first-child th:first-child{z-index:3}
 tr:hover td,td.hit{background:var(--wash)}
+main:has(.gallery)>:is(h1,h1+p){display:none}
+.heading{margin:0;gap:18px}.heading h2{margin:0 auto 0 0;font-size:clamp(23px,2vw,32px)}
+.heading details{padding:9px 14px;margin:0;border-radius:8px}
+.heading details[open]{width:100%}.heading .tools{margin:0}
+#filters{padding:14px 18px;font-size:14px}
+#filters label{flex:1 1 124px;font-weight:600;min-width:0}
+#filters label:first-child{flex-grow:2}#filters select{width:100%;font-weight:400}
+.hint{font-size:13px}
+.gallery{align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+.gallery article{overflow:hidden;padding:0;box-shadow:0 3px 8px #12382d08}
+.mini-stage{position:relative;background:#e1eef4}
+.mini3d{height:auto;outline-offset:-3px}
+.mini-stage span,.mini-stage div{position:absolute;bottom:10px;border-radius:7px;
+background:#102e31d9;color:white}
+.mini-stage span{left:10px;font-size:12px;padding:5px 9px;pointer-events:none}
+.mini-stage:has(canvas:focus) span{visibility:hidden}
+.mini-stage div{display:flex;right:10px}
+.mini-stage button{background:transparent;font:18px system-ui;padding:3px 7px;min-width:30px}
+.mini-stage button:hover{background:#176451}
+.caption{padding:13px 16px;font-size:14px}
+.caption h3{margin-bottom:8px;font-size:16px;line-height:1.3}
+.caption h3 a{color:var(--ink)}.caption small{font-size:13px}
+.caption b{display:inline-block;background:var(--wash);color:var(--accent);
+font-weight:600;border-radius:5px;padding:2px 6px;margin-right:4px}
+.caption p{margin:5px 0}.caption .palette{height:6px;margin:10px 0}
+.open{font-weight:600}
 [hidden]{display:none!important}
 .notice{color:var(--accent);font-weight:bold}
 @media(max-width:900px){.pair,.scene,.lab,.measure-grid{grid-template-columns:1fr}
@@ -127,7 +153,7 @@ def page(route, sections, content):
     title = entries[route.path]
     return f"""<!doctype html><html lang="ru"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>LUME · {title}</title><style>{CSS}</style><header><nav>
+    <link rel="icon" href="data:,"><title>LUME · {title}</title><style>{CSS}</style><header><nav>
     <strong>LUME</strong>{nav}</nav></header><main><h1>{title}</h1>
     <p>{escape(route.summary)}</p>{content}</main>
     <script type="text/javascript">{JS}</script></html>"""

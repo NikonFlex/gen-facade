@@ -12,8 +12,16 @@ const materials={
  log:3,standing_seam:4,metal_panel:4,ceramic_tile:5,slate:5,bitumen_shingle:5,
  natural_stone:6,artificial_stone:6,glass:7,light:8,terrain:9,lawn:9,paving:10,foliage:11
 }
-function material(name){
- const {category='',material=''}=book[name]||{}
+function group(id){
+ const patterns=[/^(wall|finish|gable|plinth)/,/^(roof|stack|fascia|gutter|drain|funnel)/,
+ /^opening/,/^(decor|attached|guard|shadow)/,/^(yard|tree|site|terrain|fence|path)/]
+ const i=patterns.findIndex(r=>r.test(id))
+ return i<0?3:i
+}
+function material(node){
+ const name=node.name
+ const material=book[name]?.material||node.extras?.material||''
+ const category=book[name]?.category||node.extras?.category||''
  if(material==='glass')return 7
  if(category==='light'||/:(light|lamp)\b/.test(name))return 8
  if(/glass/.test(name+':'+category)||['sidelight','transom'].includes(category))return 7
@@ -44,7 +52,7 @@ function parse(buffer){
  const scene={house:bounds(),all:bounds(),parts:[],lights:[],paths:[]}
  for(const node of doc.nodes){
   const a=doc.meshes[node.mesh].primitives[0].attributes
-  const p=doc.accessors[a.POSITION],layer=group(node.name),matId=material(node.name)
+  const p=doc.accessors[a.POSITION],layer=group(node.name),matId=material(node)
   const box=bounds()
   box.extend(p.min,p.max)
   scene.all.extend(p.min,p.max)
@@ -91,7 +99,7 @@ function batches(parts){
 }
 """
 
-_CAMERA = """
+_PROJECTION = """
 const tanFov=Math.tan(19*Math.PI/180)
 function basis(az,el){
  const right=[Math.cos(az),0,-Math.sin(az)]
@@ -124,6 +132,43 @@ function fit(parts,home,{right,vertical,back}){
  }
  return distance
 }
+"""
+
+_POINTERS = """
+function pointers(canvas,cam,pickAt,wheel=()=>true){
+ let start,last,pan,moved
+ canvas.oncontextmenu=e=>e.preventDefault()
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return
+  canvas.setPointerCapture(e.pointerId)
+  canvas.focus({preventScroll:true})
+  start=last=e
+  pan=e.button!==0||e.shiftKey
+  moved=false
+ }
+ canvas.onpointermove=e=>{
+  if(!start||e.pointerId!==start.pointerId)return
+  if(!moved&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)return
+  moved=true
+  cam.drag(e.clientX-last.clientX,e.clientY-last.clientY,pan||e.shiftKey)
+  last=e
+ }
+ canvas.onpointerup=e=>{
+  if(!start||e.pointerId!==start.pointerId)return
+  const click=!pan&&!moved&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5
+  start=null
+  if(click)pickAt(e.offsetX,e.offsetY)
+ }
+ canvas.onlostpointercapture=canvas.onpointercancel=()=>{start=null}
+ canvas.onwheel=e=>{
+  if(!wheel(e))return
+  e.preventDefault()
+  cam.zoom(e.deltaY*(e.deltaMode?16:1))
+ }
+}
+"""
+
+_CAMERA = """
 function camera(scene,render){
  const home=scene.house.center(),[w,h,d]=scene.house.size()
  const radius=Math.max(w,d,h)
@@ -179,33 +224,6 @@ function camera(scene,render){
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===preset)))
  }
  return {state,move,drag,zoom,setPreset,setProjection,mark}
-}
-function pointers(cam,pickAt){
- let start,last,pan,moved
- canvas.oncontextmenu=e=>e.preventDefault()
- canvas.onpointerdown=e=>{
-  if(!e.isPrimary)return
-  canvas.setPointerCapture(e.pointerId)
-  canvas.focus({preventScroll:true})
-  start=last=e
-  pan=e.button!==0||e.shiftKey
-  moved=false
- }
- canvas.onpointermove=e=>{
-  if(!start||e.pointerId!==start.pointerId)return
-  if(!moved&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)return
-  moved=true
-  cam.drag(e.clientX-last.clientX,e.clientY-last.clientY,pan)
-  last=e
- }
- canvas.onpointerup=e=>{
-  if(!start||e.pointerId!==start.pointerId)return
-  const click=!pan&&!moved&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5
-  start=null
-  if(click)pickAt(e.offsetX,e.offsetY)
- }
- canvas.onlostpointercapture=canvas.onpointercancel=()=>{start=null}
- canvas.onwheel=e=>{e.preventDefault();cam.zoom(e.deltaY*(e.deltaMode?16:1))}
 }
 function flight(render){
  const held=new Set()
@@ -270,7 +288,7 @@ function navigate(scene,engine){
   canvas.width=width
   canvas.height=height
  }
- pointers(cam,pickAt)
+ pointers(canvas,cam,pickAt)
  layers.forEach(input=>input.onchange=render)
  new ResizeObserver(()=>render()).observe(canvas)
  window.addEventListener('resize',()=>render())
@@ -398,7 +416,7 @@ float pcf(vec3 n){
  if(any(greaterThan(abs(q-.5),vec3(.5))))return 1.;
  float vis=0.;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-  vis+=texture(shadowMap,vec3(q.xy+vec2(i,j)/2048.,q.z-.000012));
+  vis+=texture(shadowMap,vec3(q.xy+vec2(i,j)/float(textureSize(shadowMap,0).x),q.z-.000012));
  }
  return vis/9.;
 }
@@ -569,7 +587,6 @@ function checkTarget(gl){
   throw Error('WebGL framebuffer incomplete')
  }
 }
-const shadowSize=2048
 function shadowTarget(gl){
  const fbo=gl.createFramebuffer(),depth=gl.createTexture()
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo)
@@ -617,21 +634,21 @@ function picker(gl,draw){
  }
 }
 const sun=unit([[-.62,.92,.57],[-.94,.34,.45],[.46,.86,-.38]][phase])
-function illumination(gl,scene,main,draw){
+function illumination(gl,main){
  const right=unit(cross(up,sun)),axes={right,back:sun,vertical:cross(sun,right)}
- const size=Math.hypot(...scene.all.size())*.51
- const vp=matrix(axes,add(scene.all.center(),sun,size+1),size,1)
  const pass=program(gl,depthVS,depthFS),fbo=shadowTarget(gl)
  gl.useProgram(main.handle)
- gl.uniformMatrix4fv(main.lightVP,false,vp)
  gl.uniform3fv(main.sun,sun)
  gl.uniform1i(main.phase,phase)
  gl.uniform1i(main.shadowMap,0)
- let previous=''
- return ()=>{
-  const mask=layers.map(l=>Number(l.checked)).join('')
-  if(previous===mask)return
-  previous=mask
+ let previous,mask
+ return (scene,draw)=>{
+  const visible=layers.map(l=>Number(l.checked)).join('')
+  if(previous===scene&&mask===visible)return
+  previous=scene
+  mask=visible
+  const size=Math.hypot(...scene.all.size())*.51
+  const vp=matrix(axes,add(scene.all.center(),sun,size+1),size,1)
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo)
   gl.viewport(0,0,shadowSize,shadowSize)
   gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -641,6 +658,7 @@ function illumination(gl,scene,main,draw){
   gl.disable(gl.POLYGON_OFFSET_FILL)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   sources(gl,scene,main)
+  gl.uniformMatrix4fv(main.lightVP,false,vp)
  }
 }
 function sources(gl,scene,main){
@@ -657,10 +675,9 @@ function sources(gl,scene,main){
   return [x,z,w*.5,d*.5]
  }))
 }
-function renderer(gl,scene){
- const draw=upload(gl,scene.parts)
+function engine(gl){
  const main=program(gl,mainVS,mainFS),sky=program(gl,skyVS,skyFS)
- const shadows=illumination(gl,scene,main,draw)
+ const shadows=illumination(gl,main)
  const motion=program(gl,mainVS,motionFS)
  gl.useProgram(motion.handle)
  gl.uniform1i(motion.phase,phase)
@@ -670,10 +687,10 @@ function renderer(gl,scene){
  gl.disable(gl.DITHER)
  gl.enable(gl.DEPTH_TEST)
  gl.depthFunc(gl.LEQUAL)
- return {
-  pick:picker(gl,draw),
-  draw({vp,eye,axes,projection},preview){
-   shadows()
+ return (scene,inspectable=false)=>{
+  const draw=upload(gl,scene.parts)
+  function render({vp,eye,axes,projection},preview){
+   if(!preview)shadows(scene,draw)
    gl.viewport(0,0,canvas.width,canvas.height)
    gl.clear(gl.DEPTH_BUFFER_BIT)
    gl.useProgram(sky.handle)
@@ -684,6 +701,7 @@ function renderer(gl,scene){
    gl.uniform3fv(main.orthoView,projection==='ortho'?axes.back:[0,0,0])
    draw(main,vp)
   }
+  return {pick:inspectable?picker(gl,draw):null,draw:render}
  }
 }
 """
@@ -736,4 +754,5 @@ function fallback(scene){
 }
 """
 
-ENGINE = _GEOMETRY + _CAMERA + _SHADERS + _RENDER + _FALLBACK
+SHARED = _GEOMETRY + _PROJECTION + _POINTERS + _SHADERS + _RENDER
+ENGINE = "const shadowSize=2048\n" + SHARED + _CAMERA + _FALLBACK

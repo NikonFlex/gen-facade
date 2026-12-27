@@ -35,7 +35,7 @@ class Comparison(Snapshot):
 
 
 class Workspace(Snapshot):
-    showcase: tuple[pipeline.ShowcaseHouse, ...] = ()
+    showcase: tuple[pipeline.ShowcaseHouse | pipeline.GallerySlot, ...] = ()
     queue: tuple[str, ...] = ()
     runs: tuple[Run, ...] = ()
     comparison: Comparison | None = None
@@ -67,20 +67,29 @@ def _catalog() -> str:
 
 
 @cache
-def build_live_workspace(profile_ids: tuple[int, ...] = tuple(range(1, 25))) -> Workspace:
-    items = pipeline.build_showcase_gallery(profile_ids)
-    return Workspace(
-        showcase=items,
-        queue=tuple(h.house_id for h in items),
-        comparison=Comparison(
-            input_id=items[0].house_id,
-            left=Variant(model="AnalyticPrior", output=""),
-            right=Variant(model="Rule-based", output=""),
-        ),
-        manifest=tuple(
+def build_live_workspace(profile_ids: tuple[int, ...] | None = None) -> Workspace:
+    if profile_ids is None:
+        items = pipeline.hundred_gallery_slots()
+        keys = tuple(s.slot_id for s in items)
+        manifest = tuple(f"{s.style_label} · № {s.slot_id} · seed {s.seed}" for s in items)
+    else:
+        items = pipeline.build_showcase_gallery(profile_ids)
+        keys = tuple(h.house_id for h in items)
+        manifest = tuple(
             f"{h.style_label} · {h.house_id} · {h.rich_case.case.inputs.manifest.plan_sha256}"
             for h in items
-        ),
+        )
+    return Workspace(
+        showcase=items,
+        queue=keys,
+        comparison=Comparison(
+            input_id=keys[0],
+            left=Variant(model="AnalyticPrior", output=""),
+            right=Variant(model="Rule-based", output=""),
+        )
+        if keys
+        else None,
+        manifest=manifest,
         rules=tuple(
             f"G · {i.geometry_predicate_id} / {i.name} · {i.geometry_rule}"
             for i in load_style_registry().items
@@ -137,18 +146,19 @@ class Screens:
         body = (
             showcase_ui.gallery(self.space.showcase, mode)
             if not key
-            else showcase_ui.project(
+            else showcase_ui.create_form()
+            + showcase_ui.project(
                 self.projects.find(key), key, mode, self.projects.views(key, mode)
             )
         )
-        return runs + showcase_ui.create_form() + body + editor
+        return runs + body + editor
 
     def markup(self):
         doc = self.store.read(Markup)
         scene = ("", "")
         if self.space.showcase:
-            item = self.space.showcase[0]
-            key = str(item.style_profile_id)
+            key = str(self.space.showcase[0].style_profile_id)
+            item = self.projects.find(key)
             views = self.projects.views(key, Lighting.DAY)
             scene = (
                 showcase_ui.drawing(views["facade.svg"]),
@@ -253,6 +263,10 @@ def _edits(app, projects):
 
 
 def _artifacts(app, projects):
+    @app.api_route("/studio/mesh/{house_key}")
+    def mesh(house_key: str, lighting: Lighting = Lighting.DAY):
+        return Response(projects.mesh(house_key, lighting), media_type="model/gltf-binary")
+
     @app.api_route("/markup/sheet")
     def sheet():
         return cards.measure(projects.find("1"), projects.views("1", Lighting.DAY)["facade.svg"])
@@ -321,6 +335,10 @@ def create_app(database: Path, workspace: Workspace = _EMPTY) -> FastAPI:
 
 
 def create_live_app(
-    database: Path, profile_ids: tuple[int, ...] = tuple(range(1, 25))
+    database: Path,
+    profile_ids: tuple[int, ...] | None = None,
+    *,
+    profiles: tuple[int, ...] | None = None,
 ) -> FastAPI:
-    return create_app(database, build_live_workspace(profile_ids))
+    selection = profile_ids if profile_ids is not None else profiles
+    return create_app(database, build_live_workspace(selection))
