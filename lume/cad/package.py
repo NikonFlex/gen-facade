@@ -5,7 +5,7 @@ import json
 from io import StringIO
 from pathlib import Path
 
-from lume.cad import drawing, mesh
+from lume.cad import drawing, mesh, site
 from lume.cad.bim import ifc
 from lume.cad.model import Elevation, ExportInputs, elevations, filling, transform
 from lume.cad.pdf import pdf
@@ -15,7 +15,6 @@ from lume.contracts.inputs import PlanOpening
 from lume.contracts.results import (
     A3_HEIGHT_MM,
     A3_WIDTH_MM,
-    REQUIRED_EXPORT_ARTIFACTS,
     ExportManifest,
     FacadeSheet,
     GenPlan3DExchange,
@@ -52,12 +51,7 @@ def export_package(
     font, document = pdf(pages, inputs.font_bytes)
     parts = solids(views, sheet, inputs)
     schedule, instances = _records(views, scene, inputs)
-    exchange = GenPlan3DExchange(
-        exchange_id=f"{sheet.sheet_id}/{scene.scene_id}",
-        source_sheet_id=sheet.sheet_id,
-        ifc_transform=scene.ifc_transform,
-        openings_count=len(inputs.plan.openings),
-    )
+    exchange = _exchange(sheet, scene, inputs)
     files = {
         "facade.svg": drawing.svg(pages[0]),
         "ar_sheet.pdf": document,
@@ -69,13 +63,19 @@ def export_package(
         "openings_instances.json": instances,
         "genplan3d_exchange.json": exchange.model_dump_json().encode(),
     }
-    _write(output_dir, files)
-    return _manifest(font, len(pages), tuple(files))
+    if inputs.yard:
+        source = inputs.plan, sheet, inputs.roof_triangles
+        files["site_plan.svg"] = site.render(
+            inputs.yard, source, inputs.details, inputs.lighting_mode
+        )
+    manifest = _manifest(font, len(pages), tuple(files))
+    _write(output_dir, files, manifest)
+    return manifest
 
 
-def _write(output_dir: Path, files: dict[str, bytes]) -> None:
+def _write(output_dir: Path, files: dict[str, bytes], manifest: ExportManifest) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
-    for name in REQUIRED_EXPORT_ARTIFACTS:
+    for name in manifest.artifacts:
         path = output_dir / name
         size = path.write_bytes(files[name])
         if not size or size != len(files[name]) or path.stat().st_size != size:
@@ -93,4 +93,13 @@ def _manifest(font: str, count: int, names: tuple[str, ...]) -> ExportManifest:
         embedded_gost_font=font,
         requires_sheet2=count > 1,
         artifacts=names,
+    )
+
+
+def _exchange(sheet, scene, inputs):
+    return GenPlan3DExchange(
+        exchange_id=f"{sheet.sheet_id}/{scene.scene_id}",
+        source_sheet_id=sheet.sheet_id,
+        ifc_transform=scene.ifc_transform,
+        openings_count=len(inputs.plan.openings),
     )
