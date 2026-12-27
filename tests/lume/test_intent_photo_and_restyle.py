@@ -103,9 +103,12 @@ def test_photo(fmt, case):
 
 
 def test_bad_photo(case):
+    empty = contracts.RoomGraph(rooms=(), adjacencies=())
+    ctx = intent.IntentContext(graph=empty, north_azimuth_deg=0)
     for raw in (b"", b"bad", b"\xff\xd8intent\x00"):
         refusal = intent.parse_brief("", case.inputs.plan, intent.BriefOptions(photo=raw))
         assert refusal.fields == ("photo_reference",)
+        assert intent.resolve_house_spec(refusal, case.inputs.plan, ctx) == refusal
     mono = intent.BriefOptions(photo=b"P6\n1 1\n255\n\xff\xff\xff")
     assert intent.parse_brief("", case.inputs.plan, mono).palette.primary_color.lightness > 0.99
 

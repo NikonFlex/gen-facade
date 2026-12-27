@@ -305,19 +305,19 @@ def _details(plan, resolved):
         for o in plan.openings
     )
     return detailing.FacadeDetailPlan(
-        house_id=spec.house_id,
-        style_profile_id=rule.profile_id,
-        style_label=rule.label,
-        roof_material=rule.roof_material,
-        roof_color=rule.roof_color,
-        plinth_material=rule.plinth_material,
-        plinth_color=rule.plinth_color,
         finish_zones=tuple(_zones(plan, rule)),
         opening_details=details,
         decor_placements=tuple(_placements(plan, resolved, removed)),
+        removed_decor=removed,
         attached_volumes=(),
         roof_stacks_3d=(),
-        removed_decor=removed,
+        plinth_color=rule.plinth_color,
+        plinth_material=rule.plinth_material,
+        roof_color=rule.roof_color,
+        roof_material=rule.roof_material,
+        style_label=rule.label,
+        style_profile_id=rule.profile_id,
+        house_id=spec.house_id,
     )
 
 
