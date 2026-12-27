@@ -6,7 +6,9 @@ from math import inf
 
 from lume import compiler, contracts, data, inference, metrics_core, model
 from lume.contracts.style_palettes import get_style_rule
+from lume.data.study import SOURCE, Layout, read_layouts
 from lume.model.condition import BoundProvider
+from lume.pipeline.study import compile_plan, project
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,9 +76,38 @@ def _context(case: data.SyntheticCase) -> compiler.CompileContext:
     )
 
 
+def layout_house(item: Layout) -> House:
+    compiled = compile_plan(item.plan, item.spec, item.site)
+    grid = compiled.context.lattice
+    condition = model.build_condition(
+        compiled.graph, grid.lattice, compiled.domains, grid.fixed_openings
+    )
+    return House(compiled, condition, project(compiled, item.windows))
+
+
 def _house(row: data.LoadedRecord) -> House:
     source = row.inputs
     seed = source.seed
+    if source.spec.house_id.startswith("rich-"):
+        rich = data.synthesize_rich_house(
+            seed,
+            contracts.make_rng(seed),
+            metrics_core.total_flux_ulx,
+            data.RichHouseOptions(recipe=source.recipe),
+        )
+        if rich.case.inputs != source or rich.case.certificates.z_minus <= 0:
+            raise data.UncertifiedCase("Не воспроизводится расширенный пример")
+        plan = source.plan
+        entry = tuple(o for o in plan.openings if o.is_main_entrance)
+        windows = tuple(
+            o
+            for o in plan.openings
+            if not o.is_main_entrance and o.opening_id not in rich.door_kinds
+        )
+        blank = plan.model_copy(update=dict(openings=entry, mode=contracts.PlanMode.BLANK_CUBE))
+        return layout_house(
+            Layout(plan=blank, spec=source.spec, site=source.site, windows=windows, seed=seed)
+        )
     case = data.synthesize_case(
         seed, contracts.make_rng(seed), metrics_core.total_flux_ulx, source.recipe
     )
@@ -103,6 +134,19 @@ def prepare(records: Iterable[data.Record]) -> tuple[Houses, Houses]:
     batch = tuple(records)
     if any(r.split is not data.Split.TRAIN and r.split is not data.Split.VAL for r in batch):
         raise PermissionError("Для обучения доступны только TRAIN и VAL")
+    if any(r.pin.source_id == SOURCE for r in batch):
+        layouts = read_layouts(batch, training_only=False)
+        if not any(r.split is data.Split.TRAIN for r in batch):
+            raise ValueError("Пустой TRAIN")
+
+        def group(split):
+            return tuple(
+                layout_house(item)
+                for r, item in zip(batch, layouts, strict=True)
+                if r.split is split
+            )
+
+        return group(data.Split.TRAIN), group(data.Split.VAL)
     # VALIDATE проверяет заголовки всей партии раньше первого чтения.
     loaded = data.load_records(batch, data.Purpose.VALIDATE)
     training = tuple(row for row in loaded if row.split is data.Split.TRAIN)

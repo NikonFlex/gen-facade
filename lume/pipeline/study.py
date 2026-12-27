@@ -1,0 +1,74 @@
+"""Сборка графа до чтения целевых окон, затем проекция разметки на его домены."""
+
+from math import isfinite
+
+from lume import compiler, contracts, data, geometry
+from lume.pipeline.generation import Lighting
+from lume.pipeline.physics import _trace
+
+
+def compile_plan(plan, spec, site):
+    light = Lighting(azimuths=4, elevations=3)
+    shell = geometry.build_scene(plan, site, spec)
+    sizes = tuple(geometry.ExactSize(width_m=w, height_m=1.2) for w in (0.6, 1, 1.4, 2))
+    options = geometry.LatticeOptions(
+        spacing_m=3.6, exact_sizes=sizes, cap=len(sizes) + 1, fill_entry_wall=True
+    )
+    grid = geometry.build_candidate_lattice(plan, shell, spec, options)
+    measured = _trace(site, shell, grid, light)
+    table = contracts.RayTable(
+        entries=tuple(contracts.RayEntry.model_validate(a.entry) for a in measured),
+        delta_ulx=light.delta_ulx,
+    )
+    rooms = tuple(
+        contracts.RoomNode(
+            room_id=f"floor-{level}",
+            role=contracts.RoomRole.LIVING,
+            storey_index=level,
+            in_attic=False,
+            wall_ids=tuple(w.wall_id for w in plan.walls),
+            privacy_budget=0,
+        )
+        for level in range(1, spec.full_storeys + 1)
+    )
+    empty = {f.slot_id: frozenset() for f in grid.slot_frames}
+    ctx = compiler.CompileContext(
+        plan,
+        shell,
+        grid,
+        table,
+        contracts.RoomGraph(rooms=rooms, adjacencies=()),
+        spec,
+        site.provenance,
+        {r.room_id: light.threshold_ulx for r in rooms},
+        empty,
+        empty,
+    )
+    return compiler.compile_constraints(ctx)
+
+
+def project(compiled, windows):
+    target = {key: n - 1 for key, n in compiled.domains.items()}
+    for key, slot in compiled.slots.items():
+        frame = slot.frame
+        refs = [
+            o for o in windows if o.wall_id == frame.wall_id and abs(o.sill_m - frame.sill_m) < 1.5
+        ]
+        nearest = min(
+            refs, key=lambda o: abs(o.offset_m + o.width_m / 2 - frame.center_m), default=None
+        )
+        width = nearest.width_m if nearest else 0.6
+        valid = [i for i, ok in enumerate(slot.allowed) if ok and not slot.blocked[i]]
+        if not valid:
+            raise data.UncertifiedCase(f"Пустой домен {key}")
+        target[key] = min(valid, key=lambda i: abs(slot.pool[i].width_m - width))
+    for wing, values in compiled.horizons.items():
+        rises = [
+            s.rise(target[k])
+            for k, s in compiled.slots.items()
+            if s.frame.wing_id == wing and s.fixed is None
+        ]
+        target[wing] = values.index(min(rises)) if rises else 0
+    if not isfinite(compiled.problem.log_potential(3, target)):
+        raise data.UncertifiedCase("Недопустимая проекция")
+    return target

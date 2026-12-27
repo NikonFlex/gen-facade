@@ -36,6 +36,7 @@ class SlotFrame(GeometryModel):
 
 
 class GridOptions(GeometryModel):
+    fill_entry_wall: bool = False
     spacing_m: float = Field(default=2, ge=MIN_PERIOD)
     head_m: float = Field(default=2.1, gt=0)
     sill_m: float = Field(default=0.9, ge=0)
@@ -77,9 +78,13 @@ def _mode(length: float, centers: list[float]) -> RhythmMode:
 def _rhythm(grid: WallGrid, fixed: Sequence[PlanOpening]) -> WallRhythm:
     length = grid.axis.length
     centers = sorted({_center(o) for o in fixed})
-    if not centers:
+    if not centers or grid.options.fill_entry_wall:
         count = max(1, round(length / grid.options.spacing_m))
-        centers = [(i + 0.5) * length / count for i in range(count)]
+        regular = [(i + 0.5) * length / count for i in range(count)]
+        centers = sorted(
+            centers
+            + [c for c in regular if all(abs(c - _center(o)) >= o.width_m / 2 + 1.1 for o in fixed)]
+        )
     return WallRhythm(
         wall_id=grid.axis.wall.wall_id,
         rhythm_mode=_mode(length, centers),
