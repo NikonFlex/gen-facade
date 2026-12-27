@@ -5,18 +5,20 @@ from dataclasses import FrozenInstanceError, replace
 import numpy
 import pytest
 
-from lume import contracts as c
+from lume import contracts
 from lume.data.cottages import cottage_plan, flat_site, house_spec
 from lume.data.records import Recipe
 
 
 def _case(blank=False):
     recipe = Recipe(full_storeys=2)
-    rng = c.make_rng(12)
+    rng = contracts.make_rng(12)
     plan = cottage_plan(recipe, rng)
     if blank:
-        plan = plan.model_copy(update=dict(mode=c.PlanMode.BLANK_CUBE, openings=()))
-    spec = house_spec(recipe, rng).model_copy(update=dict(palette=c.get_style_rule(1).palette))
+        plan = plan.model_copy(update=dict(mode=contracts.PlanMode.BLANK_CUBE, openings=()))
+    spec = house_spec(recipe, rng).model_copy(
+        update=dict(palette=contracts.get_style_rule(1).palette)
+    )
     return plan, flat_site(), spec
 
 
@@ -81,8 +83,8 @@ def test_components_and_fixed():
 def test_geometry_and_overlap():
     case = _input()
     door, win, other, *_ = case.plan.openings
-    zone = c.ForbiddenZone(
-        wall_id=win.wall_id, start_m=1, end_m=4, reason=c.ForbiddenReason.STAIR_CORE
+    zone = contracts.ForbiddenZone(
+        wall_id=win.wall_id, start_m=1, end_m=4, reason=contracts.ForbiddenReason.STAIR_CORE
     )
     broken = _plan(
         case, _change(door, width_m=0.8, sill_m=0.1), win, _change(other, offset_m=2.1, height_m=8)
@@ -101,16 +103,16 @@ def test_geometry_and_overlap():
 
 def _decor(case, item):
     palette = case.spec.palette
-    return c.DecorPlacement(
+    return contracts.DecorPlacement(
         decor_id="panel",
         wall_id=case.plan.openings[1].wall_id,
-        kind=c.DecorElementKind.PILASTER,
+        kind=contracts.DecorElementKind.PILASTER,
         catalog_item_id=item,
-        polygon_m=tuple(c.Point2D(x=x, y=y) for x, y in ((2, 0), (3, 0), (3, 3), (2, 3))),
+        polygon_m=tuple(contracts.Point2D(x=x, y=y) for x, y in ((2, 0), (3, 0), (3, 3), (2, 3))),
         color=palette.primary_color,
         material=palette.primary_material,
         projection_m=0.12,
-        style_evidence=c.StyleEvidence.ATTESTED,
+        style_evidence=contracts.StyleEvidence.ATTESTED,
     )
 
 
@@ -128,13 +130,15 @@ def test_decor_evidence_and_overrides():
     details = _change(case.details, decor_placements=(panel,))
     bad = _score(case, details=details)
     assert bad.geometry.overlap_count == 1 and bad.alignment.style_attested_ratio == 0
-    override = c.UserOverride(target_id="house", field_name="catalog_item_id", value_text=str(item))
+    override = contracts.UserOverride(
+        target_id="house", field_name="catalog_item_id", value_text=str(item)
+    )
     spec = _change(case.spec, user_overrides=(override,))
-    explicit = _change(panel, style_evidence=c.StyleEvidence.USER_OVERRIDE)
+    explicit = _change(panel, style_evidence=contracts.StyleEvidence.USER_OVERRIDE)
     good = _score(case, spec=spec, details=_change(details, decor_placements=(explicit,)))
     assert good.alignment.style_attested_ratio == good.alignment.brief_clauses_satisfied_ratio == 1
     assert _score(case, spec=spec).alignment.brief_clauses_satisfied_ratio < 1
-    shifted = tuple(c.Point2D(x=p.x + 2, y=p.y) for p in panel.polygon_m)
+    shifted = tuple(contracts.Point2D(x=p.x + 2, y=p.y) for p in panel.polygon_m)
     clear = _change(details, decor_placements=(_change(panel, polygon_m=shifted),))
     assert _score(case, details=clear).geometry.overlap_count == 0
 
@@ -143,27 +147,29 @@ def test_door_platform_and_stack():
     case = _input()
     door = _change(case.plan.openings[0], sill_m=0.12)
     color = case.details.roof_color
-    porch = c.AttachedVolume(
+    porch = contracts.AttachedVolume(
         volume_id="steps",
         wall_id=door.wall_id,
         anchor_opening_id=door.opening_id,
-        kind=c.AttachedKind.PORCH,
+        kind=contracts.AttachedKind.PORCH,
         offset_m=6,
         width_m=2,
         depth_m=1,
         floor_z_m=0.12,
         top_z_m=3,
-        roof_kind=c.RoofKind.SHED,
+        roof_kind=contracts.RoofKind.SHED,
         step_count=3,
-        column_kind=c.ColumnKind.NONE,
+        column_kind=contracts.ColumnKind.NONE,
         column_count=0,
-        railing_kind=c.RailingKind.NONE,
+        railing_kind=contracts.RailingKind.NONE,
         railing_height_m=0,
         primary_color=color,
         trim_color=color,
     )
-    stack = c.RoofStackRecord(stack_id="a", kind=c.RoofStackKind.CHIMNEY, height_above_roof_m=0.3)
-    for roof in (c.RoofKind.FLAT, c.RoofKind.GABLE):
+    stack = contracts.RoofStackRecord(
+        stack_id="a", kind=contracts.RoofStackKind.CHIMNEY, height_above_roof_m=0.3
+    )
+    for roof in (contracts.RoofKind.FLAT, contracts.RoofKind.GABLE):
         sheet = _change(case.sheet, roof_kind=roof, roof_stacks=(stack,))
         details = _change(case.details, attached_volumes=(porch,))
         score = _score(case, sheet=sheet, details=details, plan=_plan(case, door)).geometry
@@ -219,7 +225,7 @@ def test_brief_and_palette():
         case,
         spec=_change(case.spec, palette=palette, full_storeys=1),
         details=details,
-        requested_roof=c.RoofKind.FLAT,
+        requested_roof=contracts.RoofKind.FLAT,
     )
     assert score.alignment.alignment_score < base.alignment.alignment_score
     assert not score.alignment.style_palette_match
@@ -257,13 +263,12 @@ def test_physics_novelty_and_layout():
 
 
 def test_blocked_slot_and_unmeasured_input():
+    from lume.metrics_core import MetricsEvaluationInput
     from lume.pipeline.baselines import run_random_valid_baseline
 
-    from lume.metrics_core import MetricsEvaluationInput
-
     plan, site, spec = _case(True)
-    zone = c.ForbiddenZone(
-        wall_id="wall-1", start_m=0, end_m=11, reason=c.ForbiddenReason.INTERIOR_PARTITION
+    zone = contracts.ForbiddenZone(
+        wall_id="wall-1", start_m=0, end_m=11, reason=contracts.ForbiddenReason.INTERIOR_PARTITION
     )
     result = run_random_valid_baseline(_change(plan, forbidden_zones_floor1=(zone,)), site, spec)
     assert result.metrics.geometry.forbidden_zone_violations == 0
@@ -272,7 +277,7 @@ def test_blocked_slot_and_unmeasured_input():
     )
     assert not _score(data).novelty.light_privacy_full
     assert _score(data).harmony.glazing_to_wall_ratio > 0
-    override = c.UserOverride(target_id="missing", field_name="width_m", value_text="1.2")
+    override = contracts.UserOverride(target_id="missing", field_name="width_m", value_text="1.2")
     assert (
         _score(data, spec=_change(spec, user_overrides=(override,))).alignment.alignment_score < 1
     )
