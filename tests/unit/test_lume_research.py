@@ -82,3 +82,20 @@ def test_rich_replay_and_refuse_forged_site():
     forged = source.model_copy(update=dict(site=flat_site()))
     with pytest.raises(data.UncertifiedCase):
         corpus.prepare([_record(forged)])
+
+
+def test_no_self_occlusion_at_submillimetre_offset():
+    # После экспорта в миллиметрах обе боковые стены оказываются наружнее.
+    from lume.pipeline.study import compile_plan
+
+    source = example()
+
+    def move(pt):
+        return pt.model_copy(update={"x": pt.x - (0.0003 if pt.x > 0 else -0.0003)})
+
+    walls = tuple(
+        w.model_copy(update=dict(start=move(w.start), end=move(w.end))) for w in source.plan.walls
+    )
+    plan = source.plan.model_copy(update=dict(walls=walls))
+    ctx = compile_plan(plan, source.spec, source.site).context
+    assert min(ray.flux_ulx for ray in ctx.rays.entries) > 0
