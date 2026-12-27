@@ -60,7 +60,9 @@ def _supports(w, kind, span):
     )
 
 
-def _volume(w, anchor, span, design):
+def _volume(w, anchor, span: Span | None, design):
+    if span is None:
+        return
     kind, n, roof, depth = design
     width = min(span.width, 2 * span.center, 2 * (w.width - span.center))
     w.volumes.append(
@@ -106,8 +108,7 @@ def _porch(w, o, pipes):
         top -= canopy.height
     _volume(w, o.opening_id, Span(center, width, 0, top), (AttachedKind.PORCH, n, roof, 1.55))
     cross = entrance_gable(w, pipes, center)
-    if cross is not None:
-        _volume(w, o.opening_id, cross, (AttachedKind.DORMER_GABLE, None, RoofKind.GABLE, 0.8))
+    _volume(w, o.opening_id, cross, (AttachedKind.DORMER_GABLE, None, RoofKind.GABLE, 0.8))
 
 
 def _terrace(w, o):
