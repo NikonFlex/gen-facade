@@ -19,6 +19,22 @@ PRESETS = (
 )
 
 
+VIEWER_STYLE = """
+    <style>
+    #orbit{aspect-ratio:20/11}
+    #layers{justify-content:center;gap:8px 14px}
+    #layers label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+    #layers input{accent-color:var(--accent)}
+    #layers .views{width:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+    #layers button{font-size:13px;padding:7px 11px;background:var(--wash);color:var(--accent)}
+    #layers :is(#proj-toggle,button:hover,button[aria-pressed=true]){
+    background:#176451;color:white}
+    #layers #reset{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+    #layers span{color:var(--muted);font-size:12px}
+    </style>
+"""
+
+
 def viewer(item, url, mode):
     boxes = "".join(f'<label><input type="checkbox" checked>{s}</label>' for s in LAYERS)
     buttons = "".join(f'<button data-preset="{k}">{v}</button>' for k, v in PRESETS)
@@ -30,18 +46,7 @@ def viewer(item, url, mode):
         row["evidence"] = code if code in ("E", "V") else "fallback"
     encoded = json.dumps(records, ensure_ascii=False).replace("<", r"\u003c")
     return f"""
-    <style>
-    #orbit{{aspect-ratio:20/11}}
-    #layers{{justify-content:center;gap:8px 14px}}
-    #layers label{{display:inline-flex;align-items:center;gap:4px;cursor:pointer}}
-    #layers input{{accent-color:var(--accent)}}
-    #layers .views{{width:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:5px}}
-    #layers button{{font-size:13px;padding:7px 11px;background:var(--wash);color:var(--accent)}}
-    #layers :is(#proj-toggle,button:hover,button[aria-pressed=true]){{
-    background:#176451;color:white}}
-    #layers #reset{{border:1px solid var(--line);background:var(--paper);color:var(--ink)}}
-    #layers span{{color:var(--muted);font-size:12px}}
-    </style>
+    {VIEWER_STYLE}
     <section class="scene">
     <article class="stage {mode}">
     <canvas tabindex="0" id="orbit" width="1280" height="704" data-src="{url}" data-mode="{mode}"
@@ -95,12 +100,6 @@ document.addEventListener('click',e=>{
   document.querySelector('.passport').scrollIntoView({block:'nearest'})
  }
 })
-function group(id){
- const patterns=[/^(wall|finish|gable|plinth)/,/^(roof|stack|fascia|gutter|drain|funnel)/,
- /^opening/,/^(decor|attached|guard|shadow)/,/^(yard|tree|site|terrain|fence|path)/]
- const i=patterns.findIndex(r=>r.test(id))
- return i<0?3:i
-}
 """
 
 START = """
@@ -111,7 +110,7 @@ fetch(canvas.dataset.src,{signal}).then(response=>{
 }).then(buffer=>{
  const scene=parse(buffer)
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true})
- navigate(scene,gl?renderer(gl,scene):fallback(scene))
+ navigate(scene,gl?engine(gl)(scene,true):fallback(scene))
 }).catch(error=>{
  console.error(error)
  document.querySelector('#info').textContent='Не удалось отобразить модель GLB'

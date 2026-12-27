@@ -2,12 +2,13 @@
 
 from html import escape
 
-from lume import contracts, data
+from lume import contracts, data, pipeline
 from lume.cad.model import Lighting
 from lume.cad.palette import srgb
 from lume.contracts.style_palettes import get_style_rule
 from lume.contracts.style_registry import load_style_registry
 
+from .gallery3d import GALLERY
 from .viewer3d import viewer
 
 DOWNLOADS = (
@@ -41,14 +42,44 @@ def select(name, values, title, active=None):
     return f'<label>{title}<select name="{name}">{options}</select></label>'
 
 
+SHAPES = {
+    data.Template.RECTANGLE: "Прямоугольник",
+    data.Template.L: "L-контур",
+    data.Template.T: "T-контур",
+    data.Template.U: "U-контур",
+    data.Template.BAY: "Эркер",
+    data.Template.EXTENSION: "Пристройка",
+}
+ROOFS = {
+    contracts.RoofKind.GABLE: "двускатная",
+    contracts.RoofKind.HIP: "вальмовая",
+    contracts.RoofKind.HALF_HIP: "полувальмовая",
+    contracts.RoofKind.MANSARD: "мансардная",
+    contracts.RoofKind.SHED: "односкатная",
+    contracts.RoofKind.FLAT: "плоская",
+}
+TERRAIN = {
+    contracts.TerrainMode.FLAT: "равнина",
+    contracts.TerrainMode.GENTLE_SLOPE: "пологий склон",
+    contracts.TerrainMode.TERRACED_SLOPE: "террасированный склон",
+}
+
+
 def controls(filters=False, style=1):
-    styles = {x.profile_id: x.label for x in load_style_registry().profiles}
-    groups = (
+    styles = {x.profile_id: f"{x.profile_id} · {x.label}" for x in load_style_registry().profiles}
+    groups = [
         ("style", styles, "Стиль"),
-        ("contour", {v: v for v in data.Template}, "Контур"),
-        ("roof", {v: v for v in contracts.RoofKind}, "Крыша"),
-        ("terrain", {v: v for v in contracts.TerrainMode}, "Рельеф"),
-    )
+        ("contour", SHAPES, "Контур"),
+        ("roof", ROOFS, "Крыша"),
+    ]
+    if filters:
+        groups.extend(
+            [
+                ("storeys", {1: "1 эт.", 2: "2 эт."}, "Этажи"),
+                ("attic", {1: "С мансардой", 0: "Без мансарды"}, "Мансарда"),
+            ]
+        )
+    groups.append(("terrain", TERRAIN, "Рельеф"))
     return "".join(
         select(
             key,
@@ -101,16 +132,37 @@ def certificate(h):
     )
 
 
+def _stage(key, mode):
+    return f"""<div class="mini-stage">
+    <canvas class="mini3d" width="480" height="300" data-slot="{key}"
+    data-src="/studio/mesh/{key}?lighting={mode}" tabindex="0"
+    aria-label="Модель дома № {key}. Shift для сдвига, колесо после клика для зума"></canvas>
+    <span>3D · крутите мышью</span><div>
+    <button type="button" data-zoom="1.2" title="Приблизить">＋</button>
+    <button type="button" data-zoom="0.833333" title="Отдалить">－</button>
+    <button type="button" class="mini-reset" data-reset="{key}"
+    title="Сбросить ракурс">↺</button></div></div>"""
+
+
 def _card(h, mode):
     i = h.style_profile_id
-    shape = h.rich_case.case.recipe.template
-    rule = get_style_rule(i)
+    if isinstance(h, pipeline.GallerySlot):
+        key, recipe, terrain = h.slot_id, h.options.recipe, h.options.terrain_mode
+    else:
+        key, recipe, terrain = str(i), h.rich_case.case.recipe, h.terrain_mode
+    shape, roof = recipe.template, recipe.roof
+    url = f"/studio?house={key}&amp;lighting={mode}"
+    attic = " + мансарда" if recipe.has_attic else ""
     return f"""<article data-profile="{i}" data-style="{i}" data-contour="{shape}"
-    data-roof="{h.roof_kind}" data-terrain="{h.terrain_mode}">
-    <a href="/studio?house={i}&lighting={mode}"><small>№ {i:02} / {h.full_storeys} эт.</small>
-    <h3>{h.style_label} ↗</h3>{miniature(rule, h.roof_kind)}{palette(rule)}</a>
-    <p>{shape} · {h.roof_kind} · {h.terrain_mode} · {h.yard_priority}</p>
-    {certificate(h)}</article>"""
+    data-roof="{roof}" data-terrain="{terrain}" data-storeys="{recipe.full_storeys}"
+    data-attic="{int(recipe.has_attic)}">
+    {_stage(key, mode)}
+    <div class="caption"><h3><a href="{url}"><small>№ {int(key):03} · </small>
+    {escape(h.style_label)}</a></h3>
+    <b>{recipe.full_storeys} эт.{attic}</b> {SHAPES[shape]}
+    <p>{ROOFS[roof].capitalize()} · {TERRAIN[terrain]}</p>
+    {palette(get_style_rule(i))}
+    <a class="open" href="{url}">Открыть проект и ГОСТ А3 ↗</a></div></article>"""
 
 
 def create_form():
@@ -134,17 +186,14 @@ def lighting(key, mode):
 
 def gallery(items, mode):
     cards = "".join(_card(h, mode) for h in items)
-    return f"""<div class="row"><h2>Галерея домов · {len(items)}</h2>{lighting("", mode)}</div>
+    script = f'<script type="text/javascript">{GALLERY}</script>' if cards else ""
+    count = f'<span id="shown-count" aria-live="polite">{len(items)}</span> из {len(items)}'
+    return f"""<div class="row heading"><h2>Галерея домов · {count}</h2>
+    {lighting("", mode)}{create_form()}</div>
     <form id="filters">{controls(True)}<button type="reset">Сбросить</button></form>
-    <p>Палитра OKLCH 60-30-10 · {" / ".join(GROUPS)} (лк)</p>
-    <section class="grid">{cards}</section>
-    <script type="text/javascript">
-    const filters=document.querySelector('#filters')
-    filters.onchange=()=>document.querySelectorAll('[data-profile]').forEach(card=>{{
-     card.hidden=[...new FormData(filters)].some(([k,v])=>v&&card.dataset[k]!==v)
-    }})
-    filters.onreset=()=>setTimeout(filters.onchange,0)
-    </script>"""
+    <p class="hint">Палитра OKLCH 60-30-10 · Колесо после клика — зум · Shift — сдвиг</p>
+    <section class="grid gallery" data-mode="{mode}">{cards}</section>
+    {script}"""
 
 
 def yard(item):

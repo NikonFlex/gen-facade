@@ -6,9 +6,12 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from threading import Lock
 from typing import Self
 
 from pydantic import Field, model_validator
+
+from lume import pipeline
 
 from .cards import Snapshot
 
@@ -98,23 +101,68 @@ def _write_document(db: sqlite3.Connection, doc: House | Markup) -> None:
     )
 
 
+class _LazyProject:
+    def __init__(self, slot: pipeline.GallerySlot):
+        self.slot = slot
+        self.lock = Lock()
+        self.certified = None
+        self.house = None
+        self.previews = {}
+
+    def solution(self):
+        if self.certified is None:
+            self.certified = self.slot.solve()
+        return self.certified
+
+    def project(self):
+        with self.lock:
+            if self.house is None:
+                self.house = self.solution().project()
+                self.certified = None
+                self.previews.clear()
+            return self.house
+
+    def preview(self, mode):
+        with self.lock:
+            if self.house is None:
+                if mode not in self.previews:
+                    self.previews[mode] = self.solution().mesh(mode)
+                return self.previews[mode]
+
+
 class Projects:
     """У каждого приложения свои снимки, ключи версий никогда не переиспользуются."""
 
     def __init__(self, items):
         from functools import lru_cache
 
-        self.items = {str(h.style_profile_id): h for h in items}
-        self.items.update({h.house_id: h for h in items})
+        self.items = {}
+        for item in items:
+            if isinstance(item, pipeline.GallerySlot):
+                self.items[item.slot_id] = _LazyProject(item)
+            else:
+                self.items[str(item.style_profile_id)] = self.items[item.house_id] = item
         self.views = lru_cache(maxsize=12)(self._views)
         self.bundle = lru_cache(maxsize=4)(self._bundle)
 
-    def find(self, key):
+    def _entry(self, key):
         from fastapi import HTTPException
 
         if key not in self.items:
             raise HTTPException(404, "Дом не найден")
         return self.items[key]
+
+    def find(self, key):
+        item = self._entry(key)
+        return item.project() if isinstance(item, _LazyProject) else item
+
+    def mesh(self, key, mode):
+        item = self._entry(key)
+        if isinstance(item, _LazyProject):
+            payload = item.preview(mode)
+            if payload is not None:
+                return payload
+        return self.views(key, mode)["mesh.glb"]
 
     def publish(self, item):
         self.items[item.house_id] = item

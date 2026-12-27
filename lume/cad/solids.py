@@ -9,7 +9,7 @@ from lume.cad import architecture, roof, roof_dormers, site
 from lume.cad.layers import polygon
 from lume.cad.model import Elevation, ExportInputs, Part, Triangle, eave_z, filling
 from lume.cad.palette import WOOD, lit
-from lume.contracts.enums import FoliageKind
+from lume.contracts.enums import FoliageKind, MaterialKind
 from lume.contracts.results import FacadeSheet
 
 
@@ -78,6 +78,7 @@ def _tree(tree, ground, mode):
         Part.DETAIL,
         roof_dormers.prism(trunk.shape, upright, top * 0.55),
         lit(WOOD, mode),
+        material="wood",
     )
     conifer = tree.foliage_kind is FoliageKind.CONIFER
     apex = pos.x, pos.y, base + top
@@ -88,7 +89,7 @@ def _tree(tree, ground, mode):
     faces = []
     for a, b in pairwise(ring):
         faces.extend(((a, b, apex), (b, a, foot)))
-    yield Solid(crown.name, Part.DETAIL, tuple(faces), lit(crown.color, mode))
+    yield Solid(crown.name, Part.DETAIL, tuple(faces), lit(crown.color, mode), material="foliage")
 
 
 def _yard(yard, mode, level):
@@ -102,7 +103,7 @@ def _yard(yard, mode, level):
         return x, y, ground(x, y) - d
 
     terrain = roof_dormers.prism(polygon(yard.site.parcel_polygon), grade, 0.35)
-    yield Solid("yard:terrain", Part.DETAIL, terrain, lit("#b2c88a", mode))
+    yield Solid("yard:terrain", Part.DETAIL, terrain, lit("#b2c88a", mode), material="terrain")
     for f in site.features(yard, mode):
 
         def surface(x, y, d, layer=f):
@@ -115,6 +116,7 @@ def _yard(yard, mode, level):
                 Part.DETAIL,
                 roof_dormers.prism(f.shape, surface, f.depth),
                 lit(f.color, mode),
+                material=f.kind if f.kind == "light" else f.material,
             )
     for tree in yard.site.trees:
         yield from _tree(tree, ground, mode)
@@ -138,9 +140,10 @@ def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> li
     for _, layer, faces in features:
         color = lit(layer.color, data.lighting_mode)
         parts.append(Solid(layer.name, Part.DETAIL, faces, color, material=layer.material))
+    material = data.details.roof_material if data.details else MaterialKind.STANDING_SEAM
     for i, (normal, faces) in enumerate(panels):
         color = lit(roof.surface(data.details, normal), data.lighting_mode)
-        parts.append(Solid(f"roof:main:{i}", Part.ROOF, tuple(faces), color))
+        parts.append(Solid(f"roof:main:{i}", Part.ROOF, tuple(faces), color, material=material))
     for stack in architecture.stacks(sheet, data):
         parts.extend(_stack(stack, data))
     if data.yard:

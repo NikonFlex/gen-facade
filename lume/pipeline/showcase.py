@@ -184,22 +184,46 @@ def _metrics(compiled, solution):
     return metrics_core.evaluate_five_metric_groups(evaluation)
 
 
-@lru_cache(maxsize=32)
-def _cached_house(profile_id: int, seed: int | None, _solver: object) -> ShowcaseHouse:
-    if seed is None:
-        # Эркер с круглыми окнами и фахверк с гаражом.
-        seeds = {5: 25, 9: 28}
-        seed = seeds[profile_id] if profile_id in seeds else profile_id
+def canonical_seed(profile_id: int) -> int:
+    # Эркер с круглыми окнами и фахверк с гаражом.
+    seeds = {5: 25, 9: 28}
+    return seeds[profile_id] if profile_id in seeds else profile_id
+
+
+@dataclass(frozen=True)
+class CertifiedHouse:
+    rich: data.RichSyntheticCase
+    compiled: compiler.Compilation
+    solution: compiler.Solution
+
+    def mesh(self, mode: Lighting) -> bytes:
+        _, _, parts = _scene(self.rich, self.solution, mode)
+        return mesh.glb(parts)
+
+    def project(self) -> ShowcaseHouse:
+        return _snapshot(self.rich, self.compiled, self.solution)
+
+
+def certify(seed: int, options: data.RichHouseOptions) -> CertifiedHouse:
     rich = data.synthesize_rich_house(
-        seed, contracts.make_rng(seed), metrics_core.total_flux_ulx, _options(profile_id)
+        seed, contracts.make_rng(seed), metrics_core.total_flux_ulx, options
     )
     compiled = _compile(rich)
-    solution = _solve(rich, compiled)
+    return CertifiedHouse(rich, compiled, _solve(rich, compiled))
+
+
+@lru_cache(maxsize=32)
+def _cached_house(profile_id: int, seed: int | None, _solver: object) -> ShowcaseHouse:
+    value = canonical_seed(profile_id) if seed is None else seed
+    return certify(value, _options(profile_id)).project()
+
+
+def _snapshot(rich, compiled, solution):
     spec = compiled.context.spec
     return ShowcaseHouse(
         house_id=spec.house_id,
-        seed=seed,
-        style_profile_id=profile_id,
+        seed=rich.case.inputs.seed,
+        style_profile_id=spec.style_profile_id,
         style_label=solution.details.style_label,
         contour_shape=solution.plan.contour_shape,
         roof_kind=solution.sheet.roof_kind,
@@ -261,12 +285,17 @@ class _RenderKey:
     snapshot: object = field(compare=False, hash=False)
 
 
+def _scene(rich, snapshot, mode):
+    inputs = _inputs(rich, snapshot, mode)
+    views = elevations(snapshot.sheet, rich.case.shell.scene, inputs)
+    return inputs, views, solids(views, snapshot.sheet, inputs)
+
+
 @lru_cache(maxsize=64)
 def _bundle(entry: _RenderKey) -> tuple[dict[str, bytes], list]:
     mode = entry.key[3]
-    inputs = _inputs(entry.rich, entry.snapshot, mode)
-    views = elevations(entry.key[1], entry.rich.case.shell.scene, inputs)
-    return _vectors(entry.key[1], inputs, views), solids(views, entry.key[1], inputs)
+    inputs, views, parts = _scene(entry.rich, entry.snapshot, mode)
+    return _vectors(entry.key[1], inputs, views), parts
 
 
 def render_showcase_views(
