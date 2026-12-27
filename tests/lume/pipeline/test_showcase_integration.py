@@ -65,7 +65,7 @@ def test_showcase_views():
     from lume import pipeline
     from lume.cad.model import Lighting
 
-    for item in pipeline.build_showcase_gallery((8, 20)):
+    for item in pipeline.build_showcase_gallery((5, 8, 20)):
         assert item == pipeline.build_showcase_house(item.style_profile_id, seed=item.seed)
         day = pipeline.render_showcase_views(item)
         assert set(day) == {"facade.svg", "site_plan.svg", "mesh.glb"}
