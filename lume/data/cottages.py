@@ -1,6 +1,7 @@
 """Коттеджи с прямоугольными крыльями. Улица вдоль южной стены."""
 
 import hashlib
+from functools import cache
 from typing import NamedTuple
 
 from lume.contracts import (
@@ -159,6 +160,7 @@ def flat_site() -> SiteIR:
     )
 
 
+@cache
 def _selection(profile: int) -> tuple[int, ...]:
     registry = load_style_registry()
     entries = resolve_profile_recipe(registry, profile)

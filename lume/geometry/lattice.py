@@ -18,6 +18,7 @@ from lume.contracts import (
     WallRhythm,
     cap_candidate_pool,
 )
+from lume.contracts.style_palettes import get_style_rule
 from lume.geometry.axes import GridOptions, SlotFrame, WallGrid, wall_positions
 from lume.geometry.scene import SceneBuild
 from lume.geometry.terrain import GeometryModel, WallAxis
@@ -30,6 +31,8 @@ class ExactSize(GeometryModel):
 
 
 class LatticeOptions(GridOptions):
+    fixed_shapes: dict[str, OpeningShape] = Field(default_factory=dict)
+    shapes: tuple[OpeningShape, ...] = ()
     cap: int = Field(default=32, ge=1)
     exact_sizes: tuple[ExactSize, ...] = ()
     width_m: float = Field(default=1.2, gt=0)
@@ -58,7 +61,9 @@ def _candidate(size: ExactSize, mandatory: bool) -> OpeningCandidate:
     )
 
 
-def _optional(width: float, height: float, limit: int) -> tuple[OpeningCandidate, ...]:
+def _optional(
+    width: float, height: float, shapes: tuple[OpeningShape, ...]
+) -> tuple[OpeningCandidate, ...]:
     return tuple(
         _candidate(
             ExactSize(
@@ -68,7 +73,7 @@ def _optional(width: float, height: float, limit: int) -> tuple[OpeningCandidate
             ),
             False,
         )
-        for shape in tuple(OpeningShape)[:limit]
+        for shape in shapes
     )
 
 
@@ -78,7 +83,11 @@ def _pool(
     required = {_candidate(size, True) for size in options.exact_sizes}
     link = None
     if source:
-        size = ExactSize(width_m=source.width_m, height_m=source.height_m)
+        shapes = options.fixed_shapes
+        shape = (
+            shapes[source.opening_id] if source.opening_id in shapes else OpeningShape.RECTANGULAR
+        )
+        size = ExactSize(width_m=source.width_m, height_m=source.height_m, shape=shape)
         exact = _candidate(size, True)
         required.add(exact)
         link = Placement(slot_id=frame.slot_id, candidate_id=exact.candidate_id)
@@ -86,7 +95,7 @@ def _pool(
     keys = {item.candidate_id for item in items}
     width = min(options.width_m, 2 * frame.center_m, 2 * (length - frame.center_m))
     if len(items) < options.cap and width > 0:
-        optional = _optional(width, options.head_m - options.sill_m, options.cap)
+        optional = _optional(width, options.head_m - options.sill_m, options.shapes)
         items.extend(c for c in optional if c.candidate_id not in keys)
     slot = CandidateSlot(slot_id=frame.slot_id, candidates=cap_candidate_pool(items, options.cap))
     return slot, link
@@ -125,7 +134,7 @@ def _grids(
 
 
 # Канонический порядок полей задают модели. Стены и источники отсортированы по ID,
-# затем этаж и ось, в пулах сначала обязательные по ID, затем порядок OpeningShape.
+# затем этаж и ось, в пулах сначала обязательные по ID, затем предпочтения профиля.
 _LATTICE_DATA = TypeAdapter(
     tuple[
         list[CandidateSlot],
@@ -146,6 +155,9 @@ def build_candidate_lattice(
     options: LatticeOptions = DEFAULT_LATTICE,
 ) -> LatticeBuild:
     """Для классификации по реальным скатам каждого крыла передавайте полный SceneBuild."""
+    rule = get_style_rule(spec.style_profile_id)
+    order = (*rule.preferred_window_shapes, rule.accent_window_shape, *OpeningShape)
+    options = options.model_copy(update={"shapes": tuple(dict.fromkeys(order))})
     fixed = _by_wall(plan)
     slots, frames, links, rhythms = [], [], [], []
     for grid in _grids(plan, scene, spec, options):

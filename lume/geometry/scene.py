@@ -15,7 +15,16 @@ from lume.contracts import (
     Transform4x4,
     WallTerrain,
 )
-from lume.geometry.envelope import RoofOptions, Surface, WingRoof, roof_shell, wall_shell
+from lume.geometry.envelope import (
+    RoofOptions,
+    Surface,
+    WingRoof,
+    _bounds,
+    cross_box,
+    joined_roofs,
+    roof_shell,
+    wall_shell,
+)
 from lume.geometry.terrain import (
     GeometryModel,
     TerrainProfile,
@@ -70,6 +79,15 @@ def _roofs(
         summary, shell = roof_shell(wing, local, roof, spec.has_attic)
         summaries.append(summary)
         faces.extend(shell)
+    if len(plan.wings) > 1 and plan.wings[0].wing_id == "main" and not options.by_wing:
+        main = _bounds(plan.wings[0], [a for a in axes if a.wall.wing_id == "main"])
+        branches = [
+            cross_box(w, [a for a in axes if a.wall.wing_id == w.wing_id])
+            for w in plan.wings[1:]
+            if w.wing_id.startswith("rear-")
+        ]
+        if len(branches) == len(plan.wings) - 1:
+            faces = joined_roofs(main, branches, options.roof, faces)
     return summaries, faces
 
 
