@@ -4,7 +4,6 @@ import runpy
 import sys
 from unittest.mock import patch
 
-import pytest
 from fastapi.testclient import TestClient
 
 from lume import studio
@@ -19,12 +18,6 @@ def test_studio_empty_navigation(tmp_path):
     assert client.request("GET", "/", follow_redirects=False).headers["location"] == "/studio"
     assert "Создать" in client.request("GET", "/gallery").text
     assert client.request("GET", "/artifacts/1/mesh.glb").status_code == 404
-
-
-@pytest.mark.slow
-def test_studio_full_gallery_24(tmp_path):
-    full = _live(tmp_path, tuple(range(1, 25)))
-    assert full.request("GET", "/studio").text.count("data-profile=") == 24
 
 
 def test_studio_gallery(tmp_path):

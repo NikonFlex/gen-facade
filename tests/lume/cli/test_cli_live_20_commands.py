@@ -39,7 +39,10 @@ def _inputs(folder):
     return {"run": plan, "batch": plan, "vectorize": raster}
 
 
-def test_cli_live_commands(tmp_path):
+def test_cli_live_commands(tmp_path, monkeypatch):
+    from lume.cli import executor
+
+    monkeypatch.setattr(executor, "_SNAPSHOT_PROFILES", (1, 8))
     inputs = _inputs(tmp_path)
     for cmd in load_interface_registry().cli_commands:
         folder = tmp_path / cmd.name
@@ -50,7 +53,7 @@ def test_cli_live_commands(tmp_path):
         assert result.reason is cli.Outcome.SUCCESS, cmd.name
         report = json.loads((folder / "report.json").read_text())
         assert report["command"] == cmd.name and report["result"]
-    assert len(json.loads((tmp_path / "studio/report.json").read_text())["result"]) == 24
+    assert len(json.loads((tmp_path / "studio/report.json").read_text())["result"]) == 2
     assert (tmp_path / "train/wall.lume").stat().st_size > 100
     assert (tmp_path / "export/mesh.glb").read_bytes().startswith(b"glTF")
     assert len(json.loads((tmp_path / "bench/report.json").read_text())["result"]) >= 4

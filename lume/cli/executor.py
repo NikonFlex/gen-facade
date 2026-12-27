@@ -185,10 +185,13 @@ def _analyse(req, item):
     return _study(req, item)
 
 
-@lru_cache(maxsize=1)
-def _snapshot():
+_SNAPSHOT_PROFILES: tuple[int, ...] = tuple(range(1, 25))
+
+
+@lru_cache(maxsize=2)
+def _snapshot(profiles: tuple[int, ...] = _SNAPSHOT_PROFILES):
     result = []
-    for profile in range(1, 25):
+    for profile in profiles:
         seed = 25 if profile == 5 else 28 if profile == 9 else profile
         rich = data.synthesize_rich_house(
             seed, contracts.make_rng(seed), metrics_core.total_flux_ulx, showcase._options(profile)
@@ -239,9 +242,10 @@ def _perform(req, raw, folder):
                 style=get_style_rule(req.style).model_dump(mode="json"),
             )
         case "studio":
-            return _snapshot()
+            return _snapshot(_SNAPSHOT_PROFILES)
         case "serve":
-            return dict(port=req.port, review=_snapshot()[:2], queue=[x["id"] for x in _snapshot()])
+            snap = _snapshot(_SNAPSHOT_PROFILES)
+            return dict(port=req.port, review=snap[:2], queue=[x["id"] for x in snap])
     item = _example(req.style, req.seed)
     if req.command.name == "export":
         return pipeline.export_showcase_bundle(item, folder).model_dump(mode="json")
