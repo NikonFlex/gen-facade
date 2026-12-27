@@ -6,17 +6,15 @@ from xml.etree import ElementTree
 
 import shapely
 
-from lume.cad.model import Elevation, ExportInputs, Part, Path2, filling
+from lume.cad import architecture, hatches, roof
+from lume.cad.model import Elevation, ExportInputs, Path2
+from lume.cad.palette import lit, shade
 from lume.contracts.enums import PresentationBiome
 from lume.contracts.results import A3_HEIGHT_MM, A3_WIDTH_MM, FacadeSheet
 
 LEFT, BORDER = 20, 5
 STAMP_W, STAMP_H = 185, 40
 INK = "#223342"
-WALL = "#eee5d7"
-ROOF = "#738697"
-GLASS = "#bcdce6"
-WOOD = "#ac7152"
 BIOMES = {
     PresentationBiome.TEMPERATE_MEADOW: "#9ebc84",
     PresentationBiome.PINE_FOREST: "#537f73",
@@ -48,6 +46,9 @@ class Stroke:
     fill: str = ""
     attrs: dict[str, str] = field(default_factory=dict)
     rect: Box | None = None
+    ink: str = INK
+    width: float = 0.25
+    holes: tuple[Path2, ...] = ()
 
 
 @dataclass
@@ -110,43 +111,74 @@ class Plot:
         return tuple((self.x + s * self.scale, self.y - z * self.scale) for s, z in points)
 
 
-def _windows(panel: Panel, plot: Plot, view: Elevation, data: ExportInputs) -> None:
-    for hole in view.holes:
-        x = plot.x + hole.offset_m * plot.scale
-        y = plot.y - (hole.sill_m + hole.height_m) * plot.scale
-        w, h = hole.width_m * plot.scale, hole.height_m * plot.scale
-        door = filling(data, hole) is Part.DOOR
-        panel.box((x, y, w, h), WOOD if door else GLASS, **{"data-opening": hole.opening_id})
-        if door:
-            panel.strokes.append(Stroke(((x + w * 0.7, y + h * 0.55), (x + w * 0.9, y + h * 0.55))))
-        else:
-            panel.strokes.append(Stroke(((x + w / 2, y), (x + w / 2, y + h))))
-            panel.strokes.append(Stroke(((x, y + h / 3), (x + w, y + h / 3))))
+def metadata(name, kind, material):
+    return {"data-element-id": name, "data-kind": kind, "data-material": material}
 
 
-def _envelope(panel: Panel, plot: Plot, view: Elevation, data: ExportInputs) -> None:
-    # Скат в профиль даёт отрезок. Объединение сохраняет его и убирает швы триангуляции.
-    faces = [
-        shapely.MultiPoint([view.project(p) for p in tri]).convex_hull
-        for tri in data.roof_triangles
-    ]
-    for part in shapely.get_parts(shapely.union_all(faces, grid_size=1e-8)):
-        edge = part.exterior if isinstance(part, shapely.Polygon) else part
-        panel.strokes.append(Stroke(plot.path(tuple(edge.coords)), ROOF, {"data-roof": "1"}))
+def paint(panel, plot, layer, mode):
+    fill = lit(layer.color, mode)
+    attrs = metadata(layer.name, layer.kind, layer.material) | layer.attrs
+    for shape in shapely.get_parts(layer.shape):
+        if shape.area > 1e-9:
+            holes = tuple(plot.path(ring.coords) for ring in shape.interiors)
+            path = plot.path(shape.exterior.coords)
+            panel.strokes.append(Stroke(path, fill, attrs, width=0.13, holes=holes))
+    if layer.grid and layer.shape.area > 1e-9:
+        pen = shade(fill, 0.73)
+        tags = metadata(layer.name, "hatch", layer.material)
+        for line in hatches.lines(layer.shape, layer.material, layer.grid):
+            panel.strokes.append(Stroke(plot.path(line.coords), attrs=tags, ink=pen, width=0.095))
+
+
+def _envelope(panel, plot, view, source):
+    sheet, data = source
+    for layer in architecture.finishes(view, data):
+        paint(panel, plot, layer, data.lighting_mode)
+    for face in roof.slopes(view, data):
+        paint(panel, plot, face, data.lighting_mode)
+    for line in roof.outlines(view, data):
+        paint(panel, plot, line, data.lighting_mode)
+    for stack in architecture.stacks(sheet, data):
+        p = stack.center_xy_m
+        s, _ = view.project((p.x, p.y, 0))
+        dx, dy = view.direction()
+        width = abs(dx) * stack.width_m + abs(dy) * stack.depth_m
+        for layer in architecture.chimney(stack, s, width):
+            paint(panel, plot, layer, data.lighting_mode)
+    for layer in architecture.facade(view, data):
+        paint(panel, plot, layer, data.lighting_mode)
+
+
+def _marks(panel, plot, view, source):
+    sheet, data = source
     w, h = view.record.width_m, view.record.height_m
-    panel.box((plot.x, plot.y - h * plot.scale, w * plot.scale, h * plot.scale), WALL)
-    panel.strokes.append(Stroke(plot.path(((0, 0), *view.traces.plinth, (w, 0))), ROOF))
-    _windows(panel, plot, view, data)
-    panel.strokes.append(Stroke(plot.path(view.traces.drain)))
-    if view.traces.snow_guard:
-        panel.strokes.append(Stroke(plot.path(view.traces.snow_guard)))
+    ground = min(z for _, z in view.traces.plinth)
+    top = max(p[2] for tri in data.roof_triangles for p in tri)
+    floors = next((a.full_storeys for a in data.plan.wings if a.wing_id == view.segment.wing_id), 1)
+    levels = {0.0, ground, h, h / floors, top}
+    levels.update(s.base_z_m + s.height_above_roof_m for s in architecture.stacks(sheet, data))
+    x = plot.x + w * plot.scale + 8
+    last = -100.0
+    for level in sorted(levels, reverse=True):
+        y = plot.y - level * plot.scale
+        row = max(last + 4, y - 1)
+        panel.strokes.append(Stroke(((x - 3, y), (x, y), (x + 2, row), (x + 15, row))))
+        panel.strokes.append(Stroke(((x - 1, y - 1), (x, y), (x + 1, y - 1))))
+        panel.labels.append(Label(x + 3, row - 0.5, f"{level:+.3f}" if level else "0.000", 2.7))
+        last = row
+    for i, s in enumerate((0, w), 1):
+        cx, cy = plot.path(((s, ground),))[0]
+        attrs = metadata(f"axis:{panel.wall_id}:{i}", "axis", "ink")
+        ring = shapely.Point(cx, cy + 7).buffer(3)
+        panel.strokes.append(Stroke(((cx, cy), (cx, cy + 4)), attrs=attrs))
+        panel.strokes.append(Stroke(tuple(ring.exterior.coords), attrs=attrs))
+        panel.labels.append(Label(cx - 1, cy + 8, str(i)))
 
 
 def _view(view: Elevation, plot: Plot, sheet: FacadeSheet, data: ExportInputs) -> Panel:
     panel = Panel(view.record.wall_id)
     w = view.record.width_m
     ground = min(z for _, z in view.traces.plinth)
-    top = max(p[2] for tri in data.roof_triangles for p in tri)
     base = plot.y - ground * plot.scale
     profile = plot.path(view.traces.plinth)
     end = plot.x + w * plot.scale + 3
@@ -158,31 +190,10 @@ def _view(view: Elevation, plot: Plot, sheet: FacadeSheet, data: ExportInputs) -
         (plot.x - 3, base + 2),
     )
     panel.strokes.append(Stroke(edge, BIOMES[sheet.biome], {"data-biome": sheet.biome.value}))
-    _envelope(panel, plot, view, data)
-    _stacks(panel, plot, view, (sheet, data))
-    for level in sorted({0.0, view.record.height_m, top, ground}):
-        x, y = plot.x + w * plot.scale, plot.y - level * plot.scale
-        panel.strokes.append(Stroke(((x, y), (x + 3, y), (x + 4, y - 1), (x + 18, y - 1))))
-        panel.labels.append(Label(x + 5, y - 1.6, f"{level:+.3f}" if level else "0.000", 2.7))
-    panel.labels.append(Label(plot.x, base + 10, f"Фасад {panel.wall_id}", 4.5))
+    _envelope(panel, plot, view, (sheet, data))
+    _marks(panel, plot, view, (sheet, data))
+    panel.labels.append(Label(plot.x + 6, base + 8, f"Фасад {panel.wall_id}", 4.2))
     return panel
-
-
-def _stacks(panel: Panel, plot: Plot, view: Elevation, source: tuple[FacadeSheet, ExportInputs]):
-    sheet, data = source
-    for stack in sheet.roof_stacks:
-        s, z = view.project(data.stack_bases[stack.stack_id])
-        width = data.stack_width_m
-        high = z + stack.height_above_roof_m
-        panel.box(
-            (
-                plot.x + (s - width / 2) * plot.scale,
-                plot.y - high * plot.scale,
-                width * plot.scale,
-                (high - z) * plot.scale,
-            ),
-            ROOF,
-        )
 
 
 def pages(sheet: FacadeSheet, data: ExportInputs, views: list[Elevation]) -> list[Page]:
@@ -199,7 +210,7 @@ def pages(sheet: FacadeSheet, data: ExportInputs, views: list[Elevation]) -> lis
         high = max(
             [z for _, z in projected]
             + [v.record.height_m]
-            + [data.stack_bases[t.stack_id][2] + t.height_above_roof_m for t in sheet.roof_stacks]
+            + [t.base_z_m + t.height_above_roof_m + 0.24 for t in architecture.stacks(sheet, data)]
         )
         low = min(z for _, z in v.traces.plinth)
         scale = min(155 / (right - left), (cell - 32) / (high - low))
@@ -222,16 +233,20 @@ def svg(page: Page) -> bytes:
         height=f"{A3_HEIGHT_MM:g}mm",
         viewBox=f"0 0 {A3_WIDTH_MM:g} {A3_HEIGHT_MM:g}",
     )
+    root.attrib.update(metadata("sheet", "sheet", "paper"))
     for panel in page:
         group = ElementTree.SubElement(root, "g")
         if panel.wall_id:
             group.set("data-wall", panel.wall_id)
-        for stroke in panel.strokes:
-            _svg_stroke(group, stroke)
-        for label in panel.labels:
+        key = panel.wall_id or "sheet"
+        group.attrib.update(metadata("panel:" + key, "panel", "paper"))
+        for i, stroke in enumerate(panel.strokes):
+            _svg_stroke(group, stroke, f"{key}:line:{i}")
+        for i, label in enumerate(panel.labels):
             ElementTree.SubElement(
                 group,
                 "text",
+                metadata(f"{key}:label:{i}", "label", "ink"),
                 x=str(label.x),
                 y=str(label.y),
                 fill=INK,
@@ -240,10 +255,22 @@ def svg(page: Page) -> bytes:
     return ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def _svg_stroke(group, stroke: Stroke) -> None:
-    attrs = {"stroke": INK, "stroke-width": "0.25", "fill": stroke.fill if stroke.fill else "none"}
+def _svg_stroke(group, stroke: Stroke, key) -> None:
+    attrs = {
+        "fill-rule": "evenodd",
+        "stroke": stroke.ink,
+        "stroke-width": str(stroke.width),
+        "fill": stroke.fill if stroke.fill else "none",
+    }
+    attrs.update(metadata(key, "line", "ink"))
     attrs.update(stroke.attrs)
-    if stroke.rect:
+    if stroke.holes:
+        paths = [
+            "M" + " L".join(f"{x:.4f},{y:.4f}" for x, y in ring) + " Z"
+            for ring in (stroke.points, *stroke.holes)
+        ]
+        ElementTree.SubElement(group, "path", attrs, d=" ".join(paths))
+    elif stroke.rect:
         x, y, w, h = map(str, stroke.rect)
         ElementTree.SubElement(group, "rect", attrs, x=x, y=y, width=w, height=h)
     else:

@@ -4,6 +4,7 @@ import json
 import struct
 from io import StringIO
 
+from lume.cad.palette import rgb
 from lume.cad.solids import Solid
 
 
@@ -11,9 +12,10 @@ def obj(parts: list[Solid]) -> bytes:
     lines = []
     n = 1
     for part in parts:
+        color = " ".join(f"{c / 255:.5f}" for c in rgb(part.color))
         lines.append(f"o {part.name}")
         for face in part.faces:
-            lines.extend(f"v {x} {y} {z}" for x, y, z in face)
+            lines.extend(f"v {x} {y} {z} {color}" for x, y, z in face)
             lines.append(f"f {n} {n + 1} {n + 2}")
             n += 3
     return ("\n".join(lines) + "\n").encode()
@@ -26,7 +28,9 @@ def dxf(parts: list[Solid]) -> bytes:
     out.write("0\nSECTION\n2\nENTITIES\n")
     for part in parts:
         for face in part.faces:
-            out.write(f"0\n3DFACE\n100\nAcDbEntity\n8\n{part.name}\n100\nAcDbFace\n")
+            layer = part.name.replace(":", "_")
+            color = int(part.color[1:], 16)
+            out.write(f"0\n3DFACE\n100\nAcDbEntity\n8\n{layer}\n420\n{color}\n100\nAcDbFace\n")
             for i, (x, y, z) in enumerate((*face, face[2])):
                 out.write(f"{10 + i}\n{x}\n{20 + i}\n{y}\n{30 + i}\n{z}\n")
     out.write("0\nENDSEC\n0\nEOF\n")
@@ -42,13 +46,32 @@ def glb(parts: list[Solid]) -> bytes:
             for x, y, z in face:
                 raw.extend(struct.pack("<fff", x, z, -y))
         views.append(dict(buffer=0, byteOffset=offset, byteLength=len(raw) - offset, target=34962))
-        accessors.append(_positions(i, raw[offset:]))
-        meshes.append(dict(name=part.name, primitives=[{"attributes": {"POSITION": i}}]))
+        index = len(views) - 1
+        accessors.append(_positions(index, raw[offset:]))
+        count = 3 * len(part.faces)
+        views.append(dict(buffer=0, byteOffset=len(raw), byteLength=4 * count, target=34962))
+        raw.extend((rgb(part.color) + bytes([255])) * count)
+        accessors.append(
+            dict(
+                bufferView=index + 1, componentType=5121, count=count, type="VEC4", normalized=True
+            )
+        )
+        meshes.append(
+            dict(
+                name=part.name,
+                primitives=[{"attributes": {"POSITION": index, "COLOR_0": index + 1}}],
+            )
+        )
         nodes.append(dict(name=part.name, mesh=i))
+    return _encode(nodes, meshes, (accessors, views), raw)
+
+
+def _encode(nodes, meshes, blocks, raw):
+    accessors, views = blocks
     doc = dict(
         asset={"version": "2.0"},
         scene=0,
-        scenes=[dict(nodes=list(range(len(parts))))],
+        scenes=[dict(nodes=list(range(len(nodes))))],
         nodes=nodes,
         meshes=meshes,
         accessors=accessors,

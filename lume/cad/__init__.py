@@ -8,6 +8,7 @@ from lume.cad.checks import (
 )
 from lume.cad.model import ExportInputs, trace_wall
 from lume.cad.package import export_package
+from lume.cad.site import render_site_plan_svg
 from lume.contracts import ExportManifest, FacadeSheet
 
 
@@ -17,6 +18,7 @@ def export_package_stub(sheet: FacadeSheet) -> ExportManifest:
 
 
 __all__ = [
+    "render_site_plan_svg",
     "export_package_stub",
     "InstanceProbe",
     "StackContext",

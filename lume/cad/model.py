@@ -8,14 +8,22 @@ from math import hypot, isclose
 from pydantic import BaseModel, Field
 
 from lume.contracts.base import FROZEN_CONFIG, Transform4x4
+from lume.contracts.detailing import FacadeDetailPlan
 from lume.contracts.enums import RoofKind
 from lume.contracts.geometry import SceneIR
 from lume.contracts.inputs import PlanIR, PlanOpening, WallSegment
 from lume.contracts.results import FacadeSheet, Wall2DRecord
+from lume.contracts.yard import YardLayout
 
 type Point = tuple[float, float, float]
 type Path2 = tuple[tuple[float, float], ...]
 type Triangle = tuple[Point, Point, Point]
+
+
+class Lighting(StrEnum):
+    DAY = "day"
+    EVENING = "evening"
+    NIGHT = "night"
 
 
 class ExportInputs(BaseModel):
@@ -31,6 +39,9 @@ class ExportInputs(BaseModel):
     font_bytes: bytes
     stack_width_m: float = Field(default=0.4, gt=0)
     snow_rise_m: float = Field(default=0.15, gt=0)
+    details: FacadeDetailPlan | None = None
+    yard: YardLayout | None = None
+    lighting_mode: Lighting = Lighting.DAY
 
 
 @dataclass(frozen=True)
@@ -74,6 +85,7 @@ class Part(StrEnum):
     DOOR = "door"
     ROOF = "roof"
     STACK = "stack"
+    DETAIL = "detail"
 
 
 @dataclass(frozen=True)
@@ -114,6 +126,7 @@ def elevations(sheet: FacadeSheet, scene: SceneIR, data: ExportInputs) -> list[E
     ids = {o.opening_id for o in plan.openings}
     doors = {o.opening_id for o in plan.openings if o.is_main_entrance}
     names = [w.wall_id for w in sheet.walls_2d]
+    explicit = {s.stack_id for s in data.details.roof_stacks_3d} if data.details else set()
     if (
         sheet.roof_kind is not scene.roof_kind
         or set(names) != segments.keys()
@@ -123,7 +136,7 @@ def elevations(sheet: FacadeSheet, scene: SceneIR, data: ExportInputs) -> list[E
         or len(ids) != len(plan.openings)
         or not doors <= data.door_opening_ids <= ids
         or any(o.wall_id not in segments for o in plan.openings)
-        or {s.stack_id for s in sheet.roof_stacks} != data.stack_bases.keys()
+        or ({s.stack_id for s in sheet.roof_stacks} ^ data.stack_bases.keys()) - explicit
     ):
         raise ValueError("Несогласованные данные листа, сцены и плана")
     views = []

@@ -1,6 +1,12 @@
 """Ярус 3: подготовка, загрузка и валидация наборов данных."""
 
 from lume.contracts import PlanIR, Rng
+from lume.data.houses import (
+    DEFAULT_RICH_OPTIONS,
+    RichHouseOptions,
+    RichSyntheticCase,
+    synthesize_rich_house,
+)
 from lume.data.records import (
     ExamPermit,
     Example,
@@ -15,6 +21,7 @@ from lume.data.records import (
     load_records,
 )
 from lume.data.synth import SyntheticCase, UncertifiedCase, synthesize_case
+from lume.data.yards import synthesize_yard
 
 
 def synthesize_case_stub(case_seed: int, rng: Rng) -> PlanIR:
@@ -25,6 +32,11 @@ def synthesize_case_stub(case_seed: int, rng: Rng) -> PlanIR:
 
 
 __all__ = [
+    "DEFAULT_RICH_OPTIONS",
+    "RichHouseOptions",
+    "RichSyntheticCase",
+    "synthesize_rich_house",
+    "synthesize_yard",
     "ExamPermit",
     "Example",
     "LoadedRecord",
