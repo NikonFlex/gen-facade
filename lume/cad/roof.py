@@ -7,8 +7,11 @@ import numpy
 from shapely import LineString, Polygon, box, union_all
 
 from lume.cad.layers import Layer, texture
+from lume.cad.model import eave_z
 from lume.cad.palette import METAL, ROOF, shade, srgb
 from lume.contracts.enums import MaterialKind
+
+OVERHANG_M = 0.65
 
 
 def plane(triangle):
@@ -34,13 +37,15 @@ def surface(details, normal):
 def slopes(view, data):
     dx, dy = view.direction()
     material = data.details.roof_material if data.details else MaterialKind.STANDING_SEAM
+    clip = box(-OVERHANG_M, -50, view.record.width_m + OVERHANG_M, 200)
     visible = []
     for i, (normal, faces) in enumerate(groups(data.roof_triangles)):
         if normal[0] * dy - normal[1] * dx <= 1e-8:
             continue
-        shape = union_all(
-            [Polygon([view.project(p) for p in tri]) for tri in faces], grid_size=1e-8
-        )
+        raw = union_all([Polygon([view.project(p) for p in tri]) for tri in faces], grid_size=1e-8)
+        shape = raw.intersection(clip)
+        if shape.area <= 1e-8:
+            continue
         depth = sum(y * dx - x * dy for tri in faces for x, y, _ in tri) / len(faces)
         part = Layer(
             f"roof:main:{i}",
@@ -72,9 +77,10 @@ def seams(triangles):
 
 
 def outlines(view, data):
+    clip = box(-OVERHANG_M, -50, view.record.width_m + OVERHANG_M, 200)
     for i, (a, b, kind) in enumerate(seams(data.roof_triangles)):
-        line = LineString([view.project(a), view.project(b)])
-        if line.length > 0.001:
+        line = LineString([view.project(a), view.project(b)]).intersection(clip)
+        if not line.is_empty and line.length > 0.001:
             yield Layer(
                 f"roof:{kind}:{i}", kind, line.buffer(0.045), METAL, attrs={f"data-{kind}": "1"}
             )
@@ -82,7 +88,8 @@ def outlines(view, data):
 
 def gable(view, data):
     """Пересечение скатов вертикальной плоскостью внешней грани стены."""
-    w, h = view.record.width_m, view.record.height_m
+    w = view.record.width_m
+    h = eave_z(view.record.wall_id, view.record.height_m, data.plan)
     cut = LineString([view.point(0, 0)[:2], view.point(w, 0)[:2]])
     fields = []
     for (nx, ny, nz, k), faces in groups(data.roof_triangles):

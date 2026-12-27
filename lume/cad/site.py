@@ -209,10 +209,10 @@ def roofing(panel, plot, faces, details):
 def legend(panel, plot, yard):
     opt = next(o for o in yard.candidates if o.option_id == yard.chosen_option_id)
     values = [
-        f"солнце   {opt.direct_sun_pct:g} %",
-        f"путь   {opt.path_length_m:g} м",
-        f"улица   {opt.street_visibility_pct:g} %",
-        f"обзор из окон   {opt.window_view_pct:g} %",
+        f"солнце   {round(opt.direct_sun_pct, 1):g} %",
+        f"путь   {round(opt.path_length_m, 1):g} м",
+        f"улица   {round(opt.street_visibility_pct, 1):g} %",
+        f"обзор из окон   {round(opt.window_view_pct, 1):g} %",
     ]
     panel.labels.extend(
         [drawing.Label(22, 22, "План участка", 7), drawing.Label(320, 130, "Двор", 6)]
@@ -253,6 +253,9 @@ def render(yard, source, details, mode):
     boundaries(panel, plot, yard)
     for layer in [*neighbors, *features(yard, mode)]:
         drawing.paint(panel, plot, layer, mode)
+    for item in neighbors:
+        px, py = plot.path((item.shape.representative_point().coords[0],))[0]
+        panel.labels.append(drawing.Label(px - 4.5, py + 1, "сосед", 3.2))
     street = path(yard.site.street_red_line)
     if len(street) >= 2:
         line(panel, plot, street, ("street", "#c54032", 0.6, ""))

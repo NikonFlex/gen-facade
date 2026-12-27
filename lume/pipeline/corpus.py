@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from math import inf
 
 from lume import compiler, contracts, data, inference, metrics_core, model
+from lume.contracts.style_palettes import get_style_rule
 from lume.model.condition import BoundProvider
 
 
@@ -18,13 +19,30 @@ class House:
 type Houses = tuple[House, ...]
 
 
-class _RectangularTeacher(BoundProvider):
-    """Синтетический учитель продолжает прямоугольные окна и ритм заданного фасада."""
+def _choice(slot, preferences):
+    valid = [i for i, ok in enumerate(slot.allowed) if ok and not slot.blocked[i]]
+    if not valid:
+        raise data.UncertifiedCase(f"Нет допустимой формы для {slot.frame.slot_id}")
+    return next(
+        (i for shape in preferences for i in valid if slot.pool[i].shape is shape), valid[0]
+    )
+
+
+class _StyleTeacher(BoundProvider):
+    """Фиксированные проёмы сохраняются. Ритм и горизонт берём из исходного плана."""
+
+    def __init__(self, condition: model.ModelCondition, compiled: compiler.Compilation):
+        super().__init__(condition)
+        rule = get_style_rule(compiled.context.spec.style_profile_id)
+        self.scores = {}
+        for key, size in condition.domains.items():
+            index = 0
+            if key in compiled.slots and compiled.slots[key].fixed is None:
+                index = _choice(compiled.slots[key], rule.preferred_window_shapes)
+            self.scores[key] = tuple(0.0 if i == index else -inf for i in range(size))
 
     def score_step(self, _assignments: Mapping[str, int]) -> dict[str, tuple[float, ...]]:
-        # Нулевой индекс — базовый горизонт, заданный ритм и прямоугольник либо точный
-        # проём. Запрещаем сэмплировать иные цели даже при малой вероятности.
-        return {k: (0.0,) + (-inf,) * (n - 1) for k, n in self.condition.domains.items()}
+        return self.scores.copy()
 
 
 def _context(case: data.SyntheticCase) -> compiler.CompileContext:
@@ -69,7 +87,7 @@ def _house(row: data.LoadedRecord) -> House:
         compiled.graph, case.grid.lattice, compiled.domains, case.grid.fixed_openings
     )
     outcome = inference.search_trajectories(
-        _RectangularTeacher(condition),
+        _StyleTeacher(condition, compiled),
         contracts.make_rng(seed),
         inference.SMCOptions(1, seed),
         compiled.problem,

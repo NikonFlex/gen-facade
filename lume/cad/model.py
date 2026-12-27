@@ -51,8 +51,15 @@ class Traces:
     snow_guard: Path2
 
 
+def eave_z(wall_id: str, height_m: float, plan: PlanIR) -> float:
+    wings = {a.wing_id: a for a in plan.wings}
+    seg = next((s for s in plan.walls if s.wall_id == wall_id), None)
+    wing = wings[seg.wing_id] if seg and seg.wing_id in wings else None
+    return min(height_m, wing.eave_height_m) if wing and wing.has_attic else height_m
+
+
 def trace_wall(wall: Wall2DRecord, scene: SceneIR, inputs: ExportInputs) -> Traces:
-    w, h = wall.width_m, wall.height_m
+    w, h = wall.width_m, eave_z(wall.wall_id, wall.height_m, inputs.plan)
     if wall.wall_id in inputs.terrain_profiles:
         samples = inputs.terrain_profiles[wall.wall_id]
     else:

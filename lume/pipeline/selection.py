@@ -38,13 +38,16 @@ class _Candidate:
 
 
 def _verified(
-    compiled: compiler.Compilation, outcome: inference.SearchOutcome, batch: contracts.SampleBatch
+    compiled: compiler.Compilation,
+    outcome: inference.SearchOutcome,
+    batch: contracts.SampleBatch,
+    options: compiler.SheetOptions,
 ) -> Iterator[_Candidate]:
     for i, weight in enumerate(batch.log_weights):
         if not isfinite(weight):
             continue
         try:
-            solution = compiler.compile_solution(compiled, outcome, i)
+            solution = compiler.compile_solution(compiled, outcome, i, options)
         except ValueError:
             # Даже положительный вес не заменяет проверку пути и повторный score_sheet.
             continue
@@ -56,8 +59,14 @@ def _verified(
             yield _Candidate(i, solution, layout, (*_quality(solution.score), weight, -i))
 
 
+_DEFAULT_OPTIONS = compiler.SheetOptions()
+
+
 def select_portfolio(
-    compiled: compiler.Compilation, outcome: inference.SearchOutcome, k: int
+    compiled: compiler.Compilation,
+    outcome: inference.SearchOutcome,
+    k: int,
+    options: compiler.SheetOptions = _DEFAULT_OPTIONS,
 ) -> Selection:
     """Первый лист по качеству, следующие по max-min расстоянию и затем качеству."""
     batch = outcome.batch
@@ -71,7 +80,7 @@ def select_portfolio(
         )
     ):
         return ()
-    pool = list(_verified(compiled, outcome, batch))
+    pool = list(_verified(compiled, outcome, batch, options))
     chosen: list[_Candidate] = []
     while pool and len(chosen) < k:
         best = max(pool, key=lambda item: (item.separation(chosen), item.rank))

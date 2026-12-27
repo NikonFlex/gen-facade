@@ -4,7 +4,7 @@ from shapely import LineString, Polygon, box
 
 from lume.cad import joinery, ornament, roof
 from lume.cad.layers import Layer, polygon, texture
-from lume.cad.model import Lighting
+from lume.cad.model import Lighting, eave_z
 from lume.cad.palette import LIGHT, METAL, ROOF, WALL, shade, srgb
 from lume.contracts.detailing import StackPlacement3D
 from lume.contracts.enums import MaterialKind
@@ -62,9 +62,13 @@ def cuts(view, data):
         yield h, joinery.contour(h, d), d
 
 
-def finishes(view, data):
+def _wall_span(view, data):
     key = view.record.wall_id
-    w, h = view.record.width_m, view.record.height_m
+    return key, view.record.width_m, eave_z(key, view.record.height_m, data.plan)
+
+
+def finishes(view, data):
+    key, w, h = _wall_span(view, data)
     detail = data.details
     zones = [z for z in detail.finish_zones if z.wall_id == key] if detail else []
     color = srgb(zones[0].color) if zones else WALL
@@ -115,9 +119,8 @@ def plinth_layer(view, detail):
     )
 
 
-def hardware(view, night):
-    key = view.record.wall_id
-    w, h = view.record.width_m, view.record.height_m
+def hardware(view, data, night):
+    key, w, h = _wall_span(view, data)
     yield from drains(view, key, h)
     yield Layer(
         "fascia:" + key, "fascia", box(-0.15, h - 0.11, w + 0.15, h + 0.025), METAL, 0.28, 0.28
@@ -146,7 +149,7 @@ def facade(view, data):
                 yield from ornament.ornament(item)
     for hole, cut, d in cuts(view, data):
         yield from joinery.components(hole, cut, d, data)
-    yield from hardware(view, night)
+    yield from hardware(view, data, night)
     if data.details:
         for a in data.details.attached_volumes:
             if a.wall_id == key:

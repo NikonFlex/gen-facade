@@ -26,6 +26,7 @@ class Solution:
     score: SheetScore | None = None
     json_bytes: bytes | None = None
     svg_bytes: bytes | None = None
+    details: contracts.FacadeDetailPlan | None = None
 
 
 def _result(
@@ -125,4 +126,5 @@ def _completed(
         score,
         drawing.model_dump_json().encode(),
         drawing.svg(),
+        drawing.details,
     )

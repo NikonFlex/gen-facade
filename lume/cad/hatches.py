@@ -36,7 +36,8 @@ def joints(bounds, material, pitch, phase):
 
 
 def courses(bounds, m, grid):
-    p, direction, phase = grid
+    p, direction, phase = max(grid[0], 0.2), grid[1], grid[2]
+    grid = (p, direction, phase)
     x, y, u, v = bounds
     if m in (*STONE, *TILE, *BRICK):
         yield from joints(bounds, m, p, phase)
