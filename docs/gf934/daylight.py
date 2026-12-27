@@ -10,7 +10,7 @@ from dev import load, rows
 
 from lume.bench.studies import calibrate_radiance
 from lume.pipeline.physics import Lighting, _frame, _trace, triangles
-from lume.pipeline.study import compile_plan
+from lume.pipeline.study import compile_plan, sensor_grid
 
 SKY = """void brightfunc skyfn
 2 sky sky.cal
@@ -54,7 +54,7 @@ def ray(folder, scene, samples):
 
 
 def points(folder, item):
-    ctx = compile_plan(item.plan, item.spec, item.site).context
+    ctx = compile_plan(item.plan, item.spec, item.site, offset_m=0).context
     scene = SKY
     i = 0
     for surf in ctx.scene.surfaces:
@@ -67,15 +67,7 @@ def points(folder, item):
         x, y, z = _frame(frame, slot, Lighting()).origin_floor_m
         u, v, _ = frame.normal
         samples += f"{x + u * 0.002} {y + v * 0.002} {z} {u} {v} 0\n"
-    frames = tuple(
-        f.model_copy(
-            update=dict(
-                point_m=tuple(v + n * 0.002 for v, n in zip(f.point_m, f.normal, strict=True))
-            )
-        )
-        for f in ctx.lattice.slot_frames
-    )
-    shifted = ctx.lattice.model_copy(update=dict(slot_frames=frames))
+    shifted = sensor_grid(ctx.lattice)
 
     def trace(a, b):
         return [
