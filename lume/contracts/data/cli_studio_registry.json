@@ -1,0 +1,266 @@
+{
+  "cli_commands": [
+    {
+      "name": "run",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Полный прогон конвейера для одного плана дома и текста описания."
+    },
+    {
+      "name": "batch",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Пакетный прогон каталога планов с манифестом результатов."
+    },
+    {
+      "name": "synth",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Детерминированная генерация синтетического набора по seed."
+    },
+    {
+      "name": "extract",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Извлечение структурированных фактов из входных наборов."
+    },
+    {
+      "name": "guidelines",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1
+      ],
+      "summary": "Генерация и проверка сводки правил и методических ориентиров."
+    },
+    {
+      "name": "rules",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1
+      ],
+      "summary": "Просмотр и валидация нормативных и стилевых правил."
+    },
+    {
+      "name": "calibrate",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Калибровка порогов валидаторов и оценщиков по размеченной выборке."
+    },
+    {
+      "name": "realtest",
+      "required_flags": [
+        "--sheets"
+      ],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Оценка на реальном тесте с обязательным флагом листов --sheets."
+    },
+    {
+      "name": "vectorize",
+      "required_flags": [
+        "--collect"
+      ],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Векторизация и сбор примеров с обязательным флагом --collect."
+    },
+    {
+      "name": "serve",
+      "required_flags": [
+        "--review",
+        "--markup"
+      ],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Запуск веб-студии с поддержкой режимов --review и --markup."
+    },
+    {
+      "name": "train",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Запуск обучения моделей шага 1 и шага 4 по манифесту."
+    },
+    {
+      "name": "eval",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Вычисление пяти групп метрик качества и доверительных интервалов."
+    },
+    {
+      "name": "ablation",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Сравнение вариантов архитектуры и отключённых ограничений."
+    },
+    {
+      "name": "export",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Экспорт фасадов в SVG, JSON, АР PDF, IFC, DXF и 3D-сетку."
+    },
+    {
+      "name": "validate",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Независимая проверка контрактов, сертификатов и геометрии."
+    },
+    {
+      "name": "inspect",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1
+      ],
+      "summary": "Инспекция артефактов прогона, трасс и версий схем."
+    },
+    {
+      "name": "compare",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Сравнение двух прогонов по метрикам, геометрии и ограничениям."
+    },
+    {
+      "name": "dataset",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Управление разбиениями и контролем целостности датасетов."
+    },
+    {
+      "name": "studio",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Управление состоянием и проектами интерактивной веб-студии."
+    },
+    {
+      "name": "bench",
+      "required_flags": [],
+      "exit_codes": [
+        0,
+        1,
+        2
+      ],
+      "summary": "Запуск воспроизводимых бенчмарков времени, точности и стабильности."
+    }
+  ],
+  "studio_routes": [
+    {
+      "path": "/studio",
+      "guarantees": [
+        "optimistic_version_guard"
+      ],
+      "summary": "Редактор дома с оптимистической защитой от перезаписи чужой версии."
+    },
+    {
+      "path": "/lab",
+      "guarantees": [
+        "model_comparison"
+      ],
+      "summary": "Сравнение выходов моделей и базовых методов на одном входе."
+    },
+    {
+      "path": "/markup",
+      "guarantees": [
+        "queue_persistence"
+      ],
+      "summary": "Разметка домов с устойчивым сохранением очереди проверки."
+    },
+    {
+      "path": "/data",
+      "guarantees": [
+        "dataset_manifest_read"
+      ],
+      "summary": "Обзор манифестов, разбиений и покрытия датасетов."
+    },
+    {
+      "path": "/catalog",
+      "guarantees": [
+        "style_matrix_read"
+      ],
+      "summary": "Каталог 24 профилей и 183 позиций с честными кодами E/V/H/?."
+    },
+    {
+      "path": "/rules",
+      "guarantees": [
+        "normative_trace_read"
+      ],
+      "summary": "Просмотр активных правил, предикатов G и ссылок на нормы."
+    },
+    {
+      "path": "/review",
+      "guarantees": [
+        "blind_comparison"
+      ],
+      "summary": "Слепая попарная проверка вариантов без раскрытия источника."
+    },
+    {
+      "path": "/study",
+      "guarantees": [
+        "ties_supported"
+      ],
+      "summary": "Исследование с оценками людей и явной поддержкой ничьих."
+    }
+  ]
+}
