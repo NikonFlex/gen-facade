@@ -132,15 +132,15 @@ def _zones(plan, rule):
         wing = wings[wall.wing_id]
         for kind, bottom, top, material, color in _layers(wing, rule):
             yield detailing.WallFinishZone(
-                zone_id=f"{wall.wall_id}:{kind}",
-                wall_id=wall.wall_id,
-                role=kind,
-                polygon_m=_rect(0, bottom, widths[wall.wall_id], top - bottom),
-                material=material,
-                color=color,
-                pitch_m=texture.pitch_m,
-                orientation=texture.orientation,
                 corner_phase_m=texture.corner_phase_m,
+                orientation=texture.orientation,
+                pitch_m=texture.pitch_m,
+                color=color,
+                material=material,
+                polygon_m=_rect(0, bottom, widths[wall.wall_id], top - bottom),
+                role=kind,
+                wall_id=wall.wall_id,
+                zone_id=f"{wall.wall_id}:{kind}",
             )
 
 
