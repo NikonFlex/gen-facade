@@ -47,11 +47,10 @@ def assembly(data):
     return _assembly(data.roof_triangles, data.plan.walls, data.details, data.lighting_mode)
 
 
-def slopes(view, data):
+def positioned(view, data):
     dx, dy = view.direction()
     material = data.details.roof_material if data.details else MaterialKind.STANDING_SEAM
     clip = box(-OVERHANG_M, -50, view.record.width_m + OVERHANG_M, 200)
-    visible = []
     panels, features = assembly(data)
     for i, (normal, faces) in enumerate(panels):
         if normal[0] * dy - normal[1] * dx <= 1e-8:
@@ -60,7 +59,8 @@ def slopes(view, data):
         shape = raw.intersection(clip)
         if shape.area <= 1e-8:
             continue
-        depth = sum(y * dx - x * dy for tri in faces for x, y, _ in tri) / len(faces)
+        pts = [p for tri in faces for p in tri]
+        depth = sum(x * dy - y * dx for x, y, _ in pts) / len(pts)
         part = Layer(
             f"roof:main:{i}",
             "roof",
@@ -70,20 +70,26 @@ def slopes(view, data):
             grid=texture(material),
             attrs={"data-roof-face": str(i), "data-roof": "1"},
         )
-        visible.append((depth, part))
-    yield from (part for _, part in sorted(visible, key=lambda pair: -pair[0]))
-
+        yield depth, part
     yield from _project(view, features, clip)
 
 
 def _project(view, features, clip):
     dx, dy = view.direction()
-    for axis, layer, faces in features:
-        if axis.wall.wall_id != view.record.wall_id and abs(axis.dx * dx + axis.dy * dy) > 1e-6:
+    for idx, (axis, layer, faces) in enumerate(features):
+        dot = axis.dx * dx + axis.dy * dy
+        if dot < -1e-6:
             continue
         shape = roof_dormers.projection(faces, view.project).intersection(clip)
         if shape.area > 1e-8:
-            yield replace(layer, shape=shape)
+            mx, my = axis.xy(axis.length / 2)
+            pts = [p for tri in faces for p in tri]
+            base = (
+                mx * dy - my * dx + 0.01
+                if dot > 1e-6
+                else sum(x * dy - y * dx for x, y, _ in pts) / len(pts)
+            )
+            yield base + 1e-5 * idx, replace(layer, shape=shape)
 
 
 def seams(triangles):
