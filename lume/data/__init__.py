@@ -1,6 +1,20 @@
 """Ярус 3: подготовка, загрузка и валидация наборов данных."""
 
 from lume.contracts import PlanIR, Rng
+from lume.data.records import (
+    ExamPermit,
+    Example,
+    LoadedRecord,
+    Manifest,
+    Purpose,
+    Recipe,
+    Record,
+    SourcePin,
+    Split,
+    Template,
+    load_records,
+)
+from lume.data.synth import SyntheticCase, UncertifiedCase, synthesize_case
 
 
 def synthesize_case_stub(case_seed: int, rng: Rng) -> PlanIR:
@@ -10,4 +24,20 @@ def synthesize_case_stub(case_seed: int, rng: Rng) -> PlanIR:
     )
 
 
-__all__ = ["synthesize_case_stub"]
+__all__ = [
+    "ExamPermit",
+    "Example",
+    "LoadedRecord",
+    "Manifest",
+    "Purpose",
+    "Recipe",
+    "Record",
+    "SourcePin",
+    "Split",
+    "SyntheticCase",
+    "Template",
+    "UncertifiedCase",
+    "load_records",
+    "synthesize_case",
+    "synthesize_case_stub",
+]
