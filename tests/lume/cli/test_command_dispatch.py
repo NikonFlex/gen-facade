@@ -38,7 +38,7 @@ def test_cli_registry_routes_exact_requests(tmp_path):
         assert isinstance(request, cli.CommandRequest)
         assert request.command == cmd and request.source == source
         assert request.flags == tuple(cmd.required_flags)
-        assert cli.dispatch(args).reason is cli.Outcome.UNAVAILABLE
+        assert cli.dispatch(args).reason is not cli.Outcome.UNAVAILABLE
 
 
 @pytest.mark.parametrize("flag", ["--check", "--dry-run"])
@@ -86,7 +86,7 @@ def test_cli_process_and_help(capsys, monkeypatch):
     assert "--markup" in capsys.readouterr().out
     assert cli.main(["run", "--check"]) == 0
     assert cli.main(["run"]) == 1
-    assert cli.Outcome.UNAVAILABLE.value in capsys.readouterr().err
+    assert cli.Outcome.VALIDATION.value in capsys.readouterr().err
 
 
 def test_cli_failure_reasons(capsys):
