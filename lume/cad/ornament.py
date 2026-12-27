@@ -1,0 +1,141 @@
+"""Рельеф стен и пристроек, размеры в метрах."""
+
+from shapely import Point, Polygon, box, union_all
+
+from lume.cad.layers import Layer, polygon
+from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
+from lume.contracts.detailing import AttachedKind, ColumnKind, DecorElementKind, RailingKind
+from lume.contracts.enums import RoofKind
+
+
+def ornament(item):
+    key = "decor:" + item.decor_id
+    shape = polygon(item.polygon_m)
+    x, y, u, v = shape.bounds
+    color = srgb(item.color)
+    p = item.projection_m
+    kind = item.kind
+    yield Layer(key, kind, shape, color, p, p, item.material)
+    if kind is DecorElementKind.PILASTER:
+        for i, z in enumerate((y, v - 0.15)):
+            yield Layer(
+                f"{key}:order:{i}",
+                "order",
+                box(x - 0.07, z, u + 0.07, z + 0.15),
+                color,
+                p + 0.04,
+                p + 0.04,
+            )
+    if kind is DecorElementKind.QUOIN_RUST:
+        n = max(1, round((v - y) / 0.28))
+        h = (v - y) / n
+        for i in range(n):
+            block = box(x, y + i * h + 0.012, u + 0.085 * (i % 2), y + (i + 1) * h)
+            yield Layer(
+                f"{key}:{i}", "rust", block, shade(color, 1.12), p + 0.03, p + 0.03, item.material
+            )
+    yield from relief(item, key, shape, color)
+
+
+def relief(item, key, shape, color):
+    kind, p = item.kind, item.projection_m
+    x, y, u, v = shape.bounds
+    if kind in (DecorElementKind.FRIEZE_PANEL, DecorElementKind.FLOWER_BOX):
+        flowers = kind is DecorElementKind.FLOWER_BOX
+        dots = [
+            Point(x + i * 0.16, v if flowers else (y + v) / 2).buffer(0.065, quad_segs=2)
+            for i in range(1, max(2, int((u - x) / 0.16)))
+        ]
+        yield Layer(
+            key + ":relief",
+            "relief",
+            union_all(dots),
+            "#58805b" if flowers else shade(color, 0.67),
+            p + 0.02,
+            0.04,
+        )
+
+
+def columns(a, key, color):
+    x, y = a.offset_m, a.floor_z_m
+    k = a.column_kind
+    r = 0.04 if k is ColumnKind.STEEL_POST else 0.09
+    z = a.top_z_m - 0.13
+    for i in range(a.column_count):
+        s = x + 0.14 + (a.width_m - 0.28) * i / max(1, a.column_count - 1)
+        b = r * 1.7 if k is ColumnKind.TAPERED_PIER else r
+        form = Polygon([(s - b, y), (s + b, y), (s + r, z), (s - r, z)])
+        name = f"{key}:column:{i}"
+        yield Layer(name, k, form, color, a.depth_m, 2 * b)
+        if k is ColumnKind.CLASSICAL_ORDER:
+            for j, t in enumerate((y, z - 0.12)):
+                yield Layer(
+                    f"{name}:{j}",
+                    "order",
+                    box(s - 0.14, t, s + 0.14, t + 0.12),
+                    color,
+                    a.depth_m + 0.05,
+                    0.28,
+                )
+        if k is ColumnKind.ROUND_LOG:
+            yield Layer(
+                name + ":glint",
+                "glint",
+                box(s, y, s + 0.04, z),
+                shade(color, 1.22),
+                a.depth_m + 0.01,
+                0.01,
+            )
+
+
+def rail(a, key, color):
+    x, y = a.offset_m, a.floor_z_m
+    w, h = a.width_m, a.railing_height_m
+    k = a.railing_kind
+    spans = [(x, x + w * 0.25), (x + 0.75 * w, x + w)] if a.step_count else [(x, x + w)]
+    for i, (lft, end) in enumerate(spans):
+        name = f"{key}:rail:{i}"
+        top = box(lft, y + h - 0.06, end, y + h)
+        if k in (RailingKind.GLASS_PARAPET, RailingKind.SOLID_PARAPET):
+            fill = GLASS if k is RailingKind.GLASS_PARAPET else color
+            yield Layer(name + ":panel", k, box(lft, y, end, y + h), fill, a.depth_m, 0.05)
+        else:
+            r = 0.012 if k is RailingKind.WROUGHT_IRON else 0.035
+            gap = 0.16 if k is RailingKind.CARVED_FLAT else 0.13
+            bars = [
+                box(lft + j * gap, y, lft + j * gap + 2 * r, y + h)
+                for j in range(int((end - lft) / gap) + 1)
+            ]
+            top = union_all([top, *bars])
+        yield Layer(name, k, top, color, a.depth_m + 0.02, 0.07)
+
+
+def attached(a, ground, night):
+    key = "attached:" + a.volume_id
+    x, y, w, t, p = a.offset_m, a.floor_z_m, a.width_m, a.top_z_m, a.depth_m
+    color, trim = srgb(a.primary_color), srgb(a.trim_color)
+    k = a.kind
+    dormer = k in (AttachedKind.DORMER_GABLE, AttachedKind.DORMER_SHED)
+    floor = box(x, y, x + w, t) if dormer else box(x, y - 0.15, x + w, y)
+    yield Layer(key, k, floor, color, p, p)
+    if dormer:
+        yield Layer(key + ":glass", "glass", floor.buffer(-0.18), GLASS, p + 0.02, 0.02)
+    if k not in (AttachedKind.TERRACE_DECK, AttachedKind.BALCONY):
+        lid = box(x - 0.13, t - 0.13, x + w + 0.13, t)
+        if k is AttachedKind.DORMER_GABLE or (not dormer and a.roof_kind is RoofKind.GABLE):
+            lid = lid | Polygon([(x - 0.13, t), (x + w + 0.13, t), (x + 0.5 * w, t + 0.24 * w)])
+        yield Layer(key + ":roof", "canopy", lid, METAL, p + 0.14, p + 0.14)
+    if a.column_kind is not ColumnKind.NONE:
+        yield from columns(a, key, trim)
+    if a.railing_kind is not RailingKind.NONE and a.railing_height_m:
+        yield from rail(a, key, trim)
+    for i in range(a.step_count):
+        z = y - (y - ground) * i / a.step_count
+        tread = box(x + w * 0.24, ground, x + w * 0.76, z)
+        yield Layer(
+            f"{key}:step:{i}", "step", tread, shade(color, 1 - 0.025 * i), p + 0.3 * (i + 1), 0.3
+        )
+    if night:
+        yield Layer(
+            key + ":light", "light", box(x, y - 0.08, x + w, y - 0.05), LIGHT, p + 0.01, 0.02
+        )

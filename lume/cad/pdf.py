@@ -104,10 +104,12 @@ def _content(page: Page, codes: dict[str, str]) -> bytes:
     commands = [f"{_PT:.7f} 0 0 -{_PT:.7f} 0 {A3_HEIGHT_MM * _PT:.7g} cm 0.25 w {_rgb(INK)} RG"]
     for panel in page:
         for stroke in panel.strokes:
-            x, y = stroke.points[0]
-            commands.append(f"{x:.4f} {y:.4f} m")
-            commands.extend(f"{x:.4f} {y:.4f} l" for x, y in stroke.points[1:])
-            commands.append(f"{_rgb(stroke.fill)} rg b" if stroke.fill else "S")
+            commands.append(f"{stroke.width} w {_rgb(stroke.ink)} RG")
+            for ring in (stroke.points, *stroke.holes):
+                x, y = ring[0]
+                commands.append(f"{x:.4f} {y:.4f} m")
+                commands.extend(f"{x:.4f} {y:.4f} l" for x, y in ring[1:])
+            commands.append(f"{_rgb(stroke.fill)} rg b*" if stroke.fill else "S")
         commands.append(_rgb(INK) + " rg")
         for label in panel.labels:
             encoded = "".join(codes[c] for c in label.text)

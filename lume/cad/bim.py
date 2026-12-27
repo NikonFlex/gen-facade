@@ -22,6 +22,7 @@ _TYPES = {
     Part.WINDOW: ("IFCWINDOW", "$,$,.WINDOW.,.NOTDEFINED.,$"),
     Part.ROOF: ("IFCROOF", ".NOTDEFINED."),
     Part.STACK: ("IFCBUILDINGELEMENTPROXY", ".NOTDEFINED."),
+    Part.DETAIL: ("IFCBUILDINGELEMENTPROXY", ".NOTDEFINED."),
 }
 
 
@@ -59,7 +60,7 @@ class _Step:
         self.root("IFCRELAGGREGATES", "Project", f"{project},({building})")
         return context, placement, building
 
-    def body(self, context: str, faces: tuple[Triangle, ...]) -> str:
+    def body(self, context: str, faces: tuple[Triangle, ...], color: str = "") -> str:
         indices = {}
         coords = []
         for face in faces:
@@ -70,6 +71,12 @@ class _Step:
         triangles = ",".join(str(tuple(indices[p] for p in face)) for face in faces)
         points = self.add("IFCCARTESIANPOINTLIST3D((" + ",".join(coords) + "))")
         mesh = self.add(f"IFCTRIANGULATEDFACESET({points},$,$,({triangles}),$)")
+        if color:
+            rgb = ",".join(f"{c / 255:.6f}" for c in bytes.fromhex(color[1:]))
+            tint = self.add(f"IFCCOLOURRGB($,{rgb})")
+            style = self.add(f"IFCSURFACESTYLESHADING({tint},0.)")
+            face_style = self.add(f"IFCSURFACESTYLE($,.BOTH.,({style}))")
+            self.add(f"IFCSTYLEDITEM({mesh},({face_style}),$)")
         rep = self.add(f"IFCSHAPEREPRESENTATION({context},'Body','Tessellation',({mesh}))")
         return self.add(f"IFCPRODUCTDEFINITIONSHAPE($,$,({rep}))")
 
@@ -79,7 +86,7 @@ def ifc(parts: list[Solid], matrix: Transform4x4) -> bytes:
     context, placement, building = step.setup()
     elements = {}
     for part in parts:
-        body = step.body(context, part.faces)
+        body = step.body(context, part.faces, part.color)
         kind, extra = _TYPES[part.kind]
         product = step.root(kind, part.name, f"$,{placement},{body},$,{extra}")
         elements[part.name] = product
