@@ -1,0 +1,232 @@
+[
+  {
+    "case_id": "plan-reject-multifamily",
+    "contract": "PlanIR",
+    "updates": {"building_kind": "multifamily"}
+  },
+  {
+    "case_id": "plan-reject-three-storeys",
+    "contract": "PlanIR",
+    "updates": {
+      "wings": [
+        {"wing_id": "w3", "full_storeys": 3, "has_attic": false, "eave_height_m": 9.3}
+      ]
+    }
+  },
+  {
+    "case_id": "plan-reject-door-calib-metric-json",
+    "contract": "PlanIR",
+    "updates": {"input_format": "metric_json", "scale_origin": "door_090_calibrated"}
+  },
+  {
+    "case_id": "plan-reject-door-calib-obj-3d",
+    "contract": "PlanIR",
+    "updates": {"input_format": "obj_3d", "scale_origin": "door_090_calibrated"}
+  },
+  {
+    "case_id": "plan-reject-extra-field",
+    "contract": "PlanIR",
+    "updates": {"unexpected_field": 123}
+  },
+  {
+    "case_id": "site-reject-neighbor-height-order",
+    "contract": "SiteIR",
+    "updates": {
+      "neighbors": [
+        {
+          "neighbor_id": "nbr-bad",
+          "footprint": [
+            {"x": 16.0, "y": 0.0},
+            {"x": 20.0, "y": 0.0},
+            {"x": 20.0, "y": 4.0}
+          ],
+          "h_min_m": 9.0,
+          "h_max_m": 6.0
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "site-reject-zero-crown-radius",
+    "contract": "SiteIR",
+    "updates": {
+      "trees": [
+        {
+          "tree_id": "tree-bad",
+          "position": {"x": -4.0, "y": 4.0},
+          "height_m": 8.0,
+          "crown_radius_m": 0.0,
+          "foliage_kind": "conifer",
+          "tau_tree": 0.2
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "site-reject-tau-over-one",
+    "contract": "SiteIR",
+    "updates": {
+      "trees": [
+        {
+          "tree_id": "tree-bad-tau",
+          "position": {"x": -4.0, "y": 4.0},
+          "height_m": 8.0,
+          "crown_radius_m": 2.0,
+          "foliage_kind": "conifer",
+          "tau_tree": 1.2
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "room-reject-negative-privacy",
+    "contract": "RoomGraph",
+    "updates": {
+      "rooms": [
+        {
+          "room_id": "r-bad",
+          "role": "living",
+          "storey_index": 1,
+          "in_attic": false,
+          "wall_ids": ["w-south"],
+          "privacy_budget": -1
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "spec-reject-three-storeys",
+    "contract": "HouseSpec",
+    "updates": {"full_storeys": 3}
+  },
+  {
+    "case_id": "spec-reject-palette-sum-95",
+    "contract": "HouseSpec",
+    "nested_path": ["palette", "accent_pct"],
+    "value": 5
+  },
+  {
+    "case_id": "spec-reject-style-profile-25",
+    "contract": "HouseSpec",
+    "updates": {"style_profile_id": 25}
+  },
+  {
+    "case_id": "spec-reject-catalog-item-184",
+    "contract": "HouseSpec",
+    "updates": {"selected_catalog_item_ids": [184]}
+  },
+  {
+    "case_id": "spec-reject-zero-texture-pitch",
+    "contract": "HouseSpec",
+    "nested_path": ["texture", "pitch_m"],
+    "value": 0.0
+  },
+  {
+    "case_id": "scene-reject-low-plinth",
+    "contract": "SceneIR",
+    "updates": {
+      "wall_terrains": [
+        {"wall_id": "w-south", "z_terrain_m": 100.3}
+      ]
+    }
+  },
+  {
+    "case_id": "ray-reject-zero-delta",
+    "contract": "RayTable",
+    "updates": {"delta_ulx": 0}
+  },
+  {
+    "case_id": "ray-reject-attenuation-over-1000",
+    "contract": "RayTable",
+    "updates": {
+      "entries": [
+        {
+          "slot_id": "slot-south-1",
+          "flux_ulx": 1000,
+          "local_attenuation_permille": 1001,
+          "class3_shade_ulx": 0,
+          "critical_neighbor_height_m": null
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "result-reject-non-terminal-status",
+    "contract": "GenerationResult",
+    "updates": {"search_status": "running"}
+  },
+  {
+    "case_id": "result-reject-completed-zero-z-minus",
+    "contract": "GenerationResult",
+    "updates": {"z_minus": 0.0}
+  },
+  {
+    "case_id": "result-reject-completed-empty-portfolio",
+    "contract": "GenerationResult",
+    "updates": {"portfolio_sheet_ids": []}
+  },
+  {
+    "case_id": "result-reject-completed-four-sheets",
+    "contract": "GenerationResult",
+    "updates": {"portfolio_sheet_ids": ["s1", "s2", "s3", "s4"]}
+  },
+  {
+    "case_id": "result-reject-certified-on-assumed-flat",
+    "contract": "GenerationResult",
+    "updates": {"site_provenance": "assumed_flat_free", "insolation_certified": true}
+  },
+  {
+    "case_id": "result-reject-inconclusive-positive-z-minus",
+    "contract": "GenerationResult",
+    "updates": {
+      "search_status": "certificate_inconclusive",
+      "z_minus": 0.2,
+      "z_plus_max": 0.5
+    }
+  },
+  {
+    "case_id": "result-reject-needs-input-empty-uncertainty",
+    "contract": "GenerationResult",
+    "updates": {
+      "search_status": "needs_input",
+      "uncertainty_kinds": []
+    }
+  },
+  {
+    "case_id": "result-reject-infeasible-bad-hash",
+    "contract": "GenerationResult",
+    "updates": {
+      "search_status": "infeasible_on_lattice",
+      "lattice_hash": "short-hash",
+      "quickxplain_core": ["c1"]
+    }
+  },
+  {
+    "case_id": "result-reject-infeasible-empty-core",
+    "contract": "GenerationResult",
+    "updates": {
+      "search_status": "infeasible_on_lattice",
+      "quickxplain_core": []
+    }
+  },
+  {
+    "case_id": "sheet-reject-short-chimney-on-flat-roof",
+    "contract": "FacadeSheet",
+    "updates": {
+      "roof_kind": "flat",
+      "roof_stacks": [
+        {"stack_id": "stack-ch-low", "kind": "chimney", "height_above_roof_m": 1.5}
+      ]
+    }
+  },
+  {
+    "case_id": "export-reject-non-a3-width",
+    "contract": "ExportManifest",
+    "updates": {"pdf_width_mm": 210.0}
+  },
+  {
+    "case_id": "export-reject-missing-artifact",
+    "contract": "ExportManifest",
+    "updates": {"artifacts": ["facade.svg", "ar_sheet.pdf"]}
+  }
+]

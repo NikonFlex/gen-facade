@@ -1,0 +1,359 @@
+{
+  "PlanIR": {
+    "schema_version": "2.0.0",
+    "plan_id": "plan-cottage-001",
+    "input_format": "metric_json",
+    "mode": "with_openings",
+    "contour_shape": "l_shape",
+    "scale_origin": "metric_native",
+    "building_kind": "cottage",
+    "wings": [
+      {
+        "wing_id": "wing-main",
+        "full_storeys": 2,
+        "has_attic": true,
+        "eave_height_m": 6.2
+      },
+      {
+        "wing_id": "wing-side",
+        "full_storeys": 1,
+        "has_attic": false,
+        "eave_height_m": 3.4
+      }
+    ],
+    "walls": [
+      {
+        "wall_id": "w-south",
+        "wing_id": "wing-main",
+        "start": {"x": 0.0, "y": 0.0},
+        "end": {"x": 10.0, "y": 0.0}
+      },
+      {
+        "wall_id": "w-east",
+        "wing_id": "wing-main",
+        "start": {"x": 10.0, "y": 0.0},
+        "end": {"x": 10.0, "y": 8.0}
+      }
+    ],
+    "openings": [
+      {
+        "opening_id": "op-entry",
+        "wall_id": "w-south",
+        "offset_m": 4.23,
+        "width_m": 1.02,
+        "sill_m": 0.0,
+        "height_m": 2.13,
+        "is_main_entrance": true
+      },
+      {
+        "opening_id": "op-win-1",
+        "wall_id": "w-south",
+        "offset_m": 1.37,
+        "width_m": 1.43,
+        "sill_m": 0.87,
+        "height_m": 1.52,
+        "is_main_entrance": false
+      }
+    ],
+    "forbidden_zones_floor1": [
+      {
+        "wall_id": "w-east",
+        "start_m": 3.1,
+        "end_m": 3.35,
+        "reason": "interior_partition"
+      }
+    ],
+    "alignment_transform": null
+  },
+  "SiteIR": {
+    "schema_version": "2.0.0",
+    "site_id": "site-spb-001",
+    "provenance": "geojson_explicit",
+    "parcel_polygon": [
+      {"x": -10.0, "y": -10.0},
+      {"x": 20.0, "y": -10.0},
+      {"x": 20.0, "y": 20.0},
+      {"x": -10.0, "y": 20.0}
+    ],
+    "street_red_line": [
+      {"x": -10.0, "y": -10.0},
+      {"x": 20.0, "y": -10.0}
+    ],
+    "fence_segments": [
+      {"x": -10.0, "y": -10.0},
+      {"x": -10.0, "y": 20.0}
+    ],
+    "street_setback_m": 5.0,
+    "neighbor_setback_m": 3.0,
+    "lat_deg": 59.9343,
+    "lon_deg": 30.3351,
+    "north_azimuth_deg": 12.5,
+    "terrain_samples": [
+      {"x": 0.0, "y": 0.0, "z": 100.0},
+      {"x": 10.0, "y": 8.0, "z": 99.7}
+    ],
+    "neighbors": [
+      {
+        "neighbor_id": "nbr-east",
+        "footprint": [
+          {"x": 16.0, "y": 0.0},
+          {"x": 24.0, "y": 0.0},
+          {"x": 24.0, "y": 8.0},
+          {"x": 16.0, "y": 8.0}
+        ],
+        "h_min_m": 6.0,
+        "h_max_m": 8.5
+      }
+    ],
+    "trees": [
+      {
+        "tree_id": "tree-1",
+        "position": {"x": -4.0, "y": 4.0},
+        "height_m": 9.0,
+        "crown_radius_m": 2.4,
+        "foliage_kind": "deciduous",
+        "tau_tree": 0.35
+      }
+    ],
+    "view_zones": [
+      {
+        "zone_id": "view-south",
+        "kind": "garden",
+        "direction_deg": 180.0
+      }
+    ]
+  },
+  "RoomGraph": {
+    "schema_version": "2.0.0",
+    "rooms": [
+      {
+        "room_id": "room-living",
+        "role": "living",
+        "storey_index": 1,
+        "in_attic": false,
+        "wall_ids": ["w-south", "w-east"],
+        "privacy_budget": 2
+      },
+      {
+        "room_id": "room-bedroom",
+        "role": "bedroom",
+        "storey_index": 2,
+        "in_attic": false,
+        "wall_ids": ["w-south"],
+        "privacy_budget": 1
+      }
+    ],
+    "adjacencies": [
+      ["room-living", "room-bedroom"]
+    ]
+  },
+  "HouseSpec": {
+    "schema_version": "2.0.0",
+    "house_id": "house-001",
+    "full_storeys": 2,
+    "has_attic": true,
+    "style_profile_id": 7,
+    "palette": {
+      "primary_pct": 60,
+      "secondary_pct": 30,
+      "accent_pct": 10,
+      "primary_color": {"lightness": 0.88, "chroma": 0.03, "hue_deg": 85.0},
+      "secondary_color": {"lightness": 0.45, "chroma": 0.06, "hue_deg": 40.0},
+      "accent_color": {"lightness": 0.32, "chroma": 0.09, "hue_deg": 230.0},
+      "primary_material": "plaster",
+      "secondary_material": "brick",
+      "accent_material": "timber_cladding"
+    },
+    "texture": {
+      "pitch_m": 0.25,
+      "orientation": "horizontal",
+      "corner_phase_m": 0.05,
+      "muntin_cols": 2,
+      "muntin_rows": 3
+    },
+    "photo_reference_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "selected_catalog_item_ids": [1, 42, 183],
+    "user_overrides": [
+      {"target_id": "op-entry", "field_name": "width_m", "value_text": "1.02"}
+    ]
+  },
+  "SceneIR": {
+    "schema_version": "2.0.0",
+    "scene_id": "scene-001",
+    "z_floor0_abs_m": 100.6,
+    "h_plinth_min_m": 0.45,
+    "plinth_ref_m": 0.6,
+    "wall_terrains": [
+      {"wall_id": "w-south", "z_terrain_m": 100.0},
+      {"wall_id": "w-east", "z_terrain_m": 99.85}
+    ],
+    "roof_kind": "gable",
+    "shading_elements": [
+      {
+        "element_id": "eave-south",
+        "shading_class": "envelope",
+        "attenuation_permille": 120
+      }
+    ],
+    "ifc_transform": {
+      "matrix": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 100.6],
+        [0.0, 0.0, 0.0, 1.0]
+      ]
+    },
+    "genplan3d_transform": {
+      "matrix": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0]
+      ]
+    }
+  },
+  "CandidateLattice": {
+    "schema_version": "2.0.0",
+    "slots": [
+      {
+        "slot_id": "slot-south-1",
+        "candidates": [
+          {
+            "candidate_id": "cand-mand-1",
+            "shape": "rectangular",
+            "width_m": 1.43,
+            "height_m": 1.52,
+            "is_mandatory": true
+          },
+          {
+            "candidate_id": "cand-opt-1",
+            "shape": "arched",
+            "width_m": 1.2,
+            "height_m": 1.6,
+            "is_mandatory": false
+          }
+        ]
+      }
+    ],
+    "lattice_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "ConstraintGraph": {
+    "schema_version": "2.0.0",
+    "graph_id": "cg-001",
+    "wing_horizons_tact1": ["wing-main:6.2", "wing-side:3.4"],
+    "wall_rhythms_tact2": [
+      {
+        "wall_id": "w-south",
+        "rhythm_mode": "mirror",
+        "axes_m": [2.0, 5.0, 8.0]
+      }
+    ],
+    "slot_factors_tact3": [
+      {"slot_id": "slot-south-1", "domain_size": 2}
+    ],
+    "active_room_count": 2,
+    "max_separator_width": 1
+  },
+  "RayTable": {
+    "schema_version": "2.0.0",
+    "delta_ulx": 1000,
+    "entries": [
+      {
+        "slot_id": "slot-south-1",
+        "flux_ulx": 250500,
+        "local_attenuation_permille": 125,
+        "class3_shade_ulx": 12000,
+        "critical_neighbor_height_m": 7.4
+      }
+    ]
+  },
+  "SampleBatch": {
+    "schema_version": "2.0.0",
+    "trajectories": [
+      {"v0": 0, "v1": 1},
+      {"v0": 1, "v1": 0}
+    ],
+    "log_weights": [-0.2, -0.5],
+    "ess": 1.91,
+    "z_minus": 0.42,
+    "z_plus_max": 0.85,
+    "z_plus_mask": 0.63,
+    "seed": 42
+  },
+  "GenerationResult": {
+    "schema_version": "2.0.0",
+    "search_status": "completed",
+    "site_provenance": "geojson_explicit",
+    "insolation_certified": true,
+    "z_minus": 0.42,
+    "z_plus_max": 0.85,
+    "portfolio_sheet_ids": ["sheet-001", "sheet-002"],
+    "uncertainty_kinds": [],
+    "lattice_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "quickxplain_core": []
+  },
+  "FacadeSheet": {
+    "schema_version": "2.0.0",
+    "sheet_id": "sheet-001",
+    "roof_kind": "flat",
+    "walls_2d": [{"wall_id": "w-south", "width_m": 10.0, "height_m": 6.2}],
+    "meshes_3d": [{"mesh_id": "mesh-w-south", "vertex_count": 8, "face_count": 12}],
+    "items": [
+      {"item_id": "op-win-1", "style_evidence": "attested", "label": "window_1"}
+    ],
+    "roof_stacks": [
+      {"stack_id": "stack-ch-1", "kind": "chimney", "height_above_roof_m": 2.2},
+      {"stack_id": "stack-vent-1", "kind": "vent_shaft", "height_above_roof_m": 1.1},
+      {"stack_id": "stack-box-1", "kind": "decor_box", "height_above_roof_m": 0.8}
+    ],
+    "biome": "temperate_meadow",
+    "warnings": [
+      {"code": "muntin_override", "message": "grid overrides texture pitch"}
+    ],
+    "removed_decor_reasons": ["clear_opening_frame"]
+  },
+  "ExportManifest": {
+    "schema_version": "2.0.0",
+    "pdf_width_mm": 420.0,
+    "pdf_height_mm": 297.0,
+    "margin_left_mm": 20.0,
+    "margin_other_mm": 5.0,
+    "stamp_width_mm": 185.0,
+    "stamp_height_mm": 40.0,
+    "embedded_gost_font": "GOST type A",
+    "requires_sheet2": false,
+    "artifacts": [
+      "facade.svg",
+      "ar_sheet.pdf",
+      "model.ifc",
+      "drawing.dxf",
+      "mesh.obj",
+      "mesh.glb",
+      "schedule.csv",
+      "openings_instances.json",
+      "genplan3d_exchange.json"
+    ]
+  },
+  "GenPlan3DExchange": {
+    "schema_version": "2.0.0",
+    "exchange_id": "exch-001",
+    "ifc_transform": {
+      "matrix": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 100.6],
+        [0.0, 0.0, 0.0, 1.0]
+      ]
+    },
+    "openings_count": 2,
+    "source_sheet_id": "sheet-001"
+  },
+  "BenchmarkInput": {
+    "schema_version": "2.0.0",
+    "run_id": "bench-run-001",
+    "panel": "panel_synthetic",
+    "outcome": "completed_certified",
+    "house_count": 299,
+    "ablation_row_id": "tz_01_palette_lock"
+  }
+}
