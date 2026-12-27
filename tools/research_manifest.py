@@ -42,9 +42,9 @@ SCENARIO_INDEX_SHA = "762962d6c3eb4a78863194bdf196d7045669ed84792535df3ffd96e001
 MODE2_TSV_NAME = "mode2-openings.tsv"
 MODE2_ORIGIN_SHA = "9d3a1ec40663b53ad2d3f65fffdd02589caf33b2cfcd884cb747e603beeb835f"
 STYLES_TSV_NAME = "styles-24x183.tsv"
-EXPECTED_DOC_COUNT = 52
+EXPECTED_DOC_COUNT = 53
 EXPECTED_IMPORTED_HEADINGS = 114
-AUTHOR_NAMES = frozenset({"README.md", "mode2-method.md"})
+AUTHOR_NAMES = frozenset({"README.md", "mode2-method.md", "dp-smc-formalism.md"})
 ARCHIVE_BYTE_IMPORTS = frozenset({
     "evidence-sources.tsv",
     "studio-37-results.json",
