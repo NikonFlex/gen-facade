@@ -95,7 +95,6 @@ def test_missing_or_empty_crossing_and_replayed_record() -> None:
 
 def test_external_sheet_metric_checks_portfolio_membership() -> None:
     from lume.bench.panels import examine_sheet
-
     from lume.metrics_core import total_flux_ulx
 
     fixtures = Path(__file__).parents[1] / "fixtures" / "contracts"
