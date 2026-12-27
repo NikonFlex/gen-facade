@@ -8,7 +8,7 @@ import shapely
 
 from lume.cad import architecture, roof, site
 from lume.cad.layers import polygon
-from lume.cad.model import Elevation, ExportInputs, Part, Point, Triangle, filling
+from lume.cad.model import Elevation, ExportInputs, Part, Point, Triangle, eave_z, filling
 from lume.cad.palette import WOOD, lit
 from lume.contracts.enums import FoliageKind
 from lume.contracts.results import FacadeSheet
@@ -58,7 +58,9 @@ def _wall(view: Elevation, data: ExportInputs):
     name = "wall:" + w.wall_id if rich else w.wall_id
     cuts = list(architecture.cuts(view, data))
     voids = shapely.union_all([cut for _, cut, _ in cuts])
-    shape = shapely.Polygon([*view.traces.plinth, (w.width_m, w.height_m), (0, w.height_m)]) - voids
+    h = eave_z(w.wall_id, w.height_m, data.plan)
+    base_wall = shapely.Polygon([*view.traces.plinth, (w.width_m, h), (0, h)])
+    shape = (base_wall | roof.gable(view, data)) - voids
     wall, *layers = architecture.finishes(view, data)
     color = lit(wall.color, data.lighting_mode)
     yield Solid(name, Part.WALL, _prism(shape, view.point, data.wall_thickness_m), color)

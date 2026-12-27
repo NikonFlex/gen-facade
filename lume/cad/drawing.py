@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 import shapely
 
 from lume.cad import architecture, hatches, roof
-from lume.cad.model import Elevation, ExportInputs, Path2
+from lume.cad.model import Elevation, ExportInputs, Path2, eave_z
 from lume.cad.palette import lit, shade
 from lume.contracts.enums import PresentationBiome
 from lume.contracts.results import A3_HEIGHT_MM, A3_WIDTH_MM, FacadeSheet
@@ -130,6 +130,14 @@ def paint(panel, plot, layer, mode):
             panel.strokes.append(Stroke(plot.path(line.coords), attrs=tags, ink=pen, width=0.095))
 
 
+def _visible_stacks(view, sheet, data):
+    limit = roof.OVERHANG_M
+    for stack in architecture.stacks(sheet, data):
+        s, _ = view.project((stack.center_xy_m.x, stack.center_xy_m.y, 0))
+        if -limit <= s <= view.record.width_m + limit:
+            yield stack, s
+
+
 def _envelope(panel, plot, view, source):
     sheet, data = source
     for layer in architecture.finishes(view, data):
@@ -138,10 +146,8 @@ def _envelope(panel, plot, view, source):
         paint(panel, plot, face, data.lighting_mode)
     for line in roof.outlines(view, data):
         paint(panel, plot, line, data.lighting_mode)
-    for stack in architecture.stacks(sheet, data):
-        p = stack.center_xy_m
-        s, _ = view.project((p.x, p.y, 0))
-        dx, dy = view.direction()
+    dx, dy = view.direction()
+    for stack, s in _visible_stacks(view, sheet, data):
         width = abs(dx) * stack.width_m + abs(dy) * stack.depth_m
         for layer in architecture.chimney(stack, s, width):
             paint(panel, plot, layer, data.lighting_mode)
@@ -151,13 +157,16 @@ def _envelope(panel, plot, view, source):
 
 def _marks(panel, plot, view, source):
     sheet, data = source
-    w, h = view.record.width_m, view.record.height_m
+    w = view.record.width_m
+    h = eave_z(view.record.wall_id, view.record.height_m, data.plan)
     ground = min(z for _, z in view.traces.plinth)
     top = max(p[2] for tri in data.roof_triangles for p in tri)
     floors = next((a.full_storeys for a in data.plan.wings if a.wing_id == view.segment.wing_id), 1)
     levels = {0.0, ground, h, h / floors, top}
-    levels.update(s.base_z_m + s.height_above_roof_m for s in architecture.stacks(sheet, data))
-    x = plot.x + w * plot.scale + 8
+    levels.update(s.base_z_m + s.height_above_roof_m for s, _ in _visible_stacks(view, sheet, data))
+    proj_r = max((view.project(p)[0] for tri in data.roof_triangles for p in tri), default=w)
+    right = min(w + roof.OVERHANG_M, max(w, proj_r))
+    x = plot.x + right * plot.scale + 7
     last = -100.0
     for level in sorted(levels, reverse=True):
         y = plot.y - level * plot.scale
@@ -192,7 +201,7 @@ def _view(view: Elevation, plot: Plot, sheet: FacadeSheet, data: ExportInputs) -
     panel.strokes.append(Stroke(edge, BIOMES[sheet.biome], {"data-biome": sheet.biome.value}))
     _envelope(panel, plot, view, (sheet, data))
     _marks(panel, plot, view, (sheet, data))
-    panel.labels.append(Label(plot.x + 6, base + 8, f"Фасад {panel.wall_id}", 4.2))
+    panel.labels.append(Label(plot.x, base + 15.5, f"Фасад {panel.wall_id}", 3.6))
     return panel
 
 
@@ -203,19 +212,20 @@ def pages(sheet: FacadeSheet, data: ExportInputs, views: list[Elevation]) -> lis
     result = [[_frame(sheet, n + 1, count)] for n in range(count)]
     rows = ceil(len(views) / 2)
     cell = 230 / rows
+    limit = roof.OVERHANG_M
     for i, v in enumerate(views):
         projected = [v.project(p) for tri in data.roof_triangles for p in tri]
-        left = min(0.0, min(s for s, _ in projected))
-        right = max(v.record.width_m, max(s for s, _ in projected))
+        left = max(-limit, min(0.0, min(s for s, _ in projected)))
+        right = min(v.record.width_m + limit, max(v.record.width_m, max(s for s, _ in projected)))
         high = max(
             [z for _, z in projected]
             + [v.record.height_m]
             + [t.base_z_m + t.height_above_roof_m + 0.24 for t in architecture.stacks(sheet, data)]
         )
         low = min(z for _, z in v.traces.plinth)
-        scale = min(155 / (right - left), (cell - 32) / (high - low))
-        x = 35 + 195 * (i % 2) + (155 - (right + left) * scale) / 2
-        y = 10 + (i // 2) * cell + (cell - 12 + (high + low) * scale) / 2
+        scale = min(150 / (right - left), (cell - 36) / (high - low))
+        x = 35 + 195 * (i % 2) + (150 - (right + left) * scale) / 2
+        y = 10 + (i // 2) * cell + (cell - 16 + (high + low) * scale) / 2
         result[0].append(_view(v, Plot(x, y, scale), sheet, data))
     if count == 1:
         _schedule(result[0][0], holes, 255)

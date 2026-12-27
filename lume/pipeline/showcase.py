@@ -1,5 +1,6 @@
 """Сертифицированные дома для витрины. Все виды используют один итоговый план."""
 
+from collections.abc import Iterable
 from hashlib import sha256
 from math import atan2, degrees, hypot, sumprod
 from pathlib import Path
@@ -97,14 +98,8 @@ def _options(profile: int) -> data.RichHouseOptions:
 
 
 def _grid(grid: geometry.LatticeBuild) -> geometry.LatticeBuild:
-    # Каждый слот обязателен. На уже заполненных стенах дополнительные оси
-    # пересекают исходные окна. На остальных сохраняем первую ось с её пулом.
+    # Каждый слот обязателен: оставляем только слоты уже размещённых проёмов дома.
     ids = {p.slot_id for p in grid.fixed_openings}
-    walls = {f.wall_id for f in grid.slot_frames if f.slot_id in ids}
-    for frame in grid.slot_frames:
-        if frame.wall_id not in walls:
-            ids.add(frame.slot_id)
-            walls.add(frame.wall_id)
     frames = [f for f in grid.slot_frames if f.slot_id in ids]
     slots = [s for s in grid.lattice.slots if s.slot_id in ids]
     payload = _LATTICE_DATA.dump_json(
@@ -212,8 +207,10 @@ def build_showcase_house(profile_id: int, seed: int | None = None) -> ShowcaseHo
     )
 
 
-def build_showcase_gallery() -> tuple[ShowcaseHouse, ...]:
-    return tuple(map(build_showcase_house, range(1, 25)))
+def build_showcase_gallery(
+    profile_ids: Iterable[int] = range(1, 25),
+) -> tuple[ShowcaseHouse, ...]:
+    return tuple(map(build_showcase_house, profile_ids))
 
 
 def _inputs(rich, snapshot, mode, font=b""):
