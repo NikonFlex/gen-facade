@@ -1,7 +1,7 @@
 """Ярус 5: интерактивная студия просмотра результатов lume."""
 
 from .cards import HeightQuery, RunCard, Waiting
-from .web import Comparison, Variant, Workspace, create_app
+from .web import Comparison, Variant, Workspace, build_live_workspace, create_app, create_live_app
 
 
 def studio_openapi_stub() -> dict[str, object]:
@@ -18,4 +18,6 @@ __all__ = [
     "Variant",
     "Workspace",
     "create_app",
+    "build_live_workspace",
+    "create_live_app",
 ]

@@ -96,3 +96,43 @@ def _write_document(db: sqlite3.Connection, doc: House | Markup) -> None:
     db.execute(
         "UPDATE documents SET body=? WHERE kind=?", (doc.model_dump_json(), type(doc).__name__)
     )
+
+
+class Projects:
+    """У каждого приложения свои снимки, ключи версий никогда не переиспользуются."""
+
+    def __init__(self, items):
+        from functools import lru_cache
+
+        self.items = {str(h.style_profile_id): h for h in items}
+        self.items.update({h.house_id: h for h in items})
+        self.views = lru_cache(maxsize=12)(self._views)
+        self.bundle = lru_cache(maxsize=4)(self._bundle)
+
+    def find(self, key):
+        from fastapi import HTTPException
+
+        if key not in self.items:
+            raise HTTPException(404, "Дом не найден")
+        return self.items[key]
+
+    def publish(self, item):
+        self.items[item.house_id] = item
+        return dict(house_id=item.house_id, style=item.style_profile_id)
+
+    def _views(self, key, mode):
+        from lume.pipeline import render_showcase_views
+
+        return render_showcase_views(self.find(key), mode)
+
+    def _bundle(self, key, mode):
+        from tempfile import TemporaryDirectory
+
+        from lume.pipeline import export_showcase_bundle
+
+        from .showcase_ui import DOWNLOADS
+
+        with TemporaryDirectory() as root:
+            out = Path(root) / "bundle"
+            export_showcase_bundle(self.find(key), out, mode)
+            return {name: (out / name).read_bytes() for name in DOWNLOADS}

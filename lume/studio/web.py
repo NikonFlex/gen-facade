@@ -1,25 +1,31 @@
 """HTML-представления реестра и локальные операции редактирования."""
 
+import json
 from collections import Counter
-from collections.abc import Callable
 from enum import StrEnum
+from functools import cache
 from html import escape
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from pydantic import Field
 
-from lume.contracts.migration_registry import StudioRouteSpec, load_interface_registry
+from lume import contracts, data, intent, pipeline
+from lume.cad.model import Lighting
+from lume.contracts.migration_registry import load_interface_registry
 from lume.contracts.openapi import build_studio_openapi
 from lume.contracts.style_registry import load_style_registry
 
+from . import cards, pages, showcase_ui, stats
 from .cards import Run, Snapshot, render_run
-from .storage import Choice, House, Markup, Store, Vote
+from .storage import Choice, House, Markup, Projects, Store, Vote
 
 
 class Variant(Snapshot):
     model: str
     output: str
+    svg: str = ""
 
 
 class Comparison(Snapshot):
@@ -29,6 +35,8 @@ class Comparison(Snapshot):
 
 
 class Workspace(Snapshot):
+    showcase: tuple[pipeline.ShowcaseHouse, ...] = ()
+    queue: tuple[str, ...] = ()
     runs: tuple[Run, ...] = ()
     comparison: Comparison | None = None
     rules: tuple[str, ...] = ()
@@ -58,103 +66,257 @@ def _catalog() -> str:
     return f"<table><tr><th>Позиция</th>{headings}</tr>{''.join(rows)}</table>"
 
 
-def _lines(values: tuple[str, ...]) -> str:
-    return "<ol>" + "".join(f"<li>{escape(value)}</li>" for value in values) + "</ol>"
+@cache
+def build_live_workspace() -> Workspace:
+    items = pipeline.build_showcase_gallery()
+    return Workspace(
+        showcase=items,
+        queue=tuple(h.house_id for h in items),
+        comparison=Comparison(
+            input_id=items[0].house_id,
+            left=Variant(model="AnalyticPrior", output=""),
+            right=Variant(model="Rule-based", output=""),
+        ),
+        manifest=tuple(
+            f"{h.style_label} · {h.house_id} · {h.rich_case.case.inputs.manifest.plan_sha256}"
+            for h in items
+        ),
+        rules=tuple(
+            f"G · {i.geometry_predicate_id} / {i.name} · {i.geometry_rule}"
+            for i in load_style_registry().items
+        ),
+    )
 
 
-def _compare(pair: Comparison | None, section: Section, store: Store) -> str:
-    if pair is None:
-        return "<p>Нет пары для сравнения</p>"
+@cache
+def _lab():
+    return tuple(cards.lab_results(build_live_workspace().showcase[0]))
+
+
+def _compare(pair, section, store, live):
     lab = section is Section.LAB
+    if live and lab:
+        return pages.laboratory(_lab())
+    if pair is None:
+        return "<p>Нет пары для сравнения</p>" + pages.vote_form("disabled")
     content = f"<h2>{escape(pair.input_id)}</h2>" if lab else ""
+    content += '<section class="pair">'
+    images = {name: pages.drawing(svg) for name, svg, _ in _lab()} if live else {}
     for label, variant in (("A", pair.left), ("B", pair.right)):
-        title = escape(variant.model) if lab else label
-        content += f"<article><h3>{title}</h3><pre>{escape(variant.output)}</pre></article>"
+        title = escape(variant.model) if lab else f"Вариант {label}"
+        image = images[variant.model] if live else variant.svg
+        content += f"<article><h2>{title}</h2>{image}{escape(variant.output)}</article>"
+    content += "</section>"
+    if not lab:
+        content += pages.vote_form("")
     if section is Section.STUDY:
         counts = Counter(store.votes(pair.model_dump_json()))
-        content += _lines(tuple(f"{key} = {counts[key]}" for key in Choice))
+        votes = " · ".join(f"{key} = {counts[key]}" for key in Choice)
+        content += (
+            f"<article><h3>{votes}</h3>"
+            + stats.summary(*(counts[k] for k in Choice))
+            + "</article>"
+        )
     return content
 
 
-def _content(section: Section, space: Workspace, store: Store) -> str:
-    match section:
-        case Section.STUDIO:
-            house = store.read(House)
-            runs = "".join(render_run(run) for run in space.runs)
-            return f"<p>Версия {house.version}</p><pre>{escape(house.house)}</pre>{runs}"
-        case Section.MARKUP:
-            markup = store.read(Markup)
-            return f"<p>Версия {markup.version}</p>" + _lines(markup.queue)
-        case Section.DATA:
-            return _lines(space.manifest)
-        case Section.RULES:
-            return _lines(space.rules)
-        case Section.CATALOG:
-            return _catalog()
-    return _compare(space.comparison, section, store)
+class Screens:
+    def __init__(self, space, store, projects):
+        self.space = space
+        self.store = store
+        self.projects = projects
+
+    def studio(self, key, mode):
+        doc = self.store.read(House)
+        runs = "".join(render_run(run) for run in self.space.runs)
+        editor = f"""<details><summary>Версия {doc.version} · Сохранить описание</summary>
+        <form data-api="/studio"><input name="version" type="hidden" value="{doc.version}">
+        <textarea name="house">{escape(doc.house)}</textarea><button>Сохранить</button>
+        </form></details>"""
+        body = (
+            showcase_ui.gallery(self.space.showcase, mode)
+            if not key
+            else showcase_ui.project(
+                self.projects.find(key), key, mode, self.projects.views(key, mode)
+            )
+        )
+        return runs + showcase_ui.create_form() + body + editor
+
+    def markup(self):
+        doc = self.store.read(Markup)
+        scene = ("", "")
+        if self.space.showcase:
+            item = self.space.showcase[0]
+            key = str(item.style_profile_id)
+            views = self.projects.views(key, Lighting.DAY)
+            scene = (
+                showcase_ui.drawing(views["facade.svg"]),
+                showcase_ui.viewer(item, f"/artifacts/{key}/mesh.glb", Lighting.DAY),
+            )
+        return pages.markup(doc.queue if doc.version else self.space.queue, doc.version, scene)
+
+    def content(self, section, key, mode):
+        space = self.space
+        match section:
+            case Section.STUDIO:
+                return self.studio(key, mode)
+            case Section.MARKUP:
+                return self.markup()
+            case Section.CATALOG:
+                return pages.catalog(_catalog())
+            case Section.RULES:
+                return pages.rules() + pages.dashboard(space.rules)
+            case Section.DATA:
+                data_sources = (
+                    "Синтетика · 24×6×6×3 · пространство рецептов",
+                    "строим.дом.рф · 🔒 Split.TEST · только экзамен",
+                    "BuildingNet · 🔒 требуется подтверждение некоммерческого использования",
+                )
+                return pages.dashboard(data_sources + space.manifest)
+        return _compare(space.comparison, section, self.store, bool(space.queue and space.showcase))
+
+    def endpoint(self, route):
+        def show(house: str = "", lighting: Lighting = Lighting.DAY):
+            content = self.content(Section(route.path), house, lighting)
+            return HTMLResponse(pages.page(route, Section, content))
+
+        return show
 
 
-_STYLE = """<style>
-body{font:1rem/1.5 system-ui;margin:2rem auto;max-width:72rem;padding:0 1rem;color:#173042}
-nav{display:flex;flex-wrap:wrap;gap:1rem}a{color:#00635d}h1{font-size:1.5rem}
-article{border-left:4px solid #00635d;padding:1rem;background:#f1f7f6;margin:1rem 0}
-h2,h3{margin:0}pre,article{overflow-wrap:anywhere;white-space:pre-wrap}
-main{overflow:auto}table{border-collapse:collapse}th,td{border:1px solid #b5cace;padding:.5rem}
-td{text-align:center}th{background:#edf5fa}
-</style>"""
+class Creation(Snapshot):
+    style: int = Field(ge=1, le=24)
+    seed: int = Field(default=1, ge=0)
+    brief: str = ""
+    contour: data.Template = data.Template.RECTANGLE
+    roof: contracts.RoofKind = contracts.RoofKind.GABLE
+    terrain: contracts.TerrainMode = contracts.TerrainMode.FLAT
+    priority: contracts.YardPriority = contracts.YardPriority.BALANCED
 
 
-def _page(route: StudioRouteSpec, space: Workspace, store: Store) -> Callable[[], HTMLResponse]:
-    section = Section(route.path)
-    nav = " ".join(f'<a href="{s}">{s.name}</a>' for s in Section)
+class Restyle(Snapshot):
+    house_id: str
+    style: int = Field(ge=1, le=24)
 
-    def show() -> HTMLResponse:
-        return HTMLResponse(
-            '<!doctype html><html lang="ru"><meta charset="utf-8">'
-            f"{_STYLE}<title>LUME · {section.name}</title><nav>{nav}</nav>"
-            f"<main><h1>{escape(route.summary)}</h1>{_content(section, space, store)}</main></html>"
+
+class Locks(Snapshot):
+    house_id: str
+    pinned_slot_ids: frozenset[str] = frozenset()
+    pinned_catalog_ids: frozenset[int] = frozenset()
+    roof: contracts.RoofKind | None = None
+    opening: contracts.PlanOpening | None = None
+
+
+def _create(doc, reference):
+    text = json.dumps(dict(text=doc.brief, style_profile_id=doc.style, roof_request=doc.roof))
+    parsed = intent.parse_brief(text, reference.plan)
+    if isinstance(parsed, intent.IntentRefusal):
+        raise ValueError(parsed.reason)
+    levels = max(count for _, count in parsed.wing_storeys)
+    recipe = data.Recipe(
+        style_profile_id=parsed.style_profile_id,
+        template=doc.contour,
+        roof=doc.roof,
+        full_storeys=2 if doc.contour is data.Template.EXTENSION else levels,
+        has_attic=parsed.has_attic,
+    )
+    options = data.RichHouseOptions(recipe=recipe, terrain_mode=doc.terrain, priority=doc.priority)
+    return cards.build_custom(doc.seed, options)
+
+
+def _edits(app, projects):
+    @app.post("/studio/create")
+    def create(doc: Creation):
+        return projects.publish(_create(doc, projects.find("1")))
+
+    @app.post("/studio/restyle")
+    def restyle(doc: Restyle):
+        return projects.publish(cards.revised(projects.find(doc.house_id), doc.style, None))
+
+    @app.post("/studio/pin")
+    def pin(doc: Locks):
+        item = projects.find(doc.house_id)
+        changes = dict(
+            roof_kind=doc.roof,
+            opening=doc.opening,
+            pinned_catalog_ids=doc.pinned_catalog_ids,
+            pinned_slot_ids=doc.pinned_slot_ids,
+        )
+        return projects.publish(cards.revised(item, item.style_profile_id, changes))
+
+    @app.exception_handler(ValueError)
+    def invalid(_request, exc):
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse({"detail": str(exc)}, status_code=422)
+
+
+def _artifacts(app, projects):
+    @app.api_route("/markup/sheet")
+    def sheet():
+        return cards.measure(projects.find("1"), projects.views("1", Lighting.DAY)["facade.svg"])
+
+    @app.post("/markup/brief")
+    def brief(sheet: data.FacadeMarkupSheet):
+        return dict(brief=data.synthesize_brief_from_markup(sheet))
+
+    @app.api_route("/artifacts/{house_id}/{artifact_name}")
+    def artifact(house_id: str, artifact_name: str, lighting: Lighting = Lighting.DAY):
+        if artifact_name not in showcase_ui.DOWNLOADS:
+            raise HTTPException(404)
+        render = projects.views if artifact_name in showcase_ui.DOWNLOADS[:3] else projects.bundle
+        payload = render(house_id, lighting)[artifact_name]
+        return Response(
+            payload,
+            media_type="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{artifact_name}"'},
         )
 
-    return show
 
-
-class ConflictCode(StrEnum):
-    VERSION = "version_conflict"
-    NO_PAIR = "no_comparison"
-
-
-def _save(store: Store, doc: House | Markup) -> dict[str, int]:
+def _save(store, doc):
     version = store.save(doc)
     if version is None:
-        raise HTTPException(409, ConflictCode.VERSION)
+        raise HTTPException(409, "version_conflict")
     return {"version": version}
+
+
+def _documents(app, store, workspace):
+    @app.post(Section.STUDIO)
+    def edit(doc: House):
+        return _save(store, doc)
+
+    @app.post(Section.MARKUP)
+    def enqueue(doc: Markup):
+        return _save(store, doc)
+
+    @app.post(Section.STUDY)
+    def vote(ballot: Vote):
+        if workspace.comparison is None:
+            raise HTTPException(409, "no_comparison")
+        store.record(workspace.comparison.model_dump_json(), ballot.choice)
+        return ballot
 
 
 _EMPTY = Workspace()
 
 
 def create_app(database: Path, workspace: Workspace = _EMPTY) -> FastAPI:
-    """Подключить файл проекта и входные снимки. Публичная схема фиксирует GET."""
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     store = Store(database)
     store.initialize()
+    projects = Projects(workspace.showcase)
+    screens = Screens(workspace, store, projects)
     app.add_api_route("/openapi.json", build_studio_openapi)
+    app.add_api_route("/", lambda: RedirectResponse("/studio"))
     for route in load_interface_registry().studio_routes:
-        app.add_api_route(route.path, _page(route, workspace, store), name=route.path)
-
-    @app.post(Section.STUDIO)
-    def edit(doc: House) -> dict[str, int]:
-        return _save(store, doc)
-
-    @app.post(Section.MARKUP)
-    def enqueue(doc: Markup) -> dict[str, int]:
-        return _save(store, doc)
-
-    @app.post(Section.STUDY)
-    def vote(ballot: Vote) -> Vote:
-        if workspace.comparison is None:
-            raise HTTPException(409, ConflictCode.NO_PAIR)
-        store.record(workspace.comparison.model_dump_json(), ballot.choice)
-        return ballot
-
+        view = screens.endpoint(route)
+        app.add_api_route(route.path, view, name=route.path)
+        if route.path == Section.STUDIO:
+            app.add_api_route("/gallery", view)
+    _edits(app, projects)
+    _documents(app, store, workspace)
+    _artifacts(app, projects)
     return app
+
+
+def create_live_app(database: Path) -> FastAPI:
+    return create_app(database, build_live_workspace())

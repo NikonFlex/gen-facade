@@ -1,0 +1,200 @@
+"""Метаданные галереи отделены от тяжёлых видов выбранного проекта."""
+
+from html import escape
+
+from lume import contracts, data
+from lume.cad.model import Lighting
+from lume.cad.palette import srgb
+from lume.contracts.style_palettes import get_style_rule
+from lume.contracts.style_registry import load_style_registry
+
+from .viewer3d import viewer
+
+DOWNLOADS = (
+    "facade.svg",
+    "site_plan.svg",
+    "mesh.glb",
+    "ar_sheet.pdf",
+    "model.ifc",
+    "drawing.dxf",
+    "schedule.csv",
+)
+GROUPS = ("Геометрия", "Согласованность", "Стиль", "Гармония", "Новизна · свет")
+LIGHTS = dict(zip(Lighting, ("День", "Вечер", "Ночь"), strict=True))
+
+
+def metrics(m):
+    return (
+        m.geometry.valid_ratio,
+        m.consistency.consistency_score,
+        m.alignment.alignment_score,
+        m.harmony.oklch_harmony_score,
+        m.novelty.total_flux_ulx / 1e6,
+    )
+
+
+def select(name, values, title, active=None):
+    options = "".join(
+        f'<option value="{key}" {"selected" if key == active else ""}>{escape(str(label))}</option>'
+        for key, label in values.items()
+    )
+    return f'<label>{title}<select name="{name}">{options}</select></label>'
+
+
+def controls(filters=False, style=1):
+    styles = {x.profile_id: x.label for x in load_style_registry().profiles}
+    groups = (
+        ("style", styles, "Стиль"),
+        ("contour", {v: v for v in data.Template}, "Контур"),
+        ("roof", {v: v for v in contracts.RoofKind}, "Крыша"),
+        ("terrain", {v: v for v in contracts.TerrainMode}, "Рельеф"),
+    )
+    return "".join(
+        select(
+            key,
+            {"": "Все"} | opts if filters else opts,
+            title,
+            style if not filters and key == "style" else None,
+        )
+        for key, opts, title in groups
+    )
+
+
+def palette(rule):
+    p = rule.palette
+    samples = ((60, p.primary_color), (30, p.secondary_color), (10, p.accent_color))
+    tags = "".join(
+        f'<i style="width:{w}%;background:{srgb(c)}" title="{c}"></i>' for w, c in samples
+    )
+    return f'<div class="palette" aria-label="OKLCH 60-30-10">{tags}</div>'
+
+
+def miniature(rule, roof=None):
+    p = rule.palette
+    roof = roof or rule.preferred_roofs[0]
+    ridge = {"flat": "20,38 180,38", "shed": "20,18 180,38", "hip": "50,16 150,16"}
+    shape = ridge[roof] if roof in ridge else "100,10"
+    radius = 8 if "arched" in rule.preferred_window_shapes else 1
+    bays = "".join(
+        f'<rect x="{x}" y="57" width="21" height="27" rx="{radius}"/>' for x in (38, 66, 113, 141)
+    )
+    return f"""<svg class="mini" viewBox="0 0 200 112" aria-label="{rule.label}">
+    <path d="M5 98H195" stroke="#90a19b"/>
+    <path fill="{srgb(p.primary_color)}" d="M24 45H176V98H24Z"/>
+    <polygon points="15,46 {shape} 185,46" fill="{srgb(rule.roof_color)}"/>
+    <path fill="{srgb(p.secondary_color)}" d="M88 46H112V98H88Z"/>
+    <path fill="{srgb(p.accent_color)}" d="M93 60H107V98H93Z"/>
+    <g fill="#9eb6bd" stroke="{srgb(rule.frame_color)}" stroke-width="2">{bays}</g>
+    </svg>"""
+
+
+def certificate(h):
+    r = h.result
+    scores = "".join(
+        f'<span title="{label}">{v:.2f}</span>'
+        for label, v in zip(GROUPS, metrics(h.metrics), strict=True)
+    )
+    return (
+        f'<p class="cert">{r.search_status.name} · Z- {r.z_minus:.3g} · '
+        f"Z+_mask {h.z_plus_mask:.3g} · Z+_max {r.z_plus_max:.3g}</p>"
+        f'<div class="scores">{scores}</div>'
+    )
+
+
+def _card(h, mode):
+    i = h.style_profile_id
+    shape = h.rich_case.case.recipe.template
+    rule = get_style_rule(i)
+    return f"""<article data-profile="{i}" data-style="{i}" data-contour="{shape}"
+    data-roof="{h.roof_kind}" data-terrain="{h.terrain_mode}">
+    <a href="/studio?house={i}&lighting={mode}"><small>№ {i:02} / {h.full_storeys} эт.</small>
+    <h3>{h.style_label} ↗</h3>{miniature(rule, h.roof_kind)}{palette(rule)}</a>
+    <p>{shape} · {h.roof_kind} · {h.terrain_mode} · {h.yard_priority}</p>
+    {certificate(h)}</article>"""
+
+
+def create_form():
+    return f"""<details><summary>＋ Создать дом</summary>
+    <form data-api="/studio/create">{controls()}
+    {select("priority", {v: v for v in contracts.YardPriority}, "Приоритет двора")}
+    <label>Описание<input name="brief" placeholder="Два этажа, стиль 8"></label>
+    <button>Создать</button></form></details>"""
+
+
+def lighting(key, mode):
+    return (
+        '<div class="tools">'
+        + "".join(
+            f'<a class="{"active" if v == mode else ""}" href="?{key}lighting={v}">{title}</a>'
+            for v, title in LIGHTS.items()
+        )
+        + "</div>"
+    )
+
+
+def gallery(items, mode):
+    cards = "".join(_card(h, mode) for h in items)
+    return f"""<div class="row"><h2>Галерея домов · {len(items)}</h2>{lighting("", mode)}</div>
+    <form id="filters">{controls(True)}<button type="reset">Сбросить</button></form>
+    <p>Палитра OKLCH 60-30-10 · {" / ".join(GROUPS)} (лк)</p>
+    <section class="grid">{cards}</section>
+    <script type="text/javascript">
+    const filters=document.querySelector('#filters')
+    filters.onchange=()=>document.querySelectorAll('[data-profile]').forEach(card=>{{
+     card.hidden=[...new FormData(filters)].some(([k,v])=>v&&card.dataset[k]!==v)
+    }})
+    filters.onreset=()=>setTimeout(filters.onchange,0)
+    </script>"""
+
+
+def yard(item):
+    layout = item.rich_case.yard
+    rows = "".join(
+        f"<tr><th>{'✓ ' if c.option_id == layout.chosen_option_id else ''}{c.option_id}"
+        f"</th><td>{c.direct_sun_pct:.1f}</td><td>{c.path_length_m:.1f}</td>"
+        f"<td>{c.street_visibility_pct:.1f}</td><td>{c.window_view_pct:.1f}</td></tr>"
+        for c in layout.candidates
+    )
+    return (
+        f"<h3>Двор · {layout.priority}</h3><table><tr><th>Площадка</th><th>солнце %</th>"
+        f"<th>путь м</th><th>улица %</th><th>обзор %</th></tr>{rows}</table>"
+    )
+
+
+def editing_forms(item, key):
+    styles = {p.profile_id: p.label for p in load_style_registry().profiles}
+    roofs = {v: v for v in contracts.RoofKind}
+    hidden = f'<input type="hidden" name="house_id" value="{key}">'
+    slots = "".join(
+        f'<label><input type="checkbox" name="pinned_slot_ids" value="{f.slot_id}">'
+        f"{f.opening_id}</label>"
+        for f in item.rich_case.case.grid.slot_frames
+    )
+    return f"""<details><summary>Изменить стиль и закрепить проёмы</summary>
+    <form data-api="/studio/restyle">{hidden}
+    {select("style", styles, "Стиль", item.style_profile_id)}
+    <button>Переодеть</button></form><form data-api="/studio/pin">{hidden}
+    {select("roof", roofs, "Крыша", item.roof_kind)}{slots}
+    <button>Применить с замками</button></form></details>"""
+
+
+def drawing(payload):
+    svg = payload.decode()
+    return '<div class="drawing">' + svg[svg.index("<svg") :] + "</div>"
+
+
+def project(item, key, mode, views):
+    path = f"/artifacts/{key}/"
+    links = "".join(
+        f'<a href="{path}{name}?lighting={mode}" download>{name} ↓</a>' for name in DOWNLOADS
+    )
+    return f"""<div class="row"><h2><a href="/studio">←</a> {item.style_label}</h2>
+    {lighting(f"house={key}&amp;", mode)}</div>
+    <p>{item.rich_case.case.recipe.template} / {item.roof_kind} / {item.terrain_mode}
+    · {item.full_storeys} эт. · {item.house_id}</p>
+    {viewer(item, path + "mesh.glb?lighting=" + mode, mode)}
+    {editing_forms(item, key)}<div class="tools">{links}</div>
+    <section class="pair"><article><h2>Развёртки фасадов</h2>
+    {drawing(views["facade.svg"])}{certificate(item)}<p>{" / ".join(GROUPS)}</p></article>
+    <article><h2>Генплан участка</h2>{drawing(views["site_plan.svg"])}{yard(item)}
+    </article></section>"""
