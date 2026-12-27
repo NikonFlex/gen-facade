@@ -68,7 +68,7 @@ def _clauses(part: str, shared_ban: bool) -> tuple[Clause, ...]:
     return (clause,)
 
 
-GRID = re.compile(r"(?:сетка|grid|muntins?)\s+(\d+)\s*[xх×]\s*(\d+)")
+GRID = re.compile(r"(?:перепл[её]т\w*|сетка|grid|muntins?)\s+(\d+)\s*[xх×]\s*(\d+)")
 
 
 def opening_clauses(text: str) -> tuple[Clause, ...]:
