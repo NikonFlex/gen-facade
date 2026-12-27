@@ -39,7 +39,8 @@ class WarningCode(StrEnum):
 
 class OverrideField(StrEnum):
     STOREYS = "full_storeys"
-    ITEM = "catalog_item_id"
+    ITEM = "item"
+    LEGACY_ITEM = "catalog_item_id"
     WIDTH = "width_m"
     HEIGHT = "height_m"
     OFFSET = "offset_m"

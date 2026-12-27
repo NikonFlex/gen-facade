@@ -14,6 +14,7 @@ from lume.contracts.enums import (
     TextureOrientation,
 )
 from lume.contracts.inputs import HouseSpec, PlanIR, RoomGraph, UserOverride
+from lume.contracts.style_palettes import get_style_rule
 from lume.contracts.style_registry import (
     CellEvidenceCode,
     FallbackKind,
@@ -203,7 +204,7 @@ def test_intent_wing_storeys(brief):
 def test_intent_dialogue_and_photo():
     api = _intent_api()
     plan = _intent_plan()
-    photo = b"\xff\xd8intent\x00"
+    photo = b"P6\n1 1\n255\n\xb8\x5c\x42"
     options = api.BriefOptions(photo=photo, turns=("gable roof; на западе окно 1.01x1.25",))
     parsed = api.parse_brief("Craftsman, 2 floors with attic; кирпич", plan, options)
     result = api.resolve_house_spec(parsed, plan, _intent_context(api))
@@ -327,8 +328,9 @@ def test_intent_recipe_over_all_profiles():
         assert _intent_result(api, brief) == result
         assert result.spec.style_profile_id == profile.profile_id
         assert len(result.recipe) == 183 and not result.hard_catalog_ids
-        assert not result.spec.texture.muntin_overrides_pitch
-        assert api.WarningCode.GRID_PRIORITY not in result.warnings
+        rule_grid = get_style_rule(profile.profile_id).texture.muntin_overrides_pitch
+        assert result.spec.texture.muntin_overrides_pitch is rule_grid
+        assert (api.WarningCode.GRID_PRIORITY in result.warnings) is rule_grid
         selected = set(result.spec.selected_catalog_item_ids)
         for item, entry in zip(registry.items, result.recipe, strict=True):
             assert entry.item_id == item.item_id

@@ -8,7 +8,7 @@ from pydantic import Field, ValidationError
 
 from lume.contracts.enums import MaterialKind, RoofKind, TextureOrientation
 from lume.contracts.inputs import OklchColor, PaletteSpec, PlanIR, TextureSpec, UserOverride
-from lume.contracts.style_registry import load_style_registry
+from lume.contracts.style_palettes import get_style_rule
 from lume.intent.language import GRID, opening_clauses
 from lume.intent.models import (
     BriefOptions,
@@ -19,7 +19,9 @@ from lume.intent.models import (
     ParsedBrief,
     Reason,
 )
+from lume.intent.photo_palette import extract_photo_palette
 from lume.intent.storeys import wing_counts
+from lume.intent.vocabulary import catalog_words, finishes, registry, style_words
 
 
 class _Palette(PaletteSpec):
@@ -54,19 +56,12 @@ class _Document(IntentValue):
 
 
 def _unique[T](field: str, values: Sequence[T], default: T) -> T:
-    if len(set(values)) > 1:
+    if any(v != values[0] for v in values):
         raise Conflict(Reason.CONFLICT, field, *map(str, values))
     return next(iter(values), default)
 
 
-def _profile(text: str, doc: _Document) -> int:
-    ids = [int(n) for n in re.findall(r"\b(?:стиль|style)\s*#?(\d+)", text)]
-    if text:
-        ids.extend(
-            p.profile_id
-            for p in load_style_registry().profiles
-            if re.search(rf"\b{re.escape(p.label.casefold())}\b", text)
-        )
+def _profile(ids: list[int], doc: _Document) -> int:
     if doc.style_profile_id is not None:
         ids.append(doc.style_profile_id)
     return _unique("style_profile_id", ids, 1)
@@ -89,49 +84,44 @@ def _roof(text: str, doc: _Document) -> RoofKind | None:
     return _unique("roof_request", kinds, None)
 
 
-def _palette(text: str, palette: _Palette) -> PaletteSpec:
-    values = palette.model_dump()
-    materials = [m for m in MaterialKind if re.search(rf"\b{m.value}\b", text)]
-    materials.extend(
-        m
-        for stem, m in (
-            ("кирпич", MaterialKind.BRICK),
-            ("штукатур", MaterialKind.PLASTER),
-            ("дерев", MaterialKind.TIMBER_CLADDING),
-        )
-        if re.search(rf"\b{stem}", text)
-    )
-    if "primary_material" in palette.model_fields_set:
-        materials.append(palette.primary_material)
-    values["primary_material"] = _unique("primary_material", materials, palette.primary_material)
+def _palette(text: str, palette: _Palette, base: PaletteSpec, photo: bytes | None) -> PaletteSpec:
+    values = palette.model_dump(exclude_unset=True)
     if (palette.primary_pct, palette.secondary_pct, palette.accent_pct) != (60, 30, 10):
         raise Conflict(Reason.INVALID_VALUE, "palette")
-    return PaletteSpec.model_validate(values)
+    if photo is not None and not any(k.endswith("_color") for k in values):
+        materials = base.primary_material, base.secondary_material, base.accent_material
+        try:
+            base = extract_photo_palette(photo, materials)
+        except ValueError as exc:
+            raise Conflict(Reason.INVALID_VALUE, "photo_reference") from exc
+    for field, value in finishes(text):
+        _set_value(values, field, value if isinstance(value, MaterialKind) else value.model_dump())
+    return PaletteSpec.model_validate(base.model_dump() | values)
 
 
-def _set_texture(values: dict, field: str, value: object) -> None:
+def _set_value(values: dict, field: str, value: object) -> None:
     previous = [values[field]] if field in values else []
     values[field] = _unique(field, [*previous, value], value)
 
 
-def _texture(text: str, source: _Texture) -> TextureSpec:
+def _texture(text: str, source: _Texture, base: TextureSpec) -> TextureSpec:
     values = source.model_dump(exclude_unset=True)
     for field, pattern in (("pitch_m", "шаг|pitch"), ("corner_phase_m", "фаза|phase")):
         for number in re.findall(rf"\b(?:{pattern})\s+(-?\d+(?:[.,]\d+)?)", text):
-            _set_texture(values, field, float(number.replace(",", ".")))
+            _set_value(values, field, float(number.replace(",", ".")))
     for orientation, pattern in (
         (TextureOrientation.VERTICAL, "вертикал|vertical"),
         (TextureOrientation.HORIZONTAL, "горизонтал|horizontal"),
     ):
         if re.search(rf"\b(?:{pattern})", text):
-            _set_texture(values, "orientation", orientation)
+            _set_value(values, "orientation", orientation)
     for cols, rows in GRID.findall(text):
-        _set_texture(values, "muntin_cols", int(cols))
-        _set_texture(values, "muntin_rows", int(rows))
+        _set_value(values, "muntin_cols", int(cols))
+        _set_value(values, "muntin_rows", int(rows))
     checked = _Texture.model_validate(values)
     if (checked.muntin_cols is None) != (checked.muntin_rows is None):
         raise Conflict(Reason.INVALID_VALUE, "muntin_cols", "muntin_rows")
-    return TextureSpec.model_validate(checked.model_dump())
+    return TextureSpec.model_validate(base.model_dump() | values)
 
 
 def _attic(text: str, doc: _Document, plan: PlanIR) -> bool:
@@ -145,24 +135,41 @@ def _attic(text: str, doc: _Document, plan: PlanIR) -> bool:
     return _unique("has_attic", values, any(w.has_attic for w in plan.wings))
 
 
+def _items(doc: _Document, numbers: tuple[str, ...]) -> tuple[UserOverride, ...]:
+    overrides = doc.user_overrides + tuple(
+        UserOverride(target_id="house", field_name=OverrideField.ITEM, value_text=n)
+        for n in numbers
+    )
+    required = {
+        int(o.value_text)
+        for o in overrides
+        if o.field_name in (OverrideField.ITEM, OverrideField.LEGACY_ITEM)
+    }
+    for item in registry().items:
+        if item.item_id in required and required.intersection(item.excludes):
+            raise Conflict(Reason.EXCLUDES, *map(str, sorted(required)))
+    return overrides
+
+
 def _parse(brief: str, plan: PlanIR, options: BriefOptions) -> ParsedBrief:
     doc = (
         _Document.model_validate_json(brief)
         if brief.lstrip().startswith(("{", "["))
         else _Document(text=brief)
     )
-    text = ";".join((doc.text, *options.turns)).casefold()
-    overrides = doc.user_overrides + tuple(
-        UserOverride(target_id="house", field_name=OverrideField.ITEM, value_text=n)
-        for n in re.findall(r"\boverride\s+#?(\d+)", text)
-    )
+    text = ";".join((doc.text, *options.turns)).casefold().replace("ё", "е")
+    text, numbers = catalog_words(text)
+    text, ids = style_words(text)
+    profile = _profile(ids, doc)
+    rule = get_style_rule(profile)
+    overrides = _items(doc, numbers)
     return ParsedBrief(
         wing_storeys=wing_counts(plan, text, doc.full_storeys, overrides),
         has_attic=_attic(text, doc, plan),
-        style_profile_id=_profile(text, doc),
+        style_profile_id=profile,
         roof_request=_roof(text, doc),
-        texture=_texture(text, doc.texture),
-        palette=_palette(text, doc.palette),
+        texture=_texture(text, doc.texture, rule.texture),
+        palette=_palette(text, doc.palette, rule.palette, options.photo),
         clauses=opening_clauses(text),
         user_overrides=overrides,
         photo_reference_sha256=hashlib.sha256(options.photo).hexdigest()
