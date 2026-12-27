@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from lume import studio
 
 
-def _live(tmp_path):
-    return TestClient(studio.create_live_app(tmp_path / "live.db"))
+def _live(tmp_path, profiles=(1, 8)):
+    return TestClient(studio.create_live_app(tmp_path / "live.db", profiles))
 
 
 def test_studio_empty_navigation(tmp_path):
@@ -22,10 +22,15 @@ def test_studio_empty_navigation(tmp_path):
 
 
 @pytest.mark.slow
+def test_studio_full_gallery_24(tmp_path):
+    full = _live(tmp_path, tuple(range(1, 25)))
+    assert full.request("GET", "/studio").text.count("data-profile=") == 24
+
+
 def test_studio_gallery(tmp_path):
     live = _live(tmp_path)
     gallery = live.request("GET", "/studio").text
-    assert gallery.count("data-profile=") == 24
+    assert gallery.count("data-profile=") == 2
     assert "mesh.glb" not in gallery
     for light in ("day", "evening", "night"):
         body = live.request("GET", f"/studio?house=8&lighting={light}").text
@@ -66,7 +71,6 @@ def _artifacts(live):
     assert live.request("GET", "/studio?house=999").status_code == 404
 
 
-@pytest.mark.slow
 def test_studio_work_pages(tmp_path):
     live = _live(tmp_path)
     pages = {
@@ -88,7 +92,6 @@ def test_studio_work_pages(tmp_path):
     assert "left = 1" in live.request("GET", "/study").text
 
 
-@pytest.mark.slow
 def test_studio_create_restyle_pin(tmp_path):
     live = _live(tmp_path)
     payload = dict(style=1, contour="rectangle", roof="gable", terrain="flat", brief="стиль 1")
@@ -106,6 +109,7 @@ def test_studio_create_restyle_pin(tmp_path):
     )
     bad = dict(house_id=key, pinned_catalog_ids=[999])
     assert live.post("/studio/pin", json=bad).status_code == 422
+    assert live.post("/studio/create", json={"style": 1, "brief": "1 и 3 этажа"}).status_code == 422
     assert live.post("/studio/create", json={"style": 25}).status_code == 422
     assert live.post("/studio/pin", json={"house_id": "absent"}).status_code == 404
 
@@ -118,7 +122,6 @@ def test_studio_module_entry(tmp_path, monkeypatch):
     assert serve.call_args.kwargs["port"] == 18765
 
 
-@pytest.mark.slow
 def test_studio_markup_brief(tmp_path):
     client = _live(tmp_path)
     sheet = client.request("GET", "/markup/sheet").json()

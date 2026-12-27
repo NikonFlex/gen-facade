@@ -67,8 +67,8 @@ def _catalog() -> str:
 
 
 @cache
-def build_live_workspace() -> Workspace:
-    items = pipeline.build_showcase_gallery()
+def build_live_workspace(profile_ids: tuple[int, ...] = tuple(range(1, 25))) -> Workspace:
+    items = pipeline.build_showcase_gallery(profile_ids)
     return Workspace(
         showcase=items,
         queue=tuple(h.house_id for h in items),
@@ -89,22 +89,23 @@ def build_live_workspace() -> Workspace:
 
 
 @cache
-def _lab():
-    return tuple(cards.lab_results(build_live_workspace().showcase[0]))
+def _lab(profile_id: int, seed: int):
+    return tuple(cards.lab_results(pipeline.build_showcase_house(profile_id, seed)))
 
 
-def _compare(pair, section, store, live):
+def _compare(pair, section, store, first):
     lab = section is Section.LAB
-    if live and lab:
-        return pages.laboratory(_lab())
+    results = _lab(first.style_profile_id, first.seed) if first is not None else ()
+    if results and lab:
+        return pages.laboratory(results)
     if pair is None:
         return "<p>Нет пары для сравнения</p>" + pages.vote_form("disabled")
     content = f"<h2>{escape(pair.input_id)}</h2>" if lab else ""
     content += '<section class="pair">'
-    images = {name: pages.drawing(svg) for name, svg, _ in _lab()} if live else {}
+    images = {name: pages.drawing(svg) for name, svg, _ in results}
     for label, variant in (("A", pair.left), ("B", pair.right)):
         title = escape(variant.model) if lab else f"Вариант {label}"
-        image = images[variant.model] if live else variant.svg
+        image = images[variant.model] if results else variant.svg
         content += f"<article><h2>{title}</h2>{image}{escape(variant.output)}</article>"
     content += "</section>"
     if not lab:
@@ -173,7 +174,8 @@ class Screens:
                     "BuildingNet · 🔒 требуется подтверждение некоммерческого использования",
                 )
                 return pages.dashboard(data_sources + space.manifest)
-        return _compare(space.comparison, section, self.store, bool(space.queue and space.showcase))
+        first = space.showcase[0] if (space.queue and space.showcase) else None
+        return _compare(space.comparison, section, self.store, first)
 
     def endpoint(self, route):
         def show(house: str = "", lighting: Lighting = Lighting.DAY):
@@ -318,5 +320,7 @@ def create_app(database: Path, workspace: Workspace = _EMPTY) -> FastAPI:
     return app
 
 
-def create_live_app(database: Path) -> FastAPI:
-    return create_app(database, build_live_workspace())
+def create_live_app(
+    database: Path, profile_ids: tuple[int, ...] = tuple(range(1, 25))
+) -> FastAPI:
+    return create_app(database, build_live_workspace(profile_ids))

@@ -2,7 +2,6 @@
 
 import json
 
-import pytest
 from PIL import Image, ImageDraw
 
 from lume import cli
@@ -40,7 +39,6 @@ def _inputs(folder):
     return {"run": plan, "batch": plan, "vectorize": raster}
 
 
-@pytest.mark.slow
 def test_cli_live_commands(tmp_path):
     inputs = _inputs(tmp_path)
     for cmd in load_interface_registry().cli_commands:
@@ -58,7 +56,12 @@ def test_cli_live_commands(tmp_path):
     assert len(json.loads((tmp_path / "bench/report.json").read_text())["result"]) >= 4
 
 
-def test_cli_new_flags_check_and_refusals(tmp_path):
+def test_cli_new_flags_check_and_refusals(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from lume.cli import executor
+    from lume.pipeline import training
+
     target = tmp_path / "never"
     assert cli.main(["studio", "--output", str(target), "--dry-run"]) == 0
     assert not target.exists()
@@ -68,3 +71,17 @@ def test_cli_new_flags_check_and_refusals(tmp_path):
     assert cli.main(["run", "--input", str(source)]) == 1
     assert cli.main(["vectorize", "--collect", "--input", str(source)]) == 1
     assert cli.main(["rules"]) == 0
+    example = executor._example(1, 1).rich_case.case.inputs
+    valid_ex = tmp_path / "example.json"
+    valid_ex.write_text(example.model_dump_json())
+    assert cli.main(["eval", "--input", str(valid_ex), "--output", str(tmp_path / "ev")]) == 0
+    bad_ex = tmp_path / "bad_example.json"
+    bad_ex.write_text(example.model_copy(update={"seed": 999}).model_dump_json())
+    assert cli.main(["eval", "--input", str(bad_ex)]) == 1
+    sheet_path = tmp_path / "sheet.json"
+    sheet = executor._raster(_inputs(tmp_path)["vectorize"].read_bytes())["sheet"]
+    sheet_path.write_text(json.dumps(sheet))
+    assert cli.main(["inspect", "--input", str(sheet_path)]) == 0
+    err = Exception.__new__(training.TrainingRejected)
+    monkeypatch.setattr("lume.pipeline.train_sft", Mock(side_effect=err))
+    assert cli.dispatch(["train", "--output", str(tmp_path / "tr")]).reason is cli.Outcome.EXECUTION
