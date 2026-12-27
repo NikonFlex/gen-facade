@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from lume import compiler, contracts, geometry, inference, ingest, intent, model, rays
+from lume import cad, compiler, contracts, geometry, inference, ingest, intent, model, rays
 
 
 class ProviderMode(StrEnum):
@@ -64,6 +64,9 @@ class GenerationRequest:
     export_dir: Path | None = None
     font_bytes: bytes = b""
     wall_thickness_m: float = 0.25
+    yard: contracts.YardLayout | None = None
+    lighting_mode: cad.model.Lighting = cad.model.Lighting.DAY
+    sheet_options: compiler.SheetOptions = compiler.SheetOptions()
 
     def __post_init__(self) -> None:
         if type(self.k) is not int or not 1 <= self.k <= 3:

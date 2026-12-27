@@ -79,6 +79,15 @@ def _stop(house: House, assessment: Assessment, event: contracts.SearchEvent) ->
     return Portfolio(result=result, resolved=house.resolved, assessments=assessment.light)
 
 
+def roof_triangles(shell: geometry.SceneBuild):
+    return tuple(
+        face
+        for surface in shell.surfaces
+        if surface.kind is geometry.SurfaceKind.ROOF
+        for face in triangles(surface)
+    )
+
+
 def _export(
     request: GenerationRequest,
     house: House,
@@ -87,12 +96,6 @@ def _export(
 ) -> tuple[contracts.ExportManifest, ...]:
     if request.export_dir is None:
         return ()
-    roofs = tuple(
-        face
-        for surface in shell.surfaces
-        if surface.kind is geometry.SurfaceKind.ROOF
-        for face in triangles(surface)
-    )
     manifests = []
     for solution in solutions:
         sheet = cast(contracts.FacadeSheet, solution.sheet)
@@ -101,8 +104,11 @@ def _export(
             door_opening_ids=house.source.door_opening_ids,
             terrain_profiles={p.wall_id: p.knots for p in shell.profiles},
             wall_thickness_m=request.wall_thickness_m,
-            roof_triangles=roofs,
-            stack_bases={},
+            roof_triangles=roof_triangles(shell),
+            stack_bases=dict(request.sheet_options.stack_bases),
+            details=solution.details,
+            lighting_mode=request.lighting_mode,
+            yard=request.yard,
             font_bytes=request.font_bytes,
         )
         folder = request.export_dir / sheet.sheet_id
@@ -117,7 +123,7 @@ def _finish(
     outcome = inference.search_trajectories(
         _provider(request, compiled), contracts.make_rng(request.seed), options, compiled.problem
     )
-    selected = select_portfolio(compiled, outcome, request.k)
+    selected = select_portfolio(compiled, outcome, request.k, request.sheet_options)
     solutions = tuple(solution for _, solution in selected)
     manifests = ()
     if solutions:
@@ -129,7 +135,8 @@ def _finish(
         manifests = _export(request, house, compiled.context.scene, solutions)
     else:
         # Без прошедших проверку частиц положительная оценка ДП не даёт листа.
-        result = compiler.compile_solution(compiled, replace(outcome, batch=None)).result
+        stopped = replace(outcome, batch=None)
+        result = compiler.compile_solution(compiled, stopped, options=request.sheet_options).result
     return Portfolio(
         result=result,
         resolved=house.resolved,
