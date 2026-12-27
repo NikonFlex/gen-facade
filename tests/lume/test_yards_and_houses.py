@@ -94,6 +94,7 @@ def test_repeat_and_valleys():
         sample = _sample(*args)
         assert sample == _sample(*args)
         _check_house(sample)
+    _check_house(_sample(2, RoofKind.MANSARD, data.Template.T, TerrainMode.FLAT))
 
 
 def test_public_yard_defaults():
