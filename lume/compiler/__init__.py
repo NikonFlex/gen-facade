@@ -1,6 +1,7 @@
 """Ярус 3: компиляция промежуточного представления в граф ограничений."""
 
 from lume.compiler.bindings import CompileContext
+from lume.compiler.detailing import compile_facade_details
 from lume.compiler.drawing import SheetOptions
 from lume.compiler.factors import CompileLimits
 from lume.compiler.graph import Compilation, compile_constraints
@@ -16,6 +17,7 @@ def compile_constraints_stub(scene: SceneIR, rooms: RoomGraph) -> ConstraintGrap
 
 __all__ = [
     "compile_constraints_stub",
+    "compile_facade_details",
     "CompileContext",
     "CompileLimits",
     "Compilation",

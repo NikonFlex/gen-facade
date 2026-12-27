@@ -2,27 +2,23 @@
 
 import hashlib
 from collections.abc import Mapping
-from dataclasses import dataclass
 from enum import StrEnum
 from xml.etree import ElementTree
 
 from pydantic import BaseModel
 
 from lume import contracts, geometry
+from lume.compiler import elevation
 from lume.compiler.bindings import wall_lengths
+from lume.compiler.detailing import layout
 from lume.compiler.graph import Compilation
+from lume.compiler.layout import SheetOptions
 from lume.contracts import OpeningShape
 from lume.contracts.base import FROZEN_CONFIG
 
 
 class _WarningCode(StrEnum):
     PARTITION = "fixed_in_forbidden_zone"
-
-
-@dataclass(frozen=True, slots=True)
-class SheetOptions:
-    roof_stacks: tuple[contracts.RoofStackRecord, ...] = ()
-    biome: contracts.PresentationBiome = contracts.PresentationBiome.TEMPERATE_MEADOW
 
 
 def _walls(compiled: Compilation) -> tuple[contracts.Wall2DRecord, ...]:
@@ -40,34 +36,20 @@ def _walls(compiled: Compilation) -> tuple[contracts.Wall2DRecord, ...]:
     )
 
 
-def _plan(compiled: Compilation, path: Mapping[str, int]) -> contracts.PlanIR:
-    choices = tuple(
-        geometry.Placement(slot_id=k, candidate_id=s.pool[path[k]].candidate_id)
-        for k, s in compiled.slots.items()
-    )
-    openings = geometry.decode_openings(compiled.context.lattice, choices)
-    # У фиксированных окон проверка 1e-8 пройдена на входе. Исключаем ошибку
-    # (offset + width/2) - width/2 и сохраняем исходное значение вплоть до бита.
-    exact = tuple(
-        s.fixed if s.fixed is not None else o
-        for s, o in zip(compiled.slots.values(), openings, strict=True)
-    )
-    return compiled.context.plan.model_copy(update={"openings": exact})
-
-
-def _items(compiled: Compilation, path: Mapping[str, int]) -> tuple[contracts.SheetItemRecord, ...]:
-    return tuple(
-        contracts.SheetItemRecord(
-            item_id=s.frame.opening_id,
-            style_evidence=contracts.StyleEvidence.INFERRED,
-            label=s.pool[path[k]].shape.value,
+def _items(
+    compiled: Compilation, path: Mapping[str, int], catalog
+) -> tuple[contracts.SheetItemRecord, ...]:
+    return (
+        tuple(
+            contracts.SheetItemRecord(
+                item_id=s.frame.opening_id,
+                style_evidence=contracts.StyleEvidence.INFERRED,
+                label=s.pool[path[k]].shape.value,
+            )
+            for k, s in compiled.slots.items()
         )
-        for k, s in compiled.slots.items()
+        + catalog
     )
-
-
-def _color(color: contracts.OklchColor) -> str:
-    return f"oklch({color.lightness} {color.chroma} {color.hue_deg})"
 
 
 # Нормированные контуры в локальных координатах слота, Y вверх.
@@ -97,6 +79,7 @@ def _outlines(root: ElementTree.Element) -> None:
 class Drawing(BaseModel):
     model_config = FROZEN_CONFIG
 
+    details: contracts.FacadeDetailPlan
     plan: contracts.PlanIR
     sheet: contracts.FacadeSheet
     shapes: tuple[OpeningShape, ...]
@@ -105,41 +88,43 @@ class Drawing(BaseModel):
 
     def _wall(self, root: ElementTree.Element, wall: contracts.Wall2DRecord, x: float) -> None:
         group = ElementTree.SubElement(root, "g", transform=f"translate({x} 0) scale(1 -1)")
+        elevation.layers(group, self.details, wall.wall_id)
+        parts = {d.opening_id: d for d in self.details.opening_details}
+        for op in self.plan.openings:
+            if op.wall_id == wall.wall_id:
+                self._opening(group, op, parts[op.opening_id])
+        elevation.attached(group, self.details, wall.wall_id)
+
+    def _opening(self, group, op, detail):
+        elevation.surround(group, op, detail)
+        shape = detail.shape
+        attributes = {
+            "data-opening": op.opening_id,
+            "data-wall": op.wall_id,
+            "data-shape": shape.value,
+            "clip-path": f"url(#{shape.value})",
+        }
         ElementTree.SubElement(
             group,
             "rect",
-            width=str(wall.width_m),
-            height=str(wall.height_m),
-            fill=_color(self.palette.primary_color),
+            attributes,
+            x=str(op.offset_m),
+            y=str(op.sill_m),
+            width=str(op.width_m),
+            height=str(op.height_m),
+            fill=elevation.glass(self.palette.accent_color, detail.frame_color),
         )
-        for op, shape in zip(self.plan.openings, self.shapes, strict=True):
-            if op.wall_id == wall.wall_id:
-                attributes = {
-                    "data-opening": op.opening_id,
-                    "data-wall": op.wall_id,
-                    "data-shape": shape.value,
-                    "clip-path": f"url(#{shape.value})",
-                }
-                ElementTree.SubElement(
-                    group,
-                    "rect",
-                    attributes,
-                    x=str(op.offset_m),
-                    y=str(op.sill_m),
-                    width=str(op.width_m),
-                    height=str(op.height_m),
-                    fill=_color(self.palette.accent_color),
-                )
+        elevation.glazing(group, op, detail)
 
     def svg(self) -> bytes:
-        height = max(w.height_m for w in self.sheet.walls_2d)
+        height, low = elevation.bounds(self.details)
         width = sum(w.width_m + 1 for w in self.sheet.walls_2d)
         root = ElementTree.Element(
             "svg",
             {
                 "xmlns": "http://www.w3.org/2000/svg",
                 "data-unit": "m",
-                "viewBox": f"-1 {-height - 0.25} {width + 1} {height + 0.75}",
+                "viewBox": f"-1 {-height - 0.25} {width + 1} {height + 0.5 - low}",
             },
         )
         _outlines(root)
@@ -174,24 +159,39 @@ def _warnings(compiled: Compilation, path: Mapping[str, int]) -> tuple[contracts
     )
 
 
+def _identity(compiled, path, options):
+    token = tuple(path[k] for k in compiled.domains)
+    key = (
+        compiled.graph.graph_id,
+        token,
+        options.roof_stacks,
+        options.biome,
+        sorted(options.door_kinds.items()),
+        sorted(options.stack_bases.items()),
+    )
+    return hashlib.sha256(repr(key).encode()).hexdigest()[:24]
+
+
 def draw(compiled: Compilation, path: Mapping[str, int], options: SheetOptions) -> Drawing:
     ctx = compiled.context
     scene = ctx.scene.scene
-    token = tuple(path[k] for k in compiled.domains)
-    key = (compiled.graph.graph_id, token, options)
+    plan, details, catalog = layout(compiled, path, options)
     sheet = contracts.FacadeSheet(
-        sheet_id=hashlib.sha256(repr(key).encode()).hexdigest()[:24],
+        sheet_id=_identity(compiled, path, options),
         roof_kind=scene.roof_kind,
         walls_2d=_walls(compiled),
         meshes_3d=_meshes(ctx.scene),
-        items=_items(compiled, path),
+        items=_items(compiled, path, catalog),
         warnings=_warnings(compiled, path),
-        removed_decor_reasons=(),
+        removed_decor_reasons=tuple(
+            f"{r.target_id} #{r.catalog_item_id} {r.reason}" for r in details.removed_decor
+        ),
         biome=options.biome,
         roof_stacks=options.roof_stacks,
     )
     return Drawing(
-        plan=_plan(compiled, path),
+        plan=plan,
+        details=details,
         sheet=sheet,
         shapes=tuple(s.pool[path[k]].shape for k, s in compiled.slots.items()),
         palette=ctx.spec.palette,
