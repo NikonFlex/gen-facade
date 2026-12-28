@@ -1,0 +1,13 @@
+panel,change,houses,pairs,rank,catalog,few_sizes
+manual,shift,11,162,0.674,0.5,0.5
+manual,width,11,166,0.729,0.5,0.6051
+manual,height,11,160,0.9133,0.5,0.6051
+manual,swap,11,238,0.8143,0.5,0.5
+knn,shift,11,158,0.6041,0.5,0.5
+knn,width,11,158,0.6092,0.5,0.9041
+knn,height,11,152,0.7957,0.5,0.907
+knn,swap,11,184,0.8057,0.5,0.5
+mlp,shift,11,152,0.647,0.5,0.5
+mlp,width,11,152,0.6298,0.5,0.8703
+mlp,height,11,141,0.754,0.5,0.8565
+mlp,swap,11,206,0.7052,0.5,0.5

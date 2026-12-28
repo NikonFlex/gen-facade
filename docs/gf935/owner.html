@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Окна · пробное сравнение</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1260px;padding:18px;background:#f3f5f4;color:#163637;font:16px/1.45 system-ui}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:clamp(20px,3vw,30px);margin:0}h2{font-size:18px;margin:6px 0}
+p{margin:8px 0 14px}small,summary{color:#496568}section{margin:8vh auto;max-width:680px;background:white;padding:5%;border-radius:16px}
+button,input{padding:10px 16px;font:inherit;border:1px solid #aebfba;border-radius:9px;background:white;color:inherit;cursor:pointer}
+button:hover{border-color:#155955}button:focus-visible{outline:3px solid #b6702e}
+.primary,[aria-pressed=true]{background:#145e55;color:white}button:disabled{opacity:.42;cursor:default}
+progress{width:100%;accent-color:#196655;height:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+article{background:white;border-radius:12px;padding:10px;display:grid;justify-items:center;align-content:space-between}
+svg{display:block;width:100%;max-height:47vh}rect{fill:#f4efe5;stroke:#596366;stroke-width:1;vector-effect:non-scaling-stroke}
+.pane{fill:#a7ced7;stroke:#234354}.door{fill:#99684b}text{font:13px system-ui;fill:#466061}
+nav{margin:15px 0}summary{cursor:pointer}input{width:100%;cursor:text}
+.wide{max-width:none;min-width:1450px}@media(max-width:700px){.wide{min-width:650px}}.wide svg{max-height:none}
+#saveMsg{font-size:14px;color:#7a4918}
+@media(max-width:700px){body{padding:10px;font-size:14px}.grid{grid-template-columns:1fr}article{padding:6px}button{padding:8px 13px}svg{max-height:34vh}}
+</style>
+<section id="intro">
+<small>Пробное прохождение · только для владельца</small><h1>Как расположены окна?</h1>
+<p>Перед тобой два эскиза одного дома. На каждом показаны все стены до карниза в одинаковом масштабе. Голубым обозначены окна, коричневым — вход.</p>
+<p>Для каждого эскиза реши, оставил бы ты такое расположение и размеры окон без переделки. Затем выбери, где окна лучше смотрятся вместе. Можно отклонить оба эскиза и всё равно предпочесть один.</p>
+<p>«Равны» означает, что предпочтения нет. Если данных для выбора не хватает, отметь «Затрудняюсь». Оцени только внешний вид. Планировки комнат здесь нет.</p>
+<p>Ориентир — 15 минут. Можно остановиться раньше и сохранить часть ответов. Запишутся выборы, время и заметки. Данные остаются в браузере, отправки в сеть нет.</p>
+<button class="primary" id="start">Начать</button></section>
+<main hidden id="task"><header><h1 id="count"></h1><button id="zoom">Увеличить оба</button></header>
+<progress id="progress"></progress>
+<p>Оставил бы расположение и размеры окон без переделки? Оцени каждый вариант отдельно.</p>
+<div class="grid">
+<article><b>А</b><div style="width:100%" id="a"></div><div class="row" data-q="a" aria-label="Годность А"></div></article>
+<article><b>Б</b><div style="width:100%" id="b"></div><div class="row" data-q="b" aria-label="Годность Б"></div></article>
+</div>
+<h2>Где окна лучше смотрятся вместе?</h2>
+<div class="row" style="justify-content:start" data-q="pick"></div>
+<nav><button id="back">Назад</button><small id="hint"></small><button class="primary" id="next">Далее →</button></nav>
+<details id="details"><summary>Заметка к этой паре</summary><input id="note" maxlength="400" aria-label="Заметка" placeholder="Что повлияло на выбор или помешало?"></details>
+<nav><small>Голубой — окно, коричневый — вход</small><button id="pause">Прервать и сохранить</button></nav></main>
+<section hidden id="end"><h1 id="result"></h1><p id="timing"></p>
+<p>Скачай файл и прикрепи его в этот чат. Это пробное прохождение, в результаты участников оно не войдёт.</p>
+<div class="row"><button id="resume">К ответам</button><button class="primary" id="download">Скачать JSON</button></div></section>
+<p id="saveMsg" role="status"></p>
+<script>
+const cards=/*CARDS*/null, version='VERSION', $=id=>document.getElementById(id);
+const storage='owner935-'+version, n=cards.length, valid={yes:'Да',no:'Нет'};
+const choices={a:valid,b:valid,pick:{a:'А лучше',b:'Б лучше',tie:'Равны',skip:'Затрудняюсь'}};
+let state={version,role:'owner',i:0,answers:cards.map(()=>({ms:0}))}, since=null;
+try{const s=localStorage.getItem(storage);if(s){state=JSON.parse(s);$('start').textContent='Продолжить'}}catch{}
+const current=()=>state.answers[state.i], complete=r=>Object.keys(choices).every(k=>!!r[k]);
+function store(){
+ try{localStorage.setItem(storage,JSON.stringify(state))}
+ catch{$('saveMsg').textContent='Автосохранение недоступно. Скачай ответы до закрытия страницы.'}
+}
+function tick(){
+ if(since!==null){const t=performance.now();current().ms+=Math.round(t-since);since=t}
+ store()
+}
+function update(){
+ const r=current(),left=Object.keys(choices).filter(k=>!r[k]);
+ $('hint').textContent=left.length?'Осталось ответов на экране — '+left.length:'Все ответы отмечены';
+ $('next').disabled=!complete(r);$('progress').value=state.answers.filter(complete).length;
+ document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',r[b.dataset.k]===b.value));
+ store()
+}
+for(const box of document.querySelectorAll('[data-q]')){
+ const k=box.dataset.q;
+ for(const [v,label] of Object.entries(choices[k])){
+  const b=document.createElement('button');b.value=v;b.dataset.k=k;b.textContent=label;
+  b.onclick=()=>{current()[k]=v;update()};box.append(b)
+ }
+}
+function draw(i){
+ tick();state.i=i;$('intro').hidden=$('end').hidden=true;$('task').hidden=false;
+ $('count').textContent='Пара '+(i+1)+' из '+n;$('progress').max=n;
+ $('a').innerHTML=cards[i][0];$('b').innerHTML=cards[i][1];
+ $('back').disabled=i===0;$('next').textContent=i===n-1?'Завершить':'Далее →';
+ $('note').value=current().note||'';$('details').open=!!current().note;
+ update();window.scrollTo(0,0);since=performance.now()
+}
+function finish(){
+ tick();since=null;$('task').hidden=true;$('end').hidden=false;
+ const done=state.answers.filter(complete).length,seconds=state.answers.reduce((s,r)=>s+r.ms,0)/1000;
+ $('result').textContent='Оценено '+done+' из '+n;
+ $('timing').textContent='На экранах сравнения прошло '+Math.floor(seconds/60)+' мин '+Math.floor(seconds%60)+' с.';
+ window.scrollTo(0,0)
+}
+$('note').oninput=e=>{current().note=e.target.value;store()};
+$('start').onclick=$('resume').onclick=()=>draw(state.i);
+$('back').onclick=()=>draw(state.i-1);$('next').onclick=()=>state.i+1===n?finish():draw(state.i+1);
+$('pause').onclick=finish;
+$('zoom').onclick=()=>{$('zoom').textContent=document.body.classList.toggle('wide')?'Обычный размер':'Увеличить оба'};
+document.onvisibilitychange=()=>{tick();since=document.hidden||$('task').hidden?null:performance.now()};
+window.addEventListener('pagehide',tick);
+$('download').onclick=()=>{
+ const link=document.createElement('a');link.download='owner935.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+</script></html>
