@@ -15,7 +15,7 @@ def test_paving_meets_sloping_ground():
     yard = garden(2)
     feature = yard.features[0].model_copy(update=dict(elevation_z_m=0))
     yard = yard.model_copy(update=dict(features=(feature,)))
-    parts = list(solids._yard(yard, model.Lighting.DAY, -0.5))
+    parts = list(solids._yard(yard, model.Lighting.DAY, solids._ground(yard, (5, 5, -0.5))))
     distances = [z + 0.5 + (y - 5) / 12 for _, y, z in vertices(parts[1])]
     assert min(distances) == pytest.approx(0)
     assert max(distances) == pytest.approx(0.045)
@@ -50,7 +50,9 @@ def test_terrace_has_two_levels_and_grounded_wall():
     layout = layout.model_copy(
         update=dict(site=site, features=(wall.model_copy(update=dict(height_m=2)),))
     )
-    terrain, barrier, *_ = solids._yard(layout, model.Lighting.DAY, -0.5)
+    terrain, barrier, *_ = solids._yard(
+        layout, model.Lighting.DAY, solids._ground(layout, (5, 5, -0.5))
+    )
     heights = {round(z, 3) for _, _, z in vertices(terrain)}
     assert max(heights) == -0.5
     assert -2.5 in heights

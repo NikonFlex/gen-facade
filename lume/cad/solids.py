@@ -61,7 +61,19 @@ def _joint(view, views):
     return point
 
 
-def _wall(view: Elevation, data: ExportInputs, point):
+def _footing(point, layer, ground):
+    if ground is None or layer.kind not in ("support", "step"):
+        return point
+    bottom = layer.shape.bounds[1]
+
+    def seated(s, z, depth):
+        x, y, h = point(s, z, depth)
+        return x, y, ground(x, y) if z == bottom else h
+
+    return seated
+
+
+def _wall(view: Elevation, data: ExportInputs, point, ground):
     w = view.record
     rich = data.details or data.yard
     name = "wall:" + w.wall_id if rich else w.wall_id
@@ -90,7 +102,7 @@ def _wall(view: Elevation, data: ExportInputs, point):
             key = layer.name if rich else h.opening_id
             yield replace(fill, name=key, kind=filling(data, h), parent=name, void=void)
         elif rich and layer.shape.area > 1e-8:
-            yield _extrude(layer, view.point, data)
+            yield _extrude(layer, _footing(view.point, layer, ground), data)
 
 
 def _tree(tree, ground, mode):
@@ -153,23 +165,29 @@ def _graded(shape, ground, bank, depth, offset):
     return tuple(faces)
 
 
-def _yard(yard, mode, level):
+def _ground(yard, anchor):
     a, b = site.gradient(yard)
     bank = _bank(yard)
-    cx, cy = polygon(yard.house_footprint_m).centroid.coords[0]
+    cx, cy, level = anchor
 
     def ground(x, y):
         if bank is not None:
-            return level - (yard.slope_drop_m if y > bank else 0)
+            return level + yard.slope_drop_m * (int(cy > bank) - int(y > bank))
         return level + a * (x - cx) + b * (y - cy)
 
+    return ground
+
+
+def _yard(yard, mode, ground):
+    bank = _bank(yard)
     terrain = _graded(polygon(yard.site.parcel_polygon), ground, bank, 0.35, 0)
     yield Solid("yard:terrain", Part.DETAIL, terrain, lit("#b2c88a", mode), material="terrain")
     for f in site.features(yard, mode):
         if not f.shape.area:
             continue
         if bank is not None and f.kind is YardZoneKind.RETAINING_WALL:
-            faces = roof_dormers.prism(f.shape, lambda x, y, d: (x, y, level - d), f.depth)
+            level = ground(0, bank)
+            faces = roof_dormers.prism(f.shape, lambda x, y, d, z=level: (x, y, z - d), f.depth)
         else:
             faces = _graded(f.shape, ground, bank, f.depth, f.depth)
         yield Solid(
@@ -196,7 +214,11 @@ def _stack(stack, data):
 
 
 def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> list[Solid]:
-    parts = [p for view in views for p in _wall(view, data, _joint(view, views))]
+    ground = None
+    if data.yard:
+        anchor = views[0].point(*views[0].traces.plinth[0])
+        ground = _ground(data.yard, anchor)
+    parts = [p for view in views for p in _wall(view, data, _joint(view, views), ground)]
     panels, features = roof.assembly(data)
     for _, layer, faces in features:
         color = lit(layer.color, data.lighting_mode)
@@ -207,12 +229,6 @@ def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> li
         parts.append(Solid(f"roof:main:{i}", Part.ROOF, tuple(faces), color, material=material))
     for stack in architecture.stacks(sheet, data):
         parts.extend(_stack(stack, data))
-    if data.yard:
-        a, b = site.gradient(data.yard)
-        cx, cy = polygon(data.yard.house_footprint_m).centroid.coords[0]
-        origin = views[0].segment.start
-        level = views[0].traces.plinth[0][1]
-        if _bank(data.yard) is None:
-            level += a * (cx - origin.x) + b * (cy - origin.y)
-        parts.extend(_yard(data.yard, data.lighting_mode, level))
+    if data.yard and ground is not None:
+        parts.extend(_yard(data.yard, data.lighting_mode, ground))
     return parts
