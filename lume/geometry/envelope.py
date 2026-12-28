@@ -23,19 +23,92 @@ ATTIC_RISE_MM = 2000
 
 class RoofOptions(GeometryModel):
     kind: RoofKind = RoofKind.GABLE
-    pitch_deg: float = Field(default=35, ge=0, lt=90)
+    pitch_deg: float | None = Field(default=None, ge=0, lt=90)
     upper_pitch_deg: float = Field(default=20, gt=0, lt=90)
     break_fraction: float = Field(default=0.45, gt=0, lt=1)
     hip_fraction: float = Field(default=0.4, gt=0, lt=1)
     overhang_m: float = Field(default=0.4, ge=0)
     fascia_m: float = Field(default=0.15, ge=0.001)
 
+    @property
+    def slope(self) -> float:
+        if self.pitch_deg is None:
+            raise ValueError("Для построения сечения требуется уклон ската")
+        return math.tan(math.radians(self.pitch_deg))
+
     @model_validator(mode="after")
     def _check_slopes(self) -> RoofOptions:
         minimum = self.upper_pitch_deg if self.kind is RoofKind.MANSARD else 0
-        if self.kind is not RoofKind.FLAT and self.pitch_deg <= minimum:
+        if (
+            self.kind is not RoofKind.FLAT
+            and self.pitch_deg is not None
+            and self.pitch_deg <= minimum
+        ):
             raise ValueError(f"Уклон нижнего ската должен быть больше {minimum}°")
         return self
+
+
+# Уклон основных скатов по порядку профилей в реестре. У Prairie и вилл
+# силуэт пологий, у барнхауса и фахверка высокий.
+_PITCH = (
+    18,
+    15,
+    21,
+    38,
+    31,
+    33,
+    29,
+    25,
+    39,
+    36,
+    29,
+    30,
+    27,
+    24,
+    37,
+    32,
+    34,
+    36,
+    23,
+    16,
+    20,
+    26,
+    22,
+    19,
+)
+
+
+def profile_roof(roof: RoofOptions, span: float, style: int, attic: bool) -> RoofOptions:
+    """Общий уклон крыльев выбираем по главному пролёту до раскроя ендов."""
+    if roof.kind is RoofKind.FLAT or roof.pitch_deg is not None:
+        return roof
+    angle = _PITCH[style - 1]
+    if roof.kind is RoofKind.SHED:
+        # Полный пролёт. При мансарде на высокой стороне нужно место под окно.
+        rise = 2.45 if attic else min(1.6, span * math.tan(math.radians(8)))
+        return roof.model_copy(update={"pitch_deg": math.degrees(math.atan(rise / span))})
+
+    minimum = 0.0
+    if attic:
+        minimum = 2.85 if roof.kind is RoofKind.HALF_HIP else 2.4
+    if roof.kind is RoofKind.MANSARD:
+        angle = 42 + angle / 5
+    elif roof.kind is RoofKind.HIP:
+        angle = min(30, angle)
+    candidate = roof.model_copy(update={"pitch_deg": angle})
+    rise = max(z for _, z in _section(span, candidate, 0))
+    scale = min(3.5, max(minimum, rise)) / rise
+
+    def scaled(degrees: float) -> float:
+        return math.degrees(math.atan(scale * math.tan(math.radians(degrees))))
+
+    # У ломаного ската масштабируем обе части, сохраняя излом.
+    return candidate.model_copy(
+        update={
+            "pitch_deg": scaled(angle),
+            "upper_pitch_deg": scaled(roof.upper_pitch_deg),
+        }
+    )
 
 
 class SurfaceKind(StrEnum):
@@ -100,12 +173,12 @@ def _bounds(wing: WingSpec, axes: Sequence[WallAxis]) -> _Box:
 
 def _section(span: float, roof: RoofOptions, extra: float) -> Section:
     """Сечение по Y. Для фронтона extra=0, для кровли скаты продлены за стену."""
-    slope = math.tan(math.radians(roof.pitch_deg))
+    if roof.kind is RoofKind.FLAT:
+        return ((-extra, 0), (span + extra, 0))
+    slope = roof.slope
     half = span / 2
     low = (-extra, -extra * slope)
     high = (span + extra, low[1])
-    if roof.kind is RoofKind.FLAT:
-        return ((-extra, 0), (span + extra, 0))
     if roof.kind is RoofKind.SHED:
         return (low, (high[0], high[0] * slope))
     if roof.kind is RoofKind.MANSARD:
@@ -269,12 +342,20 @@ def _joint(box: _Box, main: _Box, roof: RoofOptions) -> Polygon:
     return _valley(box, main, roof)
 
 
+def _shed_height(box: _Box, roof: RoofOptions, joint: Polygon, x: float) -> float:
+    # На коротком выступе поднимаем дальний карниз, сохраняя общую
+    # кромку с главным скатом. Уклон обратного ската не круче 1:2.
+    start, _, height = joint[0]
+    run = box.length + roof.overhang_m - start
+    return height - min(0.5, height / run) * (x - start)
+
+
 def _panels_to_joint(box: _Box, joint: Polygon, roof: RoofOptions) -> Iterator[Face]:
     end = box.length + roof.overhang_m
     for a, b in pairwise(joint):
 
         def tip(point: XYZ) -> Vertex:
-            h = point[2] if roof.kind is not RoofKind.SHED else 0
+            h = _shed_height(box, roof, joint, end) if roof.kind is RoofKind.SHED else point[2]
             return box.vertex((end, point[1], h))
 
         yield box.vertex(a), box.vertex(b), tip(b), tip(a)
@@ -284,9 +365,20 @@ def _end_faces(box: _Box, roof: RoofOptions, joint: Polygon) -> Iterator[Face]:
     if roof.kind is RoofKind.FLAT:
         return
     if roof.kind is RoofKind.SHED:
-        h = joint[0][2]
+        start, _, h = joint[0]
+        near = h - start * roof.slope
+        far = _shed_height(box, roof, joint, box.length)
         for y in (0.0, box.span):
-            yield tuple(box.vertex(p) for p in ((0, y, 0), (0, y, h), (box.length, y, 0)))
+            profile = [(0, y, 0), (0, y, near)]
+            if 0 < start < box.length:
+                profile.append((start, y, h))
+            profile.extend(((box.length, y, far), (box.length, y, 0)))
+            yield tuple(dict.fromkeys(box.vertex(p) for p in profile))
+        if far >= 1 / MM:
+            yield tuple(
+                box.vertex((box.length, y, z))
+                for y, z in ((0, 0), (0, far), (box.span, far), (box.span, 0))
+            )
         return
     yield tuple(box.vertex((box.length, y, z)) for y, z in _section(box.span, roof, 0))
 

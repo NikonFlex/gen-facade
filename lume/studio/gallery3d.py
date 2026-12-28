@@ -4,8 +4,8 @@ from .webgl_shaders import SHARED
 
 _SETUP = """
 (()=>{
-const canvas=document.createElement('canvas'),shadowSize=1024
-canvas.width=768
+const canvas=document.createElement('canvas'),shadowSize=1280
+canvas.width=640
 canvas.height=480
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:true})
 const grid=document.querySelector('.gallery'),mode=grid.dataset.mode
@@ -21,9 +21,9 @@ function orientation({contour,roof}){
  return {yaw,pitch,zoom:1,panX:0,panY:0}
 }
 function orbit(card,scene){
- const home=scene.house.center(),view=prepare(scene)
+ const view=prepare(scene)
  const initial=orientation(card.article.dataset)
- const base=fit(scene.parts,home,basis(initial.yaw,initial.pitch))*1.12
+ const {center:home,half}=frameHouse(scene.parts,basis(initial.yaw,initial.pitch))
  scene.parts=[]
  names.length=1
  let camera={...initial},pending=false,settle,preview=false
@@ -32,9 +32,9 @@ function orbit(card,scene){
   const {yaw,pitch,zoom,panX,panY}=camera
   const axes=basis(yaw,pitch)
   const center=add(add(home,axes.right,panX),axes.vertical,panY)
-  const eye=add(center,axes.back,base/zoom)
-  const vp=matrix(axes,eye,0,canvas.width/canvas.height)
-  view.draw({vp,eye,axes},preview)
+  const eye=add(center,axes.back,Math.hypot(...scene.all.size())+1)
+  const vp=matrix(axes,eye,half/zoom,canvas.width/canvas.height)
+  view.draw({vp,eye,axes,projection:'ortho'},preview)
   card.ctx.drawImage(canvas,0,0,card.el.width,card.el.height)
  }
  function update(moving=false){
@@ -52,7 +52,7 @@ function orbit(card,scene){
  }
  function drag(x,y,pan){
   if(!pan)return spin(-x*.009,y*.008,1,true)
-  const k=2*base*tanFov/(card.el.clientHeight*camera.zoom)
+  const k=2*half/(card.el.clientHeight*camera.zoom)
   camera.panX-=x*k
   camera.panY+=y*k
   update(true)

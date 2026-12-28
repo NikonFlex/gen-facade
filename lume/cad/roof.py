@@ -92,6 +92,20 @@ def _project(view, features, clip):
             yield base + 1e-5 * idx, replace(layer, shape=shape)
 
 
+def edging(triangles):
+    """Торец по свободным рёбрам скатов, в том числе над щипцами."""
+    border = set()
+    for triangle in triangles:
+        for a, b in pairwise((*triangle, triangle[0])):
+            border.symmetric_difference_update([(min(a, b), max(a, b))])
+    faces = []
+    for a, b in sorted(border):
+        c = b[0], b[1], b[2] - 0.12
+        d = a[0], a[1], a[2] - 0.12
+        faces.extend(((a, b, c), (a, c, d)))
+    return tuple(faces)
+
+
 def seams(triangles):
     edges = defaultdict(dict)
     for normal, faces in groups(triangles):

@@ -19,9 +19,9 @@ from lume.contracts import (
 )
 from lume.contracts.base import FROZEN_CONFIG
 from lume.contracts.style_palettes import get_style_rule
-from lume.data.cottages import _selection, cottage_plan
+from lume.data.cottages import _draw, _selection, plan_for_size, studio_dimensions
 from lume.data.records import Recipe
-from lume.data.rooms import doors, fenestration, room_graph
+from lume.data.rooms import doors, fenestration
 from lume.data.synth import SyntheticCase, certify_plan
 from lume.data.yards import YardOptions, synthesize_yard
 from lume.geometry.envelope import SurfaceKind, _project
@@ -60,17 +60,22 @@ def _stacks(
     rise = roof.rise_mm / 1000
     peak = plan.wings[0].eave_height_m + rise
     shed = roof.kind is RoofKind.SHED
-    y = depth * 0.75 if shed else depth / 2
+    half = plan.walls[0].end.x
     bases = {}
     records = []
-    for kind, x in [(RoofStackKind.CHIMNEY, -1.0), (RoofStackKind.VENT_SHAFT, 1.0)]:
+    # Дымоход ближе к коньку, вытяжка кухни на скате её половины дома.
+    for kind, x, y in (
+        (RoofStackKind.CHIMNEY, -half * 0.32, depth * (0.85 if shed else 0.5)),
+        (RoofStackKind.VENT_SHAFT, half * 0.48, depth * (0.62 if shed else 0.39)),
+    ):
         bases[kind.value] = _base(case, x, y)
         z = bases[kind.value][2]
+        height = 2 if roof.kind is RoofKind.FLAT else peak - z + 0.6
         records.append(
             RoofStackRecord(
                 stack_id=kind.value,
                 kind=kind,
-                height_above_roof_m=2 if roof.kind is RoofKind.FLAT else peak - z + 0.6,
+                height_above_roof_m=height if kind is RoofStackKind.CHIMNEY else 0.55,
             )
         )
     return tuple(records), bases
@@ -100,7 +105,9 @@ def synthesize_rich_house(
     recipe = options.recipe
     rule = get_style_rule(recipe.style_profile_id)
     spec = _spec(seed, recipe)
-    base = fenestration(cottage_plan(recipe, rng), recipe, rule)
+    garage = seed % 4 == 0
+    size = studio_dimensions(recipe, rng, garage)
+    base, rooms = fenestration(plan_for_size(recipe, size), recipe, rule, _draw(rng), garage)
     yard = synthesize_yard(
         seed,
         rng,
@@ -110,12 +117,12 @@ def synthesize_rich_house(
         terrain_mode=options.terrain_mode,
         priority=options.priority,
     )
-    plan, kinds = doors(base, yard, rule, seed)
+    plan, kinds = doors(base, yard, rule, seed, garage)
     case = certify_plan(seed, (plan, yard.site, spec), recipe, total_flux_ulx)
     stacks, bases = _stacks(case)
     return RichSyntheticCase(
         case=case,
-        rooms=room_graph(plan, recipe),
+        rooms=rooms,
         yard=yard,
         roof_stacks=stacks,
         stack_bases=bases,

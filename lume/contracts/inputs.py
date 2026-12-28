@@ -21,6 +21,7 @@ from lume.contracts.enums import (
     SiteProvenance,
     TextureOrientation,
     ViewZoneKind,
+    WingRole,
 )
 
 CatalogItemId = Annotated[int, Field(ge=1, le=183)]
@@ -51,6 +52,9 @@ class WingSpec(BaseModel):
     model_config = FROZEN_CONFIG
 
     wing_id: str
+    role: WingRole = Field(
+        default=WingRole.INDEPENDENT, exclude_if=lambda role: role is WingRole.INDEPENDENT
+    )
     full_storeys: int = Field(ge=1, le=2)
     has_attic: bool
     eave_height_m: float = Field(gt=0)
@@ -117,6 +121,17 @@ class PlanIR(BaseModel):
     openings: tuple[PlanOpening, ...]
     forbidden_zones_floor1: tuple[ForbiddenZone, ...]
     alignment_transform: Transform4x4 | None = None
+
+    @property
+    def main_wing(self) -> WingSpec | None:
+        return next((w for w in self.wings if w.role is WingRole.MAIN), None)
+
+    @model_validator(mode="after")
+    def _check_wing_roles(self) -> PlanIR:
+        count = sum(w.role is WingRole.MAIN for w in self.wings)
+        if count > 1 or (not count and any(w.role is WingRole.REAR for w in self.wings)):
+            raise ValueError("Для общей кровли требуется одно главное крыло")
+        return self
 
     @model_validator(mode="after")
     def _check_door_calibration(self) -> PlanIR:

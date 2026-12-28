@@ -90,6 +90,7 @@ def segments(points: list[XY]) -> tuple[contracts.WallSegment, ...]:
 def main_wing(options: PlanOptions, height: float) -> contracts.WingSpec:
     return contracts.WingSpec(
         wing_id="main",
+        role=contracts.WingRole.MAIN,
         full_storeys=options.full_storeys,
         has_attic=options.has_attic,
         eave_height_m=height,

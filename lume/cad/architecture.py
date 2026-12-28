@@ -1,6 +1,6 @@
 """Общий набор слоёв фасада для листа и объёмной модели."""
 
-from shapely import LineString, Polygon, box
+from shapely import LineString, Point, Polygon, box
 
 from lume.cad import joinery, ornament, roof
 from lume.cad.layers import Layer, polygon, texture
@@ -121,6 +121,16 @@ def plinth_layer(view, detail):
 
 def hardware(view, data, night):
     key, w, h = _wall_span(view, data)
+    # Ставим доску под наружной кромкой свеса этой стены.
+    x, y, _ = view.point(w / 2, h, -0.28)
+    dx, dy = view.direction()
+    slopes = [
+        ((k - nx * x - ny * y) / nz, nx * dy - ny * dx)
+        for (nx, ny, nz, k), faces in roof.groups(data.roof_triangles)
+        if nz and any(Polygon(tri).intersects(Point(x, y)) for tri in faces)
+    ]
+    level, descent = min(slopes, default=(h, 0))
+    h = min(h, level) - 0.03
     yield from drains(view, key, h)
     yield Layer(
         "fascia:" + key, "fascia", box(-0.15, h - 0.11, w + 0.15, h + 0.025), METAL, 0.28, 0.28
@@ -133,7 +143,7 @@ def hardware(view, data, night):
         0.35,
         0.1,
     )
-    if view.traces.snow_guard:
+    if view.traces.snow_guard and descent > 0:
         guard = LineString(view.traces.snow_guard).buffer(0.026, quad_segs=2)
         yield Layer("guard:" + key, "snow_guard", guard, METAL, 0.05, 0.05)
     if night:
@@ -141,22 +151,33 @@ def hardware(view, data, night):
 
 
 def facade(view, data):
+    for _, layer in facade_layers(view, data):
+        yield layer
+
+
+def facade_layers(view, data):
+    def group(name, layers):
+        for layer in layers:
+            yield name, layer
+
     night = data.lighting_mode != Lighting.DAY
     key = view.record.wall_id
     if data.details:
         for item in data.details.decor_placements:
             if item.wall_id == key:
-                yield from ornament.ornament(item)
+                yield from group("decor", ornament.ornament(item))
     for hole, cut, d in cuts(view, data):
-        yield from joinery.components(hole, cut, d, data)
-    yield from hardware(view, data, night)
+        yield from group("opening", joinery.components(hole, cut, d, data))
+    yield from group("roof", hardware(view, data, night))
     if data.details:
         for a in data.details.attached_volumes:
             if a.wall_id == key:
                 ground = next(
                     z for s, z in reversed(view.traces.plinth) if s <= a.offset_m + a.width_m / 2
                 )
-                yield from ornament.attached(a, ground, night)
+                yield from group(
+                    "decor", ornament.attached(a, ground, night, data.details.style_profile_id)
+                )
 
 
 def drains(view, key, h):

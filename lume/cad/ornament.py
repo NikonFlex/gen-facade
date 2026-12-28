@@ -8,6 +8,8 @@ from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
 from lume.contracts.detailing import AttachedKind, ColumnKind, DecorElementKind, RailingKind
 from lume.contracts.enums import MaterialKind, RoofKind
 
+DECKS = (AttachedKind.PORCH, AttachedKind.VERANDA, AttachedKind.TERRACE_DECK)
+
 
 def ornament(item):
     if item.catalog_item_id == 124:
@@ -134,7 +136,7 @@ def _returns(a, key, trim):
             )
 
 
-def _beam(a, key, trim):
+def _beam(a, key, trim, style):
     x, w, t, p = a.offset_m, a.width_m, a.top_z_m, a.depth_m
     lid = box(x - 0.13, t - 0.13, x + w + 0.13, t)
     if a.roof_kind is RoofKind.FLAT:
@@ -143,17 +145,40 @@ def _beam(a, key, trim):
         name = key if a.kind is AttachedKind.CANOPY else key + ":beam"
         yield Layer(name, a.kind, lid, trim, p, 0.18)
         yield from roof_dormers.cover(a, key)
+    if a.kind is AttachedKind.PORCH:
+        yield from _porch_trim(a, key, style, trim)
 
 
-def attached(a, ground, night):
+def _porch_trim(a, key, style, trim):
+    """Раскосы и торцы стропил внутри габарита козырька."""
+    x, w, t, p = a.offset_m, a.width_m, a.top_z_m, a.depth_m
+    if style in (4, 5, 6, 7, 8, 9, 10, 18, 19):
+        for i in range(6):
+            s = x + w * i / 5
+            yield Layer(
+                f"{key}:rafter:{i}",
+                "rafter",
+                box(s - 0.045, t - 0.13, s + 0.045, t - 0.025),
+                shade(trim, 1.3),
+                p + 0.13,
+                0.18,
+            )
+    if style in (8, 9, 10, 19) and a.column_count == 2:
+        for i, (s, d) in enumerate(((x + 0.14, 1), (x + w - 0.14, -1))):
+            shape = Polygon(
+                [(s, t - 0.60), (s, t - 0.47), (s + d * 0.35, t - 0.12), (s + d * 0.48, t - 0.12)]
+            )
+            yield Layer(f"{key}:brace:{i}", "brace", shape, trim, p - 0.02, 0.09)
+
+
+def attached(a, ground, night, style=None):
     key = "attached:" + a.volume_id
     x, y, w, p = a.offset_m, a.floor_z_m, a.width_m, a.depth_m
     color, trim = srgb(a.primary_color), srgb(a.trim_color)
     k = a.kind
     if k in roof_dormers.DORMERS:
         return
-    decks = (AttachedKind.PORCH, AttachedKind.VERANDA, AttachedKind.TERRACE_DECK)
-    if k in decks and ground < y - 0.15:
+    if k in DECKS and ground < y - 0.15:
         inset = min(0.08, w / 4, p / 4)
         yield Layer(
             key + ":support",
@@ -164,10 +189,10 @@ def attached(a, ground, night):
             p - inset,
             MaterialKind.CONCRETE,
         )
-    if k in decks or k is AttachedKind.BALCONY:
+    if k in DECKS or k is AttachedKind.BALCONY:
         yield Layer(key, k, box(x, y - 0.15, x + w, y), color, p, p)
     if k in (AttachedKind.PORCH, AttachedKind.CANOPY, AttachedKind.VERANDA):
-        yield from _beam(a, key, trim)
+        yield from _beam(a, key, trim, style)
     if a.column_kind is not ColumnKind.NONE:
         yield from columns(a, key, trim)
     if a.railing_kind is not RailingKind.NONE and a.railing_height_m:

@@ -1,16 +1,16 @@
 """Общие треугольники для IFC, DXF, OBJ и glTF."""
 
 from dataclasses import dataclass, replace
-from itertools import pairwise
+from math import ceil
 
 import shapely
 
-from lume.cad import architecture, roof, roof_dormers, site
+from lume.cad import architecture, landscape, roof, roof_dormers, site
 from lume.cad.layers import polygon
 from lume.cad.model import Elevation, ExportInputs, Part, Triangle, eave_z, filling
-from lume.cad.palette import WOOD, lit
+from lume.cad.palette import METAL, WOOD, lit
 from lume.contracts.detailing import WallZoneRole
-from lume.contracts.enums import FoliageKind, MaterialKind
+from lume.contracts.enums import MaterialKind
 from lume.contracts.results import FacadeSheet
 from lume.contracts.yard import TerrainMode, YardZoneKind
 
@@ -24,9 +24,11 @@ class Solid:
     parent: str = ""
     void: tuple[Triangle, ...] = ()
     material: str = ""
+    layer: str = "decor"
+    category: str = ""
 
 
-def _extrude(layer, point, data):
+def _extrude(layer, point, data, group):
     faces = roof_dormers.place(layer, point)
     return Solid(
         layer.name,
@@ -34,6 +36,8 @@ def _extrude(layer, point, data):
         faces,
         lit(layer.color, data.lighting_mode),
         material=layer.material,
+        layer=group,
+        category="shine" if layer.kind == "reflection" else layer.kind,
     )
 
 
@@ -85,7 +89,7 @@ def _wall(view: Elevation, data: ExportInputs, point, ground):
     wall, *layers = architecture.finishes(view, data)
     color = lit(wall.color, data.lighting_mode)
     faces = roof_dormers.prism(shape, point, data.wall_thickness_m)
-    yield Solid(name, Part.WALL, faces, color, material=wall.material)
+    yield Solid(name, Part.WALL, faces, color, material=wall.material, layer="wall")
     openings = {"opening:" + hole.opening_id: (hole, cut) for hole, cut, _ in cuts}
     for layer in layers:
         # Фронтон уже в теле стены, цоколь имеет собственную облицовку.
@@ -93,44 +97,23 @@ def _wall(view: Elevation, data: ExportInputs, point, ground):
             continue
         surface = layer.shape - voids
         if rich and surface.area > 1e-8:
-            yield _extrude(replace(layer, shape=surface), point, data)
-    for layer in architecture.facade(view, data):
+            yield _extrude(replace(layer, shape=surface), point, data, "wall")
+    for group, layer in architecture.facade_layers(view, data):
         if layer.name in openings:
             h, cut = openings[layer.name]
-            fill = _extrude(layer, view.point, data)
+            fill = _extrude(layer, view.point, data, group)
             void = roof_dormers.prism(cut, view.point, data.wall_thickness_m)
             key = layer.name if rich else h.opening_id
             yield replace(fill, name=key, kind=filling(data, h), parent=name, void=void)
         elif rich and layer.shape.area > 1e-8:
-            yield _extrude(layer, _footing(view.point, layer, ground), data)
+            yield _extrude(layer, _footing(view.point, layer, ground), data, group)
 
 
 def _tree(tree, ground, mode):
-    pos = tree.position
-    base = ground(pos.x, pos.y)
-    top = tree.height_m
     _, crown, trunk = site.planting(tree)
-
-    def upright(x, y, d):
-        return x, y, base + top * 0.55 - d
-
-    yield Solid(
-        trunk.name,
-        Part.DETAIL,
-        roof_dormers.prism(trunk.shape, upright, top * 0.55),
-        lit(WOOD, mode),
-        material="wood",
-    )
-    conifer = tree.foliage_kind is FoliageKind.CONIFER
-    apex = pos.x, pos.y, base + top
-    foot = pos.x, pos.y, base + top * 0.33
-    ring = [
-        (x, y, base + top * (0.39 if conifer else 0.68)) for x, y in crown.shape.exterior.coords
-    ]
-    faces = []
-    for a, b in pairwise(ring):
-        faces.extend(((a, b, apex), (b, a, foot)))
-    yield Solid(crown.name, Part.DETAIL, tuple(faces), lit(crown.color, mode), material="foliage")
+    stem, leaves = landscape.tree_faces(tree, ground)
+    yield Solid(trunk.name, Part.DETAIL, stem, lit(WOOD, mode), material="wood")
+    yield Solid(crown.name, Part.DETAIL, leaves, lit(crown.color, mode), material="foliage")
 
 
 def _bank(yard):
@@ -178,27 +161,99 @@ def _ground(yard, anchor):
     return ground
 
 
-def _yard(yard, mode, ground):
+def _fence(f, segment, ground, bank, mode):
+    count = max(1, ceil(segment.length / 2.5))
+    posts = []
+    for j in range(count + 1):
+        p = segment.interpolate(j / count, normalized=True)
+        if f.shape.covers(p):
+            posts.extend(_graded(p.buffer(0.075, cap_style="square"), ground, bank, 1.15, 1.15))
+    wood = lit("#795c43", mode)
+    if posts:
+        yield Solid(f.name + ":posts", Part.DETAIL, tuple(posts), wood, material="wood")
+    rails = tuple(
+        tri for height in (0.48, 1.02) for tri in _graded(f.shape, ground, bank, 0.10, height)
+    )
+    yield Solid(f.name, Part.DETAIL, rails, wood, material="wood")
+
+
+def _shelter(f, ground, mode, style):
+    """Открытый хозяйственный навес, задняя стенка из реек."""
+    x, y, u, v = f.shape.bounds
+    height = f.depth
+    slab = _graded(f.shape, ground, None, 0.055, 0.055)
+    yield Solid(f.name + ":slab", Part.DETAIL, slab, lit("#b9b1a1", mode), material="concrete")
+
+    def roof_level(a, b):
+        return ground(a, b) + height - 0.06 * (v - b)
+
+    def column(a, b, d):
+        return a, b, ground(a, b) + 0.055 if d else roof_level(a, b) - 0.07
+
+    posts = []
+    for a in (x + 0.20, u - 0.20):
+        for b in (y + 0.20, (y + v) / 2, v - 0.20):
+            post = shapely.box(a - 0.075, b - 0.075, a + 0.075, b + 0.075)
+            posts.extend(roof_dormers.prism(post, column, 1))
+    for j in range(7):
+        board = shapely.box(x + 0.12, v - 0.13, u - 0.12, v - 0.075)
+        posts.extend(_graded(board, ground, None, 0.14, 0.33 + 0.26 * j))
+    steel = style in landscape.MODERN_PROFILES
+    yield Solid(
+        f.name,
+        Part.DETAIL,
+        tuple(posts),
+        lit(METAL if steel else WOOD, mode),
+        material="metal_panel" if steel else "wood",
+    )
+    cover = roof_dormers.prism(f.shape, lambda a, b, d: (a, b, roof_level(a, b) - d), 0.1)
+    yield Solid(
+        f.name + ":roof", Part.DETAIL, cover, lit("#596368", mode), material="standing_seam"
+    )
+
+
+def _can_shelter(f, bank):
+    x, y, u, v = f.shape.bounds
+    return (
+        f.kind is YardZoneKind.OUTBUILDING
+        and f.depth >= 2.4
+        and min(u - x, v - y) > 1
+        and f.shape.equals(f.shape.envelope)
+        and (bank is None or not y < bank < v)
+    )
+
+
+def _yard(yard, mode, ground, style=None, reserved=()):
     bank = _bank(yard)
     terrain = _graded(polygon(yard.site.parcel_polygon), ground, bank, 0.35, 0)
     yield Solid("yard:terrain", Part.DETAIL, terrain, lit("#b2c88a", mode), material="terrain")
-    for f in site.features(yard, mode):
+    for f in site.paving(yard, mode):
         if not f.shape.area:
+            continue
+        if _can_shelter(f, bank):
+            yield from _shelter(f, ground, mode, style)
             continue
         if bank is not None and f.kind is YardZoneKind.RETAINING_WALL:
             level = ground(0, bank)
             faces = roof_dormers.prism(f.shape, lambda x, y, d, z=level: (x, y, z - d), f.depth)
         else:
-            faces = _graded(f.shape, ground, bank, f.depth, f.depth)
+            depth = 0.003 if f.kind is YardZoneKind.LAWN else f.depth
+            faces = _graded(f.shape, ground, bank, depth, depth)
         yield Solid(
             f.name,
             Part.DETAIL,
             faces,
             lit(f.color, mode),
             material=f.kind if f.kind == "light" else f.material,
+            category=f.kind,
         )
+    for segment, f in site.fences(yard):
+        if f.shape.area:
+            yield from _fence(f, segment, ground, bank, mode)
     for tree in yard.site.trees:
         yield from _tree(tree, ground, mode)
+    for name, material, color, faces in landscape.planting(yard, ground, bank, style, reserved):
+        yield Solid(name, Part.DETAIL, faces, lit(color, mode), material=material)
 
 
 def _stack(stack, data):
@@ -208,7 +263,7 @@ def _stack(stack, data):
         return x, p.y + d, z
 
     for layer in architecture.chimney(stack, p.x, stack.width_m):
-        solid = _extrude(layer, point, data)
+        solid = _extrude(layer, point, data, "roof")
         name = layer.name if data.details or data.yard else layer.name.removeprefix("stack:")
         yield replace(solid, name=name, kind=Part.STACK)
 
@@ -222,13 +277,40 @@ def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> li
     panels, features = roof.assembly(data)
     for _, layer, faces in features:
         color = lit(layer.color, data.lighting_mode)
-        parts.append(Solid(layer.name, Part.DETAIL, faces, color, material=layer.material))
+        parts.append(
+            Solid(
+                layer.name,
+                Part.DETAIL,
+                faces,
+                color,
+                material=layer.material,
+                layer="roof",
+                category=layer.kind,
+            )
+        )
     material = data.details.roof_material if data.details else MaterialKind.STANDING_SEAM
     for i, (normal, faces) in enumerate(panels):
         color = lit(roof.surface(data.details, normal), data.lighting_mode)
-        parts.append(Solid(f"roof:main:{i}", Part.ROOF, tuple(faces), color, material=material))
+        parts.append(
+            Solid(f"roof:main:{i}", Part.ROOF, tuple(faces), color, material=material, layer="roof")
+        )
+    edge = roof.edging(data.roof_triangles)
+    if edge:
+        parts.append(
+            Solid(
+                "roof:edge:0",
+                Part.DETAIL,
+                edge,
+                lit(METAL, data.lighting_mode),
+                material=MaterialKind.METAL_PANEL,
+                layer="roof",
+            )
+        )
     for stack in architecture.stacks(sheet, data):
         parts.extend(_stack(stack, data))
     if data.yard and ground is not None:
-        parts.extend(_yard(data.yard, data.lighting_mode, ground))
+        style = data.details.style_profile_id if data.details else None
+        reserved = landscape.deck_areas(data) if data.details else ()
+        yard_parts = _yard(data.yard, data.lighting_mode, ground, style, reserved)
+        parts.extend(replace(p, layer="yard") for p in yard_parts)
     return parts

@@ -78,11 +78,21 @@ def lights(name, inner, d, glass):
     x, y, u, v = inner.bounds
     if d.has_transom:
         z = v - (v - y) * 0.22
-        yield Layer(name + ":transom", "transom", inner & box(x, z, u, v), glass, -0.02, 0.04)
+        yield Layer(
+            name + ":transom",
+            "transom",
+            inner & box(x, z, u, v),
+            glass,
+            -0.02,
+            0.04,
+            MaterialKind.GLASS,
+        )
     if d.has_sidelights:
         for i, s in enumerate((x, u - (u - x) * 0.16)):
             shape = inner & box(s, y, s + (u - x) * 0.16, v)
-            yield Layer(f"{name}:side:{i}", "sidelight", shape, glass, -0.02, 0.04)
+            yield Layer(
+                f"{name}:side:{i}", "sidelight", shape, glass, -0.02, 0.04, MaterialKind.GLASS
+            )
 
 
 def leaf(name, inner, kind, color):

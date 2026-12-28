@@ -144,6 +144,10 @@ def _zones(plan, rule):
             )
 
 
+def _shutter_leaf_width(opening: contracts.PlanOpening) -> float:
+    return min(1.2, opening.width_m / 2)
+
+
 def _probe(plan, opening):
     wall = opening.wall_id
     wing = next(w.wing_id for w in plan.walls if w.wall_id == wall)
@@ -166,7 +170,7 @@ def _probe(plan, opening):
     return style_registry.SlotGeometryProbe(
         left_pier_m=left - start,
         right_pier_m=end - right,
-        required_shutter_m=opening.width_m / 2,
+        required_shutter_m=_shutter_leaf_width(opening),
         head_clearance_m=head,
         required_head_m=0.3,
         sill_height_m=opening.sill_m,
@@ -228,7 +232,9 @@ def _joinery(opening, rule, ids, blocked):
         sill_projection_m=0.12,
         sill_thickness_m=0.05,
         shutter_kind=shutters,
-        shutter_leaf_width_m=0 if shutters == detailing.ShutterKind.NONE else opening.width_m / 2,
+        shutter_leaf_width_m=0
+        if shutters == detailing.ShutterKind.NONE
+        else _shutter_leaf_width(opening),
         pediment_kind=hood,
         pediment_rise_m=0.25,
         trim_color=rule.trim_color,

@@ -166,7 +166,7 @@ def certificate(h):
 
 def _stage(key, mode):
     return f"""<div class="mini-stage">
-    <canvas class="mini3d" width="480" height="300" data-slot="{key}"
+    <canvas class="mini3d" width="640" height="480" data-slot="{key}"
     data-src="/studio/mesh/{key}?lighting={mode}" tabindex="0"
     aria-label="Модель дома № {key}. Shift для сдвига, колесо после клика для зума"></canvas>
     <span>3D · крутите мышью</span><div>
@@ -216,12 +216,13 @@ def lighting(key, mode):
     )
 
 
-def gallery(items, mode):
+def gallery(items, mode, slots=""):
+    query = f"slots={escape(slots)}&amp;" if slots else ""
     cards = "".join(_card(h, mode) for h in items)
     script = f'<script type="text/javascript">{GALLERY}</script>' if cards else ""
     count = f'<span id="shown-count" aria-live="polite">{len(items)}</span> из {len(items)}'
     return f"""<div class="row heading"><h2>Галерея домов · {count}</h2>
-    {lighting("", mode)}{create_form()}</div>
+    {lighting(query, mode)}{create_form()}</div>
     <form id="filters">{controls(True)}<button type="reset">Сбросить</button></form>
     <p class="hint">Палитра OKLCH 60-30-10 · Колесо после клика — зум · Shift — сдвиг</p>
     <section class="grid gallery" data-mode="{mode}">{cards}</section>

@@ -48,6 +48,7 @@ from lume.contracts.enums import (
     TextureOrientation,
     UncertaintyKind,
     ViewZoneKind,
+    WingRole,
     advance_search_status,
 )
 from lume.contracts.geometry import (
@@ -211,6 +212,7 @@ __all__ = [
     "WallRhythm",
     "WallSegment",
     "WallTerrain",
+    "WingRole",
     "WingSpec",
     "advance_search_status",
     "build_studio_openapi",

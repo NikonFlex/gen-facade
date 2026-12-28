@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from lume import contracts, data
 from lume.contracts.style_palettes import all_style_rules
+from lume.data.rooms import ATTIC_WINDOW_ROOFS
 
 from .showcase import CertifiedHouse, _options, canonical_seed, certify
 
@@ -52,8 +53,7 @@ def _variant_recipe(rule, batch):
         roof=roof,
         full_storeys=2 if wing is data.Template.EXTENSION or ordinal % 3 else 1,
         # Без фронтона синтезатор не создаёт проём для спальни в мансарде.
-        has_attic=roof not in (contracts.RoofKind.FLAT, contracts.RoofKind.HIP)
-        and ordinal % 4 != 0,
+        has_attic=roof in ATTIC_WINDOW_ROOFS and ordinal % 4 != 0,
     )
 
 

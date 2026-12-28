@@ -63,11 +63,12 @@ def fences(yard):
         ]
     )
     for i, (a, b) in enumerate(pairwise(points)):
-        line = LineString([a, b]).buffer(0.05, cap_style="square") - openings
-        yield Layer(f"yard:fence:{i}", "fence", line, palette.WOOD, 0, 1.35)
+        axis = LineString([a, b])
+        line = axis.buffer(0.05, cap_style="square") - openings
+        yield axis, Layer(f"yard:fence:{i}", "fence", line, palette.WOOD, 0, 1.35)
 
 
-def features(yard, mode):
+def paving(yard, mode):
     for f in yard.features:
         k = f.kind
         key = "yard:" + f.feature_id
@@ -89,7 +90,12 @@ def features(yard, mode):
             for j in range(4):
                 bulb = Point(x, y + (j + 0.5) * (v - y) / 4).buffer(0.11)
                 yield Layer(f"{key}:lamp:{j}", "light", bulb, palette.LIGHT, f.elevation_z_m, 0.45)
-    yield from fences(yard)
+
+
+def features(yard, mode):
+    yield from paving(yard, mode)
+    for _, layer in fences(yard):
+        yield layer
 
 
 def planting(tree):

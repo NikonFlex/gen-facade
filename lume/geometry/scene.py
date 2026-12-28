@@ -14,6 +14,7 @@ from lume.contracts import (
     SiteIR,
     Transform4x4,
     WallTerrain,
+    WingRole,
 )
 from lume.geometry.envelope import (
     RoofOptions,
@@ -22,6 +23,7 @@ from lume.geometry.envelope import (
     _bounds,
     cross_box,
     joined_roofs,
+    profile_roof,
     roof_shell,
     wall_shell,
 )
@@ -72,22 +74,41 @@ def _walls(plan: PlanIR, options: SceneOptions) -> list[WallAxis]:
 def _roofs(
     plan: PlanIR, axes: Sequence[WallAxis], spec: HouseSpec, options: SceneOptions
 ) -> tuple[list[WingRoof], list[Surface]]:
-    summaries, faces = [], []
-    for wing in sorted(plan.wings, key=lambda w: (-w.full_storeys, -w.eave_height_m, w.wing_id)):
-        local = [axis for axis in axes if axis.wall.wing_id == wing.wing_id]
-        roof = options.by_wing[wing.wing_id] if wing.wing_id in options.by_wing else options.roof
-        summary, shell = roof_shell(wing, local, roof, spec.has_attic)
+    summaries, faces, separate = [], [], []
+    local = {w.wing_id: [a for a in axes if a.wall.wing_id == w.wing_id] for w in plan.wings}
+    main = plan.main_wing
+    branches = [w for w in plan.wings if w.role is WingRole.REAR]
+    join = bool(branches) and not options.by_wing
+    if main and join:
+        parent = _bounds(main, local[main.wing_id])
+        common = profile_roof(
+            options.roof, parent.span, spec.style_profile_id, spec.has_attic and main.has_attic
+        )
+    wings = sorted(
+        plan.wings,
+        key=lambda w: (w.role is not WingRole.MAIN, -w.full_storeys, -w.eave_height_m, w.wing_id),
+    )
+    for wing in wings:
+        axes_for_wing = local[wing.wing_id]
+        if main and join and wing.role in (WingRole.REAR, WingRole.MAIN):
+            roof = common
+        else:
+            roof = profile_roof(
+                options.by_wing[wing.wing_id] if wing.wing_id in options.by_wing else options.roof,
+                _bounds(wing, axes_for_wing).span,
+                spec.style_profile_id,
+                spec.has_attic and wing.has_attic,
+            )
+        summary, shell = roof_shell(wing, axes_for_wing, roof, spec.has_attic)
         summaries.append(summary)
-        faces.extend(shell)
-    if len(plan.wings) > 1 and plan.wings[0].wing_id == "main" and not options.by_wing:
-        main = _bounds(plan.wings[0], [a for a in axes if a.wall.wing_id == "main"])
-        branches = [
-            cross_box(w, [a for a in axes if a.wall.wing_id == w.wing_id])
-            for w in plan.wings[1:]
-            if w.wing_id.startswith("rear-")
-        ]
-        if len(branches) == len(plan.wings) - 1:
-            faces = joined_roofs(main, branches, options.roof, faces)
+        if main and join and wing.role is WingRole.INDEPENDENT:
+            separate.extend(shell)
+        else:
+            faces.extend(shell)
+    if main and join:
+        boxes = [cross_box(w, local[w.wing_id]) for w in branches]
+        faces = joined_roofs(parent, boxes, common, faces)
+        faces.extend(separate)
     return summaries, faces
 
 

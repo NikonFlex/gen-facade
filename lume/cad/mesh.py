@@ -62,7 +62,9 @@ def glb(parts: list[Solid]) -> bytes:
                 primitives=[{"attributes": {"POSITION": index, "COLOR_0": index + 1}}],
             )
         )
-        extras = dict(material=str(part.material), category=str(part.kind))
+        extras = dict(
+            material=str(part.material), category=str(part.category or part.kind), layer=part.layer
+        )
         nodes.append(dict(name=part.name, mesh=i, extras=extras))
     return _encode(nodes, meshes, (accessors, views), raw)
 
