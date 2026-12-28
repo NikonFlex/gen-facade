@@ -153,6 +153,17 @@ def attached(a, ground, night):
     if k in roof_dormers.DORMERS:
         return
     decks = (AttachedKind.PORCH, AttachedKind.VERANDA, AttachedKind.TERRACE_DECK)
+    if k in decks and ground < y - 0.15:
+        inset = min(0.08, w / 4, p / 4)
+        yield Layer(
+            key + ":support",
+            "support",
+            box(x + inset, ground, x + w - inset, y - 0.15),
+            shade(color, 0.64),
+            p - inset,
+            p - inset,
+            MaterialKind.CONCRETE,
+        )
     if k in decks or k is AttachedKind.BALCONY:
         yield Layer(key, k, box(x, y - 0.15, x + w, y), color, p, p)
     if k in (AttachedKind.PORCH, AttachedKind.CANOPY, AttachedKind.VERANDA):

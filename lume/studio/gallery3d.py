@@ -5,8 +5,8 @@ from .webgl_shaders import SHARED
 _SETUP = """
 (()=>{
 const canvas=document.createElement('canvas'),shadowSize=1024
-canvas.width=480
-canvas.height=300
+canvas.width=768
+canvas.height=480
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:true})
 const grid=document.querySelector('.gallery'),mode=grid.dataset.mode
 const book={},names=[''],layers=Array.from({length:5},()=>({checked:true}))

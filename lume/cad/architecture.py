@@ -6,7 +6,7 @@ from lume.cad import joinery, ornament, roof
 from lume.cad.layers import Layer, polygon, texture
 from lume.cad.model import Lighting, eave_z
 from lume.cad.palette import LIGHT, METAL, ROOF, WALL, shade, srgb
-from lume.contracts.detailing import StackPlacement3D
+from lume.contracts.detailing import StackPlacement3D, WallZoneRole
 from lume.contracts.enums import MaterialKind
 from lume.contracts.inputs import OklchColor, Point2D
 
@@ -89,14 +89,14 @@ def finishes(view, data):
 
 
 def finishes_by_zone(zones):
-    for i, z in enumerate(zones):
+    for z in zones:
         grid = z.pitch_m, z.orientation, z.corner_phase_m
         yield Layer(
             "finish:" + z.zone_id,
             z.role,
             polygon(z.polygon_m),
             srgb(z.color),
-            0.005 * (i + 1),
+            0.010 if z.role is WallZoneRole.ACCENT_BAND else 0.005,
             0.005,
             z.material,
             grid,

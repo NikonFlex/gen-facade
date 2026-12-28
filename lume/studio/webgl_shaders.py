@@ -8,7 +8,7 @@ const unit=a=>{const length=Math.hypot(...a)||1;return a.map(x=>x/length)}
 const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi))
 const materials={
- plaster:0,concrete:0,fiber_cement:0,brick:1,clinker_tile:1,timber_cladding:2,wood:2,
+ plaster:0,stucco:0,lime_wash:0,concrete:12,fiber_cement:13,composite_panel:13,brick:1,clinker_tile:1,timber_cladding:2,wood:2,
  log:3,standing_seam:4,metal_panel:4,ceramic_tile:5,slate:5,bitumen_shingle:5,
  natural_stone:6,artificial_stone:6,glass:7,light:8,terrain:9,lawn:9,paving:10,foliage:11
 }
@@ -341,7 +341,7 @@ uniform int phase;
 out vec4 pixel;
 void main(){
  float h=smoothstep(.15,1.1,uv.y);
- vec3 c=mix(vec3(.97,.965,.89),vec3(.39,.69,.93),h);
+ vec3 c=mix(vec3(.97,.965,.89),vec3(.48,.63,.77),h);
  if(phase==1)c=mix(vec3(1.,.72,.44),vec3(.25,.26,.51),h);
  if(phase==2){
   c=mix(vec3(.19,.28,.45),vec3(.025,.046,.13),h);
@@ -427,15 +427,20 @@ float masonry(vec2 uv,vec2 size,float width,inout vec2 slope){
  vec2 r=fract(q)-.5;
  vec2 d=(.5-abs(r))*size;
  float dist=min(d.x,d.y),aa=min(.025,.45*fwidth(dist));
- float body=smoothstep(.001,width+aa,dist);
+ float detail=1.-smoothstep(.42,1.3,fwidth(uv.y)/size.y);
+ float body=mix(.88,smoothstep(.001,width+aa,dist),detail);
  vec2 axis=d.x<d.y?vec2(1,0):vec2(0,1);
- slope-=axis*sign(r)*body*(1.-body)*1.65;
+ slope-=axis*sign(r)*body*(1.-body)*1.65*detail;
  return mix(.52,.9+.2*hash(floor(q)),body);
 }
 float wood(vec2 uv,bool logWall,inout vec2 slope){
  float course=uv.y/(logWall?.26:.15);
  float rim=fract(course)-.5;
- float grain=noise(vec2(uv.x*1.6,uv.y*95.+1.6*noise(uv*3.)));
+ float fiber=uv.y*95.+2.4*noise(uv*2.)+.5*noise(uv*6.);
+ float grain=noise(vec2(uv.x*1.6,fiber));
+ float rings=sin(fiber*3.14+grain*5.)*(1.-smoothstep(.004,.024,fwidth(uv.y)));
+ slope.y+=.045*rings;
+ grain+=.22*rings;
  float aa=min(.25,.5*fwidth(course));
  float bevel=smoothstep(.41-aa,.5+aa,abs(rim));
  slope.y+=logWall?rim*1.9:sign(rim)*bevel*.55;
@@ -443,7 +448,8 @@ float wood(vec2 uv,bool logWall,inout vec2 slope){
 }
 float metalSeam(float x,inout vec2 slope){
  float t=fract(x/.52+.5)-.5;
- float rib=1.-smoothstep(.008,.025+.35*fwidth(t),abs(t));
+ float footprint=min(.45,fwidth(x)/.52);
+ float rib=(1.-smoothstep(.004,.023+.52*footprint,abs(t)))*(.023/(.023+.32*footprint));
  slope.x+=sign(t)*rib*.85;
  return 1.-rib*.34;
 }
@@ -460,11 +466,20 @@ float lawn(vec2 p){
   vec4 box=paths[i];
   dist=min(dist,length(max(abs(p-box.xy)-box.zw,vec2(0))));
  }
- float grass=.7+.26*noise(p*1.4)+.24*hash(floor(p*95.));
+ float grass=.49+.18*noise(p*.56)+.11*noise(p*6.)+.09*hash(floor(p*95.));
  return grass*mix(.72,1.,smoothstep(0.,.56,dist));
 }
 float finish(vec2 uv,inout vec2 slope){
- float fleck=hash(floor(uv*170.))-.5;
+ float detail=1.-smoothstep(.003,.035,length(fwidth(uv)));
+ float fleck=(hash(floor(uv*170.))-.5)*detail;
+ vec2 pores=vec2(noise(uv*87.),noise(uv*87.+41.))-.5;
+ if(kind==0||kind==1||kind==12)slope+=pores*detail*.19;
+ if(kind==12)return .94+.12*noise(uv*2.)+.1*fleck;
+ if(kind==13){
+  vec2 panel=fract(uv/vec2(1.2,.6));
+  vec2 edge=min(panel,1.-panel)*vec2(1.2,.6);
+  return mix(.61,1.,smoothstep(.0,.009,min(edge.x,edge.y)));
+ }
  if(kind==1)return masonry(uv,vec2(.25,.075),.009,slope)+.09*fleck; // brick
  if(kind==2||kind==3)return wood(uv,kind==3,slope);
  if(kind==4)return metalSeam(uv.x,slope);
@@ -482,8 +497,11 @@ vec3 glass(vec3 n,vec3 view){
  float fresnel=.14+.86*pow(1.-clamp(dot(n,view),0.,1.),5.);
  vec3 ray=reflect(-view,n);
  vec3 sky=mix(vec3(.92,.9,.76),vec3(.19,.49,.79),smoothstep(-.03,.62,ray.y));
- vec3 env=mix(vec3(.075,.15,.13),sky,smoothstep(-.15,.015,ray.y));
- if(phase==0)return mix(vec3(.075,.17,.23),env,.45+.54*fresnel);
+ vec3 env=mix(vec3(.05,.083,.073),sky,smoothstep(-.27,.12,ray.y));
+ if(phase==0){
+  float interior=.6+.4*noise(vec2(world.x+world.z,world.y)*1.3+ray.xy);
+  return mix(vec3(.048,.105,.15)*interior,env,.34+.63*fresnel);
+ }
  float room=.64+.36*noise(vec2(world.x+world.z,world.y)*1.5+ray.xy);
  return mix(vec3(2.4,1.02,.29)*room,env*.4,fresnel*.63);
 }
@@ -507,14 +525,32 @@ float crease(){
 vec3 shade(vec3 n,vec3 view,float albedo){
  float light=dot(n,sun);
  float direct=kind==11?.35+.65*abs(light):max(0.,light);
- vec3 ambient=mix(vec3(.26,.205,.16),vec3(.46,.56,.73),n.y*.5+.5);
- vec3 beam=vec3(1.02,.89,.75);
+ vec3 ambient=mix(vec3(.135,.105,.08),vec3(.32,.43,.58),n.y*.5+.5);
+ vec3 beam=vec3(1.28,1.12,.92);
  if(phase==1){ambient*=vec3(.85,.76,.95);beam=vec3(1.8,.85,.39);}
  if(phase==2){ambient*=vec3(.46,.67,1.);beam=vec3(.52,.74,1.3);}
  vec3 c=pow(base,vec3(2.2))*albedo;
+ if(kind==4)c*=.85+.08*noise(world.xz*.7);
+ if(kind==1||kind==2||kind==6){
+  float warmth=noise(vec2(world.x+world.z,world.y)*1.6)-.5;
+  c*=1.+warmth*vec3(.14,.035,-.095);
+ }
  float vis=pcf(normalize(face)*sign(dot(face,view)));
  vec3 lit=c*(ambient+beam*direct*vis);
- if(kind==4)lit+=beam*vis*.48*pow(max(0.,dot(n,normalize(sun+view))),42.);
+ // GGX direct reflection with Schlick Fresnel and Smith visibility.
+ float rough=kind==4?.37:kind==13?.45:kind==2||kind==5?.56:.84;
+ float a2=rough*rough*rough*rough,k=(rough+1.)*(rough+1.)/8.;
+ vec3 halfDir=normalize(view+sun);
+ float nh=max(dot(n,halfDir),0.),nv=clamp(dot(n,view),.001,1.);
+ float den=nh*nh*(a2-1.)+1.;
+ float distribution=a2/(3.14159*den*den);
+ float smith=direct/(direct*(1.-k)+k)/(nv*(1.-k)+k);
+ vec3 f0=kind==4?mix(vec3(.06),c,.36):vec3(.04);
+ vec3 fresnel=f0+(1.-f0)*pow(1.-clamp(dot(view,halfDir),0.,1.),5.);
+ lit+=beam*vis*fresnel*distribution*smith*.25;
+ float sky=smoothstep(-.25,.78,reflect(-view,n).y);
+ lit+=ambient*mix(.18,1.,sky)*(f0+vec3(.35*pow(1.-nv,5.)))*(1.-rough);
+ if(kind==9)lit*=vec3(.72,.93,.8);
  if(phase>0)lit+=localLight()*(c+.22);
  return lit;
 }
@@ -530,7 +566,7 @@ void main(){
  if(kind==7)c=glass(n,view);
  else if(kind==8&&phase>0)c=vec3(4.,1.65,.38);
  else c=shade(bumped,view,albedo);
- pixel=vec4(aces(c)*mix(.83,1.,crease()),1.);
+ pixel=vec4(aces(c)*mix(.93,1.,crease()),1.);
 }
 `
 """
@@ -633,7 +669,7 @@ function picker(gl,draw){
   return pixel[0]+256*pixel[1]+65536*pixel[2]
  }
 }
-const sun=unit([[-.62,.92,.57],[-.94,.34,.45],[.46,.86,-.38]][phase])
+const sun=unit([[-.81,.68,.44],[-.94,.34,.45],[.46,.86,-.38]][phase])
 function illumination(gl,main){
  const right=unit(cross(up,sun)),axes={right,back:sun,vertical:cross(sun,right)}
  const pass=program(gl,depthVS,depthFS),fbo=shadowTarget(gl)
