@@ -1,6 +1,35 @@
 # Повтор gf#934 и работа с ответами
 
-## Проверяемая сборка
+## Новая серия DEV82
+
+Из корня отдельного дерева с Python 3.12 и окружением проекта. Для доступа к разметке требуется локальный комплект stroim. В начале нужен пустой каталог для каждого запуска обучения. Существующие обученные веса сохраняйте отдельно. Для исторической точности обучение запускалось на 2ee80b10, оценка после исправления самозатенения. Для нового опыта оставьте исправление и на обучении, и на оценке. На планшете с открытым HTML работает только анонимная анкета.
+
+```sh
+export PYTHONPATH=. OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+mkdir -p outputs/gf934
+python3 -m tools.dev_targets outputs/dev82-replay
+python3 docs/gf934/dev.py
+python3 docs/gf934/recheck.py
+python3 -m pip install --no-deps --only-binary=:all: --target tmp/rad pyradiance==1.3.1
+python3 docs/gf934/daylight.py
+python3 docs/gf934/capacity.py
+python3 docs/gf934/oracle.py
+python3 docs/gf934/axes.py
+for seed in 934 935 936
+do
+    python3 docs/gf934/train.py "$seed" && python3 docs/gf934/compare.py "$seed" || exit 1
+done
+python3 docs/gf934/summarize.py
+/root/dev/portal/.venv/bin/python docs/gf934/pilot.py
+mkdir -p outputs/gf934/EF
+python3 docs/gf934/tally.py EF outputs/gf934/EF
+```
+
+[проверено] Зависимость pyradiance использована только для утилит oconv и rtrace в локальной временной папке. Времена включают поиск и отбор после общей компиляции, измерены на загруженном CPU и не годятся для сравнения быстродействия. Ветки E и F зеркальны. Правила обработки ответов те же, что для A и B. Приватный ключ private-search.csv остаётся у организатора. Контрольные планы и анкеты не публиковались.
+
+## Историческая сборка до исправлений
+
+Для исходных шести таблиц используйте ревизию dd4ff160. На новой версии формула согласования изменилась и старое побайтовое сравнение профилей ожидаемо не пройдёт.
 
 В корне ветки с Python 3.12 и окружением проекта. Второй интерпретатор используется только для преобразования листов CAD в изображения через Playwright 1.55.0 с локальным Chrome. Можно передать тот же Python, если установлены оба набора зависимостей.
 
