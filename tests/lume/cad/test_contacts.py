@@ -77,3 +77,17 @@ def test_deck_has_support_but_balcony_is_clear():
         else:
             assert len(supports) == 1
             assert supports[0].shape.bounds[1::2] == pytest.approx((-0.52, a.floor_z_m - 0.15))
+
+
+def test_support_base_follows_ground_at_every_vertex():
+    sheet, scene, data = example(8, enums.RoofKind.GABLE, "day", True)
+    views = model.elevations(sheet, scene, data)
+    parts = solids.solids(views, sheet, data)
+    bases = [vertices(p) for p in parts if p.name.endswith(":support")]
+    assert len(bases) == 3
+    for points in bases:
+        by_xy = {}
+        for x, y, z in points:
+            by_xy[x, y] = min(z, by_xy.get((x, y), z))
+        for (_, y), base in by_xy.items():
+            assert base == pytest.approx(-0.5 - y / 12)
