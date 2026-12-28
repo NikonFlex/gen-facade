@@ -6,8 +6,7 @@ import numpy as np
 import pytest
 import shapely
 
-from lume.cad import access, joinery, model
-from lume.cad.layers import PAVING_DEPTH
+from lume.cad import joinery, model
 from lume.contracts.detailing import DoorKind, PedimentKind, ShutterKind, TrimKind
 from lume.contracts.inputs import OklchColor
 from lume.contracts.yard import YardZoneKind
@@ -38,6 +37,8 @@ def _vertices(part):
 @pytest.mark.slow
 @pytest.mark.parametrize("index", [65, 83])
 def test_side_landing_and_steps(index, gallery_parts):
+    from lume.cad import access
+
     parts = gallery_parts(index)
     ground = _ground(parts)
     steps = [p for p in parts if p.category is access.AccessKind.STEP]
@@ -56,6 +57,9 @@ def test_side_landing_and_steps(index, gallery_parts):
 @pytest.mark.slow
 @pytest.mark.parametrize("index", [9, 88, 52])
 def test_garage_meets_parking(index, gallery_parts):
+    from lume.cad import access
+    from lume.cad.layers import PAVING_DEPTH
+
     parts = gallery_parts(index)
     ground = _ground(parts)
     (ramp,) = [p for p in parts if p.category is access.AccessKind.RAMP]

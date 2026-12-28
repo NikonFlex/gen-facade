@@ -7,13 +7,14 @@ import shapely
 from lume import data
 from lume.cad.layers import polygon
 from lume.cad.model import Lighting
-from lume.cad.solids import _ground, _yard
 from lume.contracts import TerrainMode, make_rng
 from lume.data.cottages import cottage_plan, house_spec
 
 
 @pytest.mark.parametrize("terrain", list(TerrainMode))
 def test_garden_at_grade_clear_of_routes(terrain):
+    from lume.cad.solids import _ground, _yard
+
     recipe = data.Recipe()
     rng = make_rng(12)
     yard = data.synthesize_yard(
@@ -48,6 +49,8 @@ def test_garden_at_grade_clear_of_routes(terrain):
 
 
 def test_shelter_and_rail_fence():
+    from lume.cad.solids import _ground, _yard
+
     rng = make_rng(12)
     recipe = data.Recipe()
     yard = data.synthesize_yard(12, rng, cottage_plan(recipe, rng), house_spec(recipe, rng))

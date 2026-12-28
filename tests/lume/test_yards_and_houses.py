@@ -11,7 +11,6 @@ from lume.contracts.style_palettes import get_style_rule
 from lume.contracts.yard import (
     ParcelShapeKind,
     TerrainMode,
-    VehicleAccess,
     YardPriority,
     YardZoneKind,
 )
@@ -41,6 +40,8 @@ def _polygon(points):
 
 
 def _check_yard(yard):
+    from lume.contracts.yard import VehicleAccess
+
     site = yard.site
     assert site.provenance is SiteProvenance.GEOJSON_EXPLICIT
     assert len(site.trees) >= 2 and site.neighbors and len(site.view_zones) == 3

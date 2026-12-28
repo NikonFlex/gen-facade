@@ -4,10 +4,8 @@ import pytest
 import shapely
 
 from lume import data
-from lume.cad import abutment, model
+from lume.cad import model
 from lume.contracts.detailing import WallZoneRole
-from lume.contracts.enums import WingRole
-from lume.data.cottages import Dimensions, plan_for_size
 
 
 def _covering(parts, y, x, height):
@@ -35,6 +33,10 @@ def test_wall_continues_above_lower_roof(gallery_parts):
 
 
 def test_unconnected_wall_has_no_abutment():
+    from lume.cad import abutment
+    from lume.contracts.enums import WingRole
+    from lume.data.cottages import Dimensions, plan_for_size
+
     recipe = data.Recipe(template=data.Template.EXTENSION, full_storeys=2)
     plan = plan_for_size(recipe, Dimensions(14, 10, 3))
     rear = next(w for w in plan.wings if w.role is WingRole.REAR)

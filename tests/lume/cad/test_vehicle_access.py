@@ -7,13 +7,13 @@ from lume import contracts, data, pipeline
 from lume.cad.layers import polygon
 from lume.cad.model import Lighting
 from lume.cad.site import features
-from lume.cad.solids import _ground, _yard
-from lume.contracts.yard import VehicleAccess
 from lume.contracts.yard import YardZoneKind as Zone
 from lume.data.garden import position
 
 
 def _check_drive(yard, gate):
+    from lume.contracts.yard import VehicleAccess
+
     zones = {f.kind: polygon(f.polygon_m) for f in yard.features}
     start, end = yard.site.fence_segments[0], yard.site.fence_segments[-1]
     assert zones[Zone.WICKET].bounds[2] == start.x
@@ -35,6 +35,8 @@ def _check_drive(yard, gate):
 
 
 def test_access_scenarios():
+    from lume.contracts.yard import VehicleAccess
+
     samples = {}
     for slot in pipeline.hundred_gallery_slots()[:24]:
         plan, _, _, yard, kinds = data.house_layout(
@@ -60,6 +62,8 @@ def test_access_scenarios():
 
 
 def _check_carport(yard, surface):
+    from lume.cad.solids import _ground, _yard
+
     assert any(
         layer.kind == "carport_roof" and layer.shape.equals(surface)
         for layer in features(yard, Lighting.DAY)

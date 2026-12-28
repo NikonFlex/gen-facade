@@ -2,10 +2,10 @@
 
 import pytest
 
-from docs.gf936.stress import panel, summarize
-
 
 def test_stress_journal():
+    from docs.gf936.stress import panel, summarize
+
     pairs = panel(False) + panel(True)
     rows = [
         dict(seed=s, profile=p, outline=str(i), rules=1.0, phase=True, glb=True, failure=False)

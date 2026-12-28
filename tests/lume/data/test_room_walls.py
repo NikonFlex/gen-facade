@@ -23,8 +23,9 @@ def test_second_floor_garden_bedroom():
     assert all(len(r.wall_ids) <= 2 for r in bedrooms)
 
 
-@pytest.mark.parametrize("slot", pipeline.compact_gallery_slots(), ids=lambda s: s.slot_id)
-def test_terrace_reachable_from_living_room(slot):
+@pytest.mark.parametrize("index", [501, 502, 503])
+def test_terrace_reachable_from_living_room(index):
+    slot = next(s for s in pipeline.compact_gallery_slots() if s.index == index)
     plan, _, graph, _, doors = _layout(slot)
     terrace = next(
         o

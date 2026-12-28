@@ -4,7 +4,7 @@ import pytest
 from test_architecture import example
 
 from lume import data
-from lume.cad import landscape, model, solids
+from lume.cad import model, solids
 from lume.contracts import RoofKind, TerrainMode, make_rng
 from lume.data.cottages import cottage_plan, house_spec
 
@@ -100,6 +100,8 @@ def test_steps_connect_terraces():
 
 
 def test_yard_layout_and_shelter_are_specific():
+    from lume.cad import landscape
+
     yard = _plot(9)
     ground = solids._ground(yard, (0, 0, 0))
     roofs = []
@@ -194,7 +196,7 @@ def test_import_terrace_stair_before_step_count():
 
 
 def test_terrace_reaches_garden_without_crossing_stair():
-    from lume.cad import layers
+    from lume.cad import landscape, layers
     from lume.contracts import AttachedKind, YardZoneKind
     from lume.pipeline.gallery_100 import hundred_gallery_slots
     from lume.pipeline.showcase import _inputs

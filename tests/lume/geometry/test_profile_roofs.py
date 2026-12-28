@@ -3,11 +3,13 @@
 import pytest
 
 from lume import data, geometry
-from lume.contracts import PlanIR, RoofKind, WingRole, make_rng
-from lume.data.cottages import Dimensions, flat_site, house_spec, plan_for_size
+from lume.contracts import PlanIR, RoofKind, make_rng
+from lume.data.cottages import flat_site, house_spec
 
 
 def _scene(kind, style, span, attic=False, **kwargs):
+    from lume.data.cottages import Dimensions, plan_for_size
+
     recipe = data.Recipe(roof=kind, style_profile_id=style, has_attic=attic)
     rng = make_rng(12)
     plan = plan_for_size(recipe, Dimensions(14, span, 3))
@@ -52,6 +54,8 @@ def test_shed_level_on_sheet_and_mesh():
 
 
 def _shed_bay():
+    from lume.data.cottages import Dimensions, plan_for_size
+
     recipe = data.Recipe(roof=RoofKind.SHED, template=data.Template.BAY, has_attic=True)
     plan = plan_for_size(recipe, Dimensions(14, 9.25, 3))
     options = geometry.SceneOptions(roof=geometry.RoofOptions(kind=recipe.roof))
@@ -59,6 +63,8 @@ def _shed_bay():
 
 
 def test_shed_over_bay_has_proportional_pitch():
+    from lume.contracts import WingRole
+
     plan, spec, options = _shed_bay()
     built = geometry.build_scene(plan, flat_site(), spec, options)
     panels = [s for s in built.surfaces if s.kind == geometry.SurfaceKind.ROOF]
@@ -105,20 +111,26 @@ def test_joined_roofs_ignore_wing_ids_and_order(names):
 
 
 def _bay_document():
+    from lume.data.cottages import Dimensions, plan_for_size
+
     plan = plan_for_size(data.Recipe(template=data.Template.BAY), Dimensions(14, 9.25, 3))
     return plan.model_dump()
 
 
-@pytest.mark.parametrize("role", [WingRole.REAR, WingRole.MAIN])
+@pytest.mark.parametrize("role", ["rear", "main"])
 def test_joined_roof_requires_unique_main(role):
+    from lume.contracts import WingRole
+
     raw = _bay_document()
     for wing in raw["wings"]:
-        wing["role"] = role
+        wing["role"] = WingRole(role)
     with pytest.raises(ValueError, match="одно главное крыло"):
         PlanIR.model_validate(raw)
 
 
 def test_independent_roofs_keep_old_wire_format():
+    from lume.contracts import WingRole
+
     raw = _bay_document()
     for wing in raw["wings"]:
         del wing["role"]

@@ -4,9 +4,8 @@ import pytest
 import shapely
 
 from lume import pipeline
-from lume.cad import landscape, model
+from lume.cad import model
 from lume.cad.layers import polygon
-from lume.cad.solids import _ground
 from lume.pipeline import showcase
 
 
@@ -45,6 +44,9 @@ def test_absent_address():
 
 @pytest.mark.slow
 def test_vase_clearance(colonial):
+    from lume.cad import landscape
+    from lume.cad.solids import _ground
+
     house, inputs, parts, anchor = colonial
     yard = house.rich.yard
     ground = _ground(yard, anchor)

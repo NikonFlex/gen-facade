@@ -3,8 +3,6 @@
 import pytest
 
 from lume import contracts, data
-from lume.contracts.detailing import CORNER_MARGIN_M
-from lume.geometry.terrain import WallAxis
 
 
 def _plan(compact=None, **kwargs):
@@ -35,6 +33,9 @@ def test_side_axes_stack():
 
 
 def test_alignment_respects_rear_corners():
+    from lume.contracts.detailing import CORNER_MARGIN_M
+    from lume.geometry.terrain import WallAxis
+
     plan = _plan(template=data.Template.L, style_profile_id=12)
     wall = next(w for w in plan.walls if w.wing_id != plan.walls[0].wing_id and w.end.x < w.start.x)
     windows = sorted(
