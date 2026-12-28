@@ -43,3 +43,13 @@ def test_attic_in_gable_and_outside_slope():
     )
     altered = replace(data, plan=data.plan.model_copy(update=dict(openings=moved)))
     assert geometry_rules(altered).window_bounds_violations == 2
+
+
+def test_decor_contact_at_near_coincident_heights():
+    # У дома 33 две высоты различаются в пределах округления float.
+    data = case(33)
+    assert geometry_rules(data).overlap_count == 0
+
+
+def test_bay_generated_axes_clear_corners():
+    assert not geometry_rules(case(5)).corner_margin_violations
