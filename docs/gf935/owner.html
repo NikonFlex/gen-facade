@@ -25,6 +25,8 @@ nav{margin:15px 0}summary{cursor:pointer}input{width:100%;cursor:text}
 <p>Для каждого эскиза реши, оставил бы ты такое расположение и размеры окон без переделки. Затем выбери, где окна лучше смотрятся вместе. Можно отклонить оба эскиза и всё равно предпочесть один.</p>
 <p>«Равны» означает, что предпочтения нет. Если данных для выбора не хватает, отметь «Затрудняюсь». Оцени только внешний вид. Планировки комнат здесь нет.</p>
 <p>Ориентир — 15 минут. Можно остановиться раньше и сохранить часть ответов. Запишутся выборы, время и заметки. Данные остаются в браузере, отправки в сеть нет.</p>
+<p>При обновлении вкладки ответы сохраняются. Перед закрытием скачай JSON через «Прервать и сохранить». В другой вкладке можно загрузить его ниже.</p>
+<label>Загрузить ответы <input style="max-width:100%" type="file" id="restore" accept=".json"></label>
 <button class="primary" id="start">Начать</button></section>
 <main hidden id="task"><header><h1 id="count"></h1><button id="zoom">Увеличить оба</button></header>
 <progress id="progress"></progress>
@@ -47,10 +49,27 @@ const cards=/*CARDS*/null, version='VERSION', $=id=>document.getElementById(id);
 const storage='owner935-'+version, n=cards.length, valid={yes:'Да',no:'Нет'};
 const choices={a:valid,b:valid,pick:{a:'А лучше',b:'Б лучше',tie:'Равны',skip:'Затрудняюсь'}};
 let state={version,role:'owner',i:0,answers:cards.map(()=>({ms:0}))}, since=null;
-try{const s=localStorage.getItem(storage);if(s){state=JSON.parse(s);$('start').textContent='Продолжить'}}catch{}
+function restore(text){
+ const saved=JSON.parse(text);
+ if(saved.version!==version||saved.role!=='owner'||!Number.isInteger(saved.i)||saved.i<0||saved.i>=n||
+    !Array.isArray(saved.answers)||saved.answers.length!==n||
+    !saved.answers.every(r=>r&&Number.isSafeInteger(r.ms)&&r.ms>=0&&
+      (r.note===undefined||(typeof r.note==='string'&&r.note.length<=400))&&
+      Object.entries(choices).every(([k,opts])=>r[k]===undefined||
+        (typeof r[k]==='string'&&Object.hasOwn(opts,r[k]))))) throw Error();
+ state=saved;$('start').textContent='Продолжить';$('saveMsg').textContent=''
+}
+try{const s=sessionStorage.getItem(storage);if(s)restore(s)}catch{}
+$('restore').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ $('start').disabled=true;
+ try{restore(await file.text());store()}
+ catch{$('saveMsg').textContent='Не удалось загрузить ответы. Проверь файл и версию анкеты.'}
+ finally{e.target.value='';$('start').disabled=false}
+};
 const current=()=>state.answers[state.i], complete=r=>Object.keys(choices).every(k=>!!r[k]);
 function store(){
- try{localStorage.setItem(storage,JSON.stringify(state))}
+ try{sessionStorage.setItem(storage,JSON.stringify(state))}
  catch{$('saveMsg').textContent='Автосохранение недоступно. Скачай ответы до закрытия страницы.'}
 }
 function tick(){
