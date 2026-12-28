@@ -4,7 +4,7 @@ from math import isfinite
 
 from lume import compiler, contracts, data, geometry
 from lume.pipeline.generation import Lighting
-from lume.pipeline.physics import _trace
+from lume.pipeline.physics import _trace, ray_table
 
 
 def sensor_grid(grid, offset_m=0.002):
@@ -20,6 +20,21 @@ def sensor_grid(grid, offset_m=0.002):
     return grid.model_copy(update=dict(slot_frames=frames))
 
 
+def floor_rooms(plan, levels):
+    """Для планов без перегородок одна условная жилая комната на этаж."""
+    return tuple(
+        contracts.RoomNode(
+            room_id=f"floor-{level}",
+            role=contracts.RoomRole.LIVING,
+            storey_index=level,
+            in_attic=False,
+            wall_ids=tuple(w.wall_id for w in plan.walls),
+            privacy_budget=0,
+        )
+        for level in range(1, levels + 1)
+    )
+
+
 def compile_plan(plan, spec, site, *, offset_m=0.002, axes=None, sizes_m=None):
     light = Lighting(azimuths=4, elevations=3)
     shell = geometry.build_scene(plan, site, spec)
@@ -31,21 +46,8 @@ def compile_plan(plan, spec, site, *, offset_m=0.002, axes=None, sizes_m=None):
     )
     grid = geometry.build_candidate_lattice(plan, shell, spec, options, axes=axes)
     measured = _trace(site, shell, sensor_grid(grid, offset_m), light)
-    table = contracts.RayTable(
-        entries=tuple(contracts.RayEntry.model_validate(a.entry) for a in measured),
-        delta_ulx=light.delta_ulx,
-    )
-    rooms = tuple(
-        contracts.RoomNode(
-            room_id=f"floor-{level}",
-            role=contracts.RoomRole.LIVING,
-            storey_index=level,
-            in_attic=False,
-            wall_ids=tuple(w.wall_id for w in plan.walls),
-            privacy_budget=0,
-        )
-        for level in range(1, spec.full_storeys + 1)
-    )
+    table = ray_table(measured, light)
+    rooms = floor_rooms(plan, spec.full_storeys)
     empty = {f.slot_id: frozenset() for f in grid.slot_frames}
     ctx = compiler.CompileContext(
         plan,

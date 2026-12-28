@@ -91,6 +91,14 @@ class ForbiddenZone(BaseModel):
     end_m: float = Field(gt=0)
     reason: ForbiddenReason
 
+    def overlaps_span(self, opening: PlanOpening) -> bool:
+        """Горизонтальное пересечение без касания. Этаж проверяет вызывающий код."""
+        return (
+            self.wall_id == opening.wall_id
+            and self.start_m < opening.offset_m + opening.width_m
+            and self.end_m > opening.offset_m
+        )
+
 
 class PlanIR(BaseModel):
     """Нормализованный векторный план здания."""

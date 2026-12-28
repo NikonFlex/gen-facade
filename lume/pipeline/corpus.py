@@ -8,7 +8,7 @@ from lume import compiler, contracts, data, inference, metrics_core, model
 from lume.contracts.style_palettes import get_style_rule
 from lume.data.study import SOURCE, Layout, read_layouts
 from lume.model.condition import BoundProvider
-from lume.pipeline.study import compile_plan, project
+from lume.pipeline.study import compile_plan, floor_rooms, project
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,17 +50,7 @@ class _StyleTeacher(BoundProvider):
 def _context(case: data.SyntheticCase) -> compiler.CompileContext:
     inputs = case.inputs
     # В синтетике нет внутренних перегородок и внешних наблюдателей.
-    rooms = tuple(
-        contracts.RoomNode(
-            room_id=f"floor-{level}",
-            role=contracts.RoomRole.LIVING,
-            storey_index=level,
-            in_attic=False,
-            wall_ids=tuple(w.wall_id for w in inputs.plan.walls),
-            privacy_budget=0,
-        )
-        for level in range(1, case.recipe.full_storeys + 1)
-    )
+    rooms = floor_rooms(inputs.plan, case.recipe.full_storeys)
     empty: dict[str, frozenset[str]] = {f.slot_id: frozenset() for f in case.grid.slot_frames}
     return compiler.CompileContext(
         inputs.plan,

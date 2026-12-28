@@ -114,11 +114,7 @@ def _blocked(data: MetricsEvaluationInput) -> list[str]:
     return [
         o.opening_id
         for o in data.plan.openings
-        if data.level(o) == 1
-        and any(
-            z.wall_id == o.wall_id and z.start_m < o.offset_m + o.width_m and z.end_m > o.offset_m
-            for z in data.plan.forbidden_zones_floor1
-        )
+        if data.level(o) == 1 and any(z.overlaps_span(o) for z in data.plan.forbidden_zones_floor1)
     ]
 
 

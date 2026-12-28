@@ -54,6 +54,37 @@ def read_layouts(records: Iterable[Record], *, training_only: bool) -> tuple[Lay
     return tuple(layouts)
 
 
+def _scaled_walls(plan, sx, sy):
+    def move(point):
+        return contracts.Point2D(x=point.x * sx, y=point.y * sy)
+
+    return tuple(
+        w.model_copy(update=dict(start=move(w.start), end=move(w.end))) for w in plan.walls
+    )
+
+
+def _zones(plan, ratios):
+    return tuple(
+        z.model_copy(
+            update=dict(start_m=z.start_m * ratios[z.wall_id], end_m=z.end_m * ratios[z.wall_id])
+        )
+        for z in plan.forbidden_zones_floor1
+    )
+
+
+def _pitch(plan, wall_id):
+    wing_id = next(w.wing_id for w in plan.walls if w.wall_id == wall_id)
+    wing = next(w for w in plan.wings if w.wing_id == wing_id)
+    return wing.eave_height_m / wing.full_storeys
+
+
+def _blocked(plan, o):
+    return any(
+        z.overlaps_span(o) and o.sill_m < _pitch(plan, o.wall_id)
+        for z in plan.forbidden_zones_floor1
+    )
+
+
 @dataclass(frozen=True)
 class Calibration:
     examples: tuple[Layout, ...]
@@ -67,12 +98,7 @@ class Calibration:
         rng = contracts.make_rng(seed)
         sx, sy = (0.94 + 0.12 * rng.random() for _ in range(2))
 
-        def move(point):
-            return contracts.Point2D(x=point.x * sx, y=point.y * sy)
-
-        walls = tuple(
-            w.model_copy(update=dict(start=move(w.start), end=move(w.end))) for w in base.plan.walls
-        )
+        walls = _scaled_walls(base.plan, sx, sy)
 
         def length(w):
             return hypot(w.end.x - w.start.x, w.end.y - w.start.y)
@@ -85,44 +111,35 @@ class Calibration:
             k = ratios[o.wall_id]
             return o.model_copy(update=dict(offset_m=o.offset_m * k, width_m=o.width_m * k))
 
-        zones = tuple(
-            z.model_copy(
-                update=dict(
-                    start_m=z.start_m * ratios[z.wall_id], end_m=z.end_m * ratios[z.wall_id]
-                )
-            )
-            for z in base.plan.forbidden_zones_floor1
-        )
         plan = base.plan.model_copy(
             update=dict(
                 plan_id=f"balanced-{seed}",
                 walls=walls,
                 openings=tuple(map(shift, base.plan.openings)),
-                forbidden_zones_floor1=zones,
+                forbidden_zones_floor1=_zones(base.plan, ratios),
             )
         )
-        return base.model_copy(
-            update=dict(plan=plan, windows=tuple(map(shift, base.windows)), seed=seed)
-        )
+        windows = tuple(o for o in map(shift, base.windows) if not _blocked(plan, o))
+        return base.model_copy(update=dict(plan=plan, windows=windows, seed=seed))
 
     def generate(self, seed: int) -> Layout:
         rng = contracts.make_rng(seed)
         base = self.examples[int(rng.random() * len(self.examples))]
         scale = 0.94 + 0.12 * rng.random()
 
-        def move(point):
-            return contracts.Point2D(x=point.x * scale, y=point.y * scale)
-
-        walls = tuple(
-            w.model_copy(update=dict(start=move(w.start), end=move(w.end))) for w in base.plan.walls
-        )
+        walls = _scaled_walls(base.plan, scale, scale)
         lengths = {w.wall_id: hypot(w.end.x - w.start.x, w.end.y - w.start.y) for w in walls}
         entries = tuple(
             o.model_copy(update=dict(offset_m=o.offset_m * scale, width_m=o.width_m * scale))
             for o in base.plan.openings
         )
         plan = base.plan.model_copy(
-            update=dict(plan_id=f"sample-{seed}", walls=walls, openings=entries)
+            update=dict(
+                plan_id=f"sample-{seed}",
+                walls=walls,
+                openings=entries,
+                forbidden_zones_floor1=_zones(base.plan, {w.wall_id: scale for w in walls}),
+            )
         )
         # Переносим интервалы и плотность образца, размеры берём из общего пула.
         sizes = [o for item in self.examples for o in item.windows]
@@ -145,17 +162,13 @@ class Calibration:
                     )
                 ):
                     continue
-                wing = next(
-                    w
-                    for w in plan.wings
-                    if w.wing_id
-                    == next(wall.wing_id for wall in walls if wall.wall_id == o.wall_id)
-                )
-                pitch = wing.eave_height_m / wing.full_storeys
-                if o.sill_m + height <= (1 + int(o.sill_m / pitch)) * pitch + 1e-8:
-                    windows.append(
-                        o.model_copy(update=dict(offset_m=x, width_m=width, height_m=height))
-                    )
+                pitch = _pitch(plan, o.wall_id)
+                candidate = o.model_copy(update=dict(offset_m=x, width_m=width, height_m=height))
+                if (
+                    not _blocked(plan, candidate)
+                    and o.sill_m + height <= (1 + int(o.sill_m / pitch)) * pitch + 1e-8
+                ):
+                    windows.append(candidate)
                     break
         return base.model_copy(update=dict(plan=plan, windows=tuple(windows), seed=seed))
 

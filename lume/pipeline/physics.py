@@ -111,6 +111,13 @@ def assess(
     return Assessment(_context(house, shell, grid, measured), measured)
 
 
+def ray_table(measured, light):
+    return contracts.RayTable(
+        entries=tuple(contracts.RayEntry.model_validate(a.entry) for a in measured),
+        delta_ulx=light.delta_ulx,
+    )
+
+
 def _context(
     house: House,
     shell: geometry.SceneBuild,
@@ -118,10 +125,7 @@ def _context(
     measured: tuple[rays.HeightAssessment, ...],
 ) -> compiler.CompileContext:
     light = house.lighting
-    table = contracts.RayTable(
-        entries=tuple(contracts.RayEntry.model_validate(a.entry) for a in measured),
-        delta_ulx=light.delta_ulx,
-    )
+    table = ray_table(measured, light)
     empty = {frame.slot_id: frozenset[str]() for frame in grid.slot_frames}
     return compiler.CompileContext(
         plan=house.source.plan,

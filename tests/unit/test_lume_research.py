@@ -54,10 +54,15 @@ def test_calibration_rejects_before_read():
             calibrate([read, replace(row, split=split)])
 
 
-def test_calibrated_replay():
+@pytest.fixture
+def calibration():
     from lume.data.study import calibrate
 
-    gen = calibrate([example().record(data.Split.TRAIN)])
+    return calibrate([example().record(data.Split.TRAIN)])
+
+
+def test_calibrated_replay(calibration):
+    gen = calibration
     a = gen.generate(7)
     assert a == gen.generate(7)
     assert a.plan.walls != gen.generate(8).plan.walls
@@ -150,10 +155,8 @@ def test_phase_not_single_point():
     assert not measure(zone.model_copy(update=dict(corner_phase_m=0.1, zone_id="changed")))
 
 
-def test_balanced_replay():
-    from lume.data.study import calibrate
-
-    gen = calibrate([example().record(data.Split.TRAIN)])
+def test_balanced_replay(calibration):
+    gen = calibration
     a = gen.balanced(123)
     assert a == gen.balanced(123) and len(a) == 1
     assert len(a[0].windows) == len(example().windows)
