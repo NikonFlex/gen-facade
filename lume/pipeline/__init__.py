@@ -2,7 +2,7 @@
 
 from lume.contracts import GenerationResult, PlanIR, Rng, SiteIR
 
-from .gallery_100 import GallerySlot, hundred_gallery_slots
+from .gallery_100 import GallerySlot, compact_gallery_slots, hundred_gallery_slots
 from .generation import GenerationRequest, Inpainting, Lighting, Portfolio, ProviderMode
 from .run import generate_portfolio
 from .showcase import (
@@ -24,6 +24,7 @@ def generate_portfolio_stub(plan: PlanIR, site: SiteIR, brief: str, rng: Rng) ->
 
 __all__ = [
     "GallerySlot",
+    "compact_gallery_slots",
     "hundred_gallery_slots",
     "ElementPassport",
     "ShowcaseHouse",

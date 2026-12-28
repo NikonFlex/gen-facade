@@ -1,0 +1,40 @@
+{
+  "train": {
+    "houses": 59,
+    "eligible": 14,
+    "windows": 56,
+    "median_m": 0.030027618437266757
+  },
+  "realistic": {
+    "houses": 59,
+    "eligible": 8,
+    "windows": 37,
+    "median_m": 8.881784197001252e-16
+  },
+  "balanced": {
+    "houses": 24,
+    "eligible": 18,
+    "windows": 179,
+    "median_m": 8.881784197001252e-16
+  },
+  "stress": {
+    "houses": 24,
+    "eligible": 18,
+    "windows": 231,
+    "median_m": 8.881784197001252e-16
+  },
+  "experimental": {
+    "houses": 24,
+    "eligible": 0,
+    "windows": 0,
+    "median_m": null
+  },
+  "aligned": [
+    0
+  ],
+  "shifted": [
+    0.25
+  ],
+  "rendered": 100,
+  "rendered_truncated": 0
+}

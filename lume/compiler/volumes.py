@@ -19,6 +19,7 @@ from lume.contracts import (
     StackPlacement3D,
 )
 from lume.geometry import SurfaceKind
+from lume.geometry.joinery import FRAME_PROJECTION_M, RAIL_CLEARANCE_M, SILL_EXTENSION_M
 from lume.geometry.terrain import TERRACE_RUN_M, TREAD_M
 
 
@@ -92,6 +93,22 @@ def _volume(w, anchor, span: Span | None, design):
         w.recipe.used.add(n)
 
 
+def _entrance(w):
+    posts = w.rule.porch_column_kind
+    if posts is ColumnKind.STEEL_POST:
+        return RoofKind.FLAT, 1.30
+    if w.roof.kind is RoofKind.HIP:
+        return RoofKind.HIP, 1.65
+    if w.roof.kind is RoofKind.GABLE and posts in (
+        ColumnKind.ROUND_LOG,
+        ColumnKind.CLASSICAL_ORDER,
+    ):
+        return RoofKind.GABLE, 1.75
+    if posts is ColumnKind.TAPERED_PIER:
+        return RoofKind.SHED, 1.8
+    return RoofKind.SHED, 1.55
+
+
 def _porch(w, o, pipes):
     center = o.offset_m + o.width_m / 2
     width = o.width_m + 1
@@ -101,7 +118,7 @@ def _porch(w, o, pipes):
     rise = 0.4
     top = min(o.height_m + 0.34, w.pitch - rise)
     pitched = top >= o.height_m + 0.13
-    roof = RoofKind.HIP if w.roof.kind is RoofKind.HIP else RoofKind.SHED
+    roof, depth = _entrance(w)
     if not pitched:
         roof, top = RoofKind.FLAT, min(w.pitch, o.height_m + 0.14)
     elif roof_id is not None:
@@ -109,9 +126,9 @@ def _porch(w, o, pipes):
         kind = {75: RoofKind.GABLE, 80: RoofKind.HIP}
         cover = kind[roof_id] if roof_id in kind else RoofKind.SHED
         canopy = Span(center, width, top - 0.13, 0.13)
-        _volume(w, o.opening_id, canopy, (AttachedKind.CANOPY, roof_id, cover, 1.65))
+        _volume(w, o.opening_id, canopy, (AttachedKind.CANOPY, roof_id, cover, depth + 0.1))
         top -= canopy.height
-    _volume(w, o.opening_id, Span(center, width, 0, top), (AttachedKind.PORCH, n, roof, 1.55))
+    _volume(w, o.opening_id, Span(center, width, 0, top), (AttachedKind.PORCH, n, roof, depth))
     cross = entrance_gable(w, pipes, center)
     _volume(w, o.opening_id, cross, (AttachedKind.DORMER_GABLE, None, RoofKind.GABLE, 0.8))
 
@@ -130,7 +147,42 @@ def _terrace(w, o):
     _volume(w, o.opening_id if o else None, span, (kind, n, roof, TERRACE_RUN_M))
 
 
-def attachments(w, pipes):
+def _corner_clearance(w, other, depth):
+    """Место под отлив и раму у внутреннего прямого угла."""
+    axis = other.axis
+    if abs(w.axis.dx * axis.dx + w.axis.dy * axis.dy) > 1e-8:
+        return 0
+    reach = 0
+    for hole, detail in zip(other.openings, other.details, strict=True):
+        if (
+            hole.sill_m - detail.sill_thickness_m > w.pitch + 1
+            or hole.sill_m + hole.height_m < w.pitch
+        ):
+            continue
+        _, inward = _project(w, *axis.xy(hole.offset_m + hole.width_m / 2))
+        edge = -inward - hole.width_m / 2 - detail.casing_width_m - SILL_EXTENSION_M
+        if inward < 0 and edge < depth:
+            reach = max(reach, detail.sill_projection_m, FRAME_PROJECTION_M)
+    return reach + RAIL_CLEARANCE_M if reach else 0
+
+
+def _balcony(w, walls, upper):
+    center = upper.offset_m + upper.width_m / 2
+    depth = 1.2
+    half = 1.5
+    for other in walls:
+        if w.axis.wall.start == other.axis.wall.end:
+            half = min(half, center - _corner_clearance(w, other, depth))
+        if w.axis.wall.end == other.axis.wall.start:
+            half = min(half, w.width - center - _corner_clearance(w, other, depth))
+    if half <= 0:
+        return
+    span = Span(center, 2 * half, w.pitch, 1.05)
+    n = w.choose(106, 101, 105, 94)
+    _volume(w, upper.opening_id, span, (AttachedKind.BALCONY, n, RoofKind.FLAT, depth))
+
+
+def attachments(w, pipes, walls):
     for o, d in zip(w.openings, w.details, strict=True):
         if o.is_main_entrance:
             _porch(w, o, pipes)
@@ -139,9 +191,7 @@ def attachments(w, pipes):
     if w.wing.full_storeys == 2 and w.rule.profile_id in (8, 10, 12, 21, 24):
         upper = next((o for o in w.openings if o.sill_m >= w.pitch), None)
         if upper and not w.main:
-            span = Span(upper.offset_m + upper.width_m / 2, 3, w.pitch, 1.05)
-            n = w.choose(106, 101, 105, 94)
-            _volume(w, upper.opening_id, span, (AttachedKind.BALCONY, n, RoofKind.FLAT, 1.2))
+            _balcony(w, walls, upper)
 
 
 def _ridge(ctx):

@@ -36,6 +36,7 @@ class Comparison(Snapshot):
 
 class Workspace(Snapshot):
     showcase: tuple[pipeline.ShowcaseHouse | pipeline.GallerySlot, ...] = ()
+    compact: tuple[pipeline.GallerySlot, ...] = ()
     queue: tuple[str, ...] = ()
     runs: tuple[Run, ...] = ()
     comparison: Comparison | None = None
@@ -81,6 +82,7 @@ def build_live_workspace(profile_ids: tuple[int, ...] | None = None) -> Workspac
         )
     return Workspace(
         showcase=items,
+        compact=pipeline.compact_gallery_slots() if profile_ids is None else (),
         queue=keys,
         comparison=Comparison(
             input_id=keys[0],
@@ -151,6 +153,12 @@ class Screens:
                 self.projects.find(key), key, mode, self.projects.views(key, mode)
             )
         )
+        if self.space.compact and not key:
+            ids = ",".join(s.slot_id for s in self.space.compact)
+            compact = (
+                f'<a href="/gallery?slots={ids}&amp;lighting={mode}">Компактные дома от 5 м →</a>'
+            )
+            body = compact + body
         return runs + body + editor
 
     def gallery(self, route):
@@ -173,7 +181,7 @@ class Screens:
                 item.slot_id
                 if isinstance(item, pipeline.GallerySlot)
                 else str(item.style_profile_id): item
-                for item in self.space.showcase
+                for item in (*self.space.showcase, *self.space.compact)
             }
             if missing := set(ids).difference(index):
                 raise HTTPException(
@@ -356,7 +364,7 @@ def create_app(database: Path, workspace: Workspace = _EMPTY) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     store = Store(database)
     store.initialize()
-    projects = Projects(workspace.showcase)
+    projects = Projects((*workspace.showcase, *workspace.compact))
     screens = Screens(workspace, store, projects)
     app.add_api_route("/openapi.json", build_studio_openapi)
     app.add_api_route("/", lambda: RedirectResponse("/studio"))

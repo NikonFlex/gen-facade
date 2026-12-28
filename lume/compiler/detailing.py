@@ -60,7 +60,8 @@ def layout(compiled, path, options):
         wall_capacity(w)
         prepare(w)
         joinery(w, shapes)
-        attachments(w, pipes)
+    for w in walls:
+        attachments(w, pipes, walls)
     garden(walls)
     for w in walls:
         fixtures(w)

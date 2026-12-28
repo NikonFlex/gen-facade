@@ -1,0 +1,49 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Окна на фасадах · исследование</title>
+<style>
+*{box-sizing:border-box}body{max-width:1180px;margin:auto;padding:16px;background:#f4f5f0;color:#153634;font:16px/1.45 system-ui}h1{font-size:clamp(23px,3vw,34px);line-height:1.12}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}progress{accent-color:#196655;flex:1}button,label{font:inherit;font-weight:600;cursor:pointer;border:none;background:#dce7df;color:#193e37;padding:10px 15px;border-radius:8px}button:hover,label:hover{outline:2px solid #48887b}button[aria-pressed=true],.primary{background:#145a50;color:white}button:disabled{opacity:.45}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}article{padding:10px;background:white;border-radius:12px}svg{display:block;width:100%;max-height:46vh}rect{fill:#f4eee3;stroke:#544f47;stroke-width:.025}.pane{fill:#91b9d5;stroke:#386780}.door{fill:#82523b}svg text{font:13px system-ui;fill:#3d5755}fieldset{border:none;margin:0;text-align:center;padding:5px}fieldset button{margin:3px}aside{max-width:660px;margin:6vh auto}small{color:#49665d}#err{color:#962301}.wide section{grid-template-columns:1fr}.wide svg{max-height:none}[hidden]{display:none!important}@media(max-width:670px){body{padding:9px;font-size:14px}section{gap:4px}article{padding:4px}button,label{padding:8px}.wide svg{width:100%}}
+</style>
+<header><strong id="who"></strong><progress max="18" value="0"></progress><span id="counter"></span></header>
+<aside id="intro"><h1>Как расположены окна?</h1><p>Перед вами два эскиза одного дома. Видны все стены до карниза в общем масштабе. Окна показаны голубым, вход коричневым.</p><p>Для каждого эскиза решите, оставили бы вы расположение и размеры окон без переделки. Затем выберите более удачную композицию. Оба варианта могут быть непригодны. Если предпочтения нет, выберите «Равны». Если информации недостаточно, нажмите «Затрудняюсь».</p><p>Ориентир — 15 минут. Участие добровольное. Форма хранит ответы в этой вкладке. Для продолжения после закрытия скачайте файл. Ответы не отправляются автоматически.</p><div class="bar"><button class="primary" id="start">Начать</button><label>Загрузить ответы<input type="file" id="load" accept=".json" hidden></label></div></aside>
+<main hidden><div class="bar"><p>Оставили бы вы эти окна без переделки?</p><button id="zoom">Увеличить оба</button></div>
+<section><article><b>А</b><div></div><fieldset></fieldset></article><article><b>Б</b><div></div><fieldset></fieldset></article></section>
+<fieldset id="pick"><legend>Где окна лучше смотрятся вместе?</legend></fieldset>
+<div class="bar"><button id="back">Назад</button><button id="export">Сохранить ответы</button><button id="next" class="primary">Далее</button></div><p><small>Голубой — окно, коричневый — вход. В обеих колонках один масштаб.</small></p></main>
+<aside id="done" hidden><h1>Спасибо за участие</h1><p>Скачайте файл ответов для передачи организатору.</p><button id="save" class="primary">Скачать JSON</button></aside><p id="err" role="alert"></p>
+<script>
+const data=DATASET, $=s=>document.querySelector(s), id=data.id, key='windows-'+id+'-'+data.version;
+let state={id,version:data.version,answers:data.cards.map(()=>[null,null,null]),index:0,ms:0},since=null;
+const labels=[['Да','Нет'],['Да','Нет'],['А лучше','Б лучше','Равны','Затрудняюсь']];
+$('#who').textContent='Фасады · '+id;
+function save(){
+ if(since!==null){state.ms+=Math.max(0,performance.now()-since);since=performance.now()}
+ try{sessionStorage.setItem(key,JSON.stringify(state));$('#err').textContent=''}
+ catch(e){$('#err').textContent='Вкладка не может сохранить ответы. Скачайте JSON перед закрытием.'}
+}
+function valid(s){
+ return s.id===id && s.version===data.version && Number.isInteger(s.index) && s.index>=0 && s.index<=18 && Number.isFinite(s.ms) && s.ms>=0 && Array.isArray(s.answers) && s.answers.length===18 && s.answers.every((a,k)=>Array.isArray(a)&&a.length===3&&a.every((v,n)=>(k>=s.index&&v===null)||(Number.isInteger(v)&&v>=0&&v<labels[n].length)))
+}
+function render(){
+ let i=state.index;$('#intro').hidden=true;$('main').hidden=i===18;$('#done').hidden=i!==18;
+ $('progress').value=i;$('#counter').textContent=i===18?'Готово':'Пара '+(i+1)+' из 18';
+ if(i===18){since=null;return}
+ document.querySelectorAll('article div').forEach((el,k)=>el.innerHTML=data.cards[i][k]);
+ document.querySelectorAll('fieldset').forEach((el,k)=>{
+  el.querySelectorAll('button').forEach(b=>b.remove());
+  labels[k].forEach((title,v)=>{
+   let b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',String(state.answers[i][k]===v));
+   b.onclick=()=>{state.answers[i][k]=v;save();render()};el.append(b)
+  })
+ });
+ $('#back').disabled=i===0;$('#next').disabled=state.answers[i].includes(null);$('#next').textContent=i===17?'Завершить':'Далее'
+}
+function resume(){since=performance.now();save();render()}
+$('#start').onclick=resume;
+$('#load').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(!valid(s))throw Error();state=s;resume()}catch{$('#err').textContent='Проверьте номер анкеты и формат файла.'}};
+$('#zoom').onclick=()=>{document.body.classList.toggle('wide');$('#zoom').textContent=document.body.classList.contains('wide')?'Уменьшить оба':'Увеличить оба'};
+$('#next').onclick=()=>{if(!state.answers[state.index].includes(null)){state.index++;save();render();scrollTo(0,0)}};
+$('#back').onclick=()=>{state.index--;save();render()};
+$('#export').onclick=$('#save').onclick=()=>{save();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.download=id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+document.addEventListener('visibilitychange',()=>{if($('#intro').hidden && state.index<18){save();since=document.hidden?null:performance.now()}});
+try{const old=JSON.parse(sessionStorage.getItem(key));if(old&&valid(old)){state=old;resume()}}catch{}
+</script></html>

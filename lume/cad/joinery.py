@@ -10,6 +10,7 @@ from lume.cad.model import Lighting
 from lume.cad.palette import GLASS, LIGHT, WOOD, shade, srgb
 from lume.contracts.detailing import DoorKind, PedimentKind, ShutterKind, TrimKind
 from lume.contracts.enums import MaterialKind, OpeningShape
+from lume.geometry.joinery import FRAME_PROJECTION_M, SILL_EXTENSION_M
 
 
 def arch(x, u, v, rise):
@@ -180,7 +181,7 @@ def surround(name, cut, d):
             )
             yield Layer(name + ":crest", "crest", crest, c, 0.1, 0.1)
     if d.sill_thickness_m:
-        sill = box(x - w - 0.05, y - d.sill_thickness_m, u + w + 0.05, y)
+        sill = box(x - w - SILL_EXTENSION_M, y - d.sill_thickness_m, u + w + SILL_EXTENSION_M, y)
 
         # Десятипроцентный уклон к улице. Задняя кромка входит в откос на 20 мм.
         def point(s, z, depth):
@@ -251,7 +252,7 @@ def frame(h, cut, inner, color):
         "frame",
         cut - inner,
         color,
-        0.018,
+        FRAME_PROJECTION_M,
         0.12,
         attrs={"data-opening": h.opening_id},
     )

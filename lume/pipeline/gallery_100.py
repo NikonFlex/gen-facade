@@ -82,3 +82,28 @@ _SLOTS = tuple(map(_slot, range(1, 101)))
 
 def hundred_gallery_slots() -> tuple[GallerySlot, ...]:
     return _SLOTS
+
+
+def compact_gallery_slots() -> tuple[GallerySlot, ...]:
+    """Отдельная подборка малых домов с сохранением исходной сотни."""
+    examples = (
+        (501, 1, 5, 6, 1, False, 7),
+        (502, 5, 6, 5, 1, True, 3),
+        (503, 11, 6, 6, 2, False, 8),
+    )
+    slots = []
+    for index, profile, width, depth, levels, attic, seed in examples:
+        rule = _RULES[profile - 1]
+        recipe = data.Recipe(
+            style_profile_id=profile,
+            roof=rule.preferred_roofs[0],
+            full_storeys=levels,
+            has_attic=attic,
+        )
+        options = data.RichHouseOptions(
+            recipe=recipe,
+            compact=data.CompactSize(width_m=width, depth_m=depth, paired_bedrooms=levels == 2),
+        )
+        label = f"{rule.label} · {width}\u00a0×\u00a0{depth}\u00a0м"
+        slots.append(GallerySlot(str(index), index, profile, label, options, seed))
+    return tuple(slots)

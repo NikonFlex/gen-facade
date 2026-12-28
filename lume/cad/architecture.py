@@ -196,8 +196,10 @@ def facade_layers(view, data, ground=None):
         for item in data.details.decor_placements:
             if item.wall_id == key:
                 yield from _group("decor", ornament.ornament(item))
+    joinery_layers = []
     for hole, cut, d in cuts(view, data):
-        yield from _group("opening", joinery.components(hole, cut, d, data))
+        joinery_layers.extend(joinery.components(hole, cut, d, data))
+    yield from _group("opening", joinery_layers)
     yield from _group("roof", hardware(view, data, night, ground))
     if data.details:
         for a in data.details.attached_volumes:
@@ -208,7 +210,13 @@ def facade_layers(view, data, ground=None):
                 yield from _group(
                     "decor",
                     ornament.attached(
-                        a, grade, night, data.details.style_profile_id, _surface(view, ground)
+                        a,
+                        grade,
+                        night,
+                        data.details.style_profile_id,
+                        _surface(view, ground),
+                        next((o for o in view.holes if o.opening_id == a.anchor_opening_id), None),
+                        joinery_layers,
                     ),
                 )
 

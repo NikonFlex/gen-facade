@@ -2,11 +2,12 @@
 
 from shapely import Point, Polygon, box, union_all
 
-from lume.cad import roof_dormers
+from lume.cad import porch, roof_dormers
 from lume.cad.layers import PAVING_DEPTH, Layer, polygon
-from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
+from lume.cad.palette import LIGHT, METAL, shade, srgb
 from lume.contracts.detailing import AttachedKind, ColumnKind, DecorElementKind, RailingKind
 from lume.contracts.enums import MaterialKind, RoofKind
+from lume.geometry.joinery import RAIL_CLEARANCE_M
 from lume.geometry.terrain import TREAD_M
 
 DECKS = (AttachedKind.PORCH, AttachedKind.VERANDA, AttachedKind.TERRACE_DECK)
@@ -67,12 +68,32 @@ def columns(a, key, color):
     k = a.column_kind
     r = 0.04 if k is ColumnKind.STEEL_POST else 0.09
     z = a.top_z_m - 0.13
+    b = r * 1.7 if k is ColumnKind.TAPERED_PIER else r
+    inset = max(b + 0.01, 0.14)
     for i in range(a.column_count):
-        s = x + 0.14 + (a.width_m - 0.28) * i / max(1, a.column_count - 1)
-        b = r * 1.7 if k is ColumnKind.TAPERED_PIER else r
-        form = Polygon([(s - b, y), (s + b, y), (s + r, z), (s - r, z)])
+        s = x + inset + (a.width_m - 2 * inset) * i / max(1, a.column_count - 1)
         name = f"{key}:column:{i}"
-        yield Layer(name, k, form, color, a.depth_m, 2 * b)
+        if k is ColumnKind.ROUND_LOG:
+            circle = Point(s, -a.depth_m + r).buffer(r, quad_segs=4)
+            faces = roof_dormers.prism(circle, lambda u, d, t: (u, z - t, d), z - y)
+            yield roof_dormers.Folded(
+                name,
+                k,
+                box(s - r, y, s + r, z),
+                color,
+                a.depth_m,
+                2 * r,
+                MaterialKind.LOG,
+                faces=faces,
+            )
+            continue
+        form = Polygon([(s - b, y), (s + b, y), (s + r, z), (s - r, z)])
+        mat = (
+            MaterialKind.METAL_PANEL if k is ColumnKind.STEEL_POST else MaterialKind.TIMBER_CLADDING
+        )
+        if k in (ColumnKind.CLASSICAL_ORDER, ColumnKind.TAPERED_PIER):
+            mat = MaterialKind.NATURAL_STONE
+        yield Layer(name, k, form, color, a.depth_m, 2 * b, mat)
         if k is ColumnKind.CLASSICAL_ORDER:
             for j, t in enumerate((y, z - 0.12)):
                 yield Layer(
@@ -80,56 +101,29 @@ def columns(a, key, color):
                     "order",
                     box(s - 0.14, t, s + 0.14, t + 0.12),
                     color,
-                    a.depth_m + 0.05,
+                    a.depth_m,
                     0.28,
+                    mat,
                 )
-        if k is ColumnKind.ROUND_LOG:
-            yield Layer(
-                name + ":glint",
-                "glint",
-                box(s, y, s + 0.04, z),
-                shade(color, 1.22),
-                a.depth_m + 0.01,
-                0.01,
-            )
 
 
-def rail(a, key, color):
-    x, y = a.offset_m, a.floor_z_m
-    w, h = a.width_m, a.railing_height_m
-    k = a.railing_kind
-    spans = [(x, x + w * 0.25), (x + 0.75 * w, x + w)] if a.step_count else [(x, x + w)]
-    for i, (lft, end) in enumerate(spans):
-        name = f"{key}:rail:{i}"
-        top = box(lft, y + h - 0.06, end, y + h)
-        if k in (RailingKind.GLASS_PARAPET, RailingKind.SOLID_PARAPET):
-            fill = GLASS if k is RailingKind.GLASS_PARAPET else color
-            material = (
-                MaterialKind.GLASS if k is RailingKind.GLASS_PARAPET else MaterialKind.CONCRETE
-            )
-            yield Layer(
-                name + ":panel", k, box(lft, y, end, y + h), fill, a.depth_m, 0.05, material
-            )
-        else:
-            r = 0.012 if k is RailingKind.WROUGHT_IRON else 0.035
-            gap = 0.16 if k is RailingKind.CARVED_FLAT else 0.13
-            bars = [
-                box(lft + j * gap, y, lft + j * gap + 2 * r, y + h)
-                for j in range(int((end - lft - 2 * r) / gap) + 1)
-            ]
-            top = union_all([top, *bars])
-        yield Layer(name, k, top, color, a.depth_m + 0.02, 0.07)
-
-
-def _returns(a, key, trim):
-    # Повернуть тот же рисунок ограждения от переднего края до стены.
-    side = a.model_copy(update=dict(offset_m=0, width_m=a.depth_m - 0.05, step_count=0))
+def _returns(a, key, trim, windows):
+    # Проверяем наружную грань отлива, обрамления и ставней до поворота перил.
     for i, x in enumerate((a.offset_m, a.offset_m + a.width_m - 0.07)):
+        edge = box(x, a.floor_z_m, x + 0.07, a.floor_z_m + a.railing_height_m)
+        fronts = [
+            layer.front for layer in windows if layer.front > 0 and layer.shape.intersects(edge)
+        ]
+        start = max(fronts) + RAIL_CLEARANCE_M if fronts else 0
+        length = a.depth_m - 0.05 - start
+        if length <= 0:
+            continue
+        side = a.model_copy(update=dict(offset_m=start, width_m=length, step_count=0))
 
         def point(s, z, d, left=x):
             return left + d, z, -s
 
-        for layer in rail(side, f"{key}:side:{i}", trim):
+        for layer in porch.rail(side, f"{key}:side:{i}", trim):
             faces = roof_dormers.prism(layer.shape, point, layer.depth)
             shape = roof_dormers.projection(faces, lambda p: p[:2])
             yield roof_dormers.Folded(
@@ -172,9 +166,8 @@ def _porch_trim(a, key, style, trim):
             yield Layer(f"{key}:brace:{i}", "brace", shape, trim, p - 0.02, 0.09)
 
 
-def steps(a, key, color, grade, surface):
-    left = a.offset_m + a.width_m * 0.24
-    right = a.offset_m + a.width_m * 0.76
+def steps(a, key, color, grade, surface, opening):
+    left, right = porch.passage(a, opening)
     end = a.depth_m + TREAD_M * a.step_count
     if surface is not None:
         grade = (
@@ -193,7 +186,7 @@ def steps(a, key, color, grade, surface):
         )
 
 
-def attached(a, ground, night, style=None, surface=None):
+def attached(a, ground, night, style=None, surface=None, opening=None, windows=()):
     key = "attached:" + a.volume_id
     x, y, w, p = a.offset_m, a.floor_z_m, a.width_m, a.depth_m
     color, trim = srgb(a.primary_color), srgb(a.trim_color)
@@ -212,17 +205,17 @@ def attached(a, ground, night, style=None, surface=None):
             MaterialKind.CONCRETE,
         )
     if k in DECKS or k is AttachedKind.BALCONY:
-        yield Layer(key, k, box(x, y - 0.15, x + w, y), color, p, p)
+        yield from porch.platform(a, key, color)
     if k in (AttachedKind.PORCH, AttachedKind.CANOPY, AttachedKind.VERANDA):
         yield from _beam(a, key, trim, style)
     if a.column_kind is not ColumnKind.NONE:
         yield from columns(a, key, trim)
     if a.railing_kind is not RailingKind.NONE and a.railing_height_m:
-        yield from rail(a, key, trim)
+        yield from porch.rail(a, key, trim, opening)
         if (k is AttachedKind.BALCONY or k in DECKS) and a.depth_m > 0.10:
-            yield from _returns(a, key, trim)
+            yield from _returns(a, key, trim, windows)
     if a.step_count:
-        yield from steps(a, key, color, ground, surface)
+        yield from steps(a, key, color, ground, surface, opening)
     if night:
         yield Layer(
             key + ":light", "light", box(x, y - 0.08, x + w, y - 0.05), LIGHT, p + 0.01, 0.02

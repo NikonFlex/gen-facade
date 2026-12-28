@@ -66,13 +66,14 @@ def test_stack_and_flashing_meet_pitched_surface(components):
 
 
 def test_porch_returns_leave_the_stair_open(components):
-    for side in range(2):
+    # Слева стена свободна. Справа рельеф ставни O2 выступает на 0,11 м.
+    for side, back in enumerate((0, -0.13)):
         rail = next(
             points
             for key, points in components.items()
             if key.startswith(f"attached:porch:side:{side}:")
         )
-        assert max(y for x, y, z in rail) == pytest.approx(0)
+        assert max(y for x, y, z in rail) == pytest.approx(back)
         assert min(y for x, y, z in rail) == pytest.approx(-1.35)
 
 
@@ -130,11 +131,10 @@ def test_porch_last_step_stands_above_sloping_path(components):
 def test_stair_is_independent_of_route():
     from lume.cad import site
     from lume.contracts import YardZoneKind
-    from lume.data.houses import _house_layout
     from lume.pipeline.gallery_100 import hundred_gallery_slots
 
     slot = hundred_gallery_slots()[5]
-    yard = _house_layout(slot.seed, make_rng(slot.seed), slot.options)[3]
+    yard = data.house_layout(slot.seed, make_rng(slot.seed), slot.options)[3]
     route = next(c for c in yard.candidates if c.option_id == yard.chosen_option_id)
     assert route.garden_steps_count == 0
     stair = next(f for f in yard.features if f.kind is YardZoneKind.GARDEN_STEPS)

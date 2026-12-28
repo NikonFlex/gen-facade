@@ -38,6 +38,41 @@ def _opening(
     )
 
 
+def _center(opening: PlanOpening) -> float:
+    return opening.offset_m + opening.width_m / 2
+
+
+def _aligned_centers(axis: WallAxis, count: int, width: float, lower: list[float]):
+    # У каждого окна свой пролёт. Сохраняем место для соседней рамы
+    # даже при встречных сдвигах к нижним проёмам.
+    step = axis.length / count
+    edge = width / 2 + CORNER_MARGIN_M
+    gap = width + CORNER_MARGIN_M
+    left = edge
+    for i in range(count):
+        middle = step * (i + 0.5)
+        right = min(axis.length - edge, middle + step - gap)
+        anchors = [x for x in lower if i * step <= x < (i + 1) * step]
+        target = min(anchors, key=lambda x: abs(x - middle)) if anchors else middle
+        center = min(right, max(left, target))
+        yield center
+        left = center + gap
+
+
+def _upper_row(
+    axis: WallAxis, pitch: float, panoramic: bool, items: list[PlanOpening]
+) -> list[PlanOpening]:
+    name = axis.wall.wall_id
+    lower = [_center(o) for o in items if o.wall_id == name and o.sill_m < pitch]
+    count = max(2, round(axis.length / (4.5 if panoramic else 3.2)))
+    width = min(1.8 if panoramic else 1.2, axis.length / count - 0.8)
+    centers = _aligned_centers(axis, count, width, lower)
+    return [
+        _opening(axis, f"bed-{name}-{i}", c, (width, pitch + 0.85, 1.45))
+        for i, c in enumerate(centers)
+    ]
+
+
 def _living_size(panoramic: bool) -> tuple[float, float, float]:
     return (2.35, 0.25, 2.15) if panoramic else (1.55, 0.45, 1.9)
 
@@ -116,26 +151,20 @@ def fenestration(
     for wall in plan.walls:
         axis = WallAxis.along(wall)
         if levels[wall.wing_id] == 2 and axis.length >= 4:
-            count = max(2, round(axis.length / (4.5 if panoramic else 3.2)))
-            width = min(1.8 if panoramic else 1.2, axis.length / count - 0.8)
-            for i in range(count):
-                c = axis.length * (i + 0.5) / count
-                items.append(
-                    _opening(axis, f"bed-{wall.wall_id}-{i}", c, (width, pitch + 0.85, 1.45))
-                )
+            items.extend(_upper_row(axis, pitch, panoramic, items))
     base = plan.model_copy(update={"mode": PlanMode.WITH_OPENINGS, "openings": tuple(items)})
     return base, room_graph(base, recipe, street_view)
 
 
 def doors(
-    plan: PlanIR, yard: YardLayout, rule: StyleArchitecturalRule, seed: int, garage: bool
+    plan: PlanIR, yard: YardLayout, rule: StyleArchitecturalRule, garage: bool, *, service: bool
 ) -> tuple[PlanIR, dict[str, DoorKind]]:
     axes = outlets(plan)
     side = next(c.placement_side for c in yard.candidates if c.option_id == yard.chosen_option_id)
     axis = axes[side]
     items = [*plan.openings, _opening(axis, "terrace", round(axis.length / 2, 2), (1.6, 0, 2.2))]
     kinds = {"entry": rule.main_door_kind, "terrace": DoorKind.TERRACE_GLASS}
-    if seed % 3 == 0:
+    if service:
         other = axes[
             YardPlacementSide.SIDE_RIGHT
             if side is YardPlacementSide.SIDE_LEFT
