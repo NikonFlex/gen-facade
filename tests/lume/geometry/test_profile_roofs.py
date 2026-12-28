@@ -48,6 +48,7 @@ def test_shed_level_on_sheet_and_mesh():
     inputs, views, parts = showcase._scene(case.rich, case.solution, Lighting.DAY)
     roof = [part for part in parts if part.name.startswith("roof:main:")]
     peak = max(p[2] for part in roof for tri in part.faces for p in tri)
+    assert case.solution.sheet is not None
     page = drawing.pages(case.solution.sheet, inputs, views)[0]
     assert f"{peak:+.3f}".encode() in drawing.svg(page)
     assert any(part.name.startswith("roof:edge:") for part in parts)
