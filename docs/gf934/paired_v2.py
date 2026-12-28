@@ -105,7 +105,8 @@ def main():
         [
             paired(groups, "mlp-mask", b)
             for b in ("mlp-prior", "knn-prior", "knn-mask", "mlp-reject")
-        ],
+        ]
+        + [paired(groups, "knn-mask", "knn-prior")],
     )
 
 
