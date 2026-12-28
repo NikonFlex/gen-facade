@@ -31,12 +31,13 @@ def inspect(item, c, condition, seed, net):
         z.role.value
         for z in sol.details.finish_zones
         for x in (0, sizes[z.wall_id])
-        if any(abs(p.x - x) < 1e-8 for p in z.polygon_m) and not _segment(z, x)
+        if any(abs(p.x - x) < 1e-8 for p in z.polygon_m)
+        and not _segment(z, x, item.plan.wings[0].eave_height_m)
     ]
     return dict(
         seed=seed,
         id=k,
-        point_roles=" ".join(sorted(touched)),
+        excluded_roles=" ".join(sorted(touched)),
         new=int(_metrics(c, sol).consistency.corner_phase_coherent),
     )
 

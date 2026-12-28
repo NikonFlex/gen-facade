@@ -20,10 +20,12 @@ def sensor_grid(grid, offset_m=0.002):
     return grid.model_copy(update=dict(slot_frames=frames))
 
 
-def compile_plan(plan, spec, site, *, offset_m=0.002, axes=None):
+def compile_plan(plan, spec, site, *, offset_m=0.002, axes=None, sizes_m=None):
     light = Lighting(azimuths=4, elevations=3)
     shell = geometry.build_scene(plan, site, spec)
-    sizes = tuple(geometry.ExactSize(width_m=w, height_m=1.2) for w in (0.6, 1, 1.4, 2))
+    if sizes_m is None:
+        sizes_m = tuple((w, 1.2) for w in (0.6, 1, 1.4, 2))
+    sizes = tuple(geometry.ExactSize(width_m=w, height_m=h) for w, h in sizes_m)
     options = geometry.LatticeOptions(
         spacing_m=3.6, exact_sizes=sizes, cap=len(sizes) + 1, fill_entry_wall=True
     )
@@ -60,7 +62,7 @@ def compile_plan(plan, spec, site, *, offset_m=0.002, axes=None):
     return compiler.compile_constraints(ctx)
 
 
-def project(compiled, windows):
+def project(compiled, windows, *, fit_height=False):
     target = {key: n - 1 for key, n in compiled.domains.items()}
     for key, slot in compiled.slots.items():
         frame = slot.frame
@@ -74,7 +76,14 @@ def project(compiled, windows):
         valid = [i for i, ok in enumerate(slot.allowed) if ok and not slot.blocked[i]]
         if not valid:
             raise data.UncertifiedCase(f"Пустой домен {key}")
-        target[key] = min(valid, key=lambda i: abs(slot.pool[i].width_m - width))
+        height = nearest.height_m if nearest and fit_height else None
+        target[key] = min(
+            valid,
+            key=lambda i: (
+                abs(slot.pool[i].width_m - width)
+                + (abs(slot.pool[i].height_m - height) if height is not None else 0)
+            ),
+        )
     for wing, values in compiled.horizons.items():
         rises = [
             s.rise(target[k])
