@@ -58,6 +58,53 @@ def read_layouts(records: Iterable[Record], *, training_only: bool) -> tuple[Lay
 class Calibration:
     examples: tuple[Layout, ...]
 
+    def balanced(self, seed: int) -> tuple[Layout, ...]:
+        """Один вариант на каждый исходный дом, совместный перенос проёмов и стены."""
+        return tuple(self._variant(item, seed + i) for i, item in enumerate(self.examples))
+
+    @staticmethod
+    def _variant(base: Layout, seed: int) -> Layout:
+        rng = contracts.make_rng(seed)
+        sx, sy = (0.94 + 0.12 * rng.random() for _ in range(2))
+
+        def move(point):
+            return contracts.Point2D(x=point.x * sx, y=point.y * sy)
+
+        walls = tuple(
+            w.model_copy(update=dict(start=move(w.start), end=move(w.end))) for w in base.plan.walls
+        )
+
+        def length(w):
+            return hypot(w.end.x - w.start.x, w.end.y - w.start.y)
+
+        ratios = {
+            a.wall_id: length(b) / length(a) for a, b in zip(base.plan.walls, walls, strict=True)
+        }
+
+        def shift(o):
+            k = ratios[o.wall_id]
+            return o.model_copy(update=dict(offset_m=o.offset_m * k, width_m=o.width_m * k))
+
+        zones = tuple(
+            z.model_copy(
+                update=dict(
+                    start_m=z.start_m * ratios[z.wall_id], end_m=z.end_m * ratios[z.wall_id]
+                )
+            )
+            for z in base.plan.forbidden_zones_floor1
+        )
+        plan = base.plan.model_copy(
+            update=dict(
+                plan_id=f"balanced-{seed}",
+                walls=walls,
+                openings=tuple(map(shift, base.plan.openings)),
+                forbidden_zones_floor1=zones,
+            )
+        )
+        return base.model_copy(
+            update=dict(plan=plan, windows=tuple(map(shift, base.windows)), seed=seed)
+        )
+
     def generate(self, seed: int) -> Layout:
         rng = contracts.make_rng(seed)
         base = self.examples[int(rng.random() * len(self.examples))]

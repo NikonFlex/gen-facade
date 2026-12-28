@@ -19,7 +19,7 @@ from lume.contracts import (
     cap_candidate_pool,
 )
 from lume.contracts.style_palettes import get_style_rule
-from lume.geometry.axes import GridOptions, SlotFrame, WallGrid, wall_positions
+from lume.geometry.axes import GridOptions, SlotFrame, WallGrid, sparse_positions, wall_positions
 from lume.geometry.scene import SceneBuild
 from lume.geometry.terrain import GeometryModel, WallAxis
 
@@ -153,6 +153,8 @@ def build_candidate_lattice(
     scene: SceneIR | SceneBuild,
     spec: HouseSpec,
     options: LatticeOptions = DEFAULT_LATTICE,
+    *,
+    axes: dict[tuple[str, int], tuple[float, ...]] | None = None,
 ) -> LatticeBuild:
     """Для классификации по реальным скатам каждого крыла передавайте полный SceneBuild."""
     rule = get_style_rule(spec.style_profile_id)
@@ -160,8 +162,20 @@ def build_candidate_lattice(
     options = options.model_copy(update={"shapes": tuple(dict.fromkeys(order))})
     fixed = _by_wall(plan)
     slots, frames, links, rhythms = [], [], [], []
-    for grid in _grids(plan, scene, spec, options):
-        rhythm, positions = wall_positions(grid, fixed[grid.axis.wall.wall_id])
+    grids = _grids(plan, scene, spec, options)
+    if axes is not None and set(axes) != {
+        (g.axis.wall.wall_id, level)
+        for g in grids
+        for level in range(1, g.wing.full_storeys + int(g.attic) + 1)
+    }:
+        raise ValueError("Нужен ряд для каждой стены и этажа")
+    for grid in grids:
+        openings = fixed[grid.axis.wall.wall_id]
+        rhythm, positions = (
+            wall_positions(grid, openings)
+            if axes is None
+            else sparse_positions(grid, openings, axes)
+        )
         rhythms.append(rhythm)
         for frame, source in positions:
             slot, link = _pool(options, frame, source, grid.axis.length)

@@ -146,3 +146,27 @@ def wall_positions(
 ) -> tuple[WallRhythm, Iterator[tuple[SlotFrame, PlanOpening | None]]]:
     rhythm = _rhythm(grid, fixed)
     return rhythm, _positions(grid, fixed, rhythm)
+
+
+def sparse_positions(grid: WallGrid, fixed: Sequence[PlanOpening], rows):
+    """Пустой ряд не создаёт проёмов. Заданные планом проёмы сохраняются."""
+    wall = grid.axis.wall.wall_id
+    positions = []
+    taken = set()
+    for opening in fixed:
+        level = _storey(grid, opening)
+        center = _snap(_center(opening))
+        taken.add((level, center))
+        positions.append((_frame(grid, level, center, opening), opening))
+    levels = []
+    for level in range(1, grid.wing.full_storeys + int(grid.attic) + 1):
+        centers = tuple(sorted(_snap(x) for x in rows[wall, level]))
+        levels.append(centers)
+        for center in centers:
+            if not 0 < center < grid.axis.length or (level, center) in taken:
+                raise ValueError(f"Недопустимая ось {wall} {level} {center}")
+            taken.add((level, center))
+            positions.append((_frame(grid, level, center, None), None))
+    axes = sorted({x for _, x in taken})
+    mode = _mode(grid.axis.length, axes) if axes and len(set(levels)) == 1 else RhythmMode.FREE
+    return WallRhythm(wall_id=wall, rhythm_mode=mode, axes_m=tuple(axes)), iter(positions)

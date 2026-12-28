@@ -20,14 +20,14 @@ def sensor_grid(grid, offset_m=0.002):
     return grid.model_copy(update=dict(slot_frames=frames))
 
 
-def compile_plan(plan, spec, site, *, offset_m=0.002):
+def compile_plan(plan, spec, site, *, offset_m=0.002, axes=None):
     light = Lighting(azimuths=4, elevations=3)
     shell = geometry.build_scene(plan, site, spec)
     sizes = tuple(geometry.ExactSize(width_m=w, height_m=1.2) for w in (0.6, 1, 1.4, 2))
     options = geometry.LatticeOptions(
         spacing_m=3.6, exact_sizes=sizes, cap=len(sizes) + 1, fill_entry_wall=True
     )
-    grid = geometry.build_candidate_lattice(plan, shell, spec, options)
+    grid = geometry.build_candidate_lattice(plan, shell, spec, options, axes=axes)
     measured = _trace(site, shell, sensor_grid(grid, offset_m), light)
     table = contracts.RayTable(
         entries=tuple(contracts.RayEntry.model_validate(a.entry) for a in measured),
