@@ -36,6 +36,7 @@ class LatticeOptions(GridOptions):
     cap: int = Field(default=32, ge=1)
     exact_sizes: tuple[ExactSize, ...] = ()
     width_m: float = Field(default=1.2, gt=0)
+    corner_margin_m: float = Field(default=0, ge=0)
 
 
 class Placement(GeometryModel):
@@ -93,7 +94,8 @@ def _pool(
         link = Placement(slot_id=frame.slot_id, candidate_id=exact.candidate_id)
     items = sorted(required, key=lambda c: c.candidate_id)
     keys = {item.candidate_id for item in items}
-    width = min(options.width_m, 2 * frame.center_m, 2 * (length - frame.center_m))
+    clearance = min(frame.center_m, length - frame.center_m)
+    width = min(options.width_m, 2 * (clearance - options.corner_margin_m))
     if len(items) < options.cap and width > 0:
         optional = _optional(width, options.head_m - options.sill_m, options.shapes)
         items.extend(c for c in optional if c.candidate_id not in keys)

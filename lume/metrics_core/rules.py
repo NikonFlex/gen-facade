@@ -38,30 +38,10 @@ def _hits(a: contracts.PlanOpening, b: contracts.PlanOpening) -> bool:
 
 
 def _decor(o: contracts.PlanOpening, d: contracts.DecorPlacement) -> bool:
-    """Пересечение многоугольника с прямоугольником по горизонтальным сечениям."""
-    points = d.polygon_m
-    edges = list(zip(points, points[1:] + points[:1], strict=True))
-    left, right = o.offset_m, o.offset_m + o.width_m
-    levels = {p.y for p in points} | {o.sill_m, o.sill_m + o.height_m}
-    levels.update(
-        a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x)
-        for a, b in edges
-        for x in (left, right)
-        if min(a.x, b.x) < x < max(a.x, b.x)
-    )
-    cuts = sorted(levels)
-    for low, high in zip(cuts[:-1], cuts[1:], strict=True):
-        y = (low + high) / 2
-        spans = sorted(
-            a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)
-            for a, b in edges
-            if min(a.y, b.y) < y < max(a.y, b.y)
-        )
-        if o.sill_m < y < o.sill_m + o.height_m and any(
-            x < right - EPS and z > left + EPS for x, z in zip(spans[::2], spans[1::2], strict=True)
-        ):
-            return True
-    return False
+    """Проверяем площадь. При касании границ общей площади нет."""
+    shape = shapely.Polygon([(p.x, p.y) for p in d.polygon_m])
+    frame = shapely.box(o.offset_m, o.sill_m, o.offset_m + o.width_m, o.sill_m + o.height_m)
+    return shape.intersection(frame.buffer(-EPS)).area > 0
 
 
 def _overlaps(data: MetricsEvaluationInput) -> list[str]:

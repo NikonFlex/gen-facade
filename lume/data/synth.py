@@ -23,6 +23,7 @@ from lume.contracts import (
     SiteProvenance,
 )
 from lume.contracts.base import FROZEN_CONFIG
+from lume.contracts.detailing import CORNER_MARGIN_M
 from lume.contracts.migration_registry import ProvenanceMark
 from lume.contracts.style_palettes import get_style_rule
 from lume.data.cottages import cottage_plan, flat_site, house_spec
@@ -214,7 +215,9 @@ def _grid_options(plan: PlanIR, site: SiteIR, spec: HouseSpec) -> geometry.Latti
         for o in plan.openings:
             if o.sill_m > 0:
                 shapes[o.opening_id] = _window_shape(o.sill_m, spec, rule.accent_window_shape)
-    return geometry.LatticeOptions(spacing_m=4, fixed_shapes=shapes)
+    return geometry.LatticeOptions(
+        spacing_m=4, fixed_shapes=shapes, corner_margin_m=CORNER_MARGIN_M
+    )
 
 
 def _window_shape(sill: float, spec: HouseSpec, accent: OpeningShape) -> OpeningShape:
