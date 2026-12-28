@@ -1,6 +1,6 @@
 """Декоративные посадки не занимают проходы и не меняют расчёт сцены."""
 
-import numpy as np
+import numpy
 import pytest
 import shapely
 
@@ -42,7 +42,7 @@ def test_garden_at_grade_clear_of_routes(terrain):
                 assert any((x, y) in axes for x, y, z in points)
             else:
                 assert min(z - ground(x, y) for x, y, z in points) <= 0.001
-            shapes = shapely.convex_hull(shapely.multipoints(np.asarray(solid.faces)[:, :, :2]))
+            shapes = shapely.convex_hull(shapely.multipoints(numpy.asarray(solid.faces)[:, :, :2]))
             assert shapely.covers(parcel, shapes).all() and shapely.disjoint(reserved, shapes).all()
     assert len(set(poses)) == 4
     assert yard.model_dump_json() == original

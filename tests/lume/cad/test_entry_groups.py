@@ -144,7 +144,7 @@ def test_unanchored_platform_uses_same_stair_proportion():
 
 @pytest.mark.parametrize("slot_index", [34, 45, 48])
 def test_balcony_clear_of_corner_windows(slot_index):
-    import numpy as np
+    import numpy
 
     from lume.pipeline import hundred_gallery_slots, showcase
 
@@ -154,7 +154,7 @@ def test_balcony_clear_of_corner_windows(slot_index):
     _, _, parts = showcase._scene(case.rich, case.solution, model.Lighting.DAY)
 
     def bounds(part):
-        points = np.asarray(part.faces).reshape((-1, 3))
+        points = numpy.asarray(part.faces).reshape((-1, 3))
         return points.min(axis=0), points.max(axis=0)
 
     sides = [bounds(p) for p in parts if ":balcony:" in p.name and ":side:" in p.name]
@@ -162,5 +162,5 @@ def test_balcony_clear_of_corner_windows(slot_index):
     assert sides and windows
     for a, b in sides:
         for x, y in windows:
-            gap = np.maximum(a - y, x - b)
+            gap = numpy.maximum(a - y, x - b)
             assert gap.max() >= 0.02 - 1e-6

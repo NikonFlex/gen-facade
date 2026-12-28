@@ -1,6 +1,6 @@
 """Проверка площади контакта основания с сеткой рельефа в проекции XY."""
 
-import numpy as np
+import numpy
 import pytest
 import shapely
 
@@ -12,15 +12,15 @@ def test_seams_inside_footprint():
     pit = [(a, b, (0.5, 0.5, 0.4)), (b, c, (0.5, 0.5, 0.4)), (a, c, d)]
     assert unsupported_area(pad, pit) == pytest.approx(0.5)
     assert unsupported_area(pad, [(a, b, d), (b, c, d)]) == pytest.approx(0)
-    assert unsupported_area(np.asarray(pad) + (0, 0, 0.01), pad) == pytest.approx(1)
+    assert unsupported_area(numpy.asarray(pad) + (0, 0, 0.01), pad) == pytest.approx(1)
 
 
 def _planes(faces):
-    for tri in np.asarray(faces).reshape((-1, 3, 3)):
+    for tri in numpy.asarray(faces).reshape((-1, 3, 3)):
         plan = shapely.Polygon(tri[:, :2])
         if plan.area > 1e-10:
-            matrix = np.column_stack((tri[:, :2], np.ones(3)))
-            yield plan, np.linalg.solve(matrix, tri[:, 2])
+            matrix = numpy.column_stack((tri[:, :2], numpy.ones(3)))
+            yield plan, numpy.linalg.solve(matrix, tri[:, 2])
 
 
 def unsupported_area(faces, terrain):
@@ -35,7 +35,7 @@ def unsupported_area(faces, terrain):
                 continue
             # Разность отметок линейна на пересечении двух треугольников.
             coords = shapely.get_coordinates(piece)
-            dz = np.column_stack((coords, np.ones(len(coords)))) @ (plane - grade)
+            dz = numpy.column_stack((coords, numpy.ones(len(coords)))) @ (plane - grade)
             if max(abs(dz)) <= 1e-4:
                 contacts.append(piece)
     return (shapely.union_all(footprint) - shapely.union_all(contacts)).area

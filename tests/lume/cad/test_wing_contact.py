@@ -3,7 +3,6 @@
 import pytest
 import shapely
 
-from lume import data
 from lume.cad import model
 from lume.contracts.detailing import WallZoneRole
 
@@ -32,13 +31,11 @@ def test_wall_continues_above_lower_roof(gallery_parts):
     assert all(p.kind is not model.Part.WALL for p in _covering(parts, 10.8, 1.7, 4.5))
 
 
-def test_unconnected_wall_has_no_abutment():
+def test_unconnected_wall_has_no_abutment(extension_plan):
     from lume.cad import abutment
     from lume.contracts.enums import WingRole
-    from lume.data.cottages import Dimensions, plan_for_size
 
-    recipe = data.Recipe(template=data.Template.EXTENSION, full_storeys=2)
-    plan = plan_for_size(recipe, Dimensions(14, 10, 3))
+    plan = extension_plan
     rear = next(w for w in plan.wings if w.role is WingRole.REAR)
     assert len(list(abutment.junctions(plan))) == 1
 

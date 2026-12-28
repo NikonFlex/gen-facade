@@ -7,7 +7,7 @@ from lume import contracts, data, pipeline
 from lume.cad.layers import polygon
 from lume.cad.model import Lighting
 from lume.cad.site import features
-from lume.contracts.yard import YardZoneKind as Zone
+from lume.contracts.yard import YardZoneKind
 from lume.data.garden import position
 
 
@@ -16,15 +16,15 @@ def _check_drive(yard, gate):
 
     zones = {f.kind: polygon(f.polygon_m) for f in yard.features}
     start, end = yard.site.fence_segments[0], yard.site.fence_segments[-1]
-    assert zones[Zone.WICKET].bounds[2] == start.x
-    vehicles = {Zone.GATE, Zone.DRIVEWAY, Zone.PARKING_PAD}
+    assert zones[YardZoneKind.WICKET].bounds[2] == start.x
+    vehicles = {YardZoneKind.GATE, YardZoneKind.DRIVEWAY, YardZoneKind.PARKING_PAD}
     if yard.vehicle_access == VehicleAccess.PEDESTRIAN:
         assert vehicles.isdisjoint(zones)
-        assert end.x == zones[Zone.WICKET].bounds[0]
+        assert end.x == zones[YardZoneKind.WICKET].bounds[0]
         return
-    assert zones[Zone.GATE].bounds[0] == end.x
+    assert zones[YardZoneKind.GATE].bounds[0] == end.x
     route = shapely.union_all([zones[k] for k in vehicles])
-    pad = zones[Zone.PARKING_PAD]
+    pad = zones[YardZoneKind.PARKING_PAD]
     x = pad.centroid.x
     if gate:
         x, width = gate
@@ -54,7 +54,9 @@ def test_access_scenarios():
 
     def pad(key):
         return next(
-            polygon(f.polygon_m) for f in samples[key].features if f.kind is Zone.PARKING_PAD
+            polygon(f.polygon_m)
+            for f in samples[key].features
+            if f.kind is YardZoneKind.PARKING_PAD
         )
 
     assert pad(VehicleAccess.GUEST).bounds[3] < pad(VehicleAccess.OPEN).bounds[3]

@@ -3,7 +3,7 @@
 import json
 from xml.etree import ElementTree
 
-import numpy as np
+import numpy
 import pytest
 
 from lume import contracts, pipeline
@@ -31,7 +31,7 @@ def _vertices(blob, name):
     acc = doc["accessors"][index]
     offset = doc["bufferViews"][acc["bufferView"]].get("byteOffset", 0)
     start = 28 + size + offset + acc.get("byteOffset", 0)
-    return np.frombuffer(blob, "<f4", 3 * acc["count"], start).reshape(-1, 3)
+    return numpy.frombuffer(blob, "<f4", 3 * acc["count"], start).reshape(-1, 3)
 
 
 @pytest.mark.slow

@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-import numpy as np
+import numpy
 import pytest
 import shapely
 
@@ -18,11 +18,11 @@ def _ground(parts):
     def ground(x, y):
         levels = []
         for face in terrain.faces:
-            a, b, c = np.asarray(face)
-            matrix = np.asarray([b - a, c - a])[:, :2]
-            if abs(np.linalg.det(matrix)) < 1e-8:
+            a, b, c = numpy.asarray(face)
+            matrix = numpy.asarray([b - a, c - a])[:, :2]
+            if abs(numpy.linalg.det(matrix)) < 1e-8:
                 continue
-            u, v = np.linalg.solve(matrix.T, np.array([x, y]) - a[:2])
+            u, v = numpy.linalg.solve(matrix.T, numpy.array([x, y]) - a[:2])
             if min(u, v, 1 - u - v) >= -1e-8:
                 levels.append((a + u * (b - a) + v * (c - a))[2])
         return max(levels)

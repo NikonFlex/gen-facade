@@ -15,3 +15,12 @@ def gallery_parts():
         return parts
 
     return build
+
+
+@pytest.fixture
+def extension_plan():
+    from lume import data
+    from lume.data.cottages import Dimensions, plan_for_size
+
+    recipe = data.Recipe(template=data.Template.EXTENSION, full_storeys=2)
+    return plan_for_size(recipe, Dimensions(14, 10, 3))
