@@ -82,9 +82,14 @@ def gather(rows, folder, forms):
 
 
 def report(folder, forms):
-    if not folder.is_dir() or forms not in {"AB", "CD", "EF"}:
-        raise ValueError("Нужны каталог ответов и AB, CD или EF")
-    key, target = {"AB": ("key", "gpt"), "CD": ("style", "full"), "EF": ("search", "rest")}[forms]
+    if not folder.is_dir() or forms not in {"AB", "CD", "EF", "GH"}:
+        raise ValueError("Нужны каталог ответов и AB, CD, EF или GH")
+    key, target = {
+        "AB": ("key", "gpt"),
+        "CD": ("style", "full"),
+        "EF": ("search", "rest"),
+        "GH": ("adaptive", "mlp-mask"),
+    }[forms]
     with (OUT / f"private-{key}.csv").open() as stream:
         rows = list(csv.DictReader(stream))
     votes, repeats, counts = gather(rows, folder, forms)

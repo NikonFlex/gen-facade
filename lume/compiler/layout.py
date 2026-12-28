@@ -186,7 +186,12 @@ def finish(w):
         w.zone(WallZoneRole.GABLE_FIELD, w.gable, primary if w.rule.profile_id == 9 else secondary)
     if w.main and w.rule.profile_id in (1, 2, 3, 4, 5, 12):
         a = w.main.offset_m
-        stripe = shapely.box(max(0, a - 0.4), 0, min(w.width, a + w.main.width_m + 0.4), w.pitch)
+        end = a + w.main.width_m
+        # Сохраняем фон до угла хотя бы на половине узкого простенка.
+        margin = min(0.4, a / 2, (w.width - end) / 2)
+        if margin <= 1e-8:
+            return
+        stripe = shapely.box(a - margin, 0, end + margin, w.pitch)
         w.zone(WallZoneRole.ACCENT_BAND, stripe, (palette.accent_material, palette.accent_color))
 
 

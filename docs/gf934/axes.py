@@ -37,9 +37,13 @@ def walls(plan):
             yield wall.wall_id, level, length, pitch, features
 
 
+def regressor(inputs, outputs):
+    return nn.Sequential(nn.Linear(inputs, 32), nn.Tanh(), nn.Linear(32, outputs))
+
+
 def train(x, y):
     a, b = torch.tensor(x), torch.tensor(y)
-    net = nn.Sequential(nn.Linear(a.shape[1], 32), nn.Tanh(), nn.Linear(32, b.shape[1]))
+    net = regressor(a.shape[1], b.shape[1])
     opt = torch.optim.Adam(net.parameters(), lr=0.01)
     for _ in range(250):
         opt.zero_grad()

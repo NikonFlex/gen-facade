@@ -4,7 +4,7 @@ from math import dist
 from statistics import median
 
 import torch
-from axes import fit, walls
+from axes import fit, regressor, walls
 
 from lume import model
 from lume.pipeline.corpus import House
@@ -61,9 +61,15 @@ def position(plan, policy):
     return result
 
 
-def policies(items, seed):
-    torch.manual_seed(seed)
-    nets = fit(items)
+def policies(items, seed, states=None):
+    if states is None:
+        torch.manual_seed(seed)
+        nets = fit(items)
+    else:
+        nets = (regressor(8, 1), regressor(10, 4))
+        for net, state in zip(nets, states, strict=True):
+            net.load_state_dict(state)
+            net.eval()
     bank = library(items)
     return {
         "mlp": lambda f, length: neural(nets, f, length),
