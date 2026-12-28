@@ -1,0 +1,4 @@
+slot,wall_overlap_cm2,finish_overlap_cm2,plinth_overlap_cm2,supports,gap_mm
+1,2500.0,0.0,0.0,0,0
+2,3250.0,0.5,18.0,0,0
+5,3250.0,0.5,18.0,0,0
