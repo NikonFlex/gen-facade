@@ -23,7 +23,7 @@ from lume.contracts.style_palettes import get_style_rule
 from lume.data.compact import CompactSize, compact_windows
 from lume.data.cottages import Dimensions, _draw, _selection, plan_for_size, studio_dimensions
 from lume.data.records import Recipe, Template
-from lume.data.rooms import ATTIC_WINDOW_ROOFS, doors, fenestration
+from lume.data.rooms import ATTIC_WINDOW_ROOFS, doors, fenestration, terrace_contact
 from lume.data.synth import SyntheticCase, certify_plan
 from lume.data.yards import YardOptions, synthesize_yard
 from lume.geometry.envelope import SurfaceKind, _project
@@ -141,7 +141,7 @@ def house_layout(
         priority=options.priority,
     )
     plan, kinds = doors(base, yard, rule, garage, service=options.compact is None and seed % 3 == 0)
-    return plan, spec, rooms, yard, kinds
+    return plan, spec, terrace_contact(rooms, plan, kinds), yard, kinds
 
 
 def synthesize_house_plan(

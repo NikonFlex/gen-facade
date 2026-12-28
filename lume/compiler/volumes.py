@@ -18,7 +18,7 @@ from lume.contracts import (
     RoofStackKind,
     StackPlacement3D,
 )
-from lume.geometry import SurfaceKind
+from lume.geometry import SurfaceKind, joinery
 from lume.geometry.joinery import FRAME_PROJECTION_M, RAIL_CLEARANCE_M, SILL_EXTENSION_M
 from lume.geometry.terrain import TERRACE_RUN_M, TREAD_M
 
@@ -308,8 +308,10 @@ def _roof_slot(w, planes, occupied, n):
     # Сначала оси у середины стены, затем сдвиги в обе стороны.
     axes = sorted(range(1, int(w.width * 4)), key=lambda j: abs(j / 4 - w.width / 2))
     for plane, eave, grade in planes:
-        front = 0.45 if n == 132 else max(0.25, plane.bounds[1] + 0.12)
+        front = joinery.LANTERN_INSET_M if n == 132 else max(0.25, plane.bounds[1] + 0.12)
         back = min(plane.bounds[3] - 0.05, front + (2.6 if n in (125, 126) else 0.95))
+        if n == 132:
+            back = front + joinery.LANTERN_DEPTH_M
         clearance = (back - front) * grade
         required = 0.9 if n in (125, 126) else 0.15 if n == 124 else 0
         for j in axes:
@@ -333,8 +335,11 @@ def _roof_feature(w, n, slot):
         _volume(w, None, span, (kind, n, roof, back - front))
     else:
         if n == 132:
-            bottom, top = w.height + 0.16, w.height + 0.65
-        place(w, n, DecorElementKind.FRIEZE_PANEL, shapely.box(a, bottom, b, top))
+            top = bottom + joinery.LANTERN_RISE_M
+            # На развёртке низ короба за парапетом скрыт. В CAD короб опирается на кровлю.
+            if 127 in w.ids:
+                bottom += 0.15
+        place(w, n, DecorElementKind.ROOF_WINDOW, shapely.box(a, bottom, b, top))
 
 
 def rooftop(w, pipes):

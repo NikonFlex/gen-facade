@@ -195,7 +195,7 @@ def facade_layers(view, data, ground=None):
     if data.details:
         for item in data.details.decor_placements:
             if item.wall_id == key:
-                yield from _group("decor", ornament.ornament(item))
+                yield from _group("decor", ornament.ornament(item, night))
     joinery_layers = []
     for hole, cut, d in cuts(view, data):
         joinery_layers.extend(joinery.components(hole, cut, d, data))

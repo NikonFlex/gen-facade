@@ -109,6 +109,10 @@ def test_all_profiles():
                 d.kind for d in details.decor_placements
             }
         assert len(details.opening_details) == len(drawing.plan.openings)
+    # Технические элементы требуют явного выбора, даже когда стиль их допускает.
+    active = _render(api, _styled(base, 3, (124, 136, 178)), api.SheetOptions())
+    _check_decor(active)
+    kinds.update(d.kind for d in active.details.decor_placements)
     assert set(contracts.DecorElementKind) <= kinds
     assert contracts.AttachedKind.BALCONY in volumes
 

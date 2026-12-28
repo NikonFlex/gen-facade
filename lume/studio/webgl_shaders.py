@@ -4,7 +4,7 @@ import json
 
 from lume.contracts import detailing
 from lume.contracts.enums import RefusalCode
-from lume.contracts.yard import YardZoneKind
+from lume.contracts.yard import AccessKind, YardZoneKind
 
 # Роли деталей CAD дополняют публичные типы отделки и зон участка.
 _CATEGORY_TYPES = (
@@ -18,6 +18,7 @@ _CATEGORY_TYPES = (
     detailing.RailingKind,
     detailing.ColumnKind,
     YardZoneKind,
+    AccessKind,
 )
 _CATEGORIES = {item.value for enum in _CATEGORY_TYPES for item in enum if item.value != "none"}
 _CATEGORIES.update(

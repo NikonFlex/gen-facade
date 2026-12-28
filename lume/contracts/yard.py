@@ -38,6 +38,11 @@ class YardPlacementSide(StrEnum):
     REAR = "rear"
 
 
+class AccessKind(StrEnum):
+    RAMP = "garage_ramp"
+    STEP = "service_step"
+
+
 class YardZoneKind(StrEnum):
     PATIO = "patio"
     WALKWAY = "walkway"

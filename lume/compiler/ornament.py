@@ -57,6 +57,12 @@ def place(w, n, kind, poly):
     material = w.rule.palette.secondary_material
     if n in (1, 2, 3, 4, 9, 20, 112):
         material = MaterialKind.TIMBER_CLADDING
+    if kind in (
+        DecorElementKind.LIGHT_FIXTURE,
+        DecorElementKind.EQUIPMENT,
+        DecorElementKind.ROOF_WINDOW,
+    ):
+        material = MaterialKind.METAL_PANEL
     if n == 8:
         material = MaterialKind.NATURAL_STONE
     w.decor.append(
@@ -190,7 +196,6 @@ def _gable_boards(w):
 
 
 def ornament(w, blocked):
-    _paving(w)
     _courses(w)
     _corners(w, blocked)
     _gable_boards(w)
@@ -199,11 +204,3 @@ def ornament(w, blocked):
         x, y, r, t = opening_box(o).bounds
         if not d.is_door and y % w.pitch >= 0.32:
             place(w, 54, DecorElementKind.FLOWER_BOX, shapely.box(x, y - 0.31, r, y - 0.09))
-
-
-def _paving(w):
-    # Видимая кромка отмостки следует профилю грунта.
-    for (a, y), (b, z) in pairwise(w.profile.knots):
-        lo, hi = y - w.zero, z - w.zero
-        edge = shapely.Polygon([(a, lo), (b, hi), (b, hi + 0.04), (a, lo + 0.04)])
-        place(w, 159, DecorElementKind.BELT_COURSE, edge)

@@ -43,7 +43,7 @@ def contour(h, d):
     if kind in (OpeningShape.ARCHED, OpeningShape.SEGMENTAL):
         rise = min(w / 2, t) if kind is OpeningShape.ARCHED else min(0.23 * w, t)
         return Polygon([(x, y), (u, y), *arch(x, u, v, rise)])
-    return box(x, 0 if kind is OpeningShape.FRENCH else y, u, v)
+    return box(x, y, u, v)
 
 
 def bars(glass, d):
@@ -97,6 +97,10 @@ def lights(name, inner, d, glass):
             )
 
 
+def flush_exit(kind, sill):
+    return sill == 0 and kind in (DoorKind.GARAGE_GATE, DoorKind.SERVICE_SIDE)
+
+
 def leaf(name, inner, kind, color):
     x, y, u, v = inner.bounds
     cols = 2 if kind is DoorKind.DOUBLE_PORTAL else 1
@@ -108,15 +112,16 @@ def leaf(name, inner, kind, color):
             yield Layer(
                 f"{name}:panel:{i}:{j}", kind, panel & inner, shade(color, 1.15), -0.025, 0.03
             )
-    yield from hardware(name, inner, w)
+    yield from hardware(name, inner, w, flush_exit(kind, y))
 
 
-def hardware(name, inner, w):
+def hardware(name, inner, w, flush=False):
     x, y, u, v = inner.bounds
     end = x + w - min(w * 0.06, 0.04)
     handle = box(end - min(w * 0.22, 0.21), y + 0.44 * (v - y), end, y + 0.44 * (v - y) + 0.045)
     yield Layer(name + ":handle", "handle", handle, "#e2bc73", 0.025, 0.08)
-    yield Layer(name + ":threshold", "threshold", box(x, y - 0.07, u, y), "#a49d90", 0.1, 0.12)
+    if not flush:
+        yield Layer(name + ":threshold", "threshold", box(x, y - 0.07, u, y), "#a49d90", 0.1, 0.12)
 
 
 def shutters(name, cut, d):
@@ -164,6 +169,9 @@ def surround(name, cut, d):
     k, c, w = d.trim_kind, srgb(d.trim_color), d.casing_width_m
     if k is not TrimKind.NONE:
         outer = cut.buffer(w, join_style="mitre")
+        # Продлеваем вырез книзу, чтобы вернуть наличник только по бокам и сверху.
+        if flush_exit(d.door_kind, y):
+            cut = cut | box(x, y - w, u, y + w)
         m = {
             TrimKind.BRICK_SURROUND: MaterialKind.BRICK,
             TrimKind.STONE_ARCHITRAVE: MaterialKind.NATURAL_STONE,
@@ -174,6 +182,8 @@ def surround(name, cut, d):
         )
         if k in (TrimKind.WIDE_MOLDED, TrimKind.CARVED_WOOD):
             bead = outer - outer.buffer(-0.026)
+            if flush_exit(d.door_kind, y):
+                bead = bead - cut
             yield Layer(name + ":bead", "molding", bead, shade(c, 0.78), 0.09, 0.025)
         if k is TrimKind.CARVED_WOOD:
             crest = union_all(
@@ -234,6 +244,9 @@ def components(h, cut, d, data):
     glass = GLASS if data.lighting_mode == Lighting.DAY else LIGHT
     width = min(d.frame_width_m if d else 0.06, min(h.width_m, h.height_m) * 0.18)
     inner = cut.buffer(-width, join_style="mitre")
+    if d and flush_exit(d.door_kind, h.sill_m):
+        x, y, u, _ = inner.bounds
+        inner = inner | (cut & box(x, h.sill_m, u, y))
     yield frame(h, cut, inner, color)
     yield from filling(name, inner, d, color, glass, door)
     if door and data.lighting_mode != Lighting.DAY:

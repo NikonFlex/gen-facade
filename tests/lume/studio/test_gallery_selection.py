@@ -53,6 +53,8 @@ const mode='day',book={},names=['']
         + """
 const roles=[
  ['yard','walkway','concrete',4,10,false],
+ ['yard','garage_ramp','concrete',4,12,false],
+ ['yard','service_step','concrete',4,12,false],
  ['yard','shrub','foliage',4,11,false],
  ['yard','stone','natural_stone',4,6,false],
  ['yard','lawn','lime_wash',4,9,false],

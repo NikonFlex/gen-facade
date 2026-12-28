@@ -148,12 +148,14 @@ def fenestration(
             items.extend(_side_windows(axis, recipe, main.eave_height_m, panoramic))
     levels = {w.wing_id: w.full_storeys for w in plan.wings}
     pitch = main.eave_height_m / main.full_storeys
+    upper = []
     for wall in plan.walls:
         axis = WallAxis.along(wall)
         if levels[wall.wing_id] == 2 and axis.length >= 4:
             items.extend(_upper_row(axis, pitch, panoramic, items))
+            upper.append(axis)
     base = plan.model_copy(update={"mode": PlanMode.WITH_OPENINGS, "openings": tuple(items)})
-    return base, room_graph(base, recipe, street_view)
+    return base, room_graph(base, recipe, street_view, upper)
 
 
 def doors(
@@ -178,7 +180,43 @@ def doors(
     return plan.model_copy(update={"openings": tuple(ordered)}), kinds
 
 
-def room_graph(plan: PlanIR, recipe: Recipe, street_view: bool) -> RoomGraph:
+def terrace_contact(graph: RoomGraph, plan: PlanIR, kinds: dict[str, DoorKind]) -> RoomGraph:
+    # Главный вход тоже бывает стеклянным. Вторая дверь определяется после выбора двора.
+    terrace = next(
+        o
+        for o in plan.openings
+        if not o.is_main_entrance and kinds.get(o.opening_id) is DoorKind.TERRACE_GLASS
+    )
+    rooms = []
+    for room in graph.rooms:
+        if room.role is RoomRole.LIVING and room.storey_index == 1 and not room.in_attic:
+            if terrace.wall_id not in room.wall_ids:
+                room = room.model_copy(update={"wall_ids": (*room.wall_ids, terrace.wall_id)})
+        rooms.append(room)
+    return graph.model_copy(update={"rooms": tuple(rooms)})
+
+
+def _upper_bedrooms(axes: list[WallAxis]) -> list[tuple[str, ...]]:
+    # В одной угловой спальне допустимы два ряда у смежных внешних стен.
+    # Не объединяем окна по разные стороны двора или через границу крыла.
+    groups = []
+    previous = None
+    for axis in axes:
+        if (
+            previous is not None
+            and previous.wall.wing_id == axis.wall.wing_id
+            and previous.wall.end == axis.wall.start
+            and previous.dx * axis.dy - previous.dy * axis.dx > 0
+        ):
+            groups[-1] = (previous.wall.wall_id, axis.wall.wall_id)
+            previous = None
+        else:
+            groups.append((axis.wall.wall_id,))
+            previous = axis
+    return groups
+
+
+def room_graph(plan: PlanIR, recipe: Recipe, street_view: bool, upper: list[WallAxis]) -> RoomGraph:
     front = plan.walls[0].wall_id
     sides = (plan.walls[1].wall_id, plan.walls[-1].wall_id)
     garden = outlets(plan)[YardPlacementSide.REAR].wall.wall_id
@@ -188,6 +226,8 @@ def room_graph(plan: PlanIR, recipe: Recipe, street_view: bool) -> RoomGraph:
 
     def add(role: RoomRole, walls: tuple[str, ...], level: int = 1, attic: bool = False) -> None:
         node = _room(role, walls, level, attic)
+        if role is RoomRole.BEDROOM and level == 2 and not attic:
+            node = node.model_copy(update={"room_id": f"{node.room_id}-{walls[0]}"})
         rooms.append(node)
         if role is RoomRole.CORRIDOR:
             hubs[level] = node.room_id
@@ -204,7 +244,10 @@ def room_graph(plan: PlanIR, recipe: Recipe, street_view: bool) -> RoomGraph:
     if recipe.full_storeys == 2:
         add(RoomRole.CORRIDOR, (front,), 2)
         add(RoomRole.BATHROOM, (front,), 2)
-    add(RoomRole.BEDROOM, sides, recipe.full_storeys)
+        for walls in _upper_bedrooms(upper):
+            add(RoomRole.BEDROOM, walls, 2)
+    else:
+        add(RoomRole.BEDROOM, sides)
     if recipe.has_attic:
         add(RoomRole.BEDROOM, sides, recipe.full_storeys, True)
     return RoomGraph(rooms=tuple(rooms), adjacencies=tuple(edges))

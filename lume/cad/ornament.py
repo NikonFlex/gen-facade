@@ -4,7 +4,7 @@ from shapely import Point, Polygon, box, union_all
 
 from lume.cad import porch, roof_dormers
 from lume.cad.layers import PAVING_DEPTH, Layer, polygon
-from lume.cad.palette import LIGHT, METAL, shade, srgb
+from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
 from lume.contracts.detailing import AttachedKind, ColumnKind, DecorElementKind, RailingKind
 from lume.contracts.enums import MaterialKind, RoofKind
 from lume.geometry.joinery import RAIL_CLEARANCE_M
@@ -13,8 +13,8 @@ from lume.geometry.terrain import TREAD_M
 DECKS = (AttachedKind.PORCH, AttachedKind.VERANDA, AttachedKind.TERRACE_DECK)
 
 
-def ornament(item):
-    if item.catalog_item_id == 124:
+def ornament(item, night=False):
+    if item.catalog_item_id in (124, 132):
         return
     key = "decor:" + item.decor_id
     shape = polygon(item.polygon_m)
@@ -22,6 +22,20 @@ def ornament(item):
     color = srgb(item.color)
     p = item.projection_m
     kind = item.kind
+    if kind is DecorElementKind.LIGHT_FIXTURE:
+        rim = min(u - x, v - y) * 0.14
+        pane = shape.buffer(-rim, join_style="mitre")
+        yield Layer(key, kind, shape - pane, METAL, p, p, item.material)
+        yield Layer(
+            key + ":glass",
+            "light" if night else "glass",
+            pane,
+            LIGHT if night else GLASS,
+            p - 0.005,
+            p - 0.005,
+            MaterialKind.GLASS,
+        )
+        return
     yield Layer(key, kind, shape, color, p, p, item.material)
     if kind is DecorElementKind.PILASTER:
         for i, z in enumerate((y, v - 0.15)):

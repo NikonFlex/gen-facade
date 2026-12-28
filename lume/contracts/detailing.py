@@ -74,6 +74,9 @@ class DecorElementKind(StrEnum):
     FRIEZE_PANEL = "frieze_panel"
     CORBEL_BRACKET = "corbel_bracket"
     FLOWER_BOX = "flower_box"
+    LIGHT_FIXTURE = "light_fixture"
+    EQUIPMENT = "equipment"
+    ROOF_WINDOW = "roof_window"
 
 
 class AttachedKind(StrEnum):

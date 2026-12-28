@@ -138,11 +138,15 @@ def outlines(view, data):
 
 def gable(view, data):
     """Пересечение скатов вертикальной плоскостью внешней грани стены."""
-    w = view.record.width_m
     h = eave_z(view.record.wall_id, view.record.height_m, data.plan)
+    return section(view, data.roof_triangles, h)
+
+
+def section(view, triangles, h):
+    w = view.record.width_m
     cut = LineString([view.point(0, 0)[:2], view.point(w, 0)[:2]])
     fields = []
-    for (nx, ny, nz, k), faces in groups(data.roof_triangles):
+    for (nx, ny, nz, k), faces in groups(triangles):
         for tri in faces:
             edge = Polygon([p[:2] for p in tri]).intersection(cut)
             if edge.length > 1e-7 and nz:

@@ -5,7 +5,17 @@ from math import ceil
 
 import shapely
 
-from lume.cad import architecture, landscape, roof, roof_contact, roof_dormers, shelter, site
+from lume.cad import (
+    abutment,
+    access,
+    architecture,
+    landscape,
+    roof,
+    roof_contact,
+    roof_dormers,
+    shelter,
+    site,
+)
 from lume.cad.layers import PAVING_DEPTH, polygon
 from lume.cad.model import Elevation, ExportInputs, Part, Triangle, eave_z, filling
 from lume.cad.palette import METAL, WOOD, lit
@@ -254,11 +264,46 @@ def _terrain(yard, ground, bank):
     return _graded(field, ground, bank, 0.35, 0)
 
 
-def _yard(yard, mode, ground, style=None, reserved=()):
+def _approaches(views, data, ground):
+    for entry in access.entries(views, data):
+        flight = (
+            entry.ramp(ground, data.yard)
+            if entry.kind is access.AccessKind.RAMP
+            else entry.steps(ground)
+        )
+        for i, (shape, faces) in enumerate(flight):
+            name = f"access:{entry.hole.opening_id}:{i}"
+            yield (
+                shape,
+                Solid(
+                    name,
+                    Part.DETAIL,
+                    faces,
+                    lit("#b9b1a1", data.lighting_mode),
+                    material=MaterialKind.CONCRETE,
+                    category=entry.kind,
+                ),
+            )
+
+
+def _site(views, data, ground):
+    style = data.details.style_profile_id if data.details else None
+    decks = tuple(landscape.deck_areas(data)) if data.details else ()
+    approaches = list(_approaches(views, data, ground))
+    for _, item in approaches:
+        yield item
+    clearance = access.Clearance(decks, tuple(shape for shape, _ in approaches))
+    yield from _yard(data.yard, data.lighting_mode, ground, style, clearance)
+
+
+_EMPTY_CLEARANCE = access.Clearance()
+
+
+def _yard(yard, mode, ground, style=None, clearance=_EMPTY_CLEARANCE):
     bank = _bank(yard)
     terrain = _terrain(yard, ground, bank)
     yield Solid("yard:terrain", Part.DETAIL, terrain, lit("#b2c88a", mode), material="terrain")
-    for f in site.paving(yard, mode):
+    for f in clearance.paving(site.paving(yard, mode)):
         if not f.shape.area:
             continue
         if _can_shelter(f, bank):
@@ -285,7 +330,9 @@ def _yard(yard, mode, ground, style=None, reserved=()):
             yield from _fence(f, segment, ground, bank, mode)
     for tree in yard.site.trees:
         yield from _tree(tree, ground, mode)
-    for name, material, color, faces in landscape.planting(yard, ground, bank, style, reserved):
+    for name, material, color, faces in landscape.planting(
+        yard, ground, bank, style, clearance.reserved()
+    ):
         yield Solid(name, Part.DETAIL, faces, lit(color, mode), material=material)
 
 
@@ -320,12 +367,42 @@ def _stack(stack, data):
         yield replace(solid, name=name, kind=Part.STACK)
 
 
+def _shell(views, data, ground):
+    joints = {j.branch: j for j in abutment.junctions(data.plan)}
+    for view in views:
+        local = data
+        if joint := joints.get(view.segment.wing_id):
+            panels = tuple(t for t in data.roof_triangles if joint.outside(t))
+            local = data.model_copy(update={"roof_triangles": panels})
+        yield from _wall(view, local, _joint(view, views), ground)
+    for joint in joints.values():
+        view = joint.view
+        shape = joint.surface(data.roof_triangles)
+        key = view.record.wall_id
+        main = [v for v in views if v.segment.wing_id == view.segment.wing_id]
+        point = _joint(view, main)
+        skin = joint.skin(data)
+        color = skin.color if skin else next(architecture.finishes(view, data)).color
+        faces = roof_dormers.prism(shape, point, data.wall_thickness_m)
+        yield Solid(
+            "wall:" + key,
+            Part.WALL,
+            faces,
+            lit(color, data.lighting_mode),
+            material=MaterialKind.PLASTER,
+            layer="wall",
+        )
+        if skin:
+            finish = replace(skin, name="finish:" + key, shape=shape)
+            yield _extrude(finish, point, data, "wall")
+
+
 def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> list[Solid]:
     ground = None
     if data.yard:
         anchor = views[0].point(*views[0].traces.plinth[0])
         ground = _ground(data.yard, anchor)
-    walls = (p for view in views for p in _wall(view, data, _joint(view, views), ground))
+    walls = _shell(views, data, ground)
     parts = list(roof_contact.fitted(walls, data))
     panels, features = roof.assembly(data)
     for _, layer, faces in features:
@@ -362,8 +439,6 @@ def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> li
     for stack in architecture.stacks(sheet, data):
         parts.extend(_stack(stack, data))
     if data.yard and ground is not None:
-        style = data.details.style_profile_id if data.details else None
-        reserved = landscape.deck_areas(data) if data.details else ()
-        yard_parts = _yard(data.yard, data.lighting_mode, ground, style, reserved)
+        yard_parts = _site(views, data, ground)
         parts.extend(replace(p, layer="yard") for p in yard_parts)
     return parts
