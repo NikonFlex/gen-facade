@@ -2,7 +2,7 @@
 
 from shapely import Point, Polygon, box, union_all
 
-from lume.cad import porch, roof_dormers
+from lume.cad import entry, porch, roof_dormers
 from lume.cad.layers import PAVING_DEPTH, Layer, polygon
 from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
 from lume.contracts.detailing import AttachedKind, ColumnKind, DecorElementKind, RailingKind
@@ -22,6 +22,12 @@ def ornament(item, night=False):
     color = srgb(item.color)
     p = item.projection_m
     kind = item.kind
+    if item.catalog_item_id == 71 and item.house_number is not None:
+        yield from entry.plate(item, key, shape)
+        return
+    if item.catalog_item_id in (72, 73, 133):
+        yield from entry.equipment(item, key, shape, night)
+        return
     if kind is DecorElementKind.LIGHT_FIXTURE:
         rim = min(u - x, v - y) * 0.14
         pane = shape.buffer(-rim, join_style="mitre")

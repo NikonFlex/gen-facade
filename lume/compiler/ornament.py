@@ -9,6 +9,8 @@ from lume.compiler.joinery import SHUTTERS
 from lume.compiler.layout import opening_box, polygon_points
 from lume.contracts import DecorElementKind, DecorPlacement, MaterialKind, PedimentKind, ShutterKind
 
+_PROJECTION_M = {54: 0.25, 71: 0.031, 72: 0.125, 73: 0.043, 133: 0.205}
+
 _KIND_IDS = {
     DecorElementKind.QUOIN_RUST: 8,
     DecorElementKind.CORNER_BOARD: 9,
@@ -72,7 +74,8 @@ def place(w, n, kind, poly):
             wall_id=w.id,
             kind=kind,
             polygon_m=polygon_points(poly),
-            projection_m=0.25 if n == 54 else 0.08,
+            house_number=w.recipe.options.house_number if n == 71 else None,
+            projection_m=_PROJECTION_M[n] if n in _PROJECTION_M else 0.08,
             material=material,
             color=w.rule.trim_color,
             style_evidence=w.ids[n],

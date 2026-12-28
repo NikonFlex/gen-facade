@@ -38,6 +38,14 @@ class YardPlacementSide(StrEnum):
     REAR = "rear"
 
 
+class VehicleAccess(StrEnum):
+    GARAGE = "garage"
+    OPEN = "open"
+    CARPORT = "carport"
+    GUEST = "guest"
+    PEDESTRIAN = "pedestrian"
+
+
 class AccessKind(StrEnum):
     RAMP = "garage_ramp"
     STEP = "service_step"
@@ -96,6 +104,7 @@ class YardLayout(BaseModel):
 
     schema_version: str = SCHEMA_VERSION
     yard_id: str
+    vehicle_access: VehicleAccess = VehicleAccess.OPEN
     site: SiteIR
     parcel_shape: ParcelShapeKind
     terrain_mode: TerrainMode

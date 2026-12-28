@@ -7,8 +7,9 @@ import shapely
 from lume import contracts
 from lume.compiler.layout import opening_box
 from lume.contracts import DoorKind, PedimentKind, ShutterKind, TrimKind
-from lume.contracts.detailing import PANE_MIN_M
+from lume.contracts.detailing import FRAME_WIDTH_M, HEAD_SHAPES, PANE_MIN_M, head_shape
 from lume.contracts.style_registry import SlotGeometryProbe
+from lume.geometry.window_heads import head_profile
 
 SHUTTERS = {
     45: ShutterKind.PANELED,
@@ -145,10 +146,12 @@ def _detail(w, o, shape, door):
     leaf = min(1.2, o.width_m / 2) if shutter is not ShutterKind.NONE else 0
     rise = 0.25 if hood is not PedimentKind.NONE else 0
     ledge = not door and sill >= 0.06
+    profile = head_profile(w.gable, o) if shape in HEAD_SHAPES.values() and not door else ()
     d = contracts.OpeningDetail(
         opening_id=o.opening_id,
         wall_id=w.id,
         shape=shape,
+        head_profile_m=profile if head_shape(profile) == shape else (),
         **_glazing(o, door, ids, (cols, rows)),
         frame_color=w.rule.frame_color,
         trim_kind=trim,
@@ -180,7 +183,7 @@ def _glazing(o, door, ids, grid):
         muntin_rows=rows,
         has_transom=o.height_m >= 2.3 and bool(ids & {53, 67}),
         has_sidelights=62 in ids,
-        frame_width_m=min(0.065, o.width_m / 5, o.height_m / 5),
+        frame_width_m=min(FRAME_WIDTH_M, o.width_m / 5, o.height_m / 5),
     )
 
 

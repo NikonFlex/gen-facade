@@ -161,7 +161,7 @@ def build_candidate_lattice(
     """Для классификации по реальным скатам каждого крыла передавайте полный SceneBuild."""
     rule = get_style_rule(spec.style_profile_id)
     order = (*rule.preferred_window_shapes, rule.accent_window_shape, *OpeningShape)
-    options = options.model_copy(update={"shapes": tuple(dict.fromkeys(order))})
+    options = options.model_copy(update={"shapes": options.shapes or tuple(dict.fromkeys(order))})
     fixed = _by_wall(plan)
     slots, frames, links, rhythms = [], [], [], []
     grids = _grids(plan, scene, spec, options)

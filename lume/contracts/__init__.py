@@ -110,6 +110,7 @@ from lume.contracts.style_palettes import StyleArchitecturalRule, all_style_rule
 from lume.contracts.yard import (
     ParcelShapeKind,
     TerrainMode,
+    VehicleAccess,
     YardFeature,
     YardLayout,
     YardOptionMetrics,
@@ -242,6 +243,7 @@ __all__ = [
     "YardPriority",
     "YardPlacementSide",
     "YardZoneKind",
+    "VehicleAccess",
     "YardFeature",
     "YardOptionMetrics",
     "YardLayout",

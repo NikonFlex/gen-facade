@@ -31,10 +31,10 @@ class GallerySlot:
     def solve(self) -> CertifiedHouse:
         for attempt in range(4):
             try:
-                return certify(self.seed + 100 * attempt, self.options)
+                return certify(self.seed + 100 * attempt, self.options, house_number=self.index)
             except data.UncertifiedCase:
                 continue
-        return certify(self.seed + 400, self.options)
+        return certify(self.seed + 400, self.options, house_number=self.index)
 
 
 def _variant_recipe(rule, batch):

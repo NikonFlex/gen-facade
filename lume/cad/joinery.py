@@ -28,6 +28,8 @@ def contour(h, d):
     w, t = h.width_m, h.height_m
     u, v = x + w, y + t
     kind = d.shape if d else OpeningShape.RECTANGULAR
+    if d and d.head_profile_m:
+        return Polygon([(x, y), (u, y), *((p.x, p.y) for p in reversed(d.head_profile_m))])
     if kind in (OpeningShape.ROUND, OpeningShape.OVAL):
         a, b = (min(w, t) / 2,) * 2 if kind is OpeningShape.ROUND else (w / 2, t / 2)
         return Polygon(
@@ -237,6 +239,17 @@ def filling(name, inner, d, color, glass, door):
         yield from leaf(name, inner, kind, color)
 
 
+def _mounted(h, data):
+    return (
+        h.is_main_entrance
+        and data.details
+        and any(
+            item.wall_id == h.wall_id and item.catalog_item_id in (133, 134, 135, 136)
+            for item in data.details.decor_placements
+        )
+    )
+
+
 def components(h, cut, d, data):
     name = "opening:" + h.opening_id
     color = srgb(d.frame_color) if d else WOOD
@@ -249,7 +262,7 @@ def components(h, cut, d, data):
         inner = inner | (cut & box(x, h.sill_m, u, y))
     yield frame(h, cut, inner, color)
     yield from filling(name, inner, d, color, glass, door)
-    if door and data.lighting_mode != Lighting.DAY:
+    if door and data.lighting_mode != Lighting.DAY and not _mounted(h, data):
         x, _, _, v = cut.bounds
         lamp = Point(x - 0.23, v - 0.28).buffer(0.086, quad_segs=4)
         yield Layer(name + ":lamp", "light", lamp, LIGHT, 0.12, 0.12)

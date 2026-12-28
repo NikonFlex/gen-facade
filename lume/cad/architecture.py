@@ -139,20 +139,22 @@ def hardware(view, data, night, ground):
         "fascia:" + key, "fascia", box(-0.15, h - 0.11, w + 0.15, h + 0.025), METAL, 0.28, 0.28
     )
     if descent > 0 or all(normal[2] == 1 for normal, _ in planes):
-        yield from drains(view, key, h, ground)
-        yield from _gutter(key, w, h)
+        finish = data.details.drain_color if data.details else None
+        color = srgb(finish) if finish else METAL
+        yield from drains(view, key, h, ground, color)
+        yield from _gutter(key, w, h, color)
     if view.traces.snow_guard and descent > 0:
         yield _snow_guard(view, key, h)
     if night:
         yield Layer("eave:" + key, "light", box(0, h - 0.17, w, h - 0.14), LIGHT, 0.29, 0.03)
 
 
-def _gutter(key, w, h):
+def _gutter(key, w, h, color):
     yield Layer(
         "gutter:" + key,
         "gutter",
         box(-0.16, h - 0.14, w + 0.16, h - 0.07),
-        shade(METAL, 1.3),
+        color,
         0.35,
         0.1,
         MaterialKind.METAL_PANEL,
@@ -221,22 +223,22 @@ def facade_layers(view, data, ground=None):
                 )
 
 
-def drains(view, key, h, ground):
+def drains(view, key, h, ground, color):
     x, z = view.traces.drain[-1]
     if ground is not None:
         z = ground(*view.point(x + 0.15, 0, -0.16)[:2])
     pipe = LineString([(x, h), (x, z + 0.23), (x + 0.15, z + 0.15)]).buffer(0.052, quad_segs=3)
-    yield Layer("drain:" + key, "drain", pipe, METAL, 0.16, 0.1, MaterialKind.METAL_PANEL)
+    yield Layer("drain:" + key, "drain", pipe, color, 0.16, 0.1, MaterialKind.METAL_PANEL)
     for i in range(1, 4):
         t = z + (h - z) * i / 4
         yield Layer(
             f"drain:{key}:clamp:{i}",
             "clamp",
             box(x - 0.08, t, x + 0.08, t + 0.055),
-            METAL,
+            color,
             0.18,
             0.18,
             MaterialKind.METAL_PANEL,
         )
     funnel = Polygon([(x - 0.14, h), (x + 0.14, h), (x + 0.05, h - 0.23), (x - 0.05, h - 0.23)])
-    yield Layer("funnel:" + key, "funnel", funnel, METAL, 0.33, 0.29, MaterialKind.METAL_PANEL)
+    yield Layer("funnel:" + key, "funnel", funnel, color, 0.33, 0.29, MaterialKind.METAL_PANEL)

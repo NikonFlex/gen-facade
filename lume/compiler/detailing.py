@@ -36,6 +36,7 @@ def _assemble(recipe, walls, pipes):
         style_label=rule.label,
         roof_material=rule.roof_material,
         roof_color=rule.roof_color,
+        drain_color=recipe.drain_color(),
         plinth_material=rule.plinth_material,
         plinth_color=rule.plinth_color,
         finish_zones=tuple(z for w in walls for z in w.zones),

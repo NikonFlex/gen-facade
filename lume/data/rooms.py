@@ -1,5 +1,7 @@
 """Распределение комнат по внешним стенам и оси садовых выходов."""
 
+from itertools import pairwise
+
 from lume.contracts import (
     DoorKind,
     PlanIR,
@@ -12,7 +14,7 @@ from lume.contracts import (
     YardLayout,
     YardPlacementSide,
 )
-from lume.contracts.detailing import CORNER_MARGIN_M, TrimKind
+from lume.contracts.detailing import CORNER_MARGIN_M, ColumnKind, TrimKind
 from lume.contracts.style_palettes import StyleArchitecturalRule
 from lume.data.garden import outlets
 from lume.data.records import Recipe
@@ -66,7 +68,15 @@ def _upper_row(
     lower = [_center(o) for o in items if o.wall_id == name and o.sill_m < pitch]
     count = max(2, round(axis.length / (4.5 if panoramic else 3.2)))
     width = min(1.8 if panoramic else 1.2, axis.length / count - 0.8)
-    centers = _aligned_centers(axis, count, width, lower)
+    if any(o.wall_id == name and o.is_main_entrance for o in items):
+        # Вход и ворота тоже задают пролёт. При тесном простенке сужаем
+        # весь верхний ряд одинаково, не сдвигая его крайние окна.
+        centers = sorted(lower)
+        margin = min(centers[0], axis.length - centers[-1]) - CORNER_MARGIN_M
+        step = min(b - a for a, b in pairwise(centers))
+        width = int(round(500 * min(width, 2 * margin, step - CORNER_MARGIN_M), 6)) / 500
+    else:
+        centers = _aligned_centers(axis, count, width, lower)
     return [
         _opening(axis, f"bed-{name}-{i}", c, (width, pitch + 0.85, 1.45))
         for i, c in enumerate(centers)
@@ -99,16 +109,44 @@ def _side_windows(
 def _street(
     front: WallAxis, rule: StyleArchitecturalRule, draw: float, garage: bool
 ) -> tuple[list[PlanOpening], bool]:
+    if garage:
+        return _garage_street(front, rule, draw)
+    portal = rule.main_door_kind is DoorKind.DOUBLE_PORTAL
+    panoramic = rule.trim_kind is TrimKind.NONE
+    # Американский колониальный профиль сохраняет ось и с деревянными стойками.
+    axial = portal or rule.porch_column_kind is ColumnKind.CLASSICAL_ORDER or rule.profile_id == 17
+    shift = 0 if axial else int(3 * draw) - 1
+    minimum = 2.9 if panoramic else 2.5
+    if shift and front.length >= 4 * minimum:
+        count, entrance = 4, (1 if shift < 0 else 2)
+    else:
+        count = 5 if front.length >= 5 * minimum else 3
+        entrance = count // 2
+    # Чётный шаг в миллиметрах оставляет парные оси на сетке при любом числе пролётов.
+    step = round(500 * front.length / count) / 500
+    centers = [front.length / 2 + (i - (count - 1) / 2) * step for i in range(count)]
+    window = (min(2.1, step - 0.8), 0.9, 1.5) if panoramic else (1.25, 0.9, 1.45)
+    door = (1.6 if portal else 1.1, 0, 2.2)
+    items = [_opening(front, "entry", centers[entrance], door)]
+    names = ["street-living", "utility", "entry", "kitchen", "kitchen-2"]
+    for i, center in enumerate(centers):
+        if i != entrance:
+            items.append(_opening(front, names[2 + i - entrance], center, window))
+    return items, entrance == 2
+
+
+def _garage_street(
+    front: WallAxis, rule: StyleArchitecturalRule, draw: float
+) -> tuple[list[PlanOpening], bool]:
     portal = rule.main_door_kind is DoorKind.DOUBLE_PORTAL
     panoramic = rule.trim_kind is TrimKind.NONE
     center = front.length / 2
     displacement = min(2, (front.length - 7) / 2)
     entry = center if portal else center + (int(3 * draw) - 1) * displacement
-    if garage:
-        # Оставить слева место под техническое окно и ворота по оси проезда.
-        entry = max(6.5, entry)
+    # Оставить слева место под техническое окно и ворота по оси проезда.
+    entry = max(6.5, entry)
     items = [_opening(front, "entry", entry, (1.6 if portal else 1.1, 0, 2.2))]
-    left = entry - (4.2 if garage else 0.5)
+    left = entry - 4.2
     utility = (1, 1.3, 1) if panoramic else (0.8, 1.4, 0.8)
     street_view = left >= 5
     if street_view:
@@ -117,13 +155,13 @@ def _street(
         items.append(_opening(front, "utility", left * 0.78, utility))
     else:
         items.append(_opening(front, "utility", left / 2, utility))
-    if garage:
-        items.append(_opening(front, "garage", entry - 2.75, (2.9, 0, 2.4)))
+    items.append(_opening(front, "garage", entry - 2.75, (2.9, 0, 2.4)))
     span = front.length - entry
     count = 2 if span >= (7 if panoramic else 5.5) else 1
     kitchen = (2.1, 0.9, 1.5) if panoramic else (1.25, 0.9, 1.45)
     for i in range(count):
         c = entry + 0.5 + (span - 0.5) * (i + 0.5) / count
+        c = max(c, entry + items[0].width_m / 2 + CORNER_MARGIN_M + kitchen[0] / 2)
         items.append(_opening(front, "kitchen" if not i else "kitchen-2", c, kitchen))
     return items, street_view
 
@@ -185,7 +223,9 @@ def terrace_contact(graph: RoomGraph, plan: PlanIR, kinds: dict[str, DoorKind]) 
     terrace = next(
         o
         for o in plan.openings
-        if not o.is_main_entrance and kinds.get(o.opening_id) is DoorKind.TERRACE_GLASS
+        if not o.is_main_entrance
+        and o.opening_id in kinds
+        and kinds[o.opening_id] is DoorKind.TERRACE_GLASS
     )
     rooms = []
     for room in graph.rooms:

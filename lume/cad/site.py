@@ -16,7 +16,7 @@ from lume.contracts.detailing import FacadeDetailPlan
 from lume.contracts.enums import FoliageKind, MaterialKind, RoofKind
 from lume.contracts.inputs import PlanIR
 from lume.contracts.results import FacadeSheet
-from lume.contracts.yard import YardLayout, YardZoneKind
+from lume.contracts.yard import VehicleAccess, YardLayout, YardZoneKind
 
 COLORS = dict(
     zip(
@@ -87,9 +87,23 @@ class PavingLayer(Layer):
     step_count: int
 
 
+def carport(layer, yard):
+    if layer.kind is YardZoneKind.PARKING_PAD and yard.vehicle_access is VehicleAccess.CARPORT:
+        return Layer(
+            layer.name + ":canopy",
+            "carport_roof",
+            layer.shape,
+            palette.METAL,
+            depth=2.9,
+            attrs={"opacity": ".65"},
+        )
+
+
 def features(yard, mode):
     for layer in paving(yard, mode):
         yield layer
+        if canopy := carport(layer, yard):
+            yield canopy
         if layer.kind is YardZoneKind.GARDEN_STEPS:
             x, y, u, v = layer.shape.bounds
             count = layer.step_count

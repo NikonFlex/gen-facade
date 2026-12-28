@@ -8,7 +8,13 @@ from lume import data, geometry
 from lume.contracts import RoofKind, RoomRole, SiteProvenance, make_rng
 from lume.contracts.detailing import DoorKind
 from lume.contracts.style_palettes import get_style_rule
-from lume.contracts.yard import ParcelShapeKind, TerrainMode, YardPriority, YardZoneKind
+from lume.contracts.yard import (
+    ParcelShapeKind,
+    TerrainMode,
+    VehicleAccess,
+    YardPriority,
+    YardZoneKind,
+)
 from lume.metrics_core import total_flux_ulx
 
 
@@ -41,6 +47,8 @@ def _check_yard(yard):
     assert len(site.fence_segments) > 4 and len(yard.candidates) >= 2
     assert (yard.slope_drop_m == 0) == (yard.terrain_mode is TerrainMode.FLAT)
     required = set(YardZoneKind)
+    if yard.vehicle_access is VehicleAccess.PEDESTRIAN:
+        required -= {YardZoneKind.GATE, YardZoneKind.DRIVEWAY, YardZoneKind.PARKING_PAD}
     if yard.terrain_mode is not TerrainMode.TERRACED_SLOPE:
         required -= {YardZoneKind.GARDEN_STEPS, YardZoneKind.RETAINING_WALL}
     assert required <= {f.kind for f in yard.features}

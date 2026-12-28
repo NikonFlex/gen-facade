@@ -10,6 +10,7 @@ from lume.cad import (
     access,
     architecture,
     landscape,
+    planters,
     roof,
     roof_contact,
     roof_dormers,
@@ -19,7 +20,7 @@ from lume.cad import (
 from lume.cad.layers import PAVING_DEPTH, polygon
 from lume.cad.model import Elevation, ExportInputs, Part, Triangle, eave_z, filling
 from lume.cad.palette import METAL, WOOD, lit
-from lume.contracts.detailing import WallZoneRole
+from lume.contracts.detailing import DecorElementKind, WallZoneRole
 from lume.contracts.enums import MaterialKind
 from lume.contracts.results import FacadeSheet
 from lume.contracts.yard import TerrainMode, YardZoneKind
@@ -36,6 +37,7 @@ class Solid:
     material: str = ""
     layer: str = "decor"
     category: str = ""
+    catalog_item_id: int | None = None
 
 
 def _extrude(layer, point, data, group):
@@ -191,11 +193,14 @@ def _shelter(f, yard, ground, mode, style):
     """Открытый хозяйственный навес, задняя стенка из реек."""
     x, y, u, v = f.shape.bounds
     cover = shelter.design(f, yard, ground, style)
-    slab = _graded(f.shape, ground, None, 0.055, 0.055)
-    yield Solid(f.name + ":slab", Part.DETAIL, slab, lit("#b9b1a1", mode), material="concrete")
+    depth = PAVING_DEPTH
+    if f.kind is YardZoneKind.OUTBUILDING:
+        depth = 0.055
+        slab = _graded(f.shape, ground, None, depth, depth)
+        yield Solid(f.name + ":slab", Part.DETAIL, slab, lit("#b9b1a1", mode), material="concrete")
 
     def column(a, b, d):
-        return a, b, ground(a, b) + 0.055 if d else cover.level(a, b) - 0.09
+        return a, b, ground(a, b) + depth if d else cover.level(a, b) - 0.09
 
     posts = []
     for a in (x + 0.20, u - 0.20):
@@ -296,6 +301,16 @@ def _site(views, data, ground):
     yield from _yard(data.yard, data.lighting_mode, ground, style, clearance)
 
 
+def _paved(f, ground, bank):
+    if bank is not None and f.kind is YardZoneKind.GARDEN_STEPS and f.step_count:
+        return _steps(f, ground)
+    if bank is not None and f.kind is YardZoneKind.RETAINING_WALL:
+        level = ground(0, bank)
+        return roof_dormers.prism(f.shape, lambda x, y, d, z=level: (x, y, z - d), f.depth)
+    depth = 0.003 if f.kind is YardZoneKind.LAWN else f.depth
+    return _graded(f.shape, ground, bank, depth, depth)
+
+
 _EMPTY_CLEARANCE = access.Clearance()
 
 
@@ -306,21 +321,15 @@ def _yard(yard, mode, ground, style=None, clearance=_EMPTY_CLEARANCE):
     for f in clearance.paving(site.paving(yard, mode)):
         if not f.shape.area:
             continue
+        if cover := site.carport(f, yard):
+            yield from _shelter(cover, yard, ground, mode, style)
         if _can_shelter(f, bank):
             yield from _shelter(f, yard, ground, mode, style)
             continue
-        if bank is not None and f.kind is YardZoneKind.GARDEN_STEPS and f.step_count:
-            faces = _steps(f, ground)
-        elif bank is not None and f.kind is YardZoneKind.RETAINING_WALL:
-            level = ground(0, bank)
-            faces = roof_dormers.prism(f.shape, lambda x, y, d, z=level: (x, y, z - d), f.depth)
-        else:
-            depth = 0.003 if f.kind is YardZoneKind.LAWN else f.depth
-            faces = _graded(f.shape, ground, bank, depth, depth)
         yield Solid(
             f.name,
             Part.DETAIL,
-            faces,
+            _paved(f, ground, bank),
             lit(f.color, mode),
             material=f.kind if f.kind == "light" else f.material,
             category=f.kind,
@@ -330,10 +339,27 @@ def _yard(yard, mode, ground, style=None, clearance=_EMPTY_CLEARANCE):
             yield from _fence(f, segment, ground, bank, mode)
     for tree in yard.site.trees:
         yield from _tree(tree, ground, mode)
+    reserved = tuple(clearance.reserved())
+    pads = tuple(planters.places(yard, bank, style, reserved))
+    yield from _planters(pads, ground, style, mode)
     for name, material, color, faces in landscape.planting(
-        yard, ground, bank, style, clearance.reserved()
+        yard, ground, bank, style, (*reserved, *pads)
     ):
         yield Solid(name, Part.DETAIL, faces, lit(color, mode), material=material)
+
+
+def _planters(pads, ground, style, mode):
+    for i, pad in enumerate(pads):
+        for kind, material, color, faces in planters.bodies(pad, ground, style):
+            yield Solid(
+                f"yard:planter:{i}:{kind}",
+                Part.DETAIL,
+                faces,
+                lit(color, mode),
+                material=material,
+                category=DecorElementKind.EQUIPMENT,
+                catalog_item_id=173,
+            )
 
 
 def _stack(stack, data):
@@ -371,7 +397,8 @@ def _shell(views, data, ground):
     joints = {j.branch: j for j in abutment.junctions(data.plan)}
     for view in views:
         local = data
-        if joint := joints.get(view.segment.wing_id):
+        if view.segment.wing_id in joints:
+            joint = joints[view.segment.wing_id]
             panels = tuple(t for t in data.roof_triangles if joint.outside(t))
             local = data.model_copy(update={"roof_triangles": panels})
         yield from _wall(view, local, _joint(view, views), ground)

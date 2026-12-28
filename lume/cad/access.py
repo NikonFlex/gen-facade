@@ -10,6 +10,7 @@ from lume.cad.model import Elevation
 from lume.contracts.detailing import DoorKind
 from lume.contracts.inputs import PlanOpening
 from lume.contracts.yard import AccessKind, YardZoneKind, flight_steps
+from lume.geometry.terrain import GARAGE_RUN_M
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,7 @@ class Route:
     def ramp(self, ground, yard):
         # Граница ворот может совпадать с краем крыльца. Не расширяем съезд.
         half = self.hole.width_m / 2
-        end = 3.6
+        end = GARAGE_RUN_M
         shape = self.footprint(half, end)
         pads = [polygon(f.polygon_m) for f in yard.features if f.kind is YardZoneKind.PARKING_PAD]
         finish = shapely.LineString([self.xy(-half, end), self.xy(half, end)])
@@ -84,7 +85,7 @@ def entries(views, data):
     kinds = {d.opening_id: d.door_kind for d in data.details.opening_details}
     for view in views:
         for hole in view.holes:
-            kind = kinds.get(hole.opening_id)
+            kind = kinds[hole.opening_id] if hole.opening_id in kinds else None
             if not joinery.flush_exit(kind, hole.sill_m):
                 continue
             start = architecture.plinth_layer(view, data.details).front
