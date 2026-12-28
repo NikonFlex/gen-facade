@@ -173,3 +173,28 @@ def test_sizes_and_ceiling():
             s.pool[path[k]].height_m for k, s in c.slots.items() if s.frame.wall_id == "wall-2"
         ]
         assert chosen and set(chosen) == {height}
+
+
+def test_entrance_accent_stays_inside_pier():
+    from types import SimpleNamespace
+
+    from lume.compiler.layout import finish
+
+    zones = {}
+    src = example()
+    door = src.plan.openings[0].model_copy(update=dict(offset_m=0.14))
+    wall = SimpleNamespace(
+        ctx=SimpleNamespace(spec=src.spec),
+        profile=SimpleNamespace(knots=((0, 0), (14, 0))),
+        zero=0.2,
+        width=14,
+        pitch=3,
+        rule=contracts.get_style_rule(1),
+        wing=src.plan.wings[0],
+        gable=SimpleNamespace(area=0),
+        main=door,
+        zone=lambda role, poly, _finish: zones.update({role: poly}),
+    )
+    finish(wall)
+    left, _, right, _ = zones[contracts.WallZoneRole.ACCENT_BAND].bounds
+    assert 0 < left < door.offset_m and door.offset_m + door.width_m < right < 14
