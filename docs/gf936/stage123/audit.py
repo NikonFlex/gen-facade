@@ -81,8 +81,8 @@ def compare(a, b):
 
 def inspect_windows(r, data, copy, ref):
     a, b = openings(data), openings(copy)
-    spec = data["sheet"]["spec"]
     for key in sorted(set(a) | set(b)):
+        spec = (copy if key in b else data)["sheet"]["spec"]
         o = b[key] if key in b else a[key]
         delta = (
             max(abs(a[key][k] - b[key][k]) for k in ["x_m", "y_m", "w_m", "h_m"])

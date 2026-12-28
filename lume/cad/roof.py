@@ -15,6 +15,7 @@ from lume.cad.palette import METAL, ROOF, shade, srgb
 from lume.contracts.enums import MaterialKind
 
 OVERHANG_M = 0.65
+DEPTH_M = 0.12
 
 
 def plane(triangle):
@@ -92,16 +93,19 @@ def _project(view, features, clip):
             yield base + 1e-5 * idx, replace(layer, shape=shape)
 
 
-def edging(triangles):
+def _below(p):
+    return p[0], p[1], p[2] - DEPTH_M
+
+
+def edging(triangles, panels):
     """Торец по свободным рёбрам скатов, в том числе над щипцами."""
     border = set()
     for triangle in triangles:
         for a, b in pairwise((*triangle, triangle[0])):
             border.symmetric_difference_update([(min(a, b), max(a, b))])
-    faces = []
+    faces = [tuple(map(_below, reversed(f))) for _, panel in panels for f in panel]
     for a, b in sorted(border):
-        c = b[0], b[1], b[2] - 0.12
-        d = a[0], a[1], a[2] - 0.12
+        c, d = _below(b), _below(a)
         faces.extend(((a, b, c), (a, c, d)))
     return tuple(faces)
 

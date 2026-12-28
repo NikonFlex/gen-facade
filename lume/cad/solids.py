@@ -5,7 +5,7 @@ from math import ceil
 
 import shapely
 
-from lume.cad import architecture, landscape, roof, roof_dormers, shelter, site
+from lume.cad import architecture, landscape, roof, roof_contact, roof_dormers, shelter, site
 from lume.cad.layers import PAVING_DEPTH, polygon
 from lume.cad.model import Elevation, ExportInputs, Part, Triangle, eave_z, filling
 from lume.cad.palette import METAL, WOOD, lit
@@ -325,7 +325,8 @@ def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> li
     if data.yard:
         anchor = views[0].point(*views[0].traces.plinth[0])
         ground = _ground(data.yard, anchor)
-    parts = [p for view in views for p in _wall(view, data, _joint(view, views), ground)]
+    walls = (p for view in views for p in _wall(view, data, _joint(view, views), ground))
+    parts = list(roof_contact.fitted(walls, data))
     panels, features = roof.assembly(data)
     for _, layer, faces in features:
         color = lit(layer.color, data.lighting_mode)
@@ -346,7 +347,7 @@ def solids(views: list[Elevation], sheet: FacadeSheet, data: ExportInputs) -> li
         parts.append(
             Solid(f"roof:main:{i}", Part.ROOF, tuple(faces), color, material=material, layer="roof")
         )
-    edge = roof.edging(data.roof_triangles)
+    edge = roof.edging(data.roof_triangles, panels)
     if edge:
         parts.append(
             Solid(

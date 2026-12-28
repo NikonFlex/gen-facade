@@ -8,7 +8,7 @@ from lume.compiler.graph import Compilation
 from lume.compiler.joinery import joinery
 from lume.compiler.layout import Recipe, SheetOptions, Wall, finish, wall_capacity
 from lume.compiler.ornament import blocked_corners, ornament, prepare
-from lume.compiler.volumes import attachments, garden, rooftop, stacks
+from lume.compiler.volumes import attachments, balconies, garden, rooftop, stacks
 from lume.contracts import FacadeDetailPlan
 from lume.geometry.terrain import WallAxis
 
@@ -61,7 +61,8 @@ def layout(compiled, path, options):
         prepare(w)
         joinery(w, shapes)
     for w in walls:
-        attachments(w, pipes, walls)
+        attachments(w, pipes)
+    balconies(walls)
     garden(walls)
     for w in walls:
         fixtures(w)

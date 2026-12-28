@@ -319,7 +319,7 @@ function navigate(scene,engine){
   const preview=interactive&&slow
   resizeBuffer(preview)
   cam.mark()
-  engine.draw(cam.state(),preview)
+  engine.draw(cam.state())
   // Probe completion once per full frame. No recurring timer while idle.
   if(!preview)requestAnimationFrame(next=>{slow=next-time>34})
  }
@@ -421,22 +421,6 @@ void main(){
  face=normal;
  kind=int(matId);
  gl_Position=vp*vec4(position,1.);
-}
-`
-// The motion pass reuses the same VAOs on devices missing the frame budget.
-const motionFS=`#version 300 es
-precision highp float;
-precision highp int;
-in vec3 base;
-flat in vec3 face;
-flat in int kind;
-uniform vec3 sun;
-uniform int phase;
-out vec4 pixel;
-void main(){
- vec3 c=base*(.65+.43*abs(dot(face,sun)));
- if(phase>0&&(kind==7||kind==8))c=vec3(1.,.84,.52);
- pixel=vec4(c,1.);
 }
 `
 const mainFS=`#version 300 es
@@ -830,10 +814,6 @@ function sources(gl,scene,main){
 function engine(gl){
  const main=program(gl,mainVS,mainFS),sky=program(gl,skyVS,skyFS)
  const shadows=illumination(gl,main)
- const motion=program(gl,mainVS,motionFS)
- gl.useProgram(motion.handle)
- gl.uniform1i(motion.phase,phase)
- gl.uniform3fv(motion.sun,sun)
  gl.useProgram(sky.handle)
  gl.uniform1i(sky.phase,phase)
  gl.disable(gl.DITHER)
@@ -841,13 +821,13 @@ function engine(gl){
  gl.depthFunc(gl.LEQUAL)
  return (scene,inspectable=false)=>{
   const draw=upload(gl,scene.parts)
-  function render({vp,eye,axes,projection},preview){
-   if(!preview)shadows(scene,draw)
+  function render({vp,eye,axes,projection}){
+   // Keep the finish and cached lighting stable while orbiting.
+   shadows(scene,draw)
    gl.viewport(0,0,canvas.width,canvas.height)
    gl.clear(gl.DEPTH_BUFFER_BIT)
    gl.useProgram(sky.handle)
    gl.drawArrays(gl.TRIANGLES,0,3)
-   if(preview)return draw(motion,vp)
    gl.useProgram(main.handle)
    gl.uniform3fv(main.eye,eye)
    gl.uniform3fv(main.orthoView,projection==='ortho'?axes.back:[0,0,0])

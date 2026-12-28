@@ -166,32 +166,70 @@ def _corner_clearance(w, other, depth):
     return reach + RAIL_CLEARANCE_M if reach else 0
 
 
-def _balcony(w, walls, upper):
+def _balcony(w, walls, upper, exits=()):
     center = upper.offset_m + upper.width_m / 2
-    depth = 1.2
-    half = 1.5
+    depth = 1.2 if exits else 0.32
+    half = upper.width_m / 2 + 0.25
+    if exits:
+        half = max(1.5, half)
+        for door in exits:
+            if door != upper:
+                gap = abs(center - door.offset_m - door.width_m / 2)
+                pier = gap - (door.width_m + upper.width_m) / 2
+                half = min(half, (upper.width_m + pier - RAIL_CLEARANCE_M) / 2)
     for other in walls:
         if w.axis.wall.start == other.axis.wall.end:
             half = min(half, center - _corner_clearance(w, other, depth))
         if w.axis.wall.end == other.axis.wall.start:
             half = min(half, w.width - center - _corner_clearance(w, other, depth))
-    if half <= 0:
+    if half < upper.width_m / 2 + 0.1:
         return
     span = Span(center, 2 * half, w.pitch, 1.05)
     n = w.choose(106, 101, 105, 94)
     _volume(w, upper.opening_id, span, (AttachedKind.BALCONY, n, RoofKind.FLAT, depth))
 
 
-def attachments(w, pipes, walls):
+def attachments(w, pipes):
     for o, d in zip(w.openings, w.details, strict=True):
         if o.is_main_entrance:
             _porch(w, o, pipes)
-        elif d.door_kind is DoorKind.TERRACE_GLASS:
+        elif d.door_kind is DoorKind.TERRACE_GLASS and o.sill_m == 0:
             _terrace(w, o)
-    if w.wing.full_storeys == 2 and w.rule.profile_id in (8, 10, 12, 21, 24):
-        upper = next((o for o in w.openings if o.sill_m >= w.pitch), None)
-        if upper and not w.main:
-            _balcony(w, walls, upper)
+
+
+def _upper_exits(w):
+    return [
+        o
+        for o, d in zip(w.openings, w.details, strict=True)
+        if d.door_kind in (DoorKind.TERRACE_GLASS, DoorKind.SERVICE_SIDE)
+        and abs(o.sill_m - w.pitch) < 1e-6
+    ]
+
+
+def _window_rank(pair):
+    wall, hole = pair
+    return hole.width_m, -abs(2 * hole.offset_m + hole.width_m - wall.width)
+
+
+def balconies(walls):
+    upper = [w for w in walls if w.wing.full_storeys == 2]
+    exits = [(w, _upper_exits(w)) for w in upper]
+    if any(doors for _, doors in exits):
+        for w, doors in exits:
+            for door in doors:
+                _balcony(w, walls, door, doors)
+        return
+    # Один акцент на дом, предпочтительно перед широким окном по оси фасада.
+    windows = [
+        (w, o)
+        for w in upper
+        if not w.main and w.rule.profile_id in (8, 10, 12, 21, 24)
+        for o, d in zip(w.openings, w.details, strict=True)
+        if not d.is_door and w.pitch <= o.sill_m < w.pitch + 1
+    ]
+    if windows:
+        w, o = max(windows, key=_window_rank)
+        _balcony(w, walls, o)
 
 
 def _ridge(ctx):
