@@ -19,7 +19,7 @@ from lume.contracts import (
     ViewZone,
     ViewZoneKind,
 )
-from lume.contracts.yard import ParcelShapeKind, TerrainMode, YardPlacementSide
+from lume.contracts.yard import ParcelShapeKind, TerrainMode, YardPlacementSide, flight_steps
 from lume.geometry.terrain import WallAxis
 
 type XY = tuple[float, float]
@@ -52,6 +52,10 @@ class Plot(NamedTuple):
     @property
     def bank(self) -> float:
         return self.house.bounds[3] + 3
+
+    @property
+    def step_count(self) -> int:
+        return flight_steps(self.drop) if self.mode is TerrainMode.TERRACED_SLOPE else 0
 
     def z(self, y: float) -> float:
         if self.mode is TerrainMode.TERRACED_SLOPE:

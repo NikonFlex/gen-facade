@@ -4,6 +4,8 @@ import hashlib
 from functools import cache
 from typing import NamedTuple
 
+import numpy
+
 from lume.contracts import (
     BuildingKind,
     ContourShape,
@@ -69,17 +71,26 @@ class Dimensions(NamedTuple):
     pitch: float
 
 
+# Длинная сторона габарита 59 ручных TRAIN, квантильный профиль в метрах.
+# Измерение и границы применимости — docs/gf936/proportions.md.
+_QUANTILES = (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
+_LONG_SIDE_M = (6, 8.43, 9.10, 11.07, 13.35, 14.73, 16)
+
+
 def studio_dimensions(recipe: Recipe, rng: Rng, garage: bool) -> Dimensions:
     # У двух крыльев П-плана остаётся открытый двор. Эркер и терраса
     # требуют не менее четырёх метров задней стены под выход и окна.
     low = max(_LAYOUTS[recipe.template].minimum_width, 11 if garage else 8)
-    width = low + int(_draw(rng) * (17 - low))
+    # Выборка из допустимой части распределения без скопления у минимума.
+    start = float(numpy.interp(low, _LONG_SIDE_M, _QUANTILES))
+    q = start + (1 - start) * _draw(rng)
+    width = round(float(numpy.interp(q, _QUANTILES, _LONG_SIDE_M)), 1)
     # Конёк вдоль улицы, торцевые окна мансарды выходят на боковые стены.
     pitch = 3 + 0.15 * int(3 * _draw(rng))
     # Для широкого остекления предпочтителен вытянутый объём, для окон
     # с наличниками — компактный. Сравнение до дорогой трассировки лучей.
     rule = get_style_rule(recipe.style_profile_id)
-    aspect = 1.55 if rule.trim_kind is TrimKind.NONE else 1.25
+    aspect = 1.53 if rule.trim_kind is TrimKind.NONE else 1.33
     depths = (8 + round((min(width, 12) - 8) * _draw(rng), 1) for _ in range(3))
     depth = min(depths, key=lambda d: abs(width / d - aspect))
     return Dimensions(width, depth, pitch)

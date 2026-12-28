@@ -472,38 +472,44 @@ float pcf(vec3 n){
  }
  return vis/9.;
 }
-// Fraction of open sky around a receiver. Sample two distances in metres,
+// Fraction of open sky around a receiver. Sample a spiral in metres,
 // so the soft contact along the base survives camera and zoom changes.
 float skylight(vec3 n){
  float visible=0.;
- for(int i=0;i<8;i++){
+ for(int i=0;i<12;i++){
   float a=float(i)*2.399963;
-  float r=.065+.043*float(i);
+  float r=.048+.003*float(i*i);
   vec3 ray=vec3(cos(a),.73,sin(a));
   ray+=n*max(0.,.16-dot(n,ray));
   vec3 q=(skyVP*vec4(world+r*ray,1.)).xyz*.5+.5;
   visible+=texture(skyMap,q);
  }
- return .54+.46*visible/8.;
+ return .50+.50*visible/12.;
 }
 // Filter the recessed joint in metres. The nearest edge supplies its bevel.
-float masonry(vec2 uv,vec2 size,float width,inout vec2 slope){
+float masonry(vec2 uv,vec2 size,float width,inout vec2 slope,out float jointMask){
  vec2 q=uv/size;
  q.x+=.5*mod(floor(q.y),2.);
  vec2 r=fract(q)-.5;
  vec2 d=(.5-abs(r))*size;
- float dist=min(d.x,d.y),aa=min(.025,.45*fwidth(dist));
+ float dist=min(d.x,d.y);
+ vec2 footprint=fwidth(uv);
+ float aa=.5*min(.04,d.x<d.y?footprint.x:footprint.y);
  float detail=1.-smoothstep(.42,1.3,fwidth(uv.y)/size.y);
- float body=mix(.88,smoothstep(.001,width+aa,dist),detail);
+ float joint=.5*width;
+ float body=mix(.88,smoothstep(joint-aa-.002,joint+aa+.002,dist),detail);
  vec2 axis=d.x<d.y?vec2(1,0):vec2(0,1);
- slope-=axis*sign(r)*body*(1.-body)*1.05*detail;
- return mix(.68,.93+.14*hash(floor(q))*detail+.07*(1.-detail),body);
+ jointMask=1.-body;
+ slope-=axis*sign(r)*body*jointMask*(kind==1?.58:1.05)*detail;
+ float tone=1.+.18*(hash(floor(q))-.5)*detail;
+ return mix(kind==1?.84:.68,tone,body);
 }
 float wood(vec2 uv,bool logWall,inout vec2 slope){
  float course=uv.y/(logWall?.26:.15);
  float rim=fract(course)-.5;
  float fiber=uv.y*95.+2.4*noise(uv*2.)+.5*noise(uv*6.);
- float grain=noise(vec2(uv.x*1.6,fiber));
+ float grain=mix(.5,noise(vec2(uv.x*1.6,fiber)),1.-smoothstep(.006,.026,fwidth(uv.y)));
+ float streak=noise(vec2(uv.x*.82,uv.y*19.+noise(uv*.82)));
  float rings=sin(fiber*3.14+grain*5.)*(1.-smoothstep(.004,.024,fwidth(uv.y)));
  slope.y+=.045*rings;
  grain+=.22*rings;
@@ -511,7 +517,8 @@ float wood(vec2 uv,bool logWall,inout vec2 slope){
  float detail=1.-smoothstep(.38,1.,fwidth(course));
  float bevel=smoothstep(.41-aa,.5+aa,abs(rim))*detail;
  slope.y+=logWall?rim*1.6*detail:sign(rim)*bevel*.29;
- return (.83+.16*grain+.13*hash(vec2(floor(course),3.)))*(1.-.24*bevel);
+ float board=(hash(vec2(floor(course),3.))-.5)*detail;
+ return (.86+.10*grain+.18*streak+.20*board)*(1.-.35*bevel);
 }
 float metalSeam(float x,inout vec2 slope){
  float t=fract(x/.52+.5)-.5;
@@ -537,27 +544,32 @@ float lawn(vec2 p){
  float grass=.57+.12*noise(p*.39)+.045*noise(p*4.);
  return grass*mix(.72,1.,smoothstep(0.,.56,dist));
 }
-float finish(vec2 uv,inout vec2 slope){
+float finish(vec2 uv,inout vec2 slope,out float jointMask){
+ jointMask=0.;
  float detail=1.-smoothstep(.003,.035,length(fwidth(uv)));
  float fleck=(hash(floor(uv*170.))-.5)*detail;
  vec2 pores=vec2(noise(uv*87.),noise(uv*87.+41.))-.5;
  if(kind==0||kind==1||kind==12)slope+=pores*detail*.19;
+ if(kind==0){
+  float wash=.58*noise(uv*1.7)+.42*noise(uv*5.2);
+  return 1.+.12*(wash-.5)+.055*fleck;
+ }
  if(kind==12||kind==14)return .94+.12*noise(uv*2.)+.1*fleck;
  if(kind==13){
   vec2 panel=fract(uv/vec2(1.2,.6));
   vec2 edge=min(panel,1.-panel)*vec2(1.2,.6);
   return mix(.61,1.,smoothstep(.0,.009,min(edge.x,edge.y)));
  }
- if(kind==1)return masonry(uv,vec2(.25,.075),.009,slope)+.09*fleck; // brick
+ if(kind==1)return masonry(uv,vec2(.25,.075),.009,slope,jointMask)+.09*fleck; // brick
  if(kind==2||kind==3)return wood(uv,kind==3,slope);
  if(kind==4)return metalSeam(uv.x,slope);
  if(kind==5)return roofTile(uv,slope);
  if(kind==6){ // split stone
   slope+=.23*vec2(fleck,noise(uv*26.)-.5);
-  return masonry(uv,vec2(.49,.23),.019,slope)*(.8+.34*noise(uv*14.))+.18*fleck;
+  return masonry(uv,vec2(.49,.23),.019,slope,jointMask)*(.8+.34*noise(uv*14.))+.18*fleck;
  }
  if(kind==9)return lawn(world.xz);
- if(kind==10)return masonry(world.xz,vec2(.32,.19),.012,slope)+.07*fleck;
+ if(kind==10)return masonry(world.xz,vec2(.32,.19),.012,slope,jointMask)+.07*fleck;
  if(kind==11)return .87+.2*noise(uv*2.)+.07*fleck;
  return 1.+.085*fleck+.036*(noise(uv*6.)-.5);
 }
@@ -567,8 +579,15 @@ vec3 glass(vec3 n,vec3 view){
  vec3 sky=mix(vec3(.92,.9,.76),vec3(.19,.49,.79),smoothstep(-.03,.62,ray.y));
  vec3 env=mix(vec3(.05,.083,.073),sky,smoothstep(-.27,.12,ray.y));
  if(phase==0){
-  float interior=.6+.4*noise(vec2(world.x+world.z,world.y)*1.3+ray.xy);
-  return mix(vec3(.053,.102,.127)*interior,env,.21+.52*fresnel);
+  // A finite-distance horizon gives panes parallax even in an orthographic view.
+  vec2 pane=vec2(world.x+world.z,world.y);
+  float canopy=noise(pane*vec2(.52,.14)+ray.xz*2.);
+  float horizon=ray.y+(world.y-2.)/11.+(canopy-.5)*.24;
+  float skyAmount=smoothstep(-.58,.20,horizon);
+  vec3 reflected=mix(vec3(.072,.095,.086),sky*vec3(.55,.74,.96),skyAmount);
+  float depth=.56+.44*noise(pane*vec2(1.7,.45)+ray.xy);
+  vec3 room=vec3(.047,.089,.115)*depth;
+  return mix(room,reflected,.12+.46*fresnel)*mix(.64,1.,skylight(n));
  }
  float room=.64+.36*noise(vec2(world.x+world.z,world.y)*1.5+ray.xy);
  return mix(vec3(2.4,1.02,.29)*room,env*.4,fresnel*.63);
@@ -590,14 +609,18 @@ float crease(){
  vec3 edge=smoothstep(vec3(0.),px*.87,bary);
  return min(edge.x,min(edge.y,edge.z));
 }
-vec3 shade(vec3 n,vec3 view,float albedo){
+vec3 shade(vec3 n,vec3 view,float albedo,float jointMask){
  float light=dot(n,sun);
  float direct=kind==11?.35+.65*abs(light):max(0.,light);
  vec3 ambient=mix(vec3(.19,.155,.13),vec3(.41,.456,.51),n.y*.5+.5);
  vec3 beam=vec3(1.06,.94,.775);
  if(phase==1){ambient*=vec3(.85,.76,.95);beam=vec3(1.8,.85,.39);}
  if(phase==2){ambient*=vec3(.46,.67,1.);beam=vec3(.52,.74,1.3);}
- vec3 c=pow(base,vec3(2.2))*albedo;
+ // Decode the sRGB palette before applying diffuse and reflected light.
+ vec3 c=mix(base/12.92,pow((base+.055)/1.055,vec3(2.4)),step(.04045,base))*albedo;
+ if(kind==1){
+  c=mix(c,vec3(.32,.288,.245),.34*jointMask);
+ }
  if(kind==4)c*=.81+.045*noise(world.xz*.7);
  if(kind==5||kind==14){
   float value=dot(c,vec3(.213,.715,.072));
@@ -611,7 +634,7 @@ vec3 shade(vec3 n,vec3 view,float albedo){
  }
  float vis=pcf(normalize(face)*sign(dot(face,view)));
  float openSky=skylight(dot(face,view)<0.?-face:face);
- vec3 lit=c*(ambient*openSky+beam*direct*vis);
+ vec3 lit=c*(ambient*openSky+beam*direct*vis*mix(.80,1.,openSky));
  // GGX direct reflection with Schlick Fresnel and Smith visibility.
  float rough=kind==4?.68:kind==13?.7:kind==2||kind==5?.76:.87;
  float a2=rough*rough*rough*rough,k=(rough+1.)*(rough+1.)/8.;
@@ -623,6 +646,11 @@ vec3 shade(vec3 n,vec3 view,float albedo){
  vec3 f0=kind==4?mix(vec3(.045),c,.16):vec3(.04);
  vec3 fresnel=f0+(1.-f0)*pow(1.-clamp(dot(view,halfDir),0.,1.),5.);
  lit+=beam*vis*fresnel*distribution*smith*.25;
+ if(kind==2||kind==3){
+  // Rough wood scatters sky light across the grain even away from the specular lobe.
+  vec3 scatter=mix(ambient,vec3(.43,.45,.48),phase==0?.45:0.);
+  lit+=scatter*sqrt(openSky)*f0*albedo*(1.32+.44*n.y);
+ }
  float sky=smoothstep(-.25,.78,reflect(-view,n).y);
  lit+=ambient*mix(.18,1.,sky)*(f0+vec3(.35*pow(1.-nv,5.)))*(1.-rough);
  if(kind==9)lit*=vec3(.8,.85,.77);
@@ -638,12 +666,13 @@ void main(){
  vec3 across=abs(n.y)>.9999?vec3(1,0,0):normalize(cross(vec3(0,1,0),n));
  vec3 along=cross(n,across);
  vec2 uv=vec2(dot(world,across),dot(world,along)),slope=vec2(0.);
- float albedo=finish(uv,slope);
+ float jointMask;
+ float albedo=finish(uv,slope,jointMask);
  vec3 bumped=normalize(n+slope.x*across+slope.y*along);
  vec3 c;
  if(kind==7)c=glass(n,view);
  else if(kind==8&&phase>0)c=vec3(4.,1.65,.38);
- else c=shade(bumped,view,albedo);
+ else c=shade(bumped,view,albedo,jointMask);
  pixel=vec4(aces(c)*mix(.96,1.,crease()),1.);
 }
 `

@@ -64,3 +64,31 @@ def test_studio_layout_refuses_existing_openings():
     plan = cottage_plan(recipe, contracts.make_rng(1))
     with pytest.raises(ValueError, match="пустой оболочке"):
         fenestration(plan, recipe, get_style_rule(recipe.style_profile_id), 0.5, False)
+
+
+def test_studio_dimensions_use_fractional_modules():
+    from statistics import median
+
+    from lume.data.cottages import studio_dimensions
+
+    sizes = [studio_dimensions(data.Recipe(), contracts.make_rng(i), False) for i in range(2048)]
+    assert all(8 <= d.depth <= min(12, d.width) and d.width <= 16 for d in sizes)
+    assert all(round(x * 10) == x * 10 for d in sizes for x in (d.width, d.depth))
+    assert len({d.width for d in sizes}) >= 50
+    assert 10.5 <= median(d.width for d in sizes) <= 11.7
+    assert sum(d.width >= 15 for d in sizes) < len(sizes) // 8
+
+
+def test_studio_plan_preview_matches_certification(monkeypatch):
+    from lume.data import houses
+
+    options = data.RichHouseOptions(recipe=data.Recipe(template=data.Template.U))
+    rich = data.synthesize_rich_house(
+        4, contracts.make_rng(4), metrics_core.total_flux_ulx, options
+    )
+
+    def unexpected_trace(*args, **kwargs):
+        raise AssertionError("Сводка планов не должна запускать трассировку")
+
+    monkeypatch.setattr(houses, "certify_plan", unexpected_trace)
+    assert data.synthesize_house_plan(4, contracts.make_rng(4), options) == rich.case.inputs.plan

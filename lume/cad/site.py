@@ -1,5 +1,6 @@
 """План участка. В пакете линии кровли получаем из фактической оболочки."""
 
+from dataclasses import dataclass
 from itertools import pairwise
 from math import cos, pi, radians, sin
 
@@ -9,7 +10,7 @@ from shapely import LineString, Point, Polygon, box
 from shapely.affinity import translate
 
 from lume.cad import drawing, palette, roof
-from lume.cad.layers import Layer, polygon, texture
+from lume.cad.layers import PAVING_DEPTH, Layer, polygon, texture
 from lume.cad.model import Lighting
 from lume.contracts.detailing import FacadeDetailPlan
 from lume.contracts.enums import FoliageKind, MaterialKind, RoofKind
@@ -75,25 +76,31 @@ def paving(yard, mode):
         shape = polygon(f.polygon_m)
         yield paving_layer(f, key, shape)
         x, y, u, v = shape.bounds
-        if k is YardZoneKind.GARDEN_STEPS:
-            for i in range(5):
-                z = y + i * (v - y) / 5
-                yield Layer(
-                    f"{key}:{i}",
-                    "tread",
-                    box(x, z, u, z + 0.045) & shape,
-                    palette.METAL,
-                    f.elevation_z_m,
-                    0.06 + i * 0.06,
-                )
         if k is YardZoneKind.WALKWAY and mode != Lighting.DAY:
             for j in range(4):
                 bulb = Point(x, y + (j + 0.5) * (v - y) / 4).buffer(0.11)
                 yield Layer(f"{key}:lamp:{j}", "light", bulb, palette.LIGHT, f.elevation_z_m, 0.45)
 
 
+@dataclass(frozen=True, kw_only=True)
+class PavingLayer(Layer):
+    step_count: int
+
+
 def features(yard, mode):
-    yield from paving(yard, mode)
+    for layer in paving(yard, mode):
+        yield layer
+        if layer.kind is YardZoneKind.GARDEN_STEPS:
+            x, y, u, v = layer.shape.bounds
+            count = layer.step_count
+            for i in range(1, count):
+                z = y + i * (v - y) / count
+                yield Layer(
+                    f"{layer.name}:{i}",
+                    "tread",
+                    box(x, z, u, z + 0.045) & layer.shape,
+                    palette.METAL,
+                )
     for _, layer in fences(yard):
         yield layer
 
@@ -283,7 +290,7 @@ def render_site_plan_svg(
 
 def paving_layer(f, key, shape):
     k = f.kind
-    height = 1.35 if k in (YardZoneKind.GATE, YardZoneKind.WICKET) else 0.045
+    height = 1.35 if k in (YardZoneKind.GATE, YardZoneKind.WICKET) else PAVING_DEPTH
     paving = k in (
         YardZoneKind.WALKWAY,
         YardZoneKind.PATIO,
@@ -291,7 +298,7 @@ def paving_layer(f, key, shape):
         YardZoneKind.PARKING_PAD,
         YardZoneKind.APRON,
     )
-    return Layer(
+    return PavingLayer(
         key,
         k,
         shape,
@@ -300,4 +307,5 @@ def paving_layer(f, key, shape):
         f.height_m or height,
         f.material,
         texture(f.material) if paving else None,
+        step_count=f.step_count,
     )

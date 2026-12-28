@@ -11,9 +11,12 @@ from lume.cad.layers import polygon
 from lume.cad.ornament import DECKS
 from lume.cad.palette import shade
 from lume.contracts import FoliageKind, YardZoneKind, make_rng
-from lume.geometry.terrain import WallAxis
+from lume.geometry.terrain import TREAD_M, WallAxis
 
 MODERN_PROFILES = (1, 2, 3, 20)
+WOODLAND = (4, 5, 6, 7, 8, 9, 10)
+FORMAL = (11, 13, 14, 16, 17)
+SOUTHERN = (21, 22, 23, 24)
 
 
 class Garden(NamedTuple):
@@ -27,11 +30,11 @@ class Garden(NamedTuple):
 def _garden(style):
     if style in MODERN_PROFILES:
         return Garden("#536844", "#b25332", "#e7b553", 1.32, False)
-    if style in (4, 5, 6, 7, 8, 9, 10):
+    if style in WOODLAND:
         return Garden("#385d49", "#758f52", "#ede0ba", 1.03, True)
-    if style in (11, 13, 14, 16, 17):
+    if style in FORMAL:
         return Garden("#37603d", "#93a259", "#f7e5cd", 0.83, False)
-    if style in (21, 22, 23, 24):
+    if style in SOUTHERN:
         return Garden("#536a39", "#8e995f", "#a58bbb", 0.95, True)
     return Garden("#496a3d", "#a59447", "#cb7273", 1.14, False)
 
@@ -85,13 +88,13 @@ def _crown(pos, size, spire, rng):
             yield from _body(center, (radius * 0.54, radius * 0.54, height * 0.67), _ROUND, rng)
 
 
-def _rng(key):
+def seeded(key):
     return make_rng(int.from_bytes(sha256(key.encode()).digest()))
 
 
 def tree_faces(tree, ground):
     """Сохраняем положение ствола, высоту и пределы кроны из SiteIR."""
-    rng = _rng(tree.tree_id)
+    rng = seeded(tree.tree_id)
     x, y = tree.position.x, tree.position.y
     z = ground(x, y)
     h = tree.height_m
@@ -112,7 +115,7 @@ def deck_areas(data):
             axis = axes[a.wall_id]
             start = axis.xy(a.offset_m)
             end = axis.xy(a.offset_m + a.width_m)
-            depth = a.depth_m + 0.3 * a.step_count
+            depth = a.depth_m + TREAD_M * a.step_count
 
             def outer(p, axis=axis, depth=depth):
                 return p[0] + depth * axis.dy, p[1] - depth * axis.dx
@@ -136,23 +139,47 @@ def _free(yard, bank, reserved):
     return free
 
 
+def entry_axis(yard):
+    for feature in yard.features:
+        if feature.kind is YardZoneKind.WICKET:
+            return polygon(feature.polygon_m).centroid.x
+    return polygon(yard.house_footprint_m).centroid.x
+
+
 def _groups(yard, garden):
-    """Невысокие группы под окнами и вдоль подхода, высокий фон у ограды."""
-    house = polygon(yard.house_footprint_m)
-    x, y, u, v = house.bounds
-    for i in range(int((u - x) / garden.spacing)):
-        yield "shrub", x + (i + 0.5) * garden.spacing, y - 1.8, 0.47
+    """Строгий ритм у парадного входа, свободная посадка на боковых полосах."""
+    x, y, u, v = polygon(yard.house_footprint_m).bounds
+    entry = entry_axis(yard)
+    rng = seeded(f"{yard.site.site_id}/{entry}/{garden.spacing}")
+    for sign, edge in ((-1, x), (1, u)):
+        count = int(abs(entry - edge) / garden.spacing)
+        for i in range(1, count):
+            yield (
+                "shrub",
+                entry + sign * (i + 0.5) * garden.spacing,
+                y - rng.uniform(1.76, 2.1),
+                0.47,
+            )
     yield from _walkway(yard, garden, y)
     left, _, right, back = polygon(yard.site.parcel_polygon).bounds
     for sign, edge in ((1, left), (-1, right)):
+        side = x if sign == 1 else u
+        number = 2 + int(rng.random() * 3)
+        for i in range(number):
+            distance = rng.uniform(2, max(2, min(5, abs(side - edge) * 0.58)))
+            yield (
+                "grove",
+                edge + sign * distance,
+                y - 1.6 + i * 3 + rng.uniform(-0.4, 0.4),
+                rng.uniform(0.82, 1.22),
+            )
+        start = v - rng.uniform(0.5, 2.5)
+        for i in range(5 + int(5 * rng.random())):
+            yield "hedge", edge + sign * 1.1, start + i * 0.72, 0.56
         for i in range(3):
-            yield "grove", edge + sign * (2 + 1.6 * (i % 2)), y - 1 + i * 3, 1.1
-        for i in range(8):
-            yield "hedge", edge + sign * 1.1, v - 1 + i * 0.72, 0.56
-        for i in range(3):
-            yield "shrub", (x if sign == 1 else u) - sign * 2, y + 1 + i * 1.7, 0.66
-    for i in range(12):
-        yield "hedge", (left + right) / 2 + (i - 5.5) * 0.75, back - 1.1, 0.58
+            yield "shrub", side - sign * rng.uniform(2, 2.7), y + 1 + i * 1.7, 0.66
+    for i in range(6 + int(8 * rng.random())):
+        yield "hedge", entry + (i - 5.5) * 0.75, back - 1.1, 0.58
 
 
 def _walkway(yard, garden, y):
@@ -168,7 +195,7 @@ def _walkway(yard, garden, y):
 def planting(yard, ground, bank, style, reserved):
     """Группируем сетки одного цвета для экспорта в GLB."""
     garden = _garden(style)
-    rng = _rng(f"{yard.yard_id}/{style}")
+    rng = seeded(f"{yard.yard_id}/{style}")
     free = _free(yard, bank, reserved)
     batches = defaultdict(list)
     for kind, x, y, r in _groups(yard, garden):

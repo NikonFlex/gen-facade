@@ -5,8 +5,8 @@ from math import ceil
 
 import shapely
 
-from lume.cad import architecture, landscape, roof, roof_dormers, site
-from lume.cad.layers import polygon
+from lume.cad import architecture, landscape, roof, roof_dormers, shelter, site
+from lume.cad.layers import PAVING_DEPTH, polygon
 from lume.cad.model import Elevation, ExportInputs, Part, Triangle, eave_z, filling
 from lume.cad.palette import METAL, WOOD, lit
 from lume.contracts.detailing import WallZoneRole
@@ -98,7 +98,7 @@ def _wall(view: Elevation, data: ExportInputs, point, ground):
         surface = layer.shape - voids
         if rich and surface.area > 1e-8:
             yield _extrude(replace(layer, shape=surface), point, data, "wall")
-    for group, layer in architecture.facade_layers(view, data):
+    for group, layer in architecture.facade_layers(view, data, ground):
         if layer.name in openings:
             h, cut = openings[layer.name]
             fill = _extrude(layer, view.point, data, group)
@@ -177,27 +177,30 @@ def _fence(f, segment, ground, bank, mode):
     yield Solid(f.name, Part.DETAIL, rails, wood, material="wood")
 
 
-def _shelter(f, ground, mode, style):
+def _shelter(f, yard, ground, mode, style):
     """Открытый хозяйственный навес, задняя стенка из реек."""
     x, y, u, v = f.shape.bounds
-    height = f.depth
+    cover = shelter.design(f, yard, ground, style)
     slab = _graded(f.shape, ground, None, 0.055, 0.055)
     yield Solid(f.name + ":slab", Part.DETAIL, slab, lit("#b9b1a1", mode), material="concrete")
 
-    def roof_level(a, b):
-        return ground(a, b) + height - 0.06 * (v - b)
-
     def column(a, b, d):
-        return a, b, ground(a, b) + 0.055 if d else roof_level(a, b) - 0.07
+        return a, b, ground(a, b) + 0.055 if d else cover.level(a, b) - 0.09
 
     posts = []
     for a in (x + 0.20, u - 0.20):
         for b in (y + 0.20, (y + v) / 2, v - 0.20):
             post = shapely.box(a - 0.075, b - 0.075, a + 0.075, b + 0.075)
             posts.extend(roof_dormers.prism(post, column, 1))
-    for j in range(7):
-        board = shapely.box(x + 0.12, v - 0.13, u - 0.12, v - 0.075)
-        posts.extend(_graded(board, ground, None, 0.14, 0.33 + 0.26 * j))
+    screen = shapely.box(x + 0.12, v - 0.13, u - 0.12, v - 0.075)
+    if style in landscape.SOUTHERN:
+        # Открытый задний пролёт и две боковые решётки.
+        screen = shapely.union_all(
+            [shapely.box(a - 0.035, (y + v) / 2, a + 0.035, v - 0.18) for a in (x + 0.2, u - 0.2)]
+        )
+    count = 9 if style in landscape.WOODLAND else 5
+    for j in range(count):
+        posts.extend(_graded(screen, ground, None, 0.12, 0.33 + 1.24 * j / (count - 1)))
     steel = style in landscape.MODERN_PROFILES
     yield Solid(
         f.name,
@@ -206,9 +209,13 @@ def _shelter(f, ground, mode, style):
         lit(METAL if steel else WOOD, mode),
         material="metal_panel" if steel else "wood",
     )
-    cover = roof_dormers.prism(f.shape, lambda a, b, d: (a, b, roof_level(a, b) - d), 0.1)
     yield Solid(
-        f.name + ":roof", Part.DETAIL, cover, lit("#596368", mode), material="standing_seam"
+        f.name + ":roof",
+        Part.DETAIL,
+        cover.mesh(),
+        lit(cover.color, mode),
+        material=cover.material,
+        category="roof",
     )
 
 
@@ -223,17 +230,43 @@ def _can_shelter(f, bank):
     )
 
 
+def _steps(f, ground):
+    x, y, u, v = f.shape.bounds
+    count = f.step_count
+    upper, lower = ground(x, y), ground(x, v)
+    base = lower - 0.35
+    faces = []
+    for i in range(count):
+        a, b = y + (v - y) * i / count, y + (v - y) * (i + 1) / count
+        step = f.shape & shapely.box(x, a, u, b)
+        top = upper + (lower - upper) * i / count + PAVING_DEPTH
+        if step.area:
+            faces.extend(roof_dormers.prism(step, lambda x, y, d, z=top: (x, y, z - d), top - base))
+    return tuple(faces)
+
+
+def _terrain(yard, ground, bank):
+    field = polygon(yard.site.parcel_polygon)
+    if bank is not None:
+        for zone in yard.features:
+            if zone.kind is YardZoneKind.GARDEN_STEPS and zone.step_count:
+                field -= polygon(zone.polygon_m)
+    return _graded(field, ground, bank, 0.35, 0)
+
+
 def _yard(yard, mode, ground, style=None, reserved=()):
     bank = _bank(yard)
-    terrain = _graded(polygon(yard.site.parcel_polygon), ground, bank, 0.35, 0)
+    terrain = _terrain(yard, ground, bank)
     yield Solid("yard:terrain", Part.DETAIL, terrain, lit("#b2c88a", mode), material="terrain")
     for f in site.paving(yard, mode):
         if not f.shape.area:
             continue
         if _can_shelter(f, bank):
-            yield from _shelter(f, ground, mode, style)
+            yield from _shelter(f, yard, ground, mode, style)
             continue
-        if bank is not None and f.kind is YardZoneKind.RETAINING_WALL:
+        if bank is not None and f.kind is YardZoneKind.GARDEN_STEPS and f.step_count:
+            faces = _steps(f, ground)
+        elif bank is not None and f.kind is YardZoneKind.RETAINING_WALL:
             level = ground(0, bank)
             faces = roof_dormers.prism(f.shape, lambda x, y, d, z=level: (x, y, z - d), f.depth)
         else:
@@ -259,10 +292,29 @@ def _yard(yard, mode, ground, style=None, reserved=()):
 def _stack(stack, data):
     p = stack.center_xy_m
 
-    def point(x, z, d):
-        return x, p.y + d, z
-
+    planes = [
+        (normal, shapely.Polygon(tri))
+        for normal, faces in roof.groups(data.roof_triangles)
+        for tri in faces
+    ]
     for layer in architecture.chimney(stack, p.x, stack.width_m):
+
+        def point(x, z, d, kind=layer.kind):
+            y = p.y + d
+            if kind in ("stack", "flashing"):
+                levels = [
+                    (k - nx * x - ny * y) / nz
+                    for (nx, ny, nz, k), shape in planes
+                    if nz and shapely.intersects_xy(shape, x, y)
+                ]
+                if levels:
+                    base = max(levels)
+                    if kind == "flashing":
+                        z = base + (-0.035 if z < stack.base_z_m else 0.13)
+                    elif z == stack.base_z_m:
+                        z = min(z, base) - 0.02
+            return x, y, z
+
         solid = _extrude(layer, point, data, "roof")
         name = layer.name if data.details or data.yard else layer.name.removeprefix("stack:")
         yield replace(solid, name=name, kind=Part.STACK)

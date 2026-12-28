@@ -20,6 +20,7 @@ from lume.contracts.yard import (
 from lume.data.cottages import _draw
 from lume.data.garden import Plot, position, ring, site_for
 from lume.data.retreat import Retreat, measure, rank, retreats
+from lume.geometry.terrain import TERRACE_RUN_M
 
 
 class YardOptions(BaseModel):
@@ -46,6 +47,7 @@ class Zone(NamedTuple):
     polygon: shapely.Polygon
     material: MaterialKind
     height: float = 0
+    step_count: int = 0
 
 
 def _access(plot: Plot, deck: MaterialKind) -> Iterator[Zone]:
@@ -75,11 +77,17 @@ def _terrace(plot: Plot, option: Retreat) -> Iterator[Zone]:
             MaterialKind.NATURAL_STONE,
             plot.drop,
         )
+    run = plot.step_count * 0.32
+    start, end = y - run / 2, y + run / 2
+    if option.axis.dx < 0:
+        start = option.door[1] + TERRACE_RUN_M
+        end = start + run
     yield Zone(
         YardZoneKind.GARDEN_STEPS,
-        shapely.box(x - 1, y - 0.96, x + 1, y + 0.96),
+        shapely.box(x - 1, start, x + 1, end),
         MaterialKind.CONCRETE,
         plot.drop,
+        step_count=plot.step_count,
     )
 
 
@@ -118,6 +126,7 @@ def _features(plot: Plot, option: Retreat, spec: HouseSpec) -> Iterator[YardFeat
                 elevation_z_m=plot.z(part.centroid.y),
                 height_m=zone.height,
                 material=zone.material,
+                step_count=zone.step_count,
             )
         used = used.union(zone.polygon)
 

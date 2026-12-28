@@ -19,6 +19,7 @@ from lume.contracts import (
     StackPlacement3D,
 )
 from lume.geometry import SurfaceKind
+from lume.geometry.terrain import TERRACE_RUN_M, TREAD_M
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ def _supports(w, kind, span):
     if kind is AttachedKind.BALCONY:
         railing = RailingKind.GLASS_PARAPET if railing is RailingKind.NONE else railing
     steps = 0
-    if kind is AttachedKind.PORCH:
+    if kind in (AttachedKind.PORCH, AttachedKind.TERRACE_DECK, AttachedKind.VERANDA):
         steps = min(20, ceil((w.zero - w.profile.at(span.center)) / 0.18))
     return dict(
         column_kind=column,
@@ -65,6 +66,10 @@ def _volume(w, anchor, span: Span | None, design):
         return
     kind, n, roof, depth = design
     width = min(span.width, 2 * span.center, 2 * (w.width - span.center))
+    supports = _supports(w, kind, span)
+    if kind in (AttachedKind.TERRACE_DECK, AttachedKind.VERANDA):
+        # В габарит террасы входят и ступени спуска к дорожке.
+        depth = max(1.2, depth - TREAD_M * supports["step_count"])
     w.volumes.append(
         AttachedVolume(
             volume_id=f"{w.id}:{kind}:{len(w.volumes)}",
@@ -80,7 +85,7 @@ def _volume(w, anchor, span: Span | None, design):
             roof_kind=roof,
             primary_color=w.rule.palette.primary_color,
             trim_color=w.rule.trim_color,
-            **_supports(w, kind, span),
+            **supports,
         )
     )
     if n:
@@ -122,7 +127,7 @@ def _terrace(w, o):
     rise = 0.4 if roof is RoofKind.SHED else 0
     center = o.offset_m + o.width_m / 2 if o else w.width / 2
     span = Span(center, o.width_m + 2 if o else w.width * 0.7, 0, min(w.pitch - rise, 2.7))
-    _volume(w, o.opening_id if o else None, span, (kind, n, roof, 2.4))
+    _volume(w, o.opening_id if o else None, span, (kind, n, roof, TERRACE_RUN_M))
 
 
 def attachments(w, pipes):

@@ -75,7 +75,7 @@ def measure(option: Retreat, plan: PlanIR, plot: Plot, site: SiteIR) -> YardOpti
         direct_sun_pct=light,
         street_visibility_pct=_percent(seats, street, body),
         window_view_pct=_percent(seats, windows, body),
-        garden_steps_count=6 if stairs else 0,
+        garden_steps_count=plot.step_count if stairs else 0,
     )
 
 

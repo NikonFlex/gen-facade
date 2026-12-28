@@ -3,10 +3,11 @@
 from shapely import Point, Polygon, box, union_all
 
 from lume.cad import roof_dormers
-from lume.cad.layers import Layer, polygon
+from lume.cad.layers import PAVING_DEPTH, Layer, polygon
 from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
 from lume.contracts.detailing import AttachedKind, ColumnKind, DecorElementKind, RailingKind
 from lume.contracts.enums import MaterialKind, RoofKind
+from lume.geometry.terrain import TREAD_M
 
 DECKS = (AttachedKind.PORCH, AttachedKind.VERANDA, AttachedKind.TERRACE_DECK)
 
@@ -114,7 +115,7 @@ def rail(a, key, color):
             gap = 0.16 if k is RailingKind.CARVED_FLAT else 0.13
             bars = [
                 box(lft + j * gap, y, lft + j * gap + 2 * r, y + h)
-                for j in range(int((end - lft) / gap) + 1)
+                for j in range(int((end - lft - 2 * r) / gap) + 1)
             ]
             top = union_all([top, *bars])
         yield Layer(name, k, top, color, a.depth_m + 0.02, 0.07)
@@ -122,7 +123,7 @@ def rail(a, key, color):
 
 def _returns(a, key, trim):
     # Повернуть тот же рисунок ограждения от переднего края до стены.
-    side = a.model_copy(update=dict(offset_m=0, width_m=a.depth_m - 0.05))
+    side = a.model_copy(update=dict(offset_m=0, width_m=a.depth_m - 0.05, step_count=0))
     for i, x in enumerate((a.offset_m, a.offset_m + a.width_m - 0.07)):
 
         def point(s, z, d, left=x):
@@ -171,7 +172,28 @@ def _porch_trim(a, key, style, trim):
             yield Layer(f"{key}:brace:{i}", "brace", shape, trim, p - 0.02, 0.09)
 
 
-def attached(a, ground, night, style=None):
+def steps(a, key, color, grade, surface):
+    left = a.offset_m + a.width_m * 0.24
+    right = a.offset_m + a.width_m * 0.76
+    end = a.depth_m + TREAD_M * a.step_count
+    if surface is not None:
+        grade = (
+            max(surface(s, p) for s in (left, right) for p in (end - TREAD_M, end)) + PAVING_DEPTH
+        )
+    for i in range(a.step_count):
+        z = a.floor_z_m - (a.floor_z_m - grade) * i / a.step_count
+        tread = box(left, grade, right, z)
+        yield Layer(
+            f"{key}:step:{i}",
+            "step",
+            tread,
+            shade(color, 1 - 0.025 * i),
+            a.depth_m + TREAD_M * (i + 1),
+            TREAD_M,
+        )
+
+
+def attached(a, ground, night, style=None, surface=None):
     key = "attached:" + a.volume_id
     x, y, w, p = a.offset_m, a.floor_z_m, a.width_m, a.depth_m
     color, trim = srgb(a.primary_color), srgb(a.trim_color)
@@ -197,14 +219,10 @@ def attached(a, ground, night, style=None):
         yield from columns(a, key, trim)
     if a.railing_kind is not RailingKind.NONE and a.railing_height_m:
         yield from rail(a, key, trim)
-        if k is AttachedKind.BALCONY:
+        if (k is AttachedKind.BALCONY or k in DECKS) and a.depth_m > 0.10:
             yield from _returns(a, key, trim)
-    for i in range(a.step_count):
-        z = y - (y - ground) * i / a.step_count
-        tread = box(x + w * 0.24, ground, x + w * 0.76, z)
-        yield Layer(
-            f"{key}:step:{i}", "step", tread, shade(color, 1 - 0.025 * i), p + 0.3 * (i + 1), 0.3
-        )
+    if a.step_count:
+        yield from steps(a, key, color, ground, surface)
     if night:
         yield Layer(
             key + ":light", "light", box(x, y - 0.08, x + w, y - 0.05), LIGHT, p + 0.01, 0.02

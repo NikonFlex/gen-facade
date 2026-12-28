@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from lume.contracts import (
     DoorKind,
     HouseSpec,
+    PlanIR,
     RayTable,
     Rng,
     RoofKind,
@@ -96,12 +97,9 @@ def _spec(seed: int, recipe: Recipe) -> HouseSpec:
     )
 
 
-def synthesize_rich_house(
-    seed: int,
-    rng: Rng,
-    total_flux_ulx: Callable[[RayTable], int],
-    options: RichHouseOptions = DEFAULT_RICH_OPTIONS,
-) -> RichSyntheticCase:
+def _house_layout(
+    seed: int, rng: Rng, options: RichHouseOptions
+) -> tuple[PlanIR, HouseSpec, RoomGraph, YardLayout, dict[str, DoorKind]]:
     recipe = options.recipe
     rule = get_style_rule(recipe.style_profile_id)
     spec = _spec(seed, recipe)
@@ -118,6 +116,24 @@ def synthesize_rich_house(
         priority=options.priority,
     )
     plan, kinds = doors(base, yard, rule, seed, garage)
+    return plan, spec, rooms, yard, kinds
+
+
+def synthesize_house_plan(
+    seed: int, rng: Rng, options: RichHouseOptions = DEFAULT_RICH_OPTIONS
+) -> PlanIR:
+    """Все фиксированные проёмы с учётом двора, до проверки света и сборки листа."""
+    return _house_layout(seed, rng, options)[0]
+
+
+def synthesize_rich_house(
+    seed: int,
+    rng: Rng,
+    total_flux_ulx: Callable[[RayTable], int],
+    options: RichHouseOptions = DEFAULT_RICH_OPTIONS,
+) -> RichSyntheticCase:
+    plan, spec, rooms, yard, kinds = _house_layout(seed, rng, options)
+    recipe = options.recipe
     case = certify_plan(seed, (plan, yard.site, spec), recipe, total_flux_ulx)
     stacks, bases = _stacks(case)
     return RichSyntheticCase(

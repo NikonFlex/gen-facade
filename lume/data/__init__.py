@@ -5,6 +5,7 @@ from lume.data.houses import (
     DEFAULT_RICH_OPTIONS,
     RichHouseOptions,
     RichSyntheticCase,
+    synthesize_house_plan,
     synthesize_rich_house,
 )
 from lume.data.markup_schema import (
@@ -69,6 +70,7 @@ __all__ = [
     "DEFAULT_RICH_OPTIONS",
     "RichHouseOptions",
     "RichSyntheticCase",
+    "synthesize_house_plan",
     "synthesize_rich_house",
     "synthesize_yard",
     "ExamPermit",
