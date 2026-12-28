@@ -139,6 +139,14 @@ def test_phase_not_single_point():
         ).consistency.corner_phase_coherent
 
     assert measure(triangle)
+    sliver = triangle.model_copy(
+        update=dict(
+            polygon_m=tuple(
+                contracts.Point2D(x=a, y=b) for a, b in [(0, 3), (0, 3.000052), (1, 4), (2, 3)]
+            )
+        )
+    )
+    assert measure(sliver)
     assert not measure(zone.model_copy(update=dict(corner_phase_m=0.1, zone_id="changed")))
 
 
