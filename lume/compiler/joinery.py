@@ -1,12 +1,13 @@
 """Размеры коробок и свободные места вокруг них."""
 
-from math import ceil
+from math import ceil, floor
 
 import shapely
 
 from lume import contracts
 from lume.compiler.layout import opening_box
 from lume.contracts import DoorKind, PedimentKind, ShutterKind, TrimKind
+from lume.contracts.detailing import PANE_MIN_M
 from lume.contracts.style_registry import SlotGeometryProbe
 
 SHUTTERS = {
@@ -167,10 +168,14 @@ def _detail(w, o, shape, door):
 
 def _glazing(o, door, ids, grid):
     cols, rows = grid
+    sashes = 2 if door is DoorKind.DOUBLE_PORTAL else min(6, ceil(o.width_m / 0.88))
+    if door is None:
+        cols = min(cols, max(1, floor((o.width_m + 1e-8) / (sashes * PANE_MIN_M))))
+        rows = min(rows, max(1, floor((o.height_m + 1e-8) / PANE_MIN_M)))
     return dict(
         is_door=door is not None,
         door_kind=door,
-        sash_count=2 if door is DoorKind.DOUBLE_PORTAL else min(6, ceil(o.width_m / 0.88)),
+        sash_count=sashes,
         muntin_cols=cols,
         muntin_rows=rows,
         has_transom=o.height_m >= 2.3 and bool(ids & {53, 67}),

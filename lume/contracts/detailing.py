@@ -16,6 +16,10 @@ from lume.contracts.enums import (
 )
 from lume.contracts.inputs import CatalogItemId, OklchColor, Point2D
 
+# Проектные пороги LUME для генерации и оценки. Шаг сетки дан по осям.
+CORNER_MARGIN_M = 0.35
+PANE_MIN_M = 0.20
+
 
 class WallZoneRole(StrEnum):
     PLINTH = "plinth"

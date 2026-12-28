@@ -3,14 +3,15 @@
 from dataclasses import dataclass
 from itertools import combinations
 
+import shapely
+
 from lume import contracts
+from lume.contracts.detailing import CORNER_MARGIN_M, PANE_MIN_M
 from lume.contracts.results import FLAT_ROOF_MIN_CHIMNEY_M
 
 from .inputs import MetricsEvaluationInput
 
-CORNER_MARGIN_M = 0.35
 EPS = 1e-8
-PANE_MIN_M = 0.20
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +103,16 @@ def _stacks(data: MetricsEvaluationInput) -> list[str]:
 
 def _window_bad(data: MetricsEvaluationInput, o: contracts.PlanOpening) -> bool:
     wall = next(w for w in data.sheet.walls_2d if w.wall_id == o.wall_id)
+    wing_id = next(w.wing_id for w in data.plan.walls if w.wall_id == o.wall_id)
+    wing = next(w for w in data.plan.wings if w.wing_id == wing_id)
+    if wing.has_attic and o.sill_m >= wing.eave_height_m - EPS:
+        frame = shapely.box(o.offset_m, o.sill_m, o.offset_m + o.width_m, o.sill_m + o.height_m)
+        fields = [
+            shapely.Polygon([(p.x, p.y) for p in z.polygon_m])
+            for z in data.details.finish_zones
+            if z.wall_id == o.wall_id and z.role is contracts.WallZoneRole.GABLE_FIELD
+        ]
+        return not shapely.union_all(fields).buffer(EPS).covers(frame)
     cornice = min(
         (
             p.y
@@ -149,7 +160,10 @@ def geometry_rules(data: MetricsEvaluationInput) -> GeometryRulesMetrics:
             k
             for k, o in windows.items()
             if k in parts
-            and min(o.width_m / parts[k].muntin_cols, o.height_m / parts[k].muntin_rows)
+            and min(
+                o.width_m / (parts[k].muntin_cols * parts[k].sash_count),
+                o.height_m / parts[k].muntin_rows,
+            )
             < PANE_MIN_M - EPS
         ],
         "Запретная зона": _blocked(data),

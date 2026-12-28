@@ -11,6 +11,7 @@ from lume.contracts import (
     YardLayout,
     YardPlacementSide,
 )
+from lume.contracts.detailing import CORNER_MARGIN_M
 from lume.contracts.style_palettes import StyleArchitecturalRule
 from lume.data.garden import outlets
 from lume.data.records import Recipe
@@ -58,7 +59,7 @@ def fenestration(plan: PlanIR, recipe: Recipe, rule: StyleArchitecturalRule) -> 
     levels = {w.wing_id: w.full_storeys for w in plan.wings}
     for side, axis in outlets(plan).items():
         if side is YardPlacementSide.REAR:
-            width = min(2, (axis.length - 2) / 2 - 0.15)
+            width = min(2, (axis.length - 2) / 2 - CORNER_MARGIN_M)
             for i, c in enumerate(
                 (axis.length / 2 - 1 - width / 2, axis.length / 2 + 1 + width / 2)
             ):
