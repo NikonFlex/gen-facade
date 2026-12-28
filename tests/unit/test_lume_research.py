@@ -158,3 +158,18 @@ def test_balanced_replay():
     assert a == gen.balanced(123) and len(a) == 1
     assert len(a[0].windows) == len(example().windows)
     assert a[0].plan.walls != example().plan.walls
+
+
+def test_sizes_and_ceiling():
+    from lume.pipeline.study import compile_plan, project
+
+    x = example(1.0)
+    c = compile_plan(x.plan, x.spec, x.site, sizes_m=((1.0, 1.2), (1.0, 1.5)))
+    for height in (1.2, 1.5):
+        path = project(
+            c, [w.model_copy(update={"height_m": height}) for w in x.windows], fit_height=True
+        )
+        chosen = [
+            s.pool[path[k]].height_m for k, s in c.slots.items() if s.frame.wall_id == "wall-2"
+        ]
+        assert chosen and set(chosen) == {height}
