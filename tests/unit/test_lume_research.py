@@ -198,3 +198,24 @@ def test_entrance_accent_stays_inside_pier():
     finish(wall)
     left, _, right, _ = zones[contracts.WallZoneRole.ACCENT_BAND].bounds
     assert 0 < left < door.offset_m and door.offset_m + door.width_m < right < 14
+
+
+def test_calibrated_restrictions_follow_wall():
+    from math import dist
+
+    from lume.data.study import calibrate
+
+    x = example()
+    wall = next(w for w in x.plan.walls if w.wall_id == "wall-2")
+    length = dist((wall.start.x, wall.start.y), (wall.end.x, wall.end.y))
+    zone = contracts.ForbiddenZone(
+        wall_id=wall.wall_id, start_m=0, end_m=length, reason=contracts.ForbiddenReason.STAIR_CORE
+    )
+    plan = x.plan.model_copy(update=dict(forbidden_zones_floor1=(zone,)))
+    changed = x.model_copy(update=dict(plan=plan))
+    gen = calibrate([changed.record(data.Split.TRAIN)])
+    for item in (gen.generate(7), *gen.balanced(7)):
+        scaled = next(w for w in item.plan.walls if w.wall_id == wall.wall_id)
+        end = dist((scaled.start.x, scaled.start.y), (scaled.end.x, scaled.end.y))
+        assert item.plan.forbidden_zones_floor1[0].end_m == pytest.approx(end)
+        assert not any(o.wall_id == wall.wall_id and o.sill_m < 3 for o in item.windows)
