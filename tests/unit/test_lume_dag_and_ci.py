@@ -258,7 +258,9 @@ def test_lume_direct_import_not_shadowed(tmp_path):
         f"    assert Path(lume.__file__).resolve() == Path({str(expected)!r})\n",
         encoding="utf-8",
     )
-    proc = _run_root_py(["-m", "pytest", "-q", "tests/lume", str(probe)])
+    # Collect the complete tree to reproduce path shadowing, but execute only the
+    # origin probe. The outer pytest run already executes the LUME suite.
+    proc = _run_root_py(["-m", "pytest", "-q", "tests/lume", str(probe), "-k", "test_probe_origin"])
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
