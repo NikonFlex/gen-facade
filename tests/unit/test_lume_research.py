@@ -99,3 +99,54 @@ def test_no_self_occlusion_at_submillimetre_offset():
     plan = source.plan.model_copy(update=dict(walls=walls))
     ctx = compile_plan(plan, source.spec, source.site).context
     assert min(ray.flux_ulx for ray in ctx.rays.entries) > 0
+
+
+def test_sparse_axes():
+    from lume.pipeline.study import compile_plan
+
+    x = example()
+    axes = {(w.wall_id, 1): () for w in x.plan.walls}
+    axes["wall-2", 1] = (2.0, 5.0)
+    graph = compile_plan(x.plan, x.spec, x.site, axes=axes)
+    frames = graph.context.lattice.slot_frames
+    assert [f.center_m for f in frames if not f.is_main_entrance] == [2.0, 5.0]
+    assert len(frames) == 3 and not any(f.wall_id == "wall-1" for f in frames)
+    assert graph.problem.certificates.z_minus > 0
+    for bad in ((-1.0,), (2.0, 2.0), (999.0,)):
+        with pytest.raises(ValueError):
+            compile_plan(x.plan, x.spec, x.site, axes=axes | {("wall-2", 1): bad})
+
+
+def test_phase_not_single_point():
+    from lume.pipeline.baselines import run_rule_based_baseline
+
+    x = example()
+    evaluation = run_rule_based_baseline(x.plan, x.site, x.spec).evaluation
+    zones = evaluation.details.finish_zones
+    zone = next(z for z in zones if z.role == contracts.WallZoneRole.GROUND_STOREY)
+    triangle = zone.model_copy(
+        update=dict(
+            zone_id="tip",
+            role=contracts.WallZoneRole.GABLE_FIELD,
+            polygon_m=tuple(contracts.Point2D(x=a, y=b) for a, b in [(0, 3), (1, 4), (2, 3)]),
+        )
+    )
+
+    def measure(extra):
+        details = evaluation.details.model_copy(update=dict(finish_zones=(*zones, extra)))
+        return metrics_core.evaluate_five_metric_groups(
+            replace(evaluation, details=details)
+        ).consistency.corner_phase_coherent
+
+    assert measure(triangle)
+    assert not measure(zone.model_copy(update=dict(corner_phase_m=0.1, zone_id="changed")))
+
+
+def test_balanced_replay():
+    from lume.data.study import calibrate
+
+    gen = calibrate([example().record(data.Split.TRAIN)])
+    a = gen.balanced(123)
+    assert a == gen.balanced(123) and len(a) == 1
+    assert len(a[0].windows) == len(example().windows)
+    assert a[0].plan.walls != example().plan.walls
