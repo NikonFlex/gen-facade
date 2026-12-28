@@ -9,6 +9,8 @@ from lume.compiler.joinery import SHUTTERS
 from lume.compiler.layout import opening_box, polygon_points
 from lume.contracts import DecorElementKind, DecorPlacement, MaterialKind, PedimentKind, ShutterKind
 
+_PROJECTION_M = {54: 0.25, 71: 0.031, 72: 0.125, 73: 0.043, 133: 0.205}
+
 _KIND_IDS = {
     DecorElementKind.QUOIN_RUST: 8,
     DecorElementKind.CORNER_BOARD: 9,
@@ -57,6 +59,12 @@ def place(w, n, kind, poly):
     material = w.rule.palette.secondary_material
     if n in (1, 2, 3, 4, 9, 20, 112):
         material = MaterialKind.TIMBER_CLADDING
+    if kind in (
+        DecorElementKind.LIGHT_FIXTURE,
+        DecorElementKind.EQUIPMENT,
+        DecorElementKind.ROOF_WINDOW,
+    ):
+        material = MaterialKind.METAL_PANEL
     if n == 8:
         material = MaterialKind.NATURAL_STONE
     w.decor.append(
@@ -66,7 +74,8 @@ def place(w, n, kind, poly):
             wall_id=w.id,
             kind=kind,
             polygon_m=polygon_points(poly),
-            projection_m=0.25 if n == 54 else 0.08,
+            house_number=w.recipe.options.house_number if n == 71 else None,
+            projection_m=_PROJECTION_M[n] if n in _PROJECTION_M else 0.08,
             material=material,
             color=w.rule.trim_color,
             style_evidence=w.ids[n],
@@ -190,7 +199,6 @@ def _gable_boards(w):
 
 
 def ornament(w, blocked):
-    _paving(w)
     _courses(w)
     _corners(w, blocked)
     _gable_boards(w)
@@ -199,11 +207,3 @@ def ornament(w, blocked):
         x, y, r, t = opening_box(o).bounds
         if not d.is_door and y % w.pitch >= 0.32:
             place(w, 54, DecorElementKind.FLOWER_BOX, shapely.box(x, y - 0.31, r, y - 0.09))
-
-
-def _paving(w):
-    # Видимая кромка отмостки следует профилю грунта.
-    for (a, y), (b, z) in pairwise(w.profile.knots):
-        lo, hi = y - w.zero, z - w.zero
-        edge = shapely.Polygon([(a, lo), (b, hi), (b, hi + 0.04), (a, lo + 0.04)])
-        place(w, 159, DecorElementKind.BELT_COURSE, edge)

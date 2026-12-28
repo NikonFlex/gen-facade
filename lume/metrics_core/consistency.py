@@ -50,6 +50,15 @@ class _Edge:
     phases: frozenset[tuple[contracts.WallZoneRole, float]]
 
 
+def _segment(zone, x, eave):
+    # Фронтон может касаться угла в одной вершине, без общей линии отделки.
+    points = zone.polygon_m
+    return any(
+        abs(a.x - x) < 1e-8 and abs(b.x - x) < 1e-8 and abs(min(eave, a.y) - min(eave, b.y)) > 1e-8
+        for a, b in zip(points, points[1:] + points[:1], strict=True)
+    )
+
+
 def _edge(data: MetricsEvaluationInput, wall: contracts.Wall2DRecord, x: float) -> _Edge:
     role = contracts.WallZoneRole
     zones = [z for z in data.details.finish_zones if z.wall_id == wall.wall_id]
@@ -64,9 +73,7 @@ def _edge(data: MetricsEvaluationInput, wall: contracts.Wall2DRecord, x: float) 
         for p in d.polygon_m
         if abs(p.x - x) < 1e-8
     )
-    phases = frozenset(
-        (z.role, z.corner_phase_m) for z in zones if any(abs(p.x - x) < 1e-8 for p in z.polygon_m)
-    )
+    phases = frozenset((z.role, z.corner_phase_m) for z in zones if _segment(z, x, wall.height_m))
     return _Edge(wall.height_m, plinth, min(belts, default=0.0), phases)
 
 

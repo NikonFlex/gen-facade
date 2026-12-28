@@ -13,6 +13,7 @@ from lume.cad.layers import Layer, polygon
 from lume.cad.model import Lighting, Triangle
 from lume.cad.palette import GLASS, LIGHT, METAL, shade, srgb
 from lume.contracts import AttachedKind, MaterialKind, RoofKind
+from lume.geometry import joinery
 from lume.geometry.terrain import WallAxis
 
 DORMERS = (AttachedKind.DORMER_GABLE, AttachedKind.DORMER_SHED)
@@ -244,7 +245,7 @@ def _cap(a, slope, depths, holes):
     holes[slope.normal].append(Polygon([_point(slope.axis, s, 0, d)[:2] for s, d in ring]))
 
 
-def _skylight(item, slope, light):
+def _skylight(item, slope, light, holes):
     key = "decor:" + item.decor_id
     frame = polygon(item.polygon_m)
     left, b, r, t = frame.bounds
@@ -257,7 +258,14 @@ def _skylight(item, slope, light):
     dark = shade(METAL, 0.55)
     yield Layer(key, item.kind, flashing, METAL, 0.025, 0.025, metal)
     yield Layer(key + ":frame", "frame", frame - pane, dark, 0.06, 0.06, metal)
-    faces = tuple(((*a, -0.045), (*b, -0.045), (*c, -0.045)) for a, b, c in triangles(pane))
+    # Вынос стекла по нормали смещает проекцию на плане. Вырез захватывает
+    # обе кромки, от основания рамы до стекла, и остаётся под переплётом.
+    inset = -0.045
+    aperture = shapely.MultiPoint(
+        [slope.surface(s, z, d)[:2] for s, z in pane.exterior.coords for d in (0, inset)]
+    ).convex_hull
+    holes[slope.normal].append(aperture)
+    faces = tuple(((*a, inset), (*b, inset), (*c, inset)) for a, b, c in triangles(pane))
     yield Folded(key + ":glass", "glass", pane, light, material=MaterialKind.GLASS, faces=faces)
     yield Layer(
         key + ":mullion",
@@ -274,6 +282,36 @@ def place(layer, point):
     if isinstance(layer, Folded):
         return tuple(tuple(point(*p) for p in f) for f in layer.faces)
     return prism(layer.shape, lambda x, y, d: point(x, y, d - layer.front), layer.depth)
+
+
+def _lantern(item, axis, planes, light):
+    key = "decor:" + item.decor_id
+    left, _, right, top = polygon(item.polygon_m).bounds
+    base = top - joinery.LANTERN_RISE_M
+    front = joinery.LANTERN_INSET_M
+    footprint = box(left, front, right, front + joinery.LANTERN_DEPTH_M)
+    outer = Polygon([_point(axis, s, 0, d)[:2] for s, d in footprint.exterior.coords])
+    inner = outer.buffer(-0.065, join_style="mitre")
+    groups, holes = planes
+    for normal, faces in groups:
+        if normal[2] != 1 or abs(normal[3] - base) > 0.001:
+            continue
+        if not shapely.union_all([Polygon([p[:2] for p in f]) for f in faces]).covers(outer):
+            continue
+        holes[normal].append(inner)
+        curb = Layer(
+            key, item.kind, polygon(item.polygon_m), METAL, material=MaterialKind.METAL_PANEL
+        )
+        pane = Layer(
+            key + ":glass",
+            "glass",
+            box(left + 0.065, top - 0.045, right - 0.065, top - 0.025),
+            light,
+            material=MaterialKind.GLASS,
+        )
+        yield axis, curb, prism(outer - inner, lambda x, y, d: (x, y, top - d), top - base)
+        yield axis, pane, prism(inner, lambda x, y, d: (x, y, top - 0.025 - d), 0.02)
+        return
 
 
 def _features(source, groups, holes):
@@ -295,11 +333,13 @@ def _features(source, groups, holes):
         for layer in _dormer(a, slope, holes, light):
             yield axis, layer, place(layer, point)
     for item in details.decor_placements:
+        if item.catalog_item_id == 132:
+            yield from _lantern(item, axes[item.wall_id], (groups, holes), light)
         if item.catalog_item_id == 124:
             axis = axes[item.wall_id]
             slope = _host(axis, groups, polygon(item.polygon_m).bounds)
             if slope:
-                for layer in _skylight(item, slope, light):
+                for layer in _skylight(item, slope, light, holes):
                     yield axis, layer, place(layer, slope.surface)
 
 

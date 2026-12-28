@@ -1,0 +1,15 @@
+id,mode,old,new
+ffh-canadian,blind,FAIL,PASS
+ffh-julie,blind,FAIL,PASS
+ffh-mae,blind,FAIL,PASS
+sd-northwestern-2017,blind,FAIL,PASS
+st-114384,blind,FAIL,PASS
+st-38396,blind,FAIL,PASS
+st-39988,blind,FAIL,PASS
+ffh-canadian,with_openings,FAIL,PASS
+ffh-julie,with_openings,FAIL,PASS
+ffh-mae,with_openings,FAIL,PASS
+sd-northwestern-2017,with_openings,FAIL,PASS
+st-114384,with_openings,FAIL,PASS
+st-38396,with_openings,FAIL,PASS
+st-39988,with_openings,FAIL,PASS

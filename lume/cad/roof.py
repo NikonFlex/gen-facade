@@ -15,6 +15,7 @@ from lume.cad.palette import METAL, ROOF, shade, srgb
 from lume.contracts.enums import MaterialKind
 
 OVERHANG_M = 0.65
+DEPTH_M = 0.12
 
 
 def plane(triangle):
@@ -92,6 +93,23 @@ def _project(view, features, clip):
             yield base + 1e-5 * idx, replace(layer, shape=shape)
 
 
+def _below(p):
+    return p[0], p[1], p[2] - DEPTH_M
+
+
+def edging(triangles, panels):
+    """Торец по свободным рёбрам скатов, в том числе над щипцами."""
+    border = set()
+    for triangle in triangles:
+        for a, b in pairwise((*triangle, triangle[0])):
+            border.symmetric_difference_update([(min(a, b), max(a, b))])
+    faces = [tuple(map(_below, reversed(f))) for _, panel in panels for f in panel]
+    for a, b in sorted(border):
+        c, d = _below(b), _below(a)
+        faces.extend(((a, b, c), (a, c, d)))
+    return tuple(faces)
+
+
 def seams(triangles):
     edges = defaultdict(dict)
     for normal, faces in groups(triangles):
@@ -120,11 +138,15 @@ def outlines(view, data):
 
 def gable(view, data):
     """Пересечение скатов вертикальной плоскостью внешней грани стены."""
-    w = view.record.width_m
     h = eave_z(view.record.wall_id, view.record.height_m, data.plan)
+    return section(view, data.roof_triangles, h)
+
+
+def section(view, triangles, h):
+    w = view.record.width_m
     cut = LineString([view.point(0, 0)[:2], view.point(w, 0)[:2]])
     fields = []
-    for (nx, ny, nz, k), faces in groups(data.roof_triangles):
+    for (nx, ny, nz, k), faces in groups(triangles):
         for tri in faces:
             edge = Polygon([p[:2] for p in tri]).intersection(cut)
             if edge.length > 1e-7 and nz:

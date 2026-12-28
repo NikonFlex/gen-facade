@@ -58,7 +58,17 @@ def surround(group, o, d):
     x, y, width, h = o.offset_m, o.sill_m, o.width_m, o.height_m
     c = d.casing_width_m
     leaf = d.shutter_leaf_width_m
-    if c:
+    if c and d.head_profile_m:
+        rim = " ".join(f"{p.x},{p.y}" for p in d.head_profile_m)
+        ElementTree.SubElement(
+            group,
+            "polyline",
+            points=f"{x},{y} {rim} {x + width},{y}",
+            stroke=color(d.trim_color),
+            fill="none",
+            **{"stroke-width": str(2 * c), "data-part": d.trim_kind},
+        )
+    elif c:
         _rect(group, (x - c, y, width + 2 * c, h + c), d.trim_color, d.trim_kind)
     if leaf:
         for a in (x - c - leaf, x + width + c):
@@ -70,8 +80,19 @@ def surround(group, o, d):
         _rect(group, (x - c, y - t, width + 2 * c, t), d.trim_color, "sill")
 
 
-def glazing(group, o, d):
-    frame = ElementTree.SubElement(group, "g", {"clip-path": f"url(#{d.shape})"})
+def window_clip(group, o, d):
+    if not d.head_profile_m:
+        return f"url(#{d.shape})"
+    name = f"head-{o.opening_id}"
+    clip = ElementTree.SubElement(group, "clipPath", id=name)
+    x, y = o.offset_m, o.sill_m
+    rim = " ".join(f"{p.x},{p.y}" for p in reversed(d.head_profile_m))
+    ElementTree.SubElement(clip, "polygon", points=f"{x},{y} {x + o.width_m},{y} {rim}")
+    return f"url(#{name})"
+
+
+def glazing(group, o, d, clip):
+    frame = ElementTree.SubElement(group, "g", {"clip-path": clip})
     x, y, width, h = o.offset_m, o.sill_m, o.width_m, o.height_m
     c = d.frame_width_m
     cols = d.sash_count * d.muntin_cols
@@ -79,9 +100,19 @@ def glazing(group, o, d):
         a = x + (width - c) * j / cols
         thickness = c if j % d.muntin_cols == 0 else c / 3
         _rect(frame, (a, y, thickness, h), d.frame_color, "mullion")
-    for j in range(d.muntin_rows + 1):
+    for j in range(d.muntin_rows + int(not d.head_profile_m)):
         b = y + (h - c) * j / d.muntin_rows
         _rect(frame, (x, b, width, c if j in (0, d.muntin_rows) else c / 3), d.frame_color, "rail")
+    if d.head_profile_m:
+        points = " ".join(f"{p.x},{p.y}" for p in d.head_profile_m)
+        ElementTree.SubElement(
+            frame,
+            "polyline",
+            points=points,
+            fill="none",
+            stroke=color(d.frame_color),
+            **{"stroke-width": str(2 * c)},
+        )
     if d.has_transom:
         _rect(frame, (x, y + h - 0.32, width, c), d.frame_color, "transom")
     if d.has_sidelights:

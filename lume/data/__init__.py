@@ -1,10 +1,13 @@
 """Ярус 3: подготовка, загрузка и валидация наборов данных."""
 
 from lume.contracts import PlanIR, Rng
+from lume.data.compact import CompactSize
 from lume.data.houses import (
     DEFAULT_RICH_OPTIONS,
     RichHouseOptions,
     RichSyntheticCase,
+    house_layout,
+    synthesize_house_plan,
     synthesize_rich_house,
 )
 from lume.data.markup_schema import (
@@ -69,6 +72,9 @@ __all__ = [
     "DEFAULT_RICH_OPTIONS",
     "RichHouseOptions",
     "RichSyntheticCase",
+    "CompactSize",
+    "house_layout",
+    "synthesize_house_plan",
     "synthesize_rich_house",
     "synthesize_yard",
     "ExamPermit",

@@ -1,6 +1,7 @@
 """Детали фасада в метрах. На стене x соответствует s вдоль стены, y — z от чистого пола."""
 
 from enum import StrEnum
+from itertools import pairwise
 from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -15,6 +16,18 @@ from lume.contracts.enums import (
     TextureOrientation,
 )
 from lume.contracts.inputs import CatalogItemId, OklchColor, Point2D
+
+# Проектные пороги LUME для генерации и оценки. Шаг сетки дан по осям.
+CORNER_MARGIN_M = 0.35
+PANE_MIN_M = 0.20
+FRAME_WIDTH_M = 0.065
+# Тип верха задаётся числом точек ломаной слева направо, включая обе стойки.
+HEAD_SHAPES = {2: OpeningShape.TRAPEZOID, 3: OpeningShape.TRIANGULAR}
+
+
+def head_shape(profile: tuple[Point2D, ...]) -> OpeningShape | None:
+    size = len(profile)
+    return HEAD_SHAPES[size] if size in HEAD_SHAPES else None
 
 
 class WallZoneRole(StrEnum):
@@ -70,6 +83,9 @@ class DecorElementKind(StrEnum):
     FRIEZE_PANEL = "frieze_panel"
     CORBEL_BRACKET = "corbel_bracket"
     FLOWER_BOX = "flower_box"
+    LIGHT_FIXTURE = "light_fixture"
+    EQUIPMENT = "equipment"
+    ROOF_WINDOW = "roof_window"
 
 
 class AttachedKind(StrEnum):
@@ -120,6 +136,7 @@ class OpeningDetail(BaseModel):
     opening_id: str
     wall_id: str
     shape: OpeningShape
+    head_profile_m: tuple[Point2D, ...] = ()
     is_door: bool
     door_kind: DoorKind | None = None
     sash_count: int = Field(ge=1, le=6)
@@ -142,6 +159,12 @@ class OpeningDetail(BaseModel):
 
     @model_validator(mode="after")
     def _validate_parts(self) -> Self:
+        profile = self.head_profile_m
+        if profile:
+            if self.is_door or head_shape(profile) != self.shape:
+                raise ValueError("Профиль верха не соответствует форме окна")
+            if any(a.x >= b.x for a, b in pairwise(profile)):
+                raise ValueError("Профиль верха задаётся по возрастанию координаты вдоль стены")
         if self.is_door != (self.door_kind is not None):
             raise ValueError("door_kind обязателен только для двери")
         if self.trim_kind is not TrimKind.NONE and self.casing_width_m <= 0:
@@ -157,6 +180,7 @@ class DecorPlacement(BaseModel):
     model_config = FROZEN_CONFIG
 
     decor_id: str
+    house_number: int | None = Field(default=None, ge=1)
     catalog_item_id: CatalogItemId
     wall_id: str
     kind: DecorElementKind
@@ -231,6 +255,7 @@ class FacadeDetailPlan(BaseModel):
     style_label: str
     roof_material: MaterialKind
     roof_color: OklchColor
+    drain_color: OklchColor | None = None
     plinth_material: MaterialKind
     plinth_color: OklchColor
     finish_zones: tuple[WallFinishZone, ...]

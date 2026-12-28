@@ -1,0 +1,13 @@
+train,test,pairs,accuracy,above_half_houses
+shift,shift,438,0.5682,12
+shift,width,439,0.4993,0
+shift,height,417,0.5,0
+width,shift,438,0.5041,6
+width,width,439,0.6088,12
+width,height,417,0.5,0
+height,shift,438,0.5089,3
+height,width,439,0.5,0
+height,height,417,0.7921,15
+mix,shift,438,0.5714,12
+mix,width,439,0.6233,15
+mix,height,417,0.7921,15

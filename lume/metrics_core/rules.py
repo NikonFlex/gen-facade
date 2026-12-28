@@ -3,14 +3,15 @@
 from dataclasses import dataclass
 from itertools import combinations
 
+import shapely
+
 from lume import contracts
+from lume.contracts.detailing import CORNER_MARGIN_M, PANE_MIN_M
 from lume.contracts.results import FLAT_ROOF_MIN_CHIMNEY_M
 
 from .inputs import MetricsEvaluationInput
 
-CORNER_MARGIN_M = 0.35
 EPS = 1e-8
-PANE_MIN_M = 0.20
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,30 +38,10 @@ def _hits(a: contracts.PlanOpening, b: contracts.PlanOpening) -> bool:
 
 
 def _decor(o: contracts.PlanOpening, d: contracts.DecorPlacement) -> bool:
-    """Пересечение многоугольника с прямоугольником по горизонтальным сечениям."""
-    points = d.polygon_m
-    edges = list(zip(points, points[1:] + points[:1], strict=True))
-    left, right = o.offset_m, o.offset_m + o.width_m
-    levels = {p.y for p in points} | {o.sill_m, o.sill_m + o.height_m}
-    levels.update(
-        a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x)
-        for a, b in edges
-        for x in (left, right)
-        if min(a.x, b.x) < x < max(a.x, b.x)
-    )
-    cuts = sorted(levels)
-    for low, high in zip(cuts[:-1], cuts[1:], strict=True):
-        y = (low + high) / 2
-        spans = sorted(
-            a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)
-            for a, b in edges
-            if min(a.y, b.y) < y < max(a.y, b.y)
-        )
-        if o.sill_m < y < o.sill_m + o.height_m and any(
-            x < right - EPS and z > left + EPS for x, z in zip(spans[::2], spans[1::2], strict=True)
-        ):
-            return True
-    return False
+    """Проверяем площадь. При касании границ общей площади нет."""
+    shape = shapely.Polygon([(p.x, p.y) for p in d.polygon_m])
+    frame = shapely.box(o.offset_m, o.sill_m, o.offset_m + o.width_m, o.sill_m + o.height_m)
+    return shape.intersection(frame.buffer(-EPS)).area > 0
 
 
 def _overlaps(data: MetricsEvaluationInput) -> list[str]:
@@ -102,6 +83,16 @@ def _stacks(data: MetricsEvaluationInput) -> list[str]:
 
 def _window_bad(data: MetricsEvaluationInput, o: contracts.PlanOpening) -> bool:
     wall = next(w for w in data.sheet.walls_2d if w.wall_id == o.wall_id)
+    wing_id = next(w.wing_id for w in data.plan.walls if w.wall_id == o.wall_id)
+    wing = next(w for w in data.plan.wings if w.wing_id == wing_id)
+    if wing.has_attic and o.sill_m >= wing.eave_height_m - EPS:
+        frame = shapely.box(o.offset_m, o.sill_m, o.offset_m + o.width_m, o.sill_m + o.height_m)
+        fields = [
+            shapely.Polygon([(p.x, p.y) for p in z.polygon_m])
+            for z in data.details.finish_zones
+            if z.wall_id == o.wall_id and z.role is contracts.WallZoneRole.GABLE_FIELD
+        ]
+        return not shapely.union_all(fields).buffer(EPS).covers(frame)
     cornice = min(
         (
             p.y
@@ -123,11 +114,7 @@ def _blocked(data: MetricsEvaluationInput) -> list[str]:
     return [
         o.opening_id
         for o in data.plan.openings
-        if data.level(o) == 1
-        and any(
-            z.wall_id == o.wall_id and z.start_m < o.offset_m + o.width_m and z.end_m > o.offset_m
-            for z in data.plan.forbidden_zones_floor1
-        )
+        if data.level(o) == 1 and any(z.overlaps_span(o) for z in data.plan.forbidden_zones_floor1)
     ]
 
 
@@ -149,7 +136,10 @@ def geometry_rules(data: MetricsEvaluationInput) -> GeometryRulesMetrics:
             k
             for k, o in windows.items()
             if k in parts
-            and min(o.width_m / parts[k].muntin_cols, o.height_m / parts[k].muntin_rows)
+            and min(
+                o.width_m / (parts[k].muntin_cols * parts[k].sash_count),
+                o.height_m / parts[k].muntin_rows,
+            )
             < PANE_MIN_M - EPS
         ],
         "Запретная зона": _blocked(data),

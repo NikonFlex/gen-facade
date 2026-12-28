@@ -48,6 +48,7 @@ from lume.contracts.enums import (
     TextureOrientation,
     UncertaintyKind,
     ViewZoneKind,
+    WingRole,
     advance_search_status,
 )
 from lume.contracts.geometry import (
@@ -109,6 +110,7 @@ from lume.contracts.style_palettes import StyleArchitecturalRule, all_style_rule
 from lume.contracts.yard import (
     ParcelShapeKind,
     TerrainMode,
+    VehicleAccess,
     YardFeature,
     YardLayout,
     YardOptionMetrics,
@@ -211,6 +213,7 @@ __all__ = [
     "WallRhythm",
     "WallSegment",
     "WallTerrain",
+    "WingRole",
     "WingSpec",
     "advance_search_status",
     "build_studio_openapi",
@@ -240,6 +243,7 @@ __all__ = [
     "YardPriority",
     "YardPlacementSide",
     "YardZoneKind",
+    "VehicleAccess",
     "YardFeature",
     "YardOptionMetrics",
     "YardLayout",

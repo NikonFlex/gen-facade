@@ -32,6 +32,7 @@ class CommandRequest:
     style: int = 1
     seed: int | None = None
     port: int = 18765
+    config: Path | None = None
 
 
 type Executor = Callable[[CommandRequest], Outcome | RefusalCode]
@@ -63,6 +64,11 @@ def build_parser() -> argparse.ArgumentParser:
             action="store_true",
             help="Проверить аргументы и доступность входа без запуска.",
         )
+        sub.set_defaults(config=None)
+        if spec.name == "dataset":
+            sub.add_argument(
+                "--config", type=Path, help="JSON серии планов, нужны --seed и новый --output"
+            )
         sub.add_argument("--input", type=Path, help="Входной файл команды")
         sub.add_argument("--output", type=Path, help="Каталог результата и report.json")
         sub.add_argument("--style", type=int, choices=range(1, 25), default=1)
@@ -78,8 +84,14 @@ def _execute(args: argparse.Namespace, executor: Executor | None) -> Outcome | R
     source: Path | None = args.input
     if source is not None and not (source.is_file() and os.access(source, os.R_OK)):
         return Outcome.VALIDATION
+    if args.config is not None and (
+        source is not None or args.output is None or args.seed is None or args.seed < 0
+    ):
+        return Outcome.ARGUMENTS
     if args.check:
-        return Outcome.SUCCESS
+        return (
+            _check_series(args.config, args.output) if args.config is not None else Outcome.SUCCESS
+        )
     request = CommandRequest(
         args.command,
         source,
@@ -89,6 +101,7 @@ def _execute(args: argparse.Namespace, executor: Executor | None) -> Outcome | R
         args.style,
         args.seed,
         args.port,
+        args.config,
     )
     try:
         reason = (default_executor if executor is None else executor)(request)
@@ -99,7 +112,43 @@ def _execute(args: argparse.Namespace, executor: Executor | None) -> Outcome | R
     return reason if isinstance(reason, Outcome | RefusalCode) else Outcome.EXECUTION
 
 
+def _check_series(path: Path, output: Path) -> Outcome:
+    from lume.data.series import Sampler, SeriesConfig, exclusions
+
+    try:
+        config = SeriesConfig.model_validate_json(path.read_bytes())
+        Sampler(config, 0)
+        exclusions(config)
+        if output.exists():
+            raise ValueError(f"Каталог уже существует: {output}")
+    except (ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return Outcome.VALIDATION
+    return Outcome.SUCCESS
+
+
+def _series(path: Path, seed: int, output: Path) -> Outcome:
+    from lume.data.series import SeriesConfig, export_series
+
+    try:
+        config = SeriesConfig.model_validate_json(path.read_bytes())
+        prepare = None
+        if config.verify_training:
+            from lume.pipeline import corpus
+
+            prepare = corpus.prepare
+        export_series(config, seed, output, prepare=prepare)
+    except (ValueError, OSError, RuntimeError) as exc:
+        print(exc, file=sys.stderr)
+        raise
+    return Outcome.SUCCESS
+
+
 def default_executor(request: CommandRequest) -> Outcome | RefusalCode:
+    if request.config is not None:
+        if request.seed is None or request.output is None:
+            return Outcome.ARGUMENTS
+        return _series(request.config, request.seed, request.output)
     from .executor import execute
 
     return execute(request)

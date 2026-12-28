@@ -1,6 +1,7 @@
 """Геометрия участка и сравнимые варианты двора по gf#841."""
 
 from enum import StrEnum
+from math import ceil
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -37,6 +38,19 @@ class YardPlacementSide(StrEnum):
     REAR = "rear"
 
 
+class VehicleAccess(StrEnum):
+    GARAGE = "garage"
+    OPEN = "open"
+    CARPORT = "carport"
+    GUEST = "guest"
+    PEDESTRIAN = "pedestrian"
+
+
+class AccessKind(StrEnum):
+    RAMP = "garage_ramp"
+    STEP = "service_step"
+
+
 class YardZoneKind(StrEnum):
     PATIO = "patio"
     WALKWAY = "walkway"
@@ -52,6 +66,15 @@ class YardZoneKind(StrEnum):
     WICKET = "wicket"
 
 
+def flight_steps(height_m: float) -> int:
+    return ceil(height_m / 0.15)
+
+
+def _import_step_count(data: dict) -> int:
+    """Двор без явного счётчика хранит перепад в самой лестнице."""
+    return flight_steps(data["height_m"]) if data["kind"] is YardZoneKind.GARDEN_STEPS else 0
+
+
 class YardFeature(BaseModel):
     model_config = FROZEN_CONFIG
 
@@ -61,6 +84,7 @@ class YardFeature(BaseModel):
     elevation_z_m: float
     height_m: float = Field(default=0.0, ge=0)
     material: MaterialKind
+    step_count: int = Field(default_factory=_import_step_count, ge=0)
 
 
 class YardOptionMetrics(BaseModel):
@@ -80,6 +104,7 @@ class YardLayout(BaseModel):
 
     schema_version: str = SCHEMA_VERSION
     yard_id: str
+    vehicle_access: VehicleAccess = VehicleAccess.OPEN
     site: SiteIR
     parcel_shape: ParcelShapeKind
     terrain_mode: TerrainMode

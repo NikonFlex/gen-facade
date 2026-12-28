@@ -1,0 +1,53 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дома · Повторное сравнение</title>
+<style>
+body{max-width:1220px;margin:4vh auto;padding:0 16px;background:#f3f4ed;color:#173c37;font:17px/1.45 system-ui}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+h1{font-size:clamp(22px,3vw,34px);line-height:1.13}
+img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;margin-bottom:8px}
+button{color:inherit;background:white;border:1px solid #9baeaa;border-radius:12px;padding:12px;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{outline:3px solid #338476}
+button:disabled{opacity:.5;cursor:default}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+#save{background:#145447;color:white}small{color:#405c58}
+@media(max-width:670px){main{grid-template-columns:1fr}img{max-height:30vh}body{margin:12px auto}button{padding:6px}}
+</style>
+<body>
+<b id="progress"></b>
+<h1>Какой дом выглядит естественнее?</h1>
+<p id="brief"></p>
+<main><button data-pick="A"><img alt="">Дом А</button><button data-pick="B"><img alt="">Дом Б</button></main>
+<nav><button id="back">Назад</button><button data-pick="tie">Равноценны</button>
+<button data-pick="skip">Трудно сказать</button><button id="save" hidden>Скачать ответы</button></nav>
+<small>Оцените пропорции, детали и материалы. Ракурсы, освещение и участки могут различаться.
+Ответы хранятся в этой вкладке до закрытия. Скачайте их после последней пары.</small>
+<script>
+const pairs = /*DATA*/;
+const answers = [];
+const get = id => document.getElementById(id);
+function render() {
+  const pair = pairs[answers.length];
+  get('progress').textContent = pair ? pair.pair+' / '+pairs.length : 'Все пары оценены';
+  get('brief').textContent = pair ? pair.brief : 'Сохраните файл или вернитесь к предыдущей паре.';
+  get('back').disabled = !answers.length;
+  get('save').hidden = !!pair;
+  for (const button of document.querySelectorAll('[data-pick]')) button.hidden = !pair;
+  if (pair) pair.urls.forEach((url,i)=>document.images[i].src=url);
+}
+for (const button of document.querySelectorAll('[data-pick]')) button.onclick = () => {
+  const {urls, ...pair} = pairs[answers.length];
+  const pick = button.dataset.pick;
+  answers.push({...pair,pick,selected:pair.order[['A','B'].indexOf(pick)] ?? pick});
+  render();
+};
+get('back').onclick = () => {answers.pop(); render()};
+get('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'answers-repeat.json';
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(answers,null,2)],{type:'application/json'}));
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+render();
+</script></body></html>

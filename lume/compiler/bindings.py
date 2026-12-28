@@ -50,7 +50,8 @@ def _validate_scene(ctx: CompileContext) -> None:
         len(walls) != len(plan.walls)
         or set(walls) != {w.wall_id for w in scene.wall_terrains}
         or set(walls) != {r.wall_id for r in ctx.lattice.rhythms}
-        or set(walls) != {f.wall_id for f in ctx.lattice.slot_frames}
+        or {r.wall_id for r in ctx.lattice.rhythms if r.axes_m}
+        != {f.wall_id for f in ctx.lattice.slot_frames}
         or set(walls.values()) != wings.keys()
         or wings.keys() != roofs.keys()
         or ctx.spec.full_storeys != max(w.full_storeys for w in plan.wings)

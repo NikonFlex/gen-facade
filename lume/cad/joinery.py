@@ -4,11 +4,13 @@ from math import atan, cos, pi, sin
 
 from shapely import LineString, Point, Polygon, box, union_all
 
+from lume.cad import roof_dormers
 from lume.cad.layers import Layer, texture
 from lume.cad.model import Lighting
 from lume.cad.palette import GLASS, LIGHT, WOOD, shade, srgb
 from lume.contracts.detailing import DoorKind, PedimentKind, ShutterKind, TrimKind
 from lume.contracts.enums import MaterialKind, OpeningShape
+from lume.geometry.joinery import FRAME_PROJECTION_M, SILL_EXTENSION_M
 
 
 def arch(x, u, v, rise):
@@ -26,6 +28,8 @@ def contour(h, d):
     w, t = h.width_m, h.height_m
     u, v = x + w, y + t
     kind = d.shape if d else OpeningShape.RECTANGULAR
+    if d and d.head_profile_m:
+        return Polygon([(x, y), (u, y), *((p.x, p.y) for p in reversed(d.head_profile_m))])
     if kind in (OpeningShape.ROUND, OpeningShape.OVAL):
         a, b = (min(w, t) / 2,) * 2 if kind is OpeningShape.ROUND else (w / 2, t / 2)
         return Polygon(
@@ -41,7 +45,7 @@ def contour(h, d):
     if kind in (OpeningShape.ARCHED, OpeningShape.SEGMENTAL):
         rise = min(w / 2, t) if kind is OpeningShape.ARCHED else min(0.23 * w, t)
         return Polygon([(x, y), (u, y), *arch(x, u, v, rise)])
-    return box(x, 0 if kind is OpeningShape.FRENCH else y, u, v)
+    return box(x, y, u, v)
 
 
 def bars(glass, d):
@@ -78,11 +82,25 @@ def lights(name, inner, d, glass):
     x, y, u, v = inner.bounds
     if d.has_transom:
         z = v - (v - y) * 0.22
-        yield Layer(name + ":transom", "transom", inner & box(x, z, u, v), glass, -0.02, 0.04)
+        yield Layer(
+            name + ":transom",
+            "transom",
+            inner & box(x, z, u, v),
+            glass,
+            -0.02,
+            0.04,
+            MaterialKind.GLASS,
+        )
     if d.has_sidelights:
         for i, s in enumerate((x, u - (u - x) * 0.16)):
             shape = inner & box(s, y, s + (u - x) * 0.16, v)
-            yield Layer(f"{name}:side:{i}", "sidelight", shape, glass, -0.02, 0.04)
+            yield Layer(
+                f"{name}:side:{i}", "sidelight", shape, glass, -0.02, 0.04, MaterialKind.GLASS
+            )
+
+
+def flush_exit(kind, sill):
+    return sill == 0 and kind in (DoorKind.GARAGE_GATE, DoorKind.SERVICE_SIDE)
 
 
 def leaf(name, inner, kind, color):
@@ -96,9 +114,16 @@ def leaf(name, inner, kind, color):
             yield Layer(
                 f"{name}:panel:{i}:{j}", kind, panel & inner, shade(color, 1.15), -0.025, 0.03
             )
-    handle = box(x + 0.72 * w, y + 0.44 * (v - y), x + 0.94 * w, y + 0.44 * (v - y) + 0.045)
+    yield from hardware(name, inner, w, flush_exit(kind, y))
+
+
+def hardware(name, inner, w, flush=False):
+    x, y, u, v = inner.bounds
+    end = x + w - min(w * 0.06, 0.04)
+    handle = box(end - min(w * 0.22, 0.21), y + 0.44 * (v - y), end, y + 0.44 * (v - y) + 0.045)
     yield Layer(name + ":handle", "handle", handle, "#e2bc73", 0.025, 0.08)
-    yield Layer(name + ":threshold", "threshold", box(x, y - 0.07, u, y), "#a49d90", 0.1, 0.12)
+    if not flush:
+        yield Layer(name + ":threshold", "threshold", box(x, y - 0.07, u, y), "#a49d90", 0.1, 0.12)
 
 
 def shutters(name, cut, d):
@@ -146,6 +171,9 @@ def surround(name, cut, d):
     k, c, w = d.trim_kind, srgb(d.trim_color), d.casing_width_m
     if k is not TrimKind.NONE:
         outer = cut.buffer(w, join_style="mitre")
+        # Продлеваем вырез книзу, чтобы вернуть наличник только по бокам и сверху.
+        if flush_exit(d.door_kind, y):
+            cut = cut | box(x, y - w, u, y + w)
         m = {
             TrimKind.BRICK_SURROUND: MaterialKind.BRICK,
             TrimKind.STONE_ARCHITRAVE: MaterialKind.NATURAL_STONE,
@@ -156,6 +184,8 @@ def surround(name, cut, d):
         )
         if k in (TrimKind.WIDE_MOLDED, TrimKind.CARVED_WOOD):
             bead = outer - outer.buffer(-0.026)
+            if flush_exit(d.door_kind, y):
+                bead = bead - cut
             yield Layer(name + ":bead", "molding", bead, shade(c, 0.78), 0.09, 0.025)
         if k is TrimKind.CARVED_WOOD:
             crest = union_all(
@@ -163,9 +193,23 @@ def surround(name, cut, d):
             )
             yield Layer(name + ":crest", "crest", crest, c, 0.1, 0.1)
     if d.sill_thickness_m:
-        sill = box(x - w - 0.05, y - d.sill_thickness_m, u + w + 0.05, y)
-        yield Layer(
-            name + ":sill", "sill", sill, c, d.sill_projection_m, d.sill_projection_m + 0.02
+        sill = box(x - w - SILL_EXTENSION_M, y - d.sill_thickness_m, u + w + SILL_EXTENSION_M, y)
+
+        # Десятипроцентный уклон к улице. Задняя кромка входит в откос на 20 мм.
+        def point(s, z, depth):
+            return s, z + 0.10 * (depth - d.sill_projection_m - 0.02), depth - d.sill_projection_m
+
+        faces = roof_dormers.prism(sill, point, d.sill_projection_m + 0.02)
+        shape = roof_dormers.projection(faces, lambda p: p[:2])
+        yield roof_dormers.Folded(
+            name + ":sill",
+            "sill",
+            shape,
+            c,
+            d.sill_projection_m,
+            d.sill_projection_m + 0.02,
+            MaterialKind.METAL_PANEL,
+            faces=faces,
         )
     if d.shutter_kind is not ShutterKind.NONE:
         yield from shutters(name, cut, d)
@@ -173,32 +217,55 @@ def surround(name, cut, d):
         yield from crown(name, cut, d)
 
 
+def glazed_leaf(name, inner, d, color, glass):
+    x, y, u, v = inner.bounds
+    pane = inner.buffer(-min(0.09, 0.16 * (u - x), 0.16 * (v - y)), join_style="mitre")
+    yield Layer(name, "door", inner - pane, color, -0.015, 0.08)
+    yield Layer(name + ":glass", "glass", pane, glass, -0.05, 0.045, MaterialKind.GLASS)
+    yield from glazing(name, pane, d, color)
+    yield from hardware(name, inner, u - x)
+
+
+def filling(name, inner, d, color, glass, door):
+    if not door:
+        yield Layer(name, "glass", inner, glass, -0.05, 0.045, MaterialKind.GLASS)
+        yield from glazing(name, inner, d, color)
+        return
+    kind = d.door_kind if d else DoorKind.MAIN_ENTRANCE
+    if kind is DoorKind.TERRACE_GLASS:
+        yield from glazed_leaf(name, inner, d, color, glass)
+    else:
+        yield Layer(name, "door", inner, color, -0.05, 0.045, MaterialKind.TIMBER_CLADDING)
+        yield from leaf(name, inner, kind, color)
+
+
+def _mounted(h, data):
+    return (
+        h.is_main_entrance
+        and data.details
+        and any(
+            item.wall_id == h.wall_id and item.catalog_item_id in (133, 134, 135, 136)
+            for item in data.details.decor_placements
+        )
+    )
+
+
 def components(h, cut, d, data):
     name = "opening:" + h.opening_id
     color = srgb(d.frame_color) if d else WOOD
-    kind = d.door_kind if d else DoorKind.MAIN_ENTRANCE
-    opaque = h.opening_id in data.door_opening_ids and kind is not DoorKind.TERRACE_GLASS
+    door = h.opening_id in data.door_opening_ids
     glass = GLASS if data.lighting_mode == Lighting.DAY else LIGHT
     width = min(d.frame_width_m if d else 0.06, min(h.width_m, h.height_m) * 0.18)
     inner = cut.buffer(-width, join_style="mitre")
+    if d and flush_exit(d.door_kind, h.sill_m):
+        x, y, u, _ = inner.bounds
+        inner = inner | (cut & box(x, h.sill_m, u, y))
     yield frame(h, cut, inner, color)
-    yield Layer(
-        name,
-        "door" if opaque else "glass",
-        inner,
-        color if opaque else glass,
-        -0.05,
-        0.045,
-        MaterialKind.TIMBER_CLADDING if opaque else MaterialKind.GLASS,
-    )
-    if opaque:
-        yield from leaf(name, inner, kind, color)
-        if data.lighting_mode != Lighting.DAY:
-            x, _, _, v = cut.bounds
-            lamp = Point(x - 0.23, v - 0.28).buffer(0.086, quad_segs=4)
-            yield Layer(name + ":lamp", "light", lamp, LIGHT, 0.12, 0.12)
-    else:
-        yield from glazing(name, inner, d, color)
+    yield from filling(name, inner, d, color, glass, door)
+    if door and data.lighting_mode != Lighting.DAY and not _mounted(h, data):
+        x, _, _, v = cut.bounds
+        lamp = Point(x - 0.23, v - 0.28).buffer(0.086, quad_segs=4)
+        yield Layer(name + ":lamp", "light", lamp, LIGHT, 0.12, 0.12)
     if d:
         yield from lights(name, inner, d, glass)
         yield from surround(name, cut, d)
@@ -211,7 +278,7 @@ def frame(h, cut, inner, color):
         "frame",
         cut - inner,
         color,
-        0.018,
+        FRAME_PROJECTION_M,
         0.12,
         attrs={"data-opening": h.opening_id},
     )

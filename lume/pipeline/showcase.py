@@ -140,7 +140,7 @@ def _compile(rich: data.RichSyntheticCase) -> compiler.Compilation:
     return compiler.compile_constraints(context)
 
 
-def _solve(rich, compiled):
+def _solve(rich, compiled, *, house_number: int | None = None):
     seed = rich.case.inputs.seed
     lattice_build = compiled.context.lattice
     prior = model.AnalyticPrior(
@@ -152,11 +152,13 @@ def _solve(rich, compiled):
         )
     )
     smc = inference.SMCOptions(particles=1, seed=seed)
-    outcome = inference.search_trajectories(
-        prior, contracts.make_rng(seed), smc, compiled.problem
-    )
+    outcome = inference.search_trajectories(prior, contracts.make_rng(seed), smc, compiled.problem)
     options = compiler.SheetOptions(
-        roof_stacks=rich.roof_stacks, stack_bases=rich.stack_bases, door_kinds=rich.door_kinds
+        roof_stacks=rich.roof_stacks,
+        stack_bases=rich.stack_bases,
+        door_kinds=rich.door_kinds,
+        entry_equipment=True,
+        house_number=house_number,
     )
     selected = select_portfolio(compiled, outcome, 1, options)
     if not selected:
@@ -204,12 +206,14 @@ class CertifiedHouse:
         return _snapshot(self.rich, self.compiled, self.solution)
 
 
-def certify(seed: int, options: data.RichHouseOptions) -> CertifiedHouse:
+def certify(
+    seed: int, options: data.RichHouseOptions, *, house_number: int | None = None
+) -> CertifiedHouse:
     rich = data.synthesize_rich_house(
         seed, contracts.make_rng(seed), metrics_core.total_flux_ulx, options
     )
     compiled = _compile(rich)
-    return CertifiedHouse(rich, compiled, _solve(rich, compiled))
+    return CertifiedHouse(rich, compiled, _solve(rich, compiled, house_number=house_number))
 
 
 @lru_cache(maxsize=32)
@@ -389,6 +393,8 @@ def _passports(rich, solution):
         for solid in parts:
             key = solid.name
             if key not in result:
+                if solid.catalog_item_id is not None:
+                    metadata[key] = dict(catalog_item_id=solid.catalog_item_id)
                 material = solid.material or solid.kind.value
                 result[key] = _passport((key, solid.kind, material, solid.color), metadata)
     return result

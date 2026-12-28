@@ -7,6 +7,8 @@ from shapely import Polygon
 
 from lume.contracts.enums import MaterialKind, TextureOrientation
 
+PAVING_DEPTH = 0.045
+
 type Grid = tuple[float, TextureOrientation, float]
 
 

@@ -4,6 +4,8 @@ import hashlib
 from functools import cache
 from typing import NamedTuple
 
+import numpy
+
 from lume.contracts import (
     BuildingKind,
     ContourShape,
@@ -23,8 +25,11 @@ from lume.contracts import (
     TextureOrientation,
     TextureSpec,
     WallSegment,
+    WingRole,
     WingSpec,
 )
+from lume.contracts.detailing import TrimKind
+from lume.contracts.style_palettes import get_style_rule
 from lume.contracts.style_registry import (
     CellEvidenceCode,
     load_style_registry,
@@ -37,32 +42,74 @@ FRONT = "wall-0"
 
 
 class Projection(NamedTuple):
-    left: int
-    right: int
+    width: int
     depth: int
+    # -1 у западного края, 0 по центру, 1 у восточного края.
+    anchor: int
 
 
-# X относительно центра дома. Северные выступы перечислены с востока на запад.
-_LAYOUTS: dict[Template, tuple[ContourShape, tuple[Projection, ...]]] = {
-    Template.RECTANGLE: (ContourShape.RECTANGLE, ()),
-    Template.L: (ContourShape.L_SHAPE, (Projection(2, 7, 6),)),
-    Template.T: (ContourShape.COMPLEX, (Projection(-3, 3, 5),)),
-    Template.U: (ContourShape.U_SHAPE, (Projection(3, 7, 5), Projection(-7, -3, 5))),
-    Template.BAY: (ContourShape.COMPLEX, (Projection(-2, 2, 1),)),
-    Template.EXTENSION: (ContourShape.COMPLEX, (Projection(-7, -1, 4),)),
+class Layout(NamedTuple):
+    shape: ContourShape
+    minimum_width: int
+    projections: tuple[Projection, ...]
+
+
+# Северные выступы перечислены с востока на запад.
+_LAYOUTS = {
+    Template.RECTANGLE: Layout(ContourShape.RECTANGLE, 8, ()),
+    Template.L: Layout(ContourShape.L_SHAPE, 10, (Projection(5, 6, 1),)),
+    Template.T: Layout(ContourShape.COMPLEX, 10, (Projection(6, 5, 0),)),
+    Template.U: Layout(ContourShape.U_SHAPE, 12, (Projection(4, 5, 1), Projection(4, 5, -1))),
+    Template.BAY: Layout(ContourShape.COMPLEX, 8, (Projection(4, 1, 0),)),
+    Template.EXTENSION: Layout(ContourShape.COMPLEX, 10, (Projection(6, 4, -1),)),
 }
 
 
-def _wing(name: str, levels: int, attic: bool) -> WingSpec:
+class Dimensions(NamedTuple):
+    width: float
+    depth: float
+    pitch: float
+
+
+# Длинная сторона габарита 59 ручных TRAIN, квантильный профиль в метрах.
+# Измерение и границы применимости — docs/gf936/proportions.md.
+_QUANTILES = (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
+_LONG_SIDE_M = (6, 8.43, 9.10, 11.07, 13.35, 14.73, 16)
+
+
+def studio_dimensions(recipe: Recipe, rng: Rng, garage: bool) -> Dimensions:
+    # У двух крыльев П-плана остаётся открытый двор. Эркер и терраса
+    # требуют не менее четырёх метров задней стены под выход и окна.
+    low = max(_LAYOUTS[recipe.template].minimum_width, 11 if garage else 8)
+    # Выборка из допустимой части распределения без скопления у минимума.
+    start = float(numpy.interp(low, _LONG_SIDE_M, _QUANTILES))
+    q = start + (1 - start) * _draw(rng)
+    width = round(float(numpy.interp(q, _QUANTILES, _LONG_SIDE_M)), 1)
+    # Конёк вдоль улицы, торцевые окна мансарды выходят на боковые стены.
+    pitch = 3 + 0.15 * int(3 * _draw(rng))
+    # Для широкого остекления предпочтителен вытянутый объём, для окон
+    # с наличниками — компактный. Сравнение до дорогой трассировки лучей.
+    rule = get_style_rule(recipe.style_profile_id)
+    aspect = 1.53 if rule.trim_kind is TrimKind.NONE else 1.33
+    depths = (8 + round((min(width, 12) - 8) * _draw(rng), 1) for _ in range(3))
+    depth = min(depths, key=lambda d: abs(width / d - aspect))
+    return Dimensions(width, depth, pitch)
+
+
+def _wing(name: str, role: WingRole, levels: int, attic: bool, pitch: float) -> WingSpec:
     return WingSpec(
-        wing_id=name, full_storeys=levels, has_attic=attic, eave_height_m=levels * STOREY_M
+        wing_id=name, role=role, full_storeys=levels, has_attic=attic, eave_height_m=levels * pitch
     )
 
 
-def _outline(recipe: Recipe, depth: float) -> tuple[tuple[WingSpec, ...], tuple[WallSegment, ...]]:
-    wings = [_wing("main", recipe.full_storeys, recipe.has_attic)]
+def _outline(
+    recipe: Recipe, size: Dimensions
+) -> tuple[tuple[WingSpec, ...], tuple[WallSegment, ...]]:
+    half, depth = size.width / 2, size.depth
+    main = _wing("main", WingRole.MAIN, recipe.full_storeys, recipe.has_attic, size.pitch)
+    wings = [main]
     walls: list[WallSegment] = []
-    cursor = Point2D(x=-7, y=0)
+    cursor = Point2D(x=-half, y=0)
 
     def edge(x: float, y: float, wing: WingSpec) -> None:
         nonlocal cursor
@@ -75,18 +122,21 @@ def _outline(recipe: Recipe, depth: float) -> tuple[tuple[WingSpec, ...], tuple[
             )
             cursor = end
 
-    edge(7, 0, wings[0])
-    edge(7, depth, wings[0])
-    for i, part in enumerate(_LAYOUTS[recipe.template][1]):
+    edge(half, 0, main)
+    edge(half, depth, main)
+    for i, part in enumerate(_LAYOUTS[recipe.template].projections):
         levels = 1 if recipe.template is Template.EXTENSION else recipe.full_storeys
-        wing = _wing(f"rear-{i}", levels, False)
+        wing = _wing(f"rear-{i}", WingRole.REAR, levels, False, size.pitch)
+        # Боковые крылья примыкают к краям дома, центральные остаются на оси.
+        center = part.anchor * (half - part.width / 2)
+        left, right = center - part.width / 2, center + part.width / 2
         wings.append(wing)
-        edge(part.right, depth, wings[0])
-        edge(part.right, depth + part.depth, wing)
-        edge(part.left, depth + part.depth, wing)
-        edge(part.left, depth, wing)
-    edge(-7, depth, wings[0])
-    edge(-7, 0, wings[0])
+        edge(right, depth, main)
+        edge(right, depth + part.depth, wing)
+        edge(left, depth + part.depth, wing)
+        edge(left, depth, wing)
+    edge(-half, depth, main)
+    edge(-half, 0, main)
     return tuple(wings), tuple(walls)
 
 
@@ -124,17 +174,24 @@ def _draw(rng: Rng) -> float:
 
 
 def cottage_plan(recipe: Recipe, rng: Rng) -> PlanIR:
-    wings, walls = _outline(recipe, 9 + round(2 * _draw(rng), 3))
+    size = Dimensions(14, 9 + round(2 * _draw(rng), 3), STOREY_M)
+    return plan_for_size(recipe, size, _openings(recipe.full_storeys))
+
+
+def plan_for_size(
+    recipe: Recipe, size: Dimensions, openings: tuple[PlanOpening, ...] = ()
+) -> PlanIR:
+    wings, walls = _outline(recipe, size)
     return PlanIR(
         plan_id=f"cottage-{recipe.template}",
         input_format=InputFormat.METRIC_JSON,
-        mode=PlanMode.WITH_OPENINGS,
-        contour_shape=_LAYOUTS[recipe.template][0],
+        mode=PlanMode.WITH_OPENINGS if openings else PlanMode.BLANK_CUBE,
+        contour_shape=_LAYOUTS[recipe.template].shape,
         scale_origin=ScaleOrigin.METRIC_NATIVE,
         building_kind=BuildingKind.COTTAGE,
         wings=wings,
         walls=walls,
-        openings=_openings(recipe.full_storeys),
+        openings=openings,
         forbidden_zones_floor1=(),
     )
 

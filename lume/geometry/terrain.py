@@ -13,6 +13,9 @@ from lume.contracts import Point3D, SiteIR, SiteProvenance, WallSegment
 from lume.contracts.base import FROZEN_CONFIG
 
 MM = 1000
+TREAD_M = 0.30
+TERRACE_RUN_M = 2.40
+GARAGE_RUN_M = 3.60
 
 
 class GeometryModel(BaseModel):

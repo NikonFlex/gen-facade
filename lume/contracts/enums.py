@@ -27,6 +27,14 @@ class PlanMode(StrEnum):
     WITH_OPENINGS = "with_openings"
 
 
+class WingRole(StrEnum):
+    """Способ примыкания крыла к общей кровле коттеджа."""
+
+    INDEPENDENT = "independent"
+    MAIN = "main"
+    REAR = "rear"
+
+
 class ContourShape(StrEnum):
     """Класс геометрии внешнего контура плана."""
 

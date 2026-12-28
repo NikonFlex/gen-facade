@@ -19,7 +19,7 @@ from lume.contracts import (
     cap_candidate_pool,
 )
 from lume.contracts.style_palettes import get_style_rule
-from lume.geometry.axes import GridOptions, SlotFrame, WallGrid, wall_positions
+from lume.geometry.axes import GridOptions, SlotFrame, WallGrid, sparse_positions, wall_positions
 from lume.geometry.scene import SceneBuild
 from lume.geometry.terrain import GeometryModel, WallAxis
 
@@ -36,6 +36,7 @@ class LatticeOptions(GridOptions):
     cap: int = Field(default=32, ge=1)
     exact_sizes: tuple[ExactSize, ...] = ()
     width_m: float = Field(default=1.2, gt=0)
+    corner_margin_m: float = Field(default=0, ge=0)
 
 
 class Placement(GeometryModel):
@@ -93,7 +94,8 @@ def _pool(
         link = Placement(slot_id=frame.slot_id, candidate_id=exact.candidate_id)
     items = sorted(required, key=lambda c: c.candidate_id)
     keys = {item.candidate_id for item in items}
-    width = min(options.width_m, 2 * frame.center_m, 2 * (length - frame.center_m))
+    clearance = min(frame.center_m, length - frame.center_m)
+    width = min(options.width_m, 2 * (clearance - options.corner_margin_m))
     if len(items) < options.cap and width > 0:
         optional = _optional(width, options.head_m - options.sill_m, options.shapes)
         items.extend(c for c in optional if c.candidate_id not in keys)
@@ -153,15 +155,29 @@ def build_candidate_lattice(
     scene: SceneIR | SceneBuild,
     spec: HouseSpec,
     options: LatticeOptions = DEFAULT_LATTICE,
+    *,
+    axes: dict[tuple[str, int], tuple[float, ...]] | None = None,
 ) -> LatticeBuild:
     """Для классификации по реальным скатам каждого крыла передавайте полный SceneBuild."""
     rule = get_style_rule(spec.style_profile_id)
     order = (*rule.preferred_window_shapes, rule.accent_window_shape, *OpeningShape)
-    options = options.model_copy(update={"shapes": tuple(dict.fromkeys(order))})
+    options = options.model_copy(update={"shapes": options.shapes or tuple(dict.fromkeys(order))})
     fixed = _by_wall(plan)
     slots, frames, links, rhythms = [], [], [], []
-    for grid in _grids(plan, scene, spec, options):
-        rhythm, positions = wall_positions(grid, fixed[grid.axis.wall.wall_id])
+    grids = _grids(plan, scene, spec, options)
+    if axes is not None and set(axes) != {
+        (g.axis.wall.wall_id, level)
+        for g in grids
+        for level in range(1, g.wing.full_storeys + int(g.attic) + 1)
+    }:
+        raise ValueError("Нужен ряд для каждой стены и этажа")
+    for grid in grids:
+        openings = fixed[grid.axis.wall.wall_id]
+        rhythm, positions = (
+            wall_positions(grid, openings)
+            if axes is None
+            else sparse_positions(grid, openings, axes)
+        )
         rhythms.append(rhythm)
         for frame, source in positions:
             slot, link = _pool(options, frame, source, grid.axis.length)

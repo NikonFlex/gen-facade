@@ -4,9 +4,9 @@ from .webgl_shaders import SHARED
 
 _SETUP = """
 (()=>{
-const canvas=document.createElement('canvas'),shadowSize=1024
-canvas.width=480
-canvas.height=300
+const canvas=document.createElement('canvas'),shadowSize=1280
+canvas.width=640
+canvas.height=480
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:true})
 const grid=document.querySelector('.gallery'),mode=grid.dataset.mode
 const book={},names=[''],layers=Array.from({length:5},()=>({checked:true}))
@@ -21,43 +21,40 @@ function orientation({contour,roof}){
  return {yaw,pitch,zoom:1,panX:0,panY:0}
 }
 function orbit(card,scene){
- const home=scene.house.center(),view=prepare(scene)
+ const view=prepare(scene)
  const initial=orientation(card.article.dataset)
- const base=fit(scene.parts,home,basis(initial.yaw,initial.pitch))*1.12
+ const {center:home,half}=frameHouse(scene.parts,basis(initial.yaw,initial.pitch))
  scene.parts=[]
  names.length=1
- let camera={...initial},pending=false,settle,preview=false
+ let camera={...initial},pending=false
  function paint(){
   pending=false
   const {yaw,pitch,zoom,panX,panY}=camera
   const axes=basis(yaw,pitch)
   const center=add(add(home,axes.right,panX),axes.vertical,panY)
-  const eye=add(center,axes.back,base/zoom)
-  const vp=matrix(axes,eye,0,canvas.width/canvas.height)
-  view.draw({vp,eye,axes},preview)
+  const eye=add(center,axes.back,Math.hypot(...scene.all.size())+1)
+  const vp=matrix(axes,eye,half/zoom,canvas.width/canvas.height)
+  view.draw({vp,eye,axes,projection:'ortho'})
   card.ctx.drawImage(canvas,0,0,card.el.width,card.el.height)
  }
- function update(moving=false){
-  clearTimeout(settle)
-  preview=moving
-  if(moving)settle=setTimeout(()=>update(),110)
+ function update(){
   if(!pending)requestAnimationFrame(paint)
   pending=true
  }
- function spin(dx=0,dy=0,factor=1,moving=false){
+ function spin(dx=0,dy=0,factor=1){
   camera.yaw+=dx
   camera.pitch=clamp(camera.pitch+dy,.035,1.52)
   camera.zoom=clamp(camera.zoom*factor,.48,4)
-  update(moving)
+  update()
  }
  function drag(x,y,pan){
-  if(!pan)return spin(-x*.009,y*.008,1,true)
-  const k=2*base*tanFov/(card.el.clientHeight*camera.zoom)
+  if(!pan)return spin(-x*.009,y*.008)
+  const k=2*half/(card.el.clientHeight*camera.zoom)
   camera.panX-=x*k
   camera.panY+=y*k
-  update(true)
+  update()
  }
- const zoom=delta=>spin(0,0,Math.exp(-delta*.001),true)
+ const zoom=delta=>spin(0,0,Math.exp(-delta*.001))
  pointers(card.el,{drag,zoom},()=>{},e=>e.ctrlKey||e.altKey||document.activeElement===card.el)
  card.el.onpointerleave=()=>card.el.blur()
  paint()

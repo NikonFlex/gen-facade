@@ -14,9 +14,10 @@ from .inputs import MetricsEvaluationInput
 @dataclass(frozen=True, slots=True)
 class BriefStyleAlignmentMetrics:
     brief_clauses_satisfied_ratio: float
-    style_attested_ratio: float
+    style_attested_ratio: float | None
     style_palette_match: bool
     alignment_score: float
+    decor_count: int
 
 
 @cache
@@ -72,5 +73,5 @@ def alignment(data: MetricsEvaluationInput) -> BriefStyleAlignmentMetrics:
         and bool(walls)
         and all(z.color == palette.primary_color for z in walls)
     )
-    brief, verified = float(mean(clauses)), float(mean(hits)) if hits else 1.0
-    return BriefStyleAlignmentMetrics(brief, verified, match, (brief + verified + match) / 3)
+    brief, verified = float(mean(clauses)), float(mean(hits)) if hits else None
+    return BriefStyleAlignmentMetrics(brief, verified, match, (brief + match) / 2, len(hits))

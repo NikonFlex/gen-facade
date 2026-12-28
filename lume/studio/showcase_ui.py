@@ -1,5 +1,6 @@
 """Метаданные галереи отделены от тяжёлых видов выбранного проекта."""
 
+from collections import Counter
 from html import escape
 
 from lume import contracts, data, pipeline
@@ -20,7 +21,7 @@ DOWNLOADS = (
     "drawing.dxf",
     "schedule.csv",
 )
-GROUPS = ("Геометрия", "Согласованность", "Стиль", "Гармония", "Новизна · свет")
+GROUPS = ("Геометрия", "Согласованность", "Запрос и палитра", "Гармония", "Свет, лк")
 LIGHTS = dict(zip(Lighting, ("День", "Вечер", "Ночь"), strict=True))
 
 
@@ -119,22 +120,53 @@ def miniature(rule, roof=None):
     </svg>"""
 
 
+def decor_sources(h):
+    counts = Counter(d.catalog_item_id for d in h.details.decor_placements)
+    registry = load_style_registry()
+    items = {item.item_id: item for item in registry.items}
+    label = next(p.label for p in registry.profiles if p.profile_id == h.style_profile_id)
+    anchor = f"src-{h.style_profile_id}-{label.lower().replace(' ', '-')}"
+    source = (
+        "https://github.com/NikonFlex/gen-facade/blob/"
+        f"a4ee852f9ada57142d56e54b9c21d215bec41939/docs/research/styles.md#{anchor}"
+    )
+    rows = []
+    for key, count in sorted(counts.items()):
+        item = items[key]
+        code = item.evidence_by_profile[str(h.style_profile_id)]
+        rows.append(
+            f"<tr><td>{escape(item.name)}</td>"
+            f'<td style="white-space:nowrap">{count}</td><td>{code}</td>'
+            f"<td>{escape(item.geometry_rule)}</td></tr>"
+        )
+    return f"""<details><summary>Основания для декора · {sum(counts.values())}</summary>
+    <p>E — пример в источнике. V — отдельный вариант. H — гипотеза.
+    ? — в реестре нет свидетельства для этого профиля. Это не запрет.</p>
+    <p><a href="{escape(source)}" rel="noreferrer" target="_blank">Источники профиля ↗</a></p>
+    <table><tr><th>Деталь</th><th style="white-space:nowrap">Шт.</th>
+    <th style="white-space:nowrap">Код</th><th>Когда деталь исключают</th></tr>
+    {"".join(rows)}</table></details>"""
+
+
 def certificate(h):
     r = h.result
     scores = "".join(
-        f'<span title="{label}">{v:.2f}</span>'
+        f"<span>{label} · {v:.2f}</span>"
         for label, v in zip(GROUPS, metrics(h.metrics), strict=True)
     )
     return (
         f'<p class="cert">{r.search_status.name} · Z- {r.z_minus:.3g} · '
         f"Z+_mask {h.z_plus_mask:.3g} · Z+_max {r.z_plus_max:.3g}</p>"
         f'<div class="scores">{scores}</div>'
+        "<p>Запрос и палитра оцениваются по параметрам проекта. "
+        "Свет суммируется по проёмам. Нет сравнения с TRAIN.</p>"
+        f"{decor_sources(h)}"
     )
 
 
 def _stage(key, mode):
     return f"""<div class="mini-stage">
-    <canvas class="mini3d" width="480" height="300" data-slot="{key}"
+    <canvas class="mini3d" width="640" height="480" data-slot="{key}"
     data-src="/studio/mesh/{key}?lighting={mode}" tabindex="0"
     aria-label="Модель дома № {key}. Shift для сдвига, колесо после клика для зума"></canvas>
     <span>3D · крутите мышью</span><div>
@@ -184,12 +216,13 @@ def lighting(key, mode):
     )
 
 
-def gallery(items, mode):
+def gallery(items, mode, slots=""):
+    query = f"slots={escape(slots)}&amp;" if slots else ""
     cards = "".join(_card(h, mode) for h in items)
     script = f'<script type="text/javascript">{GALLERY}</script>' if cards else ""
     count = f'<span id="shown-count" aria-live="polite">{len(items)}</span> из {len(items)}'
     return f"""<div class="row heading"><h2>Галерея домов · {count}</h2>
-    {lighting("", mode)}{create_form()}</div>
+    {lighting(query, mode)}{create_form()}</div>
     <form id="filters">{controls(True)}<button type="reset">Сбросить</button></form>
     <p class="hint">Палитра OKLCH 60-30-10 · Колесо после клика — зум · Shift — сдвиг</p>
     <section class="grid gallery" data-mode="{mode}">{cards}</section>
@@ -244,6 +277,6 @@ def project(item, key, mode, views):
     {viewer(item, path + "mesh.glb?lighting=" + mode, mode)}
     {editing_forms(item, key)}<div class="tools">{links}</div>
     <section class="pair"><article><h2>Развёртки фасадов</h2>
-    {drawing(views["facade.svg"])}{certificate(item)}<p>{" / ".join(GROUPS)}</p></article>
+    {drawing(views["facade.svg"])}{certificate(item)}</article>
     <article><h2>Генплан участка</h2>{drawing(views["site_plan.svg"])}{yard(item)}
     </article></section>"""

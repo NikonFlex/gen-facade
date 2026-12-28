@@ -8,7 +8,7 @@ from lume.compiler.graph import Compilation
 from lume.compiler.joinery import joinery
 from lume.compiler.layout import Recipe, SheetOptions, Wall, finish, wall_capacity
 from lume.compiler.ornament import blocked_corners, ornament, prepare
-from lume.compiler.volumes import attachments, garden, rooftop, stacks
+from lume.compiler.volumes import attachments, balconies, garden, rooftop, stacks
 from lume.contracts import FacadeDetailPlan
 from lume.geometry.terrain import WallAxis
 
@@ -36,6 +36,7 @@ def _assemble(recipe, walls, pipes):
         style_label=rule.label,
         roof_material=rule.roof_material,
         roof_color=rule.roof_color,
+        drain_color=recipe.drain_color(),
         plinth_material=rule.plinth_material,
         plinth_color=rule.plinth_color,
         finish_zones=tuple(z for w in walls for z in w.zones),
@@ -60,7 +61,9 @@ def layout(compiled, path, options):
         wall_capacity(w)
         prepare(w)
         joinery(w, shapes)
+    for w in walls:
         attachments(w, pipes)
+    balconies(walls)
     garden(walls)
     for w in walls:
         fixtures(w)

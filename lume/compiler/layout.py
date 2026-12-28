@@ -3,10 +3,11 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cache
+from hashlib import sha256
 
 import shapely
 
-from lume import contracts, geometry
+from lume import contracts
 from lume.compiler.bindings import CompileContext
 from lume.contracts import StyleEvidence, WallZoneRole
 from lume.contracts.style_registry import (
@@ -17,6 +18,7 @@ from lume.contracts.style_registry import (
     resolve_profile_recipe,
 )
 from lume.geometry.terrain import WallAxis
+from lume.geometry.window_heads import gable_polygon
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +27,8 @@ class SheetOptions:
     biome: contracts.PresentationBiome = contracts.PresentationBiome.TEMPERATE_MEADOW
     door_kinds: Mapping[str, contracts.DoorKind] = field(default_factory=dict)
     stack_bases: Mapping[str, tuple[float, float, float]] = field(default_factory=dict)
+    entry_equipment: bool = False
+    house_number: int | None = None
 
 
 _registry = cache(load_style_registry)
@@ -57,6 +61,16 @@ class Recipe:
             elif entry.enabled:
                 self.evidence[n] = StyleEvidence.INFERRED
 
+    def variant(self, part: str, count: int) -> int:
+        """Один выбор на дом, независимо от порядка стен и семян остальных процедур."""
+        key = f"{part}:{self.spec.house_id}".encode()
+        return int.from_bytes(sha256(key).digest(), "big") % count
+
+    def drain_color(self):
+        # None оставляет нейтральное покрытие металла.
+        choices = self.rule.roof_color, self.rule.frame_color, self.spec.palette.primary_color, None
+        return choices[self.variant("drain", len(choices))]
+
     def items(self):
         return tuple(
             contracts.SheetItemRecord(
@@ -74,20 +88,6 @@ def polygon_points(poly):
 
 def opening_box(op):
     return shapely.box(op.offset_m, op.sill_m, op.offset_m + op.width_m, op.sill_m + op.height_m)
-
-
-def _gable(axis, scene):
-    start = axis.wall.start
-    for face in scene.surfaces:
-        if face.kind is not geometry.SurfaceKind.GABLE or face.wing_id != axis.wall.wing_id:
-            continue
-        coords = [
-            (x / 1000 - start.x, y / 1000 - start.y, z / 1000) for x, y, z in face.vertices_mm
-        ]
-        if all(abs(x * axis.dy - y * axis.dx) < 0.001 for x, y, z in coords):
-            poly = shapely.Polygon([(x * axis.dx + y * axis.dy, z) for x, y, z in coords])
-            return poly.intersection(shapely.box(0, 0, axis.length, poly.bounds[3]))
-    return shapely.Polygon()
 
 
 @dataclass
@@ -116,7 +116,7 @@ class Wall:
         self.clearance = self.zero - next(
             t.z_terrain_m for t in scene.scene.wall_terrains if t.wall_id == self.id
         )
-        self.gable = _gable(self.axis, scene)
+        self.gable = gable_polygon(self.axis, scene)
         self.body = shapely.box(0, 0, self.width, self.height)
         self.holes = shapely.union_all([opening_box(o) for o in self.openings])
         self.occupied = self.holes
@@ -171,6 +171,19 @@ class Wall:
         )
 
 
+def _gable_finish(recipe, wall):
+    palette = recipe.spec.palette
+    variant = recipe.variant("gable", 5)
+    # У фахверка фон под балками остаётся общим для всей стены.
+    if recipe.rule.profile_id == 9 or variant >= 2:
+        return wall
+    if variant == 0:
+        return palette.accent_material, palette.accent_color
+    options = (palette.secondary_material, palette.primary_material, palette.accent_material)
+    material = next((m for m in options if m != wall[0]), wall[0])
+    return material, wall[1]
+
+
 def finish(w):
     palette = w.ctx.spec.palette
     primary = (palette.primary_material, palette.primary_color)
@@ -179,14 +192,20 @@ def finish(w):
     base = shapely.Polygon([*nodes, (w.width, 0), (0, 0)])
     w.zone(WallZoneRole.PLINTH, base, (w.rule.plinth_material, w.rule.plinth_color))
     w.zone(WallZoneRole.GROUND_STOREY, shapely.box(0, 0, w.width, w.pitch), primary)
+    upper = primary
     if w.wing.full_storeys == 2:
         upper = secondary if w.rule.upper_storey_distinct_material else primary
         w.zone(WallZoneRole.UPPER_STOREY, shapely.box(0, w.pitch, w.width, w.height), upper)
     if w.gable.area > 0:
-        w.zone(WallZoneRole.GABLE_FIELD, w.gable, primary if w.rule.profile_id == 9 else secondary)
+        w.zone(WallZoneRole.GABLE_FIELD, w.gable, _gable_finish(w.recipe, upper))
     if w.main and w.rule.profile_id in (1, 2, 3, 4, 5, 12):
         a = w.main.offset_m
-        stripe = shapely.box(max(0, a - 0.4), 0, min(w.width, a + w.main.width_m + 0.4), w.pitch)
+        end = a + w.main.width_m
+        # Сохраняем фон до угла хотя бы на половине узкого простенка.
+        margin = min(0.4, a / 2, (w.width - end) / 2)
+        if margin <= 1e-8:
+            return
+        stripe = shapely.box(a - margin, 0, end + margin, w.pitch)
         w.zone(WallZoneRole.ACCENT_BAND, stripe, (palette.accent_material, palette.accent_color))
 
 

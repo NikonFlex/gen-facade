@@ -98,11 +98,12 @@ class Drawing(BaseModel):
     def _opening(self, group, op, detail):
         elevation.surround(group, op, detail)
         shape = detail.shape
+        clip = elevation.window_clip(group, op, detail)
         attributes = {
             "data-opening": op.opening_id,
             "data-wall": op.wall_id,
             "data-shape": shape.value,
-            "clip-path": f"url(#{shape.value})",
+            "clip-path": clip,
         }
         ElementTree.SubElement(
             group,
@@ -114,7 +115,7 @@ class Drawing(BaseModel):
             height=str(op.height_m),
             fill=elevation.glass(self.palette.accent_color, detail.frame_color),
         )
-        elevation.glazing(group, op, detail)
+        elevation.glazing(group, op, detail, clip)
 
     def svg(self) -> bytes:
         height, low = elevation.bounds(self.details)

@@ -23,11 +23,13 @@ from lume.contracts import (
     SiteProvenance,
 )
 from lume.contracts.base import FROZEN_CONFIG
+from lume.contracts.detailing import CORNER_MARGIN_M, head_shape
 from lume.contracts.migration_registry import ProvenanceMark
 from lume.contracts.style_palettes import get_style_rule
 from lume.data.cottages import cottage_plan, flat_site, house_spec
 from lume.data.records import Example, Recipe
-from lume.geometry.terrain import MM
+from lume.geometry.terrain import MM, WallAxis
+from lume.geometry.window_heads import gable_polygon, head_profile
 from lume.rays.light import FULL
 
 
@@ -207,23 +209,40 @@ def synthesize_case(
     return certify_plan(case_seed, (plan, site, spec), recipe, total_flux_ulx)
 
 
-def _grid_options(plan: PlanIR, site: SiteIR, spec: HouseSpec) -> geometry.LatticeOptions:
+def _grid_options(
+    plan: PlanIR, site: SiteIR, spec: HouseSpec, shell: geometry.SceneBuild
+) -> geometry.LatticeOptions:
     shapes = {}
     rule = get_style_rule(spec.style_profile_id)
+    family = ()
     if site.provenance is SiteProvenance.GEOJSON_EXPLICIT:
+        family = rule.preferred_window_shapes[:1]
+        walls = {w.wall_id: w for w in plan.walls}
+        eaves = {w.wing_id: w.eave_height_m for w in plan.wings}
         for o in plan.openings:
             if o.sill_m > 0:
-                shapes[o.opening_id] = _window_shape(o.sill_m, spec, rule.accent_window_shape)
-    return geometry.LatticeOptions(spacing_m=4, fixed_shapes=shapes)
+                wall = walls[o.wall_id]
+                if o.sill_m >= eaves[wall.wing_id]:
+                    shapes[o.opening_id] = _attic_shape(wall, shell, o, rule)
+                else:
+                    shapes[o.opening_id] = _window_shape(o.sill_m, rule)
+    return geometry.LatticeOptions(
+        spacing_m=4, shapes=family, fixed_shapes=shapes, corner_margin_m=CORNER_MARGIN_M
+    )
 
 
-def _window_shape(sill: float, spec: HouseSpec, accent: OpeningShape) -> OpeningShape:
-    if sill >= 3 * spec.full_storeys:
-        return OpeningShape.OVAL if spec.style_profile_id == 13 else accent
+def _attic_shape(wall, shell, opening, rule) -> OpeningShape:
+    if rule.profile_id in (1, 3, 4, 5, 12):
+        profile = head_profile(gable_polygon(WallAxis.along(wall), shell), opening)
+        return head_shape(profile) or OpeningShape.RECTANGULAR
+    return OpeningShape.OVAL if rule.profile_id == 13 else rule.accent_window_shape
+
+
+def _window_shape(sill: float, rule) -> OpeningShape:
     if sill < 0.5:
         return OpeningShape.FRENCH
     if sill < 1:
-        return get_style_rule(spec.style_profile_id).preferred_window_shapes[0]
+        return rule.preferred_window_shapes[0]
     return OpeningShape.RECTANGULAR
 
 
@@ -236,7 +255,9 @@ def certify_plan(
     plan, site, spec = context
     config = geometry.SceneOptions(roof=geometry.RoofOptions(kind=recipe.roof))
     shell = geometry.build_scene(plan, site, spec, config)
-    grid = geometry.build_candidate_lattice(plan, shell, spec, _grid_options(plan, site, spec))
+    grid = geometry.build_candidate_lattice(
+        plan, shell, spec, _grid_options(plan, site, spec, shell)
+    )
     inputs = Example(
         seed=case_seed,
         mark=ProvenanceMark.CODE,

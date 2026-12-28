@@ -1,6 +1,38 @@
 """Автономный клиент WebGL 2. Геометрия GLB уже в метрах, вертикаль Y."""
 
-_GEOMETRY = r"""
+import json
+
+from lume.contracts import detailing
+from lume.contracts.enums import RefusalCode
+from lume.contracts.yard import AccessKind, YardZoneKind
+
+# Роли деталей CAD дополняют публичные типы отделки и зон участка.
+_CATEGORY_TYPES = (
+    detailing.WallZoneRole,
+    detailing.DoorKind,
+    detailing.TrimKind,
+    detailing.ShutterKind,
+    detailing.PedimentKind,
+    detailing.DecorElementKind,
+    detailing.AttachedKind,
+    detailing.RailingKind,
+    detailing.ColumnKind,
+    YardZoneKind,
+    AccessKind,
+)
+_CATEGORIES = {item.value for enum in _CATEGORY_TYPES for item in enum if item.value != "none"}
+_CATEGORIES.update(
+    """
+    wall roof stack window door detail light glass sidelight transom shine
+    frame handle sill threshold panel muntin molding crest keystone
+    gable cheek mullion cap flashing fascia gutter snow_guard drain clamp funnel
+    brace glint order rafter relief rust step support terrain tread shrub stone paving
+    """.split()
+)
+_GEOMETRY = (
+    f"const categories=new Set({json.dumps(sorted(_CATEGORIES))})\n"
+    f"const invalidSpec={json.dumps(RefusalCode.INVALID_SPEC)}\n"
+    + r"""
 const phase=['day','evening','night'].indexOf(mode)
 const up=[0,1,0], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const add=(a,b,k=1)=>a.map((x,i)=>x+k*b[i])
@@ -8,27 +40,32 @@ const unit=a=>{const length=Math.hypot(...a)||1;return a.map(x=>x/length)}
 const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi))
 const materials={
- plaster:0,concrete:0,fiber_cement:0,brick:1,clinker_tile:1,timber_cladding:2,wood:2,
+ plaster:0,stucco:0,lime_wash:0,concrete:12,fiber_cement:13,composite_panel:13,brick:1,clinker_tile:1,timber_cladding:2,wood:2,
  log:3,standing_seam:4,metal_panel:4,ceramic_tile:5,slate:5,bitumen_shingle:5,
  natural_stone:6,artificial_stone:6,glass:7,light:8,terrain:9,lawn:9,paving:10,foliage:11
 }
-function group(id){
- const patterns=[/^(wall|finish|gable|plinth)/,/^(roof|stack|fascia|gutter|drain|funnel)/,
- /^opening/,/^(decor|attached|guard|shadow)/,/^(yard|tree|site|terrain|fence|path)/]
- const i=patterns.findIndex(r=>r.test(id))
- return i<0?3:i
+const layerIndex={wall:0,roof:1,opening:2,decor:3,yard:4}
+const glazing=new Set(['glass','window','sidelight','transom'])
+const paving=new Set(['walkway','apron','parking_pad','patio','driveway','paving','garden_steps'])
+function invalidMetadata(field){
+ const error=new Error('GLB: неизвестное или отсутствующее поле extras.'+field)
+ error.code=invalidSpec
+ error.field=field
+ throw error
 }
-function material(node){
- const name=node.name
- const material=book[name]?.material||node.extras?.material||''
- const category=book[name]?.category||node.extras?.category||''
- if(material==='glass')return 7
- if(category==='light'||/:(light|lamp)\b/.test(name))return 8
- if(/glass/.test(name+':'+category)||['sidelight','transom'].includes(category))return 7
- if(name.startsWith('tree:'))return name.endsWith(':trunk')?2:11
- if(name==='yard:terrain'||category==='lawn'||category==='garden_bed')return 9
- if(/^(walkway|apron|parking_pad|patio|driveway|paving|garden_steps)$/.test(category))return 10
- return materials[material]??materials[category]??0
+function appearance({extras}){
+ const {layer,category,material}=extras??{}
+ if(typeof layer!=='string'||!Object.hasOwn(layerIndex,layer))invalidMetadata('layer')
+ if(!categories.has(category))invalidMetadata('category')
+ if(typeof material!=='string'||!Object.hasOwn(materials,material))invalidMetadata('material')
+ let matId=materials[material]
+ if(category==='light')matId=8
+ else if(category==='shine'||glazing.has(category))matId=7
+ else if(category==='roof'&&material==='concrete')matId=14
+ else if(category==='lawn'||category==='terrain')matId=9
+ else if(paving.has(category))matId=10
+ const emits=matId===8||(matId===7&&glazing.has(category))
+ return {layer:layerIndex[layer],matId,emits}
 }
 function bounds(){
  const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x)
@@ -52,12 +89,12 @@ function parse(buffer){
  const scene={house:bounds(),all:bounds(),parts:[],lights:[],paths:[]}
  for(const node of doc.nodes){
   const a=doc.meshes[node.mesh].primitives[0].attributes
-  const p=doc.accessors[a.POSITION],layer=group(node.name),matId=material(node)
+  const p=doc.accessors[a.POSITION],{layer,matId,emits}=appearance(node)
   const box=bounds()
   box.extend(p.min,p.max)
   scene.all.extend(p.min,p.max)
   if(layer!==4)scene.house.extend(p.min,p.max)
-  if(matId===7||matId===8)scene.lights.push({box,layer,matId})
+  if(emits)scene.lights.push({box,layer,matId})
   if(matId===10)scene.paths.push(box)
   scene.parts.push({layer,matId,id:names.push(node.name)-1,p:read(p,Float32Array,3),
                     color:read(doc.accessors[a.COLOR_0],Uint8Array,4)})
@@ -98,6 +135,7 @@ function batches(parts){
  return buffers
 }
 """
+)
 
 _PROJECTION = """
 const tanFov=Math.tan(19*Math.PI/180)
@@ -118,18 +156,33 @@ function matrix(axes,eye,half,aspect){
  const rows=[row(right,scale/aspect),row(vertical,scale),z,w]
  return new Float32Array([0,1,2,3].flatMap(i=>rows.map(r=>r[i])))
 }
+// Project only architecture. A distant tree should never make the building smaller.
+function housePoints(parts,visit){
+ for(const {layer,p} of parts){
+  if(layer===layerIndex.yard)continue
+  for(let i=0;i<p.length;i+=3)visit([p[i],p[i+1],p[i+2]])
+ }
+}
+function frameHouse(parts,{right,vertical,back}){
+ const frame=bounds()
+ housePoints(parts,point=>{
+  const local=[dot(point,right),dot(point,vertical),dot(point,back)]
+  frame.extend(local,local)
+ })
+ const [x,y,z]=frame.center(),[w,h]=frame.size()
+ const center=add(add(add([0,0,0],right,x),vertical,y),back,z)
+ const half=Math.max(w*canvas.height/canvas.width/.81,h/.73)*.5
+ return {center,half}
+}
 // Fit the actual projected house, including the porch nearest to the eye.
 function fit(parts,home,{right,vertical,back}){
  const aspect=canvas.width/canvas.height
  let distance=0
- for(const {layer,p} of parts){
-  if(layer===4)continue
-  for(let i=0;i<p.length;i+=3){
-   const v=[p[i]-home[0],p[i+1]-home[1],p[i+2]-home[2]]
-   const half=Math.max(Math.abs(dot(v,right))/aspect,Math.abs(dot(v,vertical)))
-   distance=Math.max(distance,dot(v,back)+half/(tanFov*.87))
-  }
- }
+ housePoints(parts,point=>{
+  const v=add(point,home,-1)
+  const half=Math.max(Math.abs(dot(v,right))/aspect,Math.abs(dot(v,vertical)))
+  distance=Math.max(distance,dot(v,back)+half/(tanFov*.87))
+ })
  return distance
 }
 """
@@ -267,7 +320,7 @@ function navigate(scene,engine){
   const preview=interactive&&slow
   resizeBuffer(preview)
   cam.mark()
-  engine.draw(cam.state(),preview)
+  engine.draw(cam.state())
   // Probe completion once per full frame. No recurring timer while idle.
   if(!preview)requestAnimationFrame(next=>{slow=next-time>34})
  }
@@ -341,7 +394,7 @@ uniform int phase;
 out vec4 pixel;
 void main(){
  float h=smoothstep(.15,1.1,uv.y);
- vec3 c=mix(vec3(.97,.965,.89),vec3(.39,.69,.93),h);
+ vec3 c=mix(vec3(.91,.934,.92),vec3(.835,.887,.905),h);
  if(phase==1)c=mix(vec3(1.,.72,.44),vec3(.25,.26,.51),h);
  if(phase==2){
   c=mix(vec3(.19,.28,.45),vec3(.025,.046,.13),h);
@@ -371,22 +424,6 @@ void main(){
  gl_Position=vp*vec4(position,1.);
 }
 `
-// The motion pass reuses the same VAOs on devices missing the frame budget.
-const motionFS=`#version 300 es
-precision highp float;
-precision highp int;
-in vec3 base;
-flat in vec3 face;
-flat in int kind;
-uniform vec3 sun;
-uniform int phase;
-out vec4 pixel;
-void main(){
- vec3 c=base*(.65+.43*abs(dot(face,sun)));
- if(phase>0&&(kind==7||kind==8))c=vec3(1.,.84,.52);
- pixel=vec4(c,1.);
-}
-`
 const mainFS=`#version 300 es
 precision highp float;
 precision highp int;
@@ -394,8 +431,8 @@ in vec3 world,base,bary;
 flat in vec3 face;
 flat in int kind;
 uniform vec3 eye,sun,orthoView;
-uniform mat4 lightVP;
-uniform highp sampler2DShadow shadowMap;
+uniform mat4 lightVP,skyVP;
+uniform highp sampler2DShadow shadowMap,skyMap;
 uniform int phase,lightCount,pathCount;
 uniform vec4 lamps[48],paths[16];
 out vec4 pixel;
@@ -420,38 +457,67 @@ float pcf(vec3 n){
  }
  return vis/9.;
 }
+// Fraction of open sky around a receiver. Sample a spiral in metres,
+// so the soft contact along the base survives camera and zoom changes.
+float skylight(vec3 n){
+ float visible=0.;
+ for(int i=0;i<12;i++){
+  float a=float(i)*2.399963;
+  float r=.048+.003*float(i*i);
+  vec3 ray=vec3(cos(a),.73,sin(a));
+  ray+=n*max(0.,.16-dot(n,ray));
+  vec3 q=(skyVP*vec4(world+r*ray,1.)).xyz*.5+.5;
+  visible+=texture(skyMap,q);
+ }
+ return .50+.50*visible/12.;
+}
 // Filter the recessed joint in metres. The nearest edge supplies its bevel.
-float masonry(vec2 uv,vec2 size,float width,inout vec2 slope){
+float masonry(vec2 uv,vec2 size,float width,inout vec2 slope,out float jointMask){
  vec2 q=uv/size;
  q.x+=.5*mod(floor(q.y),2.);
  vec2 r=fract(q)-.5;
  vec2 d=(.5-abs(r))*size;
- float dist=min(d.x,d.y),aa=min(.025,.45*fwidth(dist));
- float body=smoothstep(.001,width+aa,dist);
+ float dist=min(d.x,d.y);
+ vec2 footprint=fwidth(uv);
+ float aa=.5*min(.04,d.x<d.y?footprint.x:footprint.y);
+ float detail=1.-smoothstep(.42,1.3,fwidth(uv.y)/size.y);
+ float joint=.5*width;
+ float body=mix(.88,smoothstep(joint-aa-.002,joint+aa+.002,dist),detail);
  vec2 axis=d.x<d.y?vec2(1,0):vec2(0,1);
- slope-=axis*sign(r)*body*(1.-body)*1.65;
- return mix(.52,.9+.2*hash(floor(q)),body);
+ jointMask=1.-body;
+ slope-=axis*sign(r)*body*jointMask*(kind==1?.58:1.05)*detail;
+ float tone=1.+.18*(hash(floor(q))-.5)*detail;
+ return mix(kind==1?.84:.68,tone,body);
 }
 float wood(vec2 uv,bool logWall,inout vec2 slope){
  float course=uv.y/(logWall?.26:.15);
  float rim=fract(course)-.5;
- float grain=noise(vec2(uv.x*1.6,uv.y*95.+1.6*noise(uv*3.)));
+ float fiber=uv.y*95.+2.4*noise(uv*2.)+.5*noise(uv*6.);
+ float grain=mix(.5,noise(vec2(uv.x*1.6,fiber)),1.-smoothstep(.006,.026,fwidth(uv.y)));
+ float streak=noise(vec2(uv.x*.82,uv.y*19.+noise(uv*.82)));
+ float rings=sin(fiber*3.14+grain*5.)*(1.-smoothstep(.004,.024,fwidth(uv.y)));
+ slope.y+=.045*rings;
+ grain+=.22*rings;
  float aa=min(.25,.5*fwidth(course));
- float bevel=smoothstep(.41-aa,.5+aa,abs(rim));
- slope.y+=logWall?rim*1.9:sign(rim)*bevel*.55;
- return (.83+.16*grain+.13*hash(vec2(floor(course),3.)))*(1.-.4*bevel);
+ float detail=1.-smoothstep(.38,1.,fwidth(course));
+ float bevel=smoothstep(.41-aa,.5+aa,abs(rim))*detail;
+ slope.y+=logWall?rim*1.6*detail:sign(rim)*bevel*.29;
+ float board=(hash(vec2(floor(course),3.))-.5)*detail;
+ return (.86+.10*grain+.18*streak+.20*board)*(1.-.35*bevel);
 }
 float metalSeam(float x,inout vec2 slope){
  float t=fract(x/.52+.5)-.5;
- float rib=1.-smoothstep(.008,.025+.35*fwidth(t),abs(t));
- slope.x+=sign(t)*rib*.85;
+ float footprint=min(.45,fwidth(x)/.52);
+ float rib=(1.-smoothstep(.004,.023+.52*footprint,abs(t)))*(.023/(.023+.32*footprint));
+ slope.x+=sign(t)*rib*.56;
  return 1.-rib*.34;
 }
 float roofTile(vec2 uv,inout vec2 slope){
  float row=uv.y/.31;
  float wave=6.283185*(uv.x/.22+.5*floor(row));
- slope+=vec2(.34*sin(wave),.14*fract(row));
- return (.92+.08*cos(wave))*(.67+.33*smoothstep(.0,.19,fract(row)));
+ float detail=1.-smoothstep(.32,1.,max(fwidth(row),fwidth(uv.x)/.22));
+ slope+=vec2(.21*sin(wave),.09*fract(row))*detail;
+ return mix(.9,(.94+.06*cos(wave))*(.74+.26*smoothstep(.0,.19,fract(row))),detail);
 }
 float lawn(vec2 p){
  float dist=5.;
@@ -460,30 +526,54 @@ float lawn(vec2 p){
   vec4 box=paths[i];
   dist=min(dist,length(max(abs(p-box.xy)-box.zw,vec2(0))));
  }
- float grass=.7+.26*noise(p*1.4)+.24*hash(floor(p*95.));
+ float grass=.57+.12*noise(p*.39)+.045*noise(p*4.);
  return grass*mix(.72,1.,smoothstep(0.,.56,dist));
 }
-float finish(vec2 uv,inout vec2 slope){
- float fleck=hash(floor(uv*170.))-.5;
- if(kind==1)return masonry(uv,vec2(.25,.075),.009,slope)+.09*fleck; // brick
+float finish(vec2 uv,inout vec2 slope,out float jointMask){
+ jointMask=0.;
+ float detail=1.-smoothstep(.003,.035,length(fwidth(uv)));
+ float fleck=(hash(floor(uv*170.))-.5)*detail;
+ vec2 pores=vec2(noise(uv*87.),noise(uv*87.+41.))-.5;
+ if(kind==0||kind==1||kind==12)slope+=pores*detail*.19;
+ if(kind==0){
+  float wash=.58*noise(uv*1.7)+.42*noise(uv*5.2);
+  return 1.+.12*(wash-.5)+.055*fleck;
+ }
+ if(kind==12||kind==14)return .94+.12*noise(uv*2.)+.1*fleck;
+ if(kind==13){
+  vec2 panel=fract(uv/vec2(1.2,.6));
+  vec2 edge=min(panel,1.-panel)*vec2(1.2,.6);
+  return mix(.61,1.,smoothstep(.0,.009,min(edge.x,edge.y)));
+ }
+ if(kind==1)return masonry(uv,vec2(.25,.075),.009,slope,jointMask)+.09*fleck; // brick
  if(kind==2||kind==3)return wood(uv,kind==3,slope);
  if(kind==4)return metalSeam(uv.x,slope);
  if(kind==5)return roofTile(uv,slope);
  if(kind==6){ // split stone
   slope+=.23*vec2(fleck,noise(uv*26.)-.5);
-  return masonry(uv,vec2(.49,.23),.019,slope)*(.8+.34*noise(uv*14.))+.18*fleck;
+  return masonry(uv,vec2(.49,.23),.019,slope,jointMask)*(.8+.34*noise(uv*14.))+.18*fleck;
  }
  if(kind==9)return lawn(world.xz);
- if(kind==10)return masonry(world.xz,vec2(.32,.19),.012,slope)+.07*fleck;
- if(kind==11)return .74+.41*noise(uv*8.)+.22*fleck;
+ if(kind==10)return masonry(world.xz,vec2(.32,.19),.012,slope,jointMask)+.07*fleck;
+ if(kind==11)return .87+.2*noise(uv*2.)+.07*fleck;
  return 1.+.085*fleck+.036*(noise(uv*6.)-.5);
 }
 vec3 glass(vec3 n,vec3 view){
  float fresnel=.14+.86*pow(1.-clamp(dot(n,view),0.,1.),5.);
  vec3 ray=reflect(-view,n);
  vec3 sky=mix(vec3(.92,.9,.76),vec3(.19,.49,.79),smoothstep(-.03,.62,ray.y));
- vec3 env=mix(vec3(.075,.15,.13),sky,smoothstep(-.15,.015,ray.y));
- if(phase==0)return mix(vec3(.075,.17,.23),env,.45+.54*fresnel);
+ vec3 env=mix(vec3(.05,.083,.073),sky,smoothstep(-.27,.12,ray.y));
+ if(phase==0){
+  // A finite-distance horizon gives panes parallax even in an orthographic view.
+  vec2 pane=vec2(world.x+world.z,world.y);
+  float canopy=noise(pane*vec2(.52,.14)+ray.xz*2.);
+  float horizon=ray.y+(world.y-2.)/11.+(canopy-.5)*.24;
+  float skyAmount=smoothstep(-.58,.20,horizon);
+  vec3 reflected=mix(vec3(.072,.095,.086),sky*vec3(.55,.74,.96),skyAmount);
+  float depth=.56+.44*noise(pane*vec2(1.7,.45)+ray.xy);
+  vec3 room=vec3(.047,.089,.115)*depth;
+  return mix(room,reflected,.12+.46*fresnel)*mix(.64,1.,skylight(n));
+ }
  float room=.64+.36*noise(vec2(world.x+world.z,world.y)*1.5+ray.xy);
  return mix(vec3(2.4,1.02,.29)*room,env*.4,fresnel*.63);
 }
@@ -504,18 +594,55 @@ float crease(){
  vec3 edge=smoothstep(vec3(0.),px*.87,bary);
  return min(edge.x,min(edge.y,edge.z));
 }
-vec3 shade(vec3 n,vec3 view,float albedo){
+vec3 shade(vec3 n,vec3 view,float albedo,float jointMask){
  float light=dot(n,sun);
  float direct=kind==11?.35+.65*abs(light):max(0.,light);
- vec3 ambient=mix(vec3(.26,.205,.16),vec3(.46,.56,.73),n.y*.5+.5);
- vec3 beam=vec3(1.02,.89,.75);
+ vec3 ambient=mix(vec3(.19,.155,.13),vec3(.41,.456,.51),n.y*.5+.5);
+ vec3 beam=vec3(1.06,.94,.775);
  if(phase==1){ambient*=vec3(.85,.76,.95);beam=vec3(1.8,.85,.39);}
  if(phase==2){ambient*=vec3(.46,.67,1.);beam=vec3(.52,.74,1.3);}
- vec3 c=pow(base,vec3(2.2))*albedo;
+ // Decode the sRGB palette before applying diffuse and reflected light.
+ vec3 c=mix(base/12.92,pow((base+.055)/1.055,vec3(2.4)),step(.04045,base))*albedo;
+ if(kind==1){
+  c=mix(c,vec3(.32,.288,.245),.34*jointMask);
+ }
+ if(kind==4)c*=.81+.045*noise(world.xz*.7);
+ if(kind==5||kind==14){
+  float value=dot(c,vec3(.213,.715,.072));
+  c=mix(c,vec3(value),kind==14?.68:.14)*(kind==14?.62:.76);
+ }
+ if(kind==9)c=mix(c,vec3(.23,.323,.142),.48);
+ if(kind==11)c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.11);
+ if(kind==1||kind==2||kind==6){
+  float warmth=noise(vec2(world.x+world.z,world.y)*1.6)-.5;
+  c*=1.+warmth*vec3(.14,.035,-.095);
+ }
  float vis=pcf(normalize(face)*sign(dot(face,view)));
- vec3 lit=c*(ambient+beam*direct*vis);
- if(kind==4)lit+=beam*vis*.48*pow(max(0.,dot(n,normalize(sun+view))),42.);
- if(phase>0)lit+=localLight()*(c+.22);
+ float openSky=skylight(dot(face,view)<0.?-face:face);
+ vec3 lit=c*(ambient*openSky+beam*direct*vis*mix(.80,1.,openSky));
+ // GGX direct reflection with Schlick Fresnel and Smith visibility.
+ float rough=kind==4?.68:kind==13?.7:kind==2||kind==5?.76:.87;
+ float a2=rough*rough*rough*rough,k=(rough+1.)*(rough+1.)/8.;
+ vec3 halfDir=normalize(view+sun);
+ float nh=max(dot(n,halfDir),0.),nv=clamp(dot(n,view),.001,1.);
+ float den=nh*nh*(a2-1.)+1.;
+ float distribution=a2/(3.14159*den*den);
+ float smith=direct/(direct*(1.-k)+k)/(nv*(1.-k)+k);
+ vec3 f0=kind==4?mix(vec3(.045),c,.16):vec3(.04);
+ vec3 fresnel=f0+(1.-f0)*pow(1.-clamp(dot(view,halfDir),0.,1.),5.);
+ lit+=beam*vis*fresnel*distribution*smith*.25;
+ if(kind==2||kind==3){
+  // Rough wood scatters sky light across the grain even away from the specular lobe.
+  vec3 scatter=mix(ambient,vec3(.43,.45,.48),phase==0?.45:0.);
+  lit+=scatter*sqrt(openSky)*f0*albedo*(1.32+.44*n.y);
+ }
+ float sky=smoothstep(-.25,.78,reflect(-view,n).y);
+ lit+=ambient*mix(.18,1.,sky)*(f0+vec3(.35*pow(1.-nv,5.)))*(1.-rough);
+ if(kind==9)lit*=vec3(.8,.85,.77);
+ if(phase>0){
+  float bounce=kind==4||kind==5||kind==14?.15:1.;
+  lit+=bounce*localLight()*(c+.22);
+ }
  return lit;
 }
 void main(){
@@ -524,13 +651,14 @@ void main(){
  vec3 across=abs(n.y)>.9999?vec3(1,0,0):normalize(cross(vec3(0,1,0),n));
  vec3 along=cross(n,across);
  vec2 uv=vec2(dot(world,across),dot(world,along)),slope=vec2(0.);
- float albedo=finish(uv,slope);
+ float jointMask;
+ float albedo=finish(uv,slope,jointMask);
  vec3 bumped=normalize(n+slope.x*across+slope.y*along);
  vec3 c;
  if(kind==7)c=glass(n,view);
  else if(kind==8&&phase>0)c=vec3(4.,1.65,.38);
- else c=shade(bumped,view,albedo);
- pixel=vec4(aces(c)*mix(.83,1.,crease()),1.);
+ else c=shade(bumped,view,albedo,jointMask);
+ pixel=vec4(aces(c)*mix(.96,1.,crease()),1.);
 }
 `
 """
@@ -587,7 +715,8 @@ function checkTarget(gl){
   throw Error('WebGL framebuffer incomplete')
  }
 }
-function shadowTarget(gl){
+function shadowTarget(gl,unit){
+ gl.activeTexture(unit)
  const fbo=gl.createFramebuffer(),depth=gl.createTexture()
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo)
  gl.bindTexture(gl.TEXTURE_2D,depth)
@@ -633,14 +762,17 @@ function picker(gl,draw){
   return pixel[0]+256*pixel[1]+65536*pixel[2]
  }
 }
-const sun=unit([[-.62,.92,.57],[-.94,.34,.45],[.46,.86,-.38]][phase])
+const sun=unit([[-.72,.92,.59],[-.94,.34,.45],[.46,.86,-.38]][phase])
 function illumination(gl,main){
  const right=unit(cross(up,sun)),axes={right,back:sun,vertical:cross(sun,right)}
- const pass=program(gl,depthVS,depthFS),fbo=shadowTarget(gl)
+ const pass=program(gl,depthVS,depthFS)
+ const fbo=shadowTarget(gl,gl.TEXTURE0),sky=shadowTarget(gl,gl.TEXTURE1)
+ gl.activeTexture(gl.TEXTURE0)
  gl.useProgram(main.handle)
  gl.uniform3fv(main.sun,sun)
  gl.uniform1i(main.phase,phase)
  gl.uniform1i(main.shadowMap,0)
+ gl.uniform1i(main.skyMap,1)
  let previous,mask
  return (scene,draw)=>{
   const visible=layers.map(l=>Number(l.checked)).join('')
@@ -656,9 +788,14 @@ function illumination(gl,main){
   gl.polygonOffset(1.6,3)
   draw(pass,vp)
   gl.disable(gl.POLYGON_OFFSET_FILL)
+  const skyVP=matrix(basis(0,Math.PI/2),add(scene.all.center(),up,size+1),size,1)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sky)
+  gl.clear(gl.DEPTH_BUFFER_BIT)
+  draw(pass,skyVP)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   sources(gl,scene,main)
   gl.uniformMatrix4fv(main.lightVP,false,vp)
+  gl.uniformMatrix4fv(main.skyVP,false,skyVP)
  }
 }
 function sources(gl,scene,main){
@@ -678,10 +815,6 @@ function sources(gl,scene,main){
 function engine(gl){
  const main=program(gl,mainVS,mainFS),sky=program(gl,skyVS,skyFS)
  const shadows=illumination(gl,main)
- const motion=program(gl,mainVS,motionFS)
- gl.useProgram(motion.handle)
- gl.uniform1i(motion.phase,phase)
- gl.uniform3fv(motion.sun,sun)
  gl.useProgram(sky.handle)
  gl.uniform1i(sky.phase,phase)
  gl.disable(gl.DITHER)
@@ -689,13 +822,13 @@ function engine(gl){
  gl.depthFunc(gl.LEQUAL)
  return (scene,inspectable=false)=>{
   const draw=upload(gl,scene.parts)
-  function render({vp,eye,axes,projection},preview){
-   if(!preview)shadows(scene,draw)
+  function render({vp,eye,axes,projection}){
+   // Keep the finish and cached lighting stable while orbiting.
+   shadows(scene,draw)
    gl.viewport(0,0,canvas.width,canvas.height)
    gl.clear(gl.DEPTH_BUFFER_BIT)
    gl.useProgram(sky.handle)
    gl.drawArrays(gl.TRIANGLES,0,3)
-   if(preview)return draw(motion,vp)
    gl.useProgram(main.handle)
    gl.uniform3fv(main.eye,eye)
    gl.uniform3fv(main.orthoView,projection==='ortho'?axes.back:[0,0,0])

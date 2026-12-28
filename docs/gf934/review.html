@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аудит оценки архитектурного стиля · LUME</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1700px;padding:3vw;background:#f4f3ee;color:#192f34;font:17px/1.45 system-ui}
+header,nav,figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #bec9c5;padding-bottom:14px;letter-spacing:1px;font:14px monospace}
+h1{font:500 clamp(32px,3.8vw,60px)/1.12 Georgia,serif;letter-spacing:-.03em;margin:28px 0 15px}
+p{max-width:84ch;margin:10px 0 20px}nav{justify-content:flex-start}
+select,button{background:#fff;font:inherit;color:inherit;padding:.45em .7em;border:1px solid #bac8c5;border-radius:6px;max-width:100%;cursor:pointer}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+figure{margin:0;background:#fff;min-width:0;border-radius:9px;padding:14px}img{width:100%;cursor:zoom-in;display:block}
+figcaption{border-bottom:1px solid #dfe5e3;padding-bottom:10px;font-weight:600}b{color:#00685b;font-variant-numeric:tabular-nums}
+aside{border-left:3px solid #b65732;padding-left:17px;margin:22px 0}footer{font-size:14px;color:#4c6161}
+dialog{border:none;width:97vw;padding:0;max-width:1800px}dialog img{cursor:zoom-out;max-height:92vh;object-fit:contain}
+@media(max-width:800px){main{grid-template-columns:1fr}body{font-size:15px}}
+</style>
+<header><span>LUME-2 / gf#934</span><span>ПРОВЕРКА МЕТРИКИ · 24 ПРОФИЛЯ</span></header>
+<h1>После удаления декора оценка растёт</h1>
+<p>Во всех 24 примерах внутренний балл соответствия достиг максимума. Среднее выросло с <b id="mean"></b> до <b>1,000</b>. Нажмите на лист, чтобы рассмотреть детали.</p>
+<nav><select id="style" aria-label="Стиль"></select><button id="next">Следующий стиль →</button><span id="delta"></span></nav>
+<main><figure><figcaption>Исходный лист <b id="full"></b></figcaption><img id="left" alt="Исходный"></figure>
+<figure><figcaption>Без элементов декора <b id="bare"></b></figcaption><img id="right" alt="Без декора"></figure></main>
+<aside id="explain"></aside>
+<footer>Витрина LUME, AnalyticPrior, ревизия cae8ddfb. Один пример на профиль. План и проёмы сохранены. Сравнение проверяет поведение формулы. Для вывода о восприятии стиля нужны голоса людей. Материал исследователя, содержит ключ.</footer>
+<dialog id="zoom"><img id="big" alt="Увеличенный лист"></dialog>
+<script>
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id),list=el('style'),rows=Object.values(data.profiles),fmt=x=>Number(x).toFixed(3).replace('.',',');
+for(const row of rows)list.add(new Option(row.profile+' · '+row.name,row.profile));
+el('mean').textContent=fmt(rows.reduce((a,r)=>a+Number(r.alignment),0)/rows.length);
+function show(){
+ const row=data.profiles[list.value], sources=JSON.parse(row.sources);
+ el('delta').textContent='Прирост балла  +'+fmt(row.delta);
+ el('full').textContent=fmt(row.alignment);el('bare').textContent=fmt(row.bare);
+ ['left','right'].forEach((side,i)=>el(side).src='data:image/png;base64,'+data.photos[row.keys[i]]);
+ el('explain').textContent='Из '+row.decor+' размещений декора с источниками связаны '+((sources.E||0)+(sources.V||0))+'. В формуле доля подтверждённых деталей равна '+fmt(row.attested)+'. Для пустого списка код присваивает ей 1,000. Две другие части балла, требования задания и палитра, остаются прежними.';
+}
+for(const id of ['left','right'])el(id).onclick=()=>{el('big').src=el(id).src;el('zoom').showModal()};
+el('zoom').onclick=()=>el('zoom').close();
+list.onchange=show;el('next').onclick=()=>{list.selectedIndex=(list.selectedIndex+1)%rows.length;show()};
+list.value='9';show();
+</script></html>

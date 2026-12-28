@@ -18,7 +18,9 @@ from lume.contracts import (
     RoofStackKind,
     StackPlacement3D,
 )
-from lume.geometry import SurfaceKind
+from lume.geometry import SurfaceKind, joinery
+from lume.geometry.joinery import FRAME_PROJECTION_M, RAIL_CLEARANCE_M, SILL_EXTENSION_M
+from lume.geometry.terrain import TERRACE_RUN_M, TREAD_M
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,7 @@ def _supports(w, kind, span):
     if kind is AttachedKind.BALCONY:
         railing = RailingKind.GLASS_PARAPET if railing is RailingKind.NONE else railing
     steps = 0
-    if kind is AttachedKind.PORCH:
+    if kind in (AttachedKind.PORCH, AttachedKind.TERRACE_DECK, AttachedKind.VERANDA):
         steps = min(20, ceil((w.zero - w.profile.at(span.center)) / 0.18))
     return dict(
         column_kind=column,
@@ -65,6 +67,10 @@ def _volume(w, anchor, span: Span | None, design):
         return
     kind, n, roof, depth = design
     width = min(span.width, 2 * span.center, 2 * (w.width - span.center))
+    supports = _supports(w, kind, span)
+    if kind in (AttachedKind.TERRACE_DECK, AttachedKind.VERANDA):
+        # В габарит террасы входят и ступени спуска к дорожке.
+        depth = max(1.2, depth - TREAD_M * supports["step_count"])
     w.volumes.append(
         AttachedVolume(
             volume_id=f"{w.id}:{kind}:{len(w.volumes)}",
@@ -80,11 +86,27 @@ def _volume(w, anchor, span: Span | None, design):
             roof_kind=roof,
             primary_color=w.rule.palette.primary_color,
             trim_color=w.rule.trim_color,
-            **_supports(w, kind, span),
+            **supports,
         )
     )
     if n:
         w.recipe.used.add(n)
+
+
+def _entrance(w):
+    posts = w.rule.porch_column_kind
+    if posts is ColumnKind.STEEL_POST:
+        return RoofKind.FLAT, 1.30
+    if w.roof.kind is RoofKind.HIP:
+        return RoofKind.HIP, 1.65
+    if w.roof.kind is RoofKind.GABLE and posts in (
+        ColumnKind.ROUND_LOG,
+        ColumnKind.CLASSICAL_ORDER,
+    ):
+        return RoofKind.GABLE, 1.75
+    if posts is ColumnKind.TAPERED_PIER:
+        return RoofKind.SHED, 1.8
+    return RoofKind.SHED, 1.55
 
 
 def _porch(w, o, pipes):
@@ -96,7 +118,7 @@ def _porch(w, o, pipes):
     rise = 0.4
     top = min(o.height_m + 0.34, w.pitch - rise)
     pitched = top >= o.height_m + 0.13
-    roof = RoofKind.HIP if w.roof.kind is RoofKind.HIP else RoofKind.SHED
+    roof, depth = _entrance(w)
     if not pitched:
         roof, top = RoofKind.FLAT, min(w.pitch, o.height_m + 0.14)
     elif roof_id is not None:
@@ -104,9 +126,9 @@ def _porch(w, o, pipes):
         kind = {75: RoofKind.GABLE, 80: RoofKind.HIP}
         cover = kind[roof_id] if roof_id in kind else RoofKind.SHED
         canopy = Span(center, width, top - 0.13, 0.13)
-        _volume(w, o.opening_id, canopy, (AttachedKind.CANOPY, roof_id, cover, 1.65))
+        _volume(w, o.opening_id, canopy, (AttachedKind.CANOPY, roof_id, cover, depth + 0.1))
         top -= canopy.height
-    _volume(w, o.opening_id, Span(center, width, 0, top), (AttachedKind.PORCH, n, roof, 1.55))
+    _volume(w, o.opening_id, Span(center, width, 0, top), (AttachedKind.PORCH, n, roof, depth))
     cross = entrance_gable(w, pipes, center)
     _volume(w, o.opening_id, cross, (AttachedKind.DORMER_GABLE, None, RoofKind.GABLE, 0.8))
 
@@ -122,21 +144,92 @@ def _terrace(w, o):
     rise = 0.4 if roof is RoofKind.SHED else 0
     center = o.offset_m + o.width_m / 2 if o else w.width / 2
     span = Span(center, o.width_m + 2 if o else w.width * 0.7, 0, min(w.pitch - rise, 2.7))
-    _volume(w, o.opening_id if o else None, span, (kind, n, roof, 2.4))
+    _volume(w, o.opening_id if o else None, span, (kind, n, roof, TERRACE_RUN_M))
+
+
+def _corner_clearance(w, other, depth):
+    """Место под отлив и раму у внутреннего прямого угла."""
+    axis = other.axis
+    if abs(w.axis.dx * axis.dx + w.axis.dy * axis.dy) > 1e-8:
+        return 0
+    reach = 0
+    for hole, detail in zip(other.openings, other.details, strict=True):
+        if (
+            hole.sill_m - detail.sill_thickness_m > w.pitch + 1
+            or hole.sill_m + hole.height_m < w.pitch
+        ):
+            continue
+        _, inward = _project(w, *axis.xy(hole.offset_m + hole.width_m / 2))
+        edge = -inward - hole.width_m / 2 - detail.casing_width_m - SILL_EXTENSION_M
+        if inward < 0 and edge < depth:
+            reach = max(reach, detail.sill_projection_m, FRAME_PROJECTION_M)
+    return reach + RAIL_CLEARANCE_M if reach else 0
+
+
+def _balcony(w, walls, upper, exits=()):
+    center = upper.offset_m + upper.width_m / 2
+    depth = 1.2 if exits else 0.32
+    half = upper.width_m / 2 + 0.25
+    if exits:
+        half = max(1.5, half)
+        for door in exits:
+            if door != upper:
+                gap = abs(center - door.offset_m - door.width_m / 2)
+                pier = gap - (door.width_m + upper.width_m) / 2
+                half = min(half, (upper.width_m + pier - RAIL_CLEARANCE_M) / 2)
+    for other in walls:
+        if w.axis.wall.start == other.axis.wall.end:
+            half = min(half, center - _corner_clearance(w, other, depth))
+        if w.axis.wall.end == other.axis.wall.start:
+            half = min(half, w.width - center - _corner_clearance(w, other, depth))
+    if half < upper.width_m / 2 + 0.1:
+        return
+    span = Span(center, 2 * half, w.pitch, 1.05)
+    n = w.choose(106, 101, 105, 94)
+    _volume(w, upper.opening_id, span, (AttachedKind.BALCONY, n, RoofKind.FLAT, depth))
 
 
 def attachments(w, pipes):
     for o, d in zip(w.openings, w.details, strict=True):
         if o.is_main_entrance:
             _porch(w, o, pipes)
-        elif d.door_kind is DoorKind.TERRACE_GLASS:
+        elif d.door_kind is DoorKind.TERRACE_GLASS and o.sill_m == 0:
             _terrace(w, o)
-    if w.wing.full_storeys == 2 and w.rule.profile_id in (8, 10, 12, 21, 24):
-        upper = next((o for o in w.openings if o.sill_m >= w.pitch), None)
-        if upper and not w.main:
-            span = Span(upper.offset_m + upper.width_m / 2, 3, w.pitch, 1.05)
-            n = w.choose(106, 101, 105, 94)
-            _volume(w, upper.opening_id, span, (AttachedKind.BALCONY, n, RoofKind.FLAT, 1.2))
+
+
+def _upper_exits(w):
+    return [
+        o
+        for o, d in zip(w.openings, w.details, strict=True)
+        if d.door_kind in (DoorKind.TERRACE_GLASS, DoorKind.SERVICE_SIDE)
+        and abs(o.sill_m - w.pitch) < 1e-6
+    ]
+
+
+def _window_rank(pair):
+    wall, hole = pair
+    return hole.width_m, -abs(2 * hole.offset_m + hole.width_m - wall.width)
+
+
+def balconies(walls):
+    upper = [w for w in walls if w.wing.full_storeys == 2]
+    exits = [(w, _upper_exits(w)) for w in upper]
+    if any(doors for _, doors in exits):
+        for w, doors in exits:
+            for door in doors:
+                _balcony(w, walls, door, doors)
+        return
+    # Один акцент на дом, предпочтительно перед широким окном по оси фасада.
+    windows = [
+        (w, o)
+        for w in upper
+        if not w.main and w.rule.profile_id in (8, 10, 12, 21, 24)
+        for o, d in zip(w.openings, w.details, strict=True)
+        if not d.is_door and w.pitch <= o.sill_m < w.pitch + 1
+    ]
+    if windows:
+        w, o = max(windows, key=_window_rank)
+        _balcony(w, walls, o)
 
 
 def _ridge(ctx):
@@ -215,8 +308,10 @@ def _roof_slot(w, planes, occupied, n):
     # Сначала оси у середины стены, затем сдвиги в обе стороны.
     axes = sorted(range(1, int(w.width * 4)), key=lambda j: abs(j / 4 - w.width / 2))
     for plane, eave, grade in planes:
-        front = 0.45 if n == 132 else max(0.25, plane.bounds[1] + 0.12)
+        front = joinery.LANTERN_INSET_M if n == 132 else max(0.25, plane.bounds[1] + 0.12)
         back = min(plane.bounds[3] - 0.05, front + (2.6 if n in (125, 126) else 0.95))
+        if n == 132:
+            back = front + joinery.LANTERN_DEPTH_M
         clearance = (back - front) * grade
         required = 0.9 if n in (125, 126) else 0.15 if n == 124 else 0
         for j in axes:
@@ -240,8 +335,11 @@ def _roof_feature(w, n, slot):
         _volume(w, None, span, (kind, n, roof, back - front))
     else:
         if n == 132:
-            bottom, top = w.height + 0.16, w.height + 0.65
-        place(w, n, DecorElementKind.FRIEZE_PANEL, shapely.box(a, bottom, b, top))
+            top = bottom + joinery.LANTERN_RISE_M
+            # На развёртке низ короба за парапетом скрыт. В CAD короб опирается на кровлю.
+            if 127 in w.ids:
+                bottom += 0.15
+        place(w, n, DecorElementKind.ROOF_WINDOW, shapely.box(a, bottom, b, top))
 
 
 def rooftop(w, pipes):

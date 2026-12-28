@@ -19,7 +19,13 @@ from lume.contracts import (
     ViewZone,
     ViewZoneKind,
 )
-from lume.contracts.yard import ParcelShapeKind, TerrainMode, YardPlacementSide
+from lume.contracts.yard import (
+    ParcelShapeKind,
+    TerrainMode,
+    VehicleAccess,
+    YardPlacementSide,
+    flight_steps,
+)
 from lume.geometry.terrain import WallAxis
 
 type XY = tuple[float, float]
@@ -48,10 +54,19 @@ class Plot(NamedTuple):
     entry: float
     mode: TerrainMode
     drop: float
+    access: VehicleAccess = VehicleAccess.OPEN
+
+    @property
+    def gate_left(self) -> float:
+        return self.entry - (0.75 if self.access is VehicleAccess.PEDESTRIAN else 4.75)
 
     @property
     def bank(self) -> float:
         return self.house.bounds[3] + 3
+
+    @property
+    def step_count(self) -> int:
+        return flight_steps(self.drop) if self.mode is TerrainMode.TERRACED_SLOPE else 0
 
     def z(self, y: float) -> float:
         if self.mode is TerrainMode.TERRACED_SLOPE:
@@ -118,7 +133,7 @@ def site_for(seed: int, plot: Plot, shape: ParcelShapeKind) -> SiteIR:
     border = parcel(plot, shape)
     points = ring(border)
     e = plot.entry
-    fence = (Point2D(x=e + 0.75, y=-10), *points[1:], points[0], Point2D(x=e - 4.75, y=-10))
+    fence = (Point2D(x=e + 0.75, y=-10), *points[1:], points[0], Point2D(x=plot.gate_left, y=-10))
     views = tuple(
         ViewZone(zone_id=k.value, kind=k, direction_deg=d)
         for k, d in [(ViewZoneKind.GARDEN, 0), (ViewZoneKind.STREET, 180), (ViewZoneKind.WATER, 65)]

@@ -12,6 +12,7 @@ from lume.contracts.base import FROZEN_CONFIG
 from lume.contracts.yard import (
     ParcelShapeKind,
     TerrainMode,
+    VehicleAccess,
     YardFeature,
     YardLayout,
     YardPriority,
@@ -20,6 +21,7 @@ from lume.contracts.yard import (
 from lume.data.cottages import _draw
 from lume.data.garden import Plot, position, ring, site_for
 from lume.data.retreat import Retreat, measure, rank, retreats
+from lume.geometry.terrain import GARAGE_RUN_M, TERRACE_RUN_M
 
 
 class YardOptions(BaseModel):
@@ -36,6 +38,7 @@ class _Request:
     plan: PlanIR
     spec: HouseSpec
     _: KW_ONLY
+    vehicle_access: VehicleAccess = VehicleAccess.OPEN
     parcel_shape: ParcelShapeKind = ParcelShapeKind.RECTANGLE
     terrain_mode: TerrainMode = TerrainMode.FLAT
     priority: YardPriority = YardPriority.BALANCED
@@ -46,23 +49,47 @@ class Zone(NamedTuple):
     polygon: shapely.Polygon
     material: MaterialKind
     height: float = 0
+    step_count: int = 0
+
+
+def vehicle_access(seed: int, garage: bool) -> VehicleAccess:
+    if garage:
+        return VehicleAccess.GARAGE
+    choices = (
+        VehicleAccess.OPEN,
+        VehicleAccess.GUEST,
+        VehicleAccess.CARPORT,
+        VehicleAccess.PEDESTRIAN,
+    )
+    return choices[(seed + seed // 4) % len(choices)]
 
 
 def _access(plot: Plot, deck: MaterialKind) -> Iterator[Zone]:
     e = plot.entry
-    concrete = MaterialKind.CONCRETE
-    yield Zone(
-        YardZoneKind.GATE, shapely.box(e - 4.75, -10, e - 0.75, -9.8), MaterialKind.METAL_PANEL, 1.6
-    )
     yield Zone(
         YardZoneKind.WICKET,
         shapely.box(e - 0.75, -10, e + 0.75, -9.8),
         MaterialKind.TIMBER_CLADDING,
         1.6,
     )
-    yield Zone(YardZoneKind.DRIVEWAY, shapely.box(e - 4.6, -9.8, e - 0.9, -7), concrete)
-    yield Zone(YardZoneKind.PARKING_PAD, shapely.box(e - 4.6, -7, e - 0.9, -1.3), concrete)
     yield Zone(YardZoneKind.WALKWAY, shapely.box(e - 0.65, -9.8, e + 0.65, 0), deck)
+    if plot.access is VehicleAccess.PEDESTRIAN:
+        return
+    gate = shapely.box(plot.gate_left, -10, e - 0.75, -9.8)
+    yield Zone(YardZoneKind.GATE, gate, MaterialKind.METAL_PANEL, 1.6)
+    # Гостевое место у ворот, стоянка за крыльцом, плита гаража до начала пандуса.
+    standard = (-8.9, -3.2, 1.85)
+    start, end, half = {
+        VehicleAccess.OPEN: standard,
+        VehicleAccess.CARPORT: standard,
+        VehicleAccess.GUEST: (-9.3, -4.1, 1.5),
+        VehicleAccess.GARAGE: (-9, -GARAGE_RUN_M, 1.85),
+    }[plot.access]
+    x = gate.centroid.x
+    drive = shapely.box(x - half, -9.8, x + half, start)
+    pad = shapely.box(x - half, start, x + half, end)
+    yield Zone(YardZoneKind.DRIVEWAY, drive, MaterialKind.CONCRETE)
+    yield Zone(YardZoneKind.PARKING_PAD, pad, MaterialKind.CONCRETE)
 
 
 def _terrace(plot: Plot, option: Retreat) -> Iterator[Zone]:
@@ -75,11 +102,17 @@ def _terrace(plot: Plot, option: Retreat) -> Iterator[Zone]:
             MaterialKind.NATURAL_STONE,
             plot.drop,
         )
+    run = plot.step_count * 0.32
+    start, end = y - run / 2, y + run / 2
+    if option.axis.dx < 0:
+        start = option.door[1] + TERRACE_RUN_M
+        end = start + run
     yield Zone(
         YardZoneKind.GARDEN_STEPS,
-        shapely.box(x - 1, y - 0.96, x + 1, y + 0.96),
+        shapely.box(x - 1, start, x + 1, end),
         MaterialKind.CONCRETE,
         plot.drop,
+        step_count=plot.step_count,
     )
 
 
@@ -118,6 +151,7 @@ def _features(plot: Plot, option: Retreat, spec: HouseSpec) -> Iterator[YardFeat
                 elevation_z_m=plot.z(part.centroid.y),
                 height_m=zone.height,
                 material=zone.material,
+                step_count=zone.step_count,
             )
         used = used.union(zone.polygon)
 
@@ -132,7 +166,9 @@ def _layout(request: _Request, options: YardOptions) -> YardLayout:
         TerrainMode.GENTLE_SLOPE: 0.6 + 1.2 * _draw(rng),
         TerrainMode.TERRACED_SLOPE: 0.9,
     }
-    plot = Plot(house, position(plan, door)[0], mode, drop[mode])
+    plot = Plot(
+        house, position(plan, door)[0], mode, drop[mode], VehicleAccess(request.vehicle_access)
+    )
     site = site_for(seed, plot, options.parcel_shape)
     choices = retreats(plan, _draw(rng))
     rows = tuple(measure(item, plan, plot, site) for item in choices)
@@ -140,6 +176,7 @@ def _layout(request: _Request, options: YardOptions) -> YardLayout:
     return YardLayout(
         yard_id=f"yard-{site.site_id}-{options.priority}",
         site=site,
+        vehicle_access=plot.access,
         parcel_shape=options.parcel_shape,
         terrain_mode=mode,
         slope_drop_m=plot.drop,
@@ -165,7 +202,7 @@ def _paving(profile: int) -> MaterialKind:
 
 
 def synthesize_yard(seed: int, rng: Rng, *args, **kwargs) -> YardLayout:
-    """synthesize_yard(seed, rng, plan, spec, *, parcel_shape, terrain_mode, priority)."""
+    """Синтез по плану и спецификации. Без заданного vehicle_access стоянка открыта."""
     request = _Request(seed, rng, *args, **kwargs)
     options = YardOptions(
         parcel_shape=request.parcel_shape,
