@@ -88,8 +88,10 @@ def sizes(items):
     return tuple(dict.fromkeys(choices))
 
 
-def graph(item, policy, options):
+def graph(item, policy, options, adjust=None):
     rows = position(item.plan, policy)
+    if adjust is not None:
+        rows, options = adjust(item.plan, rows, options)
     c = compile_plan(item.plan, item.spec, item.site, axes=rows, sizes_m=options)
     grid = c.context.lattice
     condition = model.build_condition(c.graph, grid.lattice, c.domains, grid.fixed_openings)

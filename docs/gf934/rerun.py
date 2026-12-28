@@ -1,6 +1,7 @@
 """Полный факторный опыт на одинаковых планах, с учётом всех отказов."""
 
 import csv
+import json
 import sys
 
 import torch
@@ -21,11 +22,11 @@ def methods(kind, net):
         yield "reject", net, False
 
 
-def evaluate(directory, item, plans, net, options, seed):
+def evaluate(directory, item, plans, net, options, seed, adjust=None):
     for kind, policy in plans.items():
         cause = ""
         try:
-            c, condition = graph(item, policy, options)
+            c, condition = graph(item, policy, options, adjust)
         except ValueError as exc:
             cause = str(exc)
         for arm, provider, guided in methods(kind, net):
@@ -34,6 +35,10 @@ def evaluate(directory, item, plans, net, options, seed):
                 plan, m, _ = generate(item, c, condition, provider, seed + item.seed, 8, guided)
             pred = [o for o in plan.openings if not o.is_main_entrance] if plan else []
             if plan:
+                messages = m.geometry.rule_messages
+                if messages:
+                    info = dict(seed=seed, house=item.plan.plan_id, axes=kind, method=arm)
+                    print(json.dumps(dict(**info, messages=messages), ensure_ascii=False))
                 (directory / f"{item.plan.plan_id}-{kind}-{arm}.json").write_text(
                     plan.model_dump_json()
                 )
@@ -59,7 +64,7 @@ def evaluate(directory, item, plans, net, options, seed):
             )
 
 
-def main(seed):
+def main(seed, adjust=None):
     torch.set_num_threads(1)
     directory = OUT / f"v2-{seed}"
     fit = read(directory / "fit.json")
@@ -77,7 +82,7 @@ def main(seed):
             if s != "val":
                 continue
             item = load(k, s)
-            for record in evaluate(directory, item, plans, net, options, seed):
+            for record in evaluate(directory, item, plans, net, options, seed, adjust):
                 if writer is None:
                     writer = csv.DictWriter(stream, fieldnames=record, lineterminator="\n")
                     writer.writeheader()
