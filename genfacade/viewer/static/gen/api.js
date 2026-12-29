@@ -236,6 +236,27 @@ export async function readJson(url, init = {}) {
 
 /** @overload
  * @param {"GET"} method
+ * @param {"/api/research-memory/gaps"} path
+ * @param {{signal?: AbortSignal}} [options]
+ * @returns {Promise<Paths["/api/research-memory/gaps"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/research-memory/search"} path
+ * @param {{signal?: AbortSignal, query: Paths["/api/research-memory/search"]["get"]["parameters"]["query"]}} options
+ * @returns {Promise<Paths["/api/research-memory/search"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
+ * @param {"/api/research-memory/source/{source_id}"} path
+ * @param {{signal?: AbortSignal, params: Paths["/api/research-memory/source/{source_id}"]["get"]["parameters"]["path"]}} options
+ * @returns {Promise<Paths["/api/research-memory/source/{source_id}"]["get"]["responses"][200]["content"]["application/json"]>}
+ */
+
+/** @overload
+ * @param {"GET"} method
  * @param {"/api/restyle/options"} path
  * @param {{signal?: AbortSignal}} [options]
  * @returns {Promise<Paths["/api/restyle/options"]["get"]["responses"][200]["content"]["application/json"]>}

@@ -49,7 +49,7 @@ models-cuda = ["genfacade[models]", "bitsandbytes"]
 visual = ["pymorphy3>=2.0", "torch", "torch-fidelity>=0.4"]
 
 [tool.setuptools.packages.find]
-include = ["genfacade*", "lume*", "braille"]
+include = ["genfacade*", "lume*", "braille", "research_memory*"]
 
 [tool.setuptools.package-data]
 # настройки по умолчанию — внутри пакета, чтобы работали и при обычной установке
@@ -59,6 +59,7 @@ include = ["genfacade*", "lume*", "braille"]
 "genfacade.models" = ["stub_data/*.json"]
 "lume.contracts" = ["data/*.json"]
 "lume.contracts.data" = ["*.json"]
+"research_memory" = ["contract.json", "concepts.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -109,7 +110,7 @@ rules = { import-not-found = "error" }
 # --- зависимости (deptry) -----------------------------------------------------------------
 [tool.deptry]
 package_module_name_map = {"lm-format-enforcer" = "lmformatenforcer"}
-known_first_party = ["genfacade", "lume", "braille", "facadebench"]
+known_first_party = ["genfacade", "lume", "braille", "facadebench", "research_memory"]
 ignore_notebooks = true
 
 [tool.deptry.per_rule_ignores]
@@ -187,6 +188,13 @@ name = "Пакет lume не зависит от genfacade, tests и tools"
 type = "forbidden"
 source_modules = ["lume"]
 forbidden_modules = ["genfacade", "tests", "tools"]
+
+[[tool.importlinter.contracts]]
+id = "research-memory-isolation"
+name = "Пакет research_memory не зависит от genfacade, lume, tests и tools"
+type = "forbidden"
+source_modules = ["research_memory"]
+forbidden_modules = ["genfacade", "lume", "tests", "tools"]
 
 [[tool.importlinter.contracts]]
 id = "genfacade-no-lume"

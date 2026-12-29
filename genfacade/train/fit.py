@@ -82,8 +82,12 @@ def mixed(source: Source, cfg: Config) -> Corpus:
         more = load(extra, cfg)
         add, own = more.parts[Split.TRAIN], parts[Split.TRAIN]
         rows = sorted(rng.choice(len(add.ids), min(count, len(add.ids)), replace=False).tolist())
-        parts[Split.TRAIN] = Sequences(*(mine + [theirs[i] for i in rows]
-                                         for mine, theirs in zip(own, add, strict=True)))
+        parts[Split.TRAIN] = Sequences(
+            own.ids + [add.ids[i] for i in rows],
+            own.answer_at + [add.answer_at[i] for i in rows],
+            own.sample + [add.sample[i] for i in rows],
+            own.mode + [add.mode[i] for i in rows],
+        )
         longest = max(longest, *(len(add.ids[i]) for i in rows))
     return Corpus(parts, data.words, longest)
 

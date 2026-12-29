@@ -1,0 +1,424 @@
+{
+  "contract_version": "1.0.0",
+  "spec_ref": "openspec/specs/research-memory/spec.md",
+  "enums": {
+    "RecordKind": [
+      ["SOURCE", "source"],
+      ["CLAIM", "claim"],
+      ["HYPOTHESIS", "hypothesis"],
+      ["EXPERIMENT", "experiment"],
+      ["DECISION", "decision"],
+      ["QUESTION", "question"]
+    ],
+    "Verdict": [
+      ["CANDIDATE", "candidate"],
+      ["VERIFIED", "verified"],
+      ["REFUTED", "refuted"],
+      ["INSUFFICIENT", "insufficient"],
+      ["CONTRADICTION", "contradiction"],
+      ["SUPERSEDED", "superseded"]
+    ],
+    "RunState": [
+      ["RUNNING", "running"],
+      ["COMPLETED", "completed"],
+      ["FAILED", "failed"],
+      ["ABORTED", "aborted"]
+    ],
+    "ActorRole": [
+      ["EXECUTOR", "executor"],
+      ["SYSTEM", "system"],
+      ["REVIEWER", "reviewer"]
+    ],
+    "LinkKind": [
+      ["SUPPORTS", "supports"],
+      ["REFUTES", "refutes"],
+      ["CONTRADICTS", "contradicts"],
+      ["SUPERSEDES", "supersedes"],
+      ["DERIVED_FROM", "derived_from"],
+      ["REPRODUCES", "reproduces"],
+      ["ADDRESSES", "addresses"],
+      ["BELONGS_TO", "belongs_to"]
+    ],
+    "EvidenceClass": [
+      ["PROVEN_FACT", "proven_fact"],
+      ["CANDIDATE", "candidate"],
+      ["RECOMMENDATION", "recommendation"],
+      ["OBSERVATION", "observation"],
+      ["NORM", "norm"],
+      ["ERROR_RECORD", "error_record"]
+    ],
+    "EvidenceScope": [
+      ["SYNTHETIC", "synthetic"],
+      ["REAL", "real"],
+      ["LITERATURE", "literature"],
+      ["UNSPECIFIED", "unspecified"]
+    ],
+    "CheckDecision": [
+      ["PROCEED", "proceed"],
+      ["DUPLICATE_ACTIVE", "duplicate_active"],
+      ["DUPLICATE_COMPLETED", "duplicate_completed"],
+      ["SIMILAR_NEEDS_DIFF", "similar_needs_diff"],
+      ["EMPTY_CONTEXT", "empty_context"],
+      ["BLOCKED_INDEX", "blocked_index"],
+      ["REPRODUCE", "reproduce"]
+    ],
+    "RefusalCode": [
+      ["INDEX_UNREADABLE", "index_unreadable"],
+      ["INDEX_MISSING", "index_missing"],
+      ["DUPLICATE_ACTIVE_RUN", "duplicate_active_run"],
+      ["DUPLICATE_COMPLETED_RUN", "duplicate_completed_run"],
+      ["SIMILAR_REQUIRES_DIFF", "similar_requires_diff"],
+      ["REPRODUCTION_REQUIRES_REASON", "reproduction_requires_reason"],
+      ["INVALID_TRANSITION", "invalid_transition"],
+      ["CITATION_NOT_FOUND", "citation_not_found"],
+      ["CITATION_SOURCE_MISSING", "citation_source_missing"],
+      ["EXTERNAL_UNVERIFIED", "external_unverified"],
+      ["MISSING_RESULT_FIELDS", "missing_result_fields"],
+      ["CONTRACT_DRIFT", "contract_drift"],
+      ["DB_ERROR", "db_error"],
+      ["PROTOCOL_INVALID", "protocol_invalid"],
+      ["RUN_NOT_FOUND", "run_not_found"],
+      ["RECORD_NOT_FOUND", "record_not_found"],
+      ["ARCHIVE_UNAVAILABLE", "archive_unavailable"],
+      ["PRECHECK_REQUIRED", "precheck_required"],
+      ["PRECHECK_STALE", "precheck_stale"]
+    ]
+  },
+  "refusal_messages": {
+    "index_unreadable": "Индекс памяти исследований не читается; запуск заблокирован до восстановления.",
+    "index_missing": "Индекс памяти исследований ещё не собран; выполните сборку build.",
+    "duplicate_active_run": "Попытка с таким же протоколом уже выполняется другим или тем же исполнителем.",
+    "duplicate_completed_run": "Такой протокол уже завершён; возвращён сохранённый результат.",
+    "similar_requires_diff": "Найден похожий опыт; для запуска необходимо явно описать отличие.",
+    "reproduction_requires_reason": "Для повторного запуска завершённого протокола нужны ссылка на оригинал и причина.",
+    "invalid_transition": "Недопустимый переход состояния попытки исследования.",
+    "citation_not_found": "Указанная цитата отсутствует в проверяемой версии источника.",
+    "citation_source_missing": "Файл источника для проверки цитаты не найден.",
+    "external_unverified": "Внешнее подтверждение не привязано к проверяемой версии источника.",
+    "missing_result_fields": "Для завершения попытки отсутствуют обязательные поля результата.",
+    "contract_drift": "Сгенерированные файлы контракта расходятся с единым описанием.",
+    "db_error": "Ошибка транзакционной базы данных памяти исследований.",
+    "protocol_invalid": "Протокол попытки исследования не соответствует обязательному формату.",
+    "run_not_found": "Попытка исследования с указанным идентификатором не найдена.",
+    "record_not_found": "Запись знания с указанным идентификатором не найдена.",
+    "archive_unavailable": "Указанный архив недоступен и учтён в списке пропусков.",
+    "precheck_required": "Перед запуском нужна предварительная проверка (research_memory precheck).",
+    "precheck_stale": "Основание проверки устарело (изменился протокол или индекс); выполните precheck заново."
+  },
+  "run_lifecycle": {
+    "initial_state": "running",
+    "terminal_states": ["completed", "failed", "aborted"],
+    "transitions": [
+      {
+        "from_state": "running",
+        "to_state": "completed",
+        "event": "record_result",
+        "owner": "executor"
+      },
+      {
+        "from_state": "running",
+        "to_state": "failed",
+        "event": "execution_error",
+        "owner": "executor"
+      },
+      {
+        "from_state": "running",
+        "to_state": "aborted",
+        "event": "abort_with_reason",
+        "owner": "executor"
+      }
+    ]
+  },
+  "schemas": {
+    "Protocol": {
+      "type": "object",
+      "properties": {
+        "question": {"type": "string"},
+        "method": {"type": "string"},
+        "code_revision": {"type": "string"},
+        "dataset_split": {"type": "string"},
+        "weights": {"type": "string"},
+        "settings": {"type": "object"},
+        "metrics": {"type": "array", "items": {"type": "string"}},
+        "budget": {"type": "object"},
+        "seed": {"type": "integer"},
+        "diff_description": {"type": "string"},
+        "reproduces_run_id": {"type": "string"},
+        "reason": {"type": "string"},
+        "retry_of_run_id": {"type": "string"}
+      },
+      "required": [
+        "question",
+        "method",
+        "code_revision",
+        "dataset_split",
+        "weights",
+        "settings",
+        "metrics",
+        "budget",
+        "seed"
+      ]
+    },
+    "RunResult": {
+      "type": "object",
+      "properties": {
+        "executor": {"type": "string"},
+        "measurements": {"type": "object"},
+        "conclusion": {"type": "string"},
+        "limitations": {"type": "array", "items": {"type": "string"}},
+        "dead_ends": {"type": "array", "items": {"type": "string"}},
+        "next_question": {"type": "string"}
+      },
+      "required": [
+        "executor",
+        "measurements",
+        "conclusion",
+        "limitations",
+        "dead_ends",
+        "next_question"
+      ]
+    }
+  },
+  "cli_commands": [
+    {
+      "name": "build",
+      "help": "Инвентаризировать источники и пересобрать локальный индекс.",
+      "args": []
+    },
+    {
+      "name": "inventory",
+      "help": "Вывести воспроизводимый перечень источников и пропусков.",
+      "args": [
+        {"name": "--json", "action": "store_true", "help": "Вывод в JSON."},
+        {"name": "--archive", "action": "append", "default": [], "help": "Путь к архиву."}
+      ]
+    },
+    {
+      "name": "search",
+      "help": "Поиск по словам, понятиям и связям с условиями и ограничениями.",
+      "args": [
+        {"name": "query", "help": "Текст вопроса."},
+        {"name": "--limit", "type": "int", "default": 5, "help": "Число результатов."},
+        {"name": "--mode", "default": "hybrid", "choices": ["hybrid", "lexical", "history"], "help": "Режим поиска."},
+        {"name": "--json", "action": "store_true", "help": "Вывод в JSON."}
+      ]
+    },
+    {
+      "name": "context",
+      "help": "Краткая общая сводка для агента, resume и Рундо.",
+      "args": [
+        {"name": "query", "help": "Постановка задачи или вопрос."},
+        {"name": "--limit", "type": "int", "default": 5, "help": "Число источников."}
+      ]
+    },
+    {
+      "name": "gaps",
+      "help": "Карта пробелов по темам, видам доказательств и приоритетам.",
+      "args": [
+        {"name": "--json", "action": "store_true", "help": "Вывод в JSON."}
+      ]
+    },
+    {
+      "name": "run",
+      "help": "Управляемый запуск команды с автоматической регистрацией протокола и исхода.",
+      "args": [
+        {"name": "--question", "required": true, "help": "Исследовательский вопрос."},
+        {"name": "--method", "required": true, "help": "Название метода."},
+        {"name": "--dataset-split", "default": "unspecified", "help": "Выборка и разбиение."},
+        {"name": "--seed", "type": "int", "default": 0, "help": "Seed эксперимента."},
+        {"name": "--executor", "default": "", "help": "Исполнитель (автоматически если пусто)."},
+        {"name": "--diff", "default": "", "help": "Отличие от похожего опыта."},
+        {"name": "--reproduces", "default": "", "help": "ID воспроизводимого запуска."},
+        {"name": "--reason", "default": "", "help": "Причина воспроизведения."},
+        {"name": "--retry-of", "default": "", "help": "ID прерванного или упавшего запуска."},
+        {"name": "--check-id", "default": "", "help": "ID предварительной проверки (precheck)."}
+      ]
+    },
+    {
+      "name": "precheck",
+      "help": "Предварительная проверка истории до опыта или обзора с сохранением решения.",
+      "args": [
+        {"name": "query", "help": "Исследовательский вопрос или тема обзора."},
+        {"name": "--protocol-json", "default": "", "help": "JSON протокола опыта (необязательно)."},
+        {"name": "--executor", "default": "", "help": "Исполнитель."},
+        {"name": "--limit", "type": "int", "default": 5, "help": "Число источников."}
+      ]
+    },
+    {
+      "name": "record-review",
+      "help": "Сохранить результат обзора литературы без кода и номера задачи как кандидата.",
+      "args": [
+        {"name": "--title", "required": true, "help": "Краткое название вывода."},
+        {"name": "--body", "required": true, "help": "Содержание обзора."},
+        {"name": "--source-path", "required": true, "help": "Относительный путь источника."},
+        {"name": "--locator", "default": "line:1", "help": "Место в источнике."},
+        {"name": "--quote", "required": true, "help": "Цитата для проверки."},
+        {"name": "--applicability", "default": "unspecified", "help": "Область применимости."},
+        {"name": "--revision-trigger", "default": "обновление источника", "help": "Условие пересмотра."},
+        {"name": "--limitations", "default": "", "help": "Пределы проверки."},
+        {"name": "--topic", "default": "", "help": "Тема карты."},
+        {"name": "--evidence-scope", "default": "literature", "help": "Вид выборки."},
+        {"name": "--check-id", "required": true, "help": "ID предварительной проверки."}
+      ]
+    },
+    {
+      "name": "verify-citation",
+      "help": "Проверить точную цитату по источнику без модели.",
+      "args": [
+        {"name": "--record-id", "required": true, "help": "ID записи знания."},
+        {"name": "--source-path", "required": true, "help": "Относительный путь источника."},
+        {"name": "--quote", "required": true, "help": "Проверяемая цитата."},
+        {"name": "--locator", "default": "exact", "help": "Точное место в источнике."}
+      ]
+    },
+    {
+      "name": "check-diff",
+      "help": "CI-проверка битых ссылок и незарегистрированных результатов в диффе.",
+      "args": [
+        {"name": "--path", "action": "append", "default": [], "help": "Изменённый путь."}
+      ]
+    },
+    {
+      "name": "codegen",
+      "help": "Сгенерировать производные модули из contract.json или проверить расхождения.",
+      "args": [
+        {"name": "--check", "action": "store_true", "help": "Проверить без перезаписи."}
+      ]
+    },
+    {
+      "name": "mcp",
+      "help": "Запустить MCP stdio JSON-RPC сервер для агентов.",
+      "args": []
+    }
+  ],
+  "mcp_tools": [
+    {
+      "name": "research_memory_search",
+      "description": "Поиск прошлых исследований по словам, смыслу и связям.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string"},
+          "limit": {"type": "integer", "default": 5},
+          "mode": {"type": "string", "enum": ["hybrid", "lexical", "history"], "default": "hybrid"}
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "research_memory_context",
+      "description": "Получить общую сводку перед планированием или возобновлением задачи.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string"},
+          "limit": {"type": "integer", "default": 5}
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "research_memory_register_run",
+      "description": "Атомарно зарегистрировать протокол попытки исследования после поиска.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "protocol": {"$schema_ref": "Protocol"},
+          "executor": {"type": "string"},
+          "worktree": {"type": "string"}
+        },
+        "required": ["protocol", "executor", "worktree"]
+      }
+    },
+    {
+      "name": "research_memory_finish_run",
+      "description": "Сохранить итог попытки исследования идемпотентно одной операцией.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "run_id": {"type": "string"},
+          "result": {"$schema_ref": "RunResult"}
+        },
+        "required": ["run_id", "result"]
+      }
+    },
+    {
+      "name": "research_memory_gaps",
+      "description": "Получить карту пробелов по темам, видам доказательств и приоритетам.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "research_memory_precheck",
+      "description": "Выполнить и сохранить предварительную проверку до опыта или обзора.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string"},
+          "protocol": {"$schema_ref": "Protocol"},
+          "executor": {"type": "string", "default": "mcp-agent"},
+          "worktree": {"type": "string", "default": ""},
+          "limit": {"type": "integer", "default": 5}
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "research_memory_record_review",
+      "description": "Сохранить результат обзора литературы без кода как кандидата.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {"type": "string"},
+          "body": {"type": "string"},
+          "source_path": {"type": "string"},
+          "locator": {"type": "string", "default": "line:1"},
+          "quote": {"type": "string"},
+          "applicability": {"type": "string", "default": "unspecified"},
+          "revision_trigger": {"type": "string", "default": "обновление источника"},
+          "limitations": {"type": "string", "default": ""},
+          "topic": {"type": "string", "default": ""},
+          "evidence_scope": {"type": "string", "default": "literature"},
+          "check_id": {"type": "string"}
+        },
+        "required": ["title", "body", "source_path", "quote", "check_id"]
+      }
+    }
+  ],
+  "guarded_research_commands": [
+    "genfacade:train",
+    "genfacade:eval",
+    "genfacade:realtest",
+    "genfacade:baseline",
+    "genfacade:calibrate",
+    "genfacade:rest-em",
+    "tools/train_editor.py",
+    "tools/retrain.sh",
+    "tools/final_eval",
+    "tools/final_eval.py",
+    "tools/facadebench_defects.py"
+  ],
+  "topics": [
+    {"id": "architecture", "label": "Архитектура"},
+    {"id": "palette", "label": "Цвет и палитра"},
+    {"id": "data", "label": "Данные и выборки"},
+    {"id": "models", "label": "Модели"},
+    {"id": "algorithms", "label": "Алгоритмы"},
+    {"id": "evaluation", "label": "Оценка и метрики"},
+    {"id": "novelty", "label": "Научная новизна"}
+  ],
+  "view_columns": [
+    "topic",
+    "label",
+    "synthetic_count",
+    "real_count",
+    "norm_count",
+    "literature_count",
+    "open_questions",
+    "priority",
+    "priority_reason",
+    "sources"
+  ]
+}

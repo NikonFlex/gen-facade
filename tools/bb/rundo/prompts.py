@@ -44,8 +44,20 @@ def _preamble(role: Role, context: PromptContext) -> str:
     )
 
 
+def _research_context_block(context: PromptContext) -> str:
+    from pathlib import Path
+
+    from research_memory.adapter import format_agent_context
+
+    block = format_agent_context(
+        repo_root=Path(context.worktree), query=context.request, limit=5
+    )
+    return f"\n{block}\n" if block else ""
+
+
 def plan_prompt(context: PromptContext) -> str:
-    return _preamble(Role.PLAN, context) + (
+    rm_block = _research_context_block(context)
+    return _preamble(Role.PLAN, context) + rm_block + (
         "Прочитай постановку и применимую спеку, затем запиши plan.json ровно такой формы:\n"
         f"{PLAN_SCHEMA}\n\n"
         "Требования — из постановки, каждый шаг ссылается на их R-ID и покрывает все.\n"
