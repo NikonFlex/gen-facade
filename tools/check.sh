@@ -132,7 +132,7 @@ run "openspec validate --strict" openspec_validate .
 run "openspec validate --strict: docs/examples/project" openspec_validate docs/examples/project
 run "context_check.py" python3 tools/context_check.py
 # data/ и materials/ — гигабайты чужих файлов вне git, поэтому только наши папки
-run "jscpd" npx -y jscpd@5.3.3 -c .jscpd.json genfacade lume tests tools .agents
+run "jscpd" npx -y jscpd@5.3.3 -c .jscpd.json genfacade lume tests tools .agents research_memory/*.py
 
 if [ -z "$project_only" ]; then
     wait "$tests_pid"

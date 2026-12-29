@@ -866,6 +866,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research-memory/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Research Memory Gaps */
+        get: operations["research_memory_gaps_api_research_memory_gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-memory/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Research Memory Search */
+        get: operations["research_memory_search_api_research_memory_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-memory/source/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Research Memory Source */
+        get: operations["research_memory_source_api_research_memory_source__source_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/restyle/options": {
         parameters: {
             query?: never;
@@ -1551,6 +1602,23 @@ export interface paths {
         };
         /** Markup Page */
         get: operations["markup_page_markup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/research-memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Research Memory Page */
+        get: operations["research_memory_page_research_memory_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2700,6 +2768,11 @@ export interface components {
             /** Trunk */
             trunk: string;
         };
+        /**
+         * EvidenceClass
+         * @enum {string}
+         */
+        EvidenceClass: "proven_fact" | "candidate" | "recommendation" | "observation" | "norm" | "error_record";
         /** Facade */
         Facade: {
             /** Elements */
@@ -2906,6 +2979,41 @@ export interface components {
             title?: string;
         } & {
             [key: string]: unknown;
+        };
+        /** GapReport */
+        GapReport: {
+            /** Generated At */
+            generated_at: string;
+            /** Topics */
+            topics?: components["schemas"]["GapTopic"][];
+        };
+        /** GapTopic */
+        GapTopic: {
+            /** Label */
+            label: string;
+            /** Literature Count */
+            literature_count: number;
+            /** Norm Count */
+            norm_count: number;
+            /** Open Questions */
+            open_questions: number;
+            /** Priority */
+            priority: number;
+            /** Priority Reason */
+            priority_reason: string;
+            /** Real Count */
+            real_count: number;
+            /** Sources */
+            sources: string[];
+            /** Synthetic Count */
+            synthetic_count: number;
+            /** Topic */
+            topic: string;
+            /**
+             * Unclassified Count
+             * @default 0
+             */
+            unclassified_count?: number;
         };
         /** Geometry */
         Geometry: {
@@ -4637,6 +4745,28 @@ export interface components {
             /** Y1 */
             y1: number;
         };
+        /** ResearchMemorySearchResponse */
+        ResearchMemorySearchResponse: {
+            /** Hits */
+            hits: components["schemas"]["SearchHit"][];
+        };
+        /** ResearchMemorySourceResponse */
+        ResearchMemorySourceResponse: {
+            /** Body */
+            body: string;
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string;
+            /** Version */
+            version: string;
+        };
         /** Restored */
         Restored: {
             /** Harmony Score */
@@ -5028,6 +5158,38 @@ export interface components {
             done: boolean;
             /** Saved */
             saved: boolean;
+        };
+        /** SearchHit */
+        SearchHit: {
+            /** Conditions */
+            conditions: string;
+            evidence_class: components["schemas"]["EvidenceClass"];
+            /** Limitations */
+            limitations: string;
+            /**
+             * Open Questions
+             * @default []
+             */
+            open_questions?: string[];
+            /** Outcome */
+            outcome: string;
+            /** Path */
+            path: string;
+            /**
+             * Related Ids
+             * @default []
+             */
+            related_ids?: string[];
+            /** Score */
+            score: number;
+            /** Snippet */
+            snippet: string;
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string;
         };
         /**
          * Severity
@@ -7465,6 +7627,90 @@ export interface operations {
             };
         };
     };
+    research_memory_gaps_api_research_memory_gaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GapReport"];
+                };
+            };
+        };
+    };
+    research_memory_search_api_research_memory_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+                mode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchMemorySearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_memory_source_api_research_memory_source__source_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchMemorySourceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     options_api_restyle_options_get: {
         parameters: {
             query?: never;
@@ -8575,6 +8821,24 @@ export interface operations {
         };
     };
     markup_page_markup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    research_memory_page_research_memory_get: {
         parameters: {
             query?: never;
             header?: never;

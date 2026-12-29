@@ -445,10 +445,109 @@ def clean_room(call: Call, root: Path) -> tuple[Verdict, str]:
     return (Verdict.DENY, CLEAN_ROOM_MSG) if hit else (Verdict.ALLOW, "")
 
 
+def _is_python_bin(word: str) -> bool:
+    name = Path(word).name
+    return name in ("python", "python3") or name.startswith("python3.")
+
+
+def _normalize_script_path(word: str) -> str:
+    return word.removeprefix("./").replace("\\", "/")
+
+
+def _strip_env_prefix(words: list[str]) -> list[str]:
+    idx = 0
+    while idx < len(words) and Path(words[idx]).name == "env":
+        idx += 1
+        while idx < len(words) and (
+            words[idx].startswith("-") or ("=" in words[idx] and not words[idx].startswith("/"))
+        ):
+            idx += 1
+    return words[idx:]
+
+
+def _skip_python_flags(args: list[str]) -> list[str]:
+    idx = 0
+    while idx < len(args) and args[idx].startswith("-") and args[idx] != "-m":
+        flag = args[idx]
+        idx += 2 if flag in ("-X", "-W", "-Q") and idx + 1 < len(args) else 1
+    return args[idx:]
+
+
+def _is_managed_research_run(words: list[str]) -> bool:
+    clean = _strip_env_prefix(words)
+    if len(clean) >= 2 and Path(clean[0]).name == "research_memory" and clean[1] == "run":
+        return True
+    if clean and _is_python_bin(clean[0]):
+        rest = _skip_python_flags(clean[1:])
+        return (
+            len(rest) >= 3
+            and rest[0] == "-m"
+            and rest[1] == "research_memory"
+            and rest[2] == "run"
+        )
+    return False
+
+
+def _extract_exec_target(words: list[str]) -> tuple[str, str]:
+    """Возвращает (cli_subcommand, script_or_module) из разобранных argv."""
+    clean = _strip_env_prefix(words)
+    if not clean:
+        return "", ""
+    exe = Path(clean[0]).name
+    if exe == "genfacade" and len(clean) >= 2:
+        return f"genfacade:{clean[1]}", ""
+    if exe in ("sh", "bash") and len(clean) >= 2:
+        return "", _normalize_script_path(clean[1])
+    if _is_python_bin(clean[0]) and len(clean) >= 2:
+        rest = _skip_python_flags(clean[1:])
+        if not rest:
+            return "", ""
+        if rest[0] == "-m" and len(rest) >= 2:
+            mod = rest[1]
+            if mod == "genfacade" and len(rest) >= 3:
+                return f"genfacade:{rest[2]}", ""
+            return "", mod.replace(".", "/")
+        if not rest[0].startswith("-"):
+            return "", _normalize_script_path(rest[0])
+        return "", ""
+    return "", _normalize_script_path(clean[0])
+
+
+def _load_guarded_commands() -> tuple[str, ...]:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from research_memory.generated.cli_spec import GUARDED_RESEARCH_COMMANDS
+
+    return GUARDED_RESEARCH_COMMANDS
+
+
+def research_precheck(call: Call, root: Path) -> tuple[Verdict, str]:
+    """Блокирует прямой вызов штатных команд исследований мимо research_memory run."""
+    _ = root
+    if not call.command:
+        return Verdict.ALLOW, ""
+    guarded = set(_load_guarded_commands())
+    if not guarded:
+        return Verdict.ALLOW, ""
+    for words in commands(call.command):
+        if _is_managed_research_run(words):
+            continue
+        if "--help" in words or "-h" in words:
+            continue
+        cli_key, target = _extract_exec_target(words)
+        if (cli_key and cli_key in guarded) or (target and target in guarded):
+            return Verdict.DENY, (
+                "штатная команда исследования без предварительной проверки: "
+                "запускай через `python3 -m research_memory run --question \"…\" "
+                "--method \"…\" -- <команда>`"
+            )
+    return Verdict.ALLOW, ""
+
+
 #: Порядок не важен: итог — самый строгий ответ (отказ > вопрос > разрешение).
 GUARDS: list[Callable[[Call, Path], tuple[Verdict, str]]] = [
     github_write, prod, secrets, subagent_model, closing, pr_link, local_repeat,
-    clean_contour, spec_grill, receipt, clean_room]
+    clean_contour, spec_grill, receipt, clean_room, research_precheck]
 RANK = {Verdict.ALLOW: 0, Verdict.ASK: 1, Verdict.DENY: 2}
 
 

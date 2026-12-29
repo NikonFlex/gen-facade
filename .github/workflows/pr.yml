@@ -70,6 +70,19 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 tools/pr_spec_gate.py --base "origin/${{ github.base_ref }}" --head "${{ github.event.pull_request.head.sha }}" --title "${{ github.event.pull_request.title }}"
 
+      - name: Контракты research_memory
+        run: python3 -m research_memory codegen --check
+
+      - name: Ссылки и реестр результатов research_memory
+        run: |
+          set -euo pipefail
+          mapfile -d '' paths < <(git diff -z --name-only "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}" -- docs/)
+          if [ "${#paths[@]}" -gt 0 ]; then
+            args=()
+            for p in "${paths[@]}"; do args+=(--path "$p"); done
+            python3 -m research_memory check-diff "${args[@]}"
+          fi
+
       - name: Стоп-кран post-merge-red
         # Хотфикс красного main: метку снимает зелёный post-merge на main либо вручную мейнтейнер.
         env:

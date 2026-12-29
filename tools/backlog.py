@@ -553,6 +553,17 @@ def cmd_review(cfg: dict) -> int:
     return 0
 
 
+def _research_memory_hint(text: str, exclude_paths: set[str] | None = None) -> str:
+    root = Path(__file__).resolve().parents[1]
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    from research_memory.adapter import format_agent_context
+
+    return format_agent_context(
+        repo_root=root, query=text, limit=5, exclude_paths=exclude_paths
+    )
+
+
 def cmd_resume(cfg: dict, key: str) -> int:
     t = find_task(cfg["tasks"], key)
     if t is None:
@@ -565,6 +576,10 @@ def cmd_resume(cfg: dict, key: str) -> int:
     m = re.search(r"снят (\d{4}-\d{2}-\d{2} \d{2}:\d{2})", t.top)
     if m and (days_since(m.group(1)) or 0) >= 1:
         print("\n⚠ верх снят больше суток назад — перед выводами о состоянии сделать sync")
+    self_rel = f"docs/tasks/{t.path.name}"
+    hint = _research_memory_hint(f"{t.title}\n{t.top[:600]}", exclude_paths={self_rel})
+    if hint:
+        print("\n" + hint)
     if not t.has_ours:
         print("\nНиз пуст: по задаче ещё ничего не записано.")
         return 0

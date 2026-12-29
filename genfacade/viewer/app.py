@@ -89,7 +89,8 @@ class RunRequest(BaseModel):
 
 
 def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = None,
-               study: Path | None = None) -> FastAPI:
+               study: Path | None = None,
+               research_memory_state_dir: Path | None = None) -> FastAPI:
     """checked — папка `genfacade realtest` для слепой проверки; None — страница /review пуста.
     marked — папка разметки для правки в браузере (/markup, gf#348); None — из настроек.
     study — собранный опыт с оценками людей (/study, gf#389); None — outputs/study, если он есть."""
@@ -147,7 +148,78 @@ def create_app(cfg: Config, checked: Path | None = None, marked: Path | None = N
         return FileResponse(str(STATIC.joinpath("catalog.html")))
 
     _studio_routes(app, runs_dir)
+    _research_memory_routes(app, research_memory_state_dir)
     return app
+
+
+class ResearchMemorySourceResponse(BaseModel):
+    source_id: str
+    path: str
+    version: str
+    sha256: str
+    title: str
+    topic: str
+    body: str
+
+
+def _research_memory_routes(app: FastAPI, state_dir: Path | None) -> None:
+    from research_memory.models import GapReport, SearchHit
+
+    class ResearchMemorySearchResponse(BaseModel):
+        hits: list[SearchHit]
+
+    repo_root = Path(__file__).resolve().parents[2]
+
+    def _call(action, *, not_found_is_404: bool = False):
+        from research_memory.generated.enums import RefusalCode
+        from research_memory.service import MemoryService
+        from research_memory.state import MemoryRefusal
+
+        svc = MemoryService(repo_root=repo_root, state_dir=state_dir)
+        try:
+            return action(svc)
+        except MemoryRefusal as exc:
+            status = (
+                404
+                if not_found_is_404 and exc.code is RefusalCode.RECORD_NOT_FOUND
+                else 503
+            )
+            raise HTTPException(
+                status_code=status,
+                detail={"code": exc.code.value, "message": exc.message},
+            ) from exc
+
+    @app.get("/research-memory", response_class=FileResponse)
+    def research_memory_page() -> FileResponse:
+        return FileResponse(str(STATIC.joinpath("research_memory.html")))
+
+    @app.get(
+        "/api/research-memory/gaps",
+        response_model=GapReport,
+    )
+    def research_memory_gaps():
+        return _call(lambda svc: svc.gap_map().model_dump(mode="json"))
+
+    @app.get(
+        "/api/research-memory/search",
+        response_model=ResearchMemorySearchResponse,
+    )
+    def research_memory_search(q: str, limit: int = 5, mode: str = "hybrid"):
+        return _call(
+            lambda svc: {
+                "hits": [
+                    hit.model_dump(mode="json")
+                    for hit in svc.search(q, limit=limit, mode=mode)
+                ]
+            }
+        )
+
+    @app.get(
+        "/api/research-memory/source/{source_id}",
+        response_model=ResearchMemorySourceResponse,
+    )
+    def research_memory_source(source_id: str):
+        return _call(lambda svc: svc.get_source(source_id), not_found_is_404=True)
 
 
 def _studio_routes(app: FastAPI, runs_dir: Path) -> None:
