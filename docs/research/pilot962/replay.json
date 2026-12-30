@@ -1,0 +1,19 @@
+{
+  "conclusion": "Команда завершилась (exit_code=0); получены измерения JSON.",
+  "dead_ends": [],
+  "executor": "root",
+  "limitations": [
+    "автоматически собранный исход команды"
+  ],
+  "measurements": {
+    "exit_code": 0,
+    "house_id": "v49410000",
+    "mode": "repeat",
+    "ok": true,
+    "row_diffs": [],
+    "rows_checked": 20,
+    "stat_diffs": [],
+    "stats_checked": 5
+  },
+  "next_question": "Проверить содержательные метрики результата."
+}
