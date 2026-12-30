@@ -497,7 +497,21 @@ def _render_cli_spec(contract: ContractSpec) -> str:
     return (
         HEADER
         + "from __future__ import annotations\n\n"
-        + f"CLI_COMMANDS = {body}\n\n"
+        + "from typing import TypedDict\n\n\n"
+        + "class _CliArgRequired(TypedDict):\n"
+        + "    help: str\n"
+        + "    name: str\n\n\n"
+        + "class CliArgDict(_CliArgRequired, total=False):\n"
+        + "    action: str\n"
+        + "    choices: list[str]\n"
+        + "    default: int | str | list[str]\n"
+        + "    required: bool\n"
+        + "    type: str\n\n\n"
+        + "class CliCommandDict(TypedDict):\n"
+        + "    args: list[CliArgDict]\n"
+        + "    help: str\n"
+        + "    name: str\n\n\n"
+        + f"CLI_COMMANDS: list[CliCommandDict] = {body}\n\n"
         + f"GUARDED_RESEARCH_COMMANDS: tuple[str, ...] = {guarded}\n"
     )
 

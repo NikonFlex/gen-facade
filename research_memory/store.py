@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -58,7 +58,7 @@ class MemoryStore:
             ) from exc
 
     @contextmanager
-    def _managed_conn(self) -> Iterator[sqlite3.Connection]:
+    def _managed_conn(self) -> Generator[sqlite3.Connection]:
         conn = self._connect()
         try:
             yield conn
@@ -107,7 +107,7 @@ class MemoryStore:
                 )
 
     @contextmanager
-    def transaction(self) -> Iterator[sqlite3.Connection]:
+    def transaction(self) -> Generator[sqlite3.Connection]:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE;")
