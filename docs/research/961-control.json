@@ -1,0 +1,132 @@
+{
+  "conclusion": "Команда завершилась (exit_code=0); получены измерения JSON.",
+  "dead_ends": [],
+  "executor": "root",
+  "limitations": [
+    "автоматически собранный исход команды"
+  ],
+  "measurements": {
+    "coverage": {
+      "dev_available": true,
+      "expected_attempts_per_method": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "houses": 320,
+      "incomplete_count": 0,
+      "incomplete_pairs": [],
+      "last_house_id": "v49411321",
+      "ok": true,
+      "pilot_root": "/root/dev/gen-facade/tmp/gf5-pilot",
+      "seed_mismatches": 0
+    },
+    "daylight_independent": {
+      "closure_ok": true,
+      "closure_opening_id": "w0_r4_j0",
+      "max_abs_diff_ulx": 0,
+      "ok": true,
+      "rooms_indep_ulx": {
+        "1-3": 978269653,
+        "1-5": 432265632,
+        "1-6": 303536456,
+        "1-7": 477795409
+      },
+      "rooms_ref_ulx": {
+        "1-3": 978269653,
+        "1-5": 432265632,
+        "1-6": 303536456,
+        "1-7": 477795409
+      }
+    },
+    "exit_code": 0,
+    "hashes": {
+      "attempts_jsonl_gz_sha256": "7b951411fd273265f88a2e9a8f092221391157e53143966966b8e69b170bc6c1",
+      "attempts_sha_ok": true,
+      "manifest_sha256": "36a6ea1efa9b14c2e19af759f01e950f723466369f3132bf17d0a30c922275d1",
+      "manifest_sha_ok": true,
+      "ok": true,
+      "raw_summary_match": true,
+      "seeds_table_sha256": "cca593cc7d55efc9994cfb05a5ecfd122bafc6f717214fb2d35836df896a264c",
+      "seeds_table_sha_ok": true
+    },
+    "ok": true,
+    "real_triple_v": {
+      "extra_positive": null,
+      "last_house": {
+        "house_id": "v49411321",
+        "ok": true,
+        "var_light_match": true,
+        "var_light_triple": [
+          0,
+          1,
+          2
+        ],
+        "var_raw_match": true,
+        "var_raw_triple": [
+          0,
+          1,
+          2
+        ]
+      },
+      "ok": true
+    },
+    "replay_last_house_c1": {
+      "attempt": 1,
+      "eval_match": true,
+      "house_id": "v49411321",
+      "ok": true,
+      "seed": 4057569578,
+      "window_count": 9,
+      "windows_match": true
+    },
+    "replay_last_house_v1": {
+      "attempt": 1,
+      "eval_match": true,
+      "house_id": "v49411321",
+      "ok": true,
+      "seed": 4057569578,
+      "window_count": 10,
+      "windows_match": true
+    },
+    "triple_controls": {
+      "empty_reasons": [
+        "missing_room:1-3",
+        "missing_room:1-5",
+        "missing_room:1-6",
+        "missing_room:1-7",
+        "living_width_lt_180",
+        "dark_room:1-3",
+        "dark_room:1-5",
+        "dark_room:1-6",
+        "dark_room:1-7"
+      ],
+      "empty_rejected": true,
+      "ok": true,
+      "positive_ok": true,
+      "positive_triple": [
+        0,
+        1,
+        2
+      ],
+      "same_triple_is_none": true
+    },
+    "weights": {
+      "matched": {
+        "ar": true,
+        "box": true,
+        "multi": true,
+        "rest": true,
+        "single": true
+      },
+      "ok": true,
+      "weights_dir": "/root/.bb/plugins/environment-git-worktree/host-data/worktrees/thr_qikjivv2pm-1/gen-facade/tmp/selection/outputs/gf862/models"
+    }
+  },
+  "next_question": "Проверить содержательные метрики результата."
+}
