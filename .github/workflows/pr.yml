@@ -73,6 +73,13 @@ jobs:
       - name: Контракты research_memory
         run: python3 -m research_memory codegen --check
 
+      - name: Полнота опубликованного разбора исследований
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}" -- docs/research-memory/coverage.{jsonl,sha256}; then
+            python3 -m research_memory.coverage check --require-full
+          fi
+
       - name: Ссылки и реестр результатов research_memory
         run: |
           set -euo pipefail

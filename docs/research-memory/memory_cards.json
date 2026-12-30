@@ -16,7 +16,9 @@
       "source_sha256": "a156c7168f61abc2e897918104a8a147671cd6d7199b51244252612c9eedf76a",
       "applicability": "ResPlan/val, 48 планов, CPU, вес DPP 0.5 с затуханием",
       "revision_trigger": "новый запуск с другим весом, расписанием или выборкой больше 48 планов",
-      "linked_results": ["docs/research/gf863-dpp-summary.json"]
+      "linked_results": [
+        "docs/research/gf863-dpp-summary.json"
+      ]
     },
     {
       "record_id": "exp-gf863-dpp-n8-row",
@@ -33,7 +35,9 @@
       "source_sha256": "a156c7168f61abc2e897918104a8a147671cd6d7199b51244252612c9eedf76a",
       "applicability": "ResPlan/val, 48 планов, бюджет N=8",
       "revision_trigger": "проверка на независимой контрольной выборке",
-      "linked_results": ["docs/research/gf863-dpp-summary.json"]
+      "linked_results": [
+        "docs/research/gf863-dpp-summary.json"
+      ]
     },
     {
       "record_id": "src-resplan-dataset",
@@ -777,6 +781,462 @@
       "evidence_scope": "unspecified",
       "topic": "evaluation",
       "linked_results": []
+    },
+    {
+      "record_id": "exp-gf863-retrieval-lengths-vs-rooms",
+      "kind": "experiment",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "algorithms",
+      "title": "gf#863 · Поиск пары: размеры дают 56,25% Recall@1 против 9,90% без них",
+      "body": "В поиске пары gf#863 одни длины и периметр дают Recall@1 56,25% и Recall@5 91,67%. Без метрических размеров (с функциями комнат) падает до 9,90% и 48,70%.",
+      "source_path": "docs/research/gf863-results.md",
+      "locator": "line:86-88",
+      "quote": "| Только длины и периметр | 56,25% | 91,67% |\n| Все признаки | 23,70% | 75,52% |\n| Без метрических размеров | 9,90% | 48,70% |",
+      "source_sha256": "a156c7168f61abc2e897918104a8a147671cd6d7199b51244252612c9eedf76a",
+      "applicability": "gf#863, 48 планов, сверка retrieval.{length,all,counts}.{r1,r5}.mean",
+      "revision_trigger": "новая выборка или другие признаки поиска пары",
+      "linked_results": [
+        "docs/research/gf863-style-summary.json"
+      ]
+    },
+    {
+      "record_id": "exp-gf863-transfer-glazing-vs-grl",
+      "kind": "experiment",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "models",
+      "title": "gf#863 · Перенос: одна доля стекла лучше вектора z с GRL",
+      "body": "На 192 генерациях условие «только доля стекла» даёт 180/192 валидных и ошибку доли стекла 2,15 п.п., а вектор z с GRL — 170/192 и 8,01 п.п.",
+      "source_path": "docs/research/gf863-results.md",
+      "locator": "line:103-104",
+      "quote": "| Только доля стекла | 0,13518 | 0,13482 | 99,48% | 180 | 2,15 п.п. |\n| Вектор z с GRL | 0,11733 | 0,11616 | 100% | 170 | 8,01 п.п. |",
+      "source_sha256": "a156c7168f61abc2e897918104a8a147671cd6d7199b51244252612c9eedf76a",
+      "applicability": "gf#863, 48 домов × 4 = 192, сверка transfer.{glass,z}",
+      "revision_trigger": "другой энкодер стиля или новая контрольная выборка",
+      "linked_results": [
+        "docs/research/gf863-style-summary.json"
+      ]
+    },
+    {
+      "record_id": "exp-gf934-knn-maskgit-vs-analytic",
+      "kind": "experiment",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "real",
+      "topic": "models",
+      "title": "gf#934 · На одинаковых осях KNN MaskGIT выше аналитики по микро-F1",
+      "body": "При фиксированных осях KNN и ДП/SMC (45/45 листов, ошибка количества 3,53) замена аналитических размеров на MaskGIT повышает микро-F1 окон с 0,095 до 0,133.",
+      "source_path": "docs/gf934/adaptive.md",
+      "locator": "line:13-14",
+      "quote": "| KNN | Аналитика | ДП/SMC | 45 | 0,095 | 3,53 |\n| KNN | MaskGIT | ДП/SMC | 45 | 0,133 | 3,53 |",
+      "source_sha256": "ce2d7482a4d84c82103d4f5936b7fdfb278eef1788428ebb0f3310a670ccd5b3",
+      "applicability": "DEV82, 15 VAL × 3 семени, сверка docs/gf934/results/summary-v2.csv (knn-prior vs knn-mask)",
+      "revision_trigger": "новая модель размеров или расширение VAL",
+      "linked_results": [
+        "docs/gf934/results/summary-v2.csv"
+      ]
+    },
+    {
+      "record_id": "exp-gf862-flexible-grid-error-drop",
+      "kind": "experiment",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "real",
+      "topic": "evaluation",
+      "title": "gf#862 · Гибкая сетка снижает p95 ошибки с 331,5/1520,0 мм до 49,6/42,8 мм",
+      "body": "На manual/train (685 проёмов) гибкая сетка снижает p95 ошибки с 331,5 до 49,6 мм; на BuildingNet/train (2 202 проёма) — с 1 520,0 до 42,8 мм.",
+      "source_path": "docs/research/gf862-results.md",
+      "locator": "line:45-46",
+      "quote": "| manual/train | 685 | 24,5 / 49,6 / 72,6 | 24,8 / 331,5 / 1 785,1 | 208 (30,4%) | 54 / 28 из 67 |\n| BuildingNet/train | 2 202 | 23,1 / 42,8 / 71,5 | 53,4 / 1 520,0 / 3 152,8 | 1 334 (60,6%) | 88 / 16 из 100 |",
+      "source_sha256": "77f8d98d62121f7795fb5db87b7f879f7732700adcf0bf0fe7c407334a7faf26",
+      "applicability": "gf#862 train (67 manual + 100 BuildingNet), сверка docs/research/gf862-grid-summary.json",
+      "revision_trigger": "другой допуск сетки или новая выборка проёмов",
+      "linked_results": [
+        "docs/research/gf862-grid-summary.json"
+      ]
+    },
+    {
+      "record_id": "review-cc-0abf22220e175e",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "data",
+      "title": "Разные seed могут дать один план",
+      "body": "Из 2 400 планов получено 2 398 разных SHA-256. Две пары seed дали одинаковые планы. Перед разбиением выборки проверьте повторы по содержимому.",
+      "source_path": "docs/gf936/acceptance/README.md",
+      "locator": "line:22-22",
+      "quote": "Одинаковые серийные представления встречены на парах seed 30401 и 30967, 30853 и 31553.",
+      "source_sha256": "5d4eef4d5d8e4241062210e6bad5fa602cc7de958739887ab204c347db7d580e",
+      "applicability": "gf#936, серия приёмки LUME до расчёта света",
+      "revision_trigger": "изменение генератора планов, сериализации или набора seed",
+      "linked_results": [
+        "docs/gf936/acceptance/plans.csv"
+      ]
+    },
+    {
+      "record_id": "review-cc-f844762ec9052a",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "real",
+      "topic": "novelty",
+      "title": "Расстояние Жаккара до TRAIN одинаково для всех 192 листов",
+      "body": "Во всех 192 выданных листах минимум до 118 учебных раскладок равен 1. По этой колонке методы не различаются. Для сравнения масок окон в этой серии рассчитан wall_iou.",
+      "source_path": "docs/gf936/next.md",
+      "locator": "line:48-48",
+      "quote": "У всех 192 выданных листов минимальное расстояние Жаккара до 118 учебных раскладок равно 1.",
+      "source_sha256": "81214e8ab1403b7de5f95bd4a941cb0a7b0a33c3ca554116618c5166a8ab8c03",
+      "applicability": "gf#936, DEV82, проверка 192 листов на планах VAL до ограничения кандидатов",
+      "revision_trigger": "изменение сигнатуры дома, контрольной панели либо состава TRAIN",
+      "linked_results": [
+        "docs/gf936/wall-control.csv",
+        "docs/gf936/wall-summary.csv",
+        "docs/gf936/pattern.py",
+        "docs/gf936/score.py"
+      ]
+    },
+    {
+      "record_id": "review-cc-7ceb56d4f06e3d",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "evaluation",
+      "title": "Единица за выполнение запроса не гарантирует выравнивание окон",
+      "body": "Все 100 домов получили балл 1 за выполнение запроса. При этом максимальная ошибка выравнивания по осям достигла 3,443 м. Проверяйте эти показатели раздельно.",
+      "source_path": "docs/gf936/README.md",
+      "locator": "line:31-31",
+      "quote": "У всех 100 домов балл выполнения запроса равен 1.",
+      "source_sha256": "2275a0974c4bc9cb4f956411b49e3ac52630628cf1ec0ed3fb07331b661aaeef",
+      "applicability": "gf#936, исходная сотня из gallery.jsonl",
+      "revision_trigger": "изменение формулы alignment_score, оценки осей или состава галереи",
+      "linked_results": [
+        "docs/gf936/gallery.jsonl",
+        "lume/metrics_core/layout.py",
+        "lume/metrics_core/harmony.py"
+      ]
+    },
+    {
+      "record_id": "review-cc-dcc94d050715e8",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "architecture",
+      "title": "Совпадение осей окон не гарантирует зеркальность фасада",
+      "body": "На входной стене дома №9 все пять верхних окон совпали с осями нижних проёмов. Даже с допуском 40 см ни одно верхнее окно не имеет зеркальной пары.",
+      "source_path": "docs/gf936/evidence.md",
+      "locator": "line:21-21",
+      "quote": "попадание в ось нижнего проёма не гарантирует зеркальность фасада.",
+      "source_sha256": "0f3857608fa81780bcef625d3114429bed09be2d5d81f0dafb119a803972aa6b",
+      "applicability": "gf#936, повторная ведомость входных стен, слот 9",
+      "revision_trigger": "изменение расположения проёмов, выбора оси симметрии или допуска",
+      "linked_results": [
+        "docs/gf936/recheck/after.csv",
+        "docs/gf936/recheck/measure.py"
+      ]
+    },
+    {
+      "record_id": "review-cc-7f4c4b4bd82a45",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "palette",
+      "title": "Отделка фронтона может совпадать по цвету и отличаться по материалу",
+      "body": "В 18 домах из 100 значение same больше continuous. Первое учитывает совпадение цвета с прилегающим этажом, второе требует ещё и совпадения материала.",
+      "source_path": "docs/gf936/recheck/README.md",
+      "locator": "line:11-11",
+      "quote": "continuous — подмножество с тем же материалом. contrast — другой цвет.",
+      "source_sha256": "2ac7fd89e4f8986e03710b515bd8655157324874fedeaddfd472c926cee70da4",
+      "applicability": "gf#936, повторная ведомость фасадов LUME, поле gable_field",
+      "revision_trigger": "изменение классификации зон отделки, материалов или определения совпадения цвета",
+      "linked_results": [
+        "docs/gf936/recheck/measure.py",
+        "docs/gf936/recheck/after.csv"
+      ]
+    },
+    {
+      "record_id": "review-cc-7a19eb634a0d69",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "palette",
+      "title": "Как читать нули в статистике уникальных деталей",
+      "body": "У профилей 2, 3, 4, 13, 22 и 24 список exclusive_ids пуст. Поэтому нули в exclusive_here и exclusive_elsewhere ничего не говорят о том, применялся ли декор этих профилей.",
+      "source_path": "docs/research/style-wave.md",
+      "locator": "line:91-91",
+      "quote": "При пустом `exclusive_ids` эти два нуля структурные.",
+      "source_sha256": "ad27287f175aafae970ab8bcd65ca1fbffaa54f445942685ef1ec1e616d10d60",
+      "applicability": "Сводка style-wave.tsv для свободной генерации 3.1",
+      "revision_trigger": "изменение матрицы основных рецептов или расчёта уникальных ID",
+      "linked_results": [
+        "docs/research/style-wave.tsv",
+        "docs/research/styles-24x183.tsv"
+      ]
+    },
+    {
+      "record_id": "review-cc-05b95d15fff197",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "architecture",
+      "title": "Проверка стены над низкой пристройкой",
+      "body": "В исходной серии у всех 15 разноэтажных домов площадь пропуска над пристройкой была положительной. Для контроля стыка проверяйте missing_m2 в вертикальной проекции.",
+      "source_path": "docs/gf936/envelope/README.md",
+      "locator": "line:29-29",
+      "quote": "у всех 15 разноэтажных домов пропущена стена над пристройкой.",
+      "source_sha256": "b849c8d5fc0dfa1cb77d9067b54b0a3e82c3a2540e422180b088d2f4f4f3056f",
+      "applicability": "gf#936, исходная серия envelope/baseline.csv, дома с joints > 0",
+      "revision_trigger": "изменение формы стыка, границ измеряемой полосы или построения стен",
+      "linked_results": [
+        "docs/gf936/envelope/baseline.csv",
+        "docs/gf936/envelope/coverage.py"
+      ]
+    },
+    {
+      "record_id": "review-cc-7a82646118ff31",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "architecture",
+      "title": "Граф примыканий не всегда определяет комнату окна",
+      "body": "Среди кандидатов для каждого из 1 067 окон второго полного этажа есть спальня. Для 251 окна подходят несколько комнат по стене и этажу. Однозначно назначать их спальне по этому признаку нельзя.",
+      "source_path": "docs/gf936/composition.md",
+      "locator": "line:39-39",
+      "quote": "У всех 1 067 окон второго полного этажа среди кандидатов есть спальня.",
+      "source_sha256": "2c9ac1d1e2d529ed31651815922c88278e8060ba6d3bfb997b4d31235680d9cf",
+      "applicability": "gf#936, composition/after.csv, 103 дома, без мансард",
+      "revision_trigger": "появление границ комнат либо явных связей окон с помещениями",
+      "linked_results": [
+        "docs/gf936/composition/after.csv",
+        "docs/gf936/composition/measure.py"
+      ]
+    },
+    {
+      "record_id": "review-cc-bfbceea9e4ca3d",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "evaluation",
+      "title": "Почему счётчик пилота может показать только покрытие",
+      "body": "Для вывода доли предпочтения нужны пять содержательных оценок каждой пары. На двух искусственных парах с 5 и 4 оценками comparison вернул только гистограмму. Пропуски не входят в порог.",
+      "source_path": "docs/gf934/run.md",
+      "locator": "line:72-72",
+      "quote": "Счётчик скрывает итог сравнения до пяти непустых оценок на каждую его пару.",
+      "source_sha256": "2ddb08459128e89d6b0b6ae6bbf2a08a6e6d8dd9fb09cb2cb57f8f788d2c0e6e",
+      "applicability": "Пилот gf#934, проверка функции comparison на искусственных ответах",
+      "revision_trigger": "изменение MIN_VOTES, обработки пропусков или группировки пар",
+      "linked_results": [
+        "docs/gf934/tally.py"
+      ]
+    },
+    {
+      "record_id": "review-cc-07447cc83fdc76",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "architecture",
+      "title": "Два превышения по 150 мм в категории eave_cornice",
+      "body": "В итоговой ведомости у №14 и №62 максимум для eave_cornice равен 150 мм. В категории wall превышений нет. При проверке крыши разделяйте эти категории.",
+      "source_path": "docs/gf936/roof/README.md",
+      "locator": "line:10-10",
+      "quote": "В категории eave_cornice остались два выступа по 150 мм, у №14 и №62.",
+      "source_sha256": "cb6f7207f549c74508129cb4956cf899e9628268b5eeb064dbd705c7dc1af861",
+      "applicability": "gf#936, roof/after.csv, сравнение точек сетки с поверхностью скатов",
+      "revision_trigger": "изменение геометрии карниза, классификации деталей или измерителя высот",
+      "linked_results": [
+        "docs/gf936/roof/after.csv",
+        "docs/gf936/roof/scan.py"
+      ]
+    },
+    {
+      "record_id": "claim-gf879-smc-extinction",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "algorithms",
+      "title": "Нулевой вес всех частиц SMC не доказывает невозможность решения",
+      "body": "В тесте с 32 частицами все лог-веса стали −∞ и ESS упал до нуля. Поиск вернул неопределённость либо исчерпание бюджета. Для отказа по решётке требуется отдельное обоснование.",
+      "source_path": "docs/research/dp-smc-formalism.md",
+      "locator": "line:105",
+      "quote": "если все частицы получают `log w_t^(m) = -inf` (вырождение ансамбля), алгоритм **не** объявляет задачу неразрешимой на решётке автоматически",
+      "source_sha256": "ca9919c959a000c9a753906d44353081e0545084b1806a4825c9de9e276a4945",
+      "applicability": "Микростенд LUME, test_rico_degenerate_ensemble_never_proves_zero. Проверено на d9b0ae64.",
+      "revision_trigger": "Изменение обработки пустого ансамбля, бюджета или сертификатов в trajectory.py.",
+      "linked_results": [
+        "lume/inference/trajectory.py",
+        "tests/lume/inference/test_rico_inference.py"
+      ]
+    },
+    {
+      "record_id": "claim-gf879-light-height-query",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "algorithms",
+      "title": "Когда нужно уточнить высоту соседа",
+      "body": "Для интервала освещённости 234,31–352,36 лк и порога 250 лк проверка вернула QUERY и указала соседа B. Нижняя граница допускает значение ниже порога, верхняя допускает прохождение.",
+      "source_path": "docs/research/dp-smc-formalism.md",
+      "locator": "line:146",
+      "quote": "промежуточный случай `L_μlx(h_max) < L_min_μlx <= L_μlx(h_min)` образует статус `QUERY`",
+      "source_sha256": "ca9919c959a000c9a753906d44353081e0545084b1806a4825c9de9e276a4945",
+      "applicability": "Синтетический тест рассеянного света с фиксированными лучами и вертикальными препятствиями. Проверено на d9b0ae64.",
+      "revision_trigger": "Изменение обработки границ высоты, весов лучей или порога в lume/rays/light.py.",
+      "linked_results": [
+        "lume/rays/light.py",
+        "tests/lume/rays/test_ray_flux.py"
+      ]
+    },
+    {
+      "record_id": "exp-gf862-repair-natural-vs-injected",
+      "kind": "experiment",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "models",
+      "title": "Эффект адресной маски зависит от происхождения ошибки",
+      "body": "На новых планах выигрыш в доле полных решений против случайной маски составил 0,52 п.п. при естественных отказах и 48,70 п.п. после внесённого наложения окон. В первом случае парный интервал включает ноль.",
+      "source_path": "docs/research/gf862-results.md",
+      "locator": "line:100",
+      "quote": "На новых планах прирост доли полных среди восьми относительно случайной маски составил +0,52 п.п. [0, +1,30], p=0,5",
+      "source_sha256": "77f8d98d62121f7795fb5db87b7f879f7732700adcf0bf0fe7c407334a7faf26",
+      "applicability": "gf#862, Multi, 48 новых домов, восемь попыток на дом. Перевыборка домов с семенем 862. Проверено на d9b0ae64.",
+      "revision_trigger": "Независимая панель с большим числом естественных отказов или другой бюджет ремонта.",
+      "linked_results": [
+        "docs/research/gf862-summary.json"
+      ]
+    },
+    {
+      "record_id": "exp-gf934-showcase-width-range",
+      "kind": "experiment",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "real",
+      "topic": "algorithms",
+      "title": "Диапазон ширин витрины не покрывает окна TRAIN",
+      "body": "Из 568 окон в 67 домах 83 уже 0,75 м и 56 шире 2 м. При ограничении размеров диапазоном витрины 139 окон окажутся вне него.",
+      "source_path": "docs/gf934/README.md",
+      "locator": "line:65",
+      "quote": "За пределы наблюдаемого диапазона витрины 0,75–2 м выходят 139 из 568 окон.",
+      "source_sha256": "20088444f6c94a9524c780a66fde109b8be43e5a3311fe6a1e700aa1fea5ac49",
+      "applicability": "gf#934, срез train в geometry.csv. Частоту нельзя переносить на все частные дома. Проверено на d9b0ae64.",
+      "revision_trigger": "Изменение границ генератора, группировки остекления или выборки TRAIN.",
+      "linked_results": [
+        "docs/gf934/results/geometry.csv",
+        "docs/gf934/geometry.py"
+      ]
+    },
+    {
+      "record_id": "exp-gf935-rules-denominator",
+      "kind": "experiment",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "real",
+      "topic": "algorithms",
+      "title": "Одинаковое число нарушений даёт разные баллы геометрии",
+      "body": "В двух из 45 сравнений полных методов число нарушений совпало, а баллы разошлись. При одном нарушении на st-55255 получены 0,900 и 0,909 из-за разного числа проёмов. При сравнении нужны оба счётчика.",
+      "source_path": "docs/gf935/README.md",
+      "locator": "line:26",
+      "quote": "В двух из 45 прогонов балл расходится даже при равном числе нарушений.",
+      "source_sha256": "310fd4746a5897917e37ec2eb8f2705b1c8ac9d465492fea16a0fa98c2fbb149",
+      "applicability": "gf#935, 15 домов VAL, семена 934–936. Для примера st-55255 использовано семя 934. Проверено на d9b0ae64.",
+      "revision_trigger": "Изменение формулы valid_ratio, состава учитываемых проёмов или методов сравнения.",
+      "linked_results": [
+        "docs/gf935/pairs.csv",
+        "lume/metrics_core/rules.py",
+        "docs/gf934/results/control-v2.csv"
+      ]
+    },
+    {
+      "record_id": "claim-gf935-val-seed-repeats",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "real",
+      "topic": "algorithms",
+      "title": "Три семени дают повторные измерения тех же 15 домов",
+      "body": "В pairs.csv по 45 пар на каждый из двух контрастов. Для семян 934, 935 и 936 совпадают все 15 идентификаторов домов. При оценке переноса эти повторы относятся к одним и тем же домам.",
+      "source_path": "docs/gf935/protocol.md",
+      "locator": "line:5",
+      "quote": "Берём все 15 VAL, версии v2, семена 934–936.",
+      "source_sha256": "85482dcc5cfb6ab354c9e44c07e7b383695018954c475bd9cd77910619f40ee9",
+      "applicability": "Пилот gf#935 по панели gf#934 v2. Проверено на d9b0ae64.",
+      "revision_trigger": "Замена разбиения VAL или схемы повторов по семенам.",
+      "linked_results": [
+        "docs/gf935/pairs.csv",
+        "docs/gf934/results/control-v2.csv"
+      ]
+    },
+    {
+      "record_id": "claim-gf936-layout-before-tracing",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "synthetic",
+      "topic": "algorithms",
+      "title": "Получение исходного плана без трассировки",
+      "body": "Вызов synthesize_house_plan возвращает план после выбора двора и дверей, до проверки света. В тесте компактного дома 5 × 6 м при семени 7 он совпал с входом полного проекта.",
+      "source_path": "docs/gf936/compact.md",
+      "locator": "line:38",
+      "quote": "`house_layout` формирует двор, граф и проёмы до трассировки",
+      "source_sha256": "db0685ac29a6d1e137bf8382e9738f43fb9f5f318277e05167cd30e2f64c99e6",
+      "applicability": "LUME, gf#936, проверка воспроизводимости исходной геометрии. Сам план не подтверждает освещённость. Проверено на d9b0ae64.",
+      "revision_trigger": "Изменение house_layout, synthesize_house_plan или порядка потребления случайных чисел.",
+      "linked_results": [
+        "lume/data/houses.py",
+        "tests/lume/data/test_house_proportions.py",
+        "tests/lume/data/test_compact.py"
+      ]
+    },
+    {
+      "record_id": "claim-gf936-compact-attic-bounds",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "unspecified",
+      "topic": "algorithms",
+      "title": "Компактный дом с мансардой требует боковых фронтонов",
+      "body": "Валидатор RichHouseOptions отклоняет компактный план с жилой мансардой, если глубина превышает ширину или кровля отсутствует в ATTIC_WINDOW_ROOFS. Отказ происходит до трассировки.",
+      "source_path": "docs/gf936/compact.md",
+      "locator": "line:49-50",
+      "quote": "Для жилой мансарды\nширина должна быть не меньше глубины, а кровля должна иметь боковые фронтоны.",
+      "source_sha256": "db0685ac29a6d1e137bf8382e9738f43fb9f5f318277e05167cd30e2f64c99e6",
+      "applicability": "gf#936, прямоугольная компактная схема LUME. Ограничение генератора не является строительной нормой. Проверено на d9b0ae64.",
+      "revision_trigger": "Изменение _check_compact или перечня ATTIC_WINDOW_ROOFS.",
+      "linked_results": [
+        "lume/data/houses.py"
+      ]
+    },
+    {
+      "record_id": "claim-gf935-form-controls",
+      "kind": "claim",
+      "verdict": "verified",
+      "evidence_class": "observation",
+      "evidence_scope": "unspecified",
+      "topic": "algorithms",
+      "title": "Три контрольных сравнения в форме владельца",
+      "body": "К 15 основным парам в форме добавлены два повтора с обратным порядком и одна пара одинаковых изображений. Эти три показа служат для диагностики ответов.",
+      "source_path": "docs/gf935/protocol.md",
+      "locator": "line:7",
+      "quote": "Два зеркальных повтора и одна идентичная пара для диагностики",
+      "source_sha256": "85482dcc5cfb6ab354c9e44c07e7b383695018954c475bd9cd77910619f40ee9",
+      "applicability": "gf#935, локальная форма владельца, build.deck. Проверено на d9b0ae64.",
+      "revision_trigger": "Изменение числа или размещения контрольных показов в build.py.",
+      "linked_results": [
+        "docs/gf935/build.py"
+      ]
     }
   ]
 }

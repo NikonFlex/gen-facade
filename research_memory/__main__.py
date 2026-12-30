@@ -10,11 +10,42 @@ from pathlib import Path
 
 from research_memory import codegen
 from research_memory.ci_check import check_research_diff
-from research_memory.generated.cli_spec import CLI_COMMANDS
+from research_memory.generated.cli_spec import CLI_COMMANDS, CliArgDict
 from research_memory.inventory import build_inventory
 from research_memory.mcp import serve_stdio
 from research_memory.service import MemoryService
 from research_memory.state import MemoryRefusal
+
+
+def _add_cli_arg(cmd_parser: argparse.ArgumentParser, arg: CliArgDict) -> None:
+    if "action" in arg:
+        if "default" in arg:
+            cmd_parser.add_argument(
+                arg["name"], action=arg["action"], default=arg["default"], help=arg["help"]
+            )
+        else:
+            cmd_parser.add_argument(arg["name"], action=arg["action"], help=arg["help"])
+        return
+    arg_type = int if arg.get("type") == "int" else str
+    choices = arg.get("choices")
+    if arg["name"].startswith("-"):
+        req = arg.get("required", False)
+        if "default" in arg:
+            cmd_parser.add_argument(
+                arg["name"], type=arg_type, default=arg["default"], choices=choices,
+                required=req, help=arg["help"],
+            )
+        else:
+            cmd_parser.add_argument(
+                arg["name"], type=arg_type, choices=choices, required=req, help=arg["help"]
+            )
+        return
+    if "default" in arg:
+        cmd_parser.add_argument(
+            arg["name"], type=arg_type, default=arg["default"], choices=choices, help=arg["help"]
+        )
+    else:
+        cmd_parser.add_argument(arg["name"], type=arg_type, choices=choices, help=arg["help"])
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -27,10 +58,7 @@ def _build_parser() -> argparse.ArgumentParser:
     for spec in CLI_COMMANDS:
         cmd_parser = sub.add_parser(spec["name"], help=spec["help"])
         for arg in spec["args"]:
-            kwargs = {k: v for k, v in arg.items() if k != "name"}
-            if kwargs.get("type") == "int":
-                kwargs["type"] = int
-            cmd_parser.add_argument(arg["name"], **kwargs)
+            _add_cli_arg(cmd_parser, arg)
     return parser
 
 

@@ -2,7 +2,29 @@
 
 from __future__ import annotations
 
-CLI_COMMANDS = [{'args': [],
+from typing import TypedDict
+
+
+class _CliArgRequired(TypedDict):
+    help: str
+    name: str
+
+
+class CliArgDict(_CliArgRequired, total=False):
+    action: str
+    choices: list[str]
+    default: int | str | list[str]
+    required: bool
+    type: str
+
+
+class CliCommandDict(TypedDict):
+    args: list[CliArgDict]
+    help: str
+    name: str
+
+
+CLI_COMMANDS: list[CliCommandDict] = [{'args': [],
   'help': 'Инвентаризировать источники и пересобрать локальный индекс.',
   'name': 'build'},
  {'args': [{'action': 'store_true', 'help': 'Вывод в JSON.', 'name': '--json'},

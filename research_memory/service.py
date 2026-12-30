@@ -47,6 +47,7 @@ from research_memory.models import (
     RunRecord,
     SearchHit,
 )
+from research_memory.release import attach_findings, read_release
 from research_memory.repository import (
     IndexRepository,
     LedgerRepository,
@@ -785,6 +786,28 @@ def _rank_candidates_v2(
     return [(item[1], item[2], item[3], item[4]) for item in ordered[:limit]]
 
 
+def _relevant_cards(cards: list[KnowledgeRecord], query: str) -> list[KnowledgeRecord]:
+    """Отделяет условия разных опытов внутри общего отчёта."""
+    if len(cards) < 2 or not query:
+        return cards
+    terms = set(lemmatize(query))
+    concepts, _ = match_concepts(query)
+
+    def relevance(card: KnowledgeRecord) -> tuple[int, int]:
+        text = f"{card.title} {card.body}"
+        ids, _ = match_concepts(text)
+        common = len(set(concepts).intersection(ids))
+        # Сохраняем вместе сравнение и строки опыта с тем же понятием.
+        return (common, 0) if common else (0, len(terms.intersection(lemmatize(text))))
+
+    scores = [relevance(c) for c in cards]
+    best = max(scores)
+    return [
+        card for card, score in zip(cards, scores, strict=True)
+        if score == best or card.kind is RecordKind.QUESTION
+    ]
+
+
 class MemoryService:
     """Фасад ядра: индекс (`research_memory.sqlite3`) и журнал (`research_runs.sqlite3`)."""
 
@@ -1020,6 +1043,27 @@ class MemoryService:
             self._call_history(lambda: mod.search_history(self.state_dir, query, limit=limit))
         )
 
+    def _reviewed_hits(self, query: str, hits: list[SearchHit]) -> list[SearchHit]:
+        _, registry = read_release(self.repo_root)
+        if not registry:
+            return hits
+        sources = self.index_repo.fetch_sources_by_ids({h.source_id for h in hits})
+        hashes = {row["source_id"]: str(row["sha256"]) for row in sources}
+        return [
+            attach_findings(
+                self.repo_root, hit, query, hashes.get(hit.source_id, ""),
+                registry.get(hit.path, [])
+            )
+            for hit in hits
+        ]
+
+    def _review_version(self) -> str:
+        digest, _ = read_release(self.repo_root)
+        version = self.index_repo.get_index_version()
+        if not digest:
+            return version
+        return hashlib.sha256((version + digest).encode()).hexdigest()
+
     def search(self, query: str, *, limit: int = 5, mode: str = "hybrid") -> list[SearchHit]:
         if mode == "history":
             return self._search_history_safe(query, limit=limit)
@@ -1027,7 +1071,8 @@ class MemoryService:
         if mode == "lexical":
             return self._search_lexical(tokenize(query), limit)
         _concepts, _exp, top = self._rank_v2(query, limit=limit)
-        primary = self._attach_cards([hit for hit, _diag in top])
+        primary = self._attach_cards([hit for hit, _diag in top], query=query)
+        primary = self._reviewed_hits(query, primary)
         if len(primary) < limit:
             seen_paths = {h.path for h in primary}
             for item in self._search_history_safe(query, limit=limit):
@@ -1072,7 +1117,7 @@ class MemoryService:
             snippet=_snippet_from_body(src_text, q_tokens),
         )
 
-    def _attach_cards(self, hits: list[SearchHit]) -> list[SearchHit]:
+    def _attach_cards(self, hits: list[SearchHit], *, query: str = "") -> list[SearchHit]:
         self._ensure_ledger()
         cards = self.ledger_repo.list_records_by_paths({h.path for h in hits})
         if not cards:
@@ -1093,6 +1138,7 @@ class MemoryService:
                 for c in by_path.get(hit.path, [])
                 if not card_shas.get(c.record_id) or card_shas[c.record_id] == hit_sha
             ]
+            linked = _relevant_cards(linked, query)
             if not linked:
                 enriched.append(hit)
                 continue
@@ -1532,7 +1578,7 @@ class MemoryService:
             if exclude_paths:
                 raw_hits = [h for h in raw_hits if h.path not in exclude_paths]
             hits = raw_hits[:limit]
-            index_ver = self.index_repo.get_index_version()
+            index_ver = self._review_version()
             ctx, shown_history = self._render_context_from_hits(
                 query, hits, limit=limit, exclude_paths=exclude_paths
             )
@@ -1581,7 +1627,7 @@ class MemoryService:
         if record.decision is CheckDecision.BLOCKED_INDEX:
             raise MemoryRefusal(RefusalCode.INDEX_UNREADABLE, detail=check_id)
         self.index_store.ensure_readable(require_chunks=True)
-        current_ver = self.index_repo.get_index_version()
+        current_ver = self._review_version()
         if record.protocol_hash != protocol_hash:
             raise MemoryRefusal(
                 RefusalCode.PRECHECK_STALE,
