@@ -1,0 +1,2392 @@
+[
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5705897509906208,
+    "house_id": "v49410000",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 1.077113345003454,
+    "house_id": "v49410000",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4968981740094023,
+    "house_id": "v49410000",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.39481084297585767,
+    "house_id": "v49410000",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 1,
+    "seconds": 0.8567868329846533,
+    "house_id": "v49410000",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3434976379649015,
+    "house_id": "v49410002",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.49857719300780445,
+    "house_id": "v49410002",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.28783599300368223,
+    "house_id": "v49410002",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.23028725401673,
+    "house_id": "v49410002",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.1946456500008935,
+    "house_id": "v49410002",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.4393784849962685,
+    "house_id": "v49410004",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.4457213870191481,
+    "house_id": "v49410004",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3304016890033381,
+    "house_id": "v49410004",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.28059520201350097,
+    "house_id": "v49410004",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.30567614997562487,
+    "house_id": "v49410004",
+    "method": "V"
+  },
+  {
+    "one": false,
+    "triple": null,
+    "unique": 0,
+    "time_one": false,
+    "time_triple": null,
+    "completed": 0,
+    "seconds": 1.7003622469928814,
+    "house_id": "v49410007",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.8601074309844989,
+    "house_id": "v49410007",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5198979950218927,
+    "house_id": "v49410007",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.39309986800071783,
+    "house_id": "v49410007",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.439942481010803,
+    "house_id": "v49410007",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3038206170022022,
+    "house_id": "v49410008",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3963512019981863,
+    "house_id": "v49410008",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.25929436803562567,
+    "house_id": "v49410008",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.2612247690121876,
+    "house_id": "v49410008",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.19680152900400572,
+    "house_id": "v49410008",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3232967010262655,
+    "house_id": "v49410009",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      2,
+      3
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5154079380008625,
+    "house_id": "v49410009",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.2590884100063704,
+    "house_id": "v49410009",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.34231026901397854,
+    "house_id": "v49410009",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.23289389500860125,
+    "house_id": "v49410009",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.8044914519996382,
+    "house_id": "v49410010",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.4927985479735071,
+    "house_id": "v49410010",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3691521129658213,
+    "house_id": "v49410010",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3117393789725611,
+    "house_id": "v49410010",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.28617025997664314,
+    "house_id": "v49410010",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.35006513400003314,
+    "house_id": "v49410011",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3416101040202193,
+    "house_id": "v49410011",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.16561195396934636,
+    "house_id": "v49410011",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.20344514600583352,
+    "house_id": "v49410011",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.18685781898966525,
+    "house_id": "v49410011",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5179310010134941,
+    "house_id": "v49410012",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.6452164190268377,
+    "house_id": "v49410012",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.41863227101566736,
+    "house_id": "v49410012",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.42520184798922855,
+    "house_id": "v49410012",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.31809314600832295,
+    "house_id": "v49410012",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3352743069990538,
+    "house_id": "v49410014",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.41102515503007453,
+    "house_id": "v49410014",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      2,
+      3
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      2,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.23482447002606932,
+    "house_id": "v49410014",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.21929337501933333,
+    "house_id": "v49410014",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.24542653602838982,
+    "house_id": "v49410014",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3539656610082602,
+    "house_id": "v49410015",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.7027573819941608,
+    "house_id": "v49410015",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.27437050799198914,
+    "house_id": "v49410015",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.25872416600759607,
+    "house_id": "v49410015",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.24250805600604508,
+    "house_id": "v49410015",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.7751648829871556,
+    "house_id": "v49410019",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.8917790300183697,
+    "house_id": "v49410019",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4537006780010415,
+    "house_id": "v49410019",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.4445089229848236,
+    "house_id": "v49410019",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 1,
+    "seconds": 0.7848853449977469,
+    "house_id": "v49410019",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      2,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.4367254270327976,
+    "house_id": "v49410021",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4543831949995365,
+    "house_id": "v49410021",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.2514056949876249,
+    "house_id": "v49410021",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      2,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.24169679697661195,
+    "house_id": "v49410021",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.41078890702920035,
+    "house_id": "v49410021",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 1,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.28518046899989713,
+    "house_id": "v49410022",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5255797400168376,
+    "house_id": "v49410022",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.24419229102204554,
+    "house_id": "v49410022",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.29851416997553315,
+    "house_id": "v49410022",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.26539920998038724,
+    "house_id": "v49410022",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.42624343499483075,
+    "house_id": "v49410024",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.6075747339782538,
+    "house_id": "v49410024",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3951983739825664,
+    "house_id": "v49410024",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 1,
+    "time_one": false,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.6507281990052434,
+    "house_id": "v49410024",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3768853190122172,
+    "house_id": "v49410024",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.45640584600914735,
+    "house_id": "v49410025",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5252743869932601,
+    "house_id": "v49410025",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5795307930238778,
+    "house_id": "v49410025",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.36601140501443297,
+    "house_id": "v49410025",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4126386129646562,
+    "house_id": "v49410025",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 1,
+    "seconds": 1.0133249449718278,
+    "house_id": "v49410028",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.9393020519928541,
+    "house_id": "v49410028",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.6567178099940065,
+    "house_id": "v49410028",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.7960209000157192,
+    "house_id": "v49410028",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5117531549767591,
+    "house_id": "v49410028",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3207732640003087,
+    "house_id": "v49410029",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.35601646098075435,
+    "house_id": "v49410029",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.18819308701495174,
+    "house_id": "v49410029",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.15911337002762593,
+    "house_id": "v49410029",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.20848379099334124,
+    "house_id": "v49410029",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 1,
+    "time_one": false,
+    "time_triple": null,
+    "completed": 1,
+    "seconds": 1.1944222179881763,
+    "house_id": "v49410031",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5376160300074844,
+    "house_id": "v49410031",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5089418729912722,
+    "house_id": "v49410031",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.44892249901022296,
+    "house_id": "v49410031",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      1,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      1,
+      2,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.4682597660284955,
+    "house_id": "v49410031",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.4061516189831309,
+    "house_id": "v49410033",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.4810819859849289,
+    "house_id": "v49410033",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3100644690130139,
+    "house_id": "v49410033",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.2621866029658122,
+    "house_id": "v49410033",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.2470067399990512,
+    "house_id": "v49410033",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 1,
+    "time_one": false,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.7579738659696886,
+    "house_id": "v49410034",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5423739949910669,
+    "house_id": "v49410034",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      1,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      1,
+      2,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.34463302900257986,
+    "house_id": "v49410034",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3662021409836598,
+    "house_id": "v49410034",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3498081779835047,
+    "house_id": "v49410034",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5306171590054873,
+    "house_id": "v49410042",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.6106674179754918,
+    "house_id": "v49410042",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.46267791801074054,
+    "house_id": "v49410042",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.7245787529973313,
+    "house_id": "v49410042",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5877341279847315,
+    "house_id": "v49410042",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.4495857190195238,
+    "house_id": "v49410045",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5555128730338765,
+    "house_id": "v49410045",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3751343860058114,
+    "house_id": "v49410045",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5221470090036746,
+    "house_id": "v49410045",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.30140704700897913,
+    "house_id": "v49410045",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.35419156700663734,
+    "house_id": "v49410052",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 3,
+    "seconds": 0.5321789719891967,
+    "house_id": "v49410052",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.37874210299924016,
+    "house_id": "v49410052",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.2975029150111368,
+    "house_id": "v49410052",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5822019860061118,
+    "house_id": "v49410052",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.539868862964795,
+    "house_id": "v49410054",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 2,
+    "seconds": 0.7453831180027919,
+    "house_id": "v49410054",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4964135499758413,
+    "house_id": "v49410054",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4185849179921206,
+    "house_id": "v49410054",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4677077269880101,
+    "house_id": "v49410054",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.4967698069958715,
+    "house_id": "v49410066",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5529090750205796,
+    "house_id": "v49410066",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3883991749898996,
+    "house_id": "v49410066",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.29619310700218193,
+    "house_id": "v49410066",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3305157779541332,
+    "house_id": "v49410066",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 2,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3907536250335397,
+    "house_id": "v49410072",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      2,
+      3
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5797913589922246,
+    "house_id": "v49410072",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.42311698400590103,
+    "house_id": "v49410072",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      1,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      1,
+      2,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.36579173197969794,
+    "house_id": "v49410072",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4727935720293317,
+    "house_id": "v49410072",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 1,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 3,
+    "seconds": 0.5004276970139472,
+    "house_id": "v49410075",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.4517939390061656,
+    "house_id": "v49410075",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.35301203704148065,
+    "house_id": "v49410075",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.2975801959837554,
+    "house_id": "v49410075",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.34935470901837107,
+    "house_id": "v49410075",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 1,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.35538604101748206,
+    "house_id": "v49410084",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.49740228499285877,
+    "house_id": "v49410084",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.47234421101165935,
+    "house_id": "v49410084",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      1,
+      2,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      1,
+      2,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.35967564101156313,
+    "house_id": "v49410084",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.3541444550064625,
+    "house_id": "v49410084",
+    "method": "V"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 3,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.28824887800146826,
+    "house_id": "v49410089",
+    "method": "C"
+  },
+  {
+    "one": true,
+    "triple": null,
+    "unique": 4,
+    "time_one": true,
+    "time_triple": null,
+    "completed": 4,
+    "seconds": 0.3895966150157619,
+    "house_id": "v49410089",
+    "method": "G"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      2
+    ],
+    "unique": 4,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      2
+    ],
+    "completed": 4,
+    "seconds": 0.2190996260032989,
+    "house_id": "v49410089",
+    "method": "N"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.17858462998992763,
+    "house_id": "v49410089",
+    "method": "S"
+  },
+  {
+    "one": true,
+    "triple": [
+      0,
+      1,
+      3
+    ],
+    "unique": 3,
+    "time_one": true,
+    "time_triple": [
+      0,
+      1,
+      3
+    ],
+    "completed": 4,
+    "seconds": 0.18666679998568725,
+    "house_id": "v49410089",
+    "method": "V"
+  }
+]

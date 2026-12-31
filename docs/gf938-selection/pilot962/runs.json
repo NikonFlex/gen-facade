@@ -1,0 +1,120 @@
+[
+  {
+    "run_id": "run-5e989a9cef",
+    "check_id": "chk-f8716c7327",
+    "method": "freeze962",
+    "code_revision": "b68d0d4c",
+    "state": "completed",
+    "command": [
+      "/root/dev/gen-facade/.venv/bin/python",
+      "-B",
+      "docs/research/pilot962/run.py",
+      "--freeze",
+      "tmp/selection/pilot"
+    ],
+    "measurements": {
+      "exit_code": 0,
+      "freeze_sha256": "e437c02a07405a7ae85b484eb88dc9573bd2a332b51da10268664a163dc793bc",
+      "houses": 30,
+      "mode": "freeze",
+      "ok": true,
+      "out": "tmp/selection/pilot",
+      "seed_rows": 120
+    }
+  },
+  {
+    "run_id": "run-704a1d7dd8",
+    "check_id": "chk-17a506d0c9",
+    "method": "pilot962",
+    "code_revision": "b68d0d4c",
+    "state": "completed",
+    "command": [
+      "/root/dev/gen-facade/.venv/bin/python",
+      "-B",
+      "docs/research/pilot962/run.py",
+      "--run",
+      "tmp/selection/pilot"
+    ],
+    "measurements": {
+      "cg_checked": 120,
+      "exit_code": 0,
+      "houses": 30,
+      "mode": "run",
+      "ok": true,
+      "prep_s": 0.073962,
+      "rows": 600,
+      "summary": {
+        "C": {
+          "houses": 30,
+          "one": 29,
+          "seconds_sum": 16.020888,
+          "time_one": 27,
+          "time_triple": 1,
+          "triple": 1,
+          "unique_sum": 65
+        },
+        "G": {
+          "houses": 30,
+          "one": 30,
+          "seconds_sum": 17.162903,
+          "time_one": 30,
+          "time_triple": 10,
+          "triple": 16,
+          "unique_sum": 117
+        },
+        "N": {
+          "houses": 30,
+          "one": 30,
+          "seconds_sum": 11.117526,
+          "time_one": 30,
+          "time_triple": 29,
+          "triple": 30,
+          "unique_sum": 119
+        },
+        "S": {
+          "houses": 30,
+          "one": 30,
+          "seconds_sum": 10.815276,
+          "time_one": 29,
+          "time_triple": 25,
+          "triple": 26,
+          "unique_sum": 104
+        },
+        "V": {
+          "houses": 30,
+          "one": 30,
+          "seconds_sum": 11.174238,
+          "time_one": 30,
+          "time_triple": 23,
+          "triple": 24,
+          "unique_sum": 104
+        }
+      },
+      "wall_s": 37.824273
+    }
+  },
+  {
+    "run_id": "run-e05ee761f6",
+    "check_id": "chk-00ba24c81b",
+    "method": "replay962",
+    "code_revision": "b68d0d4c",
+    "state": "completed",
+    "command": [
+      "/root/dev/gen-facade/.venv/bin/python",
+      "-B",
+      "docs/research/pilot962/run.py",
+      "--repeat",
+      "tmp/selection/pilot"
+    ],
+    "measurements": {
+      "exit_code": 0,
+      "house_id": "v49410000",
+      "mode": "repeat",
+      "ok": true,
+      "row_diffs": [],
+      "rows_checked": 20,
+      "stat_diffs": [],
+      "stats_checked": 5
+    }
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "freeze_sha256": "e437c02a07405a7ae85b484eb88dc9573bd2a332b51da10268664a163dc793bc",
+  "protocol_sha256": "0176ed90a1d5483e54691c4346ebe5984c1dea6fb506c2fe9f72d05d99f6e509",
+  "hardware": {
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "platform": "Linux-6.8.0-35-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "workers": 2,
+    "omp_num_threads": "1",
+    "mkl_num_threads": "1"
+  },
+  "wall_s": 37.824273,
+  "prep_s": 0.073962,
+  "gen_s_sum": 14.066765,
+  "check_s_sum": 52.224067,
+  "houses": 30,
+  "rows": 600,
+  "stats": 150,
+  "cg_checked": 120,
+  "summary": {
+    "V": {
+      "houses": 30,
+      "one": 30,
+      "triple": 24,
+      "time_one": 30,
+      "time_triple": 23,
+      "unique_sum": 104,
+      "seconds_sum": 11.174238
+    },
+    "C": {
+      "houses": 30,
+      "one": 29,
+      "triple": 1,
+      "time_one": 27,
+      "time_triple": 1,
+      "unique_sum": 65,
+      "seconds_sum": 16.020888
+    },
+    "G": {
+      "houses": 30,
+      "one": 30,
+      "triple": 16,
+      "time_one": 30,
+      "time_triple": 10,
+      "unique_sum": 117,
+      "seconds_sum": 17.162903
+    },
+    "N": {
+      "houses": 30,
+      "one": 30,
+      "triple": 30,
+      "time_one": 30,
+      "time_triple": 29,
+      "unique_sum": 119,
+      "seconds_sum": 11.117526
+    },
+    "S": {
+      "houses": 30,
+      "one": 30,
+      "triple": 26,
+      "time_one": 29,
+      "time_triple": 25,
+      "unique_sum": 104,
+      "seconds_sum": 10.815276
+    }
+  }
+}

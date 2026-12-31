@@ -26,3 +26,9 @@ description = "SHA-256 хеши tokenizer.json и tokenizer_config.json в ма�
 condition = "AND"
 paths = ['''^tools/v1_legacy_manifest\.json$''']
 regexes = ['''^(be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506|e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab)$''']
+
+[[rules.allowlists]]
+description = "Пять SHA-256 групп пропорций планов gf#962, сверены через gf861.freeze.keys(ring)"
+condition = "AND"
+paths = ['''^docs/(research|gf938-selection)/pilot962/freeze\.json$''']
+regexes = ['''^(150611443604e61df4ad5193497fba62af8558a6ca510eb7a0a5e1cdd02f2f38|73f01ac1203c266d7af0c42c3d806c9ef5f44acda57679a474f4cbd9271124a3|bab7560aa5d26d031095c5e6ee07af75c2de93f7a21d21a44704f1270213e18e|c69a1e9713c9a56ceb930a6a135a43726329e5878425f94f2d7b57b7caa0d157|eb711c6373745f209e2d1c6faf99f4499b9be5402633fbfd6246bc4e806c6f3c)$''']
