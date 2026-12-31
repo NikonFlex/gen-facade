@@ -13,7 +13,7 @@
 Из корня проекта собрать отчёт из сохранённых данных, не затрагивая исходники.
 
 ```bash
-D=docs/research/pilot962
+D=docs/gf938-selection/pilot962
 R=$(mktemp -d)
 cp "$D"/{stats,meta}.json "$R/"
 gzip -dc "$D/rows.jsonl.gz" >"$R/rows.jsonl"
@@ -25,12 +25,17 @@ cmp "$D/report.md" "$R/report.md" && cmp "$D/houses.csv" "$R/houses.csv"
 
 ## Повтор с генерацией
 
-Нужны [архивы и пять весов](../961.md#воспроизведение). На том же сервере после resume и precheck для контрольного повтора первого дома скопировать freeze.json в каталог R предыдущего блока. Применяется отдельная команда проверки, поскольку проверяется подмножество. При повторе исходного протокола с тем же каталогом использовать --reproduces и --reason согласно [Research Memory](../../research-memory/README.md).
+Нужны [архивы и пять весов](../961.md#воспроизведение). После переноса каталога из `docs/research` в `docs/gf938-selection` для команд старого протокола используйте актуальные пути [961-archive.sha256](../961-archive.sha256) (`docs/gf938-selection/961-archive.sha256`) и [961_control.py](../961_control.py) (`docs/gf938-selection/961_control.py`). Сам протокол и `run.py` не меняются, поэтому для сохранения неизменных SHA `961.md`, `run.py`, `methods.py`, `metrics.py` и `961-archive.sha256` перед повтором соберите старые пути во временном каталоге `W`. На том же сервере после resume и precheck для контрольного повтора первого дома скопировать `freeze.json` в каталог `R` предыдущего блока. Применяется `--diff` с идентификатором `run-704a1d7dd8` вместо `--reproduces` целой панели, поскольку проверяется подмножество и изменилось расположение каталога. При повторе исходного протокола с тем же каталогом использовать `--reproduces` и `--reason` согласно [Research Memory](../../research-memory/README.md).
 
 ```bash
+W=$(mktemp -d)
+mkdir -p "$W/docs/research/pilot962" "$W/tmp/selection"
+cp docs/gf938-selection/{961.md,961-archive.sha256} "$W/docs/research/"
+cp "$D"/{run,methods,metrics}.py "$W/docs/research/pilot962/"
+ln -s "$PWD/tmp/selection/outputs" "$W/tmp/selection/outputs"
 cp "$D/freeze.json" "$R/"
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-python3 -m research_memory run --question 'Сходятся ли 20 попыток v49410000 из run-704a1d7dd8?' --method replay962 --dataset-split gf941-variable-DEV --seed 962 --diff 'Контроль первого дома на копии входов и результатов' -- /root/dev/gen-facade/.venv/bin/python -B "$D/run.py" --repeat "$R"
+python3 -m research_memory run --question 'Сходятся ли 20 попыток v49410000 из run-704a1d7dd8?' --method replay962 --dataset-split gf941-variable-DEV --seed 962 --diff 'Повтор первого дома из run-704a1d7dd8 после переноса каталога в docs/gf938-selection через временную раскладку старых путей' -- /root/dev/gen-facade/.venv/bin/python -B "$W/docs/research/pilot962/run.py" --repeat "$R"
 ```
 
-[проверено] [Исходный повтор](replay.json) совпал по геометрии, кодам и статусам, без времени. Для полной серии брать новый пустой каталог, в нём последовательно использовать режимы --freeze и --run из runs.json через research_memory run. Режим --run перезаписывает результаты в целевом каталоге.
+[проверено] [Исходный повтор](replay.json) совпал по геометрии, кодам и статусам, без времени. Для полной серии брать новый пустой каталог, в нём последовательно использовать режимы --freeze и --run из runs.json через research_memory run (через `"$W/docs/research/pilot962/run.py"`). Режим --run перезаписывает результаты в целевом каталоге.
